@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 
-from app import routes
+from app import middleware, routes
 
 
 def create_app() -> FastAPI:
     app = FastAPI()
 
+    middleware.register_middleware(app)
     routes.register_routes(app)
 
     return app

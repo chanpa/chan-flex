@@ -1,0 +1,6 @@
+.PHONY: uv
+uv:
+	@command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
+
+run: uv
+	uv run uvicorn app.main:app --host 127.0.0.1 --port 8001
