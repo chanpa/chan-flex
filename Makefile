@@ -4,3 +4,6 @@ uv:
 
 run: uv
 	uv run uvicorn app.main:app --host 127.0.0.1 --port 8001
+
+tailwind:
+	npx @tailwindcss/cli -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css --watch

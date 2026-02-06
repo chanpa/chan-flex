@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap');
+@import "tailwindcss";
+
+@theme {
+    --font-main: "Manrope", sans-serif;
+    --color-background-primary: var(--color-slate-200);
+    --color-background-secondary: var(--color-slate-100);
+}
+
+#primary-nav {
+    grid-template-areas: "logo actions burger";
+    grid-template-columns: auto auto auto;
+    grid-template-rows: auto;
+    display: grid;
+    width: 100%;
+    max-width: calc(4.5rem + 1360px);
+}
+
+#primary-nav-logo {
+    grid-area: logo;
+}
+
+#primary-nav-actions {
+    grid-area: actions;
+}
+
+#primary-nav-useractions {
+    grid-area: burger
+}
+
+#main-content {
+    width: 100%;
+    max-width: calc(4.5rem + 1360px);
+}

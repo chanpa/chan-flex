@@ -1,9 +1,33 @@
-<html>
+<html class="font-main">
     <head>
         <title>Flexer</title>
-        <link href="{{ url_for('static', path='/style.css') }}" rel="stylesheet">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link href="{{ url_for('static', path='/styles.css') }}" rel="stylesheet">
     </head>
-    <body>
-        <h1>Hello</h1>
+    <body class="bg-background-primary">
+        <header class="sticky top-0 bg-background-secondary shadow-md">
+            <nav id="primary-nav" class="mx-auto px-10 py-4 content-center">
+                <div id="primary-nav-logo" class="font-thin text-4xl content-center">
+                    <a href="/"><h1>ChanFlex</h1></a>
+                </div>
+                <div id="primary-nav-actions" class="content-center">
+                    <ul class="flex flex-row justify-center gap-x-4 font-light text-2xl text-nowrap">
+                        <a href=""><li class="py-2">Train</li></a>
+                        <a href=""><li class="py-2">Excercises</li></a>
+                        <a href=""><li class="py-2">About</li></a>
+                    </ul>
+                </div>
+                <div id="primary-nav-useractions" class="content-center">
+                    <ul class="flex flex-row justify-end gap-x-4 font-light text-lg text-nowrap">
+                        <a href=""><li class="py-2">Stuff</li></a>
+                        <a href=""><li class="py-2">Stuff</li></a>
+                        <a href=""><li class="py-2">Log in</li></a>
+                    </ul>
+                </div>
+            </nav>
+        </header>
+        <main id="main-content" class="mx-auto pt-4 px-10">
+            Welcome
+        </main>
     </body>
 </html>
