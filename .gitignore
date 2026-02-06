@@ -11,3 +11,10 @@ wheels/
 
 # test
 test.db
+
+# env
+.env
+.secrets
+
+# npm
+node_modules

@@ -20,4 +20,5 @@ async def test_root_endpoint():
     ) as ac:
         response = await ac.get("/")
     assert response.status_code == 200
-    assert response.json() == {"hello": "dude"}
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert response.text.startswith("<html>")
