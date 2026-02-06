@@ -1,4 +1,5 @@
 from fastapi import APIRouter, FastAPI
+from app.routes import user
 
 
 router = APIRouter()
@@ -16,3 +17,4 @@ def health():
 
 def register_routes(app: FastAPI):
     app.include_router(router)
+    app.include_router(user.router)
