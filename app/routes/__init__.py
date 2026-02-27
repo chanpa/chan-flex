@@ -2,7 +2,7 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from app.routes import user
+from app.routes import user, auth
 
 
 router = APIRouter()
@@ -13,7 +13,7 @@ templates = Jinja2Templates(directory=Path(__file__).parent.parent / "frontend/t
 def root(request: Request):
     return templates.TemplateResponse(
         request=request,
-        name="root.html",
+        name="root.html"
     )
 
 
@@ -25,3 +25,4 @@ def health():
 def register_routes(app: FastAPI):
     app.include_router(router)
     app.include_router(user.router)
+    app.include_router(auth.router)

@@ -9,8 +9,9 @@ wheels/
 # Virtual environments
 .venv
 
-# test
+# db
 test.db
+chanflex.db
 
 # env
 .env
