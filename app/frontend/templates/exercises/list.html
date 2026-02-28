@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Exercises — ChanFlex{% endblock %}
+{% block nav_exercises %}text-yellow-400{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="flex items-end justify-between mb-10">
+    <div>
+        <p class="tag text-lg text-yellow-400 mb-2">Library</p>
+        <h1 class="display font-extrabold text-6xl uppercase tracking-tight leading-none">Exercises</h1>
+        <p class="text-zinc-500 mt-2 text-sm">{{ total }} exercise{{ 's' if total != 1 }}</p>
+    </div>
+    {% if current_user %}
+    <a href="/exercises/new" class="btn-primary flex items-center gap-2">
+        <span class="text-xl leading-none mb-0.5">+</span> New Exercise
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filters -->
+<form method="get" action="/exercises" id="filter-form" class="flex flex-wrap gap-3 mb-8 p-5 border border-zinc-800 bg-zinc-900/50">
+    <div class="flex-1 min-w-48">
+        <label class="tag text-zinc-500 block mb-1.5">Search</label>
+        <input type="text" name="search" placeholder="e.g. bench press..." value="{{ filters.search or '' }}">
+    </div>
+    <div class="w-44">
+        <label class="tag text-zinc-500 block mb-1.5">Muscle</label>
+        <select name="muscle">
+            <option value="">All muscles</option>
+            {% for m in muscle_groups %}
+            <option value="{{ m.value }}" {% if filters.muscle == m %}selected{% endif %}>
+                {{ m.value | replace("_", " ") | title }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="w-44">
+        <label class="tag text-zinc-500 block mb-1.5">Equipment</label>
+        <select name="equipment">
+            <option value="">All equipment</option>
+            {% for e in equipment_list %}
+            <option value="{{ e.value }}" {% if filters.equipment == e %}selected{% endif %}>
+                {{ e.value | replace("_", " ") | title }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="w-44">
+        <label class="tag text-zinc-500 block mb-1.5">Category</label>
+        <select name="category">
+            <option value="">All categories</option>
+            {% for c in categories %}
+            <option value="{{ c.value }}" {% if filters.category == c %}selected{% endif %}>
+                {{ c.value | title }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="flex items-end">
+        <button type="submit" class="btn-primary">Filter</button>
+    </div>
+    {% if filters.search or filters.muscle or filters.equipment or filters.category %}
+    <div class="flex items-end">
+        <a href="/exercises" class="btn-ghost">Clear</a>
+    </div>
+    {% endif %}
+</form>
+
+<script>
+    document.getElementById("filter-form").addEventListener("submit", function(e) {
+        e.preventDefault();
+        const params = new URLSearchParams();
+        const form = e.target;
+
+        // Only append params that have a non-empty value
+        for (const [key, value] of new FormData(form)) {
+            if (value) params.append(key, value);
+        }
+
+        window.location.href = `/exercises?${params.toString()}`;
+    });
+</script>
+
+<!-- Exercise Grid -->
+{% if exercises %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-zinc-800">
+    {% for exercise in exercises %}
+    <a href="/exercises/{{ exercise.id }}"
+       class="bg-zinc-950 p-6 hover:bg-zinc-900 transition-colors group block">
+
+        <!-- Category + Equipment tags -->
+        <div class="flex gap-2 mb-4">
+            <span class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-2 py-0.5">
+                {{ exercise.category.value }}
+            </span>
+            <span class="tag text-zinc-400 border border-zinc-700 px-2 py-0.5">
+                {{ exercise.equipment.value | replace("_", " ") }}
+            </span>
+        </div>
+
+        <!-- Name -->
+        <h2 class="display font-bold text-2xl uppercase leading-tight group-hover:text-yellow-400 transition-colors mb-3">
+            {{ exercise.name }}
+        </h2>
+
+        <!-- Description -->
+        {% if exercise.description %}
+        <p class="text-zinc-500 text-sm leading-relaxed mb-4 line-clamp-2">{{ exercise.description }}</p>
+        {% endif %}
+
+        <!-- Primary muscles -->
+        <div class="flex flex-wrap gap-1.5 mt-auto">
+            {% for m in exercise.muscles %}
+            {% if m.role.value == "primary" %}
+            <span class="tag text-white bg-zinc-800 px-2 py-0.5">
+                {{ m.muscle.value | replace("_", " ") }}
+            </span>
+            {% endif %}
+            {% endfor %}
+            {% for m in exercise.muscles %}
+            {% if m.role.value == "secondary" %}
+            <span class="tag text-zinc-500 px-2 py-0.5">
+                {{ m.muscle.value | replace("_", " ") }}
+            </span>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if has_prev or has_next %}
+<div class="flex justify-between items-center mt-8 pt-6 border-t border-zinc-800">
+    {% if has_prev %}
+    <a href="?offset={{ offset - limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}"
+       class="btn-ghost">← Previous</a>
+    {% else %}
+    <span></span>
+    {% endif %}
+    <span class="tag text-zinc-600">{{ offset + 1 }}–{{ [offset + limit, total] | min }} of {{ total }}</span>
+    {% if has_next %}
+    <a href="?offset={{ offset + limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}"
+       class="btn-ghost">Next →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<!-- Empty state -->
+<div class="border border-dashed border-zinc-800 p-16 text-center">
+    <p class="display font-bold text-4xl uppercase text-zinc-700 mb-3">No exercises found</p>
+    <p class="text-zinc-600 mb-6">Try adjusting your filters or add a new exercise.</p>
+    <a href="/exercises/new" class="btn-primary">+ Add Exercise</a>
+</div>
+{% endif %}
+
+{% endblock %}

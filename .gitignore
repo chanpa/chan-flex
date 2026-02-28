@@ -12,6 +12,7 @@ wheels/
 # db
 test.db
 chanflex.db
+seed_exercises.py
 
 # env
 .env

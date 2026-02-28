@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-zinc-950">
+<head>
+    <title>{% block title %}CHANFLEX{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="{{ url_for('static', path='/styles.css') }}" rel="stylesheet">
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen grid-bg noise">
+
+    <!-- Nav -->
+    <header class="border-b border-zinc-800 sticky top-0 z-50 bg-zinc-950/90 backdrop-blur-sm">
+        <div class="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between h-full">
+            <a href="/" class="display font-extrabold text-4xl tracking-widest text-yellow-400 uppercase">
+                Chan<span class="text-white">Flex</span>
+            </a>
+            <nav class="flex items-center gap-1">
+                <a href="/exercises" class="tag px-4 py-2 text-xl transition-colors {{ 'text-yellow-400' if active_page == 'exercises' else 'text-zinc-400 hover:text-yellow-400' }}">
+                    Exercises
+                </a>
+                <a href="/programs" class="tag px-4 py-2 text-xl transition-colors {{ 'text-yellow-400' if active_page == 'programs' else 'text-zinc-400 hover:text-yellow-400' }}">
+                    Programs
+                </a>
+            </nav>
+            {% if current_user %}
+            <div class="flex items-center gap-3">
+                <span class="tag text-xl text-zinc-500">{{ current_user.name }}</span>
+                <form method="get" action="/auth/logout">
+                    <button class="btn-ghost text-2xl py-1.5 px-3">Logout</button>
+                </form>
+            </div>
+            {% else %}
+            <a href="/auth/login" class="btn-primary text-sm py-2 px-4">Sign In</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-10">
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

@@ -1,15 +1,17 @@
 import logging
 from collections.abc import AsyncGenerator
-from fastapi import HTTPException, Request, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from app.db import users, AsyncSessionLocal
-from app.db.users import User
 
+from fastapi import Depends, HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import AsyncSessionLocal
+from app.db.models import User
+from app.repositories.user_repo import UserRepository
 
 logger = logging.getLogger("uvicorn.error")
 
 
-async def get_db() -> AsyncGenerator[AsyncSession,  None]:
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
         try:
             yield session
@@ -19,13 +21,21 @@ async def get_db() -> AsyncGenerator[AsyncSession,  None]:
             raise
 
 
-async def get_current_user(request: Request, database = Depends(get_db)) -> User:
+async def get_current_user(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
     user_id = request.session.get("user_id")
     if not user_id:
-        raise HTTPException(status_code=401, detail="Not authenticated")
+        return None
+    ur = UserRepository(db)
+    return await ur.get_by_id(user_id)
 
-    user = await users.get_by_id(user_id, database)
+
+async def require_current_user(
+    user: User | None = Depends(get_current_user),
+) -> User:
+    """Use this on routes that require login. Raises 403 if not logged in."""
     if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-    
+        raise HTTPException(status_code=403, detail="Login required")
     return user

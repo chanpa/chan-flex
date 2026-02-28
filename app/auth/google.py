@@ -1,13 +1,13 @@
 import os
-import httpx
 from urllib.parse import urlencode
 
+import httpx
 
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
-REDIRECT_URI = "http://localhost:8001/auth/callback/google"
+REDIRECT_URI = os.getenv("REDIRECT_URI", "http://localhost:8001/auth/callback/google")
 
-USERINFO_URL  = "https://www.googleapis.com/oauth2/v3/userinfo"
+USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 
@@ -41,6 +41,8 @@ async def handle_google_callback(code: str) -> dict:
 
 async def get_google_user(access_token: str) -> dict:
     async with httpx.AsyncClient() as client:
-        resp = await client.get(USERINFO_URL, headers={"Authorization": f"Bearer {access_token}"})
+        resp = await client.get(
+            USERINFO_URL, headers={"Authorization": f"Bearer {access_token}"}
+        )
         resp.raise_for_status()
         return resp.json()

@@ -1,0 +1,30 @@
+from pathlib import Path
+
+from fastapi import Request
+from fastapi.templating import Jinja2Templates
+
+from app.db.models.user import User
+
+templates = Jinja2Templates(
+    directory=Path(__file__).parent.parent / "frontend/templates"
+)
+
+
+def render(
+    request: Request,
+    template: str,
+    context: dict = {},
+    current_user: User | None = None,
+    active_page: str | None = None,
+    status_code: int = 200,
+):
+    return templates.TemplateResponse(
+        request=request,
+        name=template,
+        context={
+            "current_user": current_user,
+            "active_page": active_page,
+            **context,
+        },
+        status_code=status_code,
+    )

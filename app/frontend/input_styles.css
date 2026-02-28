@@ -1,34 +1,63 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
-@theme {
-    --font-main: "Manrope", sans-serif;
-    --color-background-primary: var(--color-slate-200);
-    --color-background-secondary: var(--color-slate-100);
+body { font-family: 'Barlow', sans-serif; }
+.display { font-family: 'Barlow Condensed', sans-serif; }
+.noise {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
 }
-
-#primary-nav {
-    grid-template-areas: "logo actions burger";
-    grid-template-columns: auto auto auto;
-    grid-template-rows: auto;
-    display: grid;
+.grid-bg {
+    background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+.tag {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+}
+input, select, textarea {
+    background: transparent;
+    border: 1px solid rgb(63 63 70);
+    color: white;
+    padding: 0.625rem 0.875rem;
     width: 100%;
-    max-width: calc(4.5rem + 1360px);
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.95rem;
+    transition: border-color 0.15s;
+    outline: none;
 }
-
-#primary-nav-logo {
-    grid-area: logo;
+input:focus, select:focus, textarea:focus {
+    border-color: rgb(234 179 8);
 }
-
-#primary-nav-actions {
-    grid-area: actions;
+select option { background: rgb(24 24 27); color: white; }
+.btn-primary {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: rgb(234 179 8);
+    color: black;
+    padding: 0.625rem 1.5rem;
+    font-size: 1rem;
+    transition: background 0.15s, transform 0.1s;
+    cursor: pointer;
+    border: none;
 }
-
-#primary-nav-useractions {
-    grid-area: burger
+.btn-primary:hover { background: rgb(253 224 71); transform: translateY(-1px); }
+.btn-ghost {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid rgb(63 63 70);
+    color: rgb(161 161 170);
+    padding: 0.575rem 1.25rem;
+    font-size: 0.9rem;
+    transition: border-color 0.15s, color 0.15s;
+    cursor: pointer;
+    background: transparent;
 }
-
-#main-content {
-    width: 100%;
-    max-width: calc(4.5rem + 1360px);
-}
+.btn-ghost:hover { border-color: rgb(161 161 170); color: white; }

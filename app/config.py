@@ -1,7 +1,7 @@
 from pathlib import Path
+
 import dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 dotenv.load_dotenv(Path(__file__).parent / ".env")
 

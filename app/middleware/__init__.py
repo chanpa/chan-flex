@@ -1,4 +1,5 @@
 import os
+
 from fastapi import FastAPI
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -11,10 +12,10 @@ def register_middleware(app: FastAPI):
         secret_key=os.getenv("SECRET_KEY"),
         session_cookie="session",
         max_age=60 * 60 * 24 * 7,
-        https_only=False,
-        same_site="lax"
+        https_only=os.getenv("ENV", "dev") == "prod",
+        same_site="lax",
     )
-    
+
 
 def _get_allowed_hosts():
     env = os.getenv("ENV", "dev")

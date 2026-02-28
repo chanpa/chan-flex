@@ -1,9 +1,8 @@
-import hmac
 import hashlib
+import hmac
+import os
 import secrets
 import time
-import os
-
 
 STATE_SECRET = os.getenv("SECRET_KEY").encode()
 STATE_TTL_SECONDS = 300
@@ -24,15 +23,15 @@ def verify_state(state: str, session_id: str):
         nonce, timestamp, received_sig = state.split(".")
     except ValueError:
         return False
-    
+
     try:
         issued_at = int(timestamp)
     except ValueError:
         return False
-    
+
     if time.time() - issued_at > STATE_TTL_SECONDS:
         return False
-    
+
     message = f"{nonce}.{timestamp}.{session_id}".encode()
     expected_sig = hmac.new(STATE_SECRET, message, hashlib.sha256).hexdigest()
 

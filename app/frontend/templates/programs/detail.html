@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ program.name }} — ChanFlex{% endblock %}
+
+{% block content %}
+
+<a href="/programs" class="tag text-zinc-500 hover:text-yellow-400 transition-colors inline-flex items-center gap-2 mb-8">
+    ← Back to programs
+</a>
+
+<div class="flex items-start justify-between mb-10">
+    <div>
+        {% if program.duration_weeks %}
+        <span class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-2.5 py-1 inline-block mb-4">
+            {{ program.duration_weeks }} weeks
+        </span>
+        {% endif %}
+        <h1 class="display font-extrabold text-6xl uppercase tracking-tight leading-none mb-3">
+            {{ program.name }}
+        </h1>
+        {% if program.description %}
+        <p class="text-zinc-400 text-lg border-l-2 border-yellow-400 pl-5 max-w-xl">
+            {{ program.description }}
+        </p>
+        {% endif %}
+    </div>
+
+    <!-- Delete -->
+    <form method="post" action="/programs/{{ program.id }}/delete"
+          onsubmit="return confirm('Delete this program? This cannot be undone.')">
+        <button type="submit" class="btn-ghost text-red-500 border-red-500/30 hover:border-red-400 hover:text-red-400">
+            Delete
+        </button>
+    </form>
+</div>
+
+<!-- Stats bar -->
+<div class="flex gap-8 p-6 border border-zinc-800 bg-zinc-900/50 mb-10">
+    <div>
+        <p class="display font-extrabold text-4xl text-yellow-400">{{ program.workouts | length }}</p>
+        <p class="tag text-zinc-500">Workouts</p>
+    </div>
+    <div class="w-px bg-zinc-800"></div>
+    <div>
+        <p class="display font-extrabold text-4xl text-white">
+            {% set total_exercises = namespace(count=0) %}
+            {% for workout in program.workouts %}
+                {% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}
+            {% endfor %}
+            {{ total_exercises.count }}
+        </p>
+        <p class="tag text-zinc-500">Total Exercises</p>
+    </div>
+    {% if program.duration_weeks %}
+    <div class="w-px bg-zinc-800"></div>
+    <div>
+        <p class="display font-extrabold text-4xl text-white">{{ program.duration_weeks }}</p>
+        <p class="tag text-zinc-500">Weeks</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Workouts -->
+<div class="flex items-center justify-between mb-6">
+    <h2 class="display font-bold text-3xl uppercase">Workouts</h2>
+    <a href="/programs/{{ program.id }}/workouts/new" class="btn-primary">+ Add Workout</a>
+</div>
+
+{% if program.workouts %}
+<div class="space-y-px">
+    {% for workout in program.workouts %}
+    <a href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+       class="flex items-center justify-between bg-zinc-900 hover:bg-zinc-800 transition-colors p-5 group block">
+        <div class="flex items-center gap-5">
+            <span class="display font-extrabold text-3xl text-zinc-700 w-8">
+                {{ workout.day_number or loop.index }}
+            </span>
+            <div>
+                <h3 class="display font-bold text-xl uppercase group-hover:text-yellow-400 transition-colors">
+                    {{ workout.name }}
+                </h3>
+                {% if workout.notes %}
+                <p class="text-zinc-500 text-sm mt-0.5">{{ workout.notes }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="text-right">
+                <p class="display font-bold text-xl text-white">{{ workout.exercises | length }}</p>
+                <p class="tag text-zinc-600 text-xs">exercises</p>
+            </div>
+            <span class="text-zinc-700 group-hover:text-yellow-400 transition-colors text-xl">→</span>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+
+{% else %}
+<div class="border border-dashed border-zinc-800 p-14 text-center">
+    <p class="display font-bold text-3xl uppercase text-zinc-700 mb-2">No workouts yet</p>
+    <p class="text-zinc-600 mb-6 text-sm">Add your first workout session to this program.</p>
+    <a href="/programs/{{ program.id }}/workouts/new" class="btn-primary">+ Add Workout</a>
+</div>
+{% endif %}
+
+{% endblock %}
