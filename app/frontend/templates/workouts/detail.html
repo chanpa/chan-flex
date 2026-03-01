@@ -45,6 +45,14 @@
             <p class="tag text-zinc-600 text-xs">Sets</p>
         </div>
     </div>
+
+    {% if workout.exercises %}
+    <form method="post" action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start">
+        <button type="submit" class="btn-primary py-3 px-6 sm:px-8">
+            ▶ Start Workout
+        </button>
+    </form>
+    {% endif %}
 </div>
 
 <!-- Exercise list -->
@@ -127,6 +135,28 @@
     </div>
     {% endfor %}
 </div>
+
+{% if past_sessions %}
+<div class="border border-zinc-800 p-4 sm:p-6 mb-6">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="display font-bold text-xl sm:text-2xl uppercase">Past Sessions</h2>
+        <a href="/sessions" class="tag text-zinc-500 hover:text-yellow-400 transition-colors text-xs">View all →</a>
+    </div>
+    <div class="space-y-px">
+    {% for ws in past_sessions %}
+    <a href="/sessions/{{ ws.id }}"
+       class="flex items-center justify-between p-3 sm:p-4 hover:bg-zinc-900 transition-colors group">
+        <div>
+            <p class="tag text-zinc-400 text-xs">{{ ws.started_at.strftime('%b %d, %Y') }}</p>
+            {% set done = ws.sets | selectattr("completed") | list %}
+            <p class="tag text-zinc-600 text-xs">{{ done | length }} sets · {% if ws.duration_minutes %}{{ ws.duration_minutes }} min{% else %}unfinished{% endif %}</p>
+        </div>
+        <span class="text-zinc-700 group-hover:text-yellow-400 transition-colors">→</span>
+    </a>
+    {% endfor %}
+    </div>
+</div>
+{% endif %}
 
 <!-- Add exercise -->
 <div class="border border-zinc-800 p-4 sm:p-6">

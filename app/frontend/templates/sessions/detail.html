@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ ws.workout.name }} — {{ ws.started_at.strftime('%b %d, %Y') }}{% endblock %}
+
+{% block content %}
+
+<a href="/sessions" class="tag text-zinc-500 hover:text-yellow-400 transition-colors inline-flex items-center gap-2 mb-6 sm:mb-8">
+    ← All Sessions
+</a>
+
+<!-- Header -->
+<div class="mb-6 sm:mb-10">
+    <p class="tag text-zinc-500 mb-2">{{ ws.started_at.strftime('%A, %B %d %Y') }}</p>
+    <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none mb-3">
+        {{ ws.workout.name }}
+    </h1>
+    {% if ws.notes %}
+    <p class="text-zinc-400 border-l-2 border-zinc-700 pl-4 text-sm sm:text-base">{{ ws.notes }}</p>
+    {% endif %}
+</div>
+
+<!-- Stats -->
+<div class="flex gap-4 sm:gap-8 p-4 sm:p-6 border border-zinc-800 bg-zinc-900/50 mb-6 sm:mb-10 overflow-x-auto">
+    {% set completed_sets = ws.sets | selectattr("completed") | list %}
+    <div class="shrink-0">
+        <p class="display font-extrabold text-3xl sm:text-4xl text-yellow-400">{{ completed_sets | length }}</p>
+        <p class="tag text-zinc-500">Sets done</p>
+    </div>
+    <div class="w-px bg-zinc-800 shrink-0"></div>
+    <div class="shrink-0">
+        {% set total_reps = namespace(count=0) %}
+        {% for s in completed_sets %}{% if s.reps_completed %}{% set total_reps.count = total_reps.count + s.reps_completed %}{% endif %}{% endfor %}
+        <p class="display font-extrabold text-3xl sm:text-4xl text-white">{{ total_reps.count }}</p>
+        <p class="tag text-zinc-500">Total reps</p>
+    </div>
+    {% if ws.duration_minutes %}
+    <div class="w-px bg-zinc-800 shrink-0"></div>
+    <div class="shrink-0">
+        <p class="display font-extrabold text-3xl sm:text-4xl text-white">{{ ws.duration_minutes }}</p>
+        <p class="tag text-zinc-500">Minutes</p>
+    </div>
+    {% endif %}
+    {% set total_vol = namespace(count=0) %}
+    {% for s in completed_sets %}{% if s.weight_kg and s.reps_completed %}{% set total_vol.count = total_vol.count + (s.weight_kg * s.reps_completed) %}{% endif %}{% endfor %}
+    {% if total_vol.count > 0 %}
+    <div class="w-px bg-zinc-800 shrink-0"></div>
+    <div class="shrink-0">
+        <p class="display font-extrabold text-3xl sm:text-4xl text-white">{{ "%.0f"|format(total_vol.count) }}</p>
+        <p class="tag text-zinc-500">Total kg lifted</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Exercise breakdown -->
+<div class="space-y-px">
+{% for group in grouped %}
+{% set we = group.workout_exercise %}
+<div class="border border-zinc-800">
+    <div class="flex items-center justify-between p-4 sm:p-5 border-b border-zinc-800 bg-zinc-900/30">
+        <a href="/exercises/{{ we.exercise.id }}"
+           class="display font-bold text-lg sm:text-xl uppercase hover:text-yellow-400 transition-colors">
+            {{ we.exercise.name }}
+        </a>
+        <span class="tag text-zinc-500 text-xs">{{ group.sets | selectattr("completed") | list | length }}/{{ group.sets | length }} sets</span>
+    </div>
+
+    <div class="divide-y divide-zinc-900">
+    {% for s in group.sets %}
+    <div class="flex items-center gap-4 sm:gap-6 px-4 sm:px-5 py-3 {{ 'opacity-40' if not s.completed else '' }}">
+        <span class="display font-bold text-lg text-zinc-600 w-4 shrink-0">{{ s.set_number }}</span>
+        <div class="flex-1 flex items-center gap-4 sm:gap-8">
+            <div>
+                <p class="display font-bold text-xl sm:text-2xl text-white">
+                    {{ s.weight_kg if s.weight_kg else '—' }}<span class="text-zinc-600 text-sm"> kg</span>
+                </p>
+            </div>
+            <span class="text-zinc-700 display">×</span>
+            <div>
+                <p class="display font-bold text-xl sm:text-2xl text-white">
+                    {{ s.reps_completed if s.reps_completed else '—' }}<span class="text-zinc-600 text-sm"> reps</span>
+                </p>
+            </div>
+            {% if s.notes %}
+            <p class="tag text-zinc-500 text-xs hidden sm:block">{{ s.notes }}</p>
+            {% endif %}
+        </div>
+        {% if s.completed %}
+        <span class="text-yellow-400 shrink-0">✓</span>
+        {% else %}
+        <span class="text-zinc-700 shrink-0">—</span>
+        {% endif %}
+    </div>
+    {% endfor %}
+    </div>
+</div>
+{% endfor %}
+</div>
+
+{% endblock %}

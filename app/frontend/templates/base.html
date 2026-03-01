@@ -20,12 +20,16 @@
 
             <!-- Desktop nav -->
             <nav class="hidden sm:flex items-center gap-1">
+                <a href="/sessions" class="tag px-4 py-2 sm:text-lg transition-colors {{ 'text-yellow-400' if active_page == 'sessions' else 'text-zinc-400 hover:text-yellow-400' }}">
+                    Sessions
+                </a>
                 <a href="/exercises" class="tag px-4 py-2 sm:text-lg transition-colors {{ 'text-yellow-400' if active_page == 'exercises' else 'text-zinc-400 hover:text-yellow-400' }}">
                     Exercises
                 </a>
                 <a href="/programs" class="tag px-4 py-2 sm:text-lg transition-colors {{ 'text-yellow-400' if active_page == 'programs' else 'text-zinc-400 hover:text-yellow-400' }}">
                     Programs
                 </a>
+                
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -51,12 +55,16 @@
         <!-- Mobile dropdown -->
         <div id="mobile-menu" class="hidden sm:hidden border-t border-zinc-800 bg-zinc-950/95">
             <nav class="flex flex-col px-4 py-2">
+                <a href="/sessions"
+                   class="tag px-3 py-4 border-b border-zinc-900 transition-colors {{ 'text-yellow-400' if active_page == 'sessions' else 'text-zinc-400 hover:text-yellow-400' }}">
+                    Sessions
+                </a>
                 <a href="/exercises"
-                   class="tag px-3 py-4 border-b border-zinc-900 transition-colors {{ 'text-yellow-400' if active_page == 'exercises' else 'text-zinc-400' }}">
+                   class="tag px-3 py-4 border-b border-zinc-900 transition-colors {{ 'text-yellow-400' if active_page == 'exercises' else 'text-zinc-400 hover:text-yellow-400' }}">
                     Exercises
                 </a>
                 <a href="/programs"
-                   class="tag px-3 py-4 transition-colors {{ 'text-yellow-400' if active_page == 'programs' else 'text-zinc-400' }}">
+                   class="tag px-3 py-4 transition-colors {{ 'text-yellow-400' if active_page == 'programs' else 'text-zinc-400 hover:text-yellow-400' }}">
                     Programs
                 </a>
                 {% if current_user %}

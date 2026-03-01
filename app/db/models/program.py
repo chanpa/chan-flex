@@ -69,26 +69,3 @@ class WorkoutExercise(Base):
 
     workout: Mapped["Workout"] = relationship(back_populates="exercises")
     exercise: Mapped["Exercise"] = relationship()
-    logged_sets: Mapped[list["WorkoutExerciseSet"]] = relationship(
-        back_populates="workout_exercise",
-        order_by="WorkoutExerciseSet.set_number",
-        cascade="all, delete-orphan",
-    )
-
-
-class WorkoutExerciseSet(Base):
-    __tablename__ = "workout_exercise_sets"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-    workout_exercise_id: Mapped[str] = mapped_column(
-        ForeignKey("workout_exercises.id"), nullable=False
-    )
-    set_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    reps: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
-    rest_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-
-    workout_exercise: Mapped["WorkoutExercise"] = relationship(
-        back_populates="logged_sets"
-    )

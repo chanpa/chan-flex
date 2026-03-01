@@ -1,17 +1,51 @@
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse
 
-from app.db.models.user import User
-from app.dependencies import get_current_user
+from sqlalchemy import select, func
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.db.models import User, Program, Exercise, Workout
+from app.dependencies import get_current_user, get_db
 from app.frontend import render
-from app.routes import auth, exercises, program, user, workout
+from app.routes import auth, exercises, program, user, workout, sessions
+from app.repositories.session_repo import SessionRepository
 
 router = APIRouter()
 
 
 @router.get("/", response_class=HTMLResponse)
-def root(request: Request, current_user: User | None = Depends(get_current_user)):
-    return render(request, "base.html", current_user=current_user)
+async def root(request: Request, db: AsyncSession = Depends(get_db), current_user: User | None = Depends(get_current_user)):
+    if not current_user:
+        return render(request, "home/landing.html", current_user=current_user)
+    
+    # Fetch stats
+    program_count = await db.scalar(
+        select(func.count(Program.id)).where(Program.user_id == current_user.id)
+    )
+    workout_count = await db.scalar(
+        select(func.count(Workout.id))
+        .join(Program)
+        .where(Program.user_id == current_user.id)
+    )
+    exercise_count = await db.scalar(select(func.count(Exercise.id)))
+
+    # Most recently updated program
+    result = await db.execute(
+        select(Program)
+        .where(Program.user_id == current_user.id)
+        .order_by(Program.updated_at.desc())
+        .limit(1)
+    )
+    recent_program = result.scalar_one_or_none()
+
+    recent_sessions = await SessionRepository(db).get_all_for_user(current_user.id, limit=3)
+
+    return render(request, "home/dashboard.html", {
+        "program_count":  program_count,
+        "workout_count":  workout_count,
+        "exercise_count": exercise_count,
+        "recent_program": recent_program,
+        "recent_sessions": recent_sessions,
+    }, current_user=current_user)
 
 
 @router.get("/health")
@@ -26,3 +60,4 @@ def register_routes(app: FastAPI):
     app.include_router(exercises.router)
     app.include_router(program.router)
     app.include_router(workout.router)
+    app.include_router(sessions.router)

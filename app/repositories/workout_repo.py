@@ -14,7 +14,6 @@ class WorkoutRepository:
             selectinload(Workout.exercises)
             .selectinload(WorkoutExercise.exercise)
             .selectinload(Exercise.muscles),
-            selectinload(Workout.exercises).selectinload(WorkoutExercise.logged_sets),
         )
 
     async def get_by_id(self, workout_id: str, program_id: str) -> Workout | None:
