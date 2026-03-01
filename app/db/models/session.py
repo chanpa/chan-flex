@@ -6,7 +6,7 @@ from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Te
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, new_uuid
-from app.db.models import User, Workout, WorkoutExercise
+from app.db.models import Workout, WorkoutExercise
 
 
 class WorkoutSession(Base):
@@ -22,7 +22,7 @@ class WorkoutSession(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     workout: Mapped[Workout] = relationship()
-    user: Mapped[User] = relationship()
+    user: Mapped["User"] = relationship()
     sets: Mapped[list["SessionSet"]] = relationship(
         back_populates="session",
         cascade="all, delete-orphan",
