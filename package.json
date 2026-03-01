@@ -1,6 +1,8 @@
 {
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.18",
+    "prettier": "^3.8.1",
+    "prettier-plugin-jinja-template": "^2.1.0",
     "tailwindcss": "^4.1.18"
   }
 }

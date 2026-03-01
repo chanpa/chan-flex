@@ -2,47 +2,89 @@
 {% block title %}New Workout — {{ program.name }}{% endblock %}
 
 {% block content %}
+    <nav class="flex items-center gap-2 mb-6 sm:mb-8 flex-wrap">
+        <a
+            href="/programs"
+            class="tag text-zinc-600 hover:text-yellow-400 transition-colors"
+        >
+            Programs
+        </a>
+        <span class="tag text-zinc-700">→</span>
+        <a
+            href="/programs/{{ program.id }}"
+            class="tag text-zinc-600 hover:text-yellow-400 transition-colors truncate max-w-32 sm:max-w-none"
+        >
+            {{ program.name }}
+        </a>
+        <span class="tag text-zinc-700">→</span>
+        <span class="tag text-zinc-400">New Workout</span>
+    </nav>
 
-<nav class="flex items-center gap-2 mb-6 sm:mb-8 flex-wrap">
-    <a href="/programs" class="tag text-zinc-600 hover:text-yellow-400 transition-colors">Programs</a>
-    <span class="tag text-zinc-700">→</span>
-    <a href="/programs/{{ program.id }}" class="tag text-zinc-600 hover:text-yellow-400 transition-colors truncate max-w-32 sm:max-w-none">
-        {{ program.name }}
-    </a>
-    <span class="tag text-zinc-700">→</span>
-    <span class="tag text-zinc-400">New Workout</span>
-</nav>
-
-<div class="mb-6 sm:mb-10">
-    <p class="tag text-yellow-400 mb-2">{{ program.name }}</p>
-    <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none">New Workout</h1>
-</div>
-
-<form method="post" action="/programs/{{ program.id }}/workouts" class="max-w-xl space-y-5 sm:space-y-6">
-
-    <div>
-        <label class="tag text-zinc-400 block mb-2" for="name">Workout Name</label>
-        <input type="text" id="name" name="name" class="input-field"
-               placeholder="e.g. Push Day A"
-               value="{{ form['name'] if form else '' }}">
-        {% if errors and errors['name'] %}
-        <p class="tag text-red-400 mt-1.5">{{ errors['name'] }}</p>
-        {% endif %}
+    <div class="mb-6 sm:mb-10">
+        <p class="tag text-yellow-400 mb-2">{{ program.name }}</p>
+        <h1
+            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
+        >
+            New Workout
+        </h1>
     </div>
 
-    <div>
-        <label class="tag text-zinc-400 block mb-2" for="notes">
-            Notes <span class="text-zinc-600 normal-case font-normal ml-1">(optional)</span>
-        </label>
-        <textarea id="notes" name="notes" rows="2" class="input-field"
-                  placeholder="e.g. Upper body focus, keep rest periods short">{{ form['notes'] if form else '' }}</textarea>
-    </div>
+    <form
+        method="post"
+        action="/programs/{{ program.id }}/workouts"
+        class="max-w-xl space-y-5 sm:space-y-6"
+    >
+        <div>
+            <label class="tag text-zinc-400 block mb-2" for="name"
+                >Workout Name</label
+            >
+            <input
+                type="text"
+                id="name"
+                name="name"
+                class="input-field"
+                placeholder="e.g. Push Day A"
+                value="{{ form['name'] if form else '' }}"
+            />
+            {% if errors and errors['name'] %}
+                <p class="tag text-red-400 mt-1.5">{{ errors['name'] }}</p>
+            {% endif %}
+        </div>
 
-    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <button type="submit" class="btn-primary py-4 px-10 text-lg text-center">Create Workout</button>
-        <a href="/programs/{{ program.id }}" class="btn-ghost text-center py-4 px-6">Cancel</a>
-    </div>
+        <div>
+            <label class="tag text-zinc-400 block mb-2" for="notes">
+                Notes
+                <span class="text-zinc-600 normal-case font-normal ml-1"
+                    >(optional)</span
+                >
+            </label>
+            <textarea
+                id="notes"
+                name="notes"
+                rows="2"
+                class="input-field"
+                placeholder="e.g. Upper body focus, keep rest periods short"
+            >
+                {{ form['notes'] if form else '' }}
+            </textarea
+            >
+        </div>
 
-</form>
-
+        <div
+            class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+        >
+            <button
+                type="submit"
+                class="btn-primary py-4 px-10 text-lg text-center"
+            >
+                Create Workout
+            </button>
+            <a
+                href="/programs/{{ program.id }}"
+                class="btn-ghost text-center py-4 px-6"
+            >
+                Cancel
+            </a>
+        </div>
+    </form>
 {% endblock %}

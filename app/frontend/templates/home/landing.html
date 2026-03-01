@@ -2,51 +2,67 @@
 {% block title %}ChanFlex — Train Smarter{% endblock %}
 
 {% block content %}
-
-<!-- Hero -->
-<div class="flex flex-col items-center justify-center text-center py-16 sm:py-28">
-
-    <p class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-3 py-1 mb-6 sm:mb-8">
-        Training made simple
-    </p>
-
-    <h1 class="display font-extrabold uppercase leading-none tracking-tight mb-6 sm:mb-8"
-        style="font-size: clamp(3.5rem, 12vw, 9rem);">
-        Build.<br>
-        <span class="text-yellow-400">Lift.</span><br>
-        Progress.
-    </h1>
-
-    <p class="text-zinc-400 text-lg sm:text-xl max-w-md mb-10 sm:mb-14 leading-relaxed">
-        Plan your training programs, organise your workouts,
-        and track every exercise — all in one place.
-    </p>
-
-    <a href="/auth/login" class="btn-primary py-4 px-10 text-xl">
-        Sign in with Google
-    </a>
-</div>
-
-<!-- Feature strip -->
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-px bg-zinc-800 border border-zinc-800 mt-8 sm:mt-0">
-    <div class="bg-zinc-950 p-6 sm:p-8">
-        <p class="display font-extrabold text-4xl text-yellow-400 mb-2">Programs</p>
-        <p class="text-zinc-500 text-sm leading-relaxed">
-            Build multi-week training plans with as many workouts as you need.
+    <!-- Hero -->
+    <div
+        class="flex flex-col items-center justify-center text-center py-16 sm:py-28"
+    >
+        <p
+            class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-3 py-1 mb-6 sm:mb-8"
+        >
+            Training made simple
         </p>
-    </div>
-    <div class="bg-zinc-950 p-6 sm:p-8">
-        <p class="display font-extrabold text-4xl text-white mb-2">Workouts</p>
-        <p class="text-zinc-500 text-sm leading-relaxed">
-            Organise exercises into sessions with prescribed sets, reps, and rest.
-        </p>
-    </div>
-    <div class="bg-zinc-950 p-6 sm:p-8">
-        <p class="display font-extrabold text-4xl text-white mb-2">Exercises</p>
-        <p class="text-zinc-500 text-sm leading-relaxed">
-            A full exercise library with muscle group breakdowns and video links.
-        </p>
-    </div>
-</div>
 
+        <h1
+            class="display font-extrabold uppercase leading-none tracking-tight mb-6 sm:mb-8"
+            style="font-size: clamp(3.5rem, 12vw, 9rem);"
+        >
+            Build.<br />
+            <span class="text-yellow-400">Lift.</span><br />
+            Progress.
+        </h1>
+
+        <p
+            class="text-zinc-400 text-lg sm:text-xl max-w-md mb-10 sm:mb-14 leading-relaxed"
+        >
+            Plan your training programs, organise your workouts, and track every
+            exercise — all in one place.
+        </p>
+
+        <a href="/auth/login" class="btn-primary py-4 px-10 text-xl">
+            Sign in with Google
+        </a>
+    </div>
+
+    <!-- Feature strip -->
+    <div
+        class="grid grid-cols-1 sm:grid-cols-3 gap-px bg-zinc-800 border border-zinc-800 mt-8 sm:mt-0"
+    >
+        <div class="bg-zinc-950 p-6 sm:p-8">
+            <p class="display font-extrabold text-4xl text-yellow-400 mb-2">
+                Programs
+            </p>
+            <p class="text-zinc-500 text-sm leading-relaxed">
+                Build multi-week training plans with as many workouts as you
+                need.
+            </p>
+        </div>
+        <div class="bg-zinc-950 p-6 sm:p-8">
+            <p class="display font-extrabold text-4xl text-white mb-2">
+                Workouts
+            </p>
+            <p class="text-zinc-500 text-sm leading-relaxed">
+                Organise exercises into sessions with prescribed sets, reps, and
+                rest.
+            </p>
+        </div>
+        <div class="bg-zinc-950 p-6 sm:p-8">
+            <p class="display font-extrabold text-4xl text-white mb-2">
+                Exercises
+            </p>
+            <p class="text-zinc-500 text-sm leading-relaxed">
+                A full exercise library with muscle group breakdowns and video
+                links.
+            </p>
+        </div>
+    </div>
 {% endblock %}
