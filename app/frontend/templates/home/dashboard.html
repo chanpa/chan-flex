@@ -31,12 +31,14 @@
 {% if recent_program %}
 <div class="mb-8 sm:mb-12">
     <p class="tag text-zinc-500 mb-4">Continue where you left off</p>
-    <a href="/programs/{{ recent_program.id }}"
-       class="block border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-900 transition-colors p-5 sm:p-8 group">
-        <div class="flex items-center justify-between">
+
+    <div class="border border-zinc-800">
+        <!-- Program header -->
+        <a href="/programs/{{ recent_program.id }}"
+           class="flex items-center justify-between p-5 sm:p-8 hover:bg-zinc-900/50 transition-colors group border-b border-zinc-800 block">
             <div class="min-w-0">
                 {% if recent_program.duration_weeks %}
-                <span class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-2 py-0.5 inline-block mb-3">
+                <span class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-2 py-0.5 inline-block mb-2">
                     {{ recent_program.duration_weeks }} weeks
                 </span>
                 {% endif %}
@@ -44,12 +46,45 @@
                     {{ recent_program.name }}
                 </h2>
                 {% if recent_program.description %}
-                <p class="text-zinc-500 text-sm mt-2 line-clamp-1">{{ recent_program.description }}</p>
+                <p class="text-zinc-500 text-sm mt-1 line-clamp-1">{{ recent_program.description }}</p>
                 {% endif %}
             </div>
-            <span class="text-zinc-700 group-hover:text-yellow-400 transition-colors text-3xl ml-6 shrink-0">→</span>
+            <span class="text-zinc-700 group-hover:text-yellow-400 transition-colors text-2xl ml-4 shrink-0">→</span>
+        </a>
+
+        <!-- Workout list with start buttons -->
+        {% if recent_program.workouts %}
+        <div class="divide-y divide-zinc-900">
+            {% for workout in recent_program.workouts %}
+            <div class="flex items-center justify-between px-5 sm:px-8 py-3 sm:py-4 hover:bg-zinc-900/30 transition-colors">
+                <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+                    <span class="display font-extrabold text-xl text-zinc-700 shrink-0 w-5">
+                        {{ workout.day_number or loop.index }}
+                    </span>
+                    <a href="/programs/{{ recent_program.id }}/workouts/{{ workout.id }}"
+                       class="display font-bold text-base sm:text-lg uppercase hover:text-yellow-400 transition-colors truncate">
+                        {{ workout.name }}
+                    </a>
+                </div>
+                <form method="post"
+                      action="/programs/{{ recent_program.id }}/workouts/{{ workout.id }}/start"
+                      class="shrink-0 ml-3">
+                    <button type="submit" class="btn-primary text-xs sm:text-sm py-2 px-3 sm:px-5">
+                        ▶ Start
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
         </div>
-    </a>
+        {% else %}
+        <div class="px-5 sm:px-8 py-6 text-center">
+            <p class="tag text-zinc-700 text-xs mb-3">No workouts in this program yet</p>
+            <a href="/programs/{{ recent_program.id }}/workouts/new" class="btn-ghost text-xs py-2 px-4">
+                + Add Workout
+            </a>
+        </div>
+        {% endif %}
+    </div>
 </div>
 {% endif %}
 

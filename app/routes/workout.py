@@ -7,8 +7,8 @@ from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
-from app.repositories.workout_repo import WorkoutRepository
 from app.repositories.session_repo import SessionRepository
+from app.repositories.workout_repo import WorkoutRepository
 
 router = APIRouter(prefix="/programs/{program_id}/workouts", tags=["workouts"])
 
@@ -51,7 +51,9 @@ async def get_workout(
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
 
-    past_sessions = await SessionRepository(db).get_for_workout(workout_id, current_user.id)
+    past_sessions = await SessionRepository(db).get_for_workout(
+        workout_id, current_user.id
+    )
 
     return render(
         request,

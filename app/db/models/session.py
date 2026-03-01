@@ -1,29 +1,33 @@
 from __future__ import annotations
+
 from datetime import datetime
-from sqlalchemy import String, Integer, Float, Text, DateTime, ForeignKey, func, Boolean
+
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.db.base import Base, new_uuid
-from app.db.models import Workout, User, WorkoutExercise
+from app.db.models import User, Workout, WorkoutExercise
 
 
 class WorkoutSession(Base):
     """A user performing a specific workout on a specific date."""
+
     __tablename__ = "workout_sessions"
 
-    id:          Mapped[str]           = mapped_column(String(36), primary_key=True, default=new_uuid)
-    user_id:     Mapped[str]           = mapped_column(ForeignKey("users.id"), nullable=False)
-    workout_id:  Mapped[str]           = mapped_column(ForeignKey("workouts.id"), nullable=False)
-    started_at:  Mapped[datetime]      = mapped_column(DateTime, default=func.now())
-    finished_at: Mapped[datetime|None] = mapped_column(DateTime, nullable=True)
-    notes:       Mapped[str|None]      = mapped_column(Text, nullable=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    workout:     Mapped[Workout]              = relationship()
-    user:        Mapped[User]                 = relationship()
-    sets:        Mapped[list["SessionSet"]]     = relationship(
-                     back_populates="session",
-                     cascade="all, delete-orphan",
-                     order_by="SessionSet.workout_exercise_id, SessionSet.set_number"
-                 )
+    workout: Mapped[Workout] = relationship()
+    user: Mapped[User] = relationship()
+    sets: Mapped[list["SessionSet"]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="SessionSet.workout_exercise_id, SessionSet.set_number",
+    )
 
     @property
     def is_finished(self) -> bool:
@@ -38,16 +42,21 @@ class WorkoutSession(Base):
 
 class SessionSet(Base):
     """A single logged set during a workout session."""
+
     __tablename__ = "session_sets"
 
-    id:                   Mapped[str]        = mapped_column(String(36), primary_key=True, default=new_uuid)
-    session_id:           Mapped[str]        = mapped_column(ForeignKey("workout_sessions.id"), nullable=False)
-    workout_exercise_id:  Mapped[str]        = mapped_column(ForeignKey("workout_exercises.id"), nullable=False)
-    set_number:           Mapped[int]        = mapped_column(Integer, nullable=False)
-    completed:            Mapped[bool]       = mapped_column(Boolean, default=False)
-    weight_kg:            Mapped[float|None] = mapped_column(Float, nullable=True)
-    reps_completed:       Mapped[int|None]   = mapped_column(Integer, nullable=True)
-    notes:                Mapped[str|None]   = mapped_column(Text, nullable=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("workout_sessions.id"), nullable=False
+    )
+    workout_exercise_id: Mapped[str] = mapped_column(
+        ForeignKey("workout_exercises.id"), nullable=False
+    )
+    set_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reps_completed: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    session:          Mapped[WorkoutSession]  = relationship(back_populates="sets")
+    session: Mapped[WorkoutSession] = relationship(back_populates="sets")
     workout_exercise: Mapped[WorkoutExercise] = relationship()

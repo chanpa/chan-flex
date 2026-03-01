@@ -1,26 +1,27 @@
-from fastapi import APIRouter, Depends, Request, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.dependencies import get_db, require_current_user
 from app.db.models import WorkoutExercise
+from app.dependencies import get_db, require_current_user
+from app.frontend import render
+from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
-from app.repositories.program_repo import ProgramRepository
-from app.frontend import render
 
 router = APIRouter()
 
 
-@router.post("/programs/{program_id}/workouts/{workout_id}/start",
-             response_class=HTMLResponse)
+@router.post(
+    "/programs/{program_id}/workouts/{workout_id}/start", response_class=HTMLResponse
+)
 async def start_session(
-    request:      Request,
-    program_id:   str,
-    workout_id:   str,
-    db:           AsyncSession = Depends(get_db),
-    current_user              = Depends(require_current_user),
+    request: Request,
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
 ):
     program_repo = ProgramRepository(db)
     program = await program_repo.get_by_id(program_id, current_user.id)
@@ -34,6 +35,7 @@ async def start_session(
 
     # Load exercises with full details for the session
     from sqlalchemy import select
+
     result = await db.execute(
         select(WorkoutExercise)
         .where(WorkoutExercise.workout_id == workout_id)
@@ -53,18 +55,15 @@ async def start_session(
     )
     await db.commit()
 
-    return RedirectResponse(
-        url=f"/sessions/{ws.id}",
-        status_code=303
-    )
+    return RedirectResponse(url=f"/sessions/{ws.id}", status_code=303)
 
 
 @router.get("/sessions/{session_id}", response_class=HTMLResponse)
 async def view_session(
-    request:      Request,
-    session_id:   str,
-    db:           AsyncSession = Depends(get_db),
-    current_user              = Depends(require_current_user),
+    request: Request,
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
 ):
     session_repo = SessionRepository(db)
     ws = await session_repo.get_by_id(session_id, current_user.id)
@@ -79,20 +78,25 @@ async def view_session(
             grouped[we_id] = {"workout_exercise": s.workout_exercise, "sets": []}
         grouped[we_id]["sets"].append(s)
 
-    return render(request, "sessions/active.html" if not ws.is_finished else "sessions/detail.html", {
-        "ws":      ws,
-        "grouped": list(grouped.values()),
-    }, current_user=current_user, active_page="sessions")
+    return render(
+        request,
+        "sessions/active.html" if not ws.is_finished else "sessions/detail.html",
+        {
+            "ws": ws,
+            "grouped": list(grouped.values()),
+        },
+        current_user=current_user,
+        active_page="sessions",
+    )
 
 
-@router.post("/sessions/{session_id}/sets/{set_id}/log",
-             response_class=JSONResponse)
+@router.post("/sessions/{session_id}/sets/{set_id}/log", response_class=JSONResponse)
 async def log_set(
-    request:    Request,
+    request: Request,
     session_id: str,
-    set_id:     str,
-    db:         AsyncSession = Depends(get_db),
-    current_user             = Depends(require_current_user),
+    set_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
 ):
     # Verify session belongs to user
     session_repo = SessionRepository(db)
@@ -102,7 +106,7 @@ async def log_set(
 
     form = await request.form()
     weight_raw = form.get("weight_kg", "").strip()
-    reps_raw   = form.get("reps_completed", "").strip()
+    reps_raw = form.get("reps_completed", "").strip()
 
     logged = await session_repo.log_set(
         session_set_id=set_id,
@@ -120,10 +124,10 @@ async def log_set(
 
 @router.post("/sessions/{session_id}/finish", response_class=HTMLResponse)
 async def finish_session(
-    request:    Request,
+    request: Request,
     session_id: str,
-    db:         AsyncSession = Depends(get_db),
-    current_user             = Depends(require_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
 ):
     session_repo = SessionRepository(db)
     ws = await session_repo.get_by_id(session_id, current_user.id)
@@ -141,12 +145,35 @@ async def finish_session(
 
 @router.get("/sessions", response_class=HTMLResponse)
 async def list_sessions(
-    request:      Request,
-    db:           AsyncSession = Depends(get_db),
-    current_user              = Depends(require_current_user),
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
 ):
     session_repo = SessionRepository(db)
     sessions = await session_repo.get_all_for_user(current_user.id)
-    return render(request, "sessions/list.html", {
-        "sessions": sessions,
-    }, current_user=current_user, active_page="sessions")
+    return render(
+        request,
+        "sessions/list.html",
+        {
+            "sessions": sessions,
+        },
+        current_user=current_user,
+        active_page="sessions",
+    )
+
+
+@router.post("/sessions/{session_id}/delete", response_class=HTMLResponse)
+async def delete_session(
+    request: Request,
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
+):
+    session_repo = SessionRepository(db)
+    ws = await session_repo.get_by_id(session_id, current_user.id)
+    if not ws:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    await db.delete(ws)
+    await db.commit()
+    return RedirectResponse(url="/sessions", status_code=303)

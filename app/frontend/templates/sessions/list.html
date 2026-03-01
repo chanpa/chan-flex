@@ -15,7 +15,7 @@
 <div class="space-y-px">
 {% for ws in sessions %}
 <a href="/sessions/{{ ws.id }}"
-   class="flex items-center justify-between bg-zinc-900 hover:bg-zinc-800 transition-colors p-4 sm:p-5 group block border border-zinc-800">
+   class="flex items-center justify-between bg-zinc-900 hover:bg-zinc-800 transition-colors p-4 sm:p-5 group border border-zinc-800">
     <div class="min-w-0">
         <p class="tag text-zinc-500 text-xs mb-1">{{ ws.started_at.strftime('%a %b %d, %Y') }}</p>
         <h2 class="display font-bold text-lg sm:text-xl uppercase group-hover:text-yellow-400 transition-colors truncate">

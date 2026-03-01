@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
+
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from app.db.models import WorkoutSession, SessionSet, WorkoutExercise, Exercise
+
+from app.db.models import Exercise, SessionSet, WorkoutExercise, WorkoutSession
 
 
 class SessionRepository:
@@ -10,15 +12,12 @@ class SessionRepository:
         self.session = session
 
     def _base_query(self):
-        return (
-            select(WorkoutSession)
-            .options(
-                selectinload(WorkoutSession.workout),
-                selectinload(WorkoutSession.sets)
-                .selectinload(SessionSet.workout_exercise)
-                .selectinload(WorkoutExercise.exercise)
-                .selectinload(Exercise.muscles),
-            )
+        return select(WorkoutSession).options(
+            selectinload(WorkoutSession.workout),
+            selectinload(WorkoutSession.sets)
+            .selectinload(SessionSet.workout_exercise)
+            .selectinload(WorkoutExercise.exercise)
+            .selectinload(Exercise.muscles),
         )
 
     async def get_by_id(self, session_id: str, user_id: str) -> WorkoutSession | None:
@@ -30,7 +29,9 @@ class SessionRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_for_workout(self, workout_id: str, user_id: str) -> list[WorkoutSession]:
+    async def get_for_workout(
+        self, workout_id: str, user_id: str
+    ) -> list[WorkoutSession]:
         result = await self.session.execute(
             self._base_query()
             .where(
@@ -41,7 +42,9 @@ class SessionRepository:
         )
         return result.scalars().all()
 
-    async def get_all_for_user(self, user_id: str, limit: int = 20) -> list[WorkoutSession]:
+    async def get_all_for_user(
+        self, user_id: str, limit: int = 20
+    ) -> list[WorkoutSession]:
         result = await self.session.execute(
             self._base_query()
             .where(WorkoutSession.user_id == user_id)
@@ -60,7 +63,9 @@ class SessionRepository:
         )
         return result.scalar_one_or_none()
 
-    async def start(self, user_id: str, workout_id: str, exercises: list[WorkoutExercise]) -> WorkoutSession:
+    async def start(
+        self, user_id: str, workout_id: str, exercises: list[WorkoutExercise]
+    ) -> WorkoutSession:
         ws = WorkoutSession(user_id=user_id, workout_id=workout_id)
         self.session.add(ws)
         await self.session.flush()
@@ -68,12 +73,14 @@ class SessionRepository:
         # Pre-populate all sets from the workout prescription
         for we in exercises:
             for set_num in range(1, we.sets + 1):
-                self.session.add(SessionSet(
-                    session_id=ws.id,
-                    workout_exercise_id=we.id,
-                    set_number=set_num,
-                    completed=False,
-                ))
+                self.session.add(
+                    SessionSet(
+                        session_id=ws.id,
+                        workout_exercise_id=we.id,
+                        set_number=set_num,
+                        completed=False,
+                    )
+                )
         await self.session.flush()
         await self.session.refresh(ws)
         return ws
@@ -81,10 +88,10 @@ class SessionRepository:
     async def log_set(
         self,
         session_set_id: str,
-        session_id:     str,
-        weight_kg:      float | None,
+        session_id: str,
+        weight_kg: float | None,
         reps_completed: int | None,
-        notes:          str | None,
+        notes: str | None,
     ) -> SessionSet | None:
         result = await self.session.execute(
             select(SessionSet).where(
@@ -95,10 +102,10 @@ class SessionRepository:
         s = result.scalar_one_or_none()
         if not s:
             return None
-        s.weight_kg      = weight_kg
+        s.weight_kg = weight_kg
         s.reps_completed = reps_completed
-        s.notes          = notes
-        s.completed      = True
+        s.notes = notes
+        s.completed = True
         return s
 
     async def finish(self, workout_session: WorkoutSession) -> WorkoutSession:

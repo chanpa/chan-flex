@@ -3,9 +3,17 @@
 
 {% block content %}
 
-<a href="/sessions" class="tag text-zinc-500 hover:text-yellow-400 transition-colors inline-flex items-center gap-2 mb-6 sm:mb-8">
-    ← All Sessions
-</a>
+<div class="flex items-center justify-between mb-6 sm:mb-8">
+    <a href="/sessions" class="tag text-zinc-500 hover:text-yellow-400 transition-colors inline-flex items-center gap-2">
+        ← All Sessions
+    </a>
+    <form method="post" action="/sessions/{{ ws.id }}/delete"
+          onsubmit="return confirm('Delete this session? This cannot be undone.')">
+        <button type="submit" class="btn-ghost text-red-500 border-red-500/30 hover:border-red-400 hover:text-red-400 text-xs py-1.5 px-3">
+            Delete
+        </button>
+    </form>
+</div>
 
 <!-- Header -->
 <div class="mb-6 sm:mb-10">
