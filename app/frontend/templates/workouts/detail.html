@@ -15,44 +15,54 @@
 </nav>
 
 <!-- Header -->
-<div class="flex items-start justify-between mb-6 sm:mb-10 gap-4">
-    <div class="min-w-0">
-        {% if workout.day_number %}
-        <span class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-2.5 py-1 inline-block mb-3 sm:mb-4">
-            Day {{ workout.day_number }}
-        </span>
-        {% endif %}
-        <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none wrap-break-word">
-            {{ workout.name }}
-        </h1>
+<div class="mb-6 sm:mb-10">
+
+    <div class="flex items-stretch justify-between gap-4 mb-3">
+        <div class="min-w-0 flex-1">
+            {% if workout.day_number %}
+            <span class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-2.5 py-1 inline-block mb-2 sm:mb-4">
+                Day {{ workout.day_number }}
+            </span>
+            {% endif %}
+            <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none break-words">
+                {{ workout.name }}
+            </h1>
+        </div>
+
+        <div class="flex flex-row gap-2 sm:gap-3 shrink-0 justify-between">
+            {% set total_sets = namespace(count=0) %}
+            {% for we in workout.exercises %}
+                {% set total_sets.count = total_sets.count + we.sets %}
+            {% endfor %}
+            <div class="text-right border border-zinc-800 px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center">
+                <p class="display font-extrabold text-2xl sm:text-3xl text-white">{{ workout.exercises | length }}</p>
+                <p class="tag text-zinc-600 text-xs">Exercises</p>
+            </div>
+            <div class="text-right border border-zinc-800 px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center">
+                <p class="display font-extrabold text-2xl sm:text-3xl text-yellow-400">{{ total_sets.count }}</p>
+                <p class="tag text-zinc-600 text-xs">Sets</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-4">
         {% if workout.notes %}
-        <p class="text-zinc-500 mt-2 sm:mt-3 border-l-2 border-zinc-700 pl-3 sm:pl-4 text-sm sm:text-base">{{ workout.notes }}</p>
+        <p class="text-zinc-500 border-l-2 border-zinc-700 pl-3 sm:pl-4 text-sm sm:text-base flex-1">
+            {{ workout.notes }}
+        </p>
+        {% else %}
+        <div class="flex-1"></div>
+        {% endif %}
+
+        {% if workout.exercises %}
+        <form method="post" action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start" class="shrink-0">
+            <button type="submit" class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base">
+                ▶ Start
+            </button>
+        </form>
         {% endif %}
     </div>
 
-    <!-- Stats -->
-    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        {% set total_sets = namespace(count=0) %}
-        {% for we in workout.exercises %}
-            {% set total_sets.count = total_sets.count + we.sets %}
-        {% endfor %}
-        <div class="text-right border border-zinc-800 px-3 sm:px-5 py-2 sm:py-3">
-            <p class="display font-extrabold text-2xl sm:text-3xl text-white">{{ workout.exercises | length }}</p>
-            <p class="tag text-zinc-600 text-xs">Exercises</p>
-        </div>
-        <div class="text-right border border-zinc-800 px-3 sm:px-5 py-2 sm:py-3">
-            <p class="display font-extrabold text-2xl sm:text-3xl text-yellow-400">{{ total_sets.count }}</p>
-            <p class="tag text-zinc-600 text-xs">Sets</p>
-        </div>
-    </div>
-
-    {% if workout.exercises %}
-    <form method="post" action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start">
-        <button type="submit" class="btn-primary py-3 px-6 sm:px-8">
-            ▶ Start Workout
-        </button>
-    </form>
-    {% endif %}
 </div>
 
 <!-- Exercise list -->

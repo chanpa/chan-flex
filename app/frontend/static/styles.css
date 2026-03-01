@@ -424,6 +424,9 @@
   .flex-col {
     flex-direction: column;
   }
+  .flex-row {
+    flex-direction: row;
+  }
   .flex-wrap {
     flex-wrap: wrap;
   }
@@ -813,9 +816,6 @@
   .break-words {
     overflow-wrap: break-word;
   }
-  .wrap-break-word {
-    overflow-wrap: break-word;
-  }
   .text-red-400 {
     color: var(--color-red-400);
   }
@@ -972,11 +972,6 @@
   .sm\:mt-2 {
     @media (width >= 40rem) {
       margin-top: calc(var(--spacing) * 2);
-    }
-  }
-  .sm\:mt-3 {
-    @media (width >= 40rem) {
-      margin-top: calc(var(--spacing) * 3);
     }
   }
   .sm\:mt-8 {
@@ -1335,6 +1330,7 @@
 @layer base {
   html {
     font-size: 18px;
+    scrollbar-gutter: stable;
   }
   body {
     font-family: 'Barlow', sans-serif;
