@@ -316,9 +316,6 @@
   .hidden {
     display: none;
   }
-  .inline {
-    display: inline;
-  }
   .inline-block {
     display: inline-block;
   }
@@ -327,9 +324,6 @@
   }
   .h-6 {
     height: calc(var(--spacing) * 6);
-  }
-  .h-14 {
-    height: calc(var(--spacing) * 14);
   }
   .h-full {
     height: 100%;
