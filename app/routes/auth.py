@@ -56,7 +56,7 @@ async def callback_google(
     return RedirectResponse("/")
 
 
-@router.get("/logout")
+@router.post("/logout")
 async def logout(request: Request):
     request.session.clear()
-    return RedirectResponse("/")
+    return RedirectResponse("/", status_code=302)

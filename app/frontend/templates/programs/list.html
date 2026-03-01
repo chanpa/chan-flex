@@ -3,54 +3,55 @@
 
 {% block content %}
 
-<div class="flex items-end justify-between mb-10">
+<div class="flex items-end justify-between mb-6 sm:mb-10">
     <div>
-        <p class="tag text-lg text-yellow-400 mb-2">My Training</p>
-        <h1 class="display font-extrabold text-6xl uppercase tracking-tight leading-none">Programs</h1>
-        <p class="text-zinc-500 mt-2 text-sm">{{ programs | length }} program{{ 's' if programs | length != 1 }}</p>
+        <p class="tag text-yellow-400 mb-1 sm:mb-2">My Training</p>
+        <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none">Programs</h1>
+        <p class="text-zinc-500 mt-1 sm:mt-2 text-sm">
+            {{ programs | length }} program{{ 's' if programs | length != 1 }}
+        </p>
     </div>
-    <a href="/programs/new" class="btn-primary flex items-center gap-2">
-        <span class="text-xl leading-none mb-0.5">+</span> New Program
+    <a href="/programs/new" class="btn-primary flex items-center gap-2 text-sm sm:text-base px-3 sm:px-6">
+        <span class="text-lg leading-none">+</span>
+        <span class="hidden sm:inline">New Program</span>
+        <span class="sm:hidden">New</span>
     </a>
 </div>
 
 {% if programs %}
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-zinc-800">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-zinc-800">
     {% for program in programs %}
-    <a href="/programs/{{ program.id }}"
-       class="bg-zinc-950 p-6 hover:bg-zinc-900 transition-colors group block">
+    {% set total_exercises = namespace(count=0) %}
+    {% for workout in program.workouts %}
+        {% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}
+    {% endfor %}
 
-        <!-- Duration badge -->
+    <a href="/programs/{{ program.id }}"
+       class="bg-zinc-950 p-4 sm:p-6 hover:bg-zinc-900 transition-colors group block">
+
         {% if program.duration_weeks %}
-        <div class="mb-4">
+        <div class="mb-3 sm:mb-4">
             <span class="tag text-yellow-400 border border-yellow-400/30 bg-yellow-400/5 px-2 py-0.5">
                 {{ program.duration_weeks }} weeks
             </span>
         </div>
         {% endif %}
 
-        <h2 class="display font-bold text-2xl uppercase leading-tight group-hover:text-yellow-400 transition-colors mb-2">
+        <h2 class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:text-yellow-400 transition-colors mb-2">
             {{ program.name }}
         </h2>
 
         {% if program.description %}
-        <p class="text-zinc-500 text-sm leading-relaxed mb-4 line-clamp-2">{{ program.description }}</p>
+        <p class="text-zinc-500 text-sm leading-relaxed mb-3 sm:mb-4 line-clamp-2">{{ program.description }}</p>
         {% endif %}
 
-        <!-- Stats -->
-        <div class="flex gap-4 mt-4 pt-4 border-t border-zinc-800">
+        <div class="flex gap-4 sm:gap-6 mt-4 pt-4 border-t border-zinc-800">
             <div>
-                <p class="display font-bold text-2xl text-white">{{ program.workouts | length }}</p>
+                <p class="display font-bold text-xl sm:text-2xl text-white">{{ program.workouts | length }}</p>
                 <p class="tag text-zinc-600 text-xs">Workouts</p>
             </div>
             <div>
-                <p class="display font-bold text-2xl text-white">
-                    {% set total_exercises = namespace(count=0) %}
-                    {% for workout in program.workouts %}
-                        {% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}
-                    {% endfor %}
-                    {{ total_exercises.count }}
-                </p>
+                <p class="display font-bold text-xl sm:text-2xl text-white">{{ total_exercises.count }}</p>
                 <p class="tag text-zinc-600 text-xs">Exercises</p>
             </div>
         </div>
@@ -59,9 +60,9 @@
 </div>
 
 {% else %}
-<div class="border border-dashed border-zinc-800 p-20 text-center">
-    <p class="display font-bold text-4xl uppercase text-zinc-700 mb-3">No programs yet</p>
-    <p class="text-zinc-600 mb-8">Build your first training program to get started.</p>
+<div class="border border-dashed border-zinc-800 p-10 sm:p-20 text-center">
+    <p class="display font-bold text-3xl sm:text-4xl uppercase text-zinc-700 mb-3">No programs yet</p>
+    <p class="text-zinc-600 mb-6 sm:mb-8 text-sm">Build your first training program to get started.</p>
     <a href="/programs/new" class="btn-primary">+ Create Program</a>
 </div>
 {% endif %}

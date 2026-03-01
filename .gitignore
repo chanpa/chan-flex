@@ -20,3 +20,6 @@ seed_exercises.py
 
 # npm
 node_modules
+
+# editor
+.vscode/

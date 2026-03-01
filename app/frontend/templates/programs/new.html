@@ -3,16 +3,16 @@
 
 {% block content %}
 
-<a href="/programs" class="tag text-zinc-500 hover:text-yellow-400 transition-colors inline-flex items-center gap-2 mb-8">
+<a href="/programs" class="tag text-zinc-500 hover:text-yellow-400 transition-colors inline-flex items-center gap-2 mb-6 sm:mb-8">
     ← Back to programs
 </a>
 
-<div class="mb-10">
+<div class="mb-6 sm:mb-10">
     <p class="tag text-yellow-400 mb-2">My Training</p>
-    <h1 class="display font-extrabold text-6xl uppercase tracking-tight leading-none">New Program</h1>
+    <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none">New Program</h1>
 </div>
 
-<form method="post" action="/programs" class="max-w-xl space-y-6">
+<form method="post" action="/programs" class="max-w-xl space-y-5 sm:space-y-6">
 
     <div>
         <label class="tag text-zinc-400 block mb-2" for="name">Program Name</label>
@@ -36,17 +36,17 @@
         <label class="tag text-zinc-400 block mb-2" for="duration_weeks">
             Duration <span class="text-zinc-600 normal-case font-normal ml-1">(weeks, optional)</span>
         </label>
-        <input type="number" id="duration_weeks" name="duration_weeks" class="input-field w-32"
-               min="1" max="52" placeholder="e.g. 12"
+        <input type="number" id="duration_weeks" name="duration_weeks"
+               min="1" max="52" placeholder="e.g. 12" class="input-field w-full sm:w-32"
                value="{{ form['duration_weeks'] if form else '' }}">
         {% if errors and errors['duration_weeks'] %}
         <p class="tag text-red-400 mt-1.5">{{ errors['duration_weeks'] }}</p>
         {% endif %}
     </div>
 
-    <div class="pt-2 flex items-center gap-4">
-        <button type="submit" class="btn-primary py-4 px-10 text-lg">Create Program</button>
-        <a href="/programs" class="btn-ghost">Cancel</a>
+    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <button type="submit" class="btn-primary py-4 px-10 text-lg text-center">Create Program</button>
+        <a href="/programs" class="btn-ghost text-center py-4 px-6">Cancel</a>
     </div>
 
 </form>

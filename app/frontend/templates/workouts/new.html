@@ -3,22 +3,22 @@
 
 {% block content %}
 
-<nav class="flex items-center gap-2 mb-8">
+<nav class="flex items-center gap-2 mb-6 sm:mb-8 flex-wrap">
     <a href="/programs" class="tag text-zinc-600 hover:text-yellow-400 transition-colors">Programs</a>
     <span class="tag text-zinc-700">→</span>
-    <a href="/programs/{{ program.id }}" class="tag text-zinc-600 hover:text-yellow-400 transition-colors">
+    <a href="/programs/{{ program.id }}" class="tag text-zinc-600 hover:text-yellow-400 transition-colors truncate max-w-32 sm:max-w-none">
         {{ program.name }}
     </a>
     <span class="tag text-zinc-700">→</span>
     <span class="tag text-zinc-400">New Workout</span>
 </nav>
 
-<div class="mb-10">
+<div class="mb-6 sm:mb-10">
     <p class="tag text-yellow-400 mb-2">{{ program.name }}</p>
-    <h1 class="display font-extrabold text-6xl uppercase tracking-tight leading-none">New Workout</h1>
+    <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none">New Workout</h1>
 </div>
 
-<form method="post" action="/programs/{{ program.id }}/workouts" class="max-w-xl space-y-6">
+<form method="post" action="/programs/{{ program.id }}/workouts" class="max-w-xl space-y-5 sm:space-y-6">
 
     <div>
         <label class="tag text-zinc-400 block mb-2" for="name">Workout Name</label>
@@ -38,9 +38,9 @@
                   placeholder="e.g. Upper body focus, keep rest periods short">{{ form['notes'] if form else '' }}</textarea>
     </div>
 
-    <div class="pt-2 flex items-center gap-4">
-        <button type="submit" class="btn-primary py-4 px-10 text-lg">Create Workout</button>
-        <a href="/programs/{{ program.id }}" class="btn-ghost">Cancel</a>
+    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <button type="submit" class="btn-primary py-4 px-10 text-lg text-center">Create Workout</button>
+        <a href="/programs/{{ program.id }}" class="btn-ghost text-center py-4 px-6">Cancel</a>
     </div>
 
 </form>

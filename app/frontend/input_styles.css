@@ -1,63 +1,60 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
 @import "tailwindcss";
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 
-body { font-family: 'Barlow', sans-serif; }
-.display { font-family: 'Barlow Condensed', sans-serif; }
-.noise {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+@layer base {
+    html {
+        font-size: 18px;
+    }
+    body {
+        font-family: 'Barlow', sans-serif;
+    }
+    input, select, textarea {
+        @apply bg-transparent border border-zinc-700 text-white w-full outline-none transition-colors duration-150;
+        padding: 0.625rem 0.875rem;
+        font-family: 'Barlow', sans-serif;
+        font-size: 0.95rem;
+    }
+    input:focus, select:focus, textarea:focus {
+        @apply border-yellow-400;
+    }
+    select option {
+        @apply bg-zinc-950 text-white;
+    }
 }
-.grid-bg {
-    background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
-    background-size: 40px 40px;
+
+@layer components {
+    .display {
+        font-family: 'Barlow Condensed', sans-serif;
+    }
+    .tag {
+        @apply font-bold tracking-widest uppercase;
+        font-family: 'Barlow Condensed', sans-serif;
+    }
+    .btn-primary {
+        @apply font-bold tracking-widest uppercase bg-yellow-400 text-black cursor-pointer border-0
+               transition-all duration-150 hover:bg-yellow-300 hover:-translate-y-px;
+        font-family: 'Barlow Condensed', sans-serif;
+        padding: 0.625rem 1.5rem;
+        font-size: 1rem;
+    }
+    .btn-ghost {
+        @apply font-bold uppercase bg-transparent border border-zinc-700 text-zinc-400 cursor-pointer
+               transition-all duration-150 hover:border-zinc-400 hover:text-white;
+        font-family: 'Barlow Condensed', sans-serif;
+        letter-spacing: 0.08em;
+        padding: 0.575rem 1.25rem;
+        font-size: 0.9rem;
+    }
+    .noise {
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    }
+    .grid-bg {
+        background-image:
+            linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+        @apply bg-[length:40px_40px];
+    }
 }
-.tag {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    font-size: 0.7rem;
-    text-transform: uppercase;
-}
-input, select, textarea {
-    background: transparent;
-    border: 1px solid rgb(63 63 70);
-    color: white;
-    padding: 0.625rem 0.875rem;
-    width: 100%;
-    font-family: 'Barlow', sans-serif;
-    font-size: 0.95rem;
-    transition: border-color 0.15s;
-    outline: none;
-}
-input:focus, select:focus, textarea:focus {
-    border-color: rgb(234 179 8);
-}
-select option { background: rgb(24 24 27); color: white; }
-.btn-primary {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    background: rgb(234 179 8);
-    color: black;
-    padding: 0.625rem 1.5rem;
-    font-size: 1rem;
-    transition: background 0.15s, transform 0.1s;
-    cursor: pointer;
-    border: none;
-}
-.btn-primary:hover { background: rgb(253 224 71); transform: translateY(-1px); }
-.btn-ghost {
-    font-family: 'Barlow Condensed', sans-serif;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    border: 1px solid rgb(63 63 70);
-    color: rgb(161 161 170);
-    padding: 0.575rem 1.25rem;
-    font-size: 0.9rem;
-    transition: border-color 0.15s, color 0.15s;
-    cursor: pointer;
-    background: transparent;
-}
-.btn-ghost:hover { border-color: rgb(161 161 170); color: white; }
