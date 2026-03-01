@@ -1,0 +1,23 @@
+[Unit]
+Description=ChanFlex FastAPI App
+After=network.target
+
+[Service]
+Type=simple
+User=johan
+WorkingDirectory=/home/johan/repos/chan-flex
+ExecStart=/home/johan/repos/chan-flex/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8001
+Restart=on-failure
+RestartSec=5
+
+# Environment
+Environment="ENV=production"
+EnvironmentFile=/home/johan/repos/chan-flex/app/.env
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=chanflex
+
+[Install]
+WantedBy=multi-user.target
