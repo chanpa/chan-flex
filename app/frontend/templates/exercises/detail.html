@@ -2,77 +2,127 @@
 {% block title %}{{ exercise.name }} — ChanFlex{% endblock %}
 
 {% block content %}
-
-<nav class="breadcrumbs">
-    /
-    <a href="/exercises">Exercises</a>
-    /
-    <span class="breadcrumb-active">{{ exercise.name }}</span>
-</nav>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-    <div class="lg:col-span-2">
-        <div class="flex gap-2 mb-4 sm:mb-5 flex-wrap">
-            <span class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1">{{ exercise.category.value }}</span>
-            <span class="tag text-muted border border-theme px-2.5 py-1">{{ exercise.equipment.value | replace("_", " ") }}</span>
-        </div>
-        <h1 class="display font-extrabold text-4xl sm:text-7xl uppercase leading-none tracking-tight mb-4 sm:mb-6">{{ exercise.name }}</h1>
-
-        {% if exercise.description %}
-        <p class="text-muted text-base sm:text-lg leading-relaxed mb-6 sm:mb-8 border-l-2 accent-border pl-4 sm:pl-5">{{ exercise.description }}</p>
-        {% endif %}
-
-        {% if exercise.instructions %}
-        <div class="mb-6 sm:mb-8">
-            <h2 class="display font-bold text-xl sm:text-2xl uppercase mb-3 sm:mb-4 text-muted">Instructions</h2>
-            <div class="space-y-3">
-                {% for line in exercise.instructions.split('\n') %}{% if line.strip() %}
-                <p class="text-muted leading-relaxed flex gap-3">
-                    <span class="tag accent-text mt-0.5 shrink-0">{{ loop.index }}</span>{{ line.strip() }}
-                </p>
-                {% endif %}{% endfor %}
-            </div>
-        </div>
-        {% endif %}
-
-        {% if exercise.video_url %}
-        <a href="{{ exercise.video_url }}" target="_blank" rel="noopener" class="btn-ghost inline-flex items-center gap-2">▶ Watch Demo</a>
-        {% endif %}
+    <div class="top-container">
+        <nav class="breadcrumbs">
+            /
+            <a href="/exercises">Exercises</a>
+            /
+            <span class="breadcrumb-active">{{ exercise.name }}</span>
+        </nav>
     </div>
 
-    <div class="space-y-4 sm:space-y-6">
-        <div class="border border-theme p-4 sm:p-6">
-            <h2 class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3">Muscles Worked</h2>
-            {% for role_val, label in [("primary","Primary"),("secondary","Secondary"),("tertiary","Tertiary")] %}
-            {% set group = exercise.muscles | selectattr("role.value", "equalto", role_val) | list %}
-            {% if group %}
-            <div class="mb-4">
-                <p class="tag mb-2 {{ 'accent-text' if role_val == 'primary' else 'text-muted' if role_val == 'secondary' else 'text-faint' }}">{{ label }}</p>
-                <div class="flex flex-wrap gap-1.5">
-                    {% for m in group %}
-                    <span class="tag border border-theme bg-elevated px-2.5 py-1">{{ m.muscle.value | replace("_", " ") | title }}</span>
-                    {% endfor %}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div class="lg:col-span-2">
+            <div class="flex gap-2 mb-4 sm:mb-5 flex-wrap">
+                <span
+                    class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
+                    >{{ exercise.category.value }}</span
+                >
+                <span class="tag text-muted border border-theme px-2.5 py-1"
+                    >{{ exercise.equipment.value | replace("_", " ") }}</span
+                >
+            </div>
+            <h1
+                class="display font-extrabold text-4xl sm:text-7xl uppercase leading-none tracking-tight mb-4 sm:mb-6"
+            >
+                {{ exercise.name }}
+            </h1>
+
+            {% if exercise.description %}
+                <p
+                    class="text-muted text-base sm:text-lg leading-relaxed mb-6 sm:mb-8 border-l-2 accent-border pl-4 sm:pl-5"
+                >
+                    {{ exercise.description }}
+                </p>
+            {% endif %}
+
+            {% if exercise.instructions %}
+                <div class="mb-6 sm:mb-8">
+                    <h2
+                        class="display font-bold text-xl sm:text-2xl uppercase mb-3 sm:mb-4 text-muted"
+                    >
+                        Instructions
+                    </h2>
+                    <div class="space-y-3">
+                        {% for line in exercise.instructions.split('\n') %}{% if line.strip() %}
+                            <p class="text-muted leading-relaxed flex gap-3">
+                                <span class="tag accent-text mt-0.5 shrink-0"
+                                    >{{ loop.index }}</span
+                                >{{ line.strip() }}
+                            </p>
+                        {% endif %}{% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if exercise.video_url %}
+                <a
+                    href="{{ exercise.video_url }}"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn-ghost inline-flex items-center gap-2"
+                    >▶ Watch Demo</a
+                >
+            {% endif %}
+        </div>
+
+        <div class="space-y-4 sm:space-y-6">
+            <div class="border border-theme p-4 sm:p-6">
+                <h2
+                    class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
+                >
+                    Muscles Worked
+                </h2>
+                {% for role_val, label in [("primary","Primary"),("secondary","Secondary"),("tertiary","Tertiary")] %}
+                    {% set group = exercise.muscles | selectattr("role.value", "equalto", role_val) | list %}
+                    {% if group %}
+                        <div class="mb-4">
+                            <p
+                                class="tag mb-2 {{ 'accent-text' if role_val == 'primary' else 'text-muted' if role_val == 'secondary' else 'text-faint' }}"
+                            >
+                                {{ label }}
+                            </p>
+                            <div class="flex flex-wrap gap-1.5">
+                                {% for m in group %}
+                                    <span
+                                        class="tag border border-theme bg-elevated px-2.5 py-1"
+                                        >{{ m.muscle.value | replace("_", " ") | title }}</span
+                                    >
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <div class="border border-theme p-4 sm:p-6 space-y-3">
+                <h2
+                    class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
+                >
+                    Details
+                </h2>
+                <div class="flex justify-between items-center">
+                    <span class="tag text-muted">Category</span>
+                    <span
+                        class="tag border border-theme bg-elevated px-2 py-0.5"
+                        >{{ exercise.category.value | title }}</span
+                    >
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="tag text-muted">Equipment</span>
+                    <span
+                        class="tag border border-theme bg-elevated px-2 py-0.5"
+                        >{{ exercise.equipment.value | replace("_", " ") | title }}</span
+                    >
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="tag text-muted">Source</span>
+                    <span
+                        class="tag {{ 'accent-text' if not exercise.created_by else 'text-muted' }}"
+                        >{{ 'Official' if not exercise.created_by else 'Community' }}</span
+                    >
                 </div>
             </div>
-            {% endif %}
-            {% endfor %}
-        </div>
-
-        <div class="border border-theme p-4 sm:p-6 space-y-3">
-            <h2 class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3">Details</h2>
-            <div class="flex justify-between items-center">
-                <span class="tag text-muted">Category</span>
-                <span class="tag border border-theme bg-elevated px-2 py-0.5">{{ exercise.category.value | title }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-                <span class="tag text-muted">Equipment</span>
-                <span class="tag border border-theme bg-elevated px-2 py-0.5">{{ exercise.equipment.value | replace("_", " ") | title }}</span>
-            </div>
-            <div class="flex justify-between items-center">
-                <span class="tag text-muted">Source</span>
-                <span class="tag {{ 'accent-text' if not exercise.created_by else 'text-muted' }}">{{ 'Official' if not exercise.created_by else 'Community' }}</span>
-            </div>
         </div>
     </div>
-</div>
 {% endblock %}

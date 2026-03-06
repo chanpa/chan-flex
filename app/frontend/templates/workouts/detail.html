@@ -2,155 +2,350 @@
 {% block title %}{{ workout.name }} — {{ program.name }}{% endblock %}
 
 {% block content %}
+    <div class="top-container">
+        <nav class="breadcrumbs">
+            /
+            <a href="/programs">Programs</a>
+            /
+            <a href="/programs/{{ program.id }}">{{ program.name }}</a>
+            /
+            <span class="breadcrumb-active">{{ workout.name }}</span>
+        </nav>
+    </div>
 
-<nav class="breadcrumbs">
-    /
-    <a href="/programs">Programs</a>
-    /
-    <a href="/programs/{{ program.id }}">{{ program.name }}</a>
-    /
-    <span class="breadcrumb-active">{{ workout.name }}</span>
-</nav>
-
-<!-- Header -->
-<div class="mb-6 sm:mb-10">
-    <div class="flex items-stretch justify-between gap-4 mb-3">
-        <div class="min-w-0 flex-1">
-            {% if workout.day_number %}
-            <span class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1 inline-block mb-2 sm:mb-4">Day {{ workout.day_number }}</span>
+    <!-- Header -->
+    <div class="mb-6 sm:mb-10">
+        <div class="flex items-stretch justify-between gap-4 mb-3">
+            <div class="min-w-0 flex-1">
+                {% if workout.day_number %}
+                    <span
+                        class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1 inline-block mb-2 sm:mb-4"
+                        >Day {{ workout.day_number }}</span
+                    >
+                {% endif %}
+                <h1
+                    class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none break-words"
+                >
+                    {{ workout.name }}
+                </h1>
+            </div>
+            <div class="flex flex-col gap-2 sm:gap-3 shrink-0 justify-between">
+                {% set total_sets = namespace(count=0) %}
+                {% for we in workout.exercises %}{% set total_sets.count = total_sets.count + we.sets %}{% endfor %}
+                <div
+                    class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
+                >
+                    <p class="display font-extrabold text-2xl sm:text-3xl">
+                        {{ workout.exercises | length }}
+                    </p>
+                    <p class="tag text-faint text-xs">Exercises</p>
+                </div>
+                <div
+                    class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
+                >
+                    <p
+                        class="display font-extrabold text-2xl sm:text-3xl accent-text"
+                    >
+                        {{ total_sets.count }}
+                    </p>
+                    <p class="tag text-faint text-xs">Sets</p>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+            {% if workout.notes %}
+                <p
+                    class="text-muted text-sm sm:text-base flex-1 pl-3 sm:pl-4 border-l-2 border-subtle"
+                >
+                    {{ workout.notes }}
+                </p>
+            {% else %}
+                <div class="flex-1"></div>
             {% endif %}
-            <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none break-words">{{ workout.name }}</h1>
-        </div>
-        <div class="flex flex-col gap-2 sm:gap-3 shrink-0 justify-between">
-            {% set total_sets = namespace(count=0) %}
-            {% for we in workout.exercises %}{% set total_sets.count = total_sets.count + we.sets %}{% endfor %}
-            <div class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center">
-                <p class="display font-extrabold text-2xl sm:text-3xl">{{ workout.exercises | length }}</p>
-                <p class="tag text-faint text-xs">Exercises</p>
-            </div>
-            <div class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center">
-                <p class="display font-extrabold text-2xl sm:text-3xl accent-text">{{ total_sets.count }}</p>
-                <p class="tag text-faint text-xs">Sets</p>
-            </div>
+            {% if workout.exercises %}
+                <form
+                    method="post"
+                    action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                    class="shrink-0"
+                >
+                    <button
+                        type="submit"
+                        class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
+                    >
+                        ▶ Start
+                    </button>
+                </form>
+            {% endif %}
         </div>
     </div>
-    <div class="flex items-center justify-between gap-4">
-        {% if workout.notes %}
-        <p class="text-muted text-sm sm:text-base flex-1 pl-3 sm:pl-4 border-l-2 border-subtle">{{ workout.notes }}</p>
-        {% else %}<div class="flex-1"></div>{% endif %}
-        {% if workout.exercises %}
-        <form method="post" action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start" class="shrink-0">
-            <button type="submit" class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base">▶ Start</button>
-        </form>
-        {% endif %}
-    </div>
-</div>
 
-<!-- Exercise list -->
-<div class="space-y-px mb-6 sm:mb-10">
-    {% for we in workout.exercises %}
-    <div class="bg-surface border border-theme">
-        <div class="flex items-start gap-3 sm:gap-5 p-4 sm:p-5">
-            <span class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0 mt-0.5">{{ we.position }}</span>
-            <div class="flex-1 min-w-0">
-                <div class="flex items-start justify-between gap-2 mb-2">
-                    <div class="min-w-0">
-                        <a href="/exercises/{{ we.exercise.id }}" class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors block truncate">{{ we.exercise.name }}</a>
-                        <span class="tag text-muted text-xs">{{ we.exercise.equipment.value | replace("_", " ") }}</span>
+    <!-- Exercise list -->
+    <div class="space-y-px mb-6 sm:mb-10">
+        {% for we in workout.exercises %}
+            <div class="bg-surface border border-theme">
+                <div class="flex items-start gap-3 sm:gap-5 p-4 sm:p-5">
+                    <span
+                        class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0 mt-0.5"
+                        >{{ we.position }}</span
+                    >
+                    <div class="flex-1 min-w-0">
+                        <div
+                            class="flex items-start justify-between gap-2 mb-2"
+                        >
+                            <div class="min-w-0">
+                                <a
+                                    href="/exercises/{{ we.exercise.id }}"
+                                    class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors block truncate"
+                                    >{{ we.exercise.name }}</a
+                                >
+                                <span class="tag text-muted text-xs"
+                                    >{{ we.exercise.equipment.value | replace("_", " ") }}</span
+                                >
+                            </div>
+                            <form
+                                method="post"
+                                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
+                                onsubmit="return confirm('Remove {{ we.exercise.name }}?')"
+                                class="shrink-0"
+                            >
+                                <button
+                                    type="submit"
+                                    class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
+                                >
+                                    ×
+                                </button>
+                            </form>
+                        </div>
+                        <div class="flex gap-1.5 flex-wrap mb-3">
+                            {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
+                                <span class="tag accent-text text-xs"
+                                    >{{ m.muscle.value | replace("_", " ") }}</span
+                                >
+                            {% endif %}{% endfor %}
+                            {% for m in we.exercise.muscles %}{% if m.role.value == "secondary" %}
+                                <span class="tag text-faint text-xs"
+                                    >{{ m.muscle.value | replace("_", " ") }}</span
+                                >
+                            {% endif %}{% endfor %}
+                        </div>
+                        <div class="flex items-center gap-3 sm:gap-6">
+                            <div class="text-center">
+                                <p
+                                    class="display font-bold text-xl sm:text-2xl"
+                                >
+                                    {{ we.sets }}
+                                </p>
+                                <p class="tag text-faint text-xs">sets</p>
+                            </div>
+                            <span class="display font-bold text-sm text-faint"
+                                >×</span
+                            >
+                            <div class="text-center">
+                                <p
+                                    class="display font-bold text-xl sm:text-2xl"
+                                >
+                                    {{ we.reps }}
+                                </p>
+                                <p class="tag text-faint text-xs">reps</p>
+                            </div>
+                            {% if we.rest_seconds %}
+                                <div class="text-center">
+                                    <p
+                                        class="display font-bold text-xl sm:text-2xl text-muted"
+                                    >
+                                        {{ we.rest_seconds }}s
+                                    </p>
+                                    <p class="tag text-faint text-xs">rest</p>
+                                </div>
+                            {% endif %}
+                            {% if we.notes %}
+                                <p
+                                    class="tag text-faint text-xs border-l border-subtle pl-3 hidden sm:block"
+                                >
+                                    {{ we.notes }}
+                                </p>
+                            {% endif %}
+                        </div>
+                        {% if we.notes %}
+                            <p class="tag text-faint text-xs mt-2 sm:hidden">
+                                {{ we.notes }}
+                            </p>
+                        {% endif %}
                     </div>
-                    <form method="post" action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete" onsubmit="return confirm('Remove {{ we.exercise.name }}?')" class="shrink-0">
-                        <button type="submit" class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer">×</button>
-                    </form>
                 </div>
-                <div class="flex gap-1.5 flex-wrap mb-3">
-                    {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}<span class="tag accent-text text-xs">{{ m.muscle.value | replace("_", " ") }}</span>{% endif %}{% endfor %}
-                    {% for m in we.exercise.muscles %}{% if m.role.value == "secondary" %}<span class="tag text-faint text-xs">{{ m.muscle.value | replace("_", " ") }}</span>{% endif %}{% endfor %}
-                </div>
-                <div class="flex items-center gap-3 sm:gap-6">
-                    <div class="text-center"><p class="display font-bold text-xl sm:text-2xl">{{ we.sets }}</p><p class="tag text-faint text-xs">sets</p></div>
-                    <span class="display font-bold text-sm text-faint">×</span>
-                    <div class="text-center"><p class="display font-bold text-xl sm:text-2xl">{{ we.reps }}</p><p class="tag text-faint text-xs">reps</p></div>
-                    {% if we.rest_seconds %}
-                    <div class="text-center"><p class="display font-bold text-xl sm:text-2xl text-muted">{{ we.rest_seconds }}s</p><p class="tag text-faint text-xs">rest</p></div>
-                    {% endif %}
-                    {% if we.notes %}<p class="tag text-faint text-xs border-l border-subtle pl-3 hidden sm:block">{{ we.notes }}</p>{% endif %}
-                </div>
-                {% if we.notes %}<p class="tag text-faint text-xs mt-2 sm:hidden">{{ we.notes }}</p>{% endif %}
             </div>
-        </div>
+        {% else %}
+            <div
+                class="border border-theme p-10 text-center"
+                style="border-style:dashed"
+            >
+                <p class="display font-bold text-2xl uppercase text-faint mb-2">
+                    No exercises yet
+                </p>
+                <p class="text-faint text-sm">Add exercises below.</p>
+            </div>
+        {% endfor %}
     </div>
-    {% else %}
-    <div class="border border-theme p-10 text-center" style="border-style:dashed">
-        <p class="display font-bold text-2xl uppercase text-faint mb-2">No exercises yet</p>
-        <p class="text-faint text-sm">Add exercises below.</p>
+
+    <!-- Add exercise -->
+    <div class="border border-theme p-4 sm:p-6">
+        <h2
+            class="display font-bold text-xl sm:text-2xl uppercase mb-4 sm:mb-5"
+        >
+            Add Exercise
+        </h2>
+        <div class="mb-3 sm:mb-4">
+            <input
+                type="text"
+                id="exercise-search"
+                class="input-field"
+                placeholder="Search exercises..."
+                oninput="searchExercises(this.value)"
+                autocomplete="off"
+            />
+        </div>
+        <div
+            id="exercise-results"
+            class="mb-4 sm:mb-6 border border-subtle divide-y divide-[var(--border-subtle)] hidden"
+        ></div>
+
+        <form
+            method="post"
+            action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises"
+            id="add-exercise-form"
+            class="hidden"
+        >
+            <input type="hidden" name="exercise_id" id="selected-exercise-id" />
+            <div
+                class="flex items-center gap-3 mb-4 p-3 bg-elevated border border-theme"
+            >
+                <span class="tag accent-text shrink-0">Selected:</span>
+                <span
+                    id="selected-exercise-name"
+                    class="display font-bold uppercase text-sm truncate"
+                ></span>
+                <button
+                    type="button"
+                    onclick="clearSelection()"
+                    class="tag text-faint hover:text-[var(--color-red-400)] transition-colors ml-auto bg-transparent border-0 cursor-pointer shrink-0"
+                >
+                    ✕
+                </button>
+            </div>
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-4">
+                <div>
+                    <label class="tag text-muted block mb-1.5 text-xs"
+                        >Sets</label
+                    ><input
+                        type="number"
+                        name="sets"
+                        value="3"
+                        min="1"
+                        max="20"
+                        class="input-field text-center"
+                    />
+                </div>
+                <div>
+                    <label class="tag text-muted block mb-1.5 text-xs"
+                        >Reps</label
+                    ><input
+                        type="number"
+                        name="reps"
+                        value="10"
+                        min="1"
+                        max="100"
+                        class="input-field text-center"
+                    />
+                </div>
+                <div>
+                    <label class="tag text-muted block mb-1.5 text-xs"
+                        >Rest (s)</label
+                    ><input
+                        type="number"
+                        name="rest_seconds"
+                        value="90"
+                        min="0"
+                        step="15"
+                        class="input-field text-center"
+                    />
+                </div>
+            </div>
+            <div class="mb-4 sm:mb-5">
+                <label class="tag text-muted block mb-1.5 text-xs"
+                    >Notes
+                    <span class="text-faint normal-case font-normal"
+                        >(optional)</span
+                    ></label
+                >
+                <input
+                    type="text"
+                    name="notes"
+                    class="input-field"
+                    placeholder='e.g. "RPE 8" or "go to failure"'
+                />
+            </div>
+            <button
+                type="submit"
+                class="btn-primary w-full sm:w-auto py-3 px-8"
+            >
+                Add to Workout
+            </button>
+        </form>
     </div>
-    {% endfor %}
-</div>
 
-<!-- Add exercise -->
-<div class="border border-theme p-4 sm:p-6">
-    <h2 class="display font-bold text-xl sm:text-2xl uppercase mb-4 sm:mb-5">Add Exercise</h2>
-    <div class="mb-3 sm:mb-4">
-        <input type="text" id="exercise-search" class="input-field" placeholder="Search exercises..." oninput="searchExercises(this.value)" autocomplete="off">
-    </div>
-    <div id="exercise-results" class="mb-4 sm:mb-6 border border-subtle divide-y divide-[var(--border-subtle)] hidden"></div>
-
-    <form method="post" action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises" id="add-exercise-form" class="hidden">
-        <input type="hidden" name="exercise_id" id="selected-exercise-id">
-        <div class="flex items-center gap-3 mb-4 p-3 bg-elevated border border-theme">
-            <span class="tag accent-text shrink-0">Selected:</span>
-            <span id="selected-exercise-name" class="display font-bold uppercase text-sm truncate"></span>
-            <button type="button" onclick="clearSelection()" class="tag text-faint hover:text-[var(--color-red-400)] transition-colors ml-auto bg-transparent border-0 cursor-pointer shrink-0">✕</button>
-        </div>
-        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-4">
-            <div><label class="tag text-muted block mb-1.5 text-xs">Sets</label><input type="number" name="sets" value="3" min="1" max="20" class="input-field text-center"></div>
-            <div><label class="tag text-muted block mb-1.5 text-xs">Reps</label><input type="number" name="reps" value="10" min="1" max="100" class="input-field text-center"></div>
-            <div><label class="tag text-muted block mb-1.5 text-xs">Rest (s)</label><input type="number" name="rest_seconds" value="90" min="0" step="15" class="input-field text-center"></div>
-        </div>
-        <div class="mb-4 sm:mb-5">
-            <label class="tag text-muted block mb-1.5 text-xs">Notes <span class="text-faint normal-case font-normal">(optional)</span></label>
-            <input type="text" name="notes" class="input-field" placeholder='e.g. "RPE 8" or "go to failure"'>
-        </div>
-        <button type="submit" class="btn-primary w-full sm:w-auto py-3 px-8">Add to Workout</button>
-    </form>
-</div>
-
-<script>
-    let searchTimeout = null;
-    function searchExercises(query) {
-        clearTimeout(searchTimeout);
-        const results = document.getElementById("exercise-results");
-        if (!query.trim()) { results.classList.add("hidden"); results.innerHTML = ""; return; }
-        searchTimeout = setTimeout(async () => {
-            const res  = await fetch(`/exercises/search?q=${encodeURIComponent(query)}`);
-            const data = await res.json();
-            if (!data.length) {
-                results.innerHTML = '<p class="tag text-faint text-center py-5">No results</p>';
-                results.classList.remove("hidden"); return;
+    <script>
+        let searchTimeout = null;
+        function searchExercises(query) {
+            clearTimeout(searchTimeout);
+            const results = document.getElementById("exercise-results");
+            if (!query.trim()) {
+                results.classList.add("hidden");
+                results.innerHTML = "";
+                return;
             }
-            results.innerHTML = data.map(e => `
+            searchTimeout = setTimeout(async () => {
+                const res = await fetch(
+                    `/exercises/search?q=${encodeURIComponent(query)}`,
+                );
+                const data = await res.json();
+                if (!data.length) {
+                    results.innerHTML =
+                        '<p class="tag text-faint text-center py-5">No results</p>';
+                    results.classList.remove("hidden");
+                    return;
+                }
+                results.innerHTML = data
+                    .map(
+                        (e) => `
                 <button type="button" onclick="selectExercise('${e.id}','${e.name}')"
                         class="w-full flex items-center justify-between px-4 py-3 bg-surface hover:bg-elevated transition-colors text-left cursor-pointer border-0 gap-3">
                     <span class="display font-bold uppercase text-sm sm:text-base truncate">${e.name}</span>
                     <div class="flex gap-1.5 shrink-0">
-                        <span class="tag text-muted border border-theme px-2 py-0.5 hidden sm:inline">${e.equipment.replace(/_/g,' ')}</span>
+                        <span class="tag text-muted border border-theme px-2 py-0.5 hidden sm:inline">${e.equipment.replace(/_/g, " ")}</span>
                         <span class="tag accent-text border accent-border px-2 py-0.5">${e.category}</span>
                     </div>
-                </button>`).join("");
-            results.classList.remove("hidden");
-        }, 250);
-    }
-    function selectExercise(id, name) {
-        document.getElementById("selected-exercise-id").value        = id;
-        document.getElementById("selected-exercise-name").textContent = name;
-        document.getElementById("add-exercise-form").classList.remove("hidden");
-        document.getElementById("exercise-results").classList.add("hidden");
-        document.getElementById("exercise-search").value = "";
-    }
-    function clearSelection() {
-        document.getElementById("selected-exercise-id").value = "";
-        document.getElementById("selected-exercise-name").textContent = "";
-        document.getElementById("add-exercise-form").classList.add("hidden");
-    }
-</script>
+                </button>`,
+                    )
+                    .join("");
+                results.classList.remove("hidden");
+            }, 250);
+        }
+        function selectExercise(id, name) {
+            document.getElementById("selected-exercise-id").value = id;
+            document.getElementById("selected-exercise-name").textContent =
+                name;
+            document
+                .getElementById("add-exercise-form")
+                .classList.remove("hidden");
+            document.getElementById("exercise-results").classList.add("hidden");
+            document.getElementById("exercise-search").value = "";
+        }
+        function clearSelection() {
+            document.getElementById("selected-exercise-id").value = "";
+            document.getElementById("selected-exercise-name").textContent = "";
+            document
+                .getElementById("add-exercise-form")
+                .classList.add("hidden");
+        }
+    </script>
 {% endblock %}

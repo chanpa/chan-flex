@@ -2,140 +2,244 @@
 {% block title %}Dashboard — ChanFlex{% endblock %}
 
 {% block content %}
-
-<div class="mb-8 sm:mb-12">
-    <p class="tag text-muted mb-1">Welcome back</p>
-    <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none">
-        {{ current_user.name.split()[0] }}
-    </h1>
-</div>
-
-<!-- Stats -->
-<div class="grid grid-cols-3 gap-px bg-[var(--border)] border border-theme mb-8 sm:mb-12">
-    <div class="bg-surface p-4 sm:p-8 text-center">
-        <p class="display font-extrabold text-4xl sm:text-6xl accent-text">{{ program_count }}</p>
-        <p class="tag text-muted mt-1 sm:mt-2">Program{{ 's' if program_count != 1 }}</p>
+    <div class="mb-8 sm:mb-12">
+        <p class="tag text-muted mb-1">Welcome back</p>
+        <h1
+            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
+        >
+            {{ current_user.name.split()[0] }}
+        </h1>
     </div>
-    <div class="bg-surface p-4 sm:p-8 text-center">
-        <p class="display font-extrabold text-4xl sm:text-6xl">{{ workout_count }}</p>
-        <p class="tag text-muted mt-1 sm:mt-2">Workout{{ 's' if workout_count != 1 }}</p>
-    </div>
-    <div class="bg-surface p-4 sm:p-8 text-center">
-        <p class="display font-extrabold text-4xl sm:text-6xl">{{ exercise_count }}</p>
-        <p class="tag text-muted mt-1 sm:mt-2">Exercises</p>
-    </div>
-</div>
 
-<!-- Recent program -->
-{% if recent_program %}
-<div class="mb-8 sm:mb-12">
-    <p class="tag text-muted mb-4">Continue where you left off</p>
-    <div class="border border-theme">
-        <a href="/programs/{{ recent_program.id }}"
-           class="flex bg-surface items-center justify-between p-5 sm:p-8 hover:bg-elevated transition-colors group block border-b border-theme">
-            <div class="min-w-0">
-                {% if recent_program.duration_weeks %}
-                <span class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5 inline-block mb-2">
-                    {{ recent_program.duration_weeks }} weeks
-                </span>
-                {% endif %}
-                <h2 class="display font-extrabold text-2xl sm:text-4xl uppercase group-hover:accent-text transition-colors truncate">
-                    {{ recent_program.name }}
-                </h2>
-                {% if recent_program.description %}
-                <p class="text-sm mt-1 line-clamp-1 text-muted">{{ recent_program.description }}</p>
+    <!-- Stats -->
+    <div
+        class="grid grid-cols-3 gap-px bg-[var(--border)] border border-theme mb-8 sm:mb-12"
+    >
+        <div class="bg-surface p-4 sm:p-8 text-center">
+            <p class="display font-extrabold text-4xl sm:text-6xl accent-text">
+                {{ program_count }}
+            </p>
+            <p class="tag text-muted mt-1 sm:mt-2">
+                Program{{ 's' if program_count != 1 }}
+            </p>
+        </div>
+        <div class="bg-surface p-4 sm:p-8 text-center">
+            <p class="display font-extrabold text-4xl sm:text-6xl">
+                {{ workout_count }}
+            </p>
+            <p class="tag text-muted mt-1 sm:mt-2">
+                Workout{{ 's' if workout_count != 1 }}
+            </p>
+        </div>
+        <div class="bg-surface p-4 sm:p-8 text-center">
+            <p class="display font-extrabold text-4xl sm:text-6xl">
+                {{ exercise_count }}
+            </p>
+            <p class="tag text-muted mt-1 sm:mt-2">Exercises</p>
+        </div>
+    </div>
+
+    <!-- Recent program -->
+    {% if recent_program %}
+        <div class="mb-8 sm:mb-12">
+            <p class="tag text-muted mb-4">Continue where you left off</p>
+            <div class="border border-theme">
+                <a
+                    href="/programs/{{ recent_program.id }}"
+                    class="flex bg-surface items-center justify-between p-5 sm:p-8 hover:bg-elevated transition-colors group block border-b border-theme"
+                >
+                    <div class="min-w-0">
+                        {% if recent_program.duration_weeks %}
+                            <span
+                                class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5 inline-block mb-2"
+                            >
+                                {{ recent_program.duration_weeks }} weeks
+                            </span>
+                        {% endif %}
+                        <h2
+                            class="display font-extrabold text-2xl sm:text-4xl uppercase group-hover:accent-text transition-colors truncate"
+                        >
+                            {{ recent_program.name }}
+                        </h2>
+                        {% if recent_program.description %}
+                            <p class="text-sm mt-1 line-clamp-1 text-muted">
+                                {{ recent_program.description }}
+                            </p>
+                        {% endif %}
+                    </div>
+                    <span
+                        class="text-faint text-2xl ml-4 shrink-0 group-hover:accent-text transition-colors"
+                        >→</span
+                    >
+                </a>
+
+                {% if recent_program.workouts %}
+                    <div class="divide-y divide-[var(--border-subtle)]">
+                        {% for workout in recent_program.workouts %}
+                            <div
+                                class="flex items-center justify-between px-5 sm:px-8 py-3 sm:py-4 hover:bg-elevated transition-colors"
+                            >
+                                <div
+                                    class="flex items-center gap-3 sm:gap-4 min-w-0"
+                                >
+                                    <span
+                                        class="display font-extrabold text-xl text-faint shrink-0 w-5"
+                                        >{{ workout.day_number or loop.index }}</span
+                                    >
+                                    <a
+                                        href="/programs/{{ recent_program.id }}/workouts/{{ workout.id }}"
+                                        class="display font-bold text-base sm:text-lg uppercase hover:[color:var(--accent)] transition-colors truncate"
+                                    >
+                                        {{ workout.name }}
+                                    </a>
+                                </div>
+                                <form
+                                    method="post"
+                                    action="/programs/{{ recent_program.id }}/workouts/{{ workout.id }}/start"
+                                    class="shrink-0 ml-3"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="btn-primary text-xs sm:text-sm py-2 px-3 sm:px-5"
+                                    >
+                                        ▶ Start
+                                    </button>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="px-5 sm:px-8 py-6 text-center">
+                        <p class="tag text-faint text-xs mb-3">
+                            No workouts in this program yet
+                        </p>
+                        <a
+                            href="/programs/{{ recent_program.id }}/workouts/new"
+                            class="btn-ghost text-xs py-2 px-4"
+                            >+ Add Workout</a
+                        >
+                    </div>
                 {% endif %}
             </div>
-            <span class="text-faint text-2xl ml-4 shrink-0 group-hover:accent-text transition-colors">→</span>
+        </div>
+    {% endif %}
+
+    <!-- Quick actions -->
+    <div
+        class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)] border border-theme mb-8 sm:mb-12"
+    >
+        <a
+            href="/programs/new"
+            class="bg-surface hover:bg-elevated transition-colors p-5 sm:p-8 group block"
+        >
+            <p
+                class="display font-extrabold text-2xl accent-text mb-1 group-hover:[color:var(--accent-hover)]"
+            >
+                + New Program
+            </p>
+            <p class="text-sm text-faint">Start a fresh training block</p>
         </a>
+        <a
+            href="/exercises"
+            class="bg-surface hover:bg-elevated transition-colors p-5 sm:p-8 group block"
+        >
+            <p
+                class="display font-extrabold text-2xl mb-1 group-hover:accent-text transition-colors"
+            >
+                Browse Exercises
+            </p>
+            <p class="text-sm text-faint">
+                {{ exercise_count }} movements in the library
+            </p>
+        </a>
+    </div>
 
-        {% if recent_program.workouts %}
-        <div class="divide-y divide-[var(--border-subtle)]">
-            {% for workout in recent_program.workouts %}
-            <div class="flex items-center justify-between px-5 sm:px-8 py-3 sm:py-4 hover:bg-elevated transition-colors">
-                <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-                    <span class="display font-extrabold text-xl text-faint shrink-0 w-5">{{ workout.day_number or loop.index }}</span>
-                    <a href="/programs/{{ recent_program.id }}/workouts/{{ workout.id }}"
-                       class="display font-bold text-base sm:text-lg uppercase hover:[color:var(--accent)] transition-colors truncate">
-                        {{ workout.name }}
+    <!-- Recent sessions -->
+    {% if recent_sessions %}
+        <div>
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="display font-bold text-2xl sm:text-3xl uppercase">
+                    Recent Sessions
+                </h2>
+                <a
+                    href="/sessions"
+                    class="tag text-muted hover:[color:var(--accent)] transition-colors text-xs"
+                    >View all →</a
+                >
+            </div>
+            <div class="space-y-px">
+                {% for ws in recent_sessions %}
+                    <a
+                        href="/sessions/{{ ws.id }}"
+                        class="flex items-center justify-between bg-surface hover:bg-elevated transition-colors p-4 sm:p-5 group block border border-theme"
+                    >
+                        <div class="min-w-0">
+                            <p class="tag text-faint text-xs mb-1">
+                                {{ ws.started_at.strftime('%a %b %d, %Y') }}
+                            </p>
+                            <h3
+                                class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate"
+                            >
+                                {{ ws.workout.name }}
+                            </h3>
+                            <div class="flex items-center gap-3 mt-1">
+                                {% set done = ws.sets | selectattr("completed") | list %}
+                                <span class="tag text-faint text-xs"
+                                    >{{ done | length }} sets</span
+                                >
+                                {% if ws.duration_minutes %}
+                                    <span class="tag text-faint text-xs"
+                                        >· {{ ws.duration_minutes }} min</span
+                                    >
+                                {% endif %}
+                                {% set total_vol = namespace(count=0) %}
+                                {% for s in done %}{% if s.weight_kg and s.reps_completed %}{% set total_vol.count = total_vol.count + (s.weight_kg * s.reps_completed) %}{% endif %}{% endfor %}
+                                {% if total_vol.count > 0 %}
+                                    <span class="tag text-faint text-xs"
+                                        >·
+                                        {{ "%.0f"|format(total_vol.count) }}kg</span
+                                    >
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0 ml-4">
+                            {% if ws.is_finished %}
+                                <span
+                                    class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5 hidden sm:inline"
+                                    >Done</span
+                                >
+                            {% else %}
+                                <span
+                                    class="tag text-muted border border-theme px-2 py-0.5 animate-pulse hidden sm:inline"
+                                    >In Progress</span
+                                >
+                            {% endif %}
+                            <span
+                                class="text-faint group-hover:accent-text transition-colors text-xl"
+                                >→</span
+                            >
+                        </div>
                     </a>
-                </div>
-                <form method="post" action="/programs/{{ recent_program.id }}/workouts/{{ workout.id }}/start" class="shrink-0 ml-3">
-                    <button type="submit" class="btn-primary text-xs sm:text-sm py-2 px-3 sm:px-5">▶ Start</button>
-                </form>
-            </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="px-5 sm:px-8 py-6 text-center">
-            <p class="tag text-faint text-xs mb-3">No workouts in this program yet</p>
-            <a href="/programs/{{ recent_program.id }}/workouts/new" class="btn-ghost text-xs py-2 px-4">+ Add Workout</a>
-        </div>
-        {% endif %}
-    </div>
-</div>
-{% endif %}
-
-<!-- Quick actions -->
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)] border border-theme mb-8 sm:mb-12">
-    <a href="/programs/new" class="bg-surface hover:bg-elevated transition-colors p-5 sm:p-8 group block">
-        <p class="display font-extrabold text-2xl accent-text mb-1 group-hover:[color:var(--accent-hover)]">+ New Program</p>
-        <p class="text-sm text-faint">Start a fresh training block</p>
-    </a>
-    <a href="/exercises" class="bg-surface hover:bg-elevated transition-colors p-5 sm:p-8 group block">
-        <p class="display font-extrabold text-2xl mb-1 group-hover:accent-text transition-colors">Browse Exercises</p>
-        <p class="text-sm text-faint">{{ exercise_count }} movements in the library</p>
-    </a>
-</div>
-
-<!-- Recent sessions -->
-{% if recent_sessions %}
-<div>
-    <div class="flex items-center justify-between mb-4">
-        <h2 class="display font-bold text-2xl sm:text-3xl uppercase">Recent Sessions</h2>
-        <a href="/sessions" class="tag text-muted hover:[color:var(--accent)] transition-colors text-xs">View all →</a>
-    </div>
-    <div class="space-y-px">
-    {% for ws in recent_sessions %}
-    <a href="/sessions/{{ ws.id }}"
-       class="flex items-center justify-between bg-surface hover:bg-elevated transition-colors p-4 sm:p-5 group block border border-theme">
-        <div class="min-w-0">
-            <p class="tag text-faint text-xs mb-1">{{ ws.started_at.strftime('%a %b %d, %Y') }}</p>
-            <h3 class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate">{{ ws.workout.name }}</h3>
-            <div class="flex items-center gap-3 mt-1">
-                {% set done = ws.sets | selectattr("completed") | list %}
-                <span class="tag text-faint text-xs">{{ done | length }} sets</span>
-                {% if ws.duration_minutes %}
-                <span class="tag text-faint text-xs">· {{ ws.duration_minutes }} min</span>
-                {% endif %}
-                {% set total_vol = namespace(count=0) %}
-                {% for s in done %}{% if s.weight_kg and s.reps_completed %}{% set total_vol.count = total_vol.count + (s.weight_kg * s.reps_completed) %}{% endif %}{% endfor %}
-                {% if total_vol.count > 0 %}
-                <span class="tag text-faint text-xs">· {{ "%.0f"|format(total_vol.count) }}kg</span>
-                {% endif %}
+                {% endfor %}
             </div>
         </div>
-        <div class="flex items-center gap-3 shrink-0 ml-4">
-            {% if ws.is_finished %}
-            <span class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5 hidden sm:inline">Done</span>
-            {% else %}
-            <span class="tag text-muted border border-theme px-2 py-0.5 animate-pulse hidden sm:inline">In Progress</span>
-            {% endif %}
-            <span class="text-faint group-hover:accent-text transition-colors text-xl">→</span>
+    {% else %}
+        <div>
+            <h2 class="display font-bold text-2xl sm:text-3xl uppercase mb-4">
+                Recent Sessions
+            </h2>
+            <div
+                class="border border-theme p-8 sm:p-12 text-center"
+                style="border-style:dashed"
+            >
+                <p class="display font-bold text-2xl uppercase text-faint mb-2">
+                    No sessions yet
+                </p>
+                <p class="text-sm text-faint mb-5">
+                    Start a workout from any program to begin tracking.
+                </p>
+                <a href="/programs" class="btn-primary">Go to Programs</a>
+            </div>
         </div>
-    </a>
-    {% endfor %}
-    </div>
-</div>
-{% else %}
-<div>
-    <h2 class="display font-bold text-2xl sm:text-3xl uppercase mb-4">Recent Sessions</h2>
-    <div class="border border-theme p-8 sm:p-12 text-center" style="border-style:dashed">
-        <p class="display font-bold text-2xl uppercase text-faint mb-2">No sessions yet</p>
-        <p class="text-sm text-faint mb-5">Start a workout from any program to begin tracking.</p>
-        <a href="/programs" class="btn-primary">Go to Programs</a>
-    </div>
-</div>
-{% endif %}
-
+    {% endif %}
 {% endblock %}

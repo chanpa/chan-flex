@@ -1,99 +1,173 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}CHANFLEX{% endblock %}</title>
-    <link
-        href="{{ url_for('static', path='/styles.css?v=4') }}"
-        rel="stylesheet"
-    />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
-    <link rel="icon" type="image/png" href="/static/favicon.png" />
-    <link rel="apple-touch-icon" href="/static/favicon.png" />
-</head>
-<body class="text-theme min-h-screen grid-bg noise">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>{% block title %}CHANFLEX{% endblock %}</title>
+        <link
+            href="{{ url_for('static', path='/styles.css?v=4') }}"
+            rel="stylesheet"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+        <link rel="icon" type="image/png" href="/static/favicon.png" />
+        <link rel="apple-touch-icon" href="/static/favicon.png" />
+    </head>
+    <body class="text-theme min-h-screen grid-bg noise">
+        <header
+            class="border-b border-subtle sticky top-0 z-50 bg-translucent backdrop-blur-sm"
+        >
+            <div
+                class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14"
+            >
+                <a
+                    href="/"
+                    class="display font-extrabold text-xl sm:text-2xl tracking-widest uppercase shrink-0 accent-text"
+                >
+                    Chan<span class="text-theme">Flex</span>
+                </a>
 
-    <header class="border-b border-subtle sticky top-0 z-50 bg-translucent backdrop-blur-sm">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14">
-            <a href="/" class="display font-extrabold text-xl sm:text-2xl tracking-widest uppercase shrink-0 accent-text">
-                Chan<span class="text-theme">Flex</span>
-            </a>
+                <!-- Desktop nav -->
+                <nav class="hidden sm:flex items-center gap-1">
+                    <a
+                        href="/exercises"
+                        class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'exercises' else 'text-muted hover:[color:var(--accent)]' }}"
+                        >Exercises</a
+                    >
+                    <a
+                        href="/programs"
+                        class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'programs'  else 'text-muted hover:[color:var(--accent)]' }}"
+                        >Programs</a
+                    >
+                    <a
+                        href="/sessions"
+                        class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'sessions'  else 'text-muted hover:[color:var(--accent)]' }}"
+                        >Sessions</a
+                    >
+                </nav>
 
-            <!-- Desktop nav -->
-            <nav class="hidden sm:flex items-center gap-1">
-                <a href="/exercises" class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'exercises' else 'text-muted hover:[color:var(--accent)]' }}">Exercises</a>
-                <a href="/programs"  class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'programs'  else 'text-muted hover:[color:var(--accent)]' }}">Programs</a>
-                <a href="/sessions"  class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'sessions'  else 'text-muted hover:[color:var(--accent)]' }}">Sessions</a>
-            </nav>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    {% if current_user %}
+                        <span
+                            class="tag text-faint hidden md:inline truncate max-w-32"
+                            >{{ current_user.name }}</span
+                        >
+                        <button
+                            onclick="toggleTheme()"
+                            id="theme-toggle"
+                            class="btn-ghost-accent text-xs py-1.5 px-3"
+                            aria-label="Toggle theme"
+                        >
+                            <i id="theme-icon" class="fa-solid fa-sun"></i>
+                        </button>
+                        <form method="post" action="/auth/logout">
+                            <button class="btn-ghost text-xs py-1.5 px-3">
+                                Logout
+                            </button>
+                        </form>
+                    {% else %}
+                        <button
+                            onclick="toggleTheme()"
+                            id="theme-toggle"
+                            class="btn-ghost text-xs py-1.5 px-3"
+                        >
+                            <span id="theme-icon">◐</span>
+                        </button>
+                        <a
+                            href="/auth/login"
+                            class="btn-primary text-sm py-2 px-4"
+                            >Sign In</a
+                        >
+                    {% endif %}
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                {% if current_user %}
-                <span class="tag text-faint hidden md:inline truncate max-w-32">{{ current_user.name }}</span>
-                <button onclick="toggleTheme()" id="theme-toggle"
-                        class="btn-ghost-accent text-xs py-1.5 px-3"
-                        aria-label="Toggle theme">
-                    <i id="theme-icon" class="fa-solid fa-sun"></i>
-                </button>
-                <form method="post" action="/auth/logout">
-                    <button class="btn-ghost text-xs py-1.5 px-3">Logout</button>
-                </form>
-                {% else %}
-                <button onclick="toggleTheme()" id="theme-toggle" class="btn-ghost text-xs py-1.5 px-3">
-                    <span id="theme-icon">◐</span>
-                </button>
-                <a href="/auth/login" class="btn-primary text-sm py-2 px-4">Sign In</a>
-                {% endif %}
-
-                <button onclick="toggleMobileMenu()" class="sm:hidden text-muted bg-transparent border-0 cursor-pointer p-1 transition-colors">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
-
-        <!-- Mobile dropdown -->
-        <div id="mobile-menu" class="hidden sm:hidden border-t border-subtle bg-surface">
-            <nav class="flex flex-col px-4 py-2">
-                <a href="/exercises" class="tag px-3 py-4 border-b border-subtle transition-colors {{ 'accent-text' if active_page == 'exercises' else 'text-muted hover:[color:var(--accent)]' }}">Exercises</a>
-                <a href="/programs"  class="tag px-3 py-4 border-b border-subtle transition-colors {{ 'accent-text' if active_page == 'programs'  else 'text-muted hover:[color:var(--accent)]' }}">Programs</a>
-                <a href="/sessions"  class="tag px-3 py-4 transition-colors                        {{ 'accent-text' if active_page == 'sessions'  else 'text-muted hover:[color:var(--accent)]' }}">Sessions</a>
-                {% if current_user %}
-                <div class="px-3 py-3 border-t border-subtle mt-1">
-                    <span class="tag text-faint">{{ current_user.name }}</span>
+                    <button
+                        onclick="toggleMobileMenu()"
+                        class="sm:hidden text-muted bg-transparent border-0 cursor-pointer p-1 transition-colors"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"
+                            />
+                        </svg>
+                    </button>
                 </div>
-                {% endif %}
-            </nav>
-        </div>
-    </header>
+            </div>
 
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-        {% block content %}{% endblock %}
-    </main>
+            <!-- Mobile dropdown -->
+            <div
+                id="mobile-menu"
+                class="hidden sm:hidden border-t border-subtle bg-surface"
+            >
+                <nav class="flex flex-col px-4 py-2">
+                    <a
+                        href="/exercises"
+                        class="tag px-3 py-4 border-b border-subtle transition-colors {{ 'accent-text' if active_page == 'exercises' else 'text-muted hover:[color:var(--accent)]' }}"
+                        >Exercises</a
+                    >
+                    <a
+                        href="/programs"
+                        class="tag px-3 py-4 border-b border-subtle transition-colors {{ 'accent-text' if active_page == 'programs'  else 'text-muted hover:[color:var(--accent)]' }}"
+                        >Programs</a
+                    >
+                    <a
+                        href="/sessions"
+                        class="tag px-3 py-4 transition-colors                        {{ 'accent-text' if active_page == 'sessions'  else 'text-muted hover:[color:var(--accent)]' }}"
+                        >Sessions</a
+                    >
+                    {% if current_user %}
+                        <div class="px-3 py-3 border-t border-subtle mt-1">
+                            <span class="tag text-faint"
+                                >{{ current_user.name }}</span
+                            >
+                        </div>
+                    {% endif %}
+                </nav>
+            </div>
+        </header>
 
-    <script>
-        (function() {
-            if (localStorage.getItem("theme") === "light") document.documentElement.classList.add("light");
-            updateIcon()
-        })();
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+            {% block content %}{% endblock %}
+        </main>
 
-        function updateIcon() {
-            const icon = document.getElementById("theme-icon");
-            if (!icon) return;
-            const isLight = document.documentElement.classList.contains("light");
-            icon.className = isLight ? "fa-solid fa-moon" : "fa-solid fa-sun";
-        }
-        function toggleTheme() {
-            const isLight = document.documentElement.classList.toggle("light");
-            localStorage.setItem("theme", isLight ? "light" : "dark");
-            updateIcon()
-        }
-        function toggleMobileMenu() {
-            document.getElementById("mobile-menu").classList.toggle("hidden");
-        }
-    </script>
-</body>
+        <script>
+            (function () {
+                if (localStorage.getItem("theme") === "light")
+                    document.documentElement.classList.add("light");
+                updateIcon();
+            })();
+
+            function updateIcon() {
+                const icon = document.getElementById("theme-icon");
+                if (!icon) return;
+                const isLight =
+                    document.documentElement.classList.contains("light");
+                icon.className = isLight
+                    ? "fa-solid fa-moon"
+                    : "fa-solid fa-sun";
+            }
+            function toggleTheme() {
+                const isLight =
+                    document.documentElement.classList.toggle("light");
+                localStorage.setItem("theme", isLight ? "light" : "dark");
+                updateIcon();
+            }
+            function toggleMobileMenu() {
+                document
+                    .getElementById("mobile-menu")
+                    .classList.toggle("hidden");
+            }
+        </script>
+    </body>
 </html>

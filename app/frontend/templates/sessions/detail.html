@@ -1,84 +1,158 @@
 {% extends "base.html" %}
-{% block title %}{{ ws.workout.name }} — {{ ws.started_at.strftime('%b %d, %Y') }}{% endblock %}
+{% block title %}
+    {{ ws.workout.name }}
+    — {{ ws.started_at.strftime('%b %d, %Y') }}
+{% endblock %}
 
 {% block content %}
+    <div class="top-container">
+        <nav class="breadcrumbs">
+            /
+            <a href="/sessions">Sessions</a>
+            /
+            <span class="breadcrumb-active"
+                >{{ ws.started_at.strftime('%A, %B %d %Y') }}</span
+            >
+        </nav>
+    </div>
 
-<nav class="breadcrumbs">
-    /
-    <a href="/sessions">Sessions</a>
-    /
-    <span class="breadcrumb-active">{{ ws.started_at.strftime('%A, %B %d %Y') }}</span>
-</nav>
+    <div class="mb-6 sm:mb-10">
+        <h1
+            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none mb-3"
+        >
+            {{ ws.workout.name }}
+        </h1>
+        {% if ws.notes %}
+            <p
+                class="text-muted text-sm sm:text-base border-l-2 border-subtle pl-4"
+            >
+                {{ ws.notes }}
+            </p>
+        {% endif %}
+        <form
+            method="post"
+            action="/sessions/{{ ws.id }}/delete"
+            onsubmit="return confirm('Delete this session? This cannot be undone.')"
+        >
+            <button
+                type="submit"
+                class="btn-ghost text-xs py-1.5 px-3 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]"
+            >
+                Delete
+            </button>
+        </form>
+    </div>
 
-<div class="mb-6 sm:mb-10">
-    <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none mb-3">{{ ws.workout.name }}</h1>
-    {% if ws.notes %}
-    <p class="text-muted text-sm sm:text-base border-l-2 border-subtle pl-4">{{ ws.notes }}</p>
-    {% endif %}
-    <form method="post" action="/sessions/{{ ws.id }}/delete" onsubmit="return confirm('Delete this session? This cannot be undone.')">
-        <button type="submit" class="btn-ghost text-xs py-1.5 px-3 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]">Delete</button>
-    </form>
-</div>
-
-<div class="flex gap-4 sm:gap-8 p-4 sm:p-6 border border-theme bg-elevated mb-6 sm:mb-10 overflow-x-auto">
-    {% set completed_sets = ws.sets | selectattr("completed") | list %}
-    <div class="shrink-0">
-        <p class="display font-extrabold text-3xl sm:text-4xl accent-text">{{ completed_sets | length }}</p>
-        <p class="tag text-muted">Sets done</p>
-    </div>
-    <div class="w-px bg-[var(--border)] shrink-0"></div>
-    <div class="shrink-0">
-        {% set total_reps = namespace(count=0) %}
-        {% for s in completed_sets %}{% if s.reps_completed %}{% set total_reps.count = total_reps.count + s.reps_completed %}{% endif %}{% endfor %}
-        <p class="display font-extrabold text-3xl sm:text-4xl">{{ total_reps.count }}</p>
-        <p class="tag text-muted">Total reps</p>
-    </div>
-    {% if ws.duration_minutes %}
-    <div class="w-px bg-[var(--border)] shrink-0"></div>
-    <div class="shrink-0">
-        <p class="display font-extrabold text-3xl sm:text-4xl">{{ ws.duration_minutes }}</p>
-        <p class="tag text-muted">Minutes</p>
-    </div>
-    {% endif %}
-    {% set total_vol = namespace(count=0) %}
-    {% for s in completed_sets %}{% if s.weight_kg and s.reps_completed %}{% set total_vol.count = total_vol.count + (s.weight_kg * s.reps_completed) %}{% endif %}{% endfor %}
-    {% if total_vol.count > 0 %}
-    <div class="w-px bg-[var(--border)] shrink-0"></div>
-    <div class="shrink-0">
-        <p class="display font-extrabold text-3xl sm:text-4xl">{{ "%.0f"|format(total_vol.count) }}</p>
-        <p class="tag text-muted">Total kg lifted</p>
-    </div>
-    {% endif %}
-</div>
-
-<div class="space-y-px">
-{% for group in grouped %}
-{% set we = group.workout_exercise %}
-<div class="border border-theme">
-    <div class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface">
-        <a href="/exercises/{{ we.exercise.id }}" class="display font-bold text-lg sm:text-xl uppercase hover:[color:var(--accent)] transition-colors">{{ we.exercise.name }}</a>
-        <span class="tag text-muted text-xs">{{ group.sets | selectattr("completed") | list | length }}/{{ group.sets | length }} sets</span>
-    </div>
-    <div class="divide-y divide-[var(--border-subtle)]">
-    {% for s in group.sets %}
-    <div class="flex items-center gap-4 sm:gap-6 px-4 sm:px-5 py-3 {% if not s.completed %}opacity-30{% endif %}">
-        <span class="display font-bold text-lg text-faint w-4 shrink-0">{{ s.set_number }}</span>
-        <div class="flex-1 flex items-center gap-4 sm:gap-8">
-            <div>
-                <p class="display font-bold text-xl sm:text-2xl">{{ s.weight_kg if s.weight_kg else '—' }}<span class="text-sm text-faint"> kg</span></p>
-            </div>
-            <span class="display text-faint">×</span>
-            <div>
-                <p class="display font-bold text-xl sm:text-2xl">{{ s.reps_completed if s.reps_completed else '—' }}<span class="text-sm text-faint"> reps</span></p>
-            </div>
-            {% if s.notes %}<p class="tag text-muted text-xs hidden sm:block">{{ s.notes }}</p>{% endif %}
+    <div
+        class="flex gap-4 sm:gap-8 p-4 sm:p-6 border border-theme bg-elevated mb-6 sm:mb-10 overflow-x-auto"
+    >
+        {% set completed_sets = ws.sets | selectattr("completed") | list %}
+        <div class="shrink-0">
+            <p class="display font-extrabold text-3xl sm:text-4xl accent-text">
+                {{ completed_sets | length }}
+            </p>
+            <p class="tag text-muted">Sets done</p>
         </div>
-        {% if s.completed %}<span class="accent-text shrink-0">✓</span>{% else %}<span class="text-faint shrink-0">—</span>{% endif %}
+        <div class="w-px bg-[var(--border)] shrink-0"></div>
+        <div class="shrink-0">
+            {% set total_reps = namespace(count=0) %}
+            {% for s in completed_sets %}{% if s.reps_completed %}{% set total_reps.count = total_reps.count + s.reps_completed %}{% endif %}{% endfor %}
+            <p class="display font-extrabold text-3xl sm:text-4xl">
+                {{ total_reps.count }}
+            </p>
+            <p class="tag text-muted">Total reps</p>
+        </div>
+        {% if ws.duration_minutes %}
+            <div class="w-px bg-[var(--border)] shrink-0"></div>
+            <div class="shrink-0">
+                <p class="display font-extrabold text-3xl sm:text-4xl">
+                    {{ ws.duration_minutes }}
+                </p>
+                <p class="tag text-muted">Minutes</p>
+            </div>
+        {% endif %}
+        {% set total_vol = namespace(count=0) %}
+        {% for s in completed_sets %}{% if s.weight_kg and s.reps_completed %}{% set total_vol.count = total_vol.count + (s.weight_kg * s.reps_completed) %}{% endif %}{% endfor %}
+        {% if total_vol.count > 0 %}
+            <div class="w-px bg-[var(--border)] shrink-0"></div>
+            <div class="shrink-0">
+                <p class="display font-extrabold text-3xl sm:text-4xl">
+                    {{ "%.0f"|format(total_vol.count) }}
+                </p>
+                <p class="tag text-muted">Total kg lifted</p>
+            </div>
+        {% endif %}
     </div>
-    {% endfor %}
-    </div>
-</div>
-{% endfor %}
-</div>
 
+    <div class="space-y-px">
+        {% for group in grouped %}
+            {% set we = group.workout_exercise %}
+            <div class="border border-theme">
+                <div
+                    class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface"
+                >
+                    <a
+                        href="/exercises/{{ we.exercise.id }}"
+                        class="display font-bold text-lg sm:text-xl uppercase hover:[color:var(--accent)] transition-colors"
+                        >{{ we.exercise.name }}</a
+                    >
+                    <span class="tag text-muted text-xs"
+                        >{{ group.sets | selectattr("completed") | list | length }}/{{ group.sets | length }}
+                        sets</span
+                    >
+                </div>
+                <div class="divide-y divide-[var(--border-subtle)]">
+                    {% for s in group.sets %}
+                        <div
+                            class="flex items-center gap-4 sm:gap-6 px-4 sm:px-5 py-3 {% if not s.completed %}opacity-30{% endif %}"
+                        >
+                            <span
+                                class="display font-bold text-lg text-faint w-4 shrink-0"
+                                >{{ s.set_number }}</span
+                            >
+                            <div
+                                class="flex-1 flex items-center gap-4 sm:gap-8"
+                            >
+                                <div>
+                                    <p
+                                        class="display font-bold text-xl sm:text-2xl"
+                                    >
+                                        {{ s.weight_kg if s.weight_kg else '—' }}<span
+                                            class="text-sm text-faint"
+                                        >
+                                            kg</span
+                                        >
+                                    </p>
+                                </div>
+                                <span class="display text-faint">×</span>
+                                <div>
+                                    <p
+                                        class="display font-bold text-xl sm:text-2xl"
+                                    >
+                                        {{ s.reps_completed if s.reps_completed else '—' }}<span
+                                            class="text-sm text-faint"
+                                        >
+                                            reps</span
+                                        >
+                                    </p>
+                                </div>
+                                {% if s.notes %}
+                                    <p
+                                        class="tag text-muted text-xs hidden sm:block"
+                                    >
+                                        {{ s.notes }}
+                                    </p>
+                                {% endif %}
+                            </div>
+                            {% if s.completed %}
+                                <span class="accent-text shrink-0">✓</span>
+                            {% else %}
+                                <span class="text-faint shrink-0">—</span>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
 {% endblock %}

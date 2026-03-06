@@ -2,38 +2,98 @@
 {% block title %}New Program — ChanFlex{% endblock %}
 
 {% block content %}
-
-
-<nav class="breadcrumbs">
-    /
-    <a href="/programs">Programs</a>
-    /
-    <span class="breadcrumb-active">New program</span>
-</nav>
-
-<div class="mb-6 sm:mb-10">
-    <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none">New Program</h1>
-</div>
-
-<form method="post" action="/programs" class="max-w-xl space-y-5 sm:space-y-6">
-    <div>
-        <label class="tag text-muted block mb-2" for="name">Program Name</label>
-        <input type="text" id="name" name="name" class="input-field" placeholder="e.g. 12 Week Strength Block" value="{{ form['name'] if form else '' }}">
-        {% if errors and errors['name'] %}<p class="tag text-[var(--color-red-400)] mt-1.5">{{ errors['name'] }}</p>{% endif %}
+    <div class="top-container">
+        <nav class="breadcrumbs">
+            /
+            <a href="/programs">Programs</a>
+            /
+            <span class="breadcrumb-active">New program</span>
+        </nav>
     </div>
-    <div>
-        <label class="tag text-muted block mb-2" for="description">Description <span class="text-faint normal-case font-normal ml-1">(optional)</span></label>
-        <textarea id="description" name="description" rows="3" class="input-field" placeholder="What is this program for?">{{ form['description'] if form else '' }}</textarea>
-    </div>
-    <div>
-        <label class="tag text-muted block mb-2" for="duration_weeks">Duration <span class="text-faint normal-case font-normal ml-1">(weeks, optional)</span></label>
-        <input type="number" id="duration_weeks" name="duration_weeks" min="1" max="52" placeholder="e.g. 12" class="input-field w-full sm:w-32" value="{{ form['duration_weeks'] if form else '' }}">
-        {% if errors and errors['duration_weeks'] %}<p class="tag text-[var(--color-red-400)] mt-1.5">{{ errors['duration_weeks'] }}</p>{% endif %}
-    </div>
-    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <button type="submit" class="btn-primary py-4 px-10 text-lg text-center">Create Program</button>
-        <a href="/programs" class="btn-ghost text-center py-4 px-6">Cancel</a>
-    </div>
-</form>
 
+    <div class="mb-6 sm:mb-10">
+        <h1
+            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
+        >
+            New Program
+        </h1>
+    </div>
+
+    <form
+        method="post"
+        action="/programs"
+        class="max-w-xl space-y-5 sm:space-y-6"
+    >
+        <div>
+            <label class="tag text-muted block mb-2" for="name"
+                >Program Name</label
+            >
+            <input
+                type="text"
+                id="name"
+                name="name"
+                class="input-field"
+                placeholder="e.g. 12 Week Strength Block"
+                value="{{ form['name'] if form else '' }}"
+            />
+            {% if errors and errors['name'] %}
+                <p class="tag text-[var(--color-red-400)] mt-1.5">
+                    {{ errors['name'] }}
+                </p>
+            {% endif %}
+        </div>
+        <div>
+            <label class="tag text-muted block mb-2" for="description"
+                >Description
+                <span class="text-faint normal-case font-normal ml-1"
+                    >(optional)</span
+                ></label
+            >
+            <textarea
+                id="description"
+                name="description"
+                rows="3"
+                class="input-field"
+                placeholder="What is this program for?"
+            >
+{{ form['description'] if form else '' }}</textarea
+            >
+        </div>
+        <div>
+            <label class="tag text-muted block mb-2" for="duration_weeks"
+                >Duration
+                <span class="text-faint normal-case font-normal ml-1"
+                    >(weeks, optional)</span
+                ></label
+            >
+            <input
+                type="number"
+                id="duration_weeks"
+                name="duration_weeks"
+                min="1"
+                max="52"
+                placeholder="e.g. 12"
+                class="input-field w-full sm:w-32"
+                value="{{ form['duration_weeks'] if form else '' }}"
+            />
+            {% if errors and errors['duration_weeks'] %}
+                <p class="tag text-[var(--color-red-400)] mt-1.5">
+                    {{ errors['duration_weeks'] }}
+                </p>
+            {% endif %}
+        </div>
+        <div
+            class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+        >
+            <button
+                type="submit"
+                class="btn-primary py-4 px-10 text-lg text-center"
+            >
+                Create Program
+            </button>
+            <a href="/programs" class="btn-ghost text-center py-4 px-6"
+                >Cancel</a
+            >
+        </div>
+    </form>
 {% endblock %}

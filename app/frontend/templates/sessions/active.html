@@ -2,119 +2,235 @@
 {% block title %}{{ ws.workout.name }} — In Progress{% endblock %}
 
 {% block content %}
-
-<nav class="breadcrumbs">
-    /
-    <a href="/sessions">Sessions</a>
-    /
-    <span class="breadcrumb-active">{{ ws.started_at.strftime('%A, %B %d %Y') }}</span>
-</nav>
-
-<div class="flex items-start justify-between mb-6 sm:mb-8 gap-4">
-    <div>
-        <span class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1 inline-flex items-center gap-2 mb-3">
-            <span class="w-2 h-2 rounded-full accent-bg animate-pulse inline-block"></span>
-            In Progress
-        </span>
-        <h1 class="display font-extrabold text-4xl sm:text-5xl uppercase tracking-tight leading-none">{{ ws.workout.name }}</h1>
-        <p class="tag text-muted mt-2" id="elapsed-time">0:00</p>
-    </div>
-    <form method="post" action="/sessions/{{ ws.id }}/finish" id="finish-form">
-        <textarea name="notes" placeholder="Session notes..." rows="2" class="input-field text-sm mb-2 w-48 hidden sm:block"></textarea>
-        <button type="submit" onclick="return confirm('Finish this workout?')" class="btn-primary w-full sm:w-auto mb-2">Finish Workout</button><br/>
-        <form method="post" action="/sessions/{{ ws.id }}/delete" onsubmit="return confirm('Abandon and delete this session?')">
-            <button type="submit" class="btn-ghost text-xs py-1.5 px-3 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]">Abandon</button>
+    <div class="top-container">
+        <nav class="breadcrumbs">
+            /
+            <a href="/sessions">Sessions</a>
+            /
+            <span class="breadcrumb-active"
+                >{{ ws.started_at.strftime('%A, %B %d %Y') }}</span
+            >
+        </nav>
+        <form
+            method="post"
+            action="/sessions/{{ ws.id }}/delete"
+            onsubmit="return confirm('Abandon and delete this session?')"
+        >
+            <button
+                type="submit"
+                class="btn-ghost text-xs py-1.5 px-3 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]"
+            >
+                Abandon
+            </button>
         </form>
-    </form>
-</div>
+    </div>
 
-<div class="space-y-4 sm:space-y-6">
-{% for group in grouped %}
-{% set we = group.workout_exercise %}
-<div class="border border-theme" id="exercise-{{ we.id }}">
-    <div class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface">
+    <div class="flex items-start justify-between mb-6 sm:mb-8 gap-4">
         <div>
-            <a href="/exercises/{{ we.exercise.id }}" class="display font-bold text-xl sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors">{{ we.exercise.name }}</a>
-            <div class="flex gap-2 mt-1 flex-wrap">
-                {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
-                <span class="tag accent-text text-xs">{{ m.muscle.value | replace("_", " ") }}</span>
-                {% endif %}{% endfor %}
+            <span
+                class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1 inline-flex items-center gap-2 mb-3"
+            >
+                <span
+                    class="w-2 h-2 rounded-full accent-bg animate-pulse inline-block"
+                ></span>
+                In Progress
+            </span>
+            <h1
+                class="display font-extrabold text-4xl sm:text-5xl uppercase tracking-tight leading-none"
+            >
+                {{ ws.workout.name }}
+            </h1>
+            <p class="tag text-muted mt-2" id="elapsed-time">0:00</p>
+        </div>
+        <form
+            method="post"
+            action="/sessions/{{ ws.id }}/finish"
+            id="finish-form"
+        >
+            <textarea
+                name="notes"
+                placeholder="Session notes..."
+                rows="2"
+                class="input-field text-sm mb-2 w-48 hidden sm:block"
+            ></textarea>
+            <button
+                type="submit"
+                onclick="return confirm('Finish this workout?')"
+                class="btn-primary w-full sm:w-auto mb-2"
+            >
+                Finish Workout
+            </button>
+        </form>
+    </div>
+
+    <div class="space-y-4 sm:space-y-6">
+        {% for group in grouped %}
+            {% set we = group.workout_exercise %}
+            <div class="border border-theme" id="exercise-{{ we.id }}">
+                <div
+                    class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface"
+                >
+                    <div>
+                        <a
+                            href="/exercises/{{ we.exercise.id }}"
+                            class="display font-bold text-xl sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors"
+                            >{{ we.exercise.name }}</a
+                        >
+                        <div class="flex gap-2 mt-1 flex-wrap">
+                            {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
+                                <span class="tag accent-text text-xs"
+                                    >{{ m.muscle.value | replace("_", " ") }}</span
+                                >
+                            {% endif %}{% endfor %}
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="display font-bold text-xl text-muted">
+                            {{ we.sets }}
+                            <span class="text-faint">×</span> {{ we.reps }}
+                        </p>
+                        <p class="tag text-faint text-xs">prescribed</p>
+                    </div>
+                </div>
+
+                <div class="divide-y divide-[var(--border-subtle)]">
+                    {% for s in group.sets %}
+                        <div
+                            class="set-row flex items-end gap-2 sm:gap-3 p-3 sm:p-4 transition-colors {% if s.completed %}
+                                bg-elevated opacity-60
+                            {% endif %}"
+                            id="set-{{ s.id }}"
+                        >
+                            <div class="shrink-0 pb-2">
+                                <span
+                                    class="display font-extrabold text-lg text-faint"
+                                    >{{ s.set_number }}</span
+                                >
+                            </div>
+                            <div class="flex-1">
+                                <label class="tag text-faint text-xs block mb-1"
+                                    >kg</label
+                                >
+                                <input
+                                    type="number"
+                                    step="0.5"
+                                    min="0"
+                                    placeholder="—"
+                                    value="{{ s.weight_kg if s.weight_kg else '' }}"
+                                    class="input-field text-center text-sm"
+                                    id="weight-{{ s.id }}"
+                                    {{ 'disabled' if s.completed else '' }}
+                                />
+                            </div>
+                            <div class="flex-1">
+                                <label class="tag text-faint text-xs block mb-1"
+                                    >reps</label
+                                >
+                                <input
+                                    type="number"
+                                    min="0"
+                                    placeholder="{{ we.reps }}"
+                                    value="{{ s.reps_completed if s.reps_completed else '' }}"
+                                    class="input-field text-center text-sm"
+                                    id="reps-{{ s.id }}"
+                                    {{ 'disabled' if s.completed else '' }}
+                                />
+                            </div>
+                            <div class="flex-1 hidden sm:block">
+                                <label class="tag text-faint text-xs block mb-1"
+                                    >notes</label
+                                >
+                                <input
+                                    type="text"
+                                    placeholder="RPE 8..."
+                                    value="{{ s.notes or '' }}"
+                                    class="input-field text-sm"
+                                    id="notes-{{ s.id }}"
+                                    {{ 'disabled' if s.completed else '' }}
+                                />
+                            </div>
+                            {% if s.completed %}
+                                <div
+                                    class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border"
+                                    style="width:44px;height:44px;"
+                                >
+                                    <span class="accent-text text-lg">✓</span>
+                                </div>
+                            {% else %}
+                                <button
+                                    type="button"
+                                    onclick="logSet('{{ s.id }}','{{ ws.id }}')"
+                                    class="shrink-0 flex items-center justify-center border border-theme text-faint hover:accent-text hover:[border-color:var(--accent)] transition-colors bg-transparent cursor-pointer"
+                                    style="width:44px;height:44px;"
+                                    aria-label="Complete set {{ s.set_number }}"
+                                >
+                                    ✓
+                                </button>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
             </div>
-        </div>
-        <div class="text-right shrink-0">
-            <p class="display font-bold text-xl text-muted">{{ we.sets }} <span class="text-faint">×</span> {{ we.reps }}</p>
-            <p class="tag text-faint text-xs">prescribed</p>
-        </div>
+        {% endfor %}
     </div>
 
-    <div class="divide-y divide-[var(--border-subtle)]">
-    {% for s in group.sets %}
-    <div class="set-row flex items-end gap-2 sm:gap-3 p-3 sm:p-4 transition-colors {% if s.completed %}bg-elevated opacity-60{% endif %}"
-         id="set-{{ s.id }}">
-        <div class="shrink-0 pb-2">
-            <span class="display font-extrabold text-lg text-faint">{{ s.set_number }}</span>
-        </div>
-        <div class="flex-1">
-            <label class="tag text-faint text-xs block mb-1">kg</label>
-            <input type="number" step="0.5" min="0" placeholder="—" value="{{ s.weight_kg if s.weight_kg else '' }}"
-                   class="input-field text-center text-sm" id="weight-{{ s.id }}" {{ 'disabled' if s.completed else '' }}>
-        </div>
-        <div class="flex-1">
-            <label class="tag text-faint text-xs block mb-1">reps</label>
-            <input type="number" min="0" placeholder="{{ we.reps }}" value="{{ s.reps_completed if s.reps_completed else '' }}"
-                   class="input-field text-center text-sm" id="reps-{{ s.id }}" {{ 'disabled' if s.completed else '' }}>
-        </div>
-        <div class="flex-1 hidden sm:block">
-            <label class="tag text-faint text-xs block mb-1">notes</label>
-            <input type="text" placeholder="RPE 8..." value="{{ s.notes or '' }}"
-                   class="input-field text-sm" id="notes-{{ s.id }}" {{ 'disabled' if s.completed else '' }}>
-        </div>
-        {% if s.completed %}
-        <div class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border" style="width:44px;height:44px;">
-            <span class="accent-text text-lg">✓</span>
-        </div>
-        {% else %}
-        <button type="button" onclick="logSet('{{ s.id }}','{{ ws.id }}')"
-                class="shrink-0 flex items-center justify-center border border-theme text-faint hover:accent-text hover:[border-color:var(--accent)] transition-colors bg-transparent cursor-pointer"
-                style="width:44px;height:44px;" aria-label="Complete set {{ s.set_number }}">✓</button>
-        {% endif %}
+    <div class="mt-8 sm:hidden">
+        <textarea
+            name="notes"
+            form="finish-form"
+            placeholder="Session notes..."
+            rows="2"
+            class="input-field text-sm mb-3"
+        ></textarea>
+        <button
+            type="submit"
+            form="finish-form"
+            onclick="return confirm('Finish this workout?')"
+            class="btn-primary w-full py-4 text-lg text-center"
+        >
+            Finish Workout
+        </button>
     </div>
-    {% endfor %}
-    </div>
-</div>
-{% endfor %}
-</div>
 
-<div class="mt-8 sm:hidden">
-    <textarea name="notes" form="finish-form" placeholder="Session notes..." rows="2" class="input-field text-sm mb-3"></textarea>
-    <button type="submit" form="finish-form" onclick="return confirm('Finish this workout?')" class="btn-primary w-full py-4 text-lg text-center">Finish Workout</button>
-</div>
-
-<script>
-    const startedAt = new Date("{{ ws.started_at.isoformat() }}");
-    function updateTimer() {
-        const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-        const m = Math.floor(elapsed / 60), s = elapsed % 60;
-        document.getElementById("elapsed-time").textContent = `${m}:${String(s).padStart(2,"0")}`;
-    }
-    updateTimer(); setInterval(updateTimer, 1000);
-
-    async function logSet(setId, sessionId) {
-        const weight = document.getElementById(`weight-${setId}`).value;
-        const reps   = document.getElementById(`reps-${setId}`).value;
-        const notes  = document.getElementById(`notes-${setId}`)?.value || "";
-        const form = new FormData();
-        if (weight) form.append("weight_kg", weight);
-        if (reps)   form.append("reps_completed", reps);
-        if (notes)  form.append("notes", notes);
-        const res = await fetch(`/sessions/${sessionId}/sets/${setId}/log`, { method: "POST", body: form });
-        if (res.ok) {
-            const row = document.getElementById(`set-${setId}`);
-            row.classList.add("bg-elevated", "opacity-60");
-            ["weight","reps","notes"].forEach(f => { const el = document.getElementById(`${f}-${setId}`); if (el) el.disabled = true; });
-            const btn = row.querySelector("button");
-            if (btn) btn.outerHTML = `<div class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border" style="width:44px;height:44px;"><span class="accent-text text-lg">✓</span></div>`;
+    <script>
+        const startedAt = new Date("{{ ws.started_at.isoformat() }}");
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+            const m = Math.floor(elapsed / 60),
+                s = elapsed % 60;
+            document.getElementById("elapsed-time").textContent =
+                `${m}:${String(s).padStart(2, "0")}`;
         }
-    }
-</script>
+        updateTimer();
+        setInterval(updateTimer, 1000);
+
+        async function logSet(setId, sessionId) {
+            const weight = document.getElementById(`weight-${setId}`).value;
+            const reps = document.getElementById(`reps-${setId}`).value;
+            const notes =
+                document.getElementById(`notes-${setId}`)?.value || "";
+            const form = new FormData();
+            if (weight) form.append("weight_kg", weight);
+            if (reps) form.append("reps_completed", reps);
+            if (notes) form.append("notes", notes);
+            const res = await fetch(
+                `/sessions/${sessionId}/sets/${setId}/log`,
+                {
+                    method: "POST",
+                    body: form,
+                },
+            );
+            if (res.ok) {
+                const row = document.getElementById(`set-${setId}`);
+                row.classList.add("bg-elevated", "opacity-60");
+                ["weight", "reps", "notes"].forEach((f) => {
+                    const el = document.getElementById(`${f}-${setId}`);
+                    if (el) el.disabled = true;
+                });
+                const btn = row.querySelector("button");
+                if (btn)
+                    btn.outerHTML = `<div class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border" style="width:44px;height:44px;"><span class="accent-text text-lg">✓</span></div>`;
+            }
+        }
+    </script>
 {% endblock %}

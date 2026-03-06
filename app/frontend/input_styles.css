@@ -162,8 +162,9 @@
             linear-gradient(90deg, rgba(128,128,128,0.04) 1px, transparent 1px);
         background-size: 40px 40px;
     }
+    .top-container { @apply flex items-start justify-between mb-6 sm:mb-8; }
     .breadcrumbs {
-        @apply flex items-center gap-2 mb-6 sm:mb-8 flex-wrap font-bold tracking-widest uppercase;
+        @apply flex items-center gap-2 flex-wrap font-bold tracking-widest uppercase;
         font-family: 'Barlow Condensed', sans-serif;
         color: var(--text-faint);
     }
