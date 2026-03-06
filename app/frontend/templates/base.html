@@ -32,23 +32,25 @@
                 </a>
 
                 <!-- Desktop nav -->
-                <nav class="hidden sm:flex items-center gap-1">
-                    <a
-                        href="/exercises"
-                        class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'exercises' else 'text-muted hover:[color:var(--accent)]' }}"
-                        >Exercises</a
-                    >
-                    <a
-                        href="/programs"
-                        class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'programs'  else 'text-muted hover:[color:var(--accent)]' }}"
-                        >Programs</a
-                    >
-                    <a
-                        href="/sessions"
-                        class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'sessions'  else 'text-muted hover:[color:var(--accent)]' }}"
-                        >Sessions</a
-                    >
-                </nav>
+                {% if current_user %}
+                    <nav class="hidden sm:flex items-center gap-1">
+                        <a
+                            href="/exercises"
+                            class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'exercises' else 'text-muted hover:[color:var(--accent)]' }}"
+                            >Exercises</a
+                        >
+                        <a
+                            href="/programs"
+                            class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'programs'  else 'text-muted hover:[color:var(--accent)]' }}"
+                            >Programs</a
+                        >
+                        <a
+                            href="/sessions"
+                            class="tag px-4 py-2 transition-colors {{ 'accent-text' if active_page == 'sessions'  else 'text-muted hover:[color:var(--accent)]' }}"
+                            >Sessions</a
+                        >
+                    </nav>
+                {% endif %}
 
                 <div class="flex items-center gap-2 sm:gap-3">
                     {% if current_user %}
@@ -59,13 +61,13 @@
                         <button
                             onclick="toggleTheme()"
                             id="theme-toggle"
-                            class="btn-ghost-accent text-xs py-1.5 px-3"
+                            class="btn-ghost-accent text-sm py-2 px-4"
                             aria-label="Toggle theme"
                         >
                             <i id="theme-icon" class="fa-solid fa-sun"></i>
                         </button>
                         <form method="post" action="/auth/logout">
-                            <button class="btn-ghost text-xs py-1.5 px-3">
+                            <button class="btn-ghost text-sm py-2 px-4">
                                 Logout
                             </button>
                         </form>
@@ -73,9 +75,10 @@
                         <button
                             onclick="toggleTheme()"
                             id="theme-toggle"
-                            class="btn-ghost text-xs py-1.5 px-3"
+                            class="btn-ghost-accent text-sm py-2 px-4"
+                            aria-label="Toggle theme"
                         >
-                            <span id="theme-icon">◐</span>
+                            <i id="theme-icon" class="fa-solid fa-sun"></i>
                         </button>
                         <a
                             href="/auth/login"
