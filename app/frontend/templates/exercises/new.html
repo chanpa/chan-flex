@@ -2,255 +2,107 @@
 {% block title %}New Exercise — ChanFlex{% endblock %}
 
 {% block content %}
-    <a
-        href="/exercises"
-        class="tag text-zinc-500 hover:text-yellow-400 transition-colors inline-flex items-center gap-2 mb-6 sm:mb-8"
-    >
-        ← Back to exercises
-    </a>
 
-    <div class="mb-6 sm:mb-10">
-        <p class="tag text-yellow-400 mb-2">Exercise Library</p>
-        <h1
-            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
-        >
-            New Exercise
-        </h1>
+
+<nav class="breadcrumbs">
+    /
+    <a href="/exercises">Exercises</a>
+    /
+    <span class="breadcrumb-active">New exercise</span>
+</nav>
+
+<div class="mb-6 sm:mb-10">
+    <p class="tag accent-text mb-2">Exercise Library</p>
+    <h1 class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none">New Exercise</h1>
+</div>
+
+<form method="post" action="/exercises" class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+    <div class="lg:col-span-2 space-y-5">
+        <div>
+            <label class="tag text-muted block mb-2" for="name">Exercise Name</label>
+            <input type="text" id="name" name="name" class="input-field text-lg" placeholder="e.g. Barbell Bench Press" value="{{ form.name if form else '' }}">
+            {% if errors and errors['name'] %}<p class="tag text-[var(--color-red-400)] mt-1.5">{{ errors['name'] }}</p>{% endif %}
+        </div>
+        <div>
+            <label class="tag text-muted block mb-2" for="description">Description</label>
+            <textarea id="description" name="description" rows="3" class="input-field" placeholder="Brief description of the movement...">{{ form.description if form else '' }}</textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="tag text-muted block mb-2" for="category">Category</label>
+                <select id="category" name="category" class="select-field">
+                    {% for c in categories %}<option value="{{ c.value }}" {% if form and form.category == c.value %}selected{% endif %}>{{ c.value | title }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="tag text-muted block mb-2" for="equipment">Equipment</label>
+                <select id="equipment" name="equipment" class="select-field">
+                    {% for e in equipment_list %}<option value="{{ e.value }}" {% if form and form.equipment == e.value %}selected{% endif %}>{{ e.value | replace("_", " ") | title }}</option>{% endfor %}
+                </select>
+            </div>
+        </div>
+        <div>
+            <label class="tag text-muted block mb-2" for="instructions">Instructions <span class="text-faint normal-case font-normal ml-1">(one step per line)</span></label>
+            <textarea id="instructions" name="instructions" rows="5" class="input-field" placeholder="Lie flat on the bench&#10;Grip the bar shoulder-width apart&#10;Lower the bar to your chest&#10;Press back to full extension">{{ form.instructions if form else '' }}</textarea>
+        </div>
+        <div>
+            <label class="tag text-muted block mb-2" for="video_url">Video URL <span class="text-faint normal-case font-normal ml-1">(optional)</span></label>
+            <input type="url" id="video_url" name="video_url" class="input-field" placeholder="https://youtube.com/..." value="{{ form.video_url if form else '' }}">
+        </div>
     </div>
 
-    <form
-        method="post"
-        action="/exercises"
-        class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8"
-    >
-        <!-- Main fields -->
-        <div class="lg:col-span-2 space-y-5">
-            <div>
-                <label class="tag text-zinc-400 block mb-2" for="name"
-                    >Exercise Name</label
-                >
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    class="input-field text-lg"
-                    placeholder="e.g. Barbell Bench Press"
-                    value="{{ form.name if form else '' }}"
-                />
-                {% if errors and errors['name'] %}
-                    <p class="tag text-red-400 mt-1.5">{{ errors['name'] }}</p>
-                {% endif %}
+    <div class="space-y-5">
+        <div class="border border-theme p-4 sm:p-6">
+            <div class="flex items-center justify-between mb-4 border-b border-subtle pb-4">
+                <h2 class="display font-bold text-xl uppercase">Muscles</h2>
+                <button type="button" onclick="addMuscleRow()" class="tag accent-text hover:[color:var(--accent-hover)] transition-colors cursor-pointer bg-transparent border-0">+ Add</button>
             </div>
-
-            <div>
-                <label class="tag text-zinc-400 block mb-2" for="description"
-                    >Description</label
-                >
-                <textarea
-                    id="description"
-                    name="description"
-                    rows="3"
-                    class="input-field"
-                    placeholder="Brief description of the movement..."
-                >
-{{ form.description if form else '' }}</textarea
-                >
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="tag text-zinc-400 block mb-2" for="category"
-                        >Category</label
-                    >
-                    <select id="category" name="category" class="select-field">
-                        {% for c in categories %}
-                            <option
-                                value="{{ c.value }}"
-                                {% if form and form.category == c.value %}selected{% endif %}
-                            >
-                                {{ c.value | title }}
-                            </option>
-                        {% endfor %}
+            {% if errors and errors['muscles'] %}<p class="tag text-[var(--color-red-400)] mb-4">{{ errors['muscles'] }}</p>{% endif %}
+            <div id="muscle-rows" class="space-y-3">
+                <div class="muscle-row flex gap-2 items-center">
+                    <select name="muscles[0][muscle]" class="select-field flex-1 text-sm">
+                        {% for m in muscle_groups %}<option value="{{ m.value }}">{{ m.value | replace("_", " ") | title }}</option>{% endfor %}
                     </select>
-                </div>
-                <div>
-                    <label class="tag text-zinc-400 block mb-2" for="equipment"
-                        >Equipment</label
-                    >
-                    <select
-                        id="equipment"
-                        name="equipment"
-                        class="select-field"
-                    >
-                        {% for e in equipment_list %}
-                            <option
-                                value="{{ e.value }}"
-                                {% if form and form.equipment == e.value %}selected{% endif %}
-                            >
-                                {{ e.value | replace("_", " ") | title }}
-                            </option>
-                        {% endfor %}
+                    <select name="muscles[0][role]" class="select-field w-28 text-sm">
+                        {% for r in muscle_roles %}<option value="{{ r.value }}">{{ r.value | title }}</option>{% endfor %}
                     </select>
+                    <button type="button" onclick="removeRow(this)" class="remove-btn shrink-0">×</button>
                 </div>
             </div>
-
-            <div>
-                <label class="tag text-zinc-400 block mb-2" for="instructions">
-                    Instructions
-                    <span class="text-zinc-600 normal-case font-normal ml-1"
-                        >(one step per line)</span
-                    >
-                </label>
-                <textarea
-                    id="instructions"
-                    name="instructions"
-                    rows="5"
-                    class="input-field"
-                    placeholder="Lie flat on the bench&#10;Grip the bar shoulder-width apart&#10;Lower the bar to your chest&#10;Press back to full extension"
-                >
-{{ form.instructions if form else '' }}</textarea
-                >
-            </div>
-
-            <div>
-                <label class="tag text-zinc-400 block mb-2" for="video_url">
-                    Video URL
-                    <span class="text-zinc-600 normal-case font-normal ml-1"
-                        >(optional)</span
-                    >
-                </label>
-                <input
-                    type="url"
-                    id="video_url"
-                    name="video_url"
-                    class="input-field"
-                    placeholder="https://youtube.com/..."
-                    value="{{ form.video_url if form else '' }}"
-                />
-            </div>
+            <p class="tag text-faint mt-4 text-xs">At least one Primary muscle required</p>
         </div>
 
-        <!-- Muscles + submit -->
-        <div class="space-y-5">
-            <div class="border border-zinc-800 p-4 sm:p-6">
-                <div
-                    class="flex items-center justify-between mb-4 border-b border-zinc-800 pb-4"
-                >
-                    <h2 class="display font-bold text-xl uppercase">Muscles</h2>
-                    <button
-                        type="button"
-                        onclick="addMuscleRow()"
-                        class="tag text-yellow-400 hover:text-yellow-300 transition-colors cursor-pointer bg-transparent border-0"
-                    >
-                        + Add
-                    </button>
-                </div>
-
-                {% if errors and errors['muscles'] %}
-                    <p class="tag text-red-400 mb-4">{{ errors['muscles'] }}</p>
-                {% endif %}
-
-                <div id="muscle-rows" class="space-y-3">
-                    <div class="muscle-row flex gap-2 items-center">
-                        <select
-                            name="muscles[0][muscle]"
-                            class="select-field flex-1 text-sm"
-                        >
-                            {% for m in muscle_groups %}
-                                <option value="{{ m.value }}">
-                                    {{ m.value | replace("_", " ") | title }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <select
-                            name="muscles[0][role]"
-                            class="select-field w-28 text-sm"
-                        >
-                            {% for r in muscle_roles %}
-                                <option value="{{ r.value }}">
-                                    {{ r.value | title }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <button
-                            type="button"
-                            onclick="removeRow(this)"
-                            class="remove-btn shrink-0"
-                        >
-                            ×
-                        </button>
-                    </div>
-                </div>
-                <p class="tag text-zinc-600 mt-4 text-xs">
-                    At least one Primary muscle required
-                </p>
-            </div>
-
-            <!-- Role legend -->
-            <div class="border border-zinc-800 p-4 sm:p-5 space-y-2">
-                <p class="tag text-zinc-500 mb-3">Role guide</p>
-                <div class="flex items-center gap-2">
-                    <span class="tag text-yellow-400 w-20">Primary</span>
-                    <span class="text-zinc-500 text-xs"
-                        >Main target muscle</span
-                    >
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="tag text-zinc-300 w-20">Secondary</span>
-                    <span class="text-zinc-500 text-xs"
-                        >Significantly involved</span
-                    >
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="tag text-zinc-500 w-20">Tertiary</span>
-                    <span class="text-zinc-500 text-xs"
-                        >Stabiliser / minor</span
-                    >
-                </div>
-            </div>
-
-            <button
-                type="submit"
-                class="btn-primary w-full text-center py-4 text-lg"
-            >
-                Create Exercise
-            </button>
+        <div class="border border-theme p-4 sm:p-5 space-y-2">
+            <p class="tag text-muted mb-3">Role guide</p>
+            <div class="flex items-center gap-2"><span class="tag accent-text w-20">Primary</span><span class="text-muted text-xs">Main target muscle</span></div>
+            <div class="flex items-center gap-2"><span class="tag text-muted w-20">Secondary</span><span class="text-muted text-xs">Significantly involved</span></div>
+            <div class="flex items-center gap-2"><span class="tag text-faint w-20">Tertiary</span><span class="text-faint text-xs">Stabiliser / minor</span></div>
         </div>
-    </form>
 
-    <!-- prettier-ignore-start -->
+        <button type="submit" class="btn-primary w-full text-center py-4 text-lg">Create Exercise</button>
+    </div>
+</form>
+
 <script>
     let rowIndex = 1;
     const muscles = {{ muscle_groups | map(attribute="value") | list | tojson }};
     const roles   = {{ muscle_roles  | map(attribute="value") | list | tojson }};
-
     function buildOptions(values) {
-        return values.map(v =>
-            `<option value="${v}">${v.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())}</option>`
-        ).join("");
+        return values.map(v => `<option value="${v}">${v.replace(/_/g," ").replace(/\b\w/g,l=>l.toUpperCase())}</option>`).join("");
     }
-
     function addMuscleRow() {
         const container = document.getElementById("muscle-rows");
         const div = document.createElement("div");
         div.className = "muscle-row flex gap-2 items-center";
         div.innerHTML = `
-            <select name="muscles[${rowIndex}][muscle]" class="select-field flex-1 text-sm">
-                ${buildOptions(muscles)}
-            </select>
-            <select name="muscles[${rowIndex}][role]" class="select-field w-28 text-sm">
-                ${buildOptions(roles)}
-            </select>
-            <button type="button" onclick="removeRow(this)" class="remove-btn shrink-0">×</button>
-        `;
+            <select name="muscles[${rowIndex}][muscle]" class="select-field flex-1 text-sm">${buildOptions(muscles)}</select>
+            <select name="muscles[${rowIndex}][role]" class="select-field w-28 text-sm">${buildOptions(roles)}</select>
+            <button type="button" onclick="removeRow(this)" class="remove-btn shrink-0">×</button>`;
         container.appendChild(div);
         rowIndex++;
     }
-
     function removeRow(btn) {
-        if (document.querySelectorAll(".muscle-row").length > 1)
-            btn.parentElement.remove();
+        if (document.querySelectorAll(".muscle-row").length > 1) btn.parentElement.remove();
     }
 </script>
-<!-- prettier-ignore-end -->
 {% endblock %}
