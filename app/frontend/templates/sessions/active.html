@@ -197,7 +197,7 @@
     </div>
 
     <script>
-        const startedAt = new Date("{{ ws.started_at.isoformat() }}");
+        const startedAt = new Date("{{ ws.started_at.isoformat() }}Z");
         function updateTimer() {
             const elapsed = Math.floor((Date.now() - startedAt) / 1000);
             const m = Math.floor(elapsed / 60),
