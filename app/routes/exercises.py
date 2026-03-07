@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
-from app.dependencies import get_current_user, get_db, require_current_user
+from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
 from app.schemas.exercise import ExerciseCreate, MuscleSchema
@@ -22,7 +22,7 @@ async def list_exercises(
     offset: int = Query(0, ge=0),
     limit: int = Query(9, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
-    current_user: User | None = Depends(get_current_user),
+    current_user: User = Depends(require_current_user),
 ):
     exercises, total = await ExerciseRepository(db).get_all(
         muscle=muscle,
@@ -61,8 +61,8 @@ async def list_exercises(
 async def search_exercises(
     q: str = Query(default="", min_length=0),
     db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_current_user),
 ):
-    """Used by the program builder to search exercises via JS."""
     repo = ExerciseRepository(db)
     exercises, _ = await repo.get_all(search=q, limit=10)
     return [
@@ -100,7 +100,7 @@ async def get_exercise(
     request: Request,
     exercise_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_current_user),
 ):
     repo = ExerciseRepository(db)
     exercise = await repo.get_by_id(exercise_id)
@@ -118,7 +118,7 @@ async def get_exercise(
 async def create_exercise(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_current_user),
 ):
     form = await request.form()
 

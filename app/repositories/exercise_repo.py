@@ -43,6 +43,9 @@ class ExerciseRepository:
         )
         return results.scalars().all(), total
 
+    async def get_exercise_count(self) -> int:
+        return await self.session.scalar(select(func.count(Exercise.id)))
+
     async def get_by_id(self, exercise_id: str) -> Exercise | None:
         result = await self.session.execute(
             self._base_query().where(Exercise.id == exercise_id)

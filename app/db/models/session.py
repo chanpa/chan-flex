@@ -43,15 +43,19 @@ class WorkoutSession(Base):
 class SessionSet(Base):
     __tablename__ = "session_sets"
 
-    id:                   Mapped[str]        = mapped_column(String(36), primary_key=True, default=new_uuid)
-    session_id:           Mapped[str]        = mapped_column(ForeignKey("workout_sessions.id"), nullable=False)
-    workout_exercise_id:  Mapped[str]        = mapped_column(ForeignKey("workout_exercises.id"), nullable=False)
-    set_number:           Mapped[int]        = mapped_column(Integer, nullable=False)
-    completed:            Mapped[bool]       = mapped_column(Boolean, default=False)
-    completed_at:         Mapped[datetime|None] = mapped_column(DateTime, nullable=True)
-    weight_kg:            Mapped[float|None] = mapped_column(Float, nullable=True)
-    reps_completed:       Mapped[int|None]   = mapped_column(Integer, nullable=True)
-    notes:                Mapped[str|None]   = mapped_column(Text, nullable=True)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("workout_sessions.id"), nullable=False
+    )
+    workout_exercise_id: Mapped[str] = mapped_column(
+        ForeignKey("workout_exercises.id"), nullable=False
+    )
+    set_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reps_completed: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    session:          Mapped["WorkoutSession"]  = relationship(back_populates="sets")
+    session: Mapped["WorkoutSession"] = relationship(back_populates="sets")
     workout_exercise: Mapped["WorkoutExercise"] = relationship()

@@ -1,13 +1,14 @@
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
-from app.db.models import Exercise, Program, User, Workout
+from app.db.models import User
 from app.dependencies import get_current_user, get_db
 from app.frontend import render
+from app.repositories.exercise_repo import ExerciseRepository
+from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
+from app.repositories.workout_repo import WorkoutRepository
 from app.routes import auth, exercises, program, sessions, user, workout
 
 router = APIRouter()
@@ -22,30 +23,18 @@ async def root(
     if not current_user:
         return render(request, "home/landing.html", current_user=current_user)
 
-    # Fetch stats
-    program_count = await db.scalar(
-        select(func.count(Program.id)).where(Program.user_id == current_user.id)
-    )
-    workout_count = await db.scalar(
-        select(func.count(Workout.id))
-        .join(Program)
-        .where(Program.user_id == current_user.id)
-    )
-    exercise_count = await db.scalar(select(func.count(Exercise.id)))
+    program_repo = ProgramRepository(db)
+    program_count = await program_repo.get_program_count(current_user.id)
+    recent_program = await program_repo.get_most_recent_program(current_user.id)
 
-    # Most recently updated program
-    result = await db.execute(
-        select(Program)
-        .where(Program.user_id == current_user.id)
-        .options(selectinload(Program.workouts))
-        .order_by(Program.updated_at.desc())
-        .limit(1)
-    )
-    recent_program = result.scalar_one_or_none()
+    workout_repo = WorkoutRepository(db)
+    workout_count = await workout_repo.get_workout_count(current_user.id)
 
-    recent_sessions = await SessionRepository(db).get_all_for_user(
-        current_user.id, limit=3
-    )
+    exercise_repo = ExerciseRepository(db)
+    exercise_count = await exercise_repo.get_exercise_count()
+
+    session_repo = SessionRepository(db)
+    recent_sessions = await session_repo.get_all_for_user(current_user.id, limit=3)
 
     return render(
         request,

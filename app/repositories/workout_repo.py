@@ -1,8 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Exercise, Workout, WorkoutExercise
+from app.db.models import Exercise, Program, Workout, WorkoutExercise
 
 
 class WorkoutRepository:
@@ -24,6 +24,13 @@ class WorkoutRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def get_workout_count(self, user_id: str) -> int:
+        return await self.session.scalar(
+            select(func.count(Workout.id))
+            .join(Program)
+            .where(Program.user_id == user_id)
+        )
 
     async def add_exercise(
         self,

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -93,7 +93,9 @@ class SessionRepository:
         await self.session.refresh(ws)
         return ws
 
-    async def log_set(self, session_set_id, session_id, weight_kg, reps_completed, notes):
+    async def log_set(
+        self, session_set_id, session_id, weight_kg, reps_completed, notes
+    ):
         result = await self.session.execute(
             select(SessionSet).where(
                 SessionSet.id == session_set_id,
@@ -103,11 +105,11 @@ class SessionRepository:
         s = result.scalar_one_or_none()
         if not s:
             return None
-        s.weight_kg      = weight_kg
+        s.weight_kg = weight_kg
         s.reps_completed = reps_completed
-        s.notes          = notes
-        s.completed      = True
-        s.completed_at   = datetime.now(timezone.utc)
+        s.notes = notes
+        s.completed = True
+        s.completed_at = datetime.now(timezone.utc)
         return s
 
     async def finish(self, workout_session: WorkoutSession) -> WorkoutSession:

@@ -1,3 +1,4 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -60,10 +61,10 @@ async def start_session(
 
 @router.get("/sessions/{session_id}", response_class=HTMLResponse)
 async def view_session(
-    request:      Request,
-    session_id:   str,
-    db:           AsyncSession = Depends(get_db),
-    current_user              = Depends(require_current_user),
+    request: Request,
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
 ):
     session_repo = SessionRepository(db)
     ws = await session_repo.get_by_id(session_id, current_user.id)
@@ -80,12 +81,14 @@ async def view_session(
         for s in ws.sets:
             we_id = s.workout_exercise_id
             if we_id not in grouped_dict:
-                grouped_dict[we_id] = {"workout_exercise": s.workout_exercise, "sets": []}
+                grouped_dict[we_id] = {
+                    "workout_exercise": s.workout_exercise,
+                    "sets": [],
+                }
             grouped_dict[we_id]["sets"].append(s)
 
         grouped = sorted(
-            grouped_dict.values(),
-            key=lambda g: exercise_completed_at(g["sets"])
+            grouped_dict.values(), key=lambda g: exercise_completed_at(g["sets"])
         )
     else:
         # Order by workout position (prescribed order)
@@ -93,12 +96,14 @@ async def view_session(
         for s in ws.sets:
             we_id = s.workout_exercise_id
             if we_id not in grouped_dict:
-                grouped_dict[we_id] = {"workout_exercise": s.workout_exercise, "sets": []}
+                grouped_dict[we_id] = {
+                    "workout_exercise": s.workout_exercise,
+                    "sets": [],
+                }
             grouped_dict[we_id]["sets"].append(s)
 
         grouped = sorted(
-            grouped_dict.values(),
-            key=lambda g: g["workout_exercise"].position
+            grouped_dict.values(), key=lambda g: g["workout_exercise"].position
         )
 
     return render(
@@ -106,7 +111,7 @@ async def view_session(
         "sessions/active.html" if not ws.is_finished else "sessions/detail.html",
         {"ws": ws, "grouped": grouped},
         current_user=current_user,
-        active_page="sessions"
+        active_page="sessions",
     )
 
 

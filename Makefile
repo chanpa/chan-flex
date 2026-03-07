@@ -1,4 +1,4 @@
-.PHONY: dev build watch migrate upgrade downgrade status history seed reset install check-uv check-tailwind
+.PHONY: dev build watch migrate upgrade downgrade status history seed reset install check-uv check-tailwind check-prettier
 
 # ── Dependency checks ─────────────────────────────────────────────────────────
 
@@ -8,6 +8,10 @@ check-uv:
 check-tailwind:
 	@which npx > /dev/null 2>&1 || (echo "Error: Node.js/npx not found. Please install Node.js first." && exit 1)
 	@npx tailwindcss --version > /dev/null 2>&1 || (echo "Installing Tailwind CSS..." && npm install)
+
+check-prettier:
+	@which npx > /dev/null 2>&1 || (echo "Error: Node.js/npx not found. Please install Node.js first." && exit 1)
+	@npx prettier --version > /dev/null 2>&1 || (echo "Installing Pretttier..." && npm install)
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -24,6 +28,11 @@ css: check-tailwind
 
 watch: check-tailwind
 	npx tailwindcss -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css --watch
+
+format: check-uv check-prettier
+	uv run ruff check --select I --fix
+	uv run ruff format
+	npx prettier --write **/*.html --tab-width 4
 
 # ── Prod ──────────────────────────────────────────────────────────────────────
 
@@ -61,8 +70,3 @@ reset: check-uv
 	rm -f chanflex.db
 	uv run alembic upgrade head
 	uv run python -m seed_exercises
-
-format: uv node_modules
-	uv run ruff check --select I --fix
-	uv run ruff format
-	npx prettier --write **/*.html --tab-width 4
