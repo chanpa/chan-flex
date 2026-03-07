@@ -60,33 +60,53 @@ async def start_session(
 
 @router.get("/sessions/{session_id}", response_class=HTMLResponse)
 async def view_session(
-    request: Request,
-    session_id: str,
-    db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_current_user),
+    request:      Request,
+    session_id:   str,
+    db:           AsyncSession = Depends(get_db),
+    current_user              = Depends(require_current_user),
 ):
     session_repo = SessionRepository(db)
     ws = await session_repo.get_by_id(session_id, current_user.id)
     if not ws:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise HTTPException(status_code=404)
 
-    # Group sets by workout_exercise for easier template rendering
-    grouped = {}
-    for s in ws.sets:
-        we_id = s.workout_exercise_id
-        if we_id not in grouped:
-            grouped[we_id] = {"workout_exercise": s.workout_exercise, "sets": []}
-        grouped[we_id]["sets"].append(s)
+    if ws.is_finished:
+        # Order by when the first set of each exercise was completed
+        def exercise_completed_at(sets):
+            completed = [s.completed_at for s in sets if s.completed_at]
+            return min(completed) if completed else datetime.max
+
+        grouped_dict = {}
+        for s in ws.sets:
+            we_id = s.workout_exercise_id
+            if we_id not in grouped_dict:
+                grouped_dict[we_id] = {"workout_exercise": s.workout_exercise, "sets": []}
+            grouped_dict[we_id]["sets"].append(s)
+
+        grouped = sorted(
+            grouped_dict.values(),
+            key=lambda g: exercise_completed_at(g["sets"])
+        )
+    else:
+        # Order by workout position (prescribed order)
+        grouped_dict = {}
+        for s in ws.sets:
+            we_id = s.workout_exercise_id
+            if we_id not in grouped_dict:
+                grouped_dict[we_id] = {"workout_exercise": s.workout_exercise, "sets": []}
+            grouped_dict[we_id]["sets"].append(s)
+
+        grouped = sorted(
+            grouped_dict.values(),
+            key=lambda g: g["workout_exercise"].position
+        )
 
     return render(
         request,
         "sessions/active.html" if not ws.is_finished else "sessions/detail.html",
-        {
-            "ws": ws,
-            "grouped": list(grouped.values()),
-        },
+        {"ws": ws, "grouped": grouped},
         current_user=current_user,
-        active_page="sessions",
+        active_page="sessions"
     )
 
 

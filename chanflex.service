@@ -6,7 +6,7 @@ After=network.target
 Type=simple
 User=johan
 WorkingDirectory=/home/johan/repos/chan-flex
-ExecStart=/home/johan/repos/chan-flex/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8001
+ExecStart=/home/johan/repos/chan-flex/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8001 --workers 4 --no-access-log
 Restart=on-failure
 RestartSec=5
 

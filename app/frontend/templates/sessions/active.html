@@ -63,13 +63,17 @@
         </form>
     </div>
 
-    <div class="space-y-4 sm:space-y-6">
+    <div id="exercise-list" class="space-y-4 sm:space-y-6">
         {% for group in grouped %}
             {% set we = group.workout_exercise %}
             <div class="border border-theme" id="exercise-{{ we.id }}">
                 <div
                     class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface"
                 >
+                    <div class="drag-handle cursor-grab text-faint hover:[color:var(--accent)] transition-colors shrink-0 px-1"
+                        title="Drag to reorder">
+                        <i class="fa-solid fa-grip-vertical"></i>
+                    </div>
                     <div>
                         <a
                             href="/exercises/{{ we.exercise.id }}"
@@ -232,5 +236,11 @@
                     btn.outerHTML = `<div class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border" style="width:44px;height:44px;"><span class="accent-text text-lg">✓</span></div>`;
             }
         }
+
+        Sortable.create(document.getElementById("exercise-list"), {
+            handle: ".drag-handle",
+            animation: 150,
+            ghostClass: "opacity-40",
+        });
     </script>
 {% endblock %}

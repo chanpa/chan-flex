@@ -22,7 +22,15 @@ class SessionRepository:
 
     async def get_by_id(self, session_id: str, user_id: str) -> WorkoutSession | None:
         result = await self.session.execute(
-            self._base_query().where(
+            select(WorkoutSession)
+            .options(
+                selectinload(WorkoutSession.workout),
+                selectinload(WorkoutSession.sets)
+                .selectinload(SessionSet.workout_exercise)
+                .selectinload(WorkoutExercise.exercise)
+                .selectinload(Exercise.muscles),
+            )
+            .where(
                 WorkoutSession.id == session_id,
                 WorkoutSession.user_id == user_id,
             )
@@ -85,14 +93,7 @@ class SessionRepository:
         await self.session.refresh(ws)
         return ws
 
-    async def log_set(
-        self,
-        session_set_id: str,
-        session_id: str,
-        weight_kg: float | None,
-        reps_completed: int | None,
-        notes: str | None,
-    ) -> SessionSet | None:
+    async def log_set(self, session_set_id, session_id, weight_kg, reps_completed, notes):
         result = await self.session.execute(
             select(SessionSet).where(
                 SessionSet.id == session_set_id,
@@ -102,10 +103,11 @@ class SessionRepository:
         s = result.scalar_one_or_none()
         if not s:
             return None
-        s.weight_kg = weight_kg
+        s.weight_kg      = weight_kg
         s.reps_completed = reps_completed
-        s.notes = notes
-        s.completed = True
+        s.notes          = notes
+        s.completed      = True
+        s.completed_at   = datetime.now(timezone.utc)
         return s
 
     async def finish(self, workout_session: WorkoutSession) -> WorkoutSession:

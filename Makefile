@@ -1,17 +1,68 @@
-.PHONY: uv
-uv:
-	@command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
+.PHONY: dev build watch migrate upgrade downgrade status history seed reset install check-uv check-tailwind
 
-node_modules:
-	npm install
+# ── Dependency checks ─────────────────────────────────────────────────────────
 
-run: uv
+check-uv:
+	@which uv > /dev/null 2>&1 || (echo "Installing uv..." && curl -LsSf https://astral.sh/uv/install.sh | sh)
+
+check-tailwind:
+	@which npx > /dev/null 2>&1 || (echo "Error: Node.js/npx not found. Please install Node.js first." && exit 1)
+	@npx tailwindcss --version > /dev/null 2>&1 || (echo "Installing Tailwind CSS..." && npm install)
+
+# ── Setup ─────────────────────────────────────────────────────────────────────
+
+install: check-uv check-tailwind
+	uv sync
+
+# ── Dev ───────────────────────────────────────────────────────────────────────
+
+dev: check-uv
 	uv run uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload --lifespan on --log-level debug
+
+css: check-tailwind
+	npx tailwindcss -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css
+
+watch: check-tailwind
+	npx tailwindcss -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css --watch
+
+# ── Prod ──────────────────────────────────────────────────────────────────────
+
+deploy: check-uv check-tailwind css
+	git pull
+	uv sync
+	uv run alembic upgrade head
+	sudo systemctl restart chanflex
+	sudo systemctl status chanflex
+
+logs:
+	journalctl -u chanflex -f
+
+# ── Database ──────────────────────────────────────────────────────────────────
+
+migrate: check-uv
+	uv run alembic revision --autogenerate -m "$(msg)"
+
+upgrade: check-uv
+	uv run alembic upgrade head
+
+downgrade: check-uv
+	uv run alembic downgrade -1
+
+status: check-uv
+	uv run alembic current
+
+history: check-uv
+	uv run alembic history
+
+seed: check-uv
+	uv run python -m seed_exercises
+
+reset: check-uv
+	rm -f chanflex.db
+	uv run alembic upgrade head
+	uv run python -m seed_exercises
 
 format: uv node_modules
 	uv run ruff check --select I --fix
 	uv run ruff format
 	npx prettier --write **/*.html --tab-width 4
-
-tailwind: node_modules
-	npx @tailwindcss/cli -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css --watch

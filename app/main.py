@@ -32,10 +32,6 @@ def get_settings() -> config.Settings:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from app.db import models
-
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
     yield
 
 
