@@ -21,23 +21,30 @@ class MuscleRole(enum.Enum):
 
 
 class MuscleGroup(enum.Enum):
-    CHEST = "chest"
-    FRONT_DELT = "front_delt"
-    SIDE_DELT = "side_delt"
-    REAR_DELT = "rear_delt"
-    BICEP = "bicep"
-    TRICEP = "tricep"
-    FOREARM = "forearm"
-    UPPER_BACK = "upper_back"
-    LAT = "lat"
-    ABS = "abs"
-    OBLIQUE = "oblique"
-    LOWER_BACK = "lower_back"
-    GLUTE = "glute"
-    QUAD = "quad"
-    HAMSTRING = "hamstring"
-    CALF = "calf"
-    HIP_FLEXOR = "hip_flexor"
+    ABS            = "abs"
+    ACHILLES       = "achilles"
+    ADDUCTORS      = "adductors"
+    BICEPS         = "biceps"
+    BRACHIALIS     = "brachialis"
+    CALF           = "calf"
+    CHEST          = "chest"
+    FOREARMS       = "forearms"
+    FRONT_DELTS    = "front_delts"
+    GLUTES         = "glutes"
+    GROIN          = "groin"
+    HAMSTRINGS     = "hamstrings"
+    HIP_FLEXORS    = "hipflexors"
+    INNER_THIGH    = "inner_thigh"
+    LATS           = "lats"
+    OBLIQUES       = "obliques"
+    QUADS          = "quads"
+    REAR_DELTS     = "rear_delts"
+    RHOMBOIDS      = "rhomboids"
+    SIDE_DELTS     = "side_delts"
+    SPINE_ERECTORS = "spine_erectors"
+    TIBIA          = "tibia"
+    TRAPS          = "traps"
+    TRICEPS        = "triceps"
 
 
 class ExerciseCategory(enum.Enum):
@@ -45,6 +52,7 @@ class ExerciseCategory(enum.Enum):
     CARDIO = "cardio"
     MOBILITY = "mobility"
     PLYOMETRIC = "plyometric"
+    HYPERTROPHY = "hypertrophy"
 
 
 class Equipment(enum.Enum):

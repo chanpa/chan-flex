@@ -226,17 +226,77 @@
                     body: form,
                 },
             );
-            if (res.ok) {
-                const row = document.getElementById(`set-${setId}`);
-                row.classList.add("bg-elevated", "opacity-60");
-                ["weight", "reps", "notes"].forEach((f) => {
-                    const el = document.getElementById(`${f}-${setId}`);
-                    if (el) el.disabled = true;
-                });
-                const btn = row.querySelector("button");
-                if (btn)
-                    btn.outerHTML = `<div class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border" style="width:44px;height:44px;"><span class="accent-text text-lg">✓</span></div>`;
+            if (!res.ok) return;
+
+            const row = document.getElementById(`set-${setId}`);
+            if (!row) return;
+
+            // Mark this set as completed and make inputs immutable
+            row.classList.add("bg-elevated", "opacity-60");
+            ["weight", "reps", "notes"].forEach((f) => {
+                const el = document.getElementById(`${f}-${setId}`);
+                if (el) {
+                    el.disabled = true;
+                }
+            });
+            const btn = row.querySelector("button");
+            if (btn) {
+                btn.outerHTML = `<div class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border" style="width:44px;height:44px;"><span class="accent-text text-lg">✓</span></div>`;
             }
+
+            // If all sets for this exercise are completed, move the whole exercise
+            // card to the bottom of the exercise-list and make it non-draggable.
+            const exercise = row.closest('[id^="exercise-"]');
+            const exerciseList = document.getElementById("exercise-list");
+            if (!exercise || !exerciseList) return;
+
+            const remainingIncomplete = exercise.querySelectorAll(
+                ".set-row:not(.opacity-60)",
+            );
+            if (remainingIncomplete.length > 0) {
+                return;
+            }
+
+            // Disable dragging for this exercise by disabling its handle
+            const handle = exercise.querySelector(".drag-handle");
+            if (handle) {
+                handle.style.pointerEvents = "none";
+                handle.style.opacity = "0.3";
+                handle.title = "Completed exercise";
+            }
+
+            // Slide the whole exercise card to the bottom using FLIP-style animation
+            const fromRect = exercise.getBoundingClientRect();
+            exerciseList.appendChild(exercise);
+            const toRect = exercise.getBoundingClientRect();
+            const offsetY = fromRect.top - toRect.top;
+
+            // Animation duration scales with distance so perceived speed is constant.
+            const distance = Math.abs(offsetY);
+            const pxPerMs = 1; // ~1px per millisecond
+            let duration = distance / pxPerMs;
+            const minDuration = 200;
+            const maxDuration = 450;
+            if (duration < minDuration) duration = minDuration;
+            if (duration > maxDuration) duration = maxDuration;
+
+            // Start from the old visual position
+            exercise.style.transition = "none";
+            exercise.style.transform = `translateY(${offsetY}px)`;
+            // Force a reflow so the transform is applied before we animate back to 0
+            void exercise.offsetHeight;
+            exercise.style.transition = `transform ${duration}ms ease-out`;
+            requestAnimationFrame(() => {
+                exercise.style.transform = "translateY(0)";
+            });
+            exercise.addEventListener(
+                "transitionend",
+                () => {
+                    exercise.style.transition = "";
+                    exercise.style.transform = "";
+                },
+                { once: true },
+            );
         }
 
         Sortable.create(document.getElementById("exercise-list"), {

@@ -71,36 +71,31 @@ async def view_session(
     if not ws:
         raise HTTPException(status_code=404)
 
+    # Group sets by workout exercise
+    grouped_dict = {}
+    for s in ws.sets:
+        we_id = s.workout_exercise_id
+        if we_id not in grouped_dict:
+            grouped_dict[we_id] = {
+                "workout_exercise": s.workout_exercise,
+                "sets": [],
+            }
+        grouped_dict[we_id]["sets"].append(s)
+
     if ws.is_finished:
-        # Order by when the first set of each exercise was completed
+        # For finished sessions, order exercises by when their first set was completed
         def exercise_completed_at(sets):
             completed = [s.completed_at for s in sets if s.completed_at]
             return min(completed) if completed else datetime.max
-
-        grouped_dict = {}
-        for s in ws.sets:
-            we_id = s.workout_exercise_id
-            if we_id not in grouped_dict:
-                grouped_dict[we_id] = {
-                    "workout_exercise": s.workout_exercise,
-                    "sets": [],
-                }
-            grouped_dict[we_id]["sets"].append(s)
 
         grouped = sorted(
             grouped_dict.values(), key=lambda g: exercise_completed_at(g["sets"])
         )
     else:
-        # Order by workout position (prescribed order)
-        grouped_dict = {}
-        for s in ws.sets:
-            we_id = s.workout_exercise_id
-            if we_id not in grouped_dict:
-                grouped_dict[we_id] = {
-                    "workout_exercise": s.workout_exercise,
-                    "sets": [],
-                }
-            grouped_dict[we_id]["sets"].append(s)
+        # For active sessions, keep exercises in prescribed workout order,
+        # but within each exercise show all incomplete sets first, then completed sets.
+        for g in grouped_dict.values():
+            g["sets"].sort(key=lambda s: (s.completed, s.set_number))
 
         grouped = sorted(
             grouped_dict.values(), key=lambda g: g["workout_exercise"].position

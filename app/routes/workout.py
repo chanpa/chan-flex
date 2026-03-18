@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User, Workout
+from app.db.models.exercise import MuscleGroup, MuscleRole
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
@@ -51,6 +52,64 @@ async def get_workout(
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
 
+    # Aggregate muscles worked in this workout and determine highest role per muscle
+    role_priority = {
+        MuscleRole.PRIMARY: 3,
+        MuscleRole.SECONDARY: 2,
+        MuscleRole.TERTIARY: 1,
+    }
+    muscle_roles: dict[MuscleGroup, MuscleRole] = {}
+    for we in workout.exercises:
+        for em in we.exercise.muscles:
+            current = muscle_roles.get(em.muscle)
+            if not current or role_priority[em.role] > role_priority[current]:
+                muscle_roles[em.muscle] = em.role
+
+    # Map muscle groups to colors for the frontend diagram
+    def color_for(muscle: MuscleGroup) -> str:
+        role = muscle_roles.get(muscle)
+        if role is None:
+            return "#ffffff"  # not worked
+        if role == MuscleRole.PRIMARY:
+            return "#ef4444"  # red
+        if role == MuscleRole.SECONDARY:
+            return "#facc15"  # yellow
+        if role == MuscleRole.TERTIARY:
+            return "#22c55e"  # green
+        return "#ffffff"
+
+    muscle_colors = {m.value: color_for(m) for m in MuscleGroup}
+
+    # Build a list of muscles with color and a sort key so the template can
+    # show the "Muscle Focus" legend ordered by color, then alphabetically.
+    # Color priority: red (primary), yellow (secondary), green (tertiary), white (not worked).
+    def color_priority(hex_color: str) -> int:
+        match hex_color.lower():
+            case "#ef4444":
+                return 0  # primary
+            case "#facc15":
+                return 1  # secondary
+            case "#22c55e":
+                return 2  # tertiary
+            case _:
+                return 3  # not worked / default
+
+    muscle_focus = sorted(
+        (
+            {
+                "name": m.value.replace("_", " ").capitalize(),
+                "key": m.value,
+                "color": muscle_colors[m.value],
+                "sort_key": (
+                    color_priority(muscle_colors[m.value]),
+                    m.value,
+                ),
+            }
+            for m in MuscleGroup
+        ),
+        key=lambda x: x["sort_key"],
+    )
+
     past_sessions = await SessionRepository(db).get_for_workout(
         workout_id, current_user.id
     )
@@ -61,6 +120,8 @@ async def get_workout(
         {
             "program": program,
             "workout": workout,
+            "muscle_colors": muscle_colors,
+            "muscle_focus": muscle_focus,
             "past_sessions": past_sessions,
         },
         current_user=current_user,

@@ -1,4 +1,4 @@
-.PHONY: dev build watch migrate upgrade downgrade status history seed reset install check-uv check-tailwind check-prettier
+.PHONY: dev build watch migrate upgrade downgrade status history seed seed-ppl reset install check-uv check-tailwind check-prettier
 
 # ── Dependency checks ─────────────────────────────────────────────────────────
 
@@ -64,9 +64,13 @@ history: check-uv
 	uv run alembic history
 
 seed: check-uv
-	uv run python -m seed_exercises
+	uv run python -m seed_exercises_n
+
+seed-ppl: check-uv
+	uv run python -m seed_ppl
 
 reset: check-uv
 	rm -f chanflex.db
 	uv run alembic upgrade head
-	uv run python -m seed_exercises
+	uv run python -m seed_exercises_n
+	uv run python -m seed_ppl

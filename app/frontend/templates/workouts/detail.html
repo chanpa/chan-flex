@@ -79,6 +79,180 @@
         </div>
     </div>
 
+    <!-- Muscle map -->
+    {% if workout.exercises %}
+        <div
+            class="border border-theme bg-elevated p-4 sm:p-6 mb-6 sm:mb-10 flex flex-col sm:flex-row gap-6 sm:gap-10 items-center"
+        >
+            <div class="flex-1 flex flex-col justify-center">
+                <div class="flex gap-2 justify-center">
+                    <p class="text-faint text-xs sm:text-sm mb-4">
+                        <span
+                            class="inline-block rounded-sm border border-subtle"
+                            style="width:10px;height:10px;background:#ef4444;"
+                        ></span>
+                        Primary
+                    </p>
+                    <p class="text-faint text-xs sm:text-sm mb-4">
+                        <span
+                            class="inline-block rounded-sm border border-subtle"
+                            style="width:10px;height:10px;background:#facc15;"
+                        ></span>
+                        Secondary
+                    </p>
+                    <p class="text-faint text-xs sm:text-sm mb-4">
+                        <span
+                            class="inline-block rounded-sm border border-subtle"
+                            style="width:10px;height:10px;background:#22c55e;"
+                        ></span>
+                        Tertiary
+                    </p>
+                </div>
+                <svg
+                    viewBox="0 30 210 235"
+                    aria-hidden="true"
+                >
+                    <!-- Always show full outlines from the base SVG -->
+                    <use href="/static/anatomy.svg#outline_back" />
+                    <use href="/static/anatomy.svg#outline" />
+
+                    <!-- Colored muscle regions (use so we override any fills in the source SVG).
+                         We always render every defined muscle path in the SVG; if there is no matching
+                         MuscleGroup in the backend, it falls back to white. -->
+                    <use
+                        href="/static/anatomy.svg#achilles"
+                        style="fill: {{ muscle_colors['achilles'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#calf_back"
+                        style="fill: {{ muscle_colors['calf'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#hamstrings"
+                        style="fill: {{ muscle_colors['hamstrings'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#quads_back"
+                        style="fill: {{ muscle_colors['quads'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#adductors"
+                        style="fill: {{ muscle_colors['adductors'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#glutes"
+                        style="fill: {{ muscle_colors['glutes'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#obliques_back"
+                        style="fill: {{ muscle_colors['obliques'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#spine_erectors"
+                        style="fill: {{ muscle_colors['spine_erectors'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#lats"
+                        style="fill: {{ muscle_colors['lats'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#rhomboids"
+                        style="fill: {{ muscle_colors['rhomboids'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#traps_back"
+                        style="fill: {{ muscle_colors['traps'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#traps"
+                        style="fill: {{ muscle_colors['traps'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#rear_delts"
+                        style="fill: {{ muscle_colors['rear_delts'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#side_delts_back"
+                        style="fill: {{ muscle_colors['side_delts'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#forearm_back"
+                        style="fill: {{ muscle_colors['forearms'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#brachialis_back"
+                        style="fill: {{ muscle_colors['brachialis'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#triceps_back"
+                        style="fill: {{ muscle_colors['triceps'] }}"
+                    />
+                    <!-- front group -->
+                    <use
+                        href="/static/anatomy.svg#calf"
+                        style="fill: {{ muscle_colors['calf'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#tibia"
+                        style="fill: {{ muscle_colors['tibia'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#inner_thigh"
+                        style="fill: {{ muscle_colors['inner_thigh'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#quads"
+                        style="fill: {{ muscle_colors['quads'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#groin"
+                        style="fill: {{ muscle_colors['groin'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#hipflexors"
+                        style="fill: {{ muscle_colors['hipflexors'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#abs"
+                        style="fill: {{ muscle_colors['abs'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#forearms"
+                        style="fill: {{ muscle_colors['forearms'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#brachialis"
+                        style="fill: {{ muscle_colors['brachialis'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#obliques"
+                        style="fill: {{ muscle_colors['obliques'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#triceps"
+                        style="fill: {{ muscle_colors['triceps'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#biceps"
+                        style="fill: {{ muscle_colors['biceps'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#side_delts"
+                        style="fill: {{ muscle_colors['side_delts'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#front_delts"
+                        style="fill: {{ muscle_colors['front_delts'] }}"
+                    />
+                    <use
+                        href="/static/anatomy.svg#chest"
+                        style="fill: {{ muscle_colors['chest'] }}"
+                    />
+                </svg>
+            </div>
+        </div>
+    {% endif %}
+
     <!-- Exercise list -->
     <div class="space-y-px mb-6 sm:mb-10">
         {% for we in workout.exercises %}
