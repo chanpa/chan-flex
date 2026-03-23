@@ -77,3 +77,14 @@ class WorkoutRepository:
         )
         for i, we in enumerate(result.scalars().all(), start=1):
             we.position = i
+
+    async def delete(self, workout_id: str, program_id: str) -> None:
+        result = await self.session.execute(
+            select(Workout).where(
+                Workout.id == workout_id,
+                Workout.program_id == program_id,
+            )
+        )
+        workout = result.scalar_one_or_none()
+        if workout:
+            await self.session.delete(workout)

@@ -246,3 +246,20 @@ async def remove_exercise(
     return RedirectResponse(
         url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
     )
+
+
+@router.post("/{workout_id}/delete", response_class=HTMLResponse)
+async def delete_workout(
+    request:      Request,
+    program_id:   str,
+    workout_id:   str,
+    db:           AsyncSession = Depends(get_db),
+    current_user: User         = Depends(require_current_user),
+):
+    workout_repo = WorkoutRepository(db)
+    workout = await workout_repo.get_by_id(workout_id, program_id)
+    if not workout:
+        raise HTTPException(status_code=404, detail="Workout not found")
+
+    await workout_repo.delete(workout_id, program_id)
+    return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
