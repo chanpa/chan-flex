@@ -29,11 +29,11 @@
                     {{ workout.name }}
                 </h1>
                 {% if workout.notes %}
-                <p
-                    class="text-muted mt-2 text-sm sm:text-base flex-1 pl-3 sm:pl-4 border-l-2 border-subtle"
-                >
-                    {{ workout.notes }}
-                </p>
+                    <p
+                        class="text-muted mt-2 text-sm sm:text-base flex-1 pl-3 sm:pl-4 border-l-2 border-subtle"
+                    >
+                        {{ workout.notes }}
+                    </p>
                 {% endif %}
             </div>
             <div class="flex flex-col gap-2 sm:gap-3 shrink-0 justify-between">
@@ -61,25 +61,31 @@
         </div>
         <div class="flex items-center justify-between gap-4">
             {% if workout.exercises %}
+                <form
+                    method="post"
+                    action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                    class="shrink-0"
+                >
+                    <button
+                        type="submit"
+                        class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
+                    >
+                        ▶ Start
+                    </button>
+                </form>
+            {% else %}
+                <div class="flex-1"></div>
+            {% endif %}
             <form
                 method="post"
-                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/delete"
+                onsubmit="return confirm('Delete this workout? This cannot be undone.')"
                 class="shrink-0"
             >
                 <button
                     type="submit"
-                    class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
+                    class="btn-ghost text-xs py-1.5 px-3 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]"
                 >
-                    ▶ Start
-                </button>
-            </form>
-            {% else %}
-            <div class="flex-1"></div>
-            {% endif %}
-            <form method="post" action="/programs/{{ program.id }}/workouts/{{ workout.id }}/delete"
-                onsubmit="return confirm('Delete this workout? This cannot be undone.')"
-                class="shrink-0">
-                <button type="submit" class="btn-ghost text-xs py-1.5 px-3 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]">
                     Delete
                 </button>
             </form>
@@ -115,10 +121,7 @@
                         Tertiary
                     </p>
                 </div>
-                <svg
-                    viewBox="0 30 210 235"
-                    aria-hidden="true"
-                >
+                <svg viewBox="0 30 210 235" aria-hidden="true">
                     <!-- Always show full outlines from the base SVG -->
                     <use href="/static/anatomy.svg#outline_back" />
                     <use href="/static/anatomy.svg#outline" />

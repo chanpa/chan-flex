@@ -250,11 +250,11 @@ async def remove_exercise(
 
 @router.post("/{workout_id}/delete", response_class=HTMLResponse)
 async def delete_workout(
-    request:      Request,
-    program_id:   str,
-    workout_id:   str,
-    db:           AsyncSession = Depends(get_db),
-    current_user: User         = Depends(require_current_user),
+    request: Request,
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
 ):
     workout_repo = WorkoutRepository(db)
     workout = await workout_repo.get_by_id(workout_id, program_id)
