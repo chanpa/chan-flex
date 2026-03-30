@@ -101,6 +101,7 @@
 
                 <div class="divide-y divide-[var(--border-subtle)]">
                     {% for s in group.sets %}
+                        {% set prev = prev_lookup.get((s.workout_exercise_id, s.set_number)) %}
                         <div
                             class="set-row flex flex-col gap-2 p-3 sm:p-4 transition-colors {% if s.completed %}
                                 bg-elevated opacity-60
@@ -124,7 +125,7 @@
                                         type="number"
                                         step="0.5"
                                         min="0"
-                                        placeholder="—"
+                                        placeholder="{{ prev.weight_kg if prev and prev.weight_kg else '—' }}"
                                         value="{{ s.weight_kg if s.weight_kg else '' }}"
                                         class="input-field text-center text-sm"
                                         id="weight-{{ s.id }}"
@@ -139,7 +140,7 @@
                                     <input
                                         type="number"
                                         min="0"
-                                        placeholder="{{ we.reps }}"
+                                        placeholder="{{ prev.reps_completed if prev and prev.reps_completed else we.reps }}"
                                         value="{{ s.reps_completed if s.reps_completed else '' }}"
                                         class="input-field text-center text-sm"
                                         id="reps-{{ s.id }}"

@@ -93,6 +93,28 @@ class SessionRepository:
         await self.session.refresh(ws)
         return ws
 
+    async def get_last_completed_for_workout(
+        self, workout_id: str, user_id: str, exclude_session_id: str
+    ) -> WorkoutSession | None:
+        """Returns the most recent finished session for this workout, excluding the current one."""
+        result = await self.session.execute(
+            select(WorkoutSession)
+            .options(
+                selectinload(WorkoutSession.sets).selectinload(
+                    SessionSet.workout_exercise
+                )
+            )
+            .where(
+                WorkoutSession.workout_id == workout_id,
+                WorkoutSession.user_id == user_id,
+                WorkoutSession.finished_at != None,
+                WorkoutSession.id != exclude_session_id,
+            )
+            .order_by(WorkoutSession.finished_at.desc())
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
     async def log_set(
         self, session_set_id, session_id, weight_kg, reps_completed, notes
     ):

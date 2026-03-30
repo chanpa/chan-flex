@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import WorkoutExercise
+from app.db.models import User, WorkoutExercise
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
@@ -65,39 +65,42 @@ async def view_session(
     request: Request,
     session_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_current_user),
+    current_user: User = Depends(require_current_user),
 ):
     session_repo = SessionRepository(db)
     ws = await session_repo.get_by_id(session_id, current_user.id)
     if not ws:
         raise HTTPException(status_code=404)
 
-    # Group sets by workout exercise
+    # Build previous session lookup: (workout_exercise_id, set_number) -> SessionSet
+    prev_lookup = {}
+    if not ws.is_finished:
+        prev = await session_repo.get_last_completed_for_workout(
+            workout_id=ws.workout_id,
+            user_id=current_user.id,
+            exclude_session_id=session_id,
+        )
+        if prev:
+            for s in prev.sets:
+                prev_lookup[(s.workout_exercise_id, s.set_number)] = s
+
+    # Group sets by exercise
     grouped_dict = {}
     for s in ws.sets:
         we_id = s.workout_exercise_id
         if we_id not in grouped_dict:
-            grouped_dict[we_id] = {
-                "workout_exercise": s.workout_exercise,
-                "sets": [],
-            }
+            grouped_dict[we_id] = {"workout_exercise": s.workout_exercise, "sets": []}
         grouped_dict[we_id]["sets"].append(s)
 
     if ws.is_finished:
-        # For finished sessions, order exercises by when their first set was completed
-        def exercise_completed_at(sets):
-            completed = [s.completed_at for s in sets if s.completed_at]
-            return min(completed) if completed else datetime.max
-
         grouped = sorted(
-            grouped_dict.values(), key=lambda g: exercise_completed_at(g["sets"])
+            grouped_dict.values(),
+            key=lambda g: min(
+                (s.completed_at for s in g["sets"] if s.completed_at),
+                default=datetime.max,
+            ),
         )
     else:
-        # For active sessions, keep exercises in prescribed workout order,
-        # but within each exercise show all incomplete sets first, then completed sets.
-        for g in grouped_dict.values():
-            g["sets"].sort(key=lambda s: (s.completed, s.set_number))
-
         grouped = sorted(
             grouped_dict.values(), key=lambda g: g["workout_exercise"].position
         )
@@ -105,7 +108,7 @@ async def view_session(
     return render(
         request,
         "sessions/active.html" if not ws.is_finished else "sessions/detail.html",
-        {"ws": ws, "grouped": grouped},
+        {"ws": ws, "grouped": grouped, "prev_lookup": prev_lookup},
         current_user=current_user,
         active_page="sessions",
     )
