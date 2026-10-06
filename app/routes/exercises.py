@@ -114,9 +114,7 @@ async def get_exercise(
     }
     muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
     for exercise_muscle in exercise.muscles:
-        muscle_colors[exercise_muscle.muscle.value] = role_colors[
-            exercise_muscle.role
-        ]
+        muscle_colors[exercise_muscle.muscle.value] = role_colors[exercise_muscle.role]
 
     return render(
         request=request,

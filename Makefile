@@ -1,9 +1,12 @@
-.PHONY: dev build watch migrate upgrade downgrade status history seed seed-ppl reset install check-uv check-tailwind check-prettier
+.PHONY: dev build watch migrate upgrade downgrade status history seed seed-ppl reset install test check-uv check-node check-tailwind check-prettier
 
 # ── Dependency checks ─────────────────────────────────────────────────────────
 
 check-uv:
 	@which uv > /dev/null 2>&1 || (echo "Installing uv..." && curl -LsSf https://astral.sh/uv/install.sh | sh)
+
+check-node:
+	@which npm > /dev/null 2>&1 || (echo "Error: Node.js/npm not found. Please install Node.js first." && exit 1)
 
 check-tailwind:
 	@which npx > /dev/null 2>&1 || (echo "Error: Node.js/npx not found. Please install Node.js first." && exit 1)
@@ -33,6 +36,20 @@ format: check-uv check-prettier
 	uv run ruff check --select I --fix
 	uv run ruff format
 	npx prettier --write **/*.html --tab-width 4
+
+# ── Checks ───────────────────────────────────────────────────────────────────
+
+test: check-uv check-node
+	npm ci
+	uv sync --locked --all-groups
+	@set -eu; tmp_css=$$(mktemp); trap 'rm -f "$$tmp_css"' EXIT; \
+		npx tailwindcss -i ./app/frontend/input_styles.css -o "$$tmp_css"; \
+		cmp -s "$$tmp_css" ./app/frontend/static/styles.css || \
+			(echo "Generated CSS is out of date. Run 'make css' and commit the result." >&2; exit 1)
+	uv run --locked ruff check .
+	uv run --locked ruff format --check .
+	uv run --locked pytest
+	uv run --locked python -c "from app.main import app; assert app"
 
 # ── Prod ──────────────────────────────────────────────────────────────────────
 

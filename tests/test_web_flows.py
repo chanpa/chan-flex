@@ -22,7 +22,7 @@ from app.routes import auth
 async def test_landing_page_and_protected_routes(anonymous_client, client):
     landing = await anonymous_client.get("/")
     assert landing.status_code == 200
-    assert "Chan<span class=\"text-theme\">Flex</span>" in landing.text
+    assert 'Chan<span class="text-theme">Flex</span>' in landing.text
 
     protected = await anonymous_client.get("/programs", follow_redirects=False)
     assert protected.status_code == 403
@@ -107,7 +107,11 @@ async def test_program_workout_and_session_lifecycle(client, db_session, user):
 
     program_response = await client.post(
         "/programs",
-        data={"name": "Integration Plan", "description": "Built in the test", "duration_weeks": "6"},
+        data={
+            "name": "Integration Plan",
+            "description": "Built in the test",
+            "duration_weeks": "6",
+        },
         follow_redirects=False,
     )
     assert program_response.status_code == 303
@@ -130,7 +134,12 @@ async def test_program_workout_and_session_lifecycle(client, db_session, user):
 
     add_exercise = await client.post(
         f"/programs/{program_id}/workouts/{workout_id}/exercises",
-        data={"exercise_id": exercise.id, "sets": "2", "reps": "8", "rest_seconds": "90"},
+        data={
+            "exercise_id": exercise.id,
+            "sets": "2",
+            "reps": "8",
+            "rest_seconds": "90",
+        },
         follow_redirects=False,
     )
     assert add_exercise.status_code == 303
@@ -275,7 +284,12 @@ async def test_user_cannot_read_or_change_another_users_session(client, db_sessi
     )
     delete = await client.post(f"/sessions/{session.id}/delete")
 
-    assert [view.status_code, log.status_code, finish.status_code, delete.status_code] == [
+    assert [
+        view.status_code,
+        log.status_code,
+        finish.status_code,
+        delete.status_code,
+    ] == [
         404,
         404,
         404,

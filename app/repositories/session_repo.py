@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -66,7 +66,7 @@ class SessionRepository:
         result = await self.session.execute(
             self._base_query().where(
                 WorkoutSession.user_id == user_id,
-                WorkoutSession.finished_at == None,
+                WorkoutSession.finished_at.is_(None),
             )
         )
         return result.scalar_one_or_none()
@@ -107,7 +107,7 @@ class SessionRepository:
             .where(
                 WorkoutSession.workout_id == workout_id,
                 WorkoutSession.user_id == user_id,
-                WorkoutSession.finished_at != None,
+                WorkoutSession.finished_at.is_not(None),
                 WorkoutSession.id != exclude_session_id,
             )
             .order_by(WorkoutSession.finished_at.desc())

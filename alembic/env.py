@@ -1,11 +1,9 @@
 from logging.config import fileConfig
 
 from sqlalchemy import pool
-from sqlalchemy.ext.asyncio import async_engine_from_config
-
 from alembic import context
-from app.db import models
 from app.db.base import Base
+import app.db.models  # noqa: F401 - register model metadata for Alembic
 
 config = context.config
 

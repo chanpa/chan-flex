@@ -21,7 +21,7 @@ jobs:
       - run: npx tailwindcss -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css
       - run: git diff --exit-code -- app/frontend/static/styles.css
       - run: uv sync --locked --all-groups
-      - run: uv run --locked ruff check app/main.py app/routes/workout.py scripts
-      - run: uv run --locked ruff format --check app/main.py app/routes/workout.py scripts
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
       - run: uv run --locked pytest
       - run: uv run --locked python -c "from app.main import app; assert app"
