@@ -60,6 +60,16 @@
 }
 
 @layer components {
+    .workout-anatomy-map {
+        width: 100%;
+    }
+    @media (width >= 40rem) {
+        .workout-anatomy-map {
+            width: 14rem;
+            flex: none;
+        }
+    }
+
     .accent-text   { color: var(--accent); }
     .accent-bg     { background: var(--accent); }
     .accent-border { border-color: var(--accent); }
@@ -175,4 +185,51 @@
         @apply transition-colors truncate max-w-32 sm:max-w-none;
         color: var(--accent);
     }
+}
+
+@media (width >= 40rem) {
+    .workout-muscle-map {
+        width: fit-content;
+        margin-inline: auto;
+    }
+    .workout-muscle-map .workout-muscle-map-content {
+        flex: none;
+        flex-direction: row;
+        align-items: center;
+        gap: 2rem;
+    }
+    .workout-muscle-map-legend {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+.exercise-search-wrapper {
+    position: relative;
+}
+.exercise-results-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+}
+.exercise-muscle-anatomy {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.exercise-muscle-anatomy .workout-muscle-map-content {
+    flex: none;
+}
+.exercise-muscle-anatomy .workout-anatomy-map {
+    width: min(100%, 14rem);
+}
+.progress-up {
+    color: #22c55e;
+}
+.progress-down {
+    color: #f87171;
 }

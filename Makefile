@@ -36,12 +36,9 @@ format: check-uv check-prettier
 
 # ── Prod ──────────────────────────────────────────────────────────────────────
 
-deploy: check-uv check-tailwind css
-	git pull
-	uv sync
-	uv run alembic upgrade head
-	sudo systemctl restart chanflex
-	sudo systemctl status chanflex
+deploy:
+	@test -n "$(REF)" || (echo "Usage: make deploy REF=origin/main (or a commit SHA)" && exit 2)
+	./scripts/deploy.sh "$(REF)"
 
 logs:
 	journalctl -u chanflex -f

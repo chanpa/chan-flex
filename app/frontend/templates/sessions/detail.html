@@ -20,7 +20,11 @@
         <h1
             class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none mb-3"
         >
-            {{ ws.workout.name }}
+            <a
+                href="/programs/{{ ws.workout.program_id }}/workouts/{{ ws.workout.id }}"
+                class="hover:[color:var(--accent)] transition-colors"
+                >{{ ws.workout.name }}</a
+            >
         </h1>
         {% if ws.notes %}
             <p

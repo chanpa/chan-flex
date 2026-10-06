@@ -61,7 +61,7 @@ async def list_exercises(
 async def search_exercises(
     q: str = Query(default="", min_length=0),
     db: AsyncSession = Depends(get_db),
-    _: User = Depends(require_current_user),
+    current_user: User = Depends(require_current_user),
 ):
     repo = ExerciseRepository(db)
     exercises, _ = await repo.get_all(search=q, limit=10)
@@ -106,10 +106,26 @@ async def get_exercise(
     exercise = await repo.get_by_id(exercise_id)
     if not exercise:
         raise HTTPException(status_code=404, detail="Exercise not found")
+
+    role_colors = {
+        MuscleRole.PRIMARY: "#ef4444",
+        MuscleRole.SECONDARY: "#facc15",
+        MuscleRole.TERTIARY: "#22c55e",
+    }
+    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
+    for exercise_muscle in exercise.muscles:
+        muscle_colors[exercise_muscle.muscle.value] = role_colors[
+            exercise_muscle.role
+        ]
+
     return render(
         request=request,
         template="exercises/detail.html",
-        context={"exercise": exercise, "current_user": current_user},
+        context={
+            "exercise": exercise,
+            "muscle_colors": muscle_colors,
+            "current_user": current_user,
+        },
         active_page="exercises",
     )
 

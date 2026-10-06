@@ -6,11 +6,11 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.requests import Request
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config, middleware, routes
 from app.db import engine
-from app.db.base import Base
 from app.frontend import render
 
 logger = logging.getLogger("uvicorn.error")
@@ -50,6 +50,13 @@ def create_app() -> FastAPI:
 
 
 app = create_app()
+
+
+@app.get("/healthz", include_in_schema=False)
+async def healthz():
+    async with engine.connect() as connection:
+        await connection.execute(text("SELECT 1"))
+    return {"status": "ok"}
 
 
 @app.exception_handler(StarletteHTTPException)

@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v9
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tailwindcss -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css
+      - run: git diff --exit-code -- app/frontend/static/styles.css
+      - run: uv sync --locked --all-groups
+      - run: uv run --locked ruff check app/main.py app/routes/workout.py scripts
+      - run: uv run --locked ruff format --check app/main.py app/routes/workout.py scripts
+      - run: uv run --locked pytest
+      - run: uv run --locked python -c "from app.main import app; assert app"

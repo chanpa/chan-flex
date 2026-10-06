@@ -95,171 +95,9 @@
     <!-- Muscle map -->
     {% if workout.exercises %}
         <div
-            class="border border-theme bg-elevated p-4 sm:p-6 mb-6 sm:mb-10 flex flex-col sm:flex-row gap-6 sm:gap-10 items-center"
+            class="workout-muscle-map border border-theme bg-elevated p-4 sm:p-6 mb-6 sm:mb-10 flex flex-col sm:flex-row gap-6 sm:gap-10 items-center"
         >
-            <div class="flex-1 flex flex-col justify-center">
-                <div class="flex gap-2 justify-center">
-                    <p class="text-faint text-xs sm:text-sm mb-4">
-                        <span
-                            class="inline-block rounded-sm border border-subtle"
-                            style="width:10px;height:10px;background:#ef4444;"
-                        ></span>
-                        Primary
-                    </p>
-                    <p class="text-faint text-xs sm:text-sm mb-4">
-                        <span
-                            class="inline-block rounded-sm border border-subtle"
-                            style="width:10px;height:10px;background:#facc15;"
-                        ></span>
-                        Secondary
-                    </p>
-                    <p class="text-faint text-xs sm:text-sm mb-4">
-                        <span
-                            class="inline-block rounded-sm border border-subtle"
-                            style="width:10px;height:10px;background:#22c55e;"
-                        ></span>
-                        Tertiary
-                    </p>
-                </div>
-                <svg viewBox="0 30 210 235" aria-hidden="true">
-                    <!-- Always show full outlines from the base SVG -->
-                    <use href="/static/anatomy.svg#outline_back" />
-                    <use href="/static/anatomy.svg#outline" />
-
-                    <!-- Colored muscle regions (use so we override any fills in the source SVG).
-                         We always render every defined muscle path in the SVG; if there is no matching
-                         MuscleGroup in the backend, it falls back to white. -->
-                    <use
-                        href="/static/anatomy.svg#achilles"
-                        style="fill: {{ muscle_colors['achilles'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#calf_back"
-                        style="fill: {{ muscle_colors['calf'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#hamstrings"
-                        style="fill: {{ muscle_colors['hamstrings'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#quads_back"
-                        style="fill: {{ muscle_colors['quads'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#adductors"
-                        style="fill: {{ muscle_colors['adductors'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#glutes"
-                        style="fill: {{ muscle_colors['glutes'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#obliques_back"
-                        style="fill: {{ muscle_colors['obliques'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#spine_erectors"
-                        style="fill: {{ muscle_colors['spine_erectors'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#lats"
-                        style="fill: {{ muscle_colors['lats'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#rhomboids"
-                        style="fill: {{ muscle_colors['rhomboids'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#traps_back"
-                        style="fill: {{ muscle_colors['traps'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#traps"
-                        style="fill: {{ muscle_colors['traps'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#rear_delts"
-                        style="fill: {{ muscle_colors['rear_delts'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#side_delts_back"
-                        style="fill: {{ muscle_colors['side_delts'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#forearm_back"
-                        style="fill: {{ muscle_colors['forearms'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#brachialis_back"
-                        style="fill: {{ muscle_colors['brachialis'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#triceps_back"
-                        style="fill: {{ muscle_colors['triceps'] }}"
-                    />
-                    <!-- front group -->
-                    <use
-                        href="/static/anatomy.svg#calf"
-                        style="fill: {{ muscle_colors['calf'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#tibia"
-                        style="fill: {{ muscle_colors['tibia'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#inner_thigh"
-                        style="fill: {{ muscle_colors['inner_thigh'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#quads"
-                        style="fill: {{ muscle_colors['quads'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#groin"
-                        style="fill: {{ muscle_colors['groin'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#hipflexors"
-                        style="fill: {{ muscle_colors['hipflexors'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#abs"
-                        style="fill: {{ muscle_colors['abs'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#forearms"
-                        style="fill: {{ muscle_colors['forearms'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#brachialis"
-                        style="fill: {{ muscle_colors['brachialis'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#obliques"
-                        style="fill: {{ muscle_colors['obliques'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#triceps"
-                        style="fill: {{ muscle_colors['triceps'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#biceps"
-                        style="fill: {{ muscle_colors['biceps'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#side_delts"
-                        style="fill: {{ muscle_colors['side_delts'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#front_delts"
-                        style="fill: {{ muscle_colors['front_delts'] }}"
-                    />
-                    <use
-                        href="/static/anatomy.svg#chest"
-                        style="fill: {{ muscle_colors['chest'] }}"
-                    />
-                </svg>
-            </div>
+            {% include "components/anatomy_map.html" %}
         </div>
     {% endif %}
 
@@ -312,6 +150,21 @@
                                 >
                             {% endif %}{% endfor %}
                         </div>
+                        {% set progress = exercise_progress.get(we.id) %}
+                        {% if progress %}
+                            <div class="flex items-center flex-wrap gap-2 mb-3 text-xs">
+                                <span class="tag text-faint">Last · {{ progress.date }}</span>
+                                <span class="text-faint">·</span>
+                                <span class="display font-bold text-xs text-muted">{{ progress.summary }}</span>
+                                {% if progress.comparison %}
+                                    {% for item in progress.comparison["items"] %}
+                                        <span class="text-faint">·</span>
+                                        <span class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}">{{ item.label }}</span>
+                                    {% endfor %}
+                                    <span class="tag text-faint">vs prior</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
                         <div class="flex items-center gap-3 sm:gap-6">
                             <div class="text-center">
                                 <p
@@ -378,20 +231,22 @@
         >
             Add Exercise
         </h2>
-        <div class="mb-3 sm:mb-4">
+        <div class="exercise-search-wrapper mb-3 sm:mb-4">
             <input
                 type="text"
                 id="exercise-search"
                 class="input-field"
                 placeholder="Search exercises..."
+                onfocus="searchExercises(this.value)"
+                onblur="hideExerciseResults()"
                 oninput="searchExercises(this.value)"
                 autocomplete="off"
             />
+            <div
+                id="exercise-results"
+                class="exercise-results-dropdown mb-4 sm:mb-6 border border-subtle divide-y divide-[var(--border-subtle)] hidden"
+            ></div>
         </div>
-        <div
-            id="exercise-results"
-            class="mb-4 sm:mb-6 border border-subtle divide-y divide-[var(--border-subtle)] hidden"
-        ></div>
 
         <form
             method="post"
@@ -479,14 +334,23 @@
 
     <script>
         let searchTimeout = null;
+        let hideResultsTimeout = null;
+        function hideExerciseResults() {
+            clearTimeout(hideResultsTimeout);
+            hideResultsTimeout = setTimeout(() => {
+                const results = document.getElementById("exercise-results");
+                const searchInput = document.getElementById("exercise-search");
+                if (
+                    document.activeElement !== searchInput &&
+                    !results.contains(document.activeElement)
+                ) {
+                    results.classList.add("hidden");
+                }
+            }, 150);
+        }
         function searchExercises(query) {
             clearTimeout(searchTimeout);
             const results = document.getElementById("exercise-results");
-            if (!query.trim()) {
-                results.classList.add("hidden");
-                results.innerHTML = "";
-                return;
-            }
             searchTimeout = setTimeout(async () => {
                 const res = await fetch(
                     `/exercises/search?q=${encodeURIComponent(query)}`,

@@ -73,6 +73,10 @@
                 >
                     Muscles Worked
                 </h2>
+                <div class="exercise-muscle-anatomy">
+                    {% set show_anatomy_legend = false %}
+                    {% include "components/anatomy_map.html" %}
+                </div>
                 {% for role_val, label in [("primary","Primary"),("secondary","Secondary"),("tertiary","Tertiary")] %}
                     {% set group = exercise.muscles | selectattr("role.value", "equalto", role_val) | list %}
                     {% if group %}

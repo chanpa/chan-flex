@@ -113,6 +113,109 @@ async def get_workout(
     past_sessions = await SessionRepository(db).get_for_workout(
         workout_id, current_user.id
     )
+    completed_sessions = [session for session in past_sessions if session.finished_at]
+    exercise_progress = {}
+
+    for workout_exercise in workout.exercises:
+        history = []
+        for session in completed_sessions:
+            sets = sorted(
+                (
+                    session_set
+                    for session_set in session.sets
+                    if session_set.workout_exercise_id == workout_exercise.id
+                    and session_set.completed
+                    and session_set.reps_completed is not None
+                ),
+                key=lambda session_set: session_set.set_number,
+            )
+            if not sets:
+                continue
+
+            weighted = all(session_set.weight_kg is not None for session_set in sets)
+            total_reps = sum(session_set.reps_completed for session_set in sets)
+            average_weight = (
+                sum(session_set.weight_kg for session_set in sets) / len(sets)
+                if weighted
+                else None
+            )
+            if all(
+                (session_set.weight_kg, session_set.reps_completed)
+                == (sets[0].weight_kg, sets[0].reps_completed)
+                for session_set in sets
+            ):
+                if weighted:
+                    weight = f"{sets[0].weight_kg:g}"
+                    summary = f"{len(sets)} × {sets[0].reps_completed} @ {weight} kg"
+                else:
+                    summary = f"{len(sets)} × {sets[0].reps_completed} reps"
+            else:
+                set_summaries = [
+                    (
+                        f"{session_set.weight_kg:g} kg × {session_set.reps_completed}"
+                        if session_set.weight_kg is not None
+                        else f"{session_set.reps_completed} reps"
+                    )
+                    for session_set in sets[:3]
+                ]
+                if len(sets) > 3:
+                    set_summaries.append(f"+{len(sets) - 3} more")
+                summary = " · ".join(set_summaries)
+
+            history.append(
+                {
+                    "date": session.finished_at.strftime("%b %-d"),
+                    "summary": summary,
+                    "total_reps": total_reps,
+                    "average_weight": average_weight,
+                }
+            )
+
+        if history:
+            latest = history[0]
+            comparison = None
+            if len(history) > 1:
+                previous = history[1]
+                items = []
+
+                if (
+                    latest["average_weight"] is not None
+                    and previous["average_weight"] is not None
+                ):
+                    weight_change = (
+                        latest["average_weight"] - previous["average_weight"]
+                    )
+                    weight_direction = (
+                        "up"
+                        if weight_change > 0
+                        else "down"
+                        if weight_change < 0
+                        else "same"
+                    )
+                    weight_label = (
+                        f"Weight {weight_direction} {abs(weight_change):g} kg"
+                        if weight_change
+                        else "Weight same"
+                    )
+                    items.append({"label": weight_label, "direction": weight_direction})
+
+                reps_change = latest["total_reps"] - previous["total_reps"]
+                reps_direction = (
+                    "up" if reps_change > 0 else "down" if reps_change < 0 else "same"
+                )
+                reps_label = (
+                    f"Reps {reps_direction} {abs(reps_change)}"
+                    if reps_change
+                    else "Reps same"
+                )
+                items.append({"label": reps_label, "direction": reps_direction})
+
+                comparison = {"items": items}
+            exercise_progress[workout_exercise.id] = {
+                "date": latest["date"],
+                "summary": latest["summary"],
+                "comparison": comparison,
+            }
 
     return render(
         request,
@@ -123,6 +226,7 @@ async def get_workout(
             "muscle_colors": muscle_colors,
             "muscle_focus": muscle_focus,
             "past_sessions": past_sessions,
+            "exercise_progress": exercise_progress,
         },
         current_user=current_user,
         active_page="programs",
