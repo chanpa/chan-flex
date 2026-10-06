@@ -24,8 +24,9 @@ jobs:
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
       - run: uv run --locked pytest
-      - name: Smoke test app import
-        run: uv run --locked python -c "from app.main import app; assert app"
+      - run: uv sync --locked --no-dev
+      - name: Smoke test production app import
+        run: uv run --locked --no-dev python -c "from app.main import app; assert app"
         env:
           SECRET_KEY: test-secret-key
           ADMIN_EMAIL: admin@example.test

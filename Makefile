@@ -49,7 +49,10 @@ test: check-uv check-node
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
 	uv run --locked pytest
-	SECRET_KEY=test-secret-key ADMIN_EMAIL=admin@example.test uv run --locked python -c "from app.main import app; assert app"
+	@set -eu; prod_root=$$(mktemp -d); trap 'rm -rf "$$prod_root"' EXIT; \
+		prod_env="$$prod_root/.venv"; \
+		UV_PROJECT_ENVIRONMENT="$$prod_env" uv sync --locked --no-dev; \
+		SECRET_KEY=test-secret-key ADMIN_EMAIL=admin@example.test UV_PROJECT_ENVIRONMENT="$$prod_env" uv run --locked --no-dev python -c "from app.main import app; assert app"
 
 # ── Prod ──────────────────────────────────────────────────────────────────────
 
