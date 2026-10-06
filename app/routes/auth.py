@@ -51,6 +51,8 @@ async def callback_google(
     user_info = await google.get_google_user(tokens["access_token"])
 
     user = await UserRepository(db).upsert(user_info)
+    # Discard all pre-authentication session data and issue a fresh signed cookie.
+    request.session.clear()
     request.session["user_id"] = str(user.id)
 
     return RedirectResponse("/")

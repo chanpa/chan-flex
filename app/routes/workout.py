@@ -256,6 +256,10 @@ async def delete_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
+    if not program:
+        raise HTTPException(status_code=404, detail="Program not found")
+
     workout_repo = WorkoutRepository(db)
     workout = await workout_repo.get_by_id(workout_id, program_id)
     if not workout:

@@ -1,0 +1,93 @@
+import os
+import sys
+import base64
+import json
+from pathlib import Path
+
+# The application reads these values while importing its middleware and OAuth state
+# helpers. Keep test imports deterministic and independent of a developer's .env.
+os.environ.setdefault("SECRET_KEY", "test-secret-key")
+os.environ.setdefault("ADMIN_EMAIL", "admin@example.test")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from itsdangerous import TimestampSigner
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from app.db.base import Base
+from app.db.models import User  # noqa: F401 - import all model metadata
+from app.dependencies import get_db
+from app.main import create_app
+
+
+@pytest_asyncio.fixture
+async def db_session():
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with session_factory() as session:
+        yield session
+
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def user(db_session):
+    user = User(
+        google_id="google-test-user",
+        email="tester@example.test",
+        email_verified=True,
+        name="Test User",
+    )
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def app(db_session):
+    application = create_app()
+
+    async def override_db():
+        yield db_session
+
+    application.dependency_overrides[get_db] = override_db
+    yield application
+    application.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture
+async def client(app, user):
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as test_client:
+        test_client.cookies.set("session", _signed_session(user.id))
+        yield test_client
+
+
+@pytest.fixture
+def login_as():
+    def sign_in(test_client, user_id: str):
+        test_client.cookies.set("session", _signed_session(user_id))
+
+    return sign_in
+
+
+@pytest_asyncio.fixture
+async def anonymous_client(app):
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as test_client:
+        yield test_client
+
+
+def _signed_session(user_id: str) -> str:
+    session_data = base64.b64encode(
+        json.dumps({"user_id": user_id}).encode("utf-8")
+    )
+    return TimestampSigner("test-secret-key").sign(session_data).decode("utf-8")
