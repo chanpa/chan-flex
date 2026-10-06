@@ -49,7 +49,7 @@ test: check-uv check-node
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
 	uv run --locked pytest
-	uv run --locked python -c "from app.main import app; assert app"
+	SECRET_KEY=test-secret-key ADMIN_EMAIL=admin@example.test uv run --locked python -c "from app.main import app; assert app"
 
 # ── Prod ──────────────────────────────────────────────────────────────────────
 
