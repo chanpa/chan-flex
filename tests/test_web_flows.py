@@ -35,7 +35,7 @@ async def test_landing_page_and_protected_routes(anonymous_client, client):
 
 async def test_tampered_session_cookie_cannot_authenticate(client):
     cookie = client.cookies.get("session")
-    client.cookies.set("session", cookie[:-1] + ("a" if cookie[-1] != "a" else "b"))
+    client.cookies.set("session", cookie + "tampered")
 
     response = await client.get("/programs", follow_redirects=False)
 
