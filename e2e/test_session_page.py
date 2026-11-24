@@ -1,0 +1,297 @@
+import base64
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import pytest
+from itsdangerous import TimestampSigner
+from playwright.async_api import async_playwright, expect
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from app.db.base import Base
+from app.db.models import (
+    Exercise,
+    Program,
+    SessionSet,
+    User,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
+from app.db.models.exercise import Equipment, ExerciseCategory
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SECRET_KEY = "playwright-test-secret"
+
+
+@pytest.fixture(scope="module")
+def browser_app(tmp_path_factory):
+    temp_dir = tmp_path_factory.mktemp("playwright")
+    database_path = temp_dir / "playwright.db"
+    db_engine = create_engine(f"sqlite:///{database_path}")
+    Base.metadata.create_all(db_engine)
+
+    with Session(db_engine) as db:
+        user = User(
+            google_id="playwright-user",
+            email="playwright@example.test",
+            email_verified=True,
+            name="Playwright User",
+        )
+        exercise = Exercise(
+            name="Playwright Bench Press",
+            category=ExerciseCategory.STRENGTH,
+            equipment=Equipment.BARBELL,
+        )
+        db.add_all([user, exercise])
+        db.flush()
+
+        program = Program(user_id=user.id, name="Browser Test Program")
+        db.add(program)
+        db.flush()
+
+        workout = Workout(
+            program_id=program.id,
+            name="Browser Test Workout",
+            day_number=1,
+        )
+        db.add(workout)
+        db.flush()
+
+        workout_exercise = WorkoutExercise(
+            workout_id=workout.id,
+            exercise_id=exercise.id,
+            position=1,
+            sets=1,
+            reps=8,
+        )
+        db.add(workout_exercise)
+        db.flush()
+
+        previous = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 1, 10),
+            finished_at=datetime(2026, 3, 1, 11),
+        )
+        current = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 8, 10),
+            finished_at=datetime(2026, 3, 8, 11),
+        )
+        active = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime.now(timezone.utc),
+        )
+        db.add_all([previous, current, active])
+        db.flush()
+        db.add_all(
+            [
+                SessionSet(
+                    session_id=previous.id,
+                    workout_exercise_id=workout_exercise.id,
+                    set_number=1,
+                    completed=True,
+                    completed_at=datetime(2026, 3, 1, 10, 30),
+                    weight_kg=60,
+                    reps_completed=8,
+                ),
+                SessionSet(
+                    session_id=current.id,
+                    workout_exercise_id=workout_exercise.id,
+                    set_number=1,
+                    completed=True,
+                    completed_at=datetime(2026, 3, 8, 10, 30),
+                    weight_kg=62,
+                    reps_completed=11,
+                ),
+                SessionSet(
+                    session_id=active.id,
+                    workout_exercise_id=workout_exercise.id,
+                    set_number=1,
+                ),
+            ]
+        )
+        db.commit()
+        user_id = user.id
+        current_session_id = current.id
+        active_session_id = active.id
+        active_set_id = next(
+            session_set.id
+            for session_set in active.sets
+            if session_set.workout_exercise_id == workout_exercise.id
+        )
+
+    db_engine.dispose()
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
+    base_url = f"http://127.0.0.1:{port}"
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "ADMIN_EMAIL": "admin@example.test",
+            "DATABASE_URL": f"sqlite+aiosqlite:///{database_path}",
+            "SECRET_KEY": SECRET_KEY,
+        }
+    )
+    server = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--no-access-log",
+        ],
+        cwd=ROOT,
+        env=environment,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    try:
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if server.poll() is not None:
+                raise RuntimeError("Playwright test server exited before starting")
+            try:
+                with urlopen(f"{base_url}/healthz", timeout=1) as response:
+                    if response.status == 200:
+                        break
+            except OSError, URLError:
+                time.sleep(0.1)
+        else:
+            raise RuntimeError("Playwright test server did not become ready")
+
+        cookie_data = base64.b64encode(json.dumps({"user_id": user_id}).encode("utf-8"))
+        session_cookie = TimestampSigner(SECRET_KEY).sign(cookie_data).decode("utf-8")
+        yield {
+            "base_url": base_url,
+            "session_cookie": session_cookie,
+            "current_session_id": current_session_id,
+            "active_session_id": active_session_id,
+            "active_set_id": active_set_id,
+        }
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=5)
+
+
+@pytest.mark.asyncio
+async def test_landing_page_offers_google_sign_in(browser_app):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page()
+            response = await page.goto(browser_app["base_url"])
+
+            assert response is not None and response.status == 200
+            await expect(
+                page.get_by_role("link", name="Sign in with Google")
+            ).to_have_attribute("href", "/auth/login")
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_session_page_shows_previous_weight_and_rep_comparisons(browser_app):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            response = await page.goto(
+                f"{browser_app['base_url']}/sessions/{browser_app['current_session_id']}"
+            )
+
+            assert response is not None and response.status == 200
+            await expect(page.get_by_text("Playwright Bench Press")).to_be_visible()
+            await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
+            await expect(page.get_by_text("Reps up 3")).to_be_visible()
+            await expect(page.get_by_text("vs prior")).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_active_workout_logs_set_and_finishes_session(browser_app):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 390, "height": 844})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            response = await page.goto(
+                f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
+            )
+
+            assert response is not None and response.status == 200
+            weight = page.locator(f"#weight-{browser_app['active_set_id']}")
+            reps = page.locator(f"#reps-{browser_app['active_set_id']}")
+            await expect(weight).to_have_attribute("placeholder", "62.0")
+            await expect(reps).to_have_attribute("placeholder", "11")
+            await weight.fill("64")
+            await reps.fill("10")
+            await page.get_by_role("button", name="Complete set 1").click()
+
+            await expect(weight).to_be_disabled()
+            await expect(reps).to_be_disabled()
+
+            mobile_notes = page.locator("textarea[form='finish-form']")
+            await mobile_notes.fill("Browser test completed")
+            notes_area = page.locator("#session-notes")
+            assert await notes_area.input_value() == "Browser test completed"
+            form_data = await page.locator("#finish-form").evaluate(
+                "form => new FormData(form).get('notes')"
+            )
+            assert form_data == "Browser test completed"
+
+            async def confirm_finish(dialog):
+                await dialog.accept()
+
+            page.once("dialog", confirm_finish)
+            await page.locator("button[form='finish-form']").click()
+
+            await expect(page.get_by_text("Browser test completed")).to_be_visible()
+            await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
+            await expect(page.get_by_text("Reps down 1")).to_be_visible()
+        finally:
+            await browser.close()

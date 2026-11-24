@@ -7,7 +7,8 @@ from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, Mus
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
-from app.schemas.exercise import ExerciseCreate, MuscleSchema
+from app.schemas.exercise import parse_exercise_form
+from app.services.muscles import MUSCLE_ROLE_COLORS
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 
@@ -51,8 +52,8 @@ async def list_exercises(
             "muscle_groups": list(MuscleGroup),
             "equipment_list": list(Equipment),
             "categories": list(ExerciseCategory),
-            "current_user": current_user,
         },
+        current_user=current_user,
         active_page="exercises",
     )
 
@@ -89,8 +90,8 @@ async def new_exercise_form(
             "equipment_list": list(Equipment),
             "categories": list(ExerciseCategory),
             "muscle_roles": list(MuscleRole),
-            "current_user": current_user,
         },
+        current_user=current_user,
         active_page="exercises",
     )
 
@@ -107,14 +108,11 @@ async def get_exercise(
     if not exercise:
         raise HTTPException(status_code=404, detail="Exercise not found")
 
-    role_colors = {
-        MuscleRole.PRIMARY: "#ef4444",
-        MuscleRole.SECONDARY: "#facc15",
-        MuscleRole.TERTIARY: "#22c55e",
-    }
     muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
     for exercise_muscle in exercise.muscles:
-        muscle_colors[exercise_muscle.muscle.value] = role_colors[exercise_muscle.role]
+        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
+            exercise_muscle.role
+        ]
 
     return render(
         request=request,
@@ -122,8 +120,8 @@ async def get_exercise(
         context={
             "exercise": exercise,
             "muscle_colors": muscle_colors,
-            "current_user": current_user,
         },
+        current_user=current_user,
         active_page="exercises",
     )
 
@@ -135,27 +133,7 @@ async def create_exercise(
     current_user: User = Depends(require_current_user),
 ):
     form = await request.form()
-
-    muscles = []
-    i = 0
-    while f"muscles[{i}][muscle]" in form:
-        muscles.append(
-            MuscleSchema(
-                muscle=form[f"muscles[{i}][muscle]"],
-                role=form[f"muscles[{i}][role]"],
-            )
-        )
-        i += 1
-
-    errors = {}
-
-    if not form.get("name"):
-        errors["name"] = "Name is required"
-
-    if not muscles:
-        errors["muscles"] = "At least one muscle is required"
-    elif not any(m.role.value == "primary" for m in muscles):
-        errors["muscles"] = "At least one primary muscle is required"
+    body, errors = parse_exercise_form(form)
 
     # Re-render the form with errors if validation failed
     if errors:
@@ -170,38 +148,30 @@ async def create_exercise(
                 "categories": list(ExerciseCategory),
                 "muscle_roles": list(MuscleRole),
             },
+            current_user=current_user,
             active_page="exercises",
             status_code=422,
         )
 
     repo = ExerciseRepository(db)
 
-    existing = await repo.get_by_name(form["name"])
+    existing = await repo.get_by_name(body.name)
     if existing:
         return render(
             request=request,
             template="exercises/new.html",
             context={
-                "errors": {"name": f"'{form['name']}' already exists"},
+                "errors": {"name": f"'{body.name}' already exists"},
                 "form": form,
                 "muscle_groups": list(MuscleGroup),
                 "equipment_list": list(Equipment),
                 "categories": list(ExerciseCategory),
                 "muscle_roles": list(MuscleRole),
             },
+            current_user=current_user,
             active_page="exercises",
             status_code=409,
         )
-
-    body = ExerciseCreate(
-        name=form["name"],
-        description=form.get("description"),
-        category=form["category"],
-        equipment=form["equipment"],
-        instructions=form.get("instructions"),
-        video_url=form.get("video_url"),
-        muscles=muscles,
-    )
 
     await repo.create(body.model_dump(), user_id=current_user.id)
     await db.commit()

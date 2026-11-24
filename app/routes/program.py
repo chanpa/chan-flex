@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,9 +6,9 @@ from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
+from app.schemas.program import parse_program_form
 
 router = APIRouter(prefix="/programs", tags=["programs"])
-logger = logging.getLogger("uvicorn.error")
 
 
 @router.get("", response_class=HTMLResponse)
@@ -70,7 +68,6 @@ async def get_program(
 
 @router.post("/{program_id}/delete", response_class=HTMLResponse)
 async def delete_program(
-    request: Request,
     program_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
@@ -92,22 +89,7 @@ async def create_program(
     current_user: User = Depends(require_current_user),
 ):
     form = await request.form()
-    errors = {}
-
-    name = form.get("name", "").strip()
-    if not name:
-        errors["name"] = "Name is required"
-
-    duration_raw = form.get("duration_weeks", "").strip()
-    duration_weeks = None
-    if duration_raw:
-        try:
-            duration_weeks = int(duration_raw)
-            if duration_weeks < 1:
-                errors["duration_weeks"] = "Must be at least 1 week"
-        except ValueError:
-            errors["duration_weeks"] = "Must be a whole number"
-
+    program_data, errors = parse_program_form(form)
     if errors:
         return render(
             request,
@@ -124,9 +106,9 @@ async def create_program(
     repo = ProgramRepository(db)
     program = await repo.create(
         user_id=current_user.id,
-        name=name,
-        description=form.get("description") or None,
-        duration_weeks=duration_weeks,
+        name=program_data.name,
+        description=program_data.description,
+        duration_weeks=program_data.duration_weeks,
     )
     await db.commit()
 

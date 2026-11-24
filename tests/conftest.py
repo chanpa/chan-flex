@@ -17,7 +17,14 @@ from itsdangerous import TimestampSigner
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.db.base import Base
-from app.db.models import User  # noqa: F401 - import all model metadata
+from app.db.models import (
+    Exercise,
+    Program,
+    User,
+    Workout,
+    WorkoutExercise,
+)  # noqa: F401 - import all model metadata
+from app.db.models.exercise import Equipment, ExerciseCategory
 from app.dependencies import get_db
 from app.main import create_app
 
@@ -47,6 +54,38 @@ async def user(db_session):
     await db_session.commit()
     await db_session.refresh(user)
     return user
+
+
+@pytest_asyncio.fixture
+async def workout_with_exercise(db_session, user):
+    exercise = Exercise(
+        name="Regression Exercise",
+        category=ExerciseCategory.STRENGTH,
+        equipment=Equipment.BARBELL,
+    )
+    program = Program(user_id=user.id, name="Regression Program")
+    db_session.add_all([exercise, program])
+    await db_session.flush()
+
+    workout = Workout(program_id=program.id, name="Regression Workout", day_number=1)
+    db_session.add(workout)
+    await db_session.flush()
+
+    workout_exercise = WorkoutExercise(
+        workout_id=workout.id,
+        exercise_id=exercise.id,
+        position=1,
+        sets=2,
+        reps=8,
+    )
+    db_session.add(workout_exercise)
+    await db_session.commit()
+    return {
+        "exercise": exercise,
+        "program": program,
+        "workout": workout,
+        "workout_exercise": workout_exercise,
+    }
 
 
 @pytest.fixture

@@ -49,6 +49,7 @@
         >
             <textarea
                 name="notes"
+                id="session-notes"
                 placeholder="Session notes..."
                 rows="2"
                 class="input-field text-sm mb-2 w-48 hidden sm:block"
@@ -66,37 +67,45 @@
     <div id="exercise-list" class="space-y-4 sm:space-y-6">
         {% for group in grouped %}
             {% set we = group.workout_exercise %}
-            <div class="border border-theme" id="exercise-{{ we.id }}">
+            <div class="border border-theme" id="exercise-{{ group.workout_exercise_id }}">
                 <div
                     class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface"
                 >
-                    <div
-                        class="drag-handle cursor-grab text-faint hover:[color:var(--accent)] transition-colors shrink-0 px-1"
-                        title="Drag to reorder"
-                    >
-                        <i class="fa-solid fa-grip-vertical"></i>
-                    </div>
-                    <div>
-                        <a
-                            href="/exercises/{{ we.exercise.id }}"
-                            class="display font-bold text-xl sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors"
-                            >{{ we.exercise.name }}</a
+                    {% if we %}
+                        <div
+                            class="drag-handle cursor-grab text-faint hover:[color:var(--accent)] transition-colors shrink-0 px-1"
+                            title="Drag to reorder"
                         >
-                        <div class="flex gap-2 mt-1 flex-wrap">
-                            {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
-                                <span class="tag accent-text text-xs"
-                                    >{{ m.muscle.value | replace("_", " ") }}</span
-                                >
-                            {% endif %}{% endfor %}
+                            <i class="fa-solid fa-grip-vertical"></i>
                         </div>
+                    {% endif %}
+                    <div>
+                        {% if we %}
+                            <a
+                                href="/exercises/{{ we.exercise.id }}"
+                                class="display font-bold text-xl sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors"
+                                >{{ we.exercise.name }}</a
+                            >
+                            <div class="flex gap-2 mt-1 flex-wrap">
+                                {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
+                                    <span class="tag accent-text text-xs"
+                                        >{{ m.muscle.value | replace("_", " ") }}</span
+                                    >
+                                {% endif %}{% endfor %}
+                            </div>
+                        {% else %}
+                            <span class="display font-bold text-xl sm:text-2xl uppercase text-muted">Removed exercise</span>
+                        {% endif %}
                     </div>
-                    <div class="text-right shrink-0">
-                        <p class="display font-bold text-xl text-muted">
-                            {{ we.sets }}
-                            <span class="text-faint">×</span> {{ we.reps }}
-                        </p>
-                        <p class="tag text-faint text-xs">prescribed</p>
-                    </div>
+                    {% if we %}
+                        <div class="text-right shrink-0">
+                            <p class="display font-bold text-xl text-muted">
+                                {{ we.sets }}
+                                <span class="text-faint">×</span> {{ we.reps }}
+                            </p>
+                            <p class="tag text-faint text-xs">prescribed</p>
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="divide-y divide-[var(--border-subtle)]">
@@ -140,7 +149,7 @@
                                     <input
                                         type="number"
                                         min="0"
-                                        placeholder="{{ prev.reps_completed if prev and prev.reps_completed else we.reps }}"
+                                        placeholder="{{ prev.reps_completed if prev and prev.reps_completed else (we.reps if we else '—') }}"
                                         value="{{ s.reps_completed if s.reps_completed else '' }}"
                                         class="input-field text-center text-sm"
                                         id="reps-{{ s.id }}"
@@ -190,11 +199,11 @@
 
     <div class="mt-8 sm:hidden">
         <textarea
-            name="notes"
             form="finish-form"
             placeholder="Session notes..."
             rows="2"
             class="input-field text-sm mb-3"
+            oninput="document.getElementById('session-notes').value = this.value"
         ></textarea>
         <button
             type="submit"

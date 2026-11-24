@@ -13,7 +13,7 @@ templates = Jinja2Templates(
 def render(
     request: Request,
     template: str,
-    context: dict = {},
+    context: dict | None = None,
     current_user: User | None = None,
     active_page: str | None = None,
     status_code: int = 200,
@@ -24,7 +24,7 @@ def render(
         context={
             "current_user": current_user,
             "active_page": active_page,
-            **context,
+            **(context or {}),
         },
         status_code=status_code,
     )

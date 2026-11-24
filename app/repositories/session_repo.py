@@ -94,10 +94,14 @@ class SessionRepository:
         return ws
 
     async def get_last_completed_for_workout(
-        self, workout_id: str, user_id: str, exclude_session_id: str
+        self,
+        workout_id: str,
+        user_id: str,
+        exclude_session_id: str,
+        before_finished_at: datetime | None = None,
     ) -> WorkoutSession | None:
-        """Returns the most recent finished session for this workout, excluding the current one."""
-        result = await self.session.execute(
+        """Return the latest finished session, optionally before a given finish time."""
+        query = (
             select(WorkoutSession)
             .options(
                 selectinload(WorkoutSession.sets).selectinload(
@@ -110,8 +114,12 @@ class SessionRepository:
                 WorkoutSession.finished_at.is_not(None),
                 WorkoutSession.id != exclude_session_id,
             )
-            .order_by(WorkoutSession.finished_at.desc())
-            .limit(1)
+        )
+        if before_finished_at is not None:
+            query = query.where(WorkoutSession.finished_at < before_finished_at)
+
+        result = await self.session.execute(
+            query.order_by(WorkoutSession.finished_at.desc()).limit(1)
         )
         return result.scalar_one_or_none()
 
@@ -134,6 +142,12 @@ class SessionRepository:
         s.completed_at = datetime.now(timezone.utc)
         return s
 
-    async def finish(self, workout_session: WorkoutSession) -> WorkoutSession:
+    async def finish(
+        self, workout_session: WorkoutSession, notes: str | None = None
+    ) -> WorkoutSession:
+        workout_session.notes = notes
         workout_session.finished_at = datetime.now(timezone.utc)
         return workout_session
+
+    async def delete(self, workout_session: WorkoutSession) -> None:
+        await self.session.delete(workout_session)
