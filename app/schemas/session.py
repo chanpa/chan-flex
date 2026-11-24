@@ -1,0 +1,26 @@
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+
+class SessionSetLog(BaseModel):
+    weight_kg: float | None = Field(default=None, ge=0)
+    reps_completed: int | None = Field(default=None, ge=0)
+    notes: str | None = None
+
+    @field_validator("weight_kg", "reps_completed", mode="before")
+    @classmethod
+    def empty_string_is_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
+    @classmethod
+    def from_form(cls, form):
+        try:
+            return cls(
+                weight_kg=form.get("weight_kg"),
+                reps_completed=form.get("reps_completed"),
+                notes=form.get("notes") or None,
+            )
+        except ValidationError as exc:
+            raise ValueError("Invalid set values") from exc

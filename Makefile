@@ -1,4 +1,4 @@
-.PHONY: dev build watch migrate upgrade downgrade status history seed seed-ppl reset install test check-uv check-node check-tailwind check-prettier
+.PHONY: dev build watch migrate upgrade downgrade status history seed seed-ppl reset install test test-e2e check-uv check-node check-tailwind check-prettier
 
 # ── Dependency checks ─────────────────────────────────────────────────────────
 
@@ -53,6 +53,11 @@ test: check-uv check-node
 		prod_env="$$prod_root/.venv"; \
 		UV_PROJECT_ENVIRONMENT="$$prod_env" uv sync --locked --no-dev; \
 		SECRET_KEY=test-secret-key ADMIN_EMAIL=admin@example.test UV_PROJECT_ENVIRONMENT="$$prod_env" uv run --locked --no-dev python -c "from app.main import app; assert app"
+
+test-e2e: check-uv
+	uv sync --locked --all-groups
+	uv run --locked playwright install chromium
+	uv run --locked pytest e2e
 
 # ── Prod ──────────────────────────────────────────────────────────────────────
 

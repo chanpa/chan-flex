@@ -95,11 +95,29 @@
                 <div
                     class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface"
                 >
-                    <a
-                        href="/exercises/{{ we.exercise.id }}"
-                        class="display font-bold text-lg sm:text-xl uppercase hover:[color:var(--accent)] transition-colors"
-                        >{{ we.exercise.name }}</a
-                    >
+                    <div>
+                        {% if we %}
+                            <a
+                                href="/exercises/{{ we.exercise.id }}"
+                                class="display font-bold text-lg sm:text-xl uppercase hover:[color:var(--accent)] transition-colors"
+                                >{{ we.exercise.name }}</a
+                            >
+                        {% else %}
+                            <span
+                                class="display font-bold text-lg sm:text-xl uppercase text-muted"
+                                >Removed exercise</span
+                            >
+                        {% endif %}
+                        {% set exercise_comparison = comparisons.get(group.workout_exercise_id, []) %}
+                        {% if exercise_comparison %}
+                            <div class="flex items-center flex-wrap gap-2 mt-2 text-xs">
+                                {% for item in exercise_comparison %}
+                                    <span class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}">{{ item.label }}</span>
+                                {% endfor %}
+                                <span class="tag text-faint">vs prior</span>
+                            </div>
+                        {% endif %}
+                    </div>
                     <span class="tag text-muted text-xs"
                         >{{ group.sets | selectattr("completed") | list | length }}/{{ group.sets | length }}
                         sets</span

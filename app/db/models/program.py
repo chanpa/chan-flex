@@ -1,11 +1,13 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     ForeignKey,
     Integer,
     String,
     Text,
+    and_,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -51,6 +53,11 @@ class Workout(Base):
         back_populates="workout",
         order_by="WorkoutExercise.position",
         cascade="all, delete-orphan",
+        primaryjoin=lambda: and_(
+            Workout.id == WorkoutExercise.workout_id,
+            WorkoutExercise.is_archived.is_(False),
+        ),
+        foreign_keys=lambda: [WorkoutExercise.workout_id],
     )
 
 
@@ -65,6 +72,7 @@ class WorkoutExercise(Base):
     reps: Mapped[int] = mapped_column(Integer, default=10)
     rest_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     workout: Mapped["Workout"] = relationship(back_populates="exercises")
     exercise: Mapped["Exercise"] = relationship()

@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from pydantic import BaseModel
 
 
@@ -5,3 +7,33 @@ class ProgramCreate(BaseModel):
     name: str
     description: str | None = None
     duration_weeks: int | None = None
+
+
+def parse_program_form(form: Mapping[str, str]) -> tuple[ProgramCreate | None, dict]:
+    name = form.get("name", "").strip()
+    duration_raw = form.get("duration_weeks", "").strip()
+    duration_weeks = None
+    errors = {}
+
+    if not name:
+        errors["name"] = "Name is required"
+
+    if duration_raw:
+        try:
+            duration_weeks = int(duration_raw)
+            if duration_weeks < 1:
+                errors["duration_weeks"] = "Must be at least 1 week"
+        except ValueError:
+            errors["duration_weeks"] = "Must be a whole number"
+
+    if errors:
+        return None, errors
+
+    return (
+        ProgramCreate(
+            name=name,
+            description=form.get("description") or None,
+            duration_weeks=duration_weeks,
+        ),
+        {},
+    )

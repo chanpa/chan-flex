@@ -5,11 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import User
 from app.dependencies import get_current_user, get_db
 from app.frontend import render
-from app.repositories.exercise_repo import ExerciseRepository
-from app.repositories.program_repo import ProgramRepository
-from app.repositories.session_repo import SessionRepository
-from app.repositories.workout_repo import WorkoutRepository
 from app.routes import auth, exercises, program, sessions, user, workout
+from app.services.dashboard import DashboardService
 
 router = APIRouter()
 
@@ -23,29 +20,12 @@ async def root(
     if not current_user:
         return render(request, "home/landing.html", current_user=current_user)
 
-    program_repo = ProgramRepository(db)
-    program_count = await program_repo.get_program_count(current_user.id)
-    recent_program = await program_repo.get_most_recent_program(current_user.id)
-
-    workout_repo = WorkoutRepository(db)
-    workout_count = await workout_repo.get_workout_count(current_user.id)
-
-    exercise_repo = ExerciseRepository(db)
-    exercise_count = await exercise_repo.get_exercise_count()
-
-    session_repo = SessionRepository(db)
-    recent_sessions = await session_repo.get_all_for_user(current_user.id, limit=3)
+    dashboard_data = await DashboardService(db).get_data(current_user.id)
 
     return render(
         request,
         "home/dashboard.html",
-        {
-            "program_count": program_count,
-            "workout_count": workout_count,
-            "exercise_count": exercise_count,
-            "recent_program": recent_program,
-            "recent_sessions": recent_sessions,
-        },
+        dashboard_data,
         current_user=current_user,
     )
 

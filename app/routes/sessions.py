@@ -1,16 +1,15 @@
-from datetime import datetime
-
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
-from app.db.models import User, WorkoutExercise
+from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.schemas.session import SessionSetLog
+from app.services.workout_views import build_session_comparisons, group_session_sets
 
 router = APIRouter()
 
@@ -19,7 +18,6 @@ router = APIRouter()
     "/programs/{program_id}/workouts/{workout_id}/start", response_class=HTMLResponse
 )
 async def start_session(
-    request: Request,
     program_id: str,
     workout_id: str,
     db: AsyncSession = Depends(get_db),
@@ -35,16 +33,7 @@ async def start_session(
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
 
-    # Load exercises with full details for the session
-    from sqlalchemy import select
-
-    result = await db.execute(
-        select(WorkoutExercise)
-        .where(WorkoutExercise.workout_id == workout_id)
-        .options(selectinload(WorkoutExercise.exercise))
-        .order_by(WorkoutExercise.position)
-    )
-    exercises = result.scalars().all()
+    exercises = await workout_repo.get_exercises(workout_id)
 
     if not exercises:
         raise HTTPException(status_code=422, detail="This workout has no exercises")
@@ -73,42 +62,28 @@ async def view_session(
         raise HTTPException(status_code=404)
 
     # Build previous session lookup: (workout_exercise_id, set_number) -> SessionSet
-    prev_lookup = {}
-    if not ws.is_finished:
-        prev = await session_repo.get_last_completed_for_workout(
-            workout_id=ws.workout_id,
-            user_id=current_user.id,
-            exclude_session_id=session_id,
-        )
-        if prev:
-            for s in prev.sets:
-                prev_lookup[(s.workout_exercise_id, s.set_number)] = s
-
-    # Group sets by exercise
-    grouped_dict = {}
-    for s in ws.sets:
-        we_id = s.workout_exercise_id
-        if we_id not in grouped_dict:
-            grouped_dict[we_id] = {"workout_exercise": s.workout_exercise, "sets": []}
-        grouped_dict[we_id]["sets"].append(s)
-
-    if ws.is_finished:
-        grouped = sorted(
-            grouped_dict.values(),
-            key=lambda g: min(
-                (s.completed_at for s in g["sets"] if s.completed_at),
-                default=datetime.max,
-            ),
-        )
-    else:
-        grouped = sorted(
-            grouped_dict.values(), key=lambda g: g["workout_exercise"].position
-        )
+    prev = await session_repo.get_last_completed_for_workout(
+        workout_id=ws.workout_id,
+        user_id=current_user.id,
+        exclude_session_id=session_id,
+        before_finished_at=ws.finished_at if ws.is_finished else None,
+    )
+    prev_lookup = {
+        (session_set.workout_exercise_id, session_set.set_number): session_set
+        for session_set in (prev.sets if prev else [])
+    }
+    comparisons = build_session_comparisons(ws, prev)
+    grouped = group_session_sets(ws)
 
     return render(
         request,
         "sessions/active.html" if not ws.is_finished else "sessions/detail.html",
-        {"ws": ws, "grouped": grouped, "prev_lookup": prev_lookup},
+        {
+            "ws": ws,
+            "grouped": grouped,
+            "prev_lookup": prev_lookup,
+            "comparisons": comparisons,
+        },
         current_user=current_user,
         active_page="sessions",
     )
@@ -129,15 +104,17 @@ async def log_set(
         raise HTTPException(status_code=404)
 
     form = await request.form()
-    weight_raw = form.get("weight_kg", "").strip()
-    reps_raw = form.get("reps_completed", "").strip()
+    try:
+        set_log = SessionSetLog.from_form(form)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     logged = await session_repo.log_set(
         session_set_id=set_id,
         session_id=session_id,
-        weight_kg=float(weight_raw) if weight_raw else None,
-        reps_completed=int(reps_raw) if reps_raw else None,
-        notes=form.get("notes") or None,
+        weight_kg=set_log.weight_kg,
+        reps_completed=set_log.reps_completed,
+        notes=set_log.notes,
     )
     if not logged:
         raise HTTPException(status_code=404)
@@ -159,9 +136,7 @@ async def finish_session(
         raise HTTPException(status_code=404)
 
     form = await request.form()
-    ws.notes = form.get("notes") or None
-
-    await session_repo.finish(ws)
+    await session_repo.finish(ws, form.get("notes") or None)
     await db.commit()
 
     return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
@@ -188,7 +163,6 @@ async def list_sessions(
 
 @router.post("/sessions/{session_id}/delete", response_class=HTMLResponse)
 async def delete_session(
-    request: Request,
     session_id: str,
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
@@ -198,6 +172,6 @@ async def delete_session(
     if not ws:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    await db.delete(ws)
+    await session_repo.delete(ws)
     await db.commit()
     return RedirectResponse(url="/sessions", status_code=303)

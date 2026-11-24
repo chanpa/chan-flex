@@ -1,5 +1,6 @@
 import base64
 import json
+from datetime import datetime
 from urllib.parse import parse_qs, urlparse
 
 from itsdangerous import TimestampSigner
@@ -383,3 +384,211 @@ async def test_google_login_replaces_pre_authentication_session(
     signed = TimestampSigner("test-secret-key").unsign(encoded_session)
     session_data = json.loads(base64.b64decode(signed))
     assert session_data == {"user_id": user.id}
+
+
+async def test_removing_exercise_preserves_past_session_details(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    workout_exercise = workout_with_exercise["workout_exercise"]
+    program_id = workout_with_exercise["program"].id
+    workout_id = workout.id
+    workout_exercise_id = workout_exercise.id
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 1, 1, 10),
+        finished_at=datetime(2026, 1, 1, 11),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    session_id = session.id
+    db_session.add(
+        SessionSet(
+            session_id=session_id,
+            workout_exercise_id=workout_exercise_id,
+            set_number=1,
+            completed=True,
+            completed_at=datetime(2026, 1, 1, 10, 30),
+            weight_kg=60,
+            reps_completed=8,
+        )
+    )
+    await db_session.commit()
+
+    removed = await client.post(
+        f"/programs/{program_id}/workouts/{workout_id}/exercises/{workout_exercise_id}/delete",
+        follow_redirects=False,
+    )
+
+    assert removed.status_code == 303
+    db_session.expire_all()
+    stored_exercise = await db_session.get(WorkoutExercise, workout_exercise_id)
+    assert stored_exercise is not None
+    assert stored_exercise.is_archived is True
+
+    workout_detail = await client.get(f"/programs/{program_id}/workouts/{workout_id}")
+    session_detail = await client.get(f"/sessions/{session_id}")
+
+    assert workout_detail.status_code == 200
+    assert "Regression Exercise" not in workout_detail.text
+    assert session_detail.status_code == 200
+    assert "Regression Exercise" in session_detail.text
+    assert "60" in session_detail.text
+
+
+async def test_orphaned_historical_session_set_renders_removed_exercise(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 2, 1, 10),
+        finished_at=datetime(2026, 2, 1, 11),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id="deleted-workout-exercise-id",
+            set_number=1,
+            completed=True,
+            completed_at=datetime(2026, 2, 1, 10, 30),
+            weight_kg=45,
+            reps_completed=10,
+        )
+    )
+    await db_session.commit()
+
+    detail = await client.get(f"/sessions/{session.id}")
+
+    assert detail.status_code == 200
+    assert "Removed exercise" in detail.text
+    assert "45" in detail.text
+    assert "10" in detail.text
+
+
+async def test_session_comparison_uses_only_earlier_sessions(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    workout_exercise = workout_with_exercise["workout_exercise"]
+    previous = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 1, 10),
+        finished_at=datetime(2026, 3, 1, 11),
+    )
+    current = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 8, 10),
+        finished_at=datetime(2026, 3, 8, 11),
+    )
+    db_session.add_all([previous, current])
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=previous.id,
+                workout_exercise_id=workout_exercise.id,
+                set_number=1,
+                completed=True,
+                completed_at=datetime(2026, 3, 1, 10, 30),
+                weight_kg=60,
+                reps_completed=8,
+            ),
+            SessionSet(
+                session_id=current.id,
+                workout_exercise_id=workout_exercise.id,
+                set_number=1,
+                completed=True,
+                completed_at=datetime(2026, 3, 8, 10, 30),
+                weight_kg=62,
+                reps_completed=11,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    previous_detail = await client.get(f"/sessions/{previous.id}")
+    current_detail = await client.get(f"/sessions/{current.id}")
+
+    assert previous_detail.status_code == 200
+    assert "vs prior" not in previous_detail.text
+    assert current_detail.status_code == 200
+    assert "Weight up 2 kg" in current_detail.text
+    assert "Reps up 3" in current_detail.text
+
+
+async def test_remove_exercise_cannot_target_workout_from_another_program(
+    client, db_session, workout_with_exercise
+):
+    exercise = workout_with_exercise["exercise"]
+    other_program = Program(
+        user_id=workout_with_exercise["program"].user_id,
+        name="Another Program",
+    )
+    db_session.add(other_program)
+    await db_session.flush()
+    other_workout = Workout(
+        program_id=other_program.id,
+        name="Another Workout",
+        day_number=1,
+    )
+    db_session.add(other_workout)
+    await db_session.flush()
+    other_workout_exercise = WorkoutExercise(
+        workout_id=other_workout.id,
+        exercise_id=exercise.id,
+        position=1,
+        sets=1,
+        reps=8,
+    )
+    db_session.add(other_workout_exercise)
+    await db_session.commit()
+
+    response = await client.post(
+        f"/programs/{workout_with_exercise['program'].id}/workouts/{other_workout.id}/exercises/{other_workout_exercise.id}/delete",
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 404
+    assert (
+        await db_session.get(WorkoutExercise, other_workout_exercise.id)
+    ).is_archived is False
+
+
+async def test_invalid_workout_and_set_values_return_422(
+    client, workout_with_exercise, db_session, user
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+
+    invalid_workout_exercise = await client.post(
+        f"/programs/{program.id}/workouts/{workout.id}/exercises",
+        data={
+            "exercise_id": workout_with_exercise["exercise"].id,
+            "sets": "not-a-number",
+        },
+    )
+    assert invalid_workout_exercise.status_code == 422
+
+    session = WorkoutSession(user_id=user.id, workout_id=workout.id)
+    db_session.add(session)
+    await db_session.flush()
+    session_set = SessionSet(
+        session_id=session.id,
+        workout_exercise_id=workout_with_exercise["workout_exercise"].id,
+        set_number=1,
+    )
+    db_session.add(session_set)
+    await db_session.commit()
+
+    invalid_set_log = await client.post(
+        f"/sessions/{session.id}/sets/{session_set.id}/log",
+        data={"weight_kg": "heavy", "reps_completed": "eight"},
+    )
+    assert invalid_set_log.status_code == 422

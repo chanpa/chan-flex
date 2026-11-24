@@ -24,6 +24,8 @@ jobs:
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
       - run: uv run --locked pytest
+      - run: uv run --locked playwright install --with-deps chromium
+      - run: uv run --locked pytest e2e
       - run: uv sync --locked --no-dev
       - name: Smoke test production app import
         run: uv run --locked --no-dev python -c "from app.main import app; assert app"
