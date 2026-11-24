@@ -1,32 +1,24 @@
 """Add archival flag for workout exercises.
 
 Revision ID: 20261124_archive_exercises
-Revises: 4641d4187df7
+Revises: 20261012archive
 Create Date: 2026-11-24
 """
 
 from typing import Sequence, Union
 
-import sqlalchemy as sa
-from alembic import op
-
 revision: str = "20261124_archive_exercises"
-down_revision: Union[str, Sequence[str], None] = "4641d4187df7"
+down_revision: Union[str, Sequence[str], None] = "20261012archive"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "workout_exercises",
-        sa.Column(
-            "is_archived",
-            sa.Boolean(),
-            server_default=sa.false(),
-            nullable=False,
-        ),
-    )
+    # The parent revision already adds this column. This revision remains in
+    # the history so databases that applied it before the histories converged
+    # can continue upgrading without trying to add the column twice.
+    pass
 
 
 def downgrade() -> None:
-    op.drop_column("workout_exercises", "is_archived")
+    pass
