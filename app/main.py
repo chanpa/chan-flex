@@ -10,6 +10,7 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config, middleware, routes
+from app.auth.adapters import get_auth_adapter
 from app.db import engine
 from app.frontend import render
 
@@ -32,6 +33,7 @@ def get_settings() -> config.Settings:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    get_auth_adapter()
     yield
 
 

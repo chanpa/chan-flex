@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import google
+from app.auth.adapters import AuthAdapter, get_auth_adapter
 from app.auth.state import generate_state, verify_state
 from app.dependencies import get_db
 from app.repositories.user_repo import UserRepository
@@ -21,17 +21,21 @@ def get_session_id(request: Request):
 
 
 @router.get("/login")
-async def login(request: Request):
+async def login(request: Request, adapter: AuthAdapter = Depends(get_auth_adapter)):
     session_id = get_session_id(request)
     state = generate_state(session_id)
     request.session["oauth_state"] = state
 
-    return RedirectResponse(google.get_google_oauth_url(state))
+    return RedirectResponse(adapter.get_login_url(state))
 
 
 @router.get("/callback/google")
 async def callback_google(
-    request: Request, code: str, state: str, db: AsyncSession = Depends(get_db)
+    request: Request,
+    code: str,
+    state: str,
+    db: AsyncSession = Depends(get_db),
+    adapter: AuthAdapter = Depends(get_auth_adapter),
 ):
     session_id = request.session.get("session_id")
     stored_state = request.session.get("oauth_state")
@@ -47,8 +51,7 @@ async def callback_google(
 
     del request.session["oauth_state"]
 
-    tokens = await google.handle_google_callback(code)
-    user_info = await google.get_google_user(tokens["access_token"])
+    user_info = await adapter.get_user_info(code)
 
     user = await UserRepository(db).upsert(user_info)
     # Discard all pre-authentication session data and issue a fresh signed cookie.

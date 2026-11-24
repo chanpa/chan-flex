@@ -23,8 +23,12 @@ install: check-uv check-tailwind
 
 # ── Dev ───────────────────────────────────────────────────────────────────────
 
-dev: check-uv
-	uv run uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload --lifespan on --log-level debug
+dev: install
+	uv run alembic upgrade head
+	uv run python -m seed_exercises_n
+	uv run python -m seed_ppl
+	npx tailwindcss -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css
+	ENV=dev AUTH_PROVIDER="$${AUTH_PROVIDER:-local}" SECRET_KEY="$${SECRET_KEY:-local-manual-testing-secret}" ADMIN_EMAIL="$${ADMIN_EMAIL:-admin@example.test}" uv run uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload --lifespan on --log-level debug
 
 css: check-tailwind
 	npx tailwindcss -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css
@@ -41,11 +45,8 @@ format: check-uv check-prettier
 
 test: check-uv check-node
 	npm ci
+	$(MAKE) css
 	uv sync --locked --all-groups
-	@set -eu; tmp_css=$$(mktemp); trap 'rm -f "$$tmp_css"' EXIT; \
-		npx tailwindcss -i ./app/frontend/input_styles.css -o "$$tmp_css"; \
-		cmp -s "$$tmp_css" ./app/frontend/static/styles.css || \
-			(echo "Generated CSS is out of date. Run 'make css' and commit the result." >&2; exit 1)
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
 	uv run --locked pytest

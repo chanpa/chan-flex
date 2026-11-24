@@ -6,6 +6,25 @@ Run the unit and ASGI integration tests with:
 uv run pytest
 ```
 
+`make test` also rebuilds the generated stylesheet before running checks. CI
+separately verifies that the committed stylesheet matches its source, so local
+rebuilds do not weaken the pull request check.
+
+Start the app for local development and manual testing with:
+
+```sh
+make dev
+```
+
+This installs dependencies, applies local database migrations, seeds the
+exercise library, builds the stylesheet, and starts the app at
+<http://127.0.0.1:8001>. It uses `chanflex.db` in the project directory unless
+`DATABASE_URL` is set. Local sign-in uses a fixed `Local Developer` account and
+does not need Google credentials. To test Google sign-in locally, set
+`AUTH_PROVIDER=google` and provide `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET`, then run `make dev`. Production defaults to Google
+sign-in and rejects the local provider.
+
 Run the Playwright browser tests with:
 
 ```sh
