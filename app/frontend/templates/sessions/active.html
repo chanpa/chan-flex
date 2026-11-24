@@ -228,22 +228,13 @@
         setInterval(updateTimer, 1000);
 
         async function logSet(setId, sessionId) {
-            const weightInput = document.getElementById(`weight-${setId}`);
-            const repsInput = document.getElementById(`reps-${setId}`);
-            const valueOrPlaceholder = (input) => {
-                if (input.value !== "") return input.value;
-                const placeholder = Number(input.placeholder);
-                return input.placeholder.trim() !== "" && Number.isFinite(placeholder)
-                    ? String(placeholder)
-                    : "";
-            };
-            const weight = valueOrPlaceholder(weightInput);
-            const reps = valueOrPlaceholder(repsInput);
+            const weight = document.getElementById(`weight-${setId}`).value;
+            const reps = document.getElementById(`reps-${setId}`).value;
             const notes =
                 document.getElementById(`notes-${setId}`)?.value || "";
             const form = new FormData();
-            if (weight !== "") form.append("weight_kg", weight);
-            if (reps !== "") form.append("reps_completed", reps);
+            if (weight) form.append("weight_kg", weight);
+            if (reps) form.append("reps_completed", reps);
             if (notes) form.append("notes", notes);
             const res = await fetch(
                 `/sessions/${sessionId}/sets/${setId}/log`,
@@ -253,9 +244,6 @@
                 },
             );
             if (!res.ok) return;
-
-            if (weight !== "") weightInput.value = weight;
-            if (reps !== "") repsInput.value = reps;
 
             const row = document.getElementById(`set-${setId}`);
             if (!row) return;

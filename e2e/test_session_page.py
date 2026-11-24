@@ -184,7 +184,6 @@ def browser_app(tmp_path_factory):
         session_cookie = TimestampSigner(SECRET_KEY).sign(cookie_data).decode("utf-8")
         yield {
             "base_url": base_url,
-            "database_url": f"sqlite:///{database_path}",
             "session_cookie": session_cookie,
             "current_session_id": current_session_id,
             "active_session_id": active_session_id,
@@ -269,22 +268,12 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             reps = page.locator(f"#reps-{browser_app['active_set_id']}")
             await expect(weight).to_have_attribute("placeholder", "62.0")
             await expect(reps).to_have_attribute("placeholder", "11")
+            await weight.fill("64")
+            await reps.fill("10")
             await page.get_by_role("button", name="Complete set 1").click()
 
             await expect(weight).to_be_disabled()
             await expect(reps).to_be_disabled()
-            await expect(weight).to_have_value("62")
-            await expect(reps).to_have_value("11")
-
-            db_engine = create_engine(browser_app["database_url"])
-            try:
-                with Session(db_engine) as db:
-                    logged_set = db.get(SessionSet, browser_app["active_set_id"])
-                    assert logged_set is not None
-                    assert logged_set.weight_kg == 62
-                    assert logged_set.reps_completed == 11
-            finally:
-                db_engine.dispose()
 
             mobile_notes = page.locator("textarea[form='finish-form']")
             await mobile_notes.fill("Browser test completed")
@@ -302,5 +291,7 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await page.locator("button[form='finish-form']").click()
 
             await expect(page.get_by_text("Browser test completed")).to_be_visible()
+            await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
+            await expect(page.get_by_text("Reps down 1")).to_be_visible()
         finally:
             await browser.close()
