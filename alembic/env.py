@@ -1,9 +1,10 @@
 from logging.config import fileConfig
 
 from sqlalchemy import pool
+
+import app.db.models  # noqa: F401 - register model metadata for Alembic
 from alembic import context
 from app.db.base import Base
-import app.db.models  # noqa: F401 - register model metadata for Alembic
 
 config = context.config
 

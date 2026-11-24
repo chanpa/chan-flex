@@ -3,9 +3,12 @@ import json
 from datetime import datetime
 from urllib.parse import parse_qs, urlparse
 
+import pytest
 from itsdangerous import TimestampSigner
 from sqlalchemy import select
 
+from app.auth import google
+from app.auth.adapters import GoogleAuthAdapter, get_auth_adapter
 from app.db.models import (
     Exercise,
     ExerciseMuscle,
@@ -17,7 +20,6 @@ from app.db.models import (
     User,
 )
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
-from app.routes import auth
 
 
 async def test_landing_page_and_protected_routes(anonymous_client, client):
@@ -356,6 +358,8 @@ async def test_custom_exercises_are_shared_across_users(
 async def test_google_login_replaces_pre_authentication_session(
     anonymous_client, monkeypatch, user
 ):
+    monkeypatch.setenv("AUTH_PROVIDER", "google")
+
     async def exchange_code(_code):
         return {"access_token": "test-access-token"}
 
@@ -367,8 +371,8 @@ async def test_google_login_replaces_pre_authentication_session(
             "name": user.name,
         }
 
-    monkeypatch.setattr(auth.google, "handle_google_callback", exchange_code)
-    monkeypatch.setattr(auth.google, "get_google_user", get_user_info)
+    monkeypatch.setattr(google, "handle_google_callback", exchange_code)
+    monkeypatch.setattr(google, "get_google_user", get_user_info)
 
     login = await anonymous_client.get("/auth/login", follow_redirects=False)
     oauth_state = parse_qs(urlparse(login.headers["location"]).query)["state"][0]
@@ -384,6 +388,40 @@ async def test_google_login_replaces_pre_authentication_session(
     signed = TimestampSigner("test-secret-key").unsign(encoded_session)
     session_data = json.loads(base64.b64decode(signed))
     assert session_data == {"user_id": user.id}
+
+
+async def test_local_login_uses_fixed_user_and_logout_clears_session(
+    anonymous_client, db_session
+):
+    response = await anonymous_client.get("/auth/login", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert response.url.path == "/"
+    user = await db_session.scalar(
+        select(User).where(User.email == "developer@localhost.test")
+    )
+    assert user is not None
+    assert user.google_id == "local-dev-user"
+    assert user.name == "Local Developer"
+
+    logout = await anonymous_client.post("/auth/logout", follow_redirects=False)
+    assert logout.status_code == 302
+    assert (await anonymous_client.get("/", follow_redirects=False)).status_code == 200
+
+
+def test_production_auth_defaults_to_google(monkeypatch):
+    monkeypatch.delenv("AUTH_PROVIDER", raising=False)
+    monkeypatch.setenv("ENV", "production")
+
+    assert isinstance(get_auth_adapter(), GoogleAuthAdapter)
+
+
+def test_production_rejects_local_auth(monkeypatch):
+    monkeypatch.setenv("AUTH_PROVIDER", "local")
+    monkeypatch.setenv("ENV", "production")
+
+    with pytest.raises(RuntimeError, match="cannot be enabled in production"):
+        get_auth_adapter()
 
 
 async def test_removing_exercise_preserves_past_session_details(

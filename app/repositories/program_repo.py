@@ -2,7 +2,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Program, Workout
+from app.db.models import Program, Workout, WorkoutExercise
 
 
 class ProgramRepository:
@@ -11,7 +11,9 @@ class ProgramRepository:
 
     def _base_query(self):
         return select(Program).options(
-            selectinload(Program.workouts).selectinload(Workout.exercises)
+            selectinload(Program.workouts).selectinload(
+                Workout.exercises.and_(WorkoutExercise.is_archived.is_(False))
+            )
         )
 
     async def get_all_for_user(self, user_id: str) -> list[Program]:
