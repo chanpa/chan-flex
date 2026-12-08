@@ -17,113 +17,115 @@ mobileNotes.addEventListener("input", () => {
 });
 
 const exerciseList = document.getElementById("exercise-list");
-exerciseList.addEventListener("click", async (event) => {
-  const button = event.target.closest("[data-set-action]");
-  if (!button || button.disabled) return;
+const setRowSelector = "[data-set-url]";
 
-  const row = button.closest(".set-row");
+function initializeSetRow(row) {
+  const button = row.querySelector("[data-set-action]");
   const fields = row.querySelectorAll("input[name]");
   const status = row.querySelector('[role="status"]');
-  const action = button.dataset.setAction;
-  if (action === "edit") {
-    button.dataset.setAction = "save";
-    labelAction(button, "Save");
-    status.textContent = "";
-    fields.forEach((field) => {
-      field.disabled = false;
-    });
-    fields[0].focus();
-    return;
+  let action = row.hasAttribute("data-completed") ? "edit" : "log";
+  let pending = false;
+
+  function setDisabled(disabled) {
+    for (const field of fields) field.disabled = disabled;
   }
 
-  const logging = action === "log";
-  const form = new FormData();
-  for (const field of fields) {
-    let value = field.value;
-    if (logging && field.type === "number" && value === "") {
-      const placeholder = Number(field.placeholder);
-      if (field.placeholder.trim() && Number.isFinite(placeholder)) {
-        value = String(placeholder);
+  function labelAction(label) {
+    button.textContent = label;
+    button.setAttribute("aria-label", `${label} set ${row.dataset.setNumber}`);
+  }
+
+  button.addEventListener("click", async () => {
+    if (pending || action === "finished") return;
+
+    if (action === "edit") {
+      action = "save";
+      labelAction("Save");
+      status.textContent = "";
+      setDisabled(false);
+      fields[0].focus();
+      return;
+    }
+
+    const logging = action === "log";
+    const form = new FormData();
+    for (const field of fields) {
+      const value = field.value || (logging ? field.dataset.suggestion : "");
+      if (value) form.append(field.name, value);
+    }
+    pending = true;
+    setDisabled(true);
+    button.disabled = true;
+    status.textContent = "Saving…";
+
+    let saved;
+    let finished;
+    try {
+      const endpoint = logging ? "log" : "edit";
+      const response = await fetch(`${row.dataset.setUrl}/${endpoint}`, {
+        method: "POST",
+        body: form,
+      });
+      finished = !logging && response.status === 409;
+      if (!response.ok && !finished) throw new Error("Set save rejected");
+      saved = await response.json();
+      if (saved.ok !== !finished || typeof saved.completed !== "boolean") {
+        throw new Error("Invalid saved set");
+      }
+    } catch {
+      setDisabled(false);
+      button.disabled = false;
+      labelAction("Retry");
+      status.textContent = "Could not save this set. Try again.";
+      return;
+    } finally {
+      pending = false;
+    }
+
+    for (const field of fields) {
+      field.value = saved[field.name] ?? "";
+      if (saved.completed && field.type === "number") {
+        field.removeAttribute("placeholder");
       }
     }
-    if (value !== "") form.append(field.name, value);
-    field.disabled = true;
-  }
-  button.disabled = true;
-  status.textContent = "Saving…";
-
-  let saved;
-  let finished;
-  try {
-    const endpoint = logging ? "log" : "edit";
-    const response = await fetch(`${row.dataset.setUrl}/${endpoint}`, {
-      method: "POST",
-      body: form,
-    });
-    finished = !logging && response.status === 409;
-    if (!response.ok && !finished) throw new Error("Set save rejected");
-    saved = await response.json();
-    if (saved.ok !== !finished || typeof saved.completed !== "boolean") {
-      throw new Error("Invalid saved set");
+    row.toggleAttribute("data-completed", saved.completed);
+    row.classList.toggle("bg-elevated", saved.completed);
+    row.classList.toggle("opacity-60", saved.completed);
+    if (finished) {
+      action = "finished";
+      button.hidden = true;
+      status.textContent = "Session finished. Showing saved values.";
+      return;
     }
-  } catch {
-    fields.forEach((field) => {
-      field.disabled = false;
-    });
+
+    action = "edit";
+    labelAction("Edit");
     button.disabled = false;
-    labelAction(button, "Retry");
-    status.textContent = "Could not save this set. Try again.";
-    return;
-  }
-
-  for (const field of fields) {
-    field.value = saved[field.name] ?? "";
-    if (saved.completed && field.type === "number") {
-      field.removeAttribute("placeholder");
+    status.textContent = "Saved.";
+    if (logging && saved.completed) {
+      moveCompletedExercise(row.closest("[data-exercise-card]"), true);
     }
-  }
-  row.classList.toggle("bg-elevated", saved.completed);
-  row.classList.toggle("opacity-60", saved.completed);
-  if (finished) {
-    button.hidden = true;
-    status.textContent = "Session finished. Showing saved values.";
-    return;
-  }
-
-  button.dataset.setAction = "edit";
-  labelAction(button, "Edit");
-  button.disabled = false;
-  status.textContent = "Saved.";
-  if (logging && saved.completed) moveCompletedExercise(row);
-});
-
-function labelAction(button, action) {
-  button.textContent = action;
-  button.setAttribute(
-    "aria-label",
-    `${action} set ${button.dataset.setNumber}`,
-  );
+  });
 }
 
-function moveCompletedExercise(row) {
-  // If all sets for this exercise are completed, move the whole exercise
-  // card to the bottom of the exercise-list and make it non-draggable.
-  const exercise = row.closest('[id^="exercise-"]');
-  if (!exercise) return;
-
-  const remainingIncomplete = exercise.querySelectorAll(
-    ".set-row:not(.opacity-60)",
-  );
-  if (remainingIncomplete.length > 0) {
+function moveCompletedExercise(exercise, animate) {
+  if (
+    exercise.hasAttribute("data-completed") ||
+    exercise.querySelector(`${setRowSelector}:not([data-completed])`)
+  )
     return;
-  }
 
-  // Disable dragging for this exercise by disabling its handle
+  exercise.setAttribute("data-completed", "");
   const handle = exercise.querySelector(".drag-handle");
   if (handle) {
-    handle.style.pointerEvents = "none";
+    handle.classList.remove("drag-handle", "cursor-grab");
     handle.style.opacity = "0.3";
     handle.title = "Completed exercise";
+  }
+
+  if (!animate) {
+    exerciseList.appendChild(exercise);
+    return;
   }
 
   // Slide the whole exercise card to the bottom using FLIP-style animation
@@ -160,8 +162,18 @@ function moveCompletedExercise(row) {
   );
 }
 
+for (const row of exerciseList.querySelectorAll(setRowSelector)) {
+  initializeSetRow(row);
+}
+for (const exercise of exerciseList.querySelectorAll("[data-exercise-card]")) {
+  moveCompletedExercise(exercise, false);
+}
+
 window.Sortable?.create(exerciseList, {
+  draggable: "[data-exercise-card]:not([data-completed])",
   handle: ".drag-handle",
   animation: 150,
   ghostClass: "opacity-40",
+  onMove: ({ related, willInsertAfter }) =>
+    !willInsertAfter || !related.hasAttribute("data-completed"),
 });

@@ -53,7 +53,12 @@ def browser_app(tmp_path_factory):
             category=ExerciseCategory.STRENGTH,
             equipment=Equipment.BARBELL,
         )
-        db.add_all([user, exercise])
+        other_exercise = Exercise(
+            name="Playwright Back Squat",
+            category=ExerciseCategory.STRENGTH,
+            equipment=Equipment.BARBELL,
+        )
+        db.add_all([user, exercise, other_exercise])
         db.flush()
 
         program = Program(user_id=user.id, name="Browser Test Program")
@@ -75,7 +80,14 @@ def browser_app(tmp_path_factory):
             sets=1,
             reps=8,
         )
-        db.add(workout_exercise)
+        other_workout_exercise = WorkoutExercise(
+            workout_id=workout.id,
+            exercise_id=other_exercise.id,
+            position=2,
+            sets=2,
+            reps=6,
+        )
+        db.add_all([workout_exercise, other_workout_exercise])
         db.flush()
 
         previous = WorkoutSession(
@@ -121,6 +133,32 @@ def browser_app(tmp_path_factory):
                     session_id=active.id,
                     workout_exercise_id=workout_exercise.id,
                     set_number=1,
+                ),
+                SessionSet(
+                    session_id=current.id,
+                    workout_exercise_id=other_workout_exercise.id,
+                    set_number=1,
+                    completed=True,
+                    completed_at=datetime(2026, 3, 8, 10, 40),
+                    weight_kg=0,
+                    reps_completed=0,
+                ),
+                SessionSet(
+                    session_id=current.id,
+                    workout_exercise_id=other_workout_exercise.id,
+                    set_number=2,
+                    completed=True,
+                    completed_at=datetime(2026, 3, 8, 10, 45),
+                ),
+                SessionSet(
+                    session_id=active.id,
+                    workout_exercise_id=other_workout_exercise.id,
+                    set_number=1,
+                ),
+                SessionSet(
+                    session_id=active.id,
+                    workout_exercise_id=other_workout_exercise.id,
+                    set_number=2,
                 ),
             ]
         )
@@ -315,10 +353,27 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             )
 
             assert response is not None and response.status == 200
+            squat = page.locator("#exercise-list > div").filter(
+                has=page.get_by_role("link", name="Playwright Back Squat")
+            )
+            squat_weight = squat.locator('input[name="weight_kg"]').first
+            squat_reps = squat.locator('input[name="reps_completed"]')
+            await expect(squat_weight).to_have_attribute("placeholder", "0.0")
+            await expect(squat_reps.first).to_have_attribute("placeholder", "0")
+            await expect(squat_reps.nth(1)).to_have_attribute("placeholder", "6")
+            await squat.get_by_role("button", name="Complete set 1").click()
+            await expect(squat_weight).to_have_value("0")
+            await expect(squat_reps.first).to_have_value("0")
+
+            bench = page.locator("#exercise-list > div").filter(
+                has=page.get_by_role("link", name="Playwright Bench Press")
+            )
             weight = page.locator(f"#weight-{browser_app['active_set_id']}")
             reps = page.locator(f"#reps-{browser_app['active_set_id']}")
             await expect(weight).to_have_attribute("placeholder", "62.0")
             await expect(reps).to_have_attribute("placeholder", "11")
+            notes = bench.locator('input[name="notes"]')
+            await notes.fill("Working set")
             request_saved = asyncio.Event()
             drop_response = asyncio.Event()
 
@@ -330,19 +385,23 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
                 await route.abort()
 
             await page.route("**/sets/*/log", save_then_drop, times=1)
-            await page.get_by_role("button", name="Complete set 1").click()
+            await bench.get_by_role("button", name="Complete set 1").click()
             await asyncio.wait_for(request_saved.wait(), timeout=5)
 
-            status = page.get_by_role("status")
+            status = bench.get_by_role("status")
             try:
                 await expect(status).to_have_text("Saving…")
                 await expect(weight).to_be_disabled()
+                await expect(
+                    bench.get_by_role("button", name="Complete set 1")
+                ).to_be_disabled()
                 await expect(weight).to_have_value("")
             finally:
                 drop_response.set()
 
             await expect(status).to_contain_text("Could not save")
             await expect(weight).to_be_enabled()
+            await expect(notes).to_have_value("Working set")
             await weight.fill("70")
             await page.get_by_role("button", name="Retry set 1").click()
 
@@ -351,6 +410,11 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await expect(reps).to_be_disabled()
             await expect(weight).to_have_value("62")
             await expect(reps).to_have_value("11")
+            await expect(page.locator("#exercise-list > div").first).to_contain_text(
+                "Playwright Back Squat"
+            )
+            await expect(bench.get_by_title("Drag to reorder")).to_have_count(0)
+            await expect(squat.get_by_title("Drag to reorder")).to_have_count(1)
 
             db_engine = create_engine(browser_app["database_url"])
             try:
@@ -362,7 +426,7 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             finally:
                 db_engine.dispose()
 
-            await page.get_by_role("button", name="Edit set 1").click()
+            await bench.get_by_role("button", name="Edit set 1").click()
             await expect(weight).to_be_enabled()
             await weight.fill("65")
             await reps.fill("9")
@@ -376,11 +440,14 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await stale_page.goto(page.url)
             stale_weight = stale_page.locator(f"#weight-{browser_app['active_set_id']}")
             stale_reps = stale_page.locator(f"#reps-{browser_app['active_set_id']}")
-            await stale_page.get_by_role("button", name="Edit set 1").click()
+            stale_bench = stale_page.locator("#exercise-list > div").filter(
+                has=stale_page.get_by_role("link", name="Playwright Bench Press")
+            )
+            await stale_bench.get_by_role("button", name="Edit set 1").click()
             await stale_weight.fill("80")
             await stale_reps.fill("12")
 
-            await page.get_by_role("button", name="Edit set 1").click()
+            await bench.get_by_role("button", name="Edit set 1").click()
             await weight.fill("")
             await reps.fill("")
             await page.get_by_role("button", name="Save set 1").click()
@@ -391,10 +458,20 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
                 assert await field.get_attribute("placeholder") in (None, "")
 
             await page.reload()
+            await expect(page.locator("#exercise-list > div").first).to_contain_text(
+                "Playwright Back Squat"
+            )
+            await expect(bench.get_by_title("Drag to reorder")).to_have_count(0)
             for field in (weight, reps):
                 await expect(field).to_be_disabled()
                 await expect(field).to_have_value("")
                 assert await field.get_attribute("placeholder") in (None, "")
+
+            await squat.get_by_role("button", name="Complete set 2").click()
+            await expect(squat_reps.nth(1)).to_have_value("6")
+            await expect(squat.locator('input[name="weight_kg"]').nth(1)).to_have_value(
+                ""
+            )
 
             mobile_notes = page.locator("textarea[form='finish-form']")
             await mobile_notes.fill("Browser test completed")
@@ -413,7 +490,7 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
 
             await expect(page.get_by_text("Browser test completed")).to_be_visible()
             await stale_page.get_by_role("button", name="Save set 1").click()
-            await expect(stale_page.get_by_role("status")).to_contain_text(
+            await expect(stale_bench.get_by_role("status")).to_contain_text(
                 "Session finished"
             )
             for field in (stale_weight, stale_reps):
