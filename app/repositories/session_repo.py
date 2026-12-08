@@ -61,15 +61,17 @@ class SessionRepository:
         )
         return result.scalars().all()
 
-    async def get_active_for_user(self, user_id: str) -> WorkoutSession | None:
-        """Returns an in-progress session if one exists."""
-        result = await self.session.execute(
-            self._base_query().where(
+    async def get_active_for_user(self, user_id: str) -> list[WorkoutSession]:
+        result = await self.session.scalars(
+            select(WorkoutSession)
+            .options(selectinload(WorkoutSession.workout))
+            .where(
                 WorkoutSession.user_id == user_id,
                 WorkoutSession.finished_at.is_(None),
             )
+            .order_by(WorkoutSession.started_at.desc(), WorkoutSession.id)
         )
-        return result.scalar_one_or_none()
+        return list(result)
 
     async def get_last_completed_for_workout(
         self,

@@ -8,6 +8,7 @@ from app.frontend import render
 from app.repositories.session_repo import SessionRepository
 from app.schemas.session import SessionSetLog
 from app.services.session_writes import (
+    ActiveSessionsExist,
     SessionWriteNotFound,
     SessionWrites,
     WorkoutHasNoExercises,
@@ -21,6 +22,7 @@ router = APIRouter()
     "/programs/{program_id}/workouts/{workout_id}/start", response_class=HTMLResponse
 )
 async def start_session(
+    request: Request,
     program_id: str,
     workout_id: str,
     db: AsyncSession = Depends(get_db),
@@ -34,6 +36,15 @@ async def start_session(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except WorkoutHasNoExercises as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ActiveSessionsExist as exc:
+        return render(
+            request,
+            "sessions/start_conflict.html",
+            {"sessions": exc.sessions},
+            current_user=current_user,
+            active_page="sessions",
+            status_code=409,
+        )
 
     return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
 

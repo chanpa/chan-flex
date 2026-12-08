@@ -9,6 +9,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.session import SessionSetLog
+from app.services.user_writes import lock_user_writes
 
 
 class SessionWriteNotFound(Exception):
@@ -19,11 +20,17 @@ class WorkoutHasNoExercises(Exception):
     pass
 
 
+class ActiveSessionsExist(Exception):
+    def __init__(self, sessions: list[WorkoutSession]):
+        self.sessions = sessions
+
+
 class SessionWrites:
     def __init__(self, db: AsyncSession):
         self.db = db
 
     async def start(self, user_id: str, program_id: str, workout_id: str) -> str:
+        await lock_user_writes(self.db, user_id)
         program = await ProgramRepository(self.db).get_by_id(program_id, user_id)
         if not program:
             raise SessionWriteNotFound("Program not found")
@@ -32,6 +39,16 @@ class SessionWrites:
         workout = await workouts.get_by_id(workout_id, program_id)
         if not workout:
             raise SessionWriteNotFound("Workout not found")
+
+        active_sessions = await SessionRepository(self.db).get_active_for_user(user_id)
+        for active_session in active_sessions:
+            if active_session.workout_id == workout_id:
+                session_id = active_session.id
+                await self.db.commit()
+                return session_id
+        if active_sessions:
+            await self.db.commit()
+            raise ActiveSessionsExist(active_sessions)
 
         exercises = await workouts.get_exercises(workout_id)
         if not exercises:
@@ -93,6 +110,7 @@ class SessionWrites:
         await self.db.commit()
 
     async def delete(self, user_id: str, session_id: str) -> None:
+        await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         await self.db.delete(session)
         await self.db.commit()
