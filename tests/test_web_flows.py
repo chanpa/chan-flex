@@ -172,7 +172,7 @@ async def test_program_workout_and_session_lifecycle(client, db_session, user):
         data={"weight_kg": "42.5", "reps_completed": "8", "notes": "Good form"},
     )
     assert log_response.status_code == 200
-    assert log_response.json() == {"ok": True, "completed": True}
+    assert log_response.json()["completed"] is True
     await db_session.refresh(sets[0])
     assert sets[0].completed is True
     assert sets[0].weight_kg == 42.5
@@ -196,7 +196,8 @@ async def test_program_workout_and_session_lifecycle(client, db_session, user):
         f"/sessions/{session_id}/sets/{sets[0].id}/log",
         data={"weight_kg": "invalid"},
     )
-    assert finished_log.status_code == 404
+    assert finished_log.status_code == 200
+    assert finished_log.json() == log_response.json()
 
     deleted = await client.post(
         f"/sessions/{session_id}/delete", follow_redirects=False

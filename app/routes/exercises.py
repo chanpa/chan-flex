@@ -155,14 +155,15 @@ async def create_exercise(
 
     repo = ExerciseRepository(db)
 
-    existing = await repo.get_by_name(body.name)
-    if existing:
+    exercise_id = await repo.create(body.model_dump(), user_id=current_user.id)
+    if exercise_id is None:
         return render(
             request=request,
             template="exercises/new.html",
             context={
                 "errors": {"name": f"'{body.name}' already exists"},
                 "form": form,
+                "muscle_rows": body.muscles,
                 "muscle_groups": list(MuscleGroup),
                 "equipment_list": list(Equipment),
                 "categories": list(ExerciseCategory),
@@ -173,7 +174,6 @@ async def create_exercise(
             status_code=409,
         )
 
-    await repo.create(body.model_dump(), user_id=current_user.id)
     await db.commit()
 
     return RedirectResponse(url="/exercises", status_code=303)

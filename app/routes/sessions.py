@@ -13,7 +13,7 @@ from app.services.session_writes import (
     SessionWrites,
     WorkoutHasNoExercises,
 )
-from app.services.workout_views import build_session_comparisons, group_session_sets
+from app.services.workout_history import WorkoutHistory
 
 router = APIRouter()
 
@@ -56,34 +56,14 @@ async def view_session(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    session_repo = SessionRepository(db)
-    ws = await session_repo.get_by_id(session_id, current_user.id)
-    if not ws:
+    detail = await WorkoutHistory(db).session_detail(session_id, current_user.id)
+    if detail is None:
         raise HTTPException(status_code=404)
-
-    # Build previous session lookup: (workout_exercise_id, set_number) -> SessionSet
-    prev = await session_repo.get_last_completed_for_workout(
-        workout_id=ws.workout_id,
-        user_id=current_user.id,
-        exclude_session_id=session_id,
-        before_finished_at=ws.finished_at if ws.is_finished else None,
-    )
-    prev_lookup = {
-        (session_set.workout_exercise_id, session_set.set_number): session_set
-        for session_set in (prev.sets if prev else [])
-    }
-    comparisons = build_session_comparisons(ws, prev)
-    grouped = group_session_sets(ws)
 
     return render(
         request,
-        "sessions/active.html" if not ws.is_finished else "sessions/detail.html",
-        {
-            "ws": ws,
-            "grouped": grouped,
-            "prev_lookup": prev_lookup,
-            "comparisons": comparisons,
-        },
+        "sessions/detail.html" if detail["ws"].is_finished else "sessions/active.html",
+        detail,
         current_user=current_user,
         active_page="sessions",
     )
@@ -105,11 +85,20 @@ async def log_set(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     try:
-        await SessionWrites(db).log_set(current_user.id, session_id, set_id, read_log)
+        saved = await SessionWrites(db).log_set(
+            current_user.id, session_id, set_id, read_log
+        )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
 
-    return {"ok": True, "completed": True}
+    return {
+        "ok": True,
+        "completed": saved.completed,
+        "completed_at": saved.completed_at,
+        "weight_kg": saved.weight_kg,
+        "reps_completed": saved.reps_completed,
+        "notes": saved.notes,
+    }
 
 
 @router.post("/sessions/{session_id}/finish", response_class=HTMLResponse)

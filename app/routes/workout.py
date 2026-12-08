@@ -7,13 +7,10 @@ from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
-from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
-from app.services.workout_views import (
-    build_exercise_progress,
-    build_workout_muscle_colors,
-)
+from app.services.workout_history import WorkoutHistory
+from app.services.workout_views import build_workout_muscle_colors
 
 router = APIRouter(prefix="/programs/{program_id}/workouts", tags=["workouts"])
 
@@ -58,10 +55,9 @@ async def get_workout(
 
     muscle_colors = build_workout_muscle_colors(workout.exercises)
 
-    past_sessions = await SessionRepository(db).get_for_workout(
-        workout_id, current_user.id
+    exercise_progress = await WorkoutHistory(db).workout_progress(
+        workout, current_user.id
     )
-    exercise_progress = build_exercise_progress(workout.exercises, past_sessions)
 
     return render(
         request,
