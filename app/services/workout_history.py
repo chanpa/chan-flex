@@ -9,15 +9,26 @@ from app.db.models import SessionSet, Workout, WorkoutExercise, WorkoutSession
 from app.repositories.session_repo import SessionRepository
 
 
-class SessionExerciseGroup(TypedDict):
+class SessionExerciseGroup[SetRow](TypedDict):
     workout_exercise_id: str
     workout_exercise: WorkoutExercise | None
-    sets: list[SessionSet]
+    sets: list[SetRow]
+
+
+class FinishedSessionSetRow(TypedDict):
+    set_number: int
+    completed: bool
+    weight_display: str
+    reps_display: str
+    notes: str | None
 
 
 class SessionDetail(TypedDict):
     ws: WorkoutSession
-    grouped: list[SessionExerciseGroup]
+    grouped: (
+        list[SessionExerciseGroup[SessionSet]]
+        | list[SessionExerciseGroup[FinishedSessionSetRow]]
+    )
     prev_lookup: dict[tuple[str, int], SessionSet]
     comparisons: dict[str, list[dict[str, str]]]
 
@@ -47,7 +58,11 @@ class WorkoutHistory:
         )
         return {
             "ws": session,
-            "grouped": _group_session_sets(session),
+            "grouped": (
+                _finished_session_groups(session)
+                if session.is_finished
+                else _group_session_sets(session)
+            ),
             "prev_lookup": {
                 (session_set.workout_exercise_id, session_set.set_number): session_set
                 for session_set in (previous.sets if previous else [])
@@ -163,9 +178,37 @@ def _summarize_sets(sets: list[SessionSet]) -> str:
     return " · ".join(summaries)
 
 
-def _group_session_sets(session: WorkoutSession) -> list[SessionExerciseGroup]:
+def _finished_session_groups(
+    session: WorkoutSession,
+) -> list[SessionExerciseGroup[FinishedSessionSetRow]]:
+    return [
+        {
+            "workout_exercise_id": group["workout_exercise_id"],
+            "workout_exercise": group["workout_exercise"],
+            "sets": [
+                {
+                    "set_number": session_set.set_number,
+                    "completed": session_set.completed,
+                    "weight_display": _recorded_value_display(session_set.weight_kg),
+                    "reps_display": _recorded_value_display(session_set.reps_completed),
+                    "notes": session_set.notes,
+                }
+                for session_set in group["sets"]
+            ],
+        }
+        for group in _group_session_sets(session)
+    ]
+
+
+def _recorded_value_display(value: int | float | None) -> str:
+    return "—" if value is None else str(value)
+
+
+def _group_session_sets(
+    session: WorkoutSession,
+) -> list[SessionExerciseGroup[SessionSet]]:
     """Group sets by exercise, preserving workout order or completion order."""
-    grouped_by_id: dict[str, SessionExerciseGroup] = {}
+    grouped_by_id: dict[str, SessionExerciseGroup[SessionSet]] = {}
     for session_set in session.sets:
         exercise_id = session_set.workout_exercise_id
         if exercise_id not in grouped_by_id:

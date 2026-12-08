@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 
 from app.db.models import SessionSet, User, WorkoutExercise, WorkoutSession
@@ -311,3 +312,74 @@ async def test_workout_progress_follows_the_readded_workout_exercise(
     assert "1 × 5 @ 50 kg" in workout_detail.text
     assert "Weight up" not in workout_detail.text
     assert "Reps up" not in workout_detail.text
+
+
+async def test_finished_session_distinguishes_recorded_zero_from_missing_values(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_id = workout_with_exercise["workout_exercise"].id
+    removed_id = "legacy-missing-workout-exercise"
+
+    await record_session(
+        db_session,
+        workout,
+        user,
+        start=1,
+        finish=1,
+        sets=[(removed_id, True, 5, 2)],
+    )
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 2, 10),
+        finished_at=datetime(2026, 3, 2, 11),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=session.id,
+                workout_exercise_id=exercise_id,
+                set_number=1,
+                completed=True,
+                completed_at=datetime(2026, 3, 2, 10, 30),
+                weight_kg=10,
+            ),
+            SessionSet(
+                session_id=session.id,
+                workout_exercise_id=exercise_id,
+                set_number=2,
+                completed=False,
+                reps_completed=3,
+                notes="Stopped early",
+            ),
+            SessionSet(
+                session_id=session.id,
+                workout_exercise_id=removed_id,
+                set_number=1,
+                completed=True,
+                completed_at=datetime(2026, 3, 2, 10, 15),
+                weight_kg=0,
+                reps_completed=0,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    response = await client.get(f"/sessions/{session.id}")
+
+    assert response.status_code == 200
+    visible_text = " ".join(re.sub(r"<[^>]*>", " ", response.text).split())
+    assert (
+        "Removed exercise Weight down 5 kg Reps down 2 vs prior 1/1 sets 1 0.0 kg × 0 reps ✓"
+        in visible_text
+    )
+    assert (
+        "Regression Exercise 1/2 sets 1 10.0 kg × — reps ✓ 2 — kg × 3 reps Stopped early —"
+        in visible_text
+    )
+    assert visible_text.index("Removed exercise") < visible_text.index(
+        "Regression Exercise"
+    )
