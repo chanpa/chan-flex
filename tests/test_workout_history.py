@@ -20,13 +20,15 @@ async def record_session(db_session, workout, user, *, start, finish, sets):
         [
             SessionSet(
                 session_id=session.id,
-                workout_exercise_id=exercise_id,
+                workout_exercise_id=workout_exercise_id,
                 set_number=index,
                 completed=completed,
                 weight_kg=weight,
                 reps_completed=reps,
             )
-            for index, (exercise_id, completed, weight, reps) in enumerate(sets, 1)
+            for index, (workout_exercise_id, completed, weight, reps) in enumerate(
+                sets, 1
+            )
         ]
     )
     return session
@@ -36,7 +38,7 @@ async def test_workout_progress_materializes_only_the_relevant_history(
     db_session, user, workout_with_exercise
 ):
     workout = workout_with_exercise["workout"]
-    exercise_id = workout_with_exercise["workout_exercise"].id
+    workout_exercise_id = workout_with_exercise["workout_exercise"].id
     other_exercise = WorkoutExercise(
         workout_id=workout.id,
         exercise_id=workout_with_exercise["exercise"].id,
@@ -55,7 +57,7 @@ async def test_workout_progress_materializes_only_the_relevant_history(
             user,
             start=1,
             finish=1,
-            sets=[(exercise_id, True, 30, 3)],
+            sets=[(workout_exercise_id, True, 30, 3)],
         )
         await record_session(
             db_session,
@@ -63,7 +65,10 @@ async def test_workout_progress_materializes_only_the_relevant_history(
             user,
             start=9,
             finish=9,
-            sets=[(exercise_id, False, 120, 99), (exercise_id, True, 120, None)],
+            sets=[
+                (workout_exercise_id, False, 120, 99),
+                (workout_exercise_id, True, 120, None),
+            ],
         )
     await record_session(
         db_session,
@@ -79,7 +84,7 @@ async def test_workout_progress_materializes_only_the_relevant_history(
         user,
         start=3,
         finish=3,
-        sets=[(exercise_id, True, 40, 4), (other_exercise.id, True, None, 6)],
+        sets=[(workout_exercise_id, True, 40, 4), (other_exercise.id, True, None, 6)],
     )
     await record_session(
         db_session,
@@ -87,7 +92,7 @@ async def test_workout_progress_materializes_only_the_relevant_history(
         user,
         start=4,
         finish=4,
-        sets=[(exercise_id, True, 50, 5), (exercise_id, True, 50, 5)],
+        sets=[(workout_exercise_id, True, 50, 5), (workout_exercise_id, True, 50, 5)],
     )
     await record_session(
         db_session,
@@ -95,7 +100,7 @@ async def test_workout_progress_materializes_only_the_relevant_history(
         other_user,
         start=10,
         finish=10,
-        sets=[(exercise_id, True, 200, 20)],
+        sets=[(workout_exercise_id, True, 200, 20)],
     )
     await db_session.commit()
     await db_session.refresh(workout, ["exercises"])
@@ -117,8 +122,8 @@ async def test_workout_progress_materializes_only_the_relevant_history(
     finally:
         sqlite.row_factory = original_factory
 
-    assert progress[exercise_id]["summary"] == "2 × 5 @ 50 kg"
-    assert progress[exercise_id]["comparison"]["items"] == [
+    assert progress[workout_exercise_id]["summary"] == "2 × 5 @ 50 kg"
+    assert progress[workout_exercise_id]["comparison"]["items"] == [
         {"label": "Weight up 10 kg", "direction": "up"},
         {"label": "Reps up 6", "direction": "up"},
     ]
@@ -135,7 +140,7 @@ async def test_history_pages_use_their_own_session_chronology(
 ):
     program = workout_with_exercise["program"]
     workout = workout_with_exercise["workout"]
-    exercise_id = workout_with_exercise["workout_exercise"].id
+    workout_exercise_id = workout_with_exercise["workout_exercise"].id
 
     await record_session(
         db_session,
@@ -143,7 +148,7 @@ async def test_history_pages_use_their_own_session_chronology(
         user,
         start=1,
         finish=9,
-        sets=[(exercise_id, True, 40, 4)],
+        sets=[(workout_exercise_id, True, 40, 4)],
     )
     await record_session(
         db_session,
@@ -151,7 +156,7 @@ async def test_history_pages_use_their_own_session_chronology(
         user,
         start=5,
         finish=8,
-        sets=[(exercise_id, True, 60, 6)],
+        sets=[(workout_exercise_id, True, 60, 6)],
     )
     current = await record_session(
         db_session,
@@ -159,7 +164,7 @@ async def test_history_pages_use_their_own_session_chronology(
         user,
         start=3,
         finish=10,
-        sets=[(exercise_id, True, 50, 5)],
+        sets=[(workout_exercise_id, True, 50, 5)],
     )
     await record_session(
         db_session,
@@ -167,7 +172,7 @@ async def test_history_pages_use_their_own_session_chronology(
         user,
         start=2,
         finish=11,
-        sets=[(exercise_id, True, 90, 9)],
+        sets=[(workout_exercise_id, True, 90, 9)],
     )
     await record_session(
         db_session,
@@ -175,7 +180,7 @@ async def test_history_pages_use_their_own_session_chronology(
         user,
         start=1,
         finish=10,
-        sets=[(exercise_id, True, 120, 12)],
+        sets=[(workout_exercise_id, True, 120, 12)],
     )
     active = await record_session(
         db_session,
@@ -183,7 +188,7 @@ async def test_history_pages_use_their_own_session_chronology(
         user,
         start=11,
         finish=None,
-        sets=[(exercise_id, False, None, None)],
+        sets=[(workout_exercise_id, False, None, None)],
     )
     await db_session.commit()
 
@@ -210,7 +215,7 @@ async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
 ):
     program = workout_with_exercise["program"]
     workout = workout_with_exercise["workout"]
-    exercise_id = workout_with_exercise["workout_exercise"].id
+    workout_exercise_id = workout_with_exercise["workout_exercise"].id
     removed_id = "legacy-missing-workout-exercise"
 
     await record_session(
@@ -219,7 +224,7 @@ async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
         user,
         start=1,
         finish=1,
-        sets=[(exercise_id, True, 40, 4), (removed_id, True, 20, 3)],
+        sets=[(workout_exercise_id, True, 40, 4), (removed_id, True, 20, 3)],
     )
     bodyweight = await record_session(
         db_session,
@@ -228,9 +233,9 @@ async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
         start=2,
         finish=2,
         sets=[
-            (exercise_id, True, None, 7),
-            (exercise_id, False, 120, 99),
-            (exercise_id, True, 140, None),
+            (workout_exercise_id, True, None, 7),
+            (workout_exercise_id, False, 120, 99),
+            (workout_exercise_id, True, 140, None),
             (removed_id, True, 25, 5),
         ],
     )
@@ -240,7 +245,10 @@ async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
         user,
         start=3,
         finish=3,
-        sets=[(exercise_id, False, 160, 99), (exercise_id, True, 170, None)],
+        sets=[
+            (workout_exercise_id, False, 160, 99),
+            (workout_exercise_id, True, 170, None),
+        ],
     )
     await record_session(
         db_session,
@@ -248,7 +256,7 @@ async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
         user,
         start=4,
         finish=None,
-        sets=[(exercise_id, True, 180, 99)],
+        sets=[(workout_exercise_id, True, 180, 99)],
     )
     await record_session(
         db_session,
@@ -320,7 +328,7 @@ async def test_finished_session_distinguishes_recorded_zero_from_missing_values(
     client, db_session, user, workout_with_exercise
 ):
     workout = workout_with_exercise["workout"]
-    exercise_id = workout_with_exercise["workout_exercise"].id
+    workout_exercise_id = workout_with_exercise["workout_exercise"].id
     removed_id = "legacy-missing-workout-exercise"
 
     await record_session(
@@ -343,7 +351,7 @@ async def test_finished_session_distinguishes_recorded_zero_from_missing_values(
         [
             SessionSet(
                 session_id=session.id,
-                workout_exercise_id=exercise_id,
+                workout_exercise_id=workout_exercise_id,
                 set_number=1,
                 completed=True,
                 completed_at=datetime(2026, 3, 2, 10, 30),
@@ -351,7 +359,7 @@ async def test_finished_session_distinguishes_recorded_zero_from_missing_values(
             ),
             SessionSet(
                 session_id=session.id,
-                workout_exercise_id=exercise_id,
+                workout_exercise_id=workout_exercise_id,
                 set_number=2,
                 completed=False,
                 reps_completed=3,
@@ -407,7 +415,7 @@ async def test_finished_session_summary_uses_recorded_values_on_completed_sets(
     volume_display,
 ):
     workout = workout_with_exercise["workout"]
-    exercise_id = workout_with_exercise["workout_exercise"].id
+    workout_exercise_id = workout_with_exercise["workout_exercise"].id
     sets = [
         (False, 99, 99),
         (True, None, 7),
@@ -422,7 +430,7 @@ async def test_finished_session_summary_uses_recorded_values_on_completed_sets(
         user,
         start=1,
         finish=1,
-        sets=[(exercise_id, *session_set) for session_set in sets],
+        sets=[(workout_exercise_id, *session_set) for session_set in sets],
     )
     await db_session.commit()
 

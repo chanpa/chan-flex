@@ -1,13 +1,16 @@
+import inspect
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from functools import lru_cache
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
+from fastapi.concurrency import contextmanager_in_threadpool
 from fastapi.requests import Request
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config, middleware, routes
@@ -43,12 +46,28 @@ async def healthz(db: AsyncSession = Depends(get_db)):
     return {"status": "ok"}
 
 
+@asynccontextmanager
+async def _error_page_database(provider):
+    # Error handlers bypass route dependency injection.
+    call = getattr(provider, "__call__", None)
+    if inspect.isasyncgenfunction(provider) or inspect.isasyncgenfunction(call):
+        async with asynccontextmanager(provider)() as db:
+            yield db
+    elif inspect.isgeneratorfunction(provider) or inspect.isgeneratorfunction(call):
+        async with contextmanager_in_threadpool(contextmanager(provider)()) as db:
+            yield db
+    elif inspect.iscoroutinefunction(provider) or inspect.iscoroutinefunction(call):
+        yield await provider()
+    else:
+        yield await run_in_threadpool(provider)
+
+
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     current_user = None
     if request.scope.get("session", {}).get("user_id"):
         database_dependency = request.app.dependency_overrides.get(get_db, get_db)
         try:
-            async with asynccontextmanager(database_dependency)() as db:
+            async with _error_page_database(database_dependency) as db:
                 current_user = await get_current_user(request, db)
         except Exception:
             current_user = None
@@ -63,6 +82,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
         {"status_code": exc.status_code, "title": title, "message": message},
         current_user=current_user,
         status_code=exc.status_code,
+        headers=exc.headers,
     )
 
 

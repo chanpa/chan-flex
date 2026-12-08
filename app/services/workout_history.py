@@ -1,12 +1,11 @@
 from collections.abc import Iterable
 from datetime import datetime
-from itertools import groupby
 from typing import TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import SessionSet, Workout, WorkoutExercise, WorkoutSession
-from app.repositories.session_repo import SessionRepository
+from app.repositories.session_repo import SessionRepository, WorkoutExerciseAppearance
 
 
 class SessionExerciseGroup[SetRow](TypedDict):
@@ -46,10 +45,10 @@ class WorkoutHistory:
         self.sessions = SessionRepository(db)
 
     async def workout_progress(self, workout: Workout, user_id: str) -> dict[str, dict]:
-        sets = await self.sessions.get_recent_progress_sets(
+        appearances = await self.sessions.get_recent_workout_exercise_appearances(
             workout.id, user_id, [exercise.id for exercise in workout.exercises]
         )
-        return _build_exercise_progress(sets)
+        return _build_exercise_progress(appearances)
 
     async def session_detail(
         self, session_id: str, user_id: str
@@ -137,29 +136,19 @@ def _build_session_comparisons(
 
 
 def _build_exercise_progress(
-    rows: Iterable[tuple[SessionSet, datetime]],
+    appearances_by_exercise: dict[str, list[WorkoutExerciseAppearance]],
 ) -> dict[str, dict]:
-    """Build each exercise's latest-session summary and prior-session comparison."""
     progress = {}
-    for exercise_id, exercise_rows in groupby(
-        rows, key=lambda row: row[0].workout_exercise_id
-    ):
-        appearances = []
-        for _, session_rows in groupby(
-            exercise_rows, key=lambda row: row[0].session_id
-        ):
-            sets, finish_times = zip(*session_rows)
-            appearances.append((list(sets), finish_times[0]))
-
-        latest_sets, finished_at = appearances[0]
+    for workout_exercise_id, appearances in appearances_by_exercise.items():
+        latest = appearances[0]
         comparison = (
-            _compare_exercise_sets(latest_sets, appearances[1][0])
+            _compare_exercise_sets(latest.sets, appearances[1].sets)
             if len(appearances) > 1
             else []
         )
-        progress[exercise_id] = {
-            "date": finished_at.strftime("%b %-d"),
-            "summary": _summarize_sets(latest_sets),
+        progress[workout_exercise_id] = {
+            "date": latest.finished_at.strftime("%b %-d"),
+            "summary": _summarize_sets(latest.sets),
             "comparison": {"items": comparison} if comparison else None,
         }
     return progress
