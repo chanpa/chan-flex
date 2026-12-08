@@ -16,6 +16,11 @@ class SessionWriteNotFound(Exception):
     pass
 
 
+class SessionSetEditConflict(Exception):
+    def __init__(self, saved: SessionSet):
+        self.saved = saved
+
+
 class WorkoutHasNoExercises(Exception):
     pass
 
@@ -78,6 +83,40 @@ class SessionWrites:
         set_id: str,
         read_log: Callable[[], Awaitable[SessionSetLog]],
     ) -> SessionSet:
+        session, session_set = await self._locked_set(user_id, session_id, set_id)
+
+        if session_set.completed:
+            return session_set
+        if session.is_finished:
+            raise SessionWriteNotFound()
+
+        self._apply_set_values(session_set, await read_log())
+        session_set.completed = True
+        session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        await self.db.commit()
+        return session_set
+
+    async def edit_set(
+        self,
+        user_id: str,
+        session_id: str,
+        set_id: str,
+        read_edit: Callable[[], Awaitable[SessionSetLog]],
+    ) -> SessionSet:
+        session, session_set = await self._locked_set(user_id, session_id, set_id)
+        if session.is_finished:
+            raise SessionSetEditConflict(session_set)
+        if not session_set.completed:
+            raise SessionWriteNotFound()
+
+        self._apply_set_values(session_set, await read_edit())
+        await self.db.commit()
+        return session_set
+
+    async def _locked_set(
+        self, user_id: str, session_id: str, set_id: str
+    ) -> tuple[WorkoutSession, SessionSet]:
+        await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         session_set = await self.db.scalar(
             select(SessionSet).where(
@@ -86,20 +125,13 @@ class SessionWrites:
         )
         if session_set is None:
             raise SessionWriteNotFound()
+        return session, session_set
 
-        if session_set.completed:
-            return session_set
-        if session.is_finished:
-            raise SessionWriteNotFound()
-
-        log = await read_log()
-        session_set.weight_kg = log.weight_kg
-        session_set.reps_completed = log.reps_completed
-        session_set.notes = log.notes
-        session_set.completed = True
-        session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
-        await self.db.commit()
-        return session_set
+    @staticmethod
+    def _apply_set_values(session_set: SessionSet, values: SessionSetLog) -> None:
+        session_set.weight_kg = values.weight_kg
+        session_set.reps_completed = values.reps_completed
+        session_set.notes = values.notes
 
     async def finish(
         self,
@@ -107,6 +139,7 @@ class SessionWrites:
         session_id: str,
         read_notes: Callable[[], Awaitable[str | None]],
     ) -> None:
+        await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         if session.is_finished:
             return

@@ -135,7 +135,7 @@
                                         step="0.5"
                                         min="0"
                                         placeholder="{{ prev.weight_kg if prev and prev.weight_kg else '—' }}"
-                                        value="{{ s.weight_kg if s.weight_kg else '' }}"
+                                        value="{{ s.weight_kg if s.weight_kg is not none else '' }}"
                                         class="input-field text-center text-sm"
                                         id="weight-{{ s.id }}"
                                         {{ 'disabled' if s.completed else '' }}
@@ -150,33 +150,29 @@
                                         type="number"
                                         min="0"
                                         placeholder="{{ prev.reps_completed if prev and prev.reps_completed else (we.reps if we else '—') }}"
-                                        value="{{ s.reps_completed if s.reps_completed else '' }}"
+                                        value="{{ s.reps_completed if s.reps_completed is not none else '' }}"
                                         class="input-field text-center text-sm"
                                         id="reps-{{ s.id }}"
                                         {{ 'disabled' if s.completed else '' }}
                                     />
                                 </div>
 
-                                {% if s.completed %}
-                                    <div
-                                        class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border"
-                                        style="width:44px;height:44px;"
-                                    >
-                                        <span class="accent-text text-lg"
-                                            >✓</span
-                                        >
-                                    </div>
-                                {% else %}
-                                    <button
-                                        type="button"
+                                <button
+                                    type="button"
+                                    data-set-action
+                                    data-set-number="{{ s.set_number }}"
+                                    {% if s.completed %}
+                                        onclick="editSet('{{ s.id }}','{{ ws.id }}')"
+                                        aria-label="Edit set {{ s.set_number }}"
+                                    {% else %}
                                         onclick="logSet('{{ s.id }}','{{ ws.id }}')"
-                                        class="shrink-0 flex items-center justify-center border border-theme text-faint hover:accent-text hover:[border-color:var(--accent)] transition-colors bg-transparent cursor-pointer"
-                                        style="width:44px;height:44px;"
                                         aria-label="Complete set {{ s.set_number }}"
-                                    >
-                                        ✓
-                                    </button>
-                                {% endif %}
+                                    {% endif %}
+                                    class="btn-ghost shrink-0 hover:[border-color:var(--accent)]"
+                                    style="min-width:44px;min-height:44px;"
+                                >
+                                    {{ 'Edit' if s.completed else '✓' }}
+                                </button>
                             </div>
 
                             <!-- Notes row: full width on all screen sizes -->
@@ -189,7 +185,8 @@
                                     id="notes-{{ s.id }}"
                                     {{ 'disabled' if s.completed else '' }}
                                 />
-                            </div>
+                                <p class="text-sm pl-5" role="status" hidden></p>
+                        </div>
                         </div>
                     {% endfor %}
                 </div>
@@ -227,51 +224,87 @@
         updateTimer();
         setInterval(updateTimer, 1000);
 
-        async function logSet(setId, sessionId) {
-            const weightInput = document.getElementById(`weight-${setId}`);
-            const repsInput = document.getElementById(`reps-${setId}`);
-            const valueOrPlaceholder = (input) => {
-                if (input.value !== "") return input.value;
-                const placeholder = Number(input.placeholder);
-                return input.placeholder.trim() !== "" && Number.isFinite(placeholder)
-                    ? String(placeholder)
-                    : "";
+        function logSet(setId, sessionId) {
+            return saveSet(setId, sessionId, "log");
+        }
+
+        function editSet(setId, sessionId) {
+            const row = document.getElementById(`set-${setId}`);
+            const button = row.querySelector("[data-set-action]");
+            if (button.dataset.editing) {
+                return saveSet(setId, sessionId, "edit");
+            }
+
+            button.dataset.editing = "true";
+            setAction(button, "Save");
+            row.querySelectorAll("input").forEach((input) => { input.disabled = false; });
+            row.querySelector("input").focus();
+        }
+
+        function setAction(button, action) {
+            button.textContent = action;
+            button.setAttribute("aria-label", `${action} set ${button.dataset.setNumber}`);
+        }
+
+        async function saveSet(setId, sessionId, action) {
+            const row = document.getElementById(`set-${setId}`);
+            const button = row.querySelector("[data-set-action]");
+            const status = row.querySelector('[role="status"]');
+            const fields = {
+                weight_kg: document.getElementById(`weight-${setId}`),
+                reps_completed: document.getElementById(`reps-${setId}`),
+                notes: document.getElementById(`notes-${setId}`),
             };
-            const weight = valueOrPlaceholder(weightInput);
-            const reps = valueOrPlaceholder(repsInput);
-            const notes =
-                document.getElementById(`notes-${setId}`)?.value || "";
             const form = new FormData();
-            if (weight !== "") form.append("weight_kg", weight);
-            if (reps !== "") form.append("reps_completed", reps);
-            if (notes) form.append("notes", notes);
-            const res = await fetch(
-                `/sessions/${sessionId}/sets/${setId}/log`,
-                {
+            for (const [name, input] of Object.entries(fields)) {
+                let value = input.value;
+                if (action === "log" && input.type === "number" && value === "") {
+                    const placeholder = Number(input.placeholder);
+                    if (input.placeholder.trim() && Number.isFinite(placeholder)) {
+                        value = String(placeholder);
+                    }
+                }
+                if (value !== "") form.append(name, value);
+                input.disabled = true;
+            }
+            button.disabled = true;
+            status.hidden = true;
+
+            let saved;
+            let response;
+            try {
+                response = await fetch(`/sessions/${sessionId}/sets/${setId}/${action}`, {
                     method: "POST",
                     body: form,
-                },
-            );
-            if (!res.ok) return;
-
-            if (weight !== "") weightInput.value = weight;
-            if (reps !== "") repsInput.value = reps;
-
-            const row = document.getElementById(`set-${setId}`);
-            if (!row) return;
-
-            // Mark this set as completed and make inputs immutable
-            row.classList.add("bg-elevated", "opacity-60");
-            ["weight", "reps", "notes"].forEach((f) => {
-                const el = document.getElementById(`${f}-${setId}`);
-                if (el) {
-                    el.disabled = true;
+                });
+                if (!response.ok && !(action === "edit" && response.status === 409)) {
+                    throw new Error("Set save rejected");
                 }
-            });
-            const btn = row.querySelector("button");
-            if (btn) {
-                btn.outerHTML = `<div class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border" style="width:44px;height:44px;"><span class="accent-text text-lg">✓</span></div>`;
+                saved = await response.json();
+            } catch {
+                Object.values(fields).forEach((input) => { input.disabled = false; });
+                button.disabled = false;
+                status.textContent = "Could not save this set. Try again.";
+                status.hidden = false;
+                return;
             }
+
+            for (const [name, input] of Object.entries(fields)) {
+                input.value = saved[name] ?? "";
+            }
+            delete button.dataset.editing;
+            if (response.status === 409) {
+                button.hidden = true;
+                status.textContent = "Session finished. Showing saved values.";
+                status.hidden = false;
+                return;
+            }
+
+            row.classList.add("bg-elevated", "opacity-60");
+            setAction(button, "Edit");
+            button.onclick = () => editSet(setId, sessionId);
+            button.disabled = false;
+            if (action === "edit") return;
 
             // If all sets for this exercise are completed, move the whole exercise
             // card to the bottom of the exercise-list and make it non-draggable.

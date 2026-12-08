@@ -286,6 +286,21 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             finally:
                 db_engine.dispose()
 
+            await page.get_by_role("button", name="Edit set 1").click()
+            await expect(weight).to_be_enabled()
+            await weight.fill("65")
+            await reps.fill("9")
+            await page.get_by_role("button", name="Save set 1").click()
+            await expect(weight).to_be_disabled()
+            await expect(weight).to_have_value("65")
+            await expect(reps).to_have_value("9")
+
+            stale_page = await context.new_page()
+            await stale_page.goto(page.url)
+            stale_weight = stale_page.locator(f"#weight-{browser_app['active_set_id']}")
+            await stale_page.get_by_role("button", name="Edit set 1").click()
+            await stale_weight.fill("80")
+
             mobile_notes = page.locator("textarea[form='finish-form']")
             await mobile_notes.fill("Browser test completed")
             notes_area = page.locator("#session-notes")
@@ -302,5 +317,11 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await page.locator("button[form='finish-form']").click()
 
             await expect(page.get_by_text("Browser test completed")).to_be_visible()
+            await stale_page.get_by_role("button", name="Save set 1").click()
+            await expect(stale_weight).to_be_disabled()
+            await expect(stale_weight).to_have_value("65")
+            await expect(stale_page.get_by_role("status")).to_contain_text(
+                "Session finished"
+            )
         finally:
             await browser.close()
