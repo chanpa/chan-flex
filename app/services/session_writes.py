@@ -60,12 +60,8 @@ class SessionWrites:
         session_id: str,
         set_id: str,
         read_log: Callable[[], Awaitable[SessionSetLog]],
-    ) -> None:
+    ) -> SessionSet:
         session = await self._owned_session(user_id, session_id)
-        if session.is_finished:
-            raise SessionWriteNotFound()
-
-        log = await read_log()
         session_set = await self.db.scalar(
             select(SessionSet).where(
                 SessionSet.id == set_id, SessionSet.session_id == session_id
@@ -74,12 +70,19 @@ class SessionWrites:
         if session_set is None:
             raise SessionWriteNotFound()
 
+        if session_set.completed:
+            return session_set
+        if session.is_finished:
+            raise SessionWriteNotFound()
+
+        log = await read_log()
         session_set.weight_kg = log.weight_kg
         session_set.reps_completed = log.reps_completed
         session_set.notes = log.notes
         session_set.completed = True
-        session_set.completed_at = datetime.now(timezone.utc)
+        session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await self.db.commit()
+        return session_set
 
     async def finish(
         self,
@@ -88,6 +91,9 @@ class SessionWrites:
         read_notes: Callable[[], Awaitable[str | None]],
     ) -> None:
         session = await self._owned_session(user_id, session_id)
+        if session.is_finished:
+            return
+
         session.notes = await read_notes()
         session.finished_at = datetime.now(timezone.utc)
         await self.db.commit()

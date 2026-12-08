@@ -94,11 +94,20 @@ async def log_set(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     try:
-        await SessionWrites(db).log_set(current_user.id, session_id, set_id, read_log)
+        saved = await SessionWrites(db).log_set(
+            current_user.id, session_id, set_id, read_log
+        )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
 
-    return {"ok": True, "completed": True}
+    return {
+        "ok": True,
+        "completed": saved.completed,
+        "completed_at": saved.completed_at,
+        "weight_kg": saved.weight_kg,
+        "reps_completed": saved.reps_completed,
+        "notes": saved.notes,
+    }
 
 
 @router.post("/sessions/{session_id}/finish", response_class=HTMLResponse)
