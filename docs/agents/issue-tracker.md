@@ -14,7 +14,13 @@ Use native GitHub sub-issues for parent-child relationships and native issue dep
 2. Save each selected spec and ticket body once in a session directory shared
    with subagents. In the first handoff, give implementers the file paths and
    dependency links for their work. Reuse those files during review.
-3. Give each completed spec and ticket its own `Closes #<number>` line in the
+3. Before marking the integration PR ready, add a **User story validation**
+   section to its body. Group stories by spec and state each expected outcome
+   in enough detail to review it from the PR. Pair each outcome with a
+   specific test and what it verified, or with short manual check steps and
+   the expected result. Group related stories when the same evidence covers
+   them. Mark any story that still needs verification as pending.
+4. Give each completed spec and ticket its own `Closes #<number>` line in the
    integration PR body so GitHub closes them when the PR merges.
 
 ## Publish a batch of sub-issues
