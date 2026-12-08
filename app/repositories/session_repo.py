@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -71,28 +71,6 @@ class SessionRepository:
         )
         return result.scalar_one_or_none()
 
-    async def start(
-        self, user_id: str, workout_id: str, exercises: list[WorkoutExercise]
-    ) -> WorkoutSession:
-        ws = WorkoutSession(user_id=user_id, workout_id=workout_id)
-        self.session.add(ws)
-        await self.session.flush()
-
-        # Pre-populate all sets from the workout prescription
-        for we in exercises:
-            for set_num in range(1, we.sets + 1):
-                self.session.add(
-                    SessionSet(
-                        session_id=ws.id,
-                        workout_exercise_id=we.id,
-                        set_number=set_num,
-                        completed=False,
-                    )
-                )
-        await self.session.flush()
-        await self.session.refresh(ws)
-        return ws
-
     async def get_last_completed_for_workout(
         self,
         workout_id: str,
@@ -122,32 +100,3 @@ class SessionRepository:
             query.order_by(WorkoutSession.finished_at.desc()).limit(1)
         )
         return result.scalar_one_or_none()
-
-    async def log_set(
-        self, session_set_id, session_id, weight_kg, reps_completed, notes
-    ):
-        result = await self.session.execute(
-            select(SessionSet).where(
-                SessionSet.id == session_set_id,
-                SessionSet.session_id == session_id,
-            )
-        )
-        s = result.scalar_one_or_none()
-        if not s:
-            return None
-        s.weight_kg = weight_kg
-        s.reps_completed = reps_completed
-        s.notes = notes
-        s.completed = True
-        s.completed_at = datetime.now(timezone.utc)
-        return s
-
-    async def finish(
-        self, workout_session: WorkoutSession, notes: str | None = None
-    ) -> WorkoutSession:
-        workout_session.notes = notes
-        workout_session.finished_at = datetime.now(timezone.utc)
-        return workout_session
-
-    async def delete(self, workout_session: WorkoutSession) -> None:
-        await self.session.delete(workout_session)

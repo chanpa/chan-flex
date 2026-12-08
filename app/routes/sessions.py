@@ -5,10 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
-from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.session import SessionSetLog
+from app.services.session_writes import (
+    SessionWriteNotFound,
+    SessionWrites,
+    WorkoutHasNoExercises,
+)
 from app.services.workout_views import build_session_comparisons, group_session_sets
 
 router = APIRouter()
@@ -23,30 +26,16 @@ async def start_session(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
-    program_repo = ProgramRepository(db)
-    program = await program_repo.get_by_id(program_id, current_user.id)
-    if not program:
-        raise HTTPException(status_code=404, detail="Program not found")
+    try:
+        session_id = await SessionWrites(db).start(
+            current_user.id, program_id, workout_id
+        )
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except WorkoutHasNoExercises as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    workout_repo = WorkoutRepository(db)
-    workout = await workout_repo.get_by_id(workout_id, program_id)
-    if not workout:
-        raise HTTPException(status_code=404, detail="Workout not found")
-
-    exercises = await workout_repo.get_exercises(workout_id)
-
-    if not exercises:
-        raise HTTPException(status_code=422, detail="This workout has no exercises")
-
-    session_repo = SessionRepository(db)
-    ws = await session_repo.start(
-        user_id=current_user.id,
-        workout_id=workout_id,
-        exercises=exercises,
-    )
-    await db.commit()
-
-    return RedirectResponse(url=f"/sessions/{ws.id}", status_code=303)
+    return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
 
 
 @router.get("/sessions/{session_id}", response_class=HTMLResponse)
@@ -97,29 +86,18 @@ async def log_set(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
-    # Verify session belongs to user
-    session_repo = SessionRepository(db)
-    ws = await session_repo.get_by_id(session_id, current_user.id)
-    if not ws or ws.is_finished:
-        raise HTTPException(status_code=404)
+    async def read_log() -> SessionSetLog:
+        form = await request.form()
+        try:
+            return SessionSetLog.from_form(form)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    form = await request.form()
     try:
-        set_log = SessionSetLog.from_form(form)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        await SessionWrites(db).log_set(current_user.id, session_id, set_id, read_log)
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
 
-    logged = await session_repo.log_set(
-        session_set_id=set_id,
-        session_id=session_id,
-        weight_kg=set_log.weight_kg,
-        reps_completed=set_log.reps_completed,
-        notes=set_log.notes,
-    )
-    if not logged:
-        raise HTTPException(status_code=404)
-
-    await db.commit()
     return {"ok": True, "completed": True}
 
 
@@ -130,14 +108,14 @@ async def finish_session(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
-    session_repo = SessionRepository(db)
-    ws = await session_repo.get_by_id(session_id, current_user.id)
-    if not ws:
-        raise HTTPException(status_code=404)
+    async def read_notes() -> str | None:
+        form = await request.form()
+        return form.get("notes") or None
 
-    form = await request.form()
-    await session_repo.finish(ws, form.get("notes") or None)
-    await db.commit()
+    try:
+        await SessionWrites(db).finish(current_user.id, session_id, read_notes)
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
 
     return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
 
@@ -167,11 +145,9 @@ async def delete_session(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
-    session_repo = SessionRepository(db)
-    ws = await session_repo.get_by_id(session_id, current_user.id)
-    if not ws:
-        raise HTTPException(status_code=404, detail="Session not found")
+    try:
+        await SessionWrites(db).delete(current_user.id, session_id)
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404, detail="Session not found") from exc
 
-    await session_repo.delete(ws)
-    await db.commit()
     return RedirectResponse(url="/sessions", status_code=303)
