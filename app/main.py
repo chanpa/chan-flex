@@ -3,15 +3,16 @@ from contextlib import asynccontextmanager
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.requests import Request
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config, middleware, routes
 from app.auth.adapters import get_auth_adapter
-from app.db import engine
+from app.dependencies import get_db
 from app.frontend import render
 
 logger = logging.getLogger("uvicorn.error")
@@ -37,6 +38,11 @@ async def lifespan(app: FastAPI):
     yield
 
 
+async def healthz(db: AsyncSession = Depends(get_db)):
+    await db.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
 def create_app() -> FastAPI:
     app = FastAPI(lifespan=lifespan)
 
@@ -47,18 +53,12 @@ def create_app() -> FastAPI:
     )
     middleware.register_middleware(app)
     routes.register_routes(app)
+    app.add_api_route("/healthz", healthz, include_in_schema=False)
 
     return app
 
 
 app = create_app()
-
-
-@app.get("/healthz", include_in_schema=False)
-async def healthz():
-    async with engine.connect() as connection:
-        await connection.execute(text("SELECT 1"))
-    return {"status": "ok"}
 
 
 @app.exception_handler(StarletteHTTPException)
