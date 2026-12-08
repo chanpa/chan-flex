@@ -7,7 +7,11 @@ from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
 from app.schemas.program import parse_program_form
-from app.services.plan_archives import PlanArchives, PlanHasActiveSession, PlanNotFound
+from app.services.plan_mutations import (
+    PlanHasActiveSession,
+    PlanMutations,
+    PlanNotFound,
+)
 
 router = APIRouter(prefix="/programs", tags=["programs"])
 
@@ -89,7 +93,7 @@ async def archive_program(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanArchives(db).set_archived(current_user.id, program_id, archived=True)
+        await PlanMutations(db).set_archived(current_user.id, program_id, archived=True)
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanHasActiveSession as exc:
@@ -104,7 +108,9 @@ async def restore_program(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanArchives(db).set_archived(current_user.id, program_id, archived=False)
+        await PlanMutations(db).set_archived(
+            current_user.id, program_id, archived=False
+        )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)

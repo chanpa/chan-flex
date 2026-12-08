@@ -16,13 +16,16 @@ class WorkoutRepository:
             .selectinload(Exercise.muscles),
         )
 
-    async def get_by_id(self, workout_id: str, program_id: str) -> Workout | None:
-        result = await self.session.execute(
-            self._base_query().where(
-                Workout.id == workout_id,
-                Workout.program_id == program_id,
-            )
+    async def get_by_id(
+        self, workout_id: str, program_id: str, *, fresh: bool = False
+    ) -> Workout | None:
+        query = self._base_query().where(
+            Workout.id == workout_id,
+            Workout.program_id == program_id,
         )
+        if fresh:
+            query = query.execution_options(populate_existing=True)
+        result = await self.session.execute(query)
         return result.scalar_one_or_none()
 
     async def get_exercises(self, workout_id: str) -> list[WorkoutExercise]:

@@ -5,18 +5,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
-from app.services.plan_archives import PlanArchives, PlanHasActiveSession
 from app.services.plan_mutations import (
     InvalidWorkout,
+    PlanHasActiveSession,
     PlanMutations,
     PlanNotFound,
     PlanUnavailable,
 )
-from app.services.user_writes import lock_user_writes
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_views import build_workout_muscle_colors
 
@@ -133,29 +131,21 @@ async def add_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    workout_repo = await _lock_editable_workout(
-        db, current_user.id, program_id, workout_id
-    )
+    async def read_exercise() -> WorkoutExerciseCreate:
+        form = await request.form()
+        try:
+            return WorkoutExerciseCreate.from_form(form)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    form = await request.form()
     try:
-        exercise_data = WorkoutExerciseCreate.from_form(form)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-    exercise = await ExerciseRepository(db).get_by_id(exercise_data.exercise_id)
-    if not exercise:
-        raise HTTPException(status_code=404, detail="Exercise not found")
-
-    await workout_repo.add_exercise(
-        workout_id=workout_id,
-        exercise_id=exercise_data.exercise_id,
-        sets=exercise_data.sets,
-        reps=exercise_data.reps,
-        rest_seconds=exercise_data.rest_seconds,
-        notes=exercise_data.notes,
-    )
-    await db.commit()
+        await PlanMutations(db).append_exercise(
+            current_user.id, program_id, workout_id, read_exercise
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return RedirectResponse(
         url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
@@ -172,38 +162,18 @@ async def remove_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    workout_repo = await _lock_editable_workout(
-        db, current_user.id, program_id, workout_id
-    )
-
-    removed = await workout_repo.remove_exercise(workout_exercise_id, workout_id)
-    if not removed:
-        raise HTTPException(status_code=404, detail="Exercise not found in workout")
-
-    await db.commit()
+    try:
+        await PlanMutations(db).remove_exercise(
+            current_user.id, program_id, workout_id, workout_exercise_id
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return RedirectResponse(
         url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
     )
-
-
-async def _lock_editable_workout(
-    db: AsyncSession, user_id: str, program_id: str, workout_id: str
-) -> WorkoutRepository:
-    await lock_user_writes(db, user_id)
-    program = await ProgramRepository(db).get_by_id(program_id, user_id)
-    if not program:
-        raise HTTPException(status_code=404, detail="Program not found")
-
-    workout_repo = WorkoutRepository(db)
-    workout = await workout_repo.get_by_id(workout_id, program_id)
-    if not workout:
-        raise HTTPException(status_code=404, detail="Workout not found")
-    if not workout.is_available_in(program):
-        raise HTTPException(
-            status_code=409, detail="Restore the plan before editing it."
-        )
-    return workout_repo
 
 
 @router.post("/{workout_id}/delete", include_in_schema=False)
@@ -215,7 +185,7 @@ async def archive_workout(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanArchives(db).set_archived(
+        await PlanMutations(db).set_archived(
             current_user.id, program_id, workout_id=workout_id, archived=True
         )
     except PlanNotFound as exc:
@@ -233,7 +203,7 @@ async def restore_workout(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanArchives(db).set_archived(
+        await PlanMutations(db).set_archived(
             current_user.id, program_id, workout_id=workout_id, archived=False
         )
     except PlanNotFound as exc:
