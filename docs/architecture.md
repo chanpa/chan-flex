@@ -32,10 +32,11 @@ sessions over time. [Planning models](../app/db/models/program.py) ·
   [Session lookup](../app/repositories/session_repo.py#L23) ·
   [Database setup](../app/db/__init__.py) · [Migrations](../alembic/env.py)
 - **Read models.** The dashboard service composes counts and recent activity
-  from repositories. Workout and session routes use view-building functions
-  for muscle maps, history comparisons, and grouping sets for display.
+  from repositories. Workout and session routes use WorkoutHistory for comparisons and
+  Session Set grouping. Workout views build the muscle map.
   [Dashboard service](../app/services/dashboard.py) ·
-  [Workout view functions](../app/services/workout_views.py)
+  [WorkoutHistory](../app/services/workout_history.py) ·
+  [Workout views](../app/services/workout_views.py)
 
 ## Domain relationships
 
@@ -43,15 +44,15 @@ See the [glossary](../GLOSSARY.md) for domain terms. The empty program page
 currently prompts the user to add a “workout session,” but the action creates a
 Workout in the plan. Starting that Workout creates a Workout Session.
 [Empty program template](../app/frontend/templates/programs/detail.html#L147) ·
-[Create workout route](../app/routes/workout.py#L80) ·
-[Start route](../app/routes/sessions.py#L17)
+[Create workout route](../app/routes/workout.py#L82) ·
+[Start route](../app/routes/sessions.py#L28)
 
 | Record | What it represents |
 | --- | --- |
-| [Program](../app/db/models/program.py#L20) | A user's training plan with optional duration in weeks. Its workouts are ordered by day number. |
-| [Workout](../app/db/models/program.py#L42) | A reusable plan within a program, with a name, optional notes, and ordered workout exercises. |
-| [Exercise](../app/db/models/exercise.py) | A shared catalog entry with equipment, category, and muscle roles. Custom entries are shared across users. [Sharing test](../tests/test_web_flows.py#L306) |
-| [Workout exercise](../app/db/models/program.py#L64) | One occurrence of an exercise in a workout. It carries the position and prescription of sets, reps, optional rest seconds, and optional notes. |
+| [Program](../app/db/models/program.py#L21) | A user's training plan with optional duration in weeks. Its workouts are ordered by day number. |
+| [Workout](../app/db/models/program.py#L50) | A reusable plan within a program, with a name, optional notes, and ordered workout exercises. |
+| [Exercise](../app/db/models/exercise.py) | A shared catalog entry with equipment, category, and muscle roles. Custom entries are shared across users. [Sharing test](../tests/test_web_flows.py#L326) |
+| [Workout exercise](../app/db/models/program.py#L78) | One occurrence of an exercise in a workout. It carries the position and prescription of sets, reps, optional rest seconds, and optional notes. |
 | [Workout session](../app/db/models/session.py#L16) | An instance of a user performing a workout. It holds start and finish timestamps, session notes, and the session's sets. A null finish timestamp means it is in progress. |
 | [Session set](../app/db/models/session.py#L47) | A numbered set for one workout exercise in one session, with completion state, completion time, weight in kilograms, actual reps, and notes. |
 
@@ -61,72 +62,75 @@ Workout in the plan. Starting that Workout creates a Workout Session.
    optional description and positive whole number of weeks. Submission saves the
    program for the signed-in user and redirects to its detail page.
    [Program form validation](../app/schemas/program.py) ·
-   [Create program route](../app/routes/program.py#L85)
+   [Create program route](../app/routes/program.py#L114)
 2. **Add a workout.** The workout form requires a name and accepts optional
    notes. The create route assigns a day number equal to the current workout
    count plus one, then redirects to the workout detail page.
    [Workout form validation](../app/schemas/workout.py) ·
-   [Create workout route](../app/routes/workout.py#L80)
+   [Create workout route](../app/routes/workout.py#L82)
 3. **Build the prescription.** On the workout detail page, the exercise picker
    searches the shared library and submits the selected exercise ID. The route
    adds it after the current workout exercises. Sets and reps must be positive
    whole numbers and default to 3 and 10. Rest seconds are optional and
    nonnegative. The route also accepts prescription notes.
    [Exercise picker](../app/frontend/templates/workouts/detail.html#L230) ·
-   [Add exercise route](../app/routes/workout.py#L122) ·
+   [Add exercise route](../app/routes/workout.py#L127) ·
    [Prescription validation](../app/schemas/workout.py#L16)
 4. **Remove a workout exercise.** If any session sets reference the row, the
    repository archives it so those sets keep their exercise details. Otherwise
-   it deletes the row. The route renumbers the remaining exercises. The plan
+   it deletes the row. The repository renumbers the remaining exercises. The plan
    and future starts use unarchived rows. For legacy sets whose referenced row
    is missing, session pages show “Removed exercise” alongside recorded values.
    [Remove exercise route](../app/routes/workout.py#L166) ·
-   [Archiving and renumbering](../app/repositories/workout_repo.py#L88) ·
-   [History preservation test](../tests/test_web_flows.py#L427) ·
-   [Missing exercise test](../tests/test_web_flows.py#L478)
+   [Archiving and renumbering](../app/repositories/workout_repo.py#L97) ·
+   [History preservation test](../tests/test_web_flows.py#L447) ·
+   [Missing exercise test](../tests/test_web_flows.py#L498)
 
 ## Start and record a session
 
-1. **Start.** The Start form posts to
-   `/programs/{program_id}/workouts/{workout_id}/start`. The route checks
-   ownership, loads the current exercises in position order, and returns HTTP
-   422 for an empty workout. One write commits a new workout session and one
-   incomplete session set for each prescribed set number, then redirects to
-   `/sessions/{session_id}`. Set counts are established at start. The
-   rows link back to the workout exercise for the prescription and exercise
-   details. [Start button](../app/frontend/templates/workouts/detail.html#L56) ·
-   [Start route](../app/routes/sessions.py#L17) ·
-   [Session creation](../app/repositories/session_repo.py#L74) ·
-   [Session set fields](../app/db/models/session.py#L47)
-2. **Open the active session.** The session page loads the most recently
-   finished session for the same workout and user. It matches prior values by
-   workout exercise ID and set number. The page uses prior values as input
-   placeholders and falls back to prescribed reps when a prior rep value is
-   unavailable. It shows elapsed time and initially groups exercises by
-   prescription position. Dragging cards reorders the current page in the
-   browser. [Session view](../app/routes/sessions.py#L52) ·
-   [Previous session lookup](../app/repositories/session_repo.py#L96) ·
-   [Active session template](../app/frontend/templates/sessions/active.html) ·
-   [Grouping logic](../app/services/workout_views.py#L161)
-3. **Log sets.** The browser posts entered weight, reps, and notes to
-   `/sessions/{session_id}/sets/{set_id}/log`. Blank numeric inputs use numeric
-   placeholders when available. The route requires an owned, unfinished
-   session and confirms the set belongs to it. Weight and reps are optional and
-   both accept zero. Successful logging stores the values, marks the set
-   complete with a timestamp, and returns JSON. The browser then disables the
-   inputs and moves fully completed exercise cards to the bottom.
-   [Browser logging](../app/frontend/templates/sessions/active.html#L230) ·
-   [Log route](../app/routes/sessions.py#L92) ·
-   [Log validation](../app/schemas/session.py) ·
-   [Set persistence](../app/repositories/session_repo.py#L126)
-4. **Finish or abandon.** Finish saves optional session notes and sets
-   `finished_at`, even when some sets remain incomplete. The same URL
-   then renders the finished session. Abandon and Delete use the same delete
-   route, which removes the session and its sets. The Sessions list shows the
-   latest 20 sessions for the user by start time, including in-progress
-   sessions. [Session routes](../app/routes/sessions.py#L126) ·
-   [Recent session query](../app/repositories/session_repo.py#L53) ·
-   [Session model](../app/db/models/session.py#L16)
+1. **Start or resume.** Start checks ownership and plan availability under the
+   per-person write lock. It reopens an Active Session for the same Workout or
+   offers to resume an Active Session for a different Workout. Existing Active
+   Sessions remain individually accessible. If no session is active, Start
+   rejects an empty prescription or creates a Workout Session and its initial
+   Session Sets in one write.
+   [Start route](../app/routes/sessions.py#L28) ·
+   [Session writes](../app/services/session_writes.py#L45)
+2. **Open an Active Session.** The page matches suggestions from the latest
+   Finished Session for the same Workout and person by Workout Exercise ID and
+   set number. Prescribed reps provide a fallback. The page shows elapsed time
+   and groups Exercises in prescription order. Dragging cards reorders the
+   current page.
+   [Session view](../app/routes/sessions.py#L59) ·
+   [WorkoutHistory](../app/services/workout_history.py#L32) ·
+   [Active Session template](../app/frontend/templates/sessions/active.html)
+3. **Log or correct a Session Set.** Log can use numeric suggestions for empty
+   fields. A repeated Log returns the saved Set, including any subsequent
+   correction. Edit explicitly changes a logged Set during an Active Session
+   and preserves its completion time. If Finish saves first, Edit shows the
+   saved values. Weight and reps are optional and accept zero.
+   [Session Set routes](../app/routes/sessions.py#L79) ·
+   [Session Set writes](../app/services/session_writes.py#L92) ·
+   [Browser interactions](../app/frontend/static/active-session.js)
+4. **Finish or abandon.** Finish saves optional notes and the finish timestamp
+   even if some Sets are incomplete. A retry preserves the original notes and
+   timestamp. Abandon discards an Active Session. A Finished Session is
+   read-only and can be explicitly deleted from history. The Sessions list
+   shows the latest 20 Workout Sessions by start time.
+   [Session routes](../app/routes/sessions.py#L138) ·
+   [Session writes](../app/services/session_writes.py#L149) ·
+   [Recent session query](../app/repositories/session_repo.py#L53)
+
+## Archive and restore plans
+
+Archiving a Program or Workout removes it from active planning and blocks new
+starts for the affected Workouts. Archive and Start share per-person
+serialization. An Active Session blocks archiving its plan until the person
+finishes or abandons it. Finished Sessions remain readable. Restoring a Program
+makes its previously active Workouts available again and preserves separate
+Workout archives.
+[Plan archives](../app/services/plan_archives.py#L22) ·
+[Session history decision](adr/0001-preserve-workout-session-history.md)
 
 ## Read the history
 
@@ -141,46 +145,21 @@ recorded reps for each current workout exercise and compares it with the
 previous qualifying session for that exercise. That view reads sessions in
 start-time order. Removing and re-adding a catalog exercise creates a new
 workout exercise identity for comparison. [Finished session template](../app/frontend/templates/sessions/detail.html) ·
-[History grouping and comparisons](../app/services/workout_views.py#L39) ·
+[History grouping and comparisons](../app/services/workout_history.py) ·
 [Workout history query](../app/repositories/session_repo.py#L40) ·
 [Prior session lookup](../app/repositories/session_repo.py#L96) ·
 [Add exercise persistence](../app/repositories/workout_repo.py#L47)
 
-## Accepted decisions pending implementation
-
-The [session history decision](adr/0001-preserve-workout-session-history.md)
-records the agreed rules for concurrent sessions, retries and corrections,
-and plan archiving. The behaviors below describe the current implementation.
-
-- **Concurrent sessions.** Each successful Start request creates a fresh
-  session. The repository has an active-session lookup, while the Start route
-  goes directly to creation.
-  [Start route](../app/routes/sessions.py#L17) ·
-  [Repository methods](../app/repositories/session_repo.py#L64)
-- **Repeat submissions.** The active page locks a set's inputs after logging.
-  The log route can overwrite a completed set while the session is active, and
-  the finish route can replace the finish timestamp and notes on a repeat
-  submission.
-  [Browser lock](../app/frontend/templates/sessions/active.html#L262) ·
-  [Log and finish routes](../app/routes/sessions.py#L92) ·
-  [Repository writes](../app/repositories/session_repo.py#L126)
-- **Deleting a plan with history.** Workout and program deletion routes
-  delegate directly to repository deletion. Session rows have a foreign key to
-  the workout, and session rendering uses the linked workout.
-  [Delete workout](../app/routes/workout.py#L197) ·
-  [Delete program](../app/routes/program.py#L69) ·
-  [Session foreign keys](../alembic/versions/26d2b01f5429_initial_schema.py#L167) ·
-  [Session title link](../app/frontend/templates/sessions/detail.html#L20)
-
 ## Verification entry points
 
 - The [lifecycle integration test](../tests/test_web_flows.py#L100) creates a
-  program and workout, adds a two-set prescription, starts a session, logs one
-  set, and verifies the finished session. Related tests cover
-  [session ownership](../tests/test_web_flows.py#L240),
-  [historical comparisons](../tests/test_web_flows.py#L511), and
-  [invalid form values](../tests/test_web_flows.py#L602).
-- The [active-session browser test](../e2e/test_session_page.py#L248) checks
-  placeholder submission, saved set values, locked inputs, and finishing from a
-  mobile viewport. The [comparison browser test](../e2e/test_session_page.py#L219)
-  checks the finished session display. [Test commands](testing.md)
+  Program and Workout, logs a Set, and verifies the Finished Session.
+- Integration tests cover [Start and resume](../tests/test_session_start.py),
+  [Log and Finish retries](../tests/test_session_retries.py),
+  [Session Set corrections and Finish races](../tests/test_session_corrections.py),
+  [plan archiving and restoration](../tests/test_plan_archives.py), and
+  [history chronology and removed Exercises](../tests/test_workout_history.py).
+- Browser tests cover [Active Session logging and finishing](../e2e/test_session_page.py#L298),
+  [Finished Session comparisons](../e2e/test_session_page.py#L269), and
+  [plan archiving and restoration](../e2e/test_session_page.py#L220).
+  See [test commands](testing.md).

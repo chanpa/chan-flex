@@ -1,6 +1,6 @@
 # Preserve workout session history
 
-Accepted on 2026-12-08. Implementation is pending.
+Accepted on 2026-12-08.
 
 A Workout is a reusable plan, and a Workout Session records a person's attempt to perform it. Chan Flex will allow one active session per person, make finished sessions read-only, and archive plans independently of their session history. These rules prevent duplicate starts and retries from changing the training record, preserve deliberate corrections made during a session, and let people retire plans while keeping past sessions readable.
 
