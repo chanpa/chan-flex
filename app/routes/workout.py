@@ -146,11 +146,9 @@ async def add_exercise(
     if not exercise:
         raise HTTPException(status_code=404, detail="Exercise not found")
 
-    position = len(workout.exercises) + 1
     await workout_repo.add_exercise(
         workout_id=workout_id,
         exercise_id=exercise_data.exercise_id,
-        position=position,
         sets=exercise_data.sets,
         reps=exercise_data.reps,
         rest_seconds=exercise_data.rest_seconds,
@@ -186,7 +184,6 @@ async def remove_exercise(
     if not removed:
         raise HTTPException(status_code=404, detail="Exercise not found in workout")
 
-    await workout_repo.reorder_exercises(workout_id)
     await db.commit()
 
     return RedirectResponse(

@@ -1,0 +1,104 @@
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timezone
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import SessionSet, WorkoutSession
+from app.repositories.program_repo import ProgramRepository
+from app.repositories.session_repo import SessionRepository
+from app.repositories.workout_repo import WorkoutRepository
+from app.schemas.session import SessionSetLog
+
+
+class SessionWriteNotFound(Exception):
+    pass
+
+
+class WorkoutHasNoExercises(Exception):
+    pass
+
+
+class SessionWrites:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def start(self, user_id: str, program_id: str, workout_id: str) -> str:
+        program = await ProgramRepository(self.db).get_by_id(program_id, user_id)
+        if not program:
+            raise SessionWriteNotFound("Program not found")
+
+        workouts = WorkoutRepository(self.db)
+        workout = await workouts.get_by_id(workout_id, program_id)
+        if not workout:
+            raise SessionWriteNotFound("Workout not found")
+
+        exercises = await workouts.get_exercises(workout_id)
+        if not exercises:
+            raise WorkoutHasNoExercises("This workout has no exercises")
+
+        session = WorkoutSession(user_id=user_id, workout_id=workout_id)
+        self.db.add(session)
+        await self.db.flush()
+        for exercise in exercises:
+            for set_number in range(1, exercise.sets + 1):
+                self.db.add(
+                    SessionSet(
+                        session_id=session.id,
+                        workout_exercise_id=exercise.id,
+                        set_number=set_number,
+                        completed=False,
+                    )
+                )
+        session_id = session.id
+        await self.db.commit()
+        return session_id
+
+    async def log_set(
+        self,
+        user_id: str,
+        session_id: str,
+        set_id: str,
+        read_log: Callable[[], Awaitable[SessionSetLog]],
+    ) -> None:
+        session = await self._owned_session(user_id, session_id)
+        if session.is_finished:
+            raise SessionWriteNotFound()
+
+        log = await read_log()
+        session_set = await self.db.scalar(
+            select(SessionSet).where(
+                SessionSet.id == set_id, SessionSet.session_id == session_id
+            )
+        )
+        if session_set is None:
+            raise SessionWriteNotFound()
+
+        session_set.weight_kg = log.weight_kg
+        session_set.reps_completed = log.reps_completed
+        session_set.notes = log.notes
+        session_set.completed = True
+        session_set.completed_at = datetime.now(timezone.utc)
+        await self.db.commit()
+
+    async def finish(
+        self,
+        user_id: str,
+        session_id: str,
+        read_notes: Callable[[], Awaitable[str | None]],
+    ) -> None:
+        session = await self._owned_session(user_id, session_id)
+        session.notes = await read_notes()
+        session.finished_at = datetime.now(timezone.utc)
+        await self.db.commit()
+
+    async def delete(self, user_id: str, session_id: str) -> None:
+        session = await self._owned_session(user_id, session_id)
+        await self.db.delete(session)
+        await self.db.commit()
+
+    async def _owned_session(self, user_id: str, session_id: str) -> WorkoutSession:
+        session = await SessionRepository(self.db).get_by_id(session_id, user_id)
+        if not session:
+            raise SessionWriteNotFound()
+        return session

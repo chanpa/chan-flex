@@ -192,6 +192,19 @@ async def test_program_workout_and_session_lifecycle(client, db_session, user):
     assert detail.status_code == 200
     assert "Session complete" in detail.text
 
+    finished_log = await client.post(
+        f"/sessions/{session_id}/sets/{sets[0].id}/log",
+        data={"weight_kg": "invalid"},
+    )
+    assert finished_log.status_code == 404
+
+    deleted = await client.post(
+        f"/sessions/{session_id}/delete", follow_redirects=False
+    )
+    assert deleted.status_code == 303
+    assert deleted.headers["location"] == "/sessions"
+    assert (await client.get(f"/sessions/{session_id}")).status_code == 404
+
 
 async def test_program_is_scoped_to_signed_in_user(client, db_session):
     other_user = User(
