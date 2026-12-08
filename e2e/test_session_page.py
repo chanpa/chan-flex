@@ -403,7 +403,7 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await expect(weight).to_be_enabled()
             await expect(notes).to_have_value("Working set")
             await weight.fill("70")
-            await page.get_by_role("button", name="Retry set 1").click()
+            await page.get_by_role("button", name="Retry set 1").press("Enter")
 
             await expect(status).to_have_text("Saved.")
             await expect(weight).to_be_disabled()
@@ -413,6 +413,7 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await expect(page.locator("#exercise-list > div").first).to_contain_text(
                 "Playwright Back Squat"
             )
+            await expect(bench.get_by_role("button", name="Edit set 1")).to_be_focused()
             await expect(bench.get_by_title("Drag to reorder")).to_have_count(0)
             await expect(squat.get_by_title("Drag to reorder")).to_have_count(1)
 
@@ -479,14 +480,26 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
                 await expect(field).to_have_value("")
                 assert await field.get_attribute("placeholder") in (None, "")
 
-            await squat.get_by_role("button", name="Complete set 2").click()
+            mobile_notes = page.locator("textarea[form='finish-form']")
+            release_final_log = asyncio.Event()
+
+            async def delay_final_log(route):
+                await release_final_log.wait()
+                await route.continue_()
+
+            await page.route("**/sets/*/log", delay_final_log, times=1)
+            await squat.get_by_role("button", name="Complete set 2").press("Enter")
+            try:
+                await mobile_notes.fill("Browser test completed")
+            finally:
+                release_final_log.set()
+            await expect(squat.get_by_role("button", name="Edit set 2")).to_be_visible()
+            await expect(mobile_notes).to_be_focused()
             await expect(squat_reps.nth(1)).to_have_value("6")
             await expect(squat.locator('input[name="weight_kg"]').nth(1)).to_have_value(
                 ""
             )
 
-            mobile_notes = page.locator("textarea[form='finish-form']")
-            await mobile_notes.fill("Browser test completed")
             notes_area = page.locator("#session-notes")
             assert await notes_area.input_value() == "Browser test completed"
             form_data = await page.locator("#finish-form").evaluate(

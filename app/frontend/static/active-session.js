@@ -131,7 +131,11 @@ function moveCompletedExercise(exercise, animate) {
 
   // Slide the whole exercise card to the bottom using FLIP-style animation
   const fromRect = exercise.getBoundingClientRect();
+  const focused = document.activeElement;
   exerciseList.appendChild(exercise);
+  if (exercise.contains(focused) && document.activeElement === document.body) {
+    focused.focus({ preventScroll: true });
+  }
   const toRect = exercise.getBoundingClientRect();
   const offsetY = fromRect.top - toRect.top;
 

@@ -18,6 +18,7 @@ def render(
     current_user: User | None = None,
     active_page: str | None = None,
     status_code: int = 200,
+    headers: Mapping[str, str] | None = None,
 ):
     return templates.TemplateResponse(
         request=request,
@@ -28,4 +29,5 @@ def render(
             **(context or {}),
         },
         status_code=status_code,
+        headers=headers,
     )
