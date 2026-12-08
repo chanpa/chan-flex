@@ -1,11 +1,10 @@
-import asyncio
 from datetime import datetime
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.db.models import SessionSet, Workout, WorkoutExercise, WorkoutSession
-from app.dependencies import get_db
+from app.db.models import Program, SessionSet, Workout, WorkoutExercise, WorkoutSession
 
 
 async def test_workout_archive_keeps_finished_session_readable(
@@ -83,6 +82,7 @@ async def test_program_restore_keeps_independent_workout_archive(
     assert independent.name not in active.text
     archives = await client.get(f"{program_path}?archived_workouts=true")
     assert independent.name in archives.text
+    assert f'action="{workout_path}/start"' in (await client.get("/")).text
     assert (await client.post(f"{independent_path}/start")).status_code == 409
     assert (await client.post(f"{independent_path}/restore")).status_code == 303
     assert independent.name in (await client.get(program_path)).text
@@ -95,39 +95,49 @@ def db_session(file_db_session):
 
 
 @pytest.mark.parametrize("plan", ["program", "workout"])
-async def test_start_and_archive_are_mutually_exclusive(
-    app, client, db_session, monkeypatch, workout_with_exercise, plan
+@pytest.mark.parametrize("first_operation", ["start", "archive"])
+async def test_start_and_archive_respect_commit_order(
+    client, db_session, workout_with_exercise, race_posts, plan, first_operation
 ):
     program = workout_with_exercise["program"]
     workout = workout_with_exercise["workout"]
     program_path = f"/programs/{program.id}"
     workout_path = f"{program_path}/workouts/{workout.id}"
     plan_path = program_path if plan == "program" else workout_path
+    start_url = f"{workout_path}/start"
+    archive_url = f"{plan_path}/archive"
     sessions = async_sessionmaker(db_session.bind, expire_on_commit=False)
-    requests_ready = asyncio.Barrier(2)
 
-    async def concurrent_db():
-        async with sessions() as session, session.begin():
-            await session.connection()
-            await asyncio.wait_for(requests_ready.wait(), timeout=5)
-            yield session
-
-    with monkeypatch.context() as patch:
-        patch.setitem(app.dependency_overrides, get_db, concurrent_db)
-        started, archived = await asyncio.gather(
-            client.post(f"{workout_path}/start"), client.post(f"{plan_path}/archive")
-        )
-
-    if started.status_code == 303:
+    if first_operation == "start":
+        started, archived = await race_posts(start_url, archive_url)
+        assert started.status_code == 303
         assert archived.status_code == 409
         assert "Finish or abandon" in archived.text
         active_path = started.headers["location"]
+        async with sessions() as verification:
+            assert not (await verification.get(Program, program.id)).is_archived
+            assert not (await verification.get(Workout, workout.id)).is_archived
         assert (await client.post(f"{active_path}/finish")).status_code == 303
-        assert (await client.post(f"{plan_path}/archive")).status_code == 303
-        assert (await client.get(active_path)).status_code == 200
+        assert (await client.post(archive_url)).status_code == 303
+        history = await client.get(active_path)
+        assert history.status_code == 200
+        assert workout.name in history.text
+        assert (await client.post(start_url)).status_code == 409
     else:
-        assert started.status_code == 409
+        archived, started = await race_posts(archive_url, start_url)
         assert archived.status_code == 303
-        assert "In Progress" not in (await client.get("/sessions")).text
-
-    assert (await client.post(f"{workout_path}/start")).status_code == 409
+        assert started.status_code == 409
+        assert "This workout is archived" in started.text
+        async with sessions() as verification:
+            if plan == "program":
+                assert (await verification.get(Program, program.id)).is_archived
+            else:
+                assert (await verification.get(Workout, workout.id)).is_archived
+            assert (
+                await verification.scalar(
+                    select(WorkoutSession.id).where(
+                        WorkoutSession.workout_id == workout.id
+                    )
+                )
+                is None
+            )

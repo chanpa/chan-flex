@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 import base64
@@ -14,7 +15,8 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from itsdangerous import TimestampSigner
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.db.base import Base
 from app.db.models import (
@@ -119,6 +121,65 @@ async def client(app, user):
     ) as test_client:
         test_client.cookies.set("session", _signed_session(user.id))
         yield test_client
+
+
+@pytest.fixture
+def race_posts(app, client, db_session, monkeypatch):
+    async def post_in_commit_order(
+        first_url, second_url, *, first_data=None, second_data=None
+    ):
+        first_ready = asyncio.Event()
+        second_writing = asyncio.Event()
+        release_first = asyncio.Event()
+
+        class GatedSession(AsyncSession):
+            async def commit(self):
+                await self.flush()
+                first_ready.set()
+                await release_first.wait()
+                await super().commit()
+
+        first_sessions = async_sessionmaker(
+            db_session.bind, class_=GatedSession, expire_on_commit=False
+        )
+        sessions = async_sessionmaker(db_session.bind, expire_on_commit=False)
+
+        def signal_write(conn, cursor, statement, params, context, executemany):
+            if context.isinsert or context.isupdate or context.isdelete:
+                second_writing.set()
+
+        async def concurrent_db():
+            if not first_ready.is_set():
+                async with first_sessions() as session:
+                    await session.connection()
+                    yield session
+                return
+
+            async with sessions() as session:
+                connection = await session.connection()
+                event.listen(
+                    connection.sync_connection, "before_cursor_execute", signal_write
+                )
+                try:
+                    yield session
+                finally:
+                    event.remove(
+                        connection.sync_connection,
+                        "before_cursor_execute",
+                        signal_write,
+                    )
+
+        with monkeypatch.context() as patch:
+            patch.setitem(app.dependency_overrides, get_db, concurrent_db)
+            async with asyncio.timeout(5), asyncio.TaskGroup() as requests:
+                first = requests.create_task(client.post(first_url, data=first_data))
+                await first_ready.wait()
+                second = requests.create_task(client.post(second_url, data=second_data))
+                await second_writing.wait()
+                release_first.set()
+            return first.result(), second.result()
+
+    return post_in_commit_order
 
 
 @pytest.fixture
