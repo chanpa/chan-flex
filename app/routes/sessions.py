@@ -14,6 +14,7 @@ from app.services.session_writes import (
     SessionWriteNotFound,
     SessionWrites,
     WorkoutHasNoExercises,
+    WorkoutUnavailable,
 )
 from app.services.workout_history import WorkoutHistory
 
@@ -36,6 +37,8 @@ async def start_session(
         )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except WorkoutUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except WorkoutHasNoExercises as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ActiveSessionsExist as exc:

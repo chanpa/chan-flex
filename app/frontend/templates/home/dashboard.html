@@ -73,9 +73,9 @@
                     >
                 </a>
 
-                {% if recent_program.workouts %}
+                {% if recent_program.available_workouts %}
                     <div class="divide-y divide-[var(--border-subtle)]">
-                        {% for workout in recent_program.workouts %}
+                        {% for workout in recent_program.available_workouts %}
                             <div
                                 class="flex items-center justify-between px-5 sm:px-8 py-3 sm:py-4 hover:bg-elevated transition-colors"
                             >

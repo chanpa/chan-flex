@@ -9,6 +9,8 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
+from app.services.plan_archives import PlanArchives, PlanHasActiveSession, PlanNotFound
+from app.services.user_writes import lock_user_writes
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_views import build_workout_muscle_colors
 
@@ -25,6 +27,8 @@ async def new_workout_form(
     program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
+    if program.is_archived:
+        raise HTTPException(status_code=409, detail="This program is archived.")
 
     return render(
         request,
@@ -65,6 +69,7 @@ async def get_workout(
         {
             "program": program,
             "workout": workout,
+            "available": workout.is_available_in(program),
             "muscle_colors": muscle_colors,
             "exercise_progress": exercise_progress,
         },
@@ -80,9 +85,12 @@ async def create_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    await lock_user_writes(db, current_user.id)
     program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
+    if program.is_archived:
+        raise HTTPException(status_code=409, detail="This program is archived.")
 
     form = await request.form()
     try:
@@ -123,6 +131,7 @@ async def add_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    await lock_user_writes(db, current_user.id)
     program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
@@ -131,6 +140,10 @@ async def add_exercise(
     workout = await workout_repo.get_by_id(workout_id, program_id)
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
+    if not workout.is_available_in(program):
+        raise HTTPException(
+            status_code=409, detail="Restore the plan before editing it."
+        )
 
     form = await request.form()
     try:
@@ -167,6 +180,7 @@ async def remove_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    await lock_user_writes(db, current_user.id)
     program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
@@ -175,6 +189,10 @@ async def remove_exercise(
     workout = await workout_repo.get_by_id(workout_id, program_id)
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
+    if not workout.is_available_in(program):
+        raise HTTPException(
+            status_code=409, detail="Restore the plan before editing it."
+        )
 
     removed = await workout_repo.remove_exercise(workout_exercise_id, workout_id)
     if not removed:
@@ -187,22 +205,38 @@ async def remove_exercise(
     )
 
 
-@router.post("/{workout_id}/delete", response_class=HTMLResponse)
-async def delete_workout(
+@router.post("/{workout_id}/delete", include_in_schema=False)
+@router.post("/{workout_id}/archive", response_class=HTMLResponse)
+async def archive_workout(
     program_id: str,
     workout_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
-    if not program:
-        raise HTTPException(status_code=404, detail="Program not found")
-
-    workout_repo = WorkoutRepository(db)
-    workout = await workout_repo.get_by_id(workout_id, program_id)
-    if not workout:
-        raise HTTPException(status_code=404, detail="Workout not found")
-
-    await workout_repo.delete(workout)
-    await db.commit()
+    try:
+        await PlanArchives(db).set_archived(
+            current_user.id, program_id, workout_id=workout_id, archived=True
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanHasActiveSession as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
+
+
+@router.post("/{workout_id}/restore", response_class=HTMLResponse)
+async def restore_workout(
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanArchives(db).set_archived(
+            current_user.id, program_id, workout_id=workout_id, archived=False
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(
+        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+    )

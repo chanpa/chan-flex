@@ -5,16 +5,27 @@
     <div class="top-container">
         <nav class="breadcrumbs">
             /
-            <span class="breadcrumb-active">Programs</span>
+            <span class="breadcrumb-active"
+                >{{ 'Archived Programs' if archived else 'Programs' }}</span
+            >
         </nav>
-        <a
-            href="/programs/new"
-            class="btn-primary flex items-center gap-2 text-sm sm:text-base px-3 sm:px-6"
-        >
-            <span class="text-lg leading-none">+</span>
-            <span class="hidden sm:inline">New Program</span
-            ><span class="sm:hidden">New</span>
-        </a>
+        <div class="flex items-center gap-2">
+            {% if archived %}
+                <a class="btn-ghost" href="/programs">Active Programs</a>
+            {% else %}
+                <a class="btn-ghost" href="/programs?archived=true"
+                    >Archived Programs</a
+                >
+                <a
+                    href="/programs/new"
+                    class="btn-primary flex items-center gap-2 text-sm sm:text-base px-3 sm:px-6"
+                >
+                    <span class="text-lg leading-none">+</span>
+                    <span class="hidden sm:inline">New Program</span
+                    ><span class="sm:hidden">New</span>
+                </a>
+            {% endif %}
+        </div>
     </div>
 
     {% if programs %}
@@ -22,8 +33,9 @@
             class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
         >
             {% for program in programs %}
+                {% set workouts = program.workouts if archived else program.available_workouts %}
                 {% set total_exercises = namespace(count=0) %}
-                {% for workout in program.workouts %}{% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}{% endfor %}
+                {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}{% endfor %}
                 <a
                     href="/programs/{{ program.id }}"
                     class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
@@ -53,7 +65,7 @@
                     >
                         <div>
                             <p class="display font-bold text-xl sm:text-2xl">
-                                {{ program.workouts | length }}
+                                {{ workouts | length }}
                             </p>
                             <p class="tag text-faint text-xs">Workouts</p>
                         </div>
@@ -75,12 +87,14 @@
             <p
                 class="display font-bold text-3xl sm:text-4xl uppercase text-faint mb-3"
             >
-                No programs yet
+                {{ "No archived programs" if archived else "No programs yet" }}
             </p>
-            <p class="text-faint mb-6 sm:mb-8 text-sm">
-                Build your first training program to get started.
-            </p>
-            <a href="/programs/new" class="btn-primary">+ Create Program</a>
+            {% if not archived %}
+                <p class="text-faint mb-6 sm:mb-8 text-sm">
+                    Build your first training program to get started.
+                </p>
+                <a href="/programs/new" class="btn-primary">+ Create Program</a>
+            {% endif %}
         </div>
     {% endif %}
 {% endblock %}

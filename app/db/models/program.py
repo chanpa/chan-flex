@@ -8,6 +8,7 @@ from sqlalchemy import (
     String,
     Text,
     and_,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -25,6 +26,9 @@ class Program(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     duration_weeks: Mapped[int | None] = mapped_column(Integer)
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
 
     workouts: Mapped[list["Workout"]] = relationship(
         back_populates="program",
@@ -38,6 +42,10 @@ class Program(Base):
 
     user: Mapped["User"] = relationship()
 
+    @property
+    def available_workouts(self) -> list["Workout"]:
+        return [workout for workout in self.workouts if workout.is_available_in(self)]
+
 
 class Workout(Base):
     __tablename__ = "workouts"
@@ -47,6 +55,9 @@ class Workout(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     day_number: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(Text)
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
 
     program: Mapped[Program] = relationship(back_populates="workouts")
     exercises: Mapped[list["WorkoutExercise"]] = relationship(
@@ -59,6 +70,9 @@ class Workout(Base):
         ),
         foreign_keys=lambda: [WorkoutExercise.workout_id],
     )
+
+    def is_available_in(self, program: Program) -> bool:
+        return not (program.is_archived or self.is_archived)
 
 
 class WorkoutExercise(Base):

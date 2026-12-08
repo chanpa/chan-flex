@@ -7,6 +7,7 @@ from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
 from app.schemas.program import parse_program_form
+from app.services.plan_archives import PlanArchives, PlanHasActiveSession, PlanNotFound
 
 router = APIRouter(prefix="/programs", tags=["programs"])
 
@@ -14,15 +15,19 @@ router = APIRouter(prefix="/programs", tags=["programs"])
 @router.get("", response_class=HTMLResponse)
 async def list_programs(
     request: Request,
+    archived: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    programs = await ProgramRepository(db).get_all_for_user(current_user.id)
+    programs = await ProgramRepository(db).get_all_for_user(
+        current_user.id, archived=archived
+    )
     return render(
         request,
         "programs/list.html",
         {
             "programs": programs,
+            "archived": archived,
         },
         current_user=current_user,
         active_page="programs",
@@ -47,6 +52,7 @@ async def new_program_form(
 async def get_program(
     request: Request,
     program_id: str,
+    archived_workouts: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -54,32 +60,54 @@ async def get_program(
     program = await repo.get_by_id(program_id, current_user.id)
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
+
+    if archived_workouts:
+        workouts = [workout for workout in program.workouts if workout.is_archived]
+    elif program.is_archived:
+        workouts = program.workouts
+    else:
+        workouts = program.available_workouts
 
     return render(
         request,
         "programs/detail.html",
         {
             "program": program,
+            "workouts": workouts,
+            "archived_workouts": archived_workouts,
         },
         current_user=current_user,
         active_page="programs",
     )
 
 
-@router.post("/{program_id}/delete", response_class=HTMLResponse)
-async def delete_program(
+@router.post("/{program_id}/delete", include_in_schema=False)
+@router.post("/{program_id}/archive", response_class=HTMLResponse)
+async def archive_program(
     program_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    repo = ProgramRepository(db)
-    program = await repo.get_by_id(program_id, current_user.id)
-    if not program:
-        raise HTTPException(status_code=404, detail="Program not found")
-
-    await repo.delete(program)
-    await db.commit()
+    try:
+        await PlanArchives(db).set_archived(current_user.id, program_id, archived=True)
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanHasActiveSession as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(url="/programs", status_code=303)
+
+
+@router.post("/{program_id}/restore", response_class=HTMLResponse)
+async def restore_program(
+    program_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanArchives(db).set_archived(current_user.id, program_id, archived=False)
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
 
 
 @router.post("", response_class=HTMLResponse)

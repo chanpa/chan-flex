@@ -225,7 +225,7 @@ async def test_program_is_scoped_to_signed_in_user(client, db_session):
     assert response.json() == {"detail": "Program not found"}
 
 
-async def test_user_cannot_delete_another_users_workout(client, db_session):
+async def test_user_cannot_archive_or_restore_another_users_plans(client, db_session):
     owner = User(
         google_id="workout-owner-google-id",
         email="workout-owner@example.test",
@@ -242,13 +242,12 @@ async def test_user_cannot_delete_another_users_workout(client, db_session):
     await db_session.commit()
     await db_session.refresh(workout)
 
-    response = await client.post(
-        f"/programs/{program.id}/workouts/{workout.id}/delete",
-        follow_redirects=False,
-    )
-
-    assert response.status_code == 404
-    assert await db_session.get(Workout, workout.id) is not None
+    program_path = f"/programs/{program.id}"
+    workout_path = f"{program_path}/workouts/{workout.id}"
+    for path in (program_path, workout_path):
+        for action in ("archive", "restore", "delete"):
+            response = await client.post(f"{path}/{action}", follow_redirects=False)
+            assert response.status_code == 404
 
 
 async def test_user_cannot_read_or_change_another_users_session(client, db_session):
