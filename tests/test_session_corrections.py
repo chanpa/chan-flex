@@ -135,3 +135,64 @@ async def test_edit_and_finish_preserve_the_first_committed_result(
         assert second_response.json() == {**original, "ok": False}
         assert "Original" in history.text
         assert "Corrected" not in history.text
+
+
+async def test_abandon_waiting_for_finish_preserves_finished_history(
+    app, client, db_session, monkeypatch, workout_with_exercise
+):
+    session_url, _, _ = await start_and_log(client, workout_with_exercise)
+    abandon_url = f"{session_url}/abandon"
+    active_page = await client.get(session_url)
+    sessions = async_sessionmaker(db_session.bind, expire_on_commit=False)
+    finish_reading_form = asyncio.Event()
+    release_finish = asyncio.Event()
+    abandon_connected = asyncio.Event()
+
+    async def concurrent_db(request: Request):
+        async with sessions() as session, session.begin():
+            await session.connection()
+            if request.url.path == abandon_url:
+                abandon_connected.set()
+            yield session
+
+    async def finish_body():
+        finish_reading_form.set()
+        await asyncio.wait_for(release_finish.wait(), timeout=5)
+        yield b"notes=Finished"
+
+    with monkeypatch.context() as patch:
+        patch.setitem(app.dependency_overrides, get_db, concurrent_db)
+        finish = asyncio.create_task(
+            client.post(
+                f"{session_url}/finish",
+                content=finish_body(),
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+        )
+        await asyncio.wait_for(finish_reading_form.wait(), timeout=5)
+        abandon = asyncio.create_task(client.post(abandon_url))
+        try:
+            await asyncio.wait_for(abandon_connected.wait(), timeout=5)
+            completed, _ = await asyncio.wait([abandon], timeout=0.1)
+        finally:
+            release_finish.set()
+            finished, abandoned = await asyncio.wait_for(
+                asyncio.gather(finish, abandon), timeout=5
+            )
+
+    assert not completed
+    assert finished.status_code == 303
+    assert abandoned.status_code == 409
+    assert f'action="{abandon_url}"' in active_page.text
+    history = await client.get(session_url)
+    assert history.status_code == 200
+    assert "Finished" in history.text
+    assert "Original" in history.text
+    legacy_abandon = await client.post(f"{session_url}/delete")
+    assert legacy_abandon.status_code == 409
+    assert "Reload" in legacy_abandon.text
+    assert (await client.get(session_url)).status_code == 200
+    assert (
+        await client.post(f"{session_url}/delete", data={"intent": "delete_finished"})
+    ).status_code == 303
+    assert (await client.get(session_url)).status_code == 404

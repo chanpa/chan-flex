@@ -107,7 +107,12 @@ async def test_existing_active_sessions_can_each_be_resolved(
     assert (await client.post(f"{first_location}/finish")).status_code == 303
     assert (await client.post(third_start)).status_code == 409
 
-    assert (await client.post(f"{second_location}/delete")).status_code == 303
+    assert (
+        await client.post(
+            f"{second_location}/delete", data={"intent": "delete_finished"}
+        )
+    ).status_code == 409
+    assert (await client.post(f"{second_location}/abandon")).status_code == 303
     assert (await client.get(second_location)).status_code == 404
     assert (await client.post(third_start)).status_code == 303
     await db_session.refresh(first_session)

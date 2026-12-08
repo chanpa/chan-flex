@@ -16,6 +16,10 @@ class SessionWriteNotFound(Exception):
     pass
 
 
+class SessionStateConflict(Exception):
+    pass
+
+
 class WorkoutUnavailable(Exception):
     pass
 
@@ -157,9 +161,19 @@ class SessionWrites:
         session.finished_at = datetime.now(timezone.utc)
         await self.db.commit()
 
+    async def abandon(self, user_id: str, session_id: str) -> None:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        if session.is_finished:
+            raise SessionStateConflict("This session has already been finished.")
+        await self.db.delete(session)
+        await self.db.commit()
+
     async def delete(self, user_id: str, session_id: str) -> None:
         await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
+        if not session.is_finished:
+            raise SessionStateConflict("Use Abandon to discard an Active Session.")
         await self.db.delete(session)
         await self.db.commit()
 

@@ -11,6 +11,7 @@ from app.schemas.session import SessionSetLog
 from app.services.session_writes import (
     ActiveSessionsExist,
     SessionSetEditConflict,
+    SessionStateConflict,
     SessionWriteNotFound,
     SessionWrites,
     WorkoutHasNoExercises,
@@ -171,15 +172,41 @@ async def list_sessions(
     )
 
 
-@router.post("/sessions/{session_id}/delete", response_class=HTMLResponse)
-async def delete_session(
+@router.post("/sessions/{session_id}/abandon", response_class=HTMLResponse)
+async def abandon_session(
     session_id: str,
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
     try:
+        await SessionWrites(db).abandon(current_user.id, session_id)
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404, detail="Session not found") from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    return RedirectResponse(url="/sessions", status_code=303)
+
+
+@router.post("/sessions/{session_id}/delete", response_class=HTMLResponse)
+async def delete_session(
+    request: Request,
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
+):
+    form = await request.form()
+    if form.get("intent") != "delete_finished":
+        raise HTTPException(
+            status_code=409,
+            detail="Reload the session page to use the current action.",
+        )
+
+    try:
         await SessionWrites(db).delete(current_user.id, session_id)
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404, detail="Session not found") from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return RedirectResponse(url="/sessions", status_code=303)

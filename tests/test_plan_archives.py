@@ -42,7 +42,9 @@ async def test_workout_archive_keeps_finished_session_readable(
     assert history.status_code == 200
     assert workout.name in history.text
     assert "42.5" in history.text
-    assert (await client.post(f"{session_path}/delete")).status_code == 303
+    assert (
+        await client.post(f"{session_path}/delete", data={"intent": "delete_finished"})
+    ).status_code == 303
     assert (await client.get(session_path)).status_code == 404
 
 

@@ -78,6 +78,9 @@ exerciseList.addEventListener("click", async (event) => {
 
   for (const field of fields) {
     field.value = saved[field.name] ?? "";
+    if (saved.completed && field.type === "number") {
+      field.removeAttribute("placeholder");
+    }
   }
   row.classList.toggle("bg-elevated", saved.completed);
   row.classList.toggle("opacity-60", saved.completed);

@@ -131,19 +131,9 @@ async def add_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    await lock_user_writes(db, current_user.id)
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
-    if not program:
-        raise HTTPException(status_code=404, detail="Program not found")
-
-    workout_repo = WorkoutRepository(db)
-    workout = await workout_repo.get_by_id(workout_id, program_id)
-    if not workout:
-        raise HTTPException(status_code=404, detail="Workout not found")
-    if not workout.is_available_in(program):
-        raise HTTPException(
-            status_code=409, detail="Restore the plan before editing it."
-        )
+    workout_repo = await _lock_editable_workout(
+        db, current_user.id, program_id, workout_id
+    )
 
     form = await request.form()
     try:
@@ -180,8 +170,26 @@ async def remove_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    await lock_user_writes(db, current_user.id)
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
+    workout_repo = await _lock_editable_workout(
+        db, current_user.id, program_id, workout_id
+    )
+
+    removed = await workout_repo.remove_exercise(workout_exercise_id, workout_id)
+    if not removed:
+        raise HTTPException(status_code=404, detail="Exercise not found in workout")
+
+    await db.commit()
+
+    return RedirectResponse(
+        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+    )
+
+
+async def _lock_editable_workout(
+    db: AsyncSession, user_id: str, program_id: str, workout_id: str
+) -> WorkoutRepository:
+    await lock_user_writes(db, user_id)
+    program = await ProgramRepository(db).get_by_id(program_id, user_id)
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
 
@@ -193,16 +201,7 @@ async def remove_exercise(
         raise HTTPException(
             status_code=409, detail="Restore the plan before editing it."
         )
-
-    removed = await workout_repo.remove_exercise(workout_exercise_id, workout_id)
-    if not removed:
-        raise HTTPException(status_code=404, detail="Exercise not found in workout")
-
-    await db.commit()
-
-    return RedirectResponse(
-        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
-    )
+    return workout_repo
 
 
 @router.post("/{workout_id}/delete", include_in_schema=False)

@@ -200,7 +200,9 @@ async def test_program_workout_and_session_lifecycle(client, db_session, user):
     assert finished_log.json() == log_response.json()
 
     deleted = await client.post(
-        f"/sessions/{session_id}/delete", follow_redirects=False
+        f"/sessions/{session_id}/delete",
+        data={"intent": "delete_finished"},
+        follow_redirects=False,
     )
     assert deleted.status_code == 303
     assert deleted.headers["location"] == "/sessions"
@@ -298,14 +300,19 @@ async def test_user_cannot_read_or_change_another_users_session(client, db_sessi
     finish = await client.post(
         f"/sessions/{session.id}/finish", data={"notes": "unauthorized"}
     )
-    delete = await client.post(f"/sessions/{session.id}/delete")
+    delete = await client.post(
+        f"/sessions/{session.id}/delete", data={"intent": "delete_finished"}
+    )
+    abandon = await client.post(f"/sessions/{session.id}/abandon")
 
     assert [
         view.status_code,
         log.status_code,
         finish.status_code,
         delete.status_code,
+        abandon.status_code,
     ] == [
+        404,
         404,
         404,
         404,

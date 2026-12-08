@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from pathlib import Path
 
 from fastapi import Request
@@ -13,7 +14,7 @@ templates = Jinja2Templates(
 def render(
     request: Request,
     template: str,
-    context: dict | None = None,
+    context: Mapping[str, object] | None = None,
     current_user: User | None = None,
     active_page: str | None = None,
     status_code: int = 200,

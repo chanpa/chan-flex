@@ -1,10 +1,24 @@
 from collections.abc import Iterable
 from datetime import datetime
+from typing import TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import SessionSet, Workout, WorkoutExercise, WorkoutSession
 from app.repositories.session_repo import SessionRepository
+
+
+class SessionExerciseGroup(TypedDict):
+    workout_exercise_id: str
+    workout_exercise: WorkoutExercise | None
+    sets: list[SessionSet]
+
+
+class SessionDetail(TypedDict):
+    ws: WorkoutSession
+    grouped: list[SessionExerciseGroup]
+    prev_lookup: dict[tuple[str, int], SessionSet]
+    comparisons: dict[str, list[dict[str, str]]]
 
 
 class WorkoutHistory:
@@ -15,7 +29,9 @@ class WorkoutHistory:
         sessions = await self.sessions.get_for_workout(workout.id, user_id)
         return _build_exercise_progress(workout.exercises, sessions)
 
-    async def session_detail(self, session_id: str, user_id: str) -> dict | None:
+    async def session_detail(
+        self, session_id: str, user_id: str
+    ) -> SessionDetail | None:
         session = await self.sessions.get_by_id(session_id, user_id)
         if session is None:
             return None
@@ -159,9 +175,9 @@ def _build_exercise_progress(
     return progress
 
 
-def _group_session_sets(session: WorkoutSession):
+def _group_session_sets(session: WorkoutSession) -> list[SessionExerciseGroup]:
     """Group sets by exercise, preserving workout order or completion order."""
-    grouped_by_id = {}
+    grouped_by_id: dict[str, SessionExerciseGroup] = {}
     for session_set in session.sets:
         exercise_id = session_set.workout_exercise_id
         if exercise_id not in grouped_by_id:

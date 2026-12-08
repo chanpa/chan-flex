@@ -13,7 +13,7 @@
         </nav>
         <form
             method="post"
-            action="/sessions/{{ ws.id }}/delete"
+            action="/sessions/{{ ws.id }}/abandon"
             onsubmit="return confirm('Abandon and delete this session?')"
         >
             <button
@@ -135,7 +135,9 @@
                                         type="number"
                                         step="0.5"
                                         min="0"
-                                        placeholder="{{ prev.weight_kg if prev and prev.weight_kg else '—' }}"
+                                        {% if not s.completed %}
+                                            placeholder="{{ prev.weight_kg if prev and prev.weight_kg else '—' }}"
+                                        {% endif %}
                                         value="{{ s.weight_kg if s.weight_kg is not none else '' }}"
                                         class="input-field text-center text-sm"
                                         id="weight-{{ s.id }}"
@@ -151,7 +153,9 @@
                                     <input
                                         type="number"
                                         min="0"
-                                        placeholder="{{ prev.reps_completed if prev and prev.reps_completed else (we.reps if we else '—') }}"
+                                        {% if not s.completed %}
+                                            placeholder="{{ prev.reps_completed if prev and prev.reps_completed else (we.reps if we else '—') }}"
+                                        {% endif %}
                                         value="{{ s.reps_completed if s.reps_completed is not none else '' }}"
                                         class="input-field text-center text-sm"
                                         id="reps-{{ s.id }}"

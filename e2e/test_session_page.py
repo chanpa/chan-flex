@@ -375,8 +375,26 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             stale_page = await context.new_page()
             await stale_page.goto(page.url)
             stale_weight = stale_page.locator(f"#weight-{browser_app['active_set_id']}")
+            stale_reps = stale_page.locator(f"#reps-{browser_app['active_set_id']}")
             await stale_page.get_by_role("button", name="Edit set 1").click()
             await stale_weight.fill("80")
+            await stale_reps.fill("12")
+
+            await page.get_by_role("button", name="Edit set 1").click()
+            await weight.fill("")
+            await reps.fill("")
+            await page.get_by_role("button", name="Save set 1").click()
+            await expect(status).to_have_text("Saved.")
+            for field in (weight, reps):
+                await expect(field).to_be_disabled()
+                await expect(field).to_have_value("")
+                assert await field.get_attribute("placeholder") in (None, "")
+
+            await page.reload()
+            for field in (weight, reps):
+                await expect(field).to_be_disabled()
+                await expect(field).to_have_value("")
+                assert await field.get_attribute("placeholder") in (None, "")
 
             mobile_notes = page.locator("textarea[form='finish-form']")
             await mobile_notes.fill("Browser test completed")
@@ -395,10 +413,16 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
 
             await expect(page.get_by_text("Browser test completed")).to_be_visible()
             await stale_page.get_by_role("button", name="Save set 1").click()
-            await expect(stale_weight).to_be_disabled()
-            await expect(stale_weight).to_have_value("65")
             await expect(stale_page.get_by_role("status")).to_contain_text(
                 "Session finished"
             )
+            for field in (stale_weight, stale_reps):
+                await expect(field).to_be_disabled()
+                await expect(field).to_have_value("")
+                assert await field.get_attribute("placeholder") in (None, "")
+
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Delete", exact=True).click()
+            await expect(page).to_have_url(f"{browser_app['base_url']}/sessions")
         finally:
             await browser.close()

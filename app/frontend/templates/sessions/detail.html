@@ -38,6 +38,7 @@
             action="/sessions/{{ ws.id }}/delete"
             onsubmit="return confirm('Delete this session? This cannot be undone.')"
         >
+            <input type="hidden" name="intent" value="delete_finished" />
             <button
                 type="submit"
                 class="btn-ghost text-xs py-1.5 px-3 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]"
