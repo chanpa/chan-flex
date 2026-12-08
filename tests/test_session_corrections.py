@@ -22,8 +22,7 @@ async def start_and_log(client, workout_with_exercise):
     assert started.status_code == 303
     session_url = started.headers["location"]
     active_page = await client.get(session_url)
-    set_id = re.search(r'onclick="logSet\(\'([^\']+)', active_page.text)[1]
-    set_url = f"{session_url}/sets/{set_id}"
+    set_url = re.search(r'data-set-url="([^"]+)"', active_page.text)[1]
     original = await client.post(
         f"{set_url}/log",
         data={"weight_kg": "42.5", "reps_completed": "8", "notes": "Original"},

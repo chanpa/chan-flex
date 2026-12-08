@@ -13,16 +13,16 @@ async def active_session(client, workout_with_exercise):
     assert started.status_code == 303
     session_url = started.headers["location"]
     active_page = await client.get(session_url)
-    set_ids = re.findall(r"onclick=\"logSet\('([^']+)','[^']+'\)\"", active_page.text)
-    assert len(set_ids) == 2
-    return session_url, set_ids
+    set_urls = re.findall(r'data-set-url="([^"]+)"', active_page.text)
+    assert len(set_urls) == 2
+    return session_url, set_urls
 
 
 async def test_log_returns_saved_set_on_retries_before_and_after_finish(
     client, active_session
 ):
-    session_url, (set_id, incomplete_set_id) = active_session
-    log_url = f"{session_url}/sets/{set_id}/log"
+    session_url, (set_url, incomplete_set_url) = active_session
+    log_url = f"{set_url}/log"
 
     first = await client.post(
         log_url, data={"weight_kg": "42.5", "reps_completed": "8", "notes": "Original"}
@@ -47,9 +47,7 @@ async def test_log_returns_saved_set_on_retries_before_and_after_finish(
     late_retry = await client.post(log_url, data={"weight_kg": "invalid"})
     assert late_retry.status_code == 200
     assert late_retry.json() == saved
-    assert (
-        await client.post(f"{session_url}/sets/{incomplete_set_id}/log")
-    ).status_code == 404
+    assert (await client.post(f"{incomplete_set_url}/log")).status_code == 404
 
 
 async def test_finish_retry_keeps_the_original_notes_and_finish_time(

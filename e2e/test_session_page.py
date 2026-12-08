@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import os
@@ -269,8 +270,34 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             reps = page.locator(f"#reps-{browser_app['active_set_id']}")
             await expect(weight).to_have_attribute("placeholder", "62.0")
             await expect(reps).to_have_attribute("placeholder", "11")
-            await page.get_by_role("button", name="Complete set 1").click()
+            request_saved = asyncio.Event()
+            drop_response = asyncio.Event()
 
+            async def save_then_drop(route):
+                saved = await route.fetch()
+                assert saved.ok
+                request_saved.set()
+                await drop_response.wait()
+                await route.abort()
+
+            await page.route("**/sets/*/log", save_then_drop, times=1)
+            await page.get_by_role("button", name="Complete set 1").click()
+            await asyncio.wait_for(request_saved.wait(), timeout=5)
+
+            status = page.get_by_role("status")
+            try:
+                await expect(status).to_have_text("Saving…")
+                await expect(weight).to_be_disabled()
+                await expect(weight).to_have_value("")
+            finally:
+                drop_response.set()
+
+            await expect(status).to_contain_text("Could not save")
+            await expect(weight).to_be_enabled()
+            await weight.fill("70")
+            await page.get_by_role("button", name="Retry set 1").click()
+
+            await expect(status).to_have_text("Saved.")
             await expect(weight).to_be_disabled()
             await expect(reps).to_be_disabled()
             await expect(weight).to_have_value("62")
@@ -294,6 +321,7 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await expect(weight).to_be_disabled()
             await expect(weight).to_have_value("65")
             await expect(reps).to_have_value("9")
+            await expect(status).to_have_text("Saved.")
 
             stale_page = await context.new_page()
             await stale_page.goto(page.url)
