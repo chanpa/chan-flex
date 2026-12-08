@@ -1,6 +1,8 @@
 import re
 from datetime import datetime
 
+import pytest
+
 from app.db.models import SessionSet, User, WorkoutExercise, WorkoutSession
 from app.services.workout_history import WorkoutHistory
 
@@ -383,3 +385,58 @@ async def test_finished_session_distinguishes_recorded_zero_from_missing_values(
     assert visible_text.index("Removed exercise") < visible_text.index(
         "Regression Exercise"
     )
+
+
+@pytest.mark.parametrize(
+    ("weighted_sets", "completed_count", "reps", "volume_display"),
+    [
+        ([], 4, 12, None),
+        ([(True, 3.5, 3)], 5, 15, 10),
+        ([(True, 0.4, 1)], 5, 13, 0),
+    ],
+    ids=["zero-volume-hidden", "positive-volume-rounded", "rounded-zero-visible"],
+)
+async def test_finished_session_summary_uses_recorded_values_on_completed_sets(
+    client,
+    db_session,
+    user,
+    workout_with_exercise,
+    weighted_sets,
+    completed_count,
+    reps,
+    volume_display,
+):
+    workout = workout_with_exercise["workout"]
+    exercise_id = workout_with_exercise["workout_exercise"].id
+    sets = [
+        (False, 99, 99),
+        (True, None, 7),
+        (True, 0, 5),
+        (True, 40, 0),
+        (True, 50, None),
+        *weighted_sets,
+    ]
+    session = await record_session(
+        db_session,
+        workout,
+        user,
+        start=1,
+        finish=1,
+        sets=[(exercise_id, *session_set) for session_set in sets],
+    )
+    await db_session.commit()
+
+    response = await client.get(f"/sessions/{session.id}")
+
+    assert response.status_code == 200
+    assert re.search(
+        rf">\s*{completed_count}\s*</p>\s*<p[^>]*>Sets done</p>", response.text
+    )
+    assert re.search(rf">\s*{reps}\s*</p>\s*<p[^>]*>Total reps</p>", response.text)
+    assert re.search(r">\s*60\s*</p>\s*<p[^>]*>Minutes</p>", response.text)
+    if volume_display is None:
+        assert "Total kg lifted" not in response.text
+    else:
+        assert re.search(
+            rf">\s*{volume_display}\s*</p>\s*<p[^>]*>Total kg lifted</p>", response.text
+        )

@@ -23,12 +23,20 @@ class FinishedSessionSetRow(TypedDict):
     notes: str | None
 
 
+class FinishedSessionTotals(TypedDict):
+    completed_set_count: int
+    total_reps: int
+    duration_minutes: int | None
+    volume_display: str | None
+
+
 class SessionDetail(TypedDict):
     ws: WorkoutSession
     grouped: (
         list[SessionExerciseGroup[SessionSet]]
         | list[SessionExerciseGroup[FinishedSessionSetRow]]
     )
+    totals: FinishedSessionTotals | None
     prev_lookup: dict[tuple[str, int], SessionSet]
     comparisons: dict[str, list[dict[str, str]]]
 
@@ -63,6 +71,9 @@ class WorkoutHistory:
                 if session.is_finished
                 else _group_session_sets(session)
             ),
+            "totals": _finished_session_totals(session)
+            if session.is_finished
+            else None,
             "prev_lookup": {
                 (session_set.workout_exercise_id, session_set.set_number): session_set
                 for session_set in (previous.sets if previous else [])
@@ -176,6 +187,28 @@ def _summarize_sets(sets: list[SessionSet]) -> str:
     if len(sets) > 3:
         summaries.append(f"+{len(sets) - 3} more")
     return " · ".join(summaries)
+
+
+def _finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
+    completed_set_count = 0
+    total_reps = 0
+    volume_kg = 0.0
+    for session_set in session.sets:
+        if not session_set.completed:
+            continue
+        completed_set_count += 1
+        reps = session_set.reps_completed
+        if reps is not None:
+            total_reps += reps
+        if reps and session_set.weight_kg:
+            volume_kg += session_set.weight_kg * reps
+
+    return {
+        "completed_set_count": completed_set_count,
+        "total_reps": total_reps,
+        "duration_minutes": session.duration_minutes,
+        "volume_display": f"{volume_kg:.0f}" if volume_kg > 0 else None,
+    }
 
 
 def _finished_session_groups(
