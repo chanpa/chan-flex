@@ -43,6 +43,18 @@ async def db_session():
 
 
 @pytest_asyncio.fixture
+async def file_db_session(tmp_path):
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            yield session
+    finally:
+        await engine.dispose()
+
+
+@pytest_asyncio.fixture
 async def user(db_session):
     user = User(
         google_id="google-test-user",

@@ -1,0 +1,133 @@
+import asyncio
+from datetime import datetime
+
+import pytest
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+from app.db.models import SessionSet, Workout, WorkoutExercise, WorkoutSession
+from app.dependencies import get_db
+
+
+async def test_workout_archive_keeps_finished_session_readable(
+    client, db_session, user, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    workout_path = f"/programs/{program.id}/workouts/{workout.id}"
+    session = WorkoutSession(
+        user_id=user.id, workout_id=workout.id, finished_at=datetime(2026, 12, 8)
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=workout_with_exercise["workout_exercise"].id,
+            set_number=1,
+            weight_kg=42.5,
+            reps_completed=8,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+    session_path = f"/sessions/{session.id}"
+
+    assert (await client.post(f"{workout_path}/archive")).status_code == 303
+    planning = await client.get(f"/programs/{program.id}")
+    assert workout.name not in planning.text
+    assert f'action="{workout_path}/start"' not in (await client.get("/")).text
+    assert (await client.post(f"{workout_path}/start")).status_code == 409
+
+    history = await client.get(session_path)
+    assert history.status_code == 200
+    assert workout.name in history.text
+    assert "42.5" in history.text
+    assert (
+        await client.post(f"{session_path}/delete", data={"intent": "delete_finished"})
+    ).status_code == 303
+    assert (await client.get(session_path)).status_code == 404
+
+
+async def test_program_restore_keeps_independent_workout_archive(
+    client, db_session, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    independent = Workout(program_id=program.id, name="Independent Workout")
+    db_session.add(independent)
+    await db_session.flush()
+    db_session.add(
+        WorkoutExercise(
+            workout_id=independent.id,
+            exercise_id=workout_with_exercise["exercise"].id,
+            position=1,
+            sets=1,
+            reps=8,
+        )
+    )
+    await db_session.commit()
+    program_path = f"/programs/{program.id}"
+    workout_path = f"{program_path}/workouts/{workout.id}"
+    independent_path = f"{program_path}/workouts/{independent.id}"
+
+    assert (await client.post(f"{independent_path}/archive")).status_code == 303
+    assert (await client.post(f"{program_path}/archive")).status_code == 303
+    assert program.name not in (await client.get("/programs")).text
+    assert program.name not in (await client.get("/")).text
+    assert program.name in (await client.get("/programs?archived=true")).text
+    assert (await client.post(f"{workout_path}/start")).status_code == 409
+
+    assert (await client.post(f"{program_path}/restore")).status_code == 303
+    active = await client.get(program_path)
+    assert workout.name in active.text
+    assert independent.name not in active.text
+    archives = await client.get(f"{program_path}?archived_workouts=true")
+    assert independent.name in archives.text
+    assert (await client.post(f"{independent_path}/start")).status_code == 409
+    assert (await client.post(f"{independent_path}/restore")).status_code == 303
+    assert independent.name in (await client.get(program_path)).text
+    assert (await client.post(f"{independent_path}/start")).status_code == 303
+
+
+@pytest.fixture
+def db_session(file_db_session):
+    return file_db_session
+
+
+@pytest.mark.parametrize("plan", ["program", "workout"])
+async def test_start_and_archive_are_mutually_exclusive(
+    app, client, db_session, monkeypatch, workout_with_exercise, plan
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    program_path = f"/programs/{program.id}"
+    workout_path = f"{program_path}/workouts/{workout.id}"
+    plan_path = program_path if plan == "program" else workout_path
+    sessions = async_sessionmaker(db_session.bind, expire_on_commit=False)
+    requests_ready = asyncio.Barrier(2)
+
+    async def concurrent_db():
+        async with sessions() as session, session.begin():
+            await session.connection()
+            await asyncio.wait_for(requests_ready.wait(), timeout=5)
+            yield session
+
+    with monkeypatch.context() as patch:
+        patch.setitem(app.dependency_overrides, get_db, concurrent_db)
+        started, archived = await asyncio.gather(
+            client.post(f"{workout_path}/start"), client.post(f"{plan_path}/archive")
+        )
+
+    if started.status_code == 303:
+        assert archived.status_code == 409
+        assert "Finish or abandon" in archived.text
+        active_path = started.headers["location"]
+        assert (await client.post(f"{active_path}/finish")).status_code == 303
+        assert (await client.post(f"{plan_path}/archive")).status_code == 303
+        assert (await client.get(active_path)).status_code == 200
+    else:
+        assert started.status_code == 409
+        assert archived.status_code == 303
+        assert "In Progress" not in (await client.get("/sessions")).text
+
+    assert (await client.post(f"{workout_path}/start")).status_code == 409

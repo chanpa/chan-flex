@@ -60,7 +60,7 @@
             </div>
         </div>
         <div class="flex items-center justify-between gap-4">
-            {% if workout.exercises %}
+            {% if available and workout.exercises %}
                 <form
                     method="post"
                     action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
@@ -73,20 +73,20 @@
                         ▶ Start
                     </button>
                 </form>
+            {% elif workout.is_archived %}
+                <span class="tag text-muted">Archived Workout</span>
+            {% elif program.is_archived %}
+                <span class="tag text-muted">Program archived</span>
             {% else %}
                 <div class="flex-1"></div>
             {% endif %}
             <form
                 method="post"
-                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/delete"
-                onsubmit="return confirm('Delete this workout? This cannot be undone.')"
+                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
                 class="shrink-0"
             >
-                <button
-                    type="submit"
-                    class="btn-ghost text-xs py-1.5 px-3 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]"
-                >
-                    Delete
+                <button type="submit" class="btn-ghost text-xs py-1.5 px-3">
+                    {{ "Restore Workout" if workout.is_archived else "Archive Workout" }}
                 </button>
             </form>
         </div>
@@ -124,19 +124,21 @@
                                     >{{ we.exercise.equipment.value | replace("_", " ") }}</span
                                 >
                             </div>
-                            <form
-                                method="post"
-                                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
-                                onsubmit="return confirm('Remove {{ we.exercise.name }}?')"
-                                class="shrink-0"
-                            >
-                                <button
-                                    type="submit"
-                                    class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
+                            {% if available %}
+                                <form
+                                    method="post"
+                                    action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
+                                    onsubmit="return confirm('Remove {{ we.exercise.name }}?')"
+                                    class="shrink-0"
                                 >
-                                    ×
-                                </button>
-                            </form>
+                                    <button
+                                        type="submit"
+                                        class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
+                                    >
+                                        ×
+                                    </button>
+                                </form>
+                            {% endif %}
                         </div>
                         <div class="flex gap-1.5 flex-wrap mb-3">
                             {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
@@ -219,11 +221,14 @@
                 <p class="display font-bold text-2xl uppercase text-faint mb-2">
                     No exercises yet
                 </p>
-                <p class="text-faint text-sm">Add exercises below.</p>
+                {% if available %}
+                    <p class="text-faint text-sm">Add exercises below.</p>
+                {% endif %}
             </div>
         {% endfor %}
     </div>
 
+    {% if available %}
     <!-- Add exercise -->
     <div class="border border-theme p-4 sm:p-6">
         <h2
@@ -396,4 +401,5 @@
                 .classList.add("hidden");
         }
     </script>
+    {% endif %}
 {% endblock %}

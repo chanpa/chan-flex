@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Active Sessions — ChanFlex{% endblock %}
+
+{% block content %}
+    <div class="mb-6">
+        <h1 class="display font-bold text-3xl uppercase mb-2">
+            Resume an Active Session
+        </h1>
+        <p class="text-muted">
+            Finish or abandon your active sessions before starting another workout.
+        </p>
+    </div>
+    <ul class="space-y-2">
+        {% for session in sessions %}
+            <li>
+                <a class="btn-primary" href="/sessions/{{ session.id }}">
+                    Resume {{ session.workout.name }}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}

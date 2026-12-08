@@ -13,7 +13,7 @@
         </nav>
         <form
             method="post"
-            action="/sessions/{{ ws.id }}/delete"
+            action="/sessions/{{ ws.id }}/abandon"
             onsubmit="return confirm('Abandon and delete this session?')"
         >
             <button
@@ -40,7 +40,7 @@
             >
                 {{ ws.workout.name }}
             </h1>
-            <p class="tag text-muted mt-2" id="elapsed-time">0:00</p>
+            <p class="tag text-muted mt-2" id="elapsed-time" data-started-at="{{ ws.started_at.isoformat() }}Z">0:00</p>
         </div>
         <form
             method="post"
@@ -116,6 +116,7 @@
                                 bg-elevated opacity-60
                             {% endif %}"
                             id="set-{{ s.id }}"
+                            data-set-url="/sessions/{{ ws.id }}/sets/{{ s.id }}"
                         >
                             <!-- Top row: set number + kg + reps + complete button -->
                             <div class="flex items-end gap-2 sm:gap-3">
@@ -134,10 +135,13 @@
                                         type="number"
                                         step="0.5"
                                         min="0"
-                                        placeholder="{{ prev.weight_kg if prev and prev.weight_kg else '—' }}"
-                                        value="{{ s.weight_kg if s.weight_kg else '' }}"
+                                        {% if not s.completed %}
+                                            placeholder="{{ prev.weight_kg if prev and prev.weight_kg else '—' }}"
+                                        {% endif %}
+                                        value="{{ s.weight_kg if s.weight_kg is not none else '' }}"
                                         class="input-field text-center text-sm"
                                         id="weight-{{ s.id }}"
+                                        name="weight_kg"
                                         {{ 'disabled' if s.completed else '' }}
                                     />
                                 </div>
@@ -149,34 +153,27 @@
                                     <input
                                         type="number"
                                         min="0"
-                                        placeholder="{{ prev.reps_completed if prev and prev.reps_completed else (we.reps if we else '—') }}"
-                                        value="{{ s.reps_completed if s.reps_completed else '' }}"
+                                        {% if not s.completed %}
+                                            placeholder="{{ prev.reps_completed if prev and prev.reps_completed else (we.reps if we else '—') }}"
+                                        {% endif %}
+                                        value="{{ s.reps_completed if s.reps_completed is not none else '' }}"
                                         class="input-field text-center text-sm"
                                         id="reps-{{ s.id }}"
+                                        name="reps_completed"
                                         {{ 'disabled' if s.completed else '' }}
                                     />
                                 </div>
 
-                                {% if s.completed %}
-                                    <div
-                                        class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border"
-                                        style="width:44px;height:44px;"
-                                    >
-                                        <span class="accent-text text-lg"
-                                            >✓</span
-                                        >
-                                    </div>
-                                {% else %}
-                                    <button
-                                        type="button"
-                                        onclick="logSet('{{ s.id }}','{{ ws.id }}')"
-                                        class="shrink-0 flex items-center justify-center border border-theme text-faint hover:accent-text hover:[border-color:var(--accent)] transition-colors bg-transparent cursor-pointer"
-                                        style="width:44px;height:44px;"
-                                        aria-label="Complete set {{ s.set_number }}"
-                                    >
-                                        ✓
-                                    </button>
-                                {% endif %}
+                                <button
+                                    type="button"
+                                    data-set-action="{{ 'edit' if s.completed else 'log' }}"
+                                    data-set-number="{{ s.set_number }}"
+                                    aria-label="{{ 'Edit' if s.completed else 'Complete' }} set {{ s.set_number }}"
+                                    class="btn-ghost shrink-0 hover:[border-color:var(--accent)]"
+                                    style="min-width:44px;min-height:44px;"
+                                >
+                                    {{ 'Edit' if s.completed else '✓' }}
+                                </button>
                             </div>
 
                             <!-- Notes row: full width on all screen sizes -->
@@ -187,8 +184,10 @@
                                     value="{{ s.notes or '' }}"
                                     class="input-field text-sm"
                                     id="notes-{{ s.id }}"
+                                    name="notes"
                                     {{ 'disabled' if s.completed else '' }}
                                 />
+                                <p class="text-sm" role="status"></p>
                             </div>
                         </div>
                     {% endfor %}
@@ -203,7 +202,7 @@
             placeholder="Session notes..."
             rows="2"
             class="input-field text-sm mb-3"
-            oninput="document.getElementById('session-notes').value = this.value"
+            id="mobile-session-notes"
         ></textarea>
         <button
             type="submit"
@@ -215,123 +214,5 @@
         </button>
     </div>
 
-    <script>
-        const startedAt = new Date("{{ ws.started_at.isoformat() }}Z");
-        function updateTimer() {
-            const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-            const m = Math.floor(elapsed / 60),
-                s = elapsed % 60;
-            document.getElementById("elapsed-time").textContent =
-                `${m}:${String(s).padStart(2, "0")}`;
-        }
-        updateTimer();
-        setInterval(updateTimer, 1000);
-
-        async function logSet(setId, sessionId) {
-            const weightInput = document.getElementById(`weight-${setId}`);
-            const repsInput = document.getElementById(`reps-${setId}`);
-            const valueOrPlaceholder = (input) => {
-                if (input.value !== "") return input.value;
-                const placeholder = Number(input.placeholder);
-                return input.placeholder.trim() !== "" && Number.isFinite(placeholder)
-                    ? String(placeholder)
-                    : "";
-            };
-            const weight = valueOrPlaceholder(weightInput);
-            const reps = valueOrPlaceholder(repsInput);
-            const notes =
-                document.getElementById(`notes-${setId}`)?.value || "";
-            const form = new FormData();
-            if (weight !== "") form.append("weight_kg", weight);
-            if (reps !== "") form.append("reps_completed", reps);
-            if (notes) form.append("notes", notes);
-            const res = await fetch(
-                `/sessions/${sessionId}/sets/${setId}/log`,
-                {
-                    method: "POST",
-                    body: form,
-                },
-            );
-            if (!res.ok) return;
-
-            if (weight !== "") weightInput.value = weight;
-            if (reps !== "") repsInput.value = reps;
-
-            const row = document.getElementById(`set-${setId}`);
-            if (!row) return;
-
-            // Mark this set as completed and make inputs immutable
-            row.classList.add("bg-elevated", "opacity-60");
-            ["weight", "reps", "notes"].forEach((f) => {
-                const el = document.getElementById(`${f}-${setId}`);
-                if (el) {
-                    el.disabled = true;
-                }
-            });
-            const btn = row.querySelector("button");
-            if (btn) {
-                btn.outerHTML = `<div class="shrink-0 flex items-center justify-center bg-[var(--accent-dim)] border accent-border" style="width:44px;height:44px;"><span class="accent-text text-lg">✓</span></div>`;
-            }
-
-            // If all sets for this exercise are completed, move the whole exercise
-            // card to the bottom of the exercise-list and make it non-draggable.
-            const exercise = row.closest('[id^="exercise-"]');
-            const exerciseList = document.getElementById("exercise-list");
-            if (!exercise || !exerciseList) return;
-
-            const remainingIncomplete = exercise.querySelectorAll(
-                ".set-row:not(.opacity-60)",
-            );
-            if (remainingIncomplete.length > 0) {
-                return;
-            }
-
-            // Disable dragging for this exercise by disabling its handle
-            const handle = exercise.querySelector(".drag-handle");
-            if (handle) {
-                handle.style.pointerEvents = "none";
-                handle.style.opacity = "0.3";
-                handle.title = "Completed exercise";
-            }
-
-            // Slide the whole exercise card to the bottom using FLIP-style animation
-            const fromRect = exercise.getBoundingClientRect();
-            exerciseList.appendChild(exercise);
-            const toRect = exercise.getBoundingClientRect();
-            const offsetY = fromRect.top - toRect.top;
-
-            // Animation duration scales with distance so perceived speed is constant.
-            const distance = Math.abs(offsetY);
-            const pxPerMs = 1; // ~1px per millisecond
-            let duration = distance / pxPerMs;
-            const minDuration = 200;
-            const maxDuration = 450;
-            if (duration < minDuration) duration = minDuration;
-            if (duration > maxDuration) duration = maxDuration;
-
-            // Start from the old visual position
-            exercise.style.transition = "none";
-            exercise.style.transform = `translateY(${offsetY}px)`;
-            // Force a reflow so the transform is applied before we animate back to 0
-            void exercise.offsetHeight;
-            exercise.style.transition = `transform ${duration}ms ease-out`;
-            requestAnimationFrame(() => {
-                exercise.style.transform = "translateY(0)";
-            });
-            exercise.addEventListener(
-                "transitionend",
-                () => {
-                    exercise.style.transition = "";
-                    exercise.style.transform = "";
-                },
-                { once: true },
-            );
-        }
-
-        Sortable.create(document.getElementById("exercise-list"), {
-            handle: ".drag-handle",
-            animation: 150,
-            ghostClass: "opacity-40",
-        });
-    </script>
+    <script type="module" src="/static/active-session.js"></script>
 {% endblock %}

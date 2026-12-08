@@ -172,7 +172,7 @@ async def test_program_workout_and_session_lifecycle(client, db_session, user):
         data={"weight_kg": "42.5", "reps_completed": "8", "notes": "Good form"},
     )
     assert log_response.status_code == 200
-    assert log_response.json() == {"ok": True, "completed": True}
+    assert log_response.json()["completed"] is True
     await db_session.refresh(sets[0])
     assert sets[0].completed is True
     assert sets[0].weight_kg == 42.5
@@ -191,6 +191,22 @@ async def test_program_workout_and_session_lifecycle(client, db_session, user):
     detail = await client.get(f"/sessions/{session_id}")
     assert detail.status_code == 200
     assert "Session complete" in detail.text
+
+    finished_log = await client.post(
+        f"/sessions/{session_id}/sets/{sets[0].id}/log",
+        data={"weight_kg": "invalid"},
+    )
+    assert finished_log.status_code == 200
+    assert finished_log.json() == log_response.json()
+
+    deleted = await client.post(
+        f"/sessions/{session_id}/delete",
+        data={"intent": "delete_finished"},
+        follow_redirects=False,
+    )
+    assert deleted.status_code == 303
+    assert deleted.headers["location"] == "/sessions"
+    assert (await client.get(f"/sessions/{session_id}")).status_code == 404
 
 
 async def test_program_is_scoped_to_signed_in_user(client, db_session):
@@ -211,7 +227,7 @@ async def test_program_is_scoped_to_signed_in_user(client, db_session):
     assert response.json() == {"detail": "Program not found"}
 
 
-async def test_user_cannot_delete_another_users_workout(client, db_session):
+async def test_user_cannot_archive_or_restore_another_users_plans(client, db_session):
     owner = User(
         google_id="workout-owner-google-id",
         email="workout-owner@example.test",
@@ -228,13 +244,12 @@ async def test_user_cannot_delete_another_users_workout(client, db_session):
     await db_session.commit()
     await db_session.refresh(workout)
 
-    response = await client.post(
-        f"/programs/{program.id}/workouts/{workout.id}/delete",
-        follow_redirects=False,
-    )
-
-    assert response.status_code == 404
-    assert await db_session.get(Workout, workout.id) is not None
+    program_path = f"/programs/{program.id}"
+    workout_path = f"{program_path}/workouts/{workout.id}"
+    for path in (program_path, workout_path):
+        for action in ("archive", "restore", "delete"):
+            response = await client.post(f"{path}/{action}", follow_redirects=False)
+            assert response.status_code == 404
 
 
 async def test_user_cannot_read_or_change_another_users_session(client, db_session):
@@ -285,14 +300,19 @@ async def test_user_cannot_read_or_change_another_users_session(client, db_sessi
     finish = await client.post(
         f"/sessions/{session.id}/finish", data={"notes": "unauthorized"}
     )
-    delete = await client.post(f"/sessions/{session.id}/delete")
+    delete = await client.post(
+        f"/sessions/{session.id}/delete", data={"intent": "delete_finished"}
+    )
+    abandon = await client.post(f"/sessions/{session.id}/abandon")
 
     assert [
         view.status_code,
         log.status_code,
         finish.status_code,
         delete.status_code,
+        abandon.status_code,
     ] == [
+        404,
         404,
         404,
         404,

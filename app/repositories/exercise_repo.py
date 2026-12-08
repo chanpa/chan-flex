@@ -1,4 +1,6 @@
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -52,19 +54,25 @@ class ExerciseRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_by_name(self, name: str) -> Exercise | None:
-        result = await self.session.execute(
-            self._base_query().where(Exercise.name == name)
+    async def create(self, data: dict, user_id: str) -> str | None:
+        """Return the new Exercise ID, or None if the name is already in use."""
+        insert = {
+            "postgresql": postgresql_insert,
+            "sqlite": sqlite_insert,
+        }[self.session.get_bind().dialect.name]
+        values = {**data}
+        muscles = values.pop("muscles")
+        statement = (
+            insert(Exercise)
+            .values(**values, created_by=user_id)
+            .on_conflict_do_nothing(index_elements=[Exercise.name])
+            .returning(Exercise.id)
         )
-        return result.scalar_one_or_none()
+        exercise_id = await self.session.scalar(statement)
+        if exercise_id is None:
+            return None
 
-    async def create(self, data: dict, user_id: str) -> Exercise:
-        muscles = data.pop("muscles")
-
-        exercise = Exercise(**data, created_by=user_id)
-        exercise.muscles = [ExerciseMuscle(**m) for m in muscles]
-
-        self.session.add(exercise)
-        await self.session.flush()
-        await self.session.refresh(exercise)
-        return exercise
+        self.session.add_all(
+            ExerciseMuscle(exercise_id=exercise_id, **muscle) for muscle in muscles
+        )
+        return exercise_id

@@ -41,23 +41,32 @@ class WorkoutRepository:
         return await self.session.scalar(
             select(func.count(Workout.id))
             .join(Program)
-            .where(Program.user_id == user_id)
+            .where(
+                Program.user_id == user_id,
+                Program.is_archived.is_(False),
+                Workout.is_archived.is_(False),
+            )
         )
 
     async def add_exercise(
         self,
         workout_id: str,
         exercise_id: str,
-        position: int,
         sets: int,
         reps: int,
         rest_seconds: int | None,
         notes: str | None,
     ) -> WorkoutExercise:
+        last_position = await self.session.scalar(
+            select(func.max(WorkoutExercise.position)).where(
+                WorkoutExercise.workout_id == workout_id,
+                WorkoutExercise.is_archived.is_(False),
+            )
+        )
         we = WorkoutExercise(
             workout_id=workout_id,
             exercise_id=exercise_id,
-            position=position,
+            position=1 if last_position is None else last_position + 1,
             sets=sets,
             reps=reps,
             rest_seconds=rest_seconds,
@@ -105,20 +114,9 @@ class WorkoutRepository:
             we.is_archived = True
         else:
             await self.session.delete(we)
+        await self.session.flush()
+        for position, exercise in enumerate(
+            await self.get_exercises(workout_id), start=1
+        ):
+            exercise.position = position
         return True
-
-    async def reorder_exercises(self, workout_id: str) -> None:
-        """Fix position numbers after a removal."""
-        result = await self.session.execute(
-            select(WorkoutExercise)
-            .where(
-                WorkoutExercise.workout_id == workout_id,
-                WorkoutExercise.is_archived.is_(False),
-            )
-            .order_by(WorkoutExercise.position)
-        )
-        for i, we in enumerate(result.scalars().all(), start=1):
-            we.position = i
-
-    async def delete(self, workout: Workout) -> None:
-        await self.session.delete(workout)

@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import os
@@ -216,6 +217,55 @@ async def test_landing_page_offers_google_sign_in(browser_app):
 
 
 @pytest.mark.asyncio
+async def test_plans_can_be_archived_and_restored_from_planning(browser_app):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{base_url}/programs/new")
+            await page.locator('input[name="name"]').fill("Archive Test Program")
+            await page.locator('button[type="submit"]').click()
+
+            await page.get_by_role("link", name="Add Workout").first.click()
+            await page.locator('input[name="name"]').fill("Archive Test Workout")
+            await page.get_by_role("button", name="Create Workout").click()
+            await page.get_by_role("button", name="Archive Workout").click()
+            workout_link = page.get_by_role("link", name="Archive Test Workout")
+            await expect(workout_link).to_have_count(0)
+            await page.get_by_role("link", name="Archived Workouts", exact=True).click()
+            await workout_link.click()
+            await page.get_by_role("button", name="Restore Workout").click()
+            await page.get_by_role("link", name="Archive Test Program").click()
+            await expect(workout_link).to_be_visible()
+
+            await page.get_by_role("button", name="Archive Program").click()
+            await expect(
+                page.get_by_role("link", name="Archive Test Program")
+            ).to_have_count(0)
+            await page.get_by_role("link", name="Archived Programs", exact=True).click()
+            await page.get_by_role("link", name="Archive Test Program").click()
+            await page.get_by_role("button", name="Restore Program").click()
+
+            await page.goto(f"{base_url}/programs")
+            await expect(
+                page.get_by_role("link", name="Archive Test Program")
+            ).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
 async def test_session_page_shows_previous_weight_and_rep_comparisons(browser_app):
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
@@ -269,8 +319,34 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             reps = page.locator(f"#reps-{browser_app['active_set_id']}")
             await expect(weight).to_have_attribute("placeholder", "62.0")
             await expect(reps).to_have_attribute("placeholder", "11")
-            await page.get_by_role("button", name="Complete set 1").click()
+            request_saved = asyncio.Event()
+            drop_response = asyncio.Event()
 
+            async def save_then_drop(route):
+                saved = await route.fetch()
+                assert saved.ok
+                request_saved.set()
+                await drop_response.wait()
+                await route.abort()
+
+            await page.route("**/sets/*/log", save_then_drop, times=1)
+            await page.get_by_role("button", name="Complete set 1").click()
+            await asyncio.wait_for(request_saved.wait(), timeout=5)
+
+            status = page.get_by_role("status")
+            try:
+                await expect(status).to_have_text("Saving…")
+                await expect(weight).to_be_disabled()
+                await expect(weight).to_have_value("")
+            finally:
+                drop_response.set()
+
+            await expect(status).to_contain_text("Could not save")
+            await expect(weight).to_be_enabled()
+            await weight.fill("70")
+            await page.get_by_role("button", name="Retry set 1").click()
+
+            await expect(status).to_have_text("Saved.")
             await expect(weight).to_be_disabled()
             await expect(reps).to_be_disabled()
             await expect(weight).to_have_value("62")
@@ -285,6 +361,40 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
                     assert logged_set.reps_completed == 11
             finally:
                 db_engine.dispose()
+
+            await page.get_by_role("button", name="Edit set 1").click()
+            await expect(weight).to_be_enabled()
+            await weight.fill("65")
+            await reps.fill("9")
+            await page.get_by_role("button", name="Save set 1").click()
+            await expect(weight).to_be_disabled()
+            await expect(weight).to_have_value("65")
+            await expect(reps).to_have_value("9")
+            await expect(status).to_have_text("Saved.")
+
+            stale_page = await context.new_page()
+            await stale_page.goto(page.url)
+            stale_weight = stale_page.locator(f"#weight-{browser_app['active_set_id']}")
+            stale_reps = stale_page.locator(f"#reps-{browser_app['active_set_id']}")
+            await stale_page.get_by_role("button", name="Edit set 1").click()
+            await stale_weight.fill("80")
+            await stale_reps.fill("12")
+
+            await page.get_by_role("button", name="Edit set 1").click()
+            await weight.fill("")
+            await reps.fill("")
+            await page.get_by_role("button", name="Save set 1").click()
+            await expect(status).to_have_text("Saved.")
+            for field in (weight, reps):
+                await expect(field).to_be_disabled()
+                await expect(field).to_have_value("")
+                assert await field.get_attribute("placeholder") in (None, "")
+
+            await page.reload()
+            for field in (weight, reps):
+                await expect(field).to_be_disabled()
+                await expect(field).to_have_value("")
+                assert await field.get_attribute("placeholder") in (None, "")
 
             mobile_notes = page.locator("textarea[form='finish-form']")
             await mobile_notes.fill("Browser test completed")
@@ -302,5 +412,17 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await page.locator("button[form='finish-form']").click()
 
             await expect(page.get_by_text("Browser test completed")).to_be_visible()
+            await stale_page.get_by_role("button", name="Save set 1").click()
+            await expect(stale_page.get_by_role("status")).to_contain_text(
+                "Session finished"
+            )
+            for field in (stale_weight, stale_reps):
+                await expect(field).to_be_disabled()
+                await expect(field).to_have_value("")
+                assert await field.get_attribute("placeholder") in (None, "")
+
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Delete", exact=True).click()
+            await expect(page).to_have_url(f"{browser_app['base_url']}/sessions")
         finally:
             await browser.close()

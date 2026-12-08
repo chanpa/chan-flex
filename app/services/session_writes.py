@@ -1,0 +1,184 @@
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timezone
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import SessionSet, WorkoutSession
+from app.repositories.program_repo import ProgramRepository
+from app.repositories.session_repo import SessionRepository
+from app.repositories.workout_repo import WorkoutRepository
+from app.schemas.session import SessionSetLog
+from app.services.user_writes import lock_user_writes
+
+
+class SessionWriteNotFound(Exception):
+    pass
+
+
+class SessionStateConflict(Exception):
+    pass
+
+
+class WorkoutUnavailable(Exception):
+    pass
+
+
+class SessionSetEditConflict(Exception):
+    def __init__(self, saved: SessionSet):
+        self.saved = saved
+
+
+class WorkoutHasNoExercises(Exception):
+    pass
+
+
+class ActiveSessionsExist(Exception):
+    def __init__(self, sessions: list[WorkoutSession]):
+        self.sessions = sessions
+
+
+class SessionWrites:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def start(self, user_id: str, program_id: str, workout_id: str) -> str:
+        await lock_user_writes(self.db, user_id)
+        program = await ProgramRepository(self.db).get_by_id(program_id, user_id)
+        if not program:
+            raise SessionWriteNotFound("Program not found")
+
+        workouts = WorkoutRepository(self.db)
+        workout = await workouts.get_by_id(workout_id, program_id)
+        if not workout:
+            raise SessionWriteNotFound("Workout not found")
+
+        if not workout.is_available_in(program):
+            raise WorkoutUnavailable(
+                "This workout is archived or belongs to an archived program."
+            )
+
+        active_sessions = await SessionRepository(self.db).get_active_for_user(user_id)
+        for active_session in active_sessions:
+            if active_session.workout_id == workout_id:
+                session_id = active_session.id
+                await self.db.commit()
+                return session_id
+        if active_sessions:
+            await self.db.commit()
+            raise ActiveSessionsExist(active_sessions)
+
+        exercises = await workouts.get_exercises(workout_id)
+        if not exercises:
+            raise WorkoutHasNoExercises("This workout has no exercises")
+
+        session = WorkoutSession(user_id=user_id, workout_id=workout_id)
+        self.db.add(session)
+        await self.db.flush()
+        for exercise in exercises:
+            for set_number in range(1, exercise.sets + 1):
+                self.db.add(
+                    SessionSet(
+                        session_id=session.id,
+                        workout_exercise_id=exercise.id,
+                        set_number=set_number,
+                        completed=False,
+                    )
+                )
+        session_id = session.id
+        await self.db.commit()
+        return session_id
+
+    async def log_set(
+        self,
+        user_id: str,
+        session_id: str,
+        set_id: str,
+        read_log: Callable[[], Awaitable[SessionSetLog]],
+    ) -> SessionSet:
+        session, session_set = await self._locked_set(user_id, session_id, set_id)
+
+        if session_set.completed:
+            return session_set
+        if session.is_finished:
+            raise SessionWriteNotFound()
+
+        self._apply_set_values(session_set, await read_log())
+        session_set.completed = True
+        session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        await self.db.commit()
+        return session_set
+
+    async def edit_set(
+        self,
+        user_id: str,
+        session_id: str,
+        set_id: str,
+        read_edit: Callable[[], Awaitable[SessionSetLog]],
+    ) -> SessionSet:
+        session, session_set = await self._locked_set(user_id, session_id, set_id)
+        if session.is_finished:
+            raise SessionSetEditConflict(session_set)
+        if not session_set.completed:
+            raise SessionWriteNotFound()
+
+        self._apply_set_values(session_set, await read_edit())
+        await self.db.commit()
+        return session_set
+
+    async def _locked_set(
+        self, user_id: str, session_id: str, set_id: str
+    ) -> tuple[WorkoutSession, SessionSet]:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        session_set = await self.db.scalar(
+            select(SessionSet).where(
+                SessionSet.id == set_id, SessionSet.session_id == session_id
+            )
+        )
+        if session_set is None:
+            raise SessionWriteNotFound()
+        return session, session_set
+
+    @staticmethod
+    def _apply_set_values(session_set: SessionSet, values: SessionSetLog) -> None:
+        session_set.weight_kg = values.weight_kg
+        session_set.reps_completed = values.reps_completed
+        session_set.notes = values.notes
+
+    async def finish(
+        self,
+        user_id: str,
+        session_id: str,
+        read_notes: Callable[[], Awaitable[str | None]],
+    ) -> None:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        if session.is_finished:
+            return
+
+        session.notes = await read_notes()
+        session.finished_at = datetime.now(timezone.utc)
+        await self.db.commit()
+
+    async def abandon(self, user_id: str, session_id: str) -> None:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        if session.is_finished:
+            raise SessionStateConflict("This session has already been finished.")
+        await self.db.delete(session)
+        await self.db.commit()
+
+    async def delete(self, user_id: str, session_id: str) -> None:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        if not session.is_finished:
+            raise SessionStateConflict("Use Abandon to discard an Active Session.")
+        await self.db.delete(session)
+        await self.db.commit()
+
+    async def _owned_session(self, user_id: str, session_id: str) -> WorkoutSession:
+        session = await SessionRepository(self.db).get_by_id(session_id, user_id)
+        if not session:
+            raise SessionWriteNotFound()
+        return session
