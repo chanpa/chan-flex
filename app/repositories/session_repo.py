@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -37,18 +37,46 @@ class SessionRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_for_workout(
-        self, workout_id: str, user_id: str
-    ) -> list[WorkoutSession]:
-        result = await self.session.execute(
-            self._base_query()
+    async def get_recent_progress_sets(
+        self, workout_id: str, user_id: str, exercise_ids: list[str]
+    ) -> list[tuple[SessionSet, datetime]]:
+        if not exercise_ids:
+            return []
+
+        # Dense rank gives every qualifying set in one appearance the same rank.
+        ranked_sets = (
+            select(
+                SessionSet.id.label("set_id"),
+                WorkoutSession.finished_at,
+                func.dense_rank()
+                .over(
+                    partition_by=SessionSet.workout_exercise_id,
+                    order_by=(WorkoutSession.started_at.desc(), WorkoutSession.id),
+                )
+                .label("appearance_rank"),
+            )
+            .join(WorkoutSession, SessionSet.session_id == WorkoutSession.id)
             .where(
                 WorkoutSession.workout_id == workout_id,
                 WorkoutSession.user_id == user_id,
+                WorkoutSession.finished_at.is_not(None),
+                SessionSet.workout_exercise_id.in_(exercise_ids),
+                SessionSet.completed.is_(True),
+                SessionSet.reps_completed.is_not(None),
             )
-            .order_by(WorkoutSession.started_at.desc())
+            .subquery()
         )
-        return result.scalars().all()
+        result = await self.session.execute(
+            select(SessionSet, ranked_sets.c.finished_at)
+            .join(ranked_sets, ranked_sets.c.set_id == SessionSet.id)
+            .where(ranked_sets.c.appearance_rank <= 2)
+            .order_by(
+                SessionSet.workout_exercise_id,
+                ranked_sets.c.appearance_rank,
+                SessionSet.set_number,
+            )
+        )
+        return list(result.tuples())
 
     async def get_all_for_user(
         self, user_id: str, limit: int = 20

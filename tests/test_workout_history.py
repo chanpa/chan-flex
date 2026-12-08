@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from app.db.models import SessionSet, WorkoutSession
+from app.db.models import SessionSet, User, WorkoutExercise, WorkoutSession
+from app.services.workout_history import WorkoutHistory
 
 
 async def record_session(db_session, workout, user, *, start, finish, sets):
@@ -26,6 +27,104 @@ async def record_session(db_session, workout, user, *, start, finish, sets):
         ]
     )
     return session
+
+
+async def test_workout_progress_materializes_only_the_relevant_history(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_id = workout_with_exercise["workout_exercise"].id
+    other_exercise = WorkoutExercise(
+        workout_id=workout.id,
+        exercise_id=workout_with_exercise["exercise"].id,
+        position=2,
+    )
+    other_user = User(
+        google_id="other-history-user", email="other-history@example.test"
+    )
+    db_session.add_all([other_exercise, other_user])
+    await db_session.flush()
+
+    for _ in range(50):
+        await record_session(
+            db_session,
+            workout,
+            user,
+            start=1,
+            finish=1,
+            sets=[(exercise_id, True, 30, 3)],
+        )
+        await record_session(
+            db_session,
+            workout,
+            user,
+            start=9,
+            finish=9,
+            sets=[(exercise_id, False, 120, 99), (exercise_id, True, 120, None)],
+        )
+    await record_session(
+        db_session,
+        workout,
+        user,
+        start=2,
+        finish=2,
+        sets=[(other_exercise.id, True, None, 4)],
+    )
+    await record_session(
+        db_session,
+        workout,
+        user,
+        start=3,
+        finish=3,
+        sets=[(exercise_id, True, 40, 4), (other_exercise.id, True, None, 6)],
+    )
+    await record_session(
+        db_session,
+        workout,
+        user,
+        start=4,
+        finish=4,
+        sets=[(exercise_id, True, 50, 5), (exercise_id, True, 50, 5)],
+    )
+    await record_session(
+        db_session,
+        workout,
+        other_user,
+        start=10,
+        finish=10,
+        sets=[(exercise_id, True, 200, 20)],
+    )
+    await db_session.commit()
+    await db_session.refresh(workout, ["exercises"])
+
+    connection = await db_session.connection()
+    raw_connection = await connection.get_raw_connection()
+    sqlite = raw_connection.driver_connection
+    rows_read = 0
+
+    def count_row(cursor, row):
+        nonlocal rows_read
+        rows_read += 1
+        return row
+
+    original_factory = sqlite.row_factory
+    sqlite.row_factory = count_row
+    try:
+        progress = await WorkoutHistory(db_session).workout_progress(workout, user.id)
+    finally:
+        sqlite.row_factory = original_factory
+
+    assert progress[exercise_id]["summary"] == "2 × 5 @ 50 kg"
+    assert progress[exercise_id]["comparison"]["items"] == [
+        {"label": "Weight up 10 kg", "direction": "up"},
+        {"label": "Reps up 6", "direction": "up"},
+    ]
+    assert progress[other_exercise.id]["summary"] == "1 × 6 reps"
+    assert progress[other_exercise.id]["comparison"]["items"] == [
+        {"label": "Reps up 2", "direction": "up"},
+    ]
+    # Five qualifying sets across four appearances, with room for related rows.
+    assert 0 < rows_read <= 20
 
 
 async def test_history_pages_use_their_own_session_chronology(
@@ -67,6 +166,22 @@ async def test_history_pages_use_their_own_session_chronology(
         finish=11,
         sets=[(exercise_id, True, 90, 9)],
     )
+    await record_session(
+        db_session,
+        workout,
+        user,
+        start=1,
+        finish=10,
+        sets=[(exercise_id, True, 120, 12)],
+    )
+    active = await record_session(
+        db_session,
+        workout,
+        user,
+        start=11,
+        finish=None,
+        sets=[(exercise_id, False, None, None)],
+    )
     await db_session.commit()
 
     session_detail = await client.get(f"/sessions/{current.id}")
@@ -80,6 +195,11 @@ async def test_history_pages_use_their_own_session_chronology(
     assert "1 × 6 @ 60 kg" in workout_detail.text
     assert "Weight up 10 kg" in workout_detail.text
     assert "Reps up 1" in workout_detail.text
+
+    active_detail = await client.get(f"/sessions/{active.id}")
+    assert active_detail.status_code == 200
+    assert 'placeholder="90.0"' in active_detail.text
+    assert 'placeholder="9"' in active_detail.text
 
 
 async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
@@ -127,6 +247,14 @@ async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
         finish=None,
         sets=[(exercise_id, True, 180, 99)],
     )
+    await record_session(
+        db_session,
+        workout,
+        user,
+        start=5,
+        finish=5,
+        sets=[(removed_id, True, 30, 7)],
+    )
     await db_session.commit()
 
     workout_detail = await client.get(f"/programs/{program.id}/workouts/{workout.id}")
@@ -144,3 +272,42 @@ async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
     assert "Removed exercise" in session_detail.text
     assert "Weight up 5 kg" in session_detail.text
     assert "Reps up 2" in session_detail.text
+
+
+async def test_workout_progress_follows_the_readded_workout_exercise(
+    client, db_session, user, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    original = workout_with_exercise["workout_exercise"]
+    original.is_archived = True
+    replacement = WorkoutExercise(
+        workout_id=workout.id,
+        exercise_id=original.exercise_id,
+        position=1,
+    )
+    db_session.add(replacement)
+    await db_session.flush()
+    await record_session(
+        db_session,
+        workout,
+        user,
+        start=1,
+        finish=1,
+        sets=[(original.id, True, 40, 4)],
+    )
+    await record_session(
+        db_session,
+        workout,
+        user,
+        start=2,
+        finish=2,
+        sets=[(replacement.id, True, 50, 5)],
+    )
+    await db_session.commit()
+
+    workout_detail = await client.get(f"/programs/{program.id}/workouts/{workout.id}")
+    assert workout_detail.status_code == 200
+    assert "1 × 5 @ 50 kg" in workout_detail.text
+    assert "Weight up" not in workout_detail.text
+    assert "Reps up" not in workout_detail.text

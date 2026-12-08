@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 from datetime import datetime
+from itertools import groupby
 from typing import TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,8 +27,10 @@ class WorkoutHistory:
         self.sessions = SessionRepository(db)
 
     async def workout_progress(self, workout: Workout, user_id: str) -> dict[str, dict]:
-        sessions = await self.sessions.get_for_workout(workout.id, user_id)
-        return _build_exercise_progress(workout.exercises, sessions)
+        sets = await self.sessions.get_recent_progress_sets(
+            workout.id, user_id, [exercise.id for exercise in workout.exercises]
+        )
+        return _build_exercise_progress(sets)
 
     async def session_detail(
         self, session_id: str, user_id: str
@@ -108,71 +111,56 @@ def _build_session_comparisons(
 
 
 def _build_exercise_progress(
-    workout_exercises: Iterable[WorkoutExercise],
-    sessions: Iterable[WorkoutSession],
+    rows: Iterable[tuple[SessionSet, datetime]],
 ) -> dict[str, dict]:
     """Build each exercise's latest-session summary and prior-session comparison."""
-    completed_sessions = [session for session in sessions if session.finished_at]
     progress = {}
+    for exercise_id, exercise_rows in groupby(
+        rows, key=lambda row: row[0].workout_exercise_id
+    ):
+        appearances = []
+        for _, session_rows in groupby(
+            exercise_rows, key=lambda row: row[0].session_id
+        ):
+            sets, finish_times = zip(*session_rows)
+            appearances.append((list(sets), finish_times[0]))
 
-    for workout_exercise in workout_exercises:
-        history = []
-        for session in completed_sessions:
-            sets = sorted(
-                _completed_sets(session.sets, workout_exercise.id),
-                key=lambda session_set: session_set.set_number,
-            )
-            if not sets:
-                continue
-
-            weighted = all(session_set.weight_kg is not None for session_set in sets)
-            if all(
-                (session_set.weight_kg, session_set.reps_completed)
-                == (sets[0].weight_kg, sets[0].reps_completed)
-                for session_set in sets
-            ):
-                if weighted:
-                    weight = f"{sets[0].weight_kg:g}"
-                    summary = f"{len(sets)} × {sets[0].reps_completed} @ {weight} kg"
-                else:
-                    summary = f"{len(sets)} × {sets[0].reps_completed} reps"
-            else:
-                summaries = [
-                    (
-                        f"{session_set.weight_kg:g} kg × {session_set.reps_completed}"
-                        if session_set.weight_kg is not None
-                        else f"{session_set.reps_completed} reps"
-                    )
-                    for session_set in sets[:3]
-                ]
-                if len(sets) > 3:
-                    summaries.append(f"+{len(sets) - 3} more")
-                summary = " · ".join(summaries)
-
-            history.append(
-                {
-                    "sets": sets,
-                    "date": session.finished_at.strftime("%b %-d"),
-                    "summary": summary,
-                }
-            )
-
-        if not history:
-            continue
-
-        latest = history[0]
-        previous_items = (
-            _compare_exercise_sets(latest["sets"], history[1]["sets"])
-            if len(history) > 1
+        latest_sets, finished_at = appearances[0]
+        comparison = (
+            _compare_exercise_sets(latest_sets, appearances[1][0])
+            if len(appearances) > 1
             else []
         )
-        progress[workout_exercise.id] = {
-            "date": latest["date"],
-            "summary": latest["summary"],
-            "comparison": {"items": previous_items} if previous_items else None,
+        progress[exercise_id] = {
+            "date": finished_at.strftime("%b %-d"),
+            "summary": _summarize_sets(latest_sets),
+            "comparison": {"items": comparison} if comparison else None,
         }
-
     return progress
+
+
+def _summarize_sets(sets: list[SessionSet]) -> str:
+    first = sets[0]
+    if all(
+        (session_set.weight_kg, session_set.reps_completed)
+        == (first.weight_kg, first.reps_completed)
+        for session_set in sets
+    ):
+        if first.weight_kg is not None:
+            return f"{len(sets)} × {first.reps_completed} @ {first.weight_kg:g} kg"
+        return f"{len(sets)} × {first.reps_completed} reps"
+
+    summaries = [
+        (
+            f"{session_set.weight_kg:g} kg × {session_set.reps_completed}"
+            if session_set.weight_kg is not None
+            else f"{session_set.reps_completed} reps"
+        )
+        for session_set in sets[:3]
+    ]
+    if len(sets) > 3:
+        summaries.append(f"+{len(sets) - 3} more")
+    return " · ".join(summaries)
 
 
 def _group_session_sets(session: WorkoutSession) -> list[SessionExerciseGroup]:
