@@ -58,8 +58,8 @@ async def test_created_workouts_are_persisted_in_day_order(
     [
         ("invalid", 422, "Name is required"),
         ("archived", 409, "This program is archived."),
-        ("private", 404, "Program not found"),
-        ("missing", 404, "Program not found"),
+        ("private", 404, "Not Found"),
+        ("missing", 404, "Not Found"),
     ],
 )
 async def test_rejected_workout_creation_leaves_program_unchanged(
