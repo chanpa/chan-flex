@@ -6,6 +6,17 @@ Use native GitHub sub-issues for parent-child relationships and native issue dep
 
 **PRs as a request surface: no.**
 
+## Implement a spec
+
+1. List open issues with numbers, titles, labels, and assignees to identify
+   candidates. Fetch the native sub-issue and blocker links for the selected
+   work.
+2. Save each selected spec and ticket body once in a session directory shared
+   with subagents. In the first handoff, give implementers the file paths and
+   dependency links for their work. Reuse those files during review.
+3. Give each completed spec and ticket its own `Closes #<number>` line in the
+   integration PR body so GitHub closes them when the PR merges.
+
 ## Publish a batch of sub-issues
 
 1. Save each approved issue body to its own file. Create issues in dependency

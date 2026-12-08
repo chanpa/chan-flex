@@ -35,6 +35,18 @@ The first browser test run installs Playwright's Chromium build. The browser
 tests create a temporary SQLite database and start a local test server; they do
 not use `chanflex.db` or call Google's OAuth service.
 
+## Regression test patterns
+
+- **Custom HTTP handlers.** Exercise the factory-built app over HTTP. Check
+  the status, rendered response, and relevant framework headers, such as
+  `Allow` on a 405. If the handler resolves identity, exercise supported
+  database dependency overrides and verify the original error still renders
+  when lookup fails. See [HTTP error tests](../tests/test_http_errors.py).
+- **Controls that move after an action.** Use Playwright to verify the new
+  order and where keyboard focus lands. Also cover the case where the person
+  moves focus elsewhere while the action is pending. See
+  [Active Session browser tests](../e2e/test_session_page.py).
+
 ## Pull request checks
 
 The `CI` workflow runs for pull requests and pushes to `main`. Its status check
