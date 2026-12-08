@@ -149,35 +149,41 @@
                     </p>
                 {% endif %}
                 <div id="muscle-rows" class="space-y-3">
-                    <div class="muscle-row flex gap-2 items-center">
-                        <select
-                            name="muscles[0][muscle]"
-                            class="select-field flex-1 text-sm"
-                        >
-                            {% for m in muscle_groups %}
-                                <option value="{{ m.value }}">
-                                    {{ m.value | replace("_", " ") | title }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <select
-                            name="muscles[0][role]"
-                            class="select-field w-28 text-sm"
-                        >
-                            {% for r in muscle_roles %}
-                                <option value="{{ r.value }}">
-                                    {{ r.value | title }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <button
-                            type="button"
-                            onclick="removeRow(this)"
-                            class="remove-btn shrink-0"
-                        >
-                            ×
-                        </button>
-                    </div>
+                    {% for row in muscle_rows | default([none]) %}
+                        <div class="muscle-row flex gap-2 items-center">
+                            <select
+                                name="muscles[{{ loop.index0 }}][muscle]"
+                                class="select-field flex-1 text-sm"
+                            >
+                                {% for m in muscle_groups %}
+                                    <option value="{{ m.value }}"
+                                        {% if row and row.muscle == m %}selected{% endif %}
+                                    >
+                                        {{ m.value | replace("_", " ") | title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <select
+                                name="muscles[{{ loop.index0 }}][role]"
+                                class="select-field w-28 text-sm"
+                            >
+                                {% for r in muscle_roles %}
+                                    <option value="{{ r.value }}"
+                                        {% if row and row.role == r %}selected{% endif %}
+                                    >
+                                        {{ r.value | title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <button
+                                type="button"
+                                onclick="removeRow(this)"
+                                class="remove-btn shrink-0"
+                            >
+                                ×
+                            </button>
+                        </div>
+                    {% endfor %}
                 </div>
                 <p class="tag text-faint mt-4 text-xs">
                     At least one Primary muscle required
@@ -212,7 +218,6 @@
     </form>
 
     <script>
-        let rowIndex = 1;
         const muscles = {{ muscle_groups | map(attribute="value") | list | tojson }};
         const roles   = {{ muscle_roles  | map(attribute="value") | list | tojson }};
         function buildOptions(values) {
@@ -225,6 +230,7 @@
         }
         function addMuscleRow() {
             const container = document.getElementById("muscle-rows");
+            const rowIndex = container.children.length;
             const div = document.createElement("div");
             div.className = "muscle-row flex gap-2 items-center";
             div.innerHTML = `
@@ -232,11 +238,16 @@
             <select name="muscles[${rowIndex}][role]" class="select-field w-28 text-sm">${buildOptions(roles)}</select>
             <button type="button" onclick="removeRow(this)" class="remove-btn shrink-0">×</button>`;
             container.appendChild(div);
-            rowIndex++;
         }
         function removeRow(btn) {
-            if (document.querySelectorAll(".muscle-row").length > 1)
-                btn.parentElement.remove();
+            const container = document.getElementById("muscle-rows");
+            if (container.children.length <= 1) return;
+            btn.parentElement.remove();
+            Array.from(container.children).forEach((row, index) => {
+                for (const select of row.querySelectorAll("select")) {
+                    select.name = select.name.replace(/\[\d+\]/, `[${index}]`);
+                }
+            });
         }
     </script>
 {% endblock %}
