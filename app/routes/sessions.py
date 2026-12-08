@@ -1,14 +1,16 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import User
+from app.db.models import SessionSet, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.session_repo import SessionRepository
 from app.schemas.session import SessionSetLog
 from app.services.session_writes import (
     ActiveSessionsExist,
+    SessionSetEditConflict,
     SessionWriteNotFound,
     SessionWrites,
     WorkoutHasNoExercises,
@@ -80,22 +82,49 @@ async def log_set(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
-    async def read_log() -> SessionSetLog:
-        form = await request.form()
-        try:
-            return SessionSetLog.from_form(form)
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-
     try:
         saved = await SessionWrites(db).log_set(
-            current_user.id, session_id, set_id, read_log
+            current_user.id, session_id, set_id, lambda: _read_set(request)
         )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
 
+    return _saved_set(saved)
+
+
+@router.post("/sessions/{session_id}/sets/{set_id}/edit", response_class=JSONResponse)
+async def edit_set(
+    request: Request,
+    session_id: str,
+    set_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
+):
+    try:
+        saved = await SessionWrites(db).edit_set(
+            current_user.id, session_id, set_id, lambda: _read_set(request)
+        )
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except SessionSetEditConflict as exc:
+        return JSONResponse(
+            status_code=409, content=jsonable_encoder(_saved_set(exc.saved, ok=False))
+        )
+
+    return _saved_set(saved)
+
+
+async def _read_set(request: Request) -> SessionSetLog:
+    form = await request.form()
+    try:
+        return SessionSetLog.from_form(form)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _saved_set(saved: SessionSet, *, ok: bool = True) -> dict:
     return {
-        "ok": True,
+        "ok": ok,
         "completed": saved.completed,
         "completed_at": saved.completed_at,
         "weight_kg": saved.weight_kg,
