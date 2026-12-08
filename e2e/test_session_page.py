@@ -430,7 +430,15 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await expect(weight).to_be_enabled()
             await weight.fill("65")
             await reps.fill("9")
-            await page.get_by_role("button", name="Save set 1").click()
+            await page.route("**/sets/*/edit", lambda route: route.abort(), times=1)
+            await bench.get_by_role("button", name="Save set 1").press("Enter")
+            await expect(status).to_contain_text("Could not save")
+            await expect(weight).to_be_enabled()
+            await expect(weight).to_have_value("65")
+            await expect(reps).to_have_value("9")
+            retry = bench.get_by_role("button", name="Retry set 1")
+            await expect(retry).to_be_focused()
+            await page.keyboard.press("Enter")
             await expect(weight).to_be_disabled()
             await expect(weight).to_have_value("65")
             await expect(reps).to_have_value("9")
@@ -446,6 +454,10 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await stale_bench.get_by_role("button", name="Edit set 1").click()
             await stale_weight.fill("80")
             await stale_reps.fill("12")
+            stale_notes = stale_bench.get_by_role(
+                "textbox", name="Notes / RPE for set 1"
+            )
+            await stale_notes.fill("Unsaved correction")
 
             await bench.get_by_role("button", name="Edit set 1").click()
             await weight.fill("")
@@ -493,6 +505,14 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await expect(stale_bench.get_by_role("status")).to_contain_text(
                 "Session finished"
             )
+            await expect(stale_notes).to_be_disabled()
+            await expect(stale_notes).to_have_value("Working set")
+            await expect(
+                stale_bench.get_by_role("button", name="Save set 1")
+            ).to_have_count(0)
+            await expect(
+                stale_bench.get_by_role("button", name="Edit set 1")
+            ).to_have_count(0)
             for field in (stale_weight, stale_reps):
                 await expect(field).to_be_disabled()
                 await expect(field).to_have_value("")
