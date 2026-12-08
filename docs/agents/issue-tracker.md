@@ -6,6 +6,23 @@ Use native GitHub sub-issues for parent-child relationships and native issue dep
 
 **PRs as a request surface: no.**
 
+## Pull requests for issues and specs
+
+Every issue or spec gets its own PR.
+
+- **Standalone issue or spec** — Branch from `main`, open the PR against
+  `main`, and include `Closes #<number>` in its body.
+- **Parent issue or spec** — Create its integration branch from `main`. Open
+  a draft PR against `main` as soon as the branch contains a change.
+- **Subticket** — Branch from the parent’s integration branch and target that
+  branch with the subticket’s PR. Reference the subticket with `#<number>`.
+  Review and merge each child PR independently. Keep the subticket open until
+  the parent PR merges into `main`.
+
+Independent subtickets can proceed in parallel. For a dependent subticket,
+wait until its blocker’s PR has merged, then branch from the updated parent
+branch.
+
 ## Implement a spec
 
 1. List open issues with numbers, titles, labels, and assignees to identify
@@ -14,13 +31,15 @@ Use native GitHub sub-issues for parent-child relationships and native issue dep
 2. Save each selected spec and ticket body once in a session directory shared
    with subagents. In the first handoff, give implementers the file paths and
    dependency links for their work. Reuse those files during review.
-3. Before marking the integration PR ready, add a **User story validation**
+3. Add a **User story validation**
    section to its body. Group stories by spec and state each expected outcome
    in enough detail to review it from the PR. Pair each outcome with a
    specific test and what it verified, or with short manual check steps and
    the expected result. Group related stories when the same evidence covers
    them. Mark any story that still needs verification as pending.
-4. Give each completed spec and ticket its own `Closes #<number>` line in the
+4. Mark the parent PR ready only after every child PR has merged and the
+   combined change passes the spec’s validation.
+5. Give each completed spec and ticket its own `Closes #<number>` line in the
    integration PR body so GitHub closes them when the PR merges.
 
 ## Publish a batch of sub-issues
