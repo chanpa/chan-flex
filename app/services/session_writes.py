@@ -16,6 +16,10 @@ class SessionWriteNotFound(Exception):
     pass
 
 
+class WorkoutUnavailable(Exception):
+    pass
+
+
 class WorkoutHasNoExercises(Exception):
     pass
 
@@ -39,6 +43,11 @@ class SessionWrites:
         workout = await workouts.get_by_id(workout_id, program_id)
         if not workout:
             raise SessionWriteNotFound("Workout not found")
+
+        if not workout.is_available_in(program):
+            raise WorkoutUnavailable(
+                "This workout is archived or belongs to an archived program."
+            )
 
         active_sessions = await SessionRepository(self.db).get_active_for_user(user_id)
         for active_session in active_sessions:

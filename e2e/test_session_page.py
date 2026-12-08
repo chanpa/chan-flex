@@ -216,6 +216,55 @@ async def test_landing_page_offers_google_sign_in(browser_app):
 
 
 @pytest.mark.asyncio
+async def test_plans_can_be_archived_and_restored_from_planning(browser_app):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{base_url}/programs/new")
+            await page.locator('input[name="name"]').fill("Archive Test Program")
+            await page.locator('button[type="submit"]').click()
+
+            await page.get_by_role("link", name="Add Workout").first.click()
+            await page.locator('input[name="name"]').fill("Archive Test Workout")
+            await page.get_by_role("button", name="Create Workout").click()
+            await page.get_by_role("button", name="Archive Workout").click()
+            workout_link = page.get_by_role("link", name="Archive Test Workout")
+            await expect(workout_link).to_have_count(0)
+            await page.get_by_role("link", name="Archived Workouts", exact=True).click()
+            await workout_link.click()
+            await page.get_by_role("button", name="Restore Workout").click()
+            await page.get_by_role("link", name="Archive Test Program").click()
+            await expect(workout_link).to_be_visible()
+
+            await page.get_by_role("button", name="Archive Program").click()
+            await expect(
+                page.get_by_role("link", name="Archive Test Program")
+            ).to_have_count(0)
+            await page.get_by_role("link", name="Archived Programs", exact=True).click()
+            await page.get_by_role("link", name="Archive Test Program").click()
+            await page.get_by_role("button", name="Restore Program").click()
+
+            await page.goto(f"{base_url}/programs")
+            await expect(
+                page.get_by_role("link", name="Archive Test Program")
+            ).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
 async def test_session_page_shows_previous_weight_and_rep_comparisons(browser_app):
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()

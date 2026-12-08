@@ -16,10 +16,12 @@ class ProgramRepository:
             )
         )
 
-    async def get_all_for_user(self, user_id: str) -> list[Program]:
+    async def get_all_for_user(
+        self, user_id: str, *, archived: bool = False
+    ) -> list[Program]:
         result = await self.session.execute(
             self._base_query()
-            .where(Program.user_id == user_id)
+            .where(Program.user_id == user_id, Program.is_archived.is_(archived))
             .order_by(Program.created_at.desc())
         )
         return result.scalars().all()
@@ -34,13 +36,15 @@ class ProgramRepository:
 
     async def get_program_count(self, user_id: str) -> int:
         return await self.session.scalar(
-            select(func.count(Program.id)).where(Program.user_id == user_id)
+            select(func.count(Program.id)).where(
+                Program.user_id == user_id, Program.is_archived.is_(False)
+            )
         )
 
-    async def get_most_recent_program(self, user_id: str) -> Program:
+    async def get_most_recent_program(self, user_id: str) -> Program | None:
         result = await self.session.execute(
             self._base_query()
-            .where(Program.user_id == user_id)
+            .where(Program.user_id == user_id, Program.is_archived.is_(False))
             .order_by(Program.updated_at.desc())
             .limit(1)
         )
@@ -63,6 +67,3 @@ class ProgramRepository:
         await self.session.flush()
         await self.session.refresh(program)
         return program
-
-    async def delete(self, program: Program) -> None:
-        await self.session.delete(program)

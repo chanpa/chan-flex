@@ -41,7 +41,11 @@ class WorkoutRepository:
         return await self.session.scalar(
             select(func.count(Workout.id))
             .join(Program)
-            .where(Program.user_id == user_id)
+            .where(
+                Program.user_id == user_id,
+                Program.is_archived.is_(False),
+                Workout.is_archived.is_(False),
+            )
         )
 
     async def add_exercise(
@@ -116,6 +120,3 @@ class WorkoutRepository:
         ):
             exercise.position = position
         return True
-
-    async def delete(self, workout: Workout) -> None:
-        await self.session.delete(workout)

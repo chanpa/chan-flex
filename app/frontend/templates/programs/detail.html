@@ -11,15 +11,14 @@
         </nav>
         <form
             method="post"
-            action="/programs/{{ program.id }}/delete"
-            onsubmit="return confirm('Delete this program? This cannot be undone.')"
+            action="/programs/{{ program.id }}/{{ 'restore' if program.is_archived else 'archive' }}"
             class="shrink-0"
         >
             <button
                 type="submit"
-                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4 text-[var(--color-red-500)] border-[color-mix(in_srgb,var(--color-red-500)_30%,transparent)]"
+                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
             >
-                Delete
+                {{ "Restore Program" if program.is_archived else "Archive Program" }}
             </button>
         </form>
     </div>
@@ -37,6 +36,9 @@
             >
                 {{ program.name }}
             </h1>
+            {% if program.is_archived %}
+                <p class="tag text-muted mb-2">Archived Program</p>
+            {% endif %}
             {% if program.description %}
                 <p
                     class="text-muted text-base sm:text-lg border-l-2 accent-border pl-4 sm:pl-5 max-w-xl"
@@ -48,14 +50,14 @@
     </div>
 
     {% set total_exercises = namespace(count=0) %}
-    {% for workout in program.workouts %}{% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}{% endfor %}
+    {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}{% endfor %}
 
     <div
         class="flex gap-4 sm:gap-8 p-4 sm:p-6 border border-theme bg-elevated mb-6 sm:mb-10 overflow-x-auto"
     >
         <div class="shrink-0">
             <p class="display font-extrabold text-3xl sm:text-4xl accent-text">
-                {{ program.workouts | length }}
+                {{ workouts | length }}
             </p>
             <p class="tag text-muted">Workouts</p>
         </div>
@@ -79,18 +81,33 @@
 
     <div class="flex items-center justify-between mb-4 sm:mb-6">
         <h2 class="display font-bold text-2xl sm:text-3xl uppercase">
-            Workouts
+            {{ "Archived Workouts" if archived_workouts else "Workouts" }}
         </h2>
-        <a
-            href="/programs/{{ program.id }}/workouts/new"
-            class="btn-primary text-sm sm:text-base px-3 sm:px-6"
-            >+ <span class="hidden sm:inline">Add </span>Workout</a
-        >
+        {% if not program.is_archived %}
+            <div class="flex gap-2">
+                {% if archived_workouts %}
+                    <a class="btn-ghost" href="/programs/{{ program.id }}"
+                        >Active Workouts</a
+                    >
+                {% else %}
+                    <a
+                        class="btn-ghost"
+                        href="/programs/{{ program.id }}?archived_workouts=true"
+                        >Archived Workouts</a
+                    >
+                    <a
+                        href="/programs/{{ program.id }}/workouts/new"
+                        class="btn-primary text-sm sm:text-base px-3 sm:px-6"
+                        >+ <span class="hidden sm:inline">Add </span>Workout</a
+                    >
+                {% endif %}
+            </div>
+        {% endif %}
     </div>
 
-    {% if program.workouts %}
+    {% if workouts %}
         <div class="space-y-px">
-            {% for workout in program.workouts %}
+            {% for workout in workouts %}
                 <a
                     href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
                     class="flex items-center justify-between bg-surface hover:bg-elevated transition-colors p-4 sm:p-5 group block"
@@ -141,16 +158,18 @@
             <p
                 class="display font-bold text-2xl sm:text-3xl uppercase text-faint mb-2"
             >
-                No workouts yet
+                {{ "No archived workouts" if archived_workouts else "No workouts yet" }}
             </p>
-            <p class="text-faint mb-5 sm:mb-6 text-sm">
-                Add your first workout session to this program.
-            </p>
-            <a
-                href="/programs/{{ program.id }}/workouts/new"
-                class="btn-primary"
-                >+ Add Workout</a
-            >
+            {% if not (archived_workouts or program.is_archived) %}
+                <p class="text-faint mb-5 sm:mb-6 text-sm">
+                    Add your first workout to this program.
+                </p>
+                <a
+                    href="/programs/{{ program.id }}/workouts/new"
+                    class="btn-primary"
+                    >+ Add Workout</a
+                >
+            {% endif %}
         </div>
     {% endif %}
 {% endblock %}
