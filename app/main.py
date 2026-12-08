@@ -1,17 +1,21 @@
+import inspect
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI
+from fastapi.concurrency import contextmanager_in_threadpool
 from fastapi.requests import Request
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config, middleware, routes
 from app.auth.adapters import get_auth_adapter
-from app.db import engine
+from app.dependencies import get_current_user, get_db
 from app.frontend import render
 
 logger = logging.getLogger("uvicorn.error")
@@ -37,6 +41,51 @@ async def lifespan(app: FastAPI):
     yield
 
 
+async def healthz(db: AsyncSession = Depends(get_db)):
+    await db.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
+@asynccontextmanager
+async def _error_page_database(provider):
+    # Error handlers bypass route dependency injection.
+    call = getattr(provider, "__call__", None)
+    if inspect.isasyncgenfunction(provider) or inspect.isasyncgenfunction(call):
+        async with asynccontextmanager(provider)() as db:
+            yield db
+    elif inspect.isgeneratorfunction(provider) or inspect.isgeneratorfunction(call):
+        async with contextmanager_in_threadpool(contextmanager(provider)()) as db:
+            yield db
+    elif inspect.iscoroutinefunction(provider) or inspect.iscoroutinefunction(call):
+        yield await provider()
+    else:
+        yield await run_in_threadpool(provider)
+
+
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    current_user = None
+    if request.scope.get("session", {}).get("user_id"):
+        database_dependency = request.app.dependency_overrides.get(get_db, get_db)
+        try:
+            async with _error_page_database(database_dependency) as db:
+                current_user = await get_current_user(request, db)
+        except Exception:
+            current_user = None
+            logger.debug(
+                "Could not resolve identity for HTTP error page", exc_info=True
+            )
+
+    title, message = ERROR_MESSAGES.get(exc.status_code, ("Error", str(exc.detail)))
+    return render(
+        request,
+        "error.html",
+        {"status_code": exc.status_code, "title": title, "message": message},
+        current_user=current_user,
+        status_code=exc.status_code,
+        headers=exc.headers,
+    )
+
+
 def create_app() -> FastAPI:
     app = FastAPI(lifespan=lifespan)
 
@@ -47,39 +96,11 @@ def create_app() -> FastAPI:
     )
     middleware.register_middleware(app)
     routes.register_routes(app)
+    app.add_api_route("/healthz", healthz, include_in_schema=False)
+
+    app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 
     return app
 
 
 app = create_app()
-
-
-@app.get("/healthz", include_in_schema=False)
-async def healthz():
-    async with engine.connect() as connection:
-        await connection.execute(text("SELECT 1"))
-    return {"status": "ok"}
-
-
-@app.exception_handler(StarletteHTTPException)
-async def http_exception_handler(request: Request, exc: HTTPException):
-    current_user = None
-    try:
-        from app.dependencies import get_db
-        from app.repositories.user_repo import UserRepository
-
-        async for db in get_db():
-            user_id = request.session.get("user_id")
-            if user_id:
-                current_user = await UserRepository(db).get_by_id(user_id)
-    except Exception:
-        pass
-
-    title, message = ERROR_MESSAGES.get(exc.status_code, ("Error", str(exc.detail)))
-    return render(
-        request,
-        "error.html",
-        {"status_code": exc.status_code, "title": title, "message": message},
-        current_user=current_user,
-        status_code=exc.status_code,
-    )

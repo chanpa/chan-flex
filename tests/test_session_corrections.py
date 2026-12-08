@@ -58,8 +58,20 @@ async def test_edit_preserves_completion_time_and_survives_log_retry(
         )
         assert retry.status_code == 200
         assert retry.json() == correct
+        cleared = await client.post(
+            f"{set_url}/edit",
+            data={"weight_kg": "", "reps_completed": "", "notes": ""},
+        )
+        assert cleared.status_code == 200
+        assert cleared.json() == {
+            **original,
+            "weight_kg": None,
+            "reps_completed": None,
+            "notes": None,
+        }
+
         assert (await client.post(f"{session_url}/finish")).status_code == 303
-        assert (await client.post(f"{set_url}/log")).json() == correct
+        assert (await client.post(f"{set_url}/log")).json() == cleared.json()
 
 
 @pytest.mark.parametrize("first_action", ["edit", "finish"])

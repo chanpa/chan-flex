@@ -51,38 +51,33 @@
     <div
         class="flex gap-4 sm:gap-8 p-4 sm:p-6 border border-theme bg-elevated mb-6 sm:mb-10 overflow-x-auto"
     >
-        {% set completed_sets = ws.sets | selectattr("completed") | list %}
         <div class="shrink-0">
             <p class="display font-extrabold text-3xl sm:text-4xl accent-text">
-                {{ completed_sets | length }}
+                {{ totals.completed_set_count }}
             </p>
             <p class="tag text-muted">Sets done</p>
         </div>
         <div class="w-px bg-[var(--border)] shrink-0"></div>
         <div class="shrink-0">
-            {% set total_reps = namespace(count=0) %}
-            {% for s in completed_sets %}{% if s.reps_completed %}{% set total_reps.count = total_reps.count + s.reps_completed %}{% endif %}{% endfor %}
             <p class="display font-extrabold text-3xl sm:text-4xl">
-                {{ total_reps.count }}
+                {{ totals.total_reps }}
             </p>
             <p class="tag text-muted">Total reps</p>
         </div>
-        {% if ws.duration_minutes %}
+        {% if totals.duration_minutes %}
             <div class="w-px bg-[var(--border)] shrink-0"></div>
             <div class="shrink-0">
                 <p class="display font-extrabold text-3xl sm:text-4xl">
-                    {{ ws.duration_minutes }}
+                    {{ totals.duration_minutes }}
                 </p>
                 <p class="tag text-muted">Minutes</p>
             </div>
         {% endif %}
-        {% set total_vol = namespace(count=0) %}
-        {% for s in completed_sets %}{% if s.weight_kg and s.reps_completed %}{% set total_vol.count = total_vol.count + (s.weight_kg * s.reps_completed) %}{% endif %}{% endfor %}
-        {% if total_vol.count > 0 %}
+        {% if totals.volume_display is not none %}
             <div class="w-px bg-[var(--border)] shrink-0"></div>
             <div class="shrink-0">
                 <p class="display font-extrabold text-3xl sm:text-4xl">
-                    {{ "%.0f"|format(total_vol.count) }}
+                    {{ totals.volume_display }}
                 </p>
                 <p class="tag text-muted">Total kg lifted</p>
             </div>
@@ -140,7 +135,7 @@
                                     <p
                                         class="display font-bold text-xl sm:text-2xl"
                                     >
-                                        {{ s.weight_kg if s.weight_kg else '—' }}<span
+                                        {{ s.weight_display }}<span
                                             class="text-sm text-faint"
                                         >
                                             kg</span
@@ -152,7 +147,7 @@
                                     <p
                                         class="display font-bold text-xl sm:text-2xl"
                                     >
-                                        {{ s.reps_completed if s.reps_completed else '—' }}<span
+                                        {{ s.reps_display }}<span
                                             class="text-sm text-faint"
                                         >
                                             reps</span

@@ -115,6 +115,23 @@ def app(db_session):
 
 
 @pytest_asyncio.fixture
+async def unavailable_database(app, tmp_path, monkeypatch):
+    database = tmp_path / "missing" / "test.db"
+    engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
+    sessions = async_sessionmaker(engine)
+
+    async def override_db():
+        async with sessions() as session:
+            yield session
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, override_db)
+    try:
+        yield
+    finally:
+        await engine.dispose()
+
+
+@pytest_asyncio.fixture
 async def client(app, user):
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://testserver"

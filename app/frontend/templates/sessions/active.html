@@ -67,7 +67,11 @@
     <div id="exercise-list" class="space-y-4 sm:space-y-6">
         {% for group in grouped %}
             {% set we = group.workout_exercise %}
-            <div class="border border-theme" id="exercise-{{ group.workout_exercise_id }}">
+            <div
+                class="border border-theme"
+                id="exercise-{{ group.workout_exercise_id }}"
+                data-exercise-card
+            >
                 <div
                     class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface"
                 >
@@ -111,12 +115,16 @@
                 <div class="divide-y divide-[var(--border-subtle)]">
                     {% for s in group.sets %}
                         {% set prev = prev_lookup.get((s.workout_exercise_id, s.set_number)) %}
+                        {% set suggested_weight = prev.weight_kg if prev and prev.weight_kg is not none else none %}
+                        {% set suggested_reps = prev.reps_completed if prev and prev.reps_completed is not none else (we.reps if we else none) %}
                         <div
                             class="set-row flex flex-col gap-2 p-3 sm:p-4 transition-colors {% if s.completed %}
                                 bg-elevated opacity-60
                             {% endif %}"
                             id="set-{{ s.id }}"
                             data-set-url="/sessions/{{ ws.id }}/sets/{{ s.id }}"
+                            data-set-number="{{ s.set_number }}"
+                            {% if s.completed %}data-completed{% endif %}
                         >
                             <!-- Top row: set number + kg + reps + complete button -->
                             <div class="flex items-end gap-2 sm:gap-3">
@@ -128,6 +136,7 @@
                                 </div>
                                 <div class="flex-1">
                                     <label
+                                        for="weight-{{ s.id }}"
                                         class="tag text-faint text-xs block mb-1"
                                         >kg</label
                                     >
@@ -136,7 +145,8 @@
                                         step="0.5"
                                         min="0"
                                         {% if not s.completed %}
-                                            placeholder="{{ prev.weight_kg if prev and prev.weight_kg else '—' }}"
+                                            placeholder="{{ suggested_weight if suggested_weight is not none else '—' }}"
+                                            {% if suggested_weight is not none %}data-suggestion="{{ suggested_weight }}"{% endif %}
                                         {% endif %}
                                         value="{{ s.weight_kg if s.weight_kg is not none else '' }}"
                                         class="input-field text-center text-sm"
@@ -147,6 +157,7 @@
                                 </div>
                                 <div class="flex-1">
                                     <label
+                                        for="reps-{{ s.id }}"
                                         class="tag text-faint text-xs block mb-1"
                                         >reps</label
                                     >
@@ -154,7 +165,8 @@
                                         type="number"
                                         min="0"
                                         {% if not s.completed %}
-                                            placeholder="{{ prev.reps_completed if prev and prev.reps_completed else (we.reps if we else '—') }}"
+                                            placeholder="{{ suggested_reps if suggested_reps is not none else '—' }}"
+                                            {% if suggested_reps is not none %}data-suggestion="{{ suggested_reps }}"{% endif %}
                                         {% endif %}
                                         value="{{ s.reps_completed if s.reps_completed is not none else '' }}"
                                         class="input-field text-center text-sm"
@@ -166,8 +178,7 @@
 
                                 <button
                                     type="button"
-                                    data-set-action="{{ 'edit' if s.completed else 'log' }}"
-                                    data-set-number="{{ s.set_number }}"
+                                    data-set-action
                                     aria-label="{{ 'Edit' if s.completed else 'Complete' }} set {{ s.set_number }}"
                                     class="btn-ghost shrink-0 hover:[border-color:var(--accent)]"
                                     style="min-width:44px;min-height:44px;"
@@ -181,6 +192,7 @@
                                 <input
                                     type="text"
                                     placeholder="Notes / RPE..."
+                                    aria-label="Notes / RPE for set {{ s.set_number }}"
                                     value="{{ s.notes or '' }}"
                                     class="input-field text-sm"
                                     id="notes-{{ s.id }}"

@@ -29,7 +29,8 @@ async def test_landing_page_and_protected_routes(anonymous_client, client):
 
     protected = await anonymous_client.get("/programs", follow_redirects=False)
     assert protected.status_code == 403
-    assert protected.json() == {"detail": "Login required"}
+    assert "<title>403 — ChanFlex</title>" in protected.text
+    assert "Login Required" in protected.text
 
     dashboard = await client.get("/")
     assert dashboard.status_code == 200
@@ -224,7 +225,8 @@ async def test_program_is_scoped_to_signed_in_user(client, db_session):
 
     response = await client.get(f"/programs/{other.id}")
     assert response.status_code == 404
-    assert response.json() == {"detail": "Program not found"}
+    assert "<title>404 — ChanFlex</title>" in response.text
+    assert "Not Found" in response.text
 
 
 async def test_user_cannot_archive_or_restore_another_users_plans(client, db_session):

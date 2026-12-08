@@ -1,10 +1,18 @@
+from dataclasses import dataclass
 from datetime import datetime
+from itertools import groupby
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.models import Exercise, SessionSet, WorkoutExercise, WorkoutSession
+
+
+@dataclass(frozen=True)
+class WorkoutExerciseAppearance:
+    finished_at: datetime
+    sets: list[SessionSet]
 
 
 class SessionRepository:
@@ -37,18 +45,58 @@ class SessionRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_for_workout(
-        self, workout_id: str, user_id: str
-    ) -> list[WorkoutSession]:
-        result = await self.session.execute(
-            self._base_query()
+    async def get_recent_workout_exercise_appearances(
+        self, workout_id: str, user_id: str, workout_exercise_ids: list[str]
+    ) -> dict[str, list[WorkoutExerciseAppearance]]:
+        if not workout_exercise_ids:
+            return {}
+
+        # Dense rank gives every qualifying set in one appearance the same rank.
+        ranked_sets = (
+            select(
+                SessionSet.id.label("set_id"),
+                WorkoutSession.finished_at,
+                func.dense_rank()
+                .over(
+                    partition_by=SessionSet.workout_exercise_id,
+                    order_by=(WorkoutSession.started_at.desc(), WorkoutSession.id),
+                )
+                .label("appearance_rank"),
+            )
+            .join(WorkoutSession, SessionSet.session_id == WorkoutSession.id)
             .where(
                 WorkoutSession.workout_id == workout_id,
                 WorkoutSession.user_id == user_id,
+                WorkoutSession.finished_at.is_not(None),
+                SessionSet.workout_exercise_id.in_(workout_exercise_ids),
+                SessionSet.completed.is_(True),
+                SessionSet.reps_completed.is_not(None),
             )
-            .order_by(WorkoutSession.started_at.desc())
+            .subquery()
         )
-        return result.scalars().all()
+        result = await self.session.execute(
+            select(SessionSet, ranked_sets.c.finished_at)
+            .join(ranked_sets, ranked_sets.c.set_id == SessionSet.id)
+            .where(ranked_sets.c.appearance_rank <= 2)
+            .order_by(
+                SessionSet.workout_exercise_id,
+                ranked_sets.c.appearance_rank,
+                SessionSet.set_number,
+            )
+        )
+        appearances: dict[str, list[WorkoutExerciseAppearance]] = {}
+        for (workout_exercise_id, _), rows in groupby(
+            result.tuples(),
+            key=lambda row: (row[0].workout_exercise_id, row[0].session_id),
+        ):
+            first_set, finished_at = next(rows)
+            appearances.setdefault(workout_exercise_id, []).append(
+                WorkoutExerciseAppearance(
+                    finished_at=finished_at,
+                    sets=[first_set, *(session_set for session_set, _ in rows)],
+                )
+            )
+        return appearances
 
     async def get_all_for_user(
         self, user_id: str, limit: int = 20
