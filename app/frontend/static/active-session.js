@@ -55,7 +55,8 @@ function initializeSetRow(row) {
     }
     pending = true;
     setDisabled(true);
-    button.disabled = true;
+    // Keep focus on the action while the pending guard prevents resubmission.
+    button.setAttribute("aria-disabled", "true");
     status.textContent = "Saving…";
 
     let saved;
@@ -74,7 +75,7 @@ function initializeSetRow(row) {
       }
     } catch {
       setDisabled(false);
-      button.disabled = false;
+      button.removeAttribute("aria-disabled");
       labelAction("Retry");
       status.textContent = "Could not save this set. Try again.";
       return;
@@ -100,7 +101,7 @@ function initializeSetRow(row) {
 
     action = "edit";
     labelAction("Edit");
-    button.disabled = false;
+    button.removeAttribute("aria-disabled");
     status.textContent = "Saved.";
     if (logging && saved.completed) {
       moveCompletedExercise(row.closest("[data-exercise-card]"), true);
