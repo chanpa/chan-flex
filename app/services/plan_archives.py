@@ -4,11 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import Workout, WorkoutSession
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.services.plan_mutations import PlanNotFound as PlanNotFound
 from app.services.user_writes import lock_user_writes
-
-
-class PlanNotFound(Exception):
-    pass
 
 
 class PlanHasActiveSession(Exception):

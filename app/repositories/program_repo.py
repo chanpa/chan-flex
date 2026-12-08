@@ -26,12 +26,15 @@ class ProgramRepository:
         )
         return result.scalars().all()
 
-    async def get_by_id(self, program_id: str, user_id: str) -> Program | None:
-        result = await self.session.execute(
-            self._base_query().where(
-                Program.id == program_id, Program.user_id == user_id
-            )
+    async def get_by_id(
+        self, program_id: str, user_id: str, *, fresh: bool = False
+    ) -> Program | None:
+        query = self._base_query().where(
+            Program.id == program_id, Program.user_id == user_id
         )
+        if fresh:
+            query = query.execution_options(populate_existing=True)
+        result = await self.session.execute(query)
         return result.scalar_one_or_none()
 
     async def get_program_count(self, user_id: str) -> int:

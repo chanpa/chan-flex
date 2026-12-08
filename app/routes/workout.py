@@ -9,7 +9,13 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
-from app.services.plan_archives import PlanArchives, PlanHasActiveSession, PlanNotFound
+from app.services.plan_archives import PlanArchives, PlanHasActiveSession
+from app.services.plan_mutations import (
+    InvalidWorkout,
+    PlanMutations,
+    PlanNotFound,
+    PlanUnavailable,
+)
 from app.services.user_writes import lock_user_writes
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_views import build_workout_muscle_colors
@@ -85,22 +91,27 @@ async def create_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    await lock_user_writes(db, current_user.id)
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
-    if not program:
-        raise HTTPException(status_code=404, detail="Program not found")
-    if program.is_archived:
-        raise HTTPException(status_code=409, detail="This program is archived.")
+    form = None
 
-    form = await request.form()
+    async def read_workout() -> WorkoutCreate:
+        nonlocal form
+        form = await request.form()
+        return WorkoutCreate.from_form(form)
+
     try:
-        workout_data = WorkoutCreate.from_form(form)
-    except ValueError as exc:
+        workout_id = await PlanMutations(db).create_workout(
+            current_user.id, program_id, read_workout
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except InvalidWorkout as exc:
         return render(
             request,
             "workouts/new.html",
             {
-                "program": program,
+                "program": exc.program,
                 "errors": {"name": str(exc)},
                 "form": form,
             },
@@ -109,17 +120,8 @@ async def create_workout(
             status_code=422,
         )
 
-    day_number = len(program.workouts) + 1
-    workout = await WorkoutRepository(db).create(
-        program_id=program_id,
-        name=workout_data.name,
-        day_number=day_number,
-        notes=workout_data.notes,
-    )
-    await db.commit()
-
     return RedirectResponse(
-        url=f"/programs/{program_id}/workouts/{workout.id}", status_code=303
+        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
     )
 
 
