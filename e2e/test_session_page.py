@@ -70,8 +70,21 @@ def browser_app(tmp_path_factory):
             name="Browser Test Workout",
             day_number=1,
         )
-        db.add(workout)
+        sibling_workout = Workout(
+            program_id=program.id,
+            name="Browser Test Sibling",
+            day_number=2,
+        )
+        db.add_all([workout, sibling_workout])
         db.flush()
+        sibling_prescription = WorkoutExercise(
+            workout_id=sibling_workout.id,
+            exercise_id=other_exercise.id,
+            position=1,
+            sets=3,
+            reps=10,
+        )
+        db.add(sibling_prescription)
 
         workout_exercise = WorkoutExercise(
             workout_id=workout.id,
@@ -744,5 +757,37 @@ async def test_person_can_create_and_reopen_a_prescribed_workout(browser_app):
             await expect(page.get_by_role("link", name="Upper Day")).to_be_visible()
             await page.get_by_role("link", name="Upper Day").press("Enter")
             await expect(page.get_by_text("Playwright Bench Press")).to_be_visible()
+            await page.goto(f"{browser_app['base_url']}/programs")
+            await page.get_by_role("link", name="Browser Test Program").click()
+            await expect(
+                page.get_by_role("link", name="Browser Test Workout")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Browser Test Sibling")
+            ).to_be_visible()
+            await page.get_by_role("link", name="Browser Test Workout").click()
+
+            await expect(
+                page.get_by_role("heading", name="Browser Test Workout")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Playwright Bench Press")
+            ).to_be_visible()
+            await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
+            await expect(page.get_by_text("Reps up 3")).to_be_visible()
+            await expect(page.get_by_role("button", name="▶ Start")).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Browser Test Sibling")
+            ).to_have_count(0)
+
+            await page.get_by_role("link", name="Browser Test Program").click()
+            await page.get_by_role("link", name="Browser Test Sibling").click()
+            await page.get_by_role("button", name="Archive Workout").click()
+            await page.get_by_role("link", name="Archived Workouts", exact=True).click()
+            await page.get_by_role("link", name="Browser Test Sibling").click()
+            await expect(
+                page.get_by_text("Archived Workout", exact=True)
+            ).to_be_visible()
+            await expect(page.get_by_role("button", name="▶ Start")).to_have_count(0)
         finally:
             await browser.close()
