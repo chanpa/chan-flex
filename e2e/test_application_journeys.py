@@ -1,11 +1,14 @@
 import asyncio
+import base64
+import json
 from urllib.parse import parse_qs, urlparse
 
+from itsdangerous import TimestampSigner
 import pytest
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from app.db.models import Exercise, ExerciseMuscle, SessionSet
+from app.db.models import Exercise, ExerciseMuscle, SessionSet, User
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
 
 
@@ -551,6 +554,173 @@ async def test_exercise_filters_persist_across_catalog_pages(browser_app):
             await expect(page.get_by_text("No exercises found")).to_be_visible()
             await expect(
                 page.get_by_role("link", name="+ Add Exercise")
+            ).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_create_and_inspect_community_exercise(browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        other_user = User(
+            google_id="other-playwright-user",
+            email="other-playwright@example.test",
+            email_verified=True,
+            name="Other Playwright User",
+        )
+        db.add(other_user)
+        db.flush()
+        other_user_id = other_user.id
+        db.commit()
+    engine.dispose()
+
+    other_cookie_payload = base64.b64encode(
+        json.dumps({"user_id": other_user_id}).encode("utf-8")
+    )
+    other_session_cookie = (
+        TimestampSigner("playwright-test-secret")
+        .sign(other_cookie_payload)
+        .decode("utf-8")
+    )
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{browser_app['base_url']}/exercises/new")
+
+            await page.get_by_role("button", name="Create Exercise").click()
+            await expect(page.get_by_text("Name is required")).to_be_visible()
+
+            await page.locator('input[name="name"]').fill("Playwright Bench Press")
+            await page.locator('textarea[name="description"]').fill(
+                "A duplicate entry that should remain editable."
+            )
+            await page.locator('select[name="category"]').select_option("hypertrophy")
+            await page.locator('select[name="equipment"]').select_option("dumbbell")
+            await page.locator('textarea[name="instructions"]').fill(
+                "Duplicate setup\nDuplicate press"
+            )
+            await page.locator('input[name="video_url"]').fill(
+                "https://example.test/duplicate-demo"
+            )
+            first_row = page.locator(".muscle-row").nth(0)
+            await first_row.locator('select[name$="[muscle]"]').select_option("quads")
+            await first_row.locator('select[name$="[role]"]').select_option("primary")
+            await page.get_by_role("button", name="+ Add").click()
+            second_row = page.locator(".muscle-row").nth(1)
+            await second_row.locator('select[name$="[muscle]"]').select_option("glutes")
+            await second_row.locator('select[name$="[role]"]').select_option(
+                "secondary"
+            )
+            await page.get_by_role("button", name="+ Add").click()
+            third_row = page.locator(".muscle-row").nth(2)
+            await third_row.locator('select[name$="[muscle]"]').select_option(
+                "hamstrings"
+            )
+            await third_row.locator('select[name$="[role]"]').select_option("tertiary")
+            await page.get_by_role("button", name="+ Add").click()
+            fourth_row = page.locator(".muscle-row").nth(3)
+            await fourth_row.locator('select[name$="[muscle]"]').select_option("chest")
+            await fourth_row.get_by_role("button", name="×").click()
+            await expect(page.locator(".muscle-row")).to_have_count(3)
+
+            await page.get_by_role("button", name="Create Exercise").click()
+            await expect(
+                page.get_by_text("'Playwright Bench Press' already exists")
+            ).to_be_visible()
+            await expect(page.locator('textarea[name="description"]')).to_have_value(
+                "A duplicate entry that should remain editable."
+            )
+            await expect(page.locator('select[name="category"]')).to_have_value(
+                "hypertrophy"
+            )
+            await expect(
+                page.locator('.muscle-row select[name="muscles[1][muscle]"]')
+            ).to_have_value("glutes")
+            await expect(
+                page.locator('.muscle-row select[name="muscles[2][role]"]')
+            ).to_have_value("tertiary")
+
+            await page.locator('input[name="name"]').fill("Community Single Leg RDL")
+            await page.locator('textarea[name="description"]').fill(
+                "A controlled single-leg hip hinge."
+            )
+            await page.locator('select[name="category"]').select_option("strength")
+            await page.locator('select[name="equipment"]').select_option("dumbbell")
+            await page.locator('textarea[name="instructions"]').fill(
+                "Hold one dumbbell at your side\nBrace and hinge from the hips\nStand tall to finish"
+            )
+            await page.locator('input[name="video_url"]').fill(
+                "https://example.test/single-leg-rdl"
+            )
+            await first_row.locator('select[name$="[muscle]"]').select_option("quads")
+            await first_row.locator('select[name$="[role]"]').select_option("primary")
+            await page.get_by_role("button", name="Create Exercise").click()
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
+
+            await page.locator('input[name="search"]').fill("Community Single Leg RDL")
+            await page.get_by_role("button", name="Filter").click()
+            exercise_link = page.get_by_role("link", name="Community Single Leg RDL")
+            await expect(exercise_link).to_be_visible()
+            await exercise_link.click()
+
+            await expect(
+                page.get_by_role("heading", name="Community Single Leg RDL")
+            ).to_be_visible()
+            await expect(
+                page.get_by_text("A controlled single-leg hip hinge.")
+            ).to_be_visible()
+            await expect(page.get_by_text("Strength", exact=True)).to_be_visible()
+            await expect(page.get_by_text("Dumbbell", exact=True)).to_be_visible()
+            await expect(page.get_by_text("Community", exact=True)).to_be_visible()
+            await expect(
+                page.get_by_text("Hold one dumbbell at your side", exact=False)
+            ).to_be_visible()
+            await expect(
+                page.get_by_text("Brace and hinge from the hips", exact=False)
+            ).to_be_visible()
+            await expect(page.locator(".exercise-muscle-anatomy svg")).to_be_visible()
+            primary_group = page.locator("div.mb-4").filter(
+                has=page.get_by_text("Primary", exact=True)
+            )
+            await expect(primary_group.get_by_text("Quads", exact=True)).to_be_visible()
+            for role, muscle in (("Secondary", "Glutes"), ("Tertiary", "Hamstrings")):
+                group = page.locator("div.mb-4").filter(
+                    has=page.get_by_text(role, exact=True)
+                )
+                await expect(group.get_by_text(muscle, exact=True)).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="▶ Watch Demo")
+            ).to_have_attribute("href", "https://example.test/single-leg-rdl")
+
+            second_context = await browser.new_context()
+            await second_context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": other_session_cookie,
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            second_page = await second_context.new_page()
+            await second_page.goto(
+                f"{browser_app['base_url']}/exercises?search=Community%20Single%20Leg%20RDL"
+            )
+            await expect(
+                second_page.get_by_role("link", name="Community Single Leg RDL")
             ).to_be_visible()
         finally:
             await browser.close()
