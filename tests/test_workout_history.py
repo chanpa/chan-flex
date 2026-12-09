@@ -315,6 +315,94 @@ async def test_history_pages_use_their_own_session_chronology(
     assert 'placeholder="9"' in active_detail.text
 
 
+async def test_active_session_detail_assembles_suggestions_per_exercise_and_set(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    first = workout_with_exercise["workout_exercise"]
+    second = WorkoutExercise(
+        workout_id=workout.id,
+        exercise_id=workout_with_exercise["exercise"].id,
+        position=2,
+        sets=2,
+        reps=7,
+    )
+    db_session.add(second)
+    await db_session.flush()
+
+    previous = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 1, 10),
+        finished_at=datetime(2026, 3, 2, 11),
+    )
+    db_session.add(previous)
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=previous.id,
+                workout_exercise_id=exercise_id,
+                set_number=set_number,
+                completed=True,
+                weight_kg=weight,
+                reps_completed=reps,
+            )
+            for exercise_id, set_number, weight, reps in [
+                (first.id, 1, 0, 0),
+                (first.id, 2, 45, 6),
+                (second.id, 1, 70, 9),
+            ]
+        ]
+    )
+    active = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 3, 10),
+    )
+    db_session.add(active)
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=active.id,
+                workout_exercise_id=exercise_id,
+                set_number=set_number,
+                completed=False,
+                weight_kg=weight,
+                reps_completed=reps,
+            )
+            for exercise_id, set_number, weight, reps in [
+                (first.id, 1, 12, 3),
+                (first.id, 2, None, None),
+                (second.id, 1, None, None),
+                (second.id, 2, None, None),
+            ]
+        ]
+    )
+    await db_session.commit()
+
+    detail = await WorkoutHistory(db_session).session_detail(active.id, user.id)
+
+    assert detail is not None
+    rows = {
+        (row["set"].workout_exercise_id, row["set"].set_number): row
+        for group in detail["grouped"]
+        for row in group["sets"]
+    }
+    first_set = rows[(first.id, 1)]
+    assert first_set["set"].weight_kg == 12
+    assert first_set["set"].reps_completed == 3
+    assert first_set["suggested_weight"] == 0
+    assert first_set["suggested_reps"] == 0
+    assert rows[(first.id, 2)]["suggested_weight"] == 45
+    assert rows[(first.id, 2)]["suggested_reps"] == 6
+    assert rows[(second.id, 1)]["suggested_weight"] == 70
+    assert rows[(second.id, 1)]["suggested_reps"] == 9
+    assert rows[(second.id, 2)]["suggested_weight"] is None
+    assert rows[(second.id, 2)]["suggested_reps"] == 7
+
+
 async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
     client, db_session, user, workout_with_exercise
 ):
