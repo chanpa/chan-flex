@@ -38,6 +38,18 @@ class ActiveSessionsExist(Exception):
         self.sessions = sessions
 
 
+def _session_exercise_order(
+    session: WorkoutSession, session_sets: list[SessionSet]
+) -> list[str]:
+    if session.exercise_order:
+        return list(session.exercise_order)
+    positions = {
+        session_set.workout_exercise_id: session_set.workout_exercise.position
+        for session_set in session_sets
+    }
+    return sorted(positions, key=positions.__getitem__)
+
+
 class SessionWrites:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -112,19 +124,26 @@ class SessionWrites:
         ):
             raise ValueError("Order must contain each Session Exercise exactly once.")
 
-        positions = {
-            session_set.workout_exercise_id: session_set.workout_exercise.position
-            for session_set in session_sets
-        }
-        current_order = session.exercise_order or sorted(
-            exercise_sets, key=positions.__getitem__
-        )
-        for position, exercise_id in enumerate(current_order):
-            if (
-                all(session_set.completed for session_set in exercise_sets[exercise_id])
-                and exercise_ids[position] != exercise_id
-            ):
-                raise SessionStateConflict("Completed Exercise cards cannot be moved.")
+        current_order = _session_exercise_order(session, session_sets)
+        completed_order = [
+            exercise_id
+            for exercise_id in current_order
+            if all(session_set.completed for session_set in exercise_sets[exercise_id])
+        ]
+        unfinished_order = [
+            exercise_id
+            for exercise_id in current_order
+            if exercise_id not in completed_order
+        ]
+        if completed_order and exercise_ids[-len(completed_order) :] != completed_order:
+            raise SessionStateConflict(
+                "Completed Exercise cards cannot be moved and must remain last."
+            )
+        requested_unfinished = exercise_ids[: len(unfinished_order)]
+        if set(requested_unfinished) != set(unfinished_order):
+            raise SessionStateConflict(
+                "Completed Exercise cards cannot be moved and must remain last."
+            )
 
         session.exercise_order = list(exercise_ids)
         await self.db.commit()
@@ -146,6 +165,16 @@ class SessionWrites:
         self._apply_set_values(session_set, await read_log())
         session_set.completed = True
         session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        exercise_id = session_set.workout_exercise_id
+        if all(
+            item.completed
+            for item in session.sets
+            if item.workout_exercise_id == exercise_id
+        ):
+            current_order = _session_exercise_order(session, session.sets)
+            session.exercise_order = [
+                item for item in current_order if item != exercise_id
+            ] + [exercise_id]
         await self.db.commit()
         return session_set
 

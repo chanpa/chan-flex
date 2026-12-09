@@ -28,14 +28,14 @@ Maintain one row per current product story ID. Add the row when the story is reg
 | SESSION-04 | Edit, retry and stale edit after Finish are exercised through the application. | Session correction tests check original completion time, delayed Log and commit order. These data rules have focused coverage. |
 | SESSION-05 | `test_set_suggestions_validation_finish_and_abandon_paths` finishes with one skipped set and checks completed counts and missing weight/reps in the summary. | Web flows finish with incomplete sets and retry tests preserve notes/time. |
 | SESSION-06 | `test_set_suggestions_validation_finish_and_abandon_paths` confirms Abandon from a separate Active Session, then starts another Workout successfully. | Session correction tests cover the race with Finish. |
-| SESSION-07 | `test_active_session_reordering_keeps_completed_card_and_persists` drags unfinished cards around a completed card and verifies the order after reload. `test_active_session_order_persists_and_completed_card_cannot_move` checks persistence and rejects malformed, completed-card and Finished Session reorders. | — |
+| SESSION-07 | `test_active_session_completions_move_to_bottom_and_preserve_order` verifies prescribed start order, completion moving to the bottom, completion order after unfinished-only dragging, completed-card immovability, completed-set correction, reload/resume, and unchanged Workout prescription order. `test_active_workout_logs_set_and_finishes_session` verifies a completed card moves below an unfinished card while focus is retained appropriately. | `test_active_session_order_keeps_unfinished_first_and_completed_locked` verifies persisted unfinished permutations, the Exercise moves only after its final set, the completed group stays last, and completed, malformed, and Finished Session reorders are rejected. |
 | HISTORY-01 | `test_session_history_links_summaries_deletion_and_empty_state` opens an Active Session and a Finished Session from history and follows the empty-history link as a user with no Sessions. | — |
 | HISTORY-02 | Finished detail displays prior comparisons and notes; history journey checks 400 kg, 8 reps and set details. Archive journey reopens history after Program archival; prescription removal journey confirms old logged values remain. | Workout history tests cover chronology, zero/missing values and removed Exercises. |
 | HISTORY-03 | `test_session_history_links_summaries_deletion_and_empty_state` confirms Delete, verifies the finished row disappears and requests its former URL for 404. | — |
 
 The planning-to-recording journey starts with a UI-created Program and Workout, then starts and resumes that Workout in Chromium.
 
-Active Session reordering is described by SESSION-07. Unfinished Exercise cards can be moved around other unfinished cards, while completed cards keep their positions and cannot be moved. The chosen order remains when the person reloads the Active Session.
+Active Session reordering is described by SESSION-07. Unfinished Exercise cards can be moved among themselves at the top. Completing an Exercise moves it to the bottom in completion order and locks its position. The chosen unfinished order and completion order remain when the person reloads the Active Session.
 
 ## Evidence
 

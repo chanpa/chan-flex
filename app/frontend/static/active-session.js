@@ -104,7 +104,14 @@ function initializeSetRow(row) {
     button.removeAttribute("aria-disabled");
     status.textContent = "Saved.";
     if (logging && saved.completed) {
-      markCompletedExercise(row.closest("[data-exercise-card]"));
+      const exercise = row.closest("[data-exercise-card]");
+      const restoreActionFocus = document.activeElement === button;
+      markCompletedExercise(exercise);
+      if (exercise.hasAttribute("data-completed")) {
+        exerciseList.appendChild(exercise);
+        lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
+      }
+      if (restoreActionFocus) button.focus();
     }
   });
 }
