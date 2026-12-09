@@ -823,3 +823,56 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
             ).to_have_value("42.5")
         finally:
             await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_removing_prescribed_exercise_keeps_order_and_session_history(
+    browser_app,
+):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{browser_app['base_url']}/programs")
+            await page.get_by_role("link", name="Browser Test Program").click()
+            await page.get_by_role("link", name="Browser Test Workout").click()
+
+            prescription_links = page.locator("a[href^='/exercises/']")
+            await expect(prescription_links).to_have_count(2)
+            await expect(prescription_links.nth(0)).to_have_text(
+                "Playwright Bench Press"
+            )
+            await expect(prescription_links.nth(1)).to_have_text(
+                "Playwright Back Squat"
+            )
+            bench_card = page.locator("div.bg-surface.border-theme").filter(
+                has=page.get_by_role("link", name="Playwright Bench Press")
+            )
+            page.once("dialog", lambda dialog: dialog.accept())
+            await bench_card.get_by_role("button", name="×").click()
+
+            remaining_links = page.locator("a[href^='/exercises/']")
+            await expect(remaining_links).to_have_count(1)
+            await expect(remaining_links.first).to_have_text("Playwright Back Squat")
+            await expect(page.get_by_text("No exercises yet")).to_have_count(0)
+
+            await page.goto(
+                f"{browser_app['base_url']}/sessions/{browser_app['current_session_id']}"
+            )
+            await expect(
+                page.get_by_role("link", name="Playwright Bench Press")
+            ).to_be_visible()
+            await expect(page.get_by_text("62.0 kg", exact=True)).to_be_visible()
+            await expect(page.get_by_text("11 reps", exact=True)).to_be_visible()
+        finally:
+            await browser.close()
