@@ -45,7 +45,7 @@ not use `chanflex.db` or call Google's OAuth service.
 - **Controls that move after an action.** Use Playwright to verify the new
   order and where keyboard focus lands. Also cover the case where the person
   moves focus elsewhere while the action is pending. See
-  [Active Session browser tests](../e2e/test_session_page.py).
+  [Active Session browser tests](../e2e/test_application_journeys.py) and [isolated Active Session JavaScript checks](../e2e/test_active_session_js.py).
 
 ## Pull request checks
 
