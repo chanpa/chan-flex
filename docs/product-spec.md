@@ -48,7 +48,7 @@ On main, these stories describe the website’s current capabilities. Read each 
 | ID | User story | Acceptance criteria |
 |---|---|---|
 | HISTORY-01 | I want to find an earlier attempt or return to an unfinished one. | Sessions lists my attempts with their status. Selecting an active attempt opens recording. Selecting a finished one opens its summary. Empty history points me to Programs. |
-| HISTORY-02 | I want to understand what I accomplished in a Finished Session. | Detail shows elapsed minutes, completed sets, total reps and total kg lifted, with exercise and set details. Totals reflect recorded work. Comparisons use only earlier attempts. Removing an Exercise from the prescription or archiving the plan preserves the record. Finished sets are read-only. |
+| HISTORY-02 | I want to understand what I accomplished in a Finished Session. | Detail shows elapsed minutes, completed sets, total reps and total kg lifted, with exercise and set details. Totals reflect recorded work. Comparisons use only earlier attempts. Removing an Exercise from the prescription or archiving the plan preserves the record. Finished sets are read-only. Exercise groups follow the saved Workout Session order: unfinished Exercises first, then completed Exercises in completion order, including when every Exercise is complete. Finished Session order cannot be changed. |
 | HISTORY-03 | I want to remove a Finished Session deliberately. | Confirming deletion from its detail returns me to history. The deleted attempt disappears and its former detail address no longer opens it. |
 
 ## Maintaining the specification
