@@ -64,13 +64,19 @@
         </form>
     </div>
 
-    <div id="exercise-list" class="space-y-4 sm:space-y-6">
+    <p id="exercise-order-status" class="sr-only" aria-live="polite"></p>
+    <div
+        id="exercise-list"
+        class="space-y-4 sm:space-y-6"
+        data-order-url="/sessions/{{ ws.id }}/order"
+    >
         {% for group in grouped %}
             {% set we = group.workout_exercise %}
             <div
                 class="border border-theme"
                 id="exercise-{{ group.workout_exercise_id }}"
                 data-exercise-card
+                data-exercise-id="{{ group.workout_exercise_id }}"
             >
                 <div
                     class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle bg-surface"

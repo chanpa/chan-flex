@@ -1,5 +1,240 @@
+import base64
+import json
+import os
+import socket
+import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
+
+from urllib.error import URLError
+from urllib.request import urlopen
+
+import pytest
+from itsdangerous import TimestampSigner
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from app.db.base import Base  # noqa: E402
+from app.db.models import (  # noqa: E402
+    Exercise,
+    Program,
+    SessionSet,
+    User,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
+from app.db.models.exercise import Equipment, ExerciseCategory  # noqa: E402
+
+SECRET_KEY = "playwright-test-secret"
+
+
+@pytest.fixture(scope="module")
+def browser_app(tmp_path_factory):
+    temp_dir = tmp_path_factory.mktemp("playwright")
+    database_path = temp_dir / "playwright.db"
+    db_engine = create_engine(f"sqlite:///{database_path}")
+    Base.metadata.create_all(db_engine)
+
+    with Session(db_engine) as db:
+        user = User(
+            google_id="playwright-user",
+            email="playwright@example.test",
+            email_verified=True,
+            name="Playwright User",
+        )
+        exercise = Exercise(
+            name="Playwright Bench Press",
+            category=ExerciseCategory.STRENGTH,
+            equipment=Equipment.BARBELL,
+        )
+        other_exercise = Exercise(
+            name="Playwright Back Squat",
+            category=ExerciseCategory.STRENGTH,
+            equipment=Equipment.BARBELL,
+        )
+        db.add_all([user, exercise, other_exercise])
+        db.flush()
+
+        program = Program(user_id=user.id, name="Browser Test Program")
+        db.add(program)
+        db.flush()
+
+        workout = Workout(
+            program_id=program.id,
+            name="Browser Test Workout",
+            day_number=1,
+        )
+        db.add(workout)
+        db.flush()
+
+        workout_exercise = WorkoutExercise(
+            workout_id=workout.id,
+            exercise_id=exercise.id,
+            position=1,
+            sets=1,
+            reps=8,
+        )
+        other_workout_exercise = WorkoutExercise(
+            workout_id=workout.id,
+            exercise_id=other_exercise.id,
+            position=2,
+            sets=2,
+            reps=6,
+        )
+        db.add_all([workout_exercise, other_workout_exercise])
+        db.flush()
+
+        previous = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 1, 10),
+            finished_at=datetime(2026, 3, 1, 11),
+        )
+        current = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 8, 10),
+            finished_at=datetime(2026, 3, 8, 11),
+        )
+        active = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime.now(timezone.utc),
+        )
+        db.add_all([previous, current, active])
+        db.flush()
+        db.add_all(
+            [
+                SessionSet(
+                    session_id=previous.id,
+                    workout_exercise_id=workout_exercise.id,
+                    set_number=1,
+                    completed=True,
+                    completed_at=datetime(2026, 3, 1, 10, 30),
+                    weight_kg=60,
+                    reps_completed=8,
+                ),
+                SessionSet(
+                    session_id=current.id,
+                    workout_exercise_id=workout_exercise.id,
+                    set_number=1,
+                    completed=True,
+                    completed_at=datetime(2026, 3, 8, 10, 30),
+                    weight_kg=62,
+                    reps_completed=11,
+                ),
+                SessionSet(
+                    session_id=active.id,
+                    workout_exercise_id=workout_exercise.id,
+                    set_number=1,
+                ),
+                SessionSet(
+                    session_id=current.id,
+                    workout_exercise_id=other_workout_exercise.id,
+                    set_number=1,
+                    completed=True,
+                    completed_at=datetime(2026, 3, 8, 10, 40),
+                    weight_kg=0,
+                    reps_completed=0,
+                ),
+                SessionSet(
+                    session_id=current.id,
+                    workout_exercise_id=other_workout_exercise.id,
+                    set_number=2,
+                    completed=True,
+                    completed_at=datetime(2026, 3, 8, 10, 45),
+                ),
+                SessionSet(
+                    session_id=active.id,
+                    workout_exercise_id=other_workout_exercise.id,
+                    set_number=1,
+                ),
+                SessionSet(
+                    session_id=active.id,
+                    workout_exercise_id=other_workout_exercise.id,
+                    set_number=2,
+                ),
+            ]
+        )
+        db.commit()
+        user_id = user.id
+        program_id = program.id
+        current_session_id = current.id
+        active_session_id = active.id
+        active_set_id = next(
+            session_set.id
+            for session_set in active.sets
+            if session_set.workout_exercise_id == workout_exercise.id
+        )
+
+    db_engine.dispose()
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
+    base_url = f"http://127.0.0.1:{port}"
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "ADMIN_EMAIL": "admin@example.test",
+            "DATABASE_URL": f"sqlite+aiosqlite:///{database_path}",
+            "SECRET_KEY": SECRET_KEY,
+        }
+    )
+    server = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--no-access-log",
+        ],
+        cwd=ROOT,
+        env=environment,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    try:
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if server.poll() is not None:
+                raise RuntimeError("Playwright test server exited before starting")
+            try:
+                with urlopen(f"{base_url}/healthz", timeout=1) as response:
+                    if response.status == 200:
+                        break
+            except OSError, URLError:
+                time.sleep(0.1)
+        else:
+            raise RuntimeError("Playwright test server did not become ready")
+
+        cookie_data = base64.b64encode(json.dumps({"user_id": user_id}).encode("utf-8"))
+        session_cookie = TimestampSigner(SECRET_KEY).sign(cookie_data).decode("utf-8")
+        yield {
+            "base_url": base_url,
+            "database_url": f"sqlite:///{database_path}",
+            "program_id": str(program_id),
+            "session_cookie": session_cookie,
+            "current_session_id": current_session_id,
+            "active_session_id": active_session_id,
+            "active_set_id": active_set_id,
+        }
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait(timeout=5)

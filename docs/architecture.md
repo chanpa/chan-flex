@@ -159,7 +159,7 @@ workout exercise identity for comparison. [Finished session template](../app/fro
   [Session Set corrections and Finish races](../tests/test_session_corrections.py),
   [plan archiving and restoration](../tests/test_plan_archives.py), and
   [history chronology and removed Exercises](../tests/test_workout_history.py).
-- Browser tests cover [Active Session logging and finishing](../e2e/test_session_page.py#L298),
-  [Finished Session comparisons](../e2e/test_session_page.py#L269), and
-  [plan archiving and restoration](../e2e/test_session_page.py#L220).
+- Browser tests cover [Active Session logging and finishing](../e2e/test_application_journeys.py#L122),
+  [Finished Session comparisons](../e2e/test_application_journeys.py#L33), and
+  [plan archiving and restoration](../e2e/test_application_journeys.py#L49).
   See [test commands](testing.md).

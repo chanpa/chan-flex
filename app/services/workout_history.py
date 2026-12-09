@@ -235,6 +235,16 @@ def _active_session_groups(
         for session_set in (previous.sets if previous else [])
     }
     groups = _group_session_sets(session)
+    if session.exercise_order:
+        exercise_positions = {
+            exercise_id: position
+            for position, exercise_id in enumerate(session.exercise_order)
+        }
+        groups.sort(
+            key=lambda group: exercise_positions.get(
+                group["workout_exercise_id"], float("inf")
+            )
+        )
     return [
         {
             "workout_exercise_id": group["workout_exercise_id"],
