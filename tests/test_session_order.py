@@ -6,7 +6,7 @@ from app.db.models.exercise import Equipment, ExerciseCategory
 
 
 @pytest.mark.asyncio
-async def test_active_session_order_persists_and_completed_card_cannot_move(
+async def test_active_session_order_keeps_unfinished_first_and_completed_locked(
     client, db_session, workout_with_exercise
 ):
     first = workout_with_exercise["workout_exercise"]
@@ -24,6 +24,21 @@ async def test_active_session_order_persists_and_completed_card_cannot_move(
         sets=1,
         reps=10,
     )
+    third_exercise = Exercise(
+        name="Session Order Third Exercise",
+        category=ExerciseCategory.STRENGTH,
+        equipment=Equipment.BARBELL,
+    )
+    db_session.add(third_exercise)
+    await db_session.flush()
+    third = WorkoutExercise(
+        workout_id=workout_with_exercise["workout"].id,
+        exercise_id=third_exercise.id,
+        position=3,
+        sets=1,
+        reps=10,
+    )
+    db_session.add(third)
     db_session.add(second)
     await db_session.commit()
 
@@ -35,40 +50,79 @@ async def test_active_session_order_persists_and_completed_card_cannot_move(
     session_id = session_url.rsplit("/", 1)[-1]
     order_url = f"{session_url}/order"
 
-    saved = await client.post(order_url, json={"exercise_ids": [second.id, first.id]})
+    initial = await client.get(session_url)
+    assert (
+        initial.text.index(f'id="exercise-{first.id}"')
+        < initial.text.index(f'id="exercise-{second.id}"')
+        < initial.text.index(f'id="exercise-{third.id}"')
+    )
+
+    saved = await client.post(
+        order_url, json={"exercise_ids": [first.id, third.id, second.id]}
+    )
     assert saved.status_code == 200
     page = await client.get(session_url)
-    second_link = page.text.index(f'href="/exercises/{second_exercise.id}"')
-    first_link = page.text.index(
-        f'href="/exercises/{workout_with_exercise["exercise"].id}"'
-    )
-    assert second_link < first_link
+    second_link = page.text.index(f'id="exercise-{second.id}"')
+    third_link = page.text.index(f'id="exercise-{third.id}"')
+    assert third_link < second_link
 
     duplicate = await client.post(
-        order_url, json={"exercise_ids": [second.id, second.id]}
+        order_url, json={"exercise_ids": [second.id, second.id, first.id]}
     )
     assert duplicate.status_code == 422
 
-    first_sets = await db_session.scalars(
-        select(SessionSet).where(
-            SessionSet.session_id == session_id,
-            SessionSet.workout_exercise_id == first.id,
+    first_sets = list(
+        await db_session.scalars(
+            select(SessionSet).where(
+                SessionSet.session_id == session_id,
+                SessionSet.workout_exercise_id == first.id,
+            )
         )
     )
-    for session_set in first_sets:
+    for index, session_set in enumerate(first_sets, start=1):
         logged = await client.post(
             f"{session_url}/sets/{session_set.id}/log",
             data={"weight_kg": "40", "reps_completed": "8"},
         )
         assert logged.status_code == 200
+        current_order = await client.get(session_url)
+        order_after_log = [
+            current_order.text.index(f'id="exercise-{exercise_id}"')
+            for exercise_id in (first.id, third.id, second.id)
+        ]
+        if index < len(first_sets):
+            assert order_after_log == sorted(order_after_log)
+        else:
+            assert order_after_log != sorted(order_after_log)
 
     moved_completed = await client.post(
-        order_url, json={"exercise_ids": [first.id, second.id]}
+        order_url, json={"exercise_ids": [first.id, second.id, third.id]}
     )
     assert moved_completed.status_code == 409
 
+    completed_first = await client.get(session_url)
+    completed_first_order = [
+        completed_first.text.index(f'id="exercise-{exercise_id}"')
+        for exercise_id in (
+            third.id,
+            second.id,
+            first.id,
+        )
+    ]
+    assert completed_first_order == sorted(completed_first_order)
+    valid_unfinished_reorder = await client.post(
+        order_url, json={"exercise_ids": [second.id, third.id, first.id]}
+    )
+    assert valid_unfinished_reorder.status_code == 200
+    persisted = await client.get(session_url)
+    assert (
+        persisted.text.index(f'id="exercise-{second.id}"')
+        < persisted.text.index(f'id="exercise-{third.id}"')
+        < persisted.text.index(f'id="exercise-{first.id}"')
+    )
+
     assert (await client.post(f"{session_url}/finish")).status_code == 303
     finished_reorder = await client.post(
-        order_url, json={"exercise_ids": [second.id, first.id]}
+        order_url, json={"exercise_ids": [second.id, third.id, first.id]}
     )
     assert finished_reorder.status_code == 409

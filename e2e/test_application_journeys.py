@@ -195,8 +195,8 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             await expect(weight).to_have_value("62")
             await expect(reps).to_have_value("11")
             cards = page.locator("#exercise-list > div")
-            await expect(cards.nth(0)).to_contain_text("Playwright Bench Press")
-            await expect(cards.nth(1)).to_contain_text("Playwright Back Squat")
+            await expect(cards.nth(0)).to_contain_text("Playwright Back Squat")
+            await expect(cards.nth(1)).to_contain_text("Playwright Bench Press")
             await expect(bench.get_by_role("button", name="Edit set 1")).to_be_focused()
             await expect(bench.get_by_title("Drag to reorder")).to_have_count(0)
             await expect(squat.get_by_title("Drag to reorder")).to_have_count(1)
@@ -256,8 +256,8 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
 
             await page.reload()
             cards = page.locator("#exercise-list > div")
-            await expect(cards.nth(0)).to_contain_text("Playwright Bench Press")
-            await expect(cards.nth(1)).to_contain_text("Playwright Back Squat")
+            await expect(cards.nth(0)).to_contain_text("Playwright Back Squat")
+            await expect(cards.nth(1)).to_contain_text("Playwright Bench Press")
             await expect(bench.get_by_title("Drag to reorder")).to_have_count(0)
             for field in (weight, reps):
                 await expect(field).to_be_disabled()
@@ -1299,7 +1299,7 @@ async def test_session_history_links_summaries_deletion_and_empty_state(browser_
 
 
 @pytest.mark.asyncio
-async def test_active_session_reordering_keeps_completed_card_and_persists(
+async def test_active_session_completions_move_to_bottom_and_preserve_order(
     browser_app,
 ):
     engine = create_engine(browser_app["database_url"])
@@ -1338,6 +1338,8 @@ async def test_active_session_reordering_keeps_completed_card_and_persists(
         ]
         db.add_all(workout_exercises)
         db.commit()
+        workout_id = workout.id
+        program_id = program.id
         workout_exercise_ids = [item.id for item in workout_exercises]
         exercise_names = [exercise.name for exercise in exercises]
     engine.dispose()
@@ -1375,8 +1377,17 @@ async def test_active_session_reordering_keeps_completed_card_and_persists(
             await expect(completed_card.get_by_title("Drag to reorder")).to_have_count(
                 0
             )
-            await expect(cards.nth(0)).to_have_attribute(
-                "data-exercise-id", workout_exercise_ids[0]
+            expected_order = [
+                workout_exercise_ids[1],
+                workout_exercise_ids[2],
+                workout_exercise_ids[3],
+                workout_exercise_ids[0],
+            ]
+            assert (
+                await cards.evaluate_all(
+                    "items => items.map(item => item.dataset.exerciseId)"
+                )
+                == expected_order
             )
 
             source_handle = page.locator(
@@ -1399,17 +1410,47 @@ async def test_active_session_reordering_keeps_completed_card_and_persists(
             assert (await order_response.value).status == 200
 
             expected_order = [
-                workout_exercise_ids[0],
                 workout_exercise_ids[2],
                 workout_exercise_ids[3],
                 workout_exercise_ids[1],
+                workout_exercise_ids[0],
             ]
             actual_order = await cards.evaluate_all(
                 "items => items.map(item => item.dataset.exerciseId)"
             )
             assert actual_order == expected_order, actual_order
-            await expect(cards.nth(0).get_by_role("link")).to_have_text(
-                exercise_names[0]
+
+            second_completed = page.locator(f"#exercise-{workout_exercise_ids[2]}")
+            await second_completed.get_by_role("button", name="Complete set 1").click()
+            await expect(second_completed.get_by_role("status")).to_have_text("Saved.")
+            expected_order = [
+                workout_exercise_ids[3],
+                workout_exercise_ids[1],
+                workout_exercise_ids[0],
+                workout_exercise_ids[2],
+            ]
+            assert (
+                await cards.evaluate_all(
+                    "items => items.map(item => item.dataset.exerciseId)"
+                )
+                == expected_order
+            )
+            await expect(
+                second_completed.get_by_title("Drag to reorder")
+            ).to_have_count(0)
+
+            await completed_card.get_by_role("button", name="Edit set 1").click()
+            weight = completed_card.locator('input[name="weight_kg"]')
+            reps = completed_card.locator('input[name="reps_completed"]')
+            await weight.fill("62")
+            await reps.fill("9")
+            await completed_card.get_by_role("button", name="Save set 1").click()
+            await expect(completed_card.get_by_role("status")).to_have_text("Saved.")
+            assert (
+                await cards.evaluate_all(
+                    "items => items.map(item => item.dataset.exerciseId)"
+                )
+                == expected_order
             )
 
             await page.reload()
@@ -1420,7 +1461,42 @@ async def test_active_session_reordering_keeps_completed_card_and_persists(
                 )
                 == expected_order
             )
-            await expect(cards.nth(0)).to_have_attribute("data-completed", "")
-            await expect(cards.nth(0).get_by_title("Drag to reorder")).to_have_count(0)
+            session_url = page.url
+            await page.goto(
+                f"{browser_app['base_url']}/programs/{program_id}/workouts/{workout_id}"
+            )
+            await page.get_by_role("button", name="▶ Start").click()
+            await expect(page).to_have_url(session_url)
+            cards = page.locator("#exercise-list > [data-exercise-card]")
+            assert (
+                await cards.evaluate_all(
+                    "items => items.map(item => item.dataset.exerciseId)"
+                )
+                == expected_order
+            )
+            await expect(
+                page.locator(f"#exercise-{workout_exercise_ids[0]}")
+            ).to_have_attribute("data-completed", "")
+            await expect(
+                page.locator(f"#exercise-{workout_exercise_ids[2]}")
+            ).to_have_attribute("data-completed", "")
+            db_engine = create_engine(browser_app["database_url"])
+            try:
+                with Session(db_engine) as db:
+                    workout_session = db.get(
+                        WorkoutSession, page.url.rsplit("/", 1)[-1]
+                    )
+                    assert workout_session is not None
+                    assert workout_session.exercise_order == expected_order
+                    persisted_prescription = db.scalars(
+                        select(WorkoutExercise)
+                        .where(WorkoutExercise.workout_id == workout_id)
+                        .order_by(WorkoutExercise.position)
+                    ).all()
+                    assert [
+                        item.id for item in persisted_prescription
+                    ] == workout_exercise_ids
+            finally:
+                db_engine.dispose()
         finally:
             await browser.close()
