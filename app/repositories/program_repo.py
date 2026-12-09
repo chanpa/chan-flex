@@ -37,6 +37,12 @@ class ProgramRepository:
         result = await self.session.execute(query)
         return result.scalar_one_or_none()
 
+    async def get_owned_program(self, program_id: str, user_id: str) -> Program | None:
+        result = await self.session.execute(
+            select(Program).where(Program.id == program_id, Program.user_id == user_id)
+        )
+        return result.scalar_one_or_none()
+
     async def get_program_count(self, user_id: str) -> int:
         return await self.session.scalar(
             select(func.count(Program.id)).where(
