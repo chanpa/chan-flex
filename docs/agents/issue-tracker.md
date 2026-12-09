@@ -8,20 +8,34 @@ Use native GitHub sub-issues for parent-child relationships and native issue dep
 
 ## Pull requests for issues and specs
 
-Every issue or spec gets its own PR.
+Name branches from the canonical GitHub issue, using
+`<kind>/<issue-number>-<short-title-slug>`. For example, use
+`feature/32-session-set-suggestions` for issue #32. For an integration branch,
+use the parent issue number and title. Derive the slug from the issue title,
+not wording in the request; resolve likely typos against the issue before
+creating the branch.
 
 - **Standalone issue or spec** — Branch from `main`, open the PR against
   `main`, and include `Closes #<number>` in its body.
-- **Parent issue or spec** — Create its integration branch from `main`. Open
-  a draft PR against `main` as soon as the branch contains a change.
-- **Subticket** — Branch from the parent’s integration branch and target that
-  branch with the subticket’s PR. Reference the subticket with `#<number>`.
-  Review and merge each child PR independently. Keep the subticket open until
+- **Parent issue with independently mergeable subtickets (default)** — Treat
+  the parent as a tracking issue; it does not need an integration branch or a
+  parent PR. Each subticket gets a branch from `main` and its own PR against
+  `main`, with `Closes #<subticket-number>` in the body. Review and merge each
+  child PR independently. A dependent child waits until its blocker has merged
+  into `main`, then branches from the updated `main`. Close the parent after
+  all children are complete and the parent acceptance criteria are satisfied.
+- **Parent integration PR (exception)** — Use an integration branch when
+  subtickets need shared unpublished code or the complete change must pass one
+  combined integration gate before it reaches `main`. Create the integration
+  branch from `main` and open a draft parent PR against `main` after its first
+  change. Branch subtickets from the integration branch and target it with
+  their child PRs. Reference each child with `#<number>` and keep it open until
   the parent PR merges into `main`.
 
-Independent subtickets can proceed in parallel. For a dependent subticket,
-wait until its blocker’s PR has merged, then branch from the updated parent
-branch.
+GitHub interprets closing keywords only when a PR targets the repository's
+default branch. A child PR targeting an integration branch cannot close its
+subticket; in that workflow, the parent PR closes the parent and all subtickets
+after the combined change merges to `main`. See [GitHub's linking rules](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue).
 
 ## Implement a spec
 
@@ -37,10 +51,15 @@ branch.
    specific test and what it verified, or with short manual check steps and
    the expected result. Group related stories when the same evidence covers
    them. Mark any story that still needs verification as pending.
-4. Mark the parent PR ready only after every child PR has merged and the
-   combined change passes the spec’s validation.
-5. Give each completed spec and ticket its own `Closes #<number>` line in the
-   integration PR body so GitHub closes them when the PR merges.
+4. Choose the PR workflow above from the dependency graph and integration
+   needs. Prefer independent child PRs against `main`; use an integration PR
+   only when its combined merge boundary adds value.
+5. In the independent workflow, include `Closes #<subticket-number>` in each
+   child PR and close the parent after all children and parent validation are
+   complete. In the integration workflow, mark the parent PR ready only after
+   every child PR has merged and combined validation passes; include a
+   separate `Closes #<number>` line for the parent and every subticket in that
+   parent PR.
 
 ## Publish a batch of sub-issues
 

@@ -16,6 +16,10 @@ class ProgramRepository:
             )
         )
 
+    @staticmethod
+    def _ownership_filters(program_id: str, user_id: str):
+        return Program.id == program_id, Program.user_id == user_id
+
     async def get_all_for_user(
         self, user_id: str, *, archived: bool = False
     ) -> list[Program]:
@@ -29,12 +33,16 @@ class ProgramRepository:
     async def get_by_id(
         self, program_id: str, user_id: str, *, fresh: bool = False
     ) -> Program | None:
-        query = self._base_query().where(
-            Program.id == program_id, Program.user_id == user_id
-        )
+        query = self._base_query().where(*self._ownership_filters(program_id, user_id))
         if fresh:
             query = query.execution_options(populate_existing=True)
         result = await self.session.execute(query)
+        return result.scalar_one_or_none()
+
+    async def get_owned_program(self, program_id: str, user_id: str) -> Program | None:
+        result = await self.session.execute(
+            select(Program).where(*self._ownership_filters(program_id, user_id))
+        )
         return result.scalar_one_or_none()
 
     async def get_program_count(self, user_id: str) -> int:

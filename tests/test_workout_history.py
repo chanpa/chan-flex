@@ -2,8 +2,8 @@ import re
 from datetime import datetime
 
 import pytest
-
-from app.db.models import SessionSet, User, WorkoutExercise, WorkoutSession
+from sqlalchemy import event
+from app.db.models import SessionSet, User, Workout, WorkoutExercise, WorkoutSession
 from app.services.workout_history import WorkoutHistory
 
 
@@ -135,6 +135,111 @@ async def test_workout_progress_materializes_only_the_relevant_history(
     assert 0 < rows_read <= 20
 
 
+async def test_workout_detail_loads_only_selected_workout_prescriptions(
+    client, anonymous_client, db_session, user, workout_with_exercise, login_as
+):
+    program = workout_with_exercise["program"]
+    selected = workout_with_exercise["workout"]
+    selected_exercise = workout_with_exercise["workout_exercise"]
+    sibling = Workout(program_id=program.id, name="Sibling Workout", day_number=2)
+    db_session.add(sibling)
+    await db_session.flush()
+    sibling_exercise = WorkoutExercise(
+        workout_id=sibling.id,
+        exercise_id=workout_with_exercise["exercise"].id,
+        position=1,
+        sets=9,
+        reps=17,
+        notes="Sibling-only prescription",
+    )
+    db_session.add(sibling_exercise)
+    await record_session(
+        db_session,
+        selected,
+        user,
+        start=7,
+        finish=7,
+        sets=[(selected_exercise.id, True, 45, 8)],
+    )
+    await db_session.commit()
+
+    connection = await db_session.connection()
+    prescription_reads = []
+
+    def observe_prescription_read(conn, cursor, statement, parameters, context, many):
+        normalized_statement = statement.lstrip().lower()
+        if (
+            "workout_exercises" in normalized_statement
+            and normalized_statement.startswith("select")
+        ):
+            prescription_reads.append(parameters)
+
+    event.listen(
+        connection.sync_connection,
+        "before_cursor_execute",
+        observe_prescription_read,
+    )
+    try:
+        response = await client.get(f"/programs/{program.id}/workouts/{selected.id}")
+    finally:
+        event.remove(
+            connection.sync_connection,
+            "before_cursor_execute",
+            observe_prescription_read,
+        )
+
+    assert response.status_code == 200
+    assert selected.name in response.text
+    assert "Regression Exercise" in response.text
+    assert "1 × 8 @ 45 kg" in response.text
+    assert "Sibling Workout" not in response.text
+    assert "Sibling-only prescription" not in response.text
+    assert prescription_reads
+    read_parameters = repr(prescription_reads)
+    assert selected.id in read_parameters
+    assert sibling.id not in read_parameters
+
+    other_user = User(google_id="other-detail-user", email="other-detail@example.test")
+    db_session.add(other_user)
+    await db_session.commit()
+    login_as(anonymous_client, other_user.id)
+    assert (
+        await anonymous_client.get(f"/programs/{program.id}/workouts/{selected.id}")
+    ).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("program_archived", "workout_archived", "expected_label", "available"),
+    [
+        (False, False, "▶ Start", True),
+        (False, True, "Archived Workout", False),
+        (True, False, "Program archived", False),
+        (True, True, "Archived Workout", False),
+    ],
+)
+async def test_workout_detail_shows_archive_availability(
+    client,
+    db_session,
+    workout_with_exercise,
+    program_archived,
+    workout_archived,
+    expected_label,
+    available,
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    program.is_archived = program_archived
+    workout.is_archived = workout_archived
+    await db_session.commit()
+
+    response = await client.get(f"/programs/{program.id}/workouts/{workout.id}")
+
+    assert response.status_code == 200
+    assert expected_label in response.text
+    start_action = f'action="/programs/{program.id}/workouts/{workout.id}/start"'
+    assert (start_action in response.text) is available
+
+
 async def test_history_pages_use_their_own_session_chronology(
     client, db_session, user, workout_with_exercise
 ):
@@ -208,6 +313,94 @@ async def test_history_pages_use_their_own_session_chronology(
     assert active_detail.status_code == 200
     assert 'placeholder="90.0"' in active_detail.text
     assert 'placeholder="9"' in active_detail.text
+
+
+async def test_active_session_detail_assembles_suggestions_per_exercise_and_set(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    first = workout_with_exercise["workout_exercise"]
+    second = WorkoutExercise(
+        workout_id=workout.id,
+        exercise_id=workout_with_exercise["exercise"].id,
+        position=2,
+        sets=2,
+        reps=7,
+    )
+    db_session.add(second)
+    await db_session.flush()
+
+    previous = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 1, 10),
+        finished_at=datetime(2026, 3, 2, 11),
+    )
+    db_session.add(previous)
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=previous.id,
+                workout_exercise_id=exercise_id,
+                set_number=set_number,
+                completed=True,
+                weight_kg=weight,
+                reps_completed=reps,
+            )
+            for exercise_id, set_number, weight, reps in [
+                (first.id, 1, 0, 0),
+                (first.id, 2, 45, 6),
+                (second.id, 1, 70, 9),
+            ]
+        ]
+    )
+    active = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 3, 10),
+    )
+    db_session.add(active)
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=active.id,
+                workout_exercise_id=exercise_id,
+                set_number=set_number,
+                completed=False,
+                weight_kg=weight,
+                reps_completed=reps,
+            )
+            for exercise_id, set_number, weight, reps in [
+                (first.id, 1, 12, 3),
+                (first.id, 2, None, None),
+                (second.id, 1, None, None),
+                (second.id, 2, None, None),
+            ]
+        ]
+    )
+    await db_session.commit()
+
+    detail = await WorkoutHistory(db_session).session_detail(active.id, user.id)
+
+    assert detail is not None
+    rows = {
+        (row["set"].workout_exercise_id, row["set"].set_number): row
+        for group in detail["grouped"]
+        for row in group["sets"]
+    }
+    first_set = rows[(first.id, 1)]
+    assert first_set["set"].weight_kg == 12
+    assert first_set["set"].reps_completed == 3
+    assert first_set["suggested_weight"] == 0
+    assert first_set["suggested_reps"] == 0
+    assert rows[(first.id, 2)]["suggested_weight"] == 45
+    assert rows[(first.id, 2)]["suggested_reps"] == 6
+    assert rows[(second.id, 1)]["suggested_weight"] == 70
+    assert rows[(second.id, 1)]["suggested_reps"] == 9
+    assert rows[(second.id, 2)]["suggested_weight"] is None
+    assert rows[(second.id, 2)]["suggested_reps"] == 7
 
 
 async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(
