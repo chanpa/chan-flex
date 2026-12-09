@@ -2,8 +2,8 @@ import re
 from datetime import datetime
 
 import pytest
-
-from app.db.models import SessionSet, User, WorkoutExercise, WorkoutSession
+from sqlalchemy import event
+from app.db.models import SessionSet, User, Workout, WorkoutExercise, WorkoutSession
 from app.services.workout_history import WorkoutHistory
 
 
@@ -133,6 +133,111 @@ async def test_workout_progress_materializes_only_the_relevant_history(
     ]
     # Five qualifying sets across four appearances, with room for related rows.
     assert 0 < rows_read <= 20
+
+
+async def test_workout_detail_loads_only_selected_workout_prescriptions(
+    client, anonymous_client, db_session, user, workout_with_exercise, login_as
+):
+    program = workout_with_exercise["program"]
+    selected = workout_with_exercise["workout"]
+    selected_exercise = workout_with_exercise["workout_exercise"]
+    sibling = Workout(program_id=program.id, name="Sibling Workout", day_number=2)
+    db_session.add(sibling)
+    await db_session.flush()
+    sibling_exercise = WorkoutExercise(
+        workout_id=sibling.id,
+        exercise_id=workout_with_exercise["exercise"].id,
+        position=1,
+        sets=9,
+        reps=17,
+        notes="Sibling-only prescription",
+    )
+    db_session.add(sibling_exercise)
+    await record_session(
+        db_session,
+        selected,
+        user,
+        start=7,
+        finish=7,
+        sets=[(selected_exercise.id, True, 45, 8)],
+    )
+    await db_session.commit()
+
+    connection = await db_session.connection()
+    prescription_reads = []
+
+    def observe_prescription_read(conn, cursor, statement, parameters, context, many):
+        normalized_statement = statement.lstrip().lower()
+        if (
+            "workout_exercises" in normalized_statement
+            and normalized_statement.startswith("select")
+        ):
+            prescription_reads.append(parameters)
+
+    event.listen(
+        connection.sync_connection,
+        "before_cursor_execute",
+        observe_prescription_read,
+    )
+    try:
+        response = await client.get(f"/programs/{program.id}/workouts/{selected.id}")
+    finally:
+        event.remove(
+            connection.sync_connection,
+            "before_cursor_execute",
+            observe_prescription_read,
+        )
+
+    assert response.status_code == 200
+    assert selected.name in response.text
+    assert "Regression Exercise" in response.text
+    assert "1 × 8 @ 45 kg" in response.text
+    assert "Sibling Workout" not in response.text
+    assert "Sibling-only prescription" not in response.text
+    assert prescription_reads
+    read_parameters = repr(prescription_reads)
+    assert selected.id in read_parameters
+    assert sibling.id not in read_parameters
+
+    other_user = User(google_id="other-detail-user", email="other-detail@example.test")
+    db_session.add(other_user)
+    await db_session.commit()
+    login_as(anonymous_client, other_user.id)
+    assert (
+        await anonymous_client.get(f"/programs/{program.id}/workouts/{selected.id}")
+    ).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("program_archived", "workout_archived", "expected_label", "available"),
+    [
+        (False, False, "▶ Start", True),
+        (False, True, "Archived Workout", False),
+        (True, False, "Program archived", False),
+        (True, True, "Archived Workout", False),
+    ],
+)
+async def test_workout_detail_shows_archive_availability(
+    client,
+    db_session,
+    workout_with_exercise,
+    program_archived,
+    workout_archived,
+    expected_label,
+    available,
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    program.is_archived = program_archived
+    workout.is_archived = workout_archived
+    await db_session.commit()
+
+    response = await client.get(f"/programs/{program.id}/workouts/{workout.id}")
+
+    assert response.status_code == 200
+    assert expected_label in response.text
+    start_action = f'action="/programs/{program.id}/workouts/{workout.id}/start"'
+    assert (start_action in response.text) is available
 
 
 async def test_history_pages_use_their_own_session_chronology(
