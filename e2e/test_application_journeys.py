@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 from itsdangerous import TimestampSigner
 import pytest
 from playwright.async_api import async_playwright, expect
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from app.db.models import Exercise, ExerciseMuscle, SessionSet, User, WorkoutSession
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
@@ -874,5 +874,98 @@ async def test_removing_prescribed_exercise_keeps_order_and_session_history(
             ).to_be_visible()
             await expect(page.get_by_text("62.0 kg", exact=True)).to_be_visible()
             await expect(page.get_by_text("11 reps", exact=True)).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_archive_conflict_and_independent_restore_preserve_history(browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        active_sessions = db.scalars(
+            select(WorkoutSession).where(WorkoutSession.finished_at.is_(None))
+        ).all()
+        for active_session in active_sessions:
+            db.delete(active_session)
+        if active_sessions:
+            db.commit()
+    engine.dispose()
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{browser_app['base_url']}/programs")
+            await page.get_by_role("link", name="Browser Test Program").click()
+            program_url = page.url
+            await page.get_by_role("link", name="Browser Test Workout").click()
+            await page.get_by_role("button", name="▶ Start").click()
+            active_session_url = page.url
+            await expect(
+                page.get_by_role("heading", name="Browser Test Workout")
+            ).to_be_visible()
+
+            await page.goto(program_url)
+            await page.get_by_role("button", name="Archive Program").click()
+            await expect(
+                page.get_by_text(
+                    "Finish or abandon the Active Session before archiving this plan."
+                )
+            ).to_be_visible()
+
+            await page.goto(active_session_url)
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Finish Workout").click()
+            await expect(
+                page.get_by_role("link", name="Playwright Back Squat")
+            ).to_be_visible()
+
+            await page.goto(program_url)
+            await page.get_by_role("link", name="Add Workout").first.click()
+            await page.get_by_label("Workout Name").fill("Independent Archived Workout")
+            await page.get_by_role("button", name="Create Workout").click()
+            await page.get_by_role("link", name="Browser Test Program").click()
+            await page.get_by_role("link", name="Independent Archived Workout").click()
+            await page.get_by_role("button", name="Archive Workout").click()
+            await page.get_by_role("link", name="Archived Workouts", exact=True).click()
+            await page.get_by_role("link", name="Independent Archived Workout").click()
+            await expect(
+                page.get_by_text("Archived Workout", exact=True)
+            ).to_be_visible()
+            await expect(page.get_by_role("button", name="▶ Start")).to_have_count(0)
+
+            await page.goto(program_url)
+            await page.get_by_role("button", name="Archive Program").click()
+            await page.get_by_role("link", name="Archived Programs", exact=True).click()
+            await page.get_by_role("link", name="Browser Test Program").click()
+            await page.get_by_role("button", name="Restore Program").click()
+            await expect(
+                page.get_by_role("link", name="Browser Test Workout")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Independent Archived Workout")
+            ).to_have_count(0)
+
+            await page.get_by_role("link", name="Archived Workouts", exact=True).click()
+            await expect(
+                page.get_by_role("link", name="Independent Archived Workout")
+            ).to_be_visible()
+            await page.goto(
+                f"{browser_app['base_url']}/sessions/{browser_app['current_session_id']}"
+            )
+            await expect(
+                page.get_by_role("link", name="Playwright Bench Press")
+            ).to_be_visible()
+            await expect(page.get_by_text("62.0 kg", exact=True)).to_be_visible()
         finally:
             await browser.close()
