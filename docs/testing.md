@@ -63,3 +63,5 @@ enable a branch rule for `main` in the GitHub repository settings:
 GitHub enforces required checks at merge time. The workflow alone cannot enforce
 that rule; repository settings must be updated by someone with the needed
 repository permissions.
+
+See the [story coverage audit](story-coverage.md) for existing browser assertions and remaining gaps by product story.

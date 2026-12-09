@@ -1,6 +1,6 @@
 # Issue tracker
 
-Use the `gh` CLI to read, create, label, comment on, and close issues in `chanpa/chan-flex`. Publish specs as GitHub issues. Resolve ticket references with `gh issue view`.
+Use the `gh` CLI to read, create, label, comment on, and close issues in `chanpa/chan-flex`. Publish feature proposals as GitHub issues. The [product specification](../product-spec.md) lives in the repository. Identify affected story IDs during issue planning and update their outcomes first on the feature branch. Add every new product story ID to the [coverage table](../story-coverage.md) in the same PR. During implementation, update affected rows with specific test evidence and remaining gaps. Include their IDs and validation evidence in the PR. Resolve ticket references with `gh issue view`.
 
 Use native GitHub sub-issues for parent-child relationships and native issue dependencies for blockers. For Wayfinder, use a `wayfinder:map` issue and link its tickets as sub-issues. Use open blockers and assignee status to identify the next available ticket.
 
