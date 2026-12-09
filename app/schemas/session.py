@@ -24,3 +24,7 @@ class SessionSetLog(BaseModel):
             )
         except ValidationError as exc:
             raise ValueError("Invalid set values") from exc
+
+
+class SessionExerciseOrder(BaseModel):
+    exercise_ids: list[str]

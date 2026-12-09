@@ -104,12 +104,12 @@ function initializeSetRow(row) {
     button.removeAttribute("aria-disabled");
     status.textContent = "Saved.";
     if (logging && saved.completed) {
-      moveCompletedExercise(row.closest("[data-exercise-card]"), true);
+      markCompletedExercise(row.closest("[data-exercise-card]"));
     }
   });
 }
 
-function moveCompletedExercise(exercise, animate) {
+function markCompletedExercise(exercise) {
   if (
     exercise.hasAttribute("data-completed") ||
     exercise.querySelector(`${setRowSelector}:not([data-completed])`)
@@ -123,55 +123,60 @@ function moveCompletedExercise(exercise, animate) {
     handle.style.opacity = "0.3";
     handle.title = "Completed exercise";
   }
-
-  if (!animate) {
-    exerciseList.appendChild(exercise);
-    return;
-  }
-
-  // Slide the whole exercise card to the bottom using FLIP-style animation
-  const fromRect = exercise.getBoundingClientRect();
-  const focused = document.activeElement;
-  exerciseList.appendChild(exercise);
-  if (exercise.contains(focused) && document.activeElement === document.body) {
-    focused.focus({ preventScroll: true });
-  }
-  const toRect = exercise.getBoundingClientRect();
-  const offsetY = fromRect.top - toRect.top;
-
-  // Animation duration scales with distance so perceived speed is constant.
-  const distance = Math.abs(offsetY);
-  const pxPerMs = 1; // ~1px per millisecond
-  let duration = distance / pxPerMs;
-  const minDuration = 200;
-  const maxDuration = 450;
-  if (duration < minDuration) duration = minDuration;
-  if (duration > maxDuration) duration = maxDuration;
-
-  // Start from the old visual position
-  exercise.style.transition = "none";
-  exercise.style.transform = `translateY(${offsetY}px)`;
-  // Force a reflow so the transform is applied before we animate back to 0
-  void exercise.offsetHeight;
-  exercise.style.transition = `transform ${duration}ms ease-out`;
-  requestAnimationFrame(() => {
-    exercise.style.transform = "translateY(0)";
-  });
-  exercise.addEventListener(
-    "transitionend",
-    () => {
-      exercise.style.transition = "";
-      exercise.style.transform = "";
-    },
-    { once: true },
-  );
 }
 
 for (const row of exerciseList.querySelectorAll(setRowSelector)) {
   initializeSetRow(row);
 }
 for (const exercise of exerciseList.querySelectorAll("[data-exercise-card]")) {
-  moveCompletedExercise(exercise, false);
+  markCompletedExercise(exercise);
+}
+
+const exerciseCards = () =>
+  Array.from(exerciseList.querySelectorAll("[data-exercise-card]"));
+let lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
+let dragStartOrder = [];
+
+function restoreOrder(order) {
+  const cardsById = new Map(
+    exerciseCards().map((card) => [card.dataset.exerciseId, card]),
+  );
+  for (const exerciseId of order) {
+    const card = cardsById.get(exerciseId);
+    if (card) exerciseList.appendChild(card);
+  }
+}
+
+function restoreCompletedPositions() {
+  const unfinished = exerciseCards().filter(
+    (card) => !card.hasAttribute("data-completed"),
+  );
+  let nextUnfinished = 0;
+  const restored = dragStartOrder.map((card) =>
+    card.hasAttribute("data-completed") ? card : unfinished[nextUnfinished++],
+  );
+  exerciseList.replaceChildren(...restored);
+}
+
+async function saveExerciseOrder() {
+  const exerciseIds = exerciseCards().map((card) => card.dataset.exerciseId);
+  const status = document.getElementById("exercise-order-status");
+  try {
+    const response = await fetch(exerciseList.dataset.orderUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ exercise_ids: exerciseIds }),
+    });
+    if (!response.ok) throw new Error("Exercise order was rejected");
+    lastSavedOrder = exerciseIds;
+    if (status) status.textContent = "";
+  } catch {
+    restoreOrder(lastSavedOrder);
+    if (status) {
+      status.textContent =
+        "Could not save Exercise order. The previous order was restored.";
+    }
+  }
 }
 
 window.Sortable?.create(exerciseList, {
@@ -179,6 +184,11 @@ window.Sortable?.create(exerciseList, {
   handle: ".drag-handle",
   animation: 150,
   ghostClass: "opacity-40",
-  onMove: ({ related, willInsertAfter }) =>
-    !willInsertAfter || !related.hasAttribute("data-completed"),
+  onStart: () => {
+    dragStartOrder = exerciseCards();
+  },
+  onEnd: () => {
+    restoreCompletedPositions();
+    void saveExerciseOrder();
+  },
 });

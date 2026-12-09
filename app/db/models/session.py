@@ -3,7 +3,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, func
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, new_uuid
@@ -24,6 +34,7 @@ class WorkoutSession(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    exercise_order: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
 
     workout: Mapped[Workout] = relationship()
     user: Mapped["User"] = relationship()

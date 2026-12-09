@@ -73,6 +73,7 @@ class SessionWrites:
             raise WorkoutHasNoExercises("This workout has no exercises")
 
         session = WorkoutSession(user_id=user_id, workout_id=workout_id)
+        session.exercise_order = [exercise.id for exercise in exercises]
         self.db.add(session)
         await self.db.flush()
         for exercise in exercises:
@@ -88,6 +89,45 @@ class SessionWrites:
         session_id = session.id
         await self.db.commit()
         return session_id
+
+    async def reorder_exercises(
+        self, user_id: str, session_id: str, exercise_ids: list[str]
+    ) -> None:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        if session.is_finished:
+            raise SessionStateConflict("Finished Sessions cannot be reordered.")
+
+        session_sets = session.sets
+        exercise_sets: dict[str, list[SessionSet]] = {}
+        for session_set in session_sets:
+            exercise_sets.setdefault(session_set.workout_exercise_id, []).append(
+                session_set
+            )
+
+        if (
+            len(exercise_ids) != len(exercise_sets)
+            or len(set(exercise_ids)) != len(exercise_ids)
+            or set(exercise_ids) != set(exercise_sets)
+        ):
+            raise ValueError("Order must contain each Session Exercise exactly once.")
+
+        positions = {
+            session_set.workout_exercise_id: session_set.workout_exercise.position
+            for session_set in session_sets
+        }
+        current_order = session.exercise_order or sorted(
+            exercise_sets, key=positions.__getitem__
+        )
+        for position, exercise_id in enumerate(current_order):
+            if (
+                all(session_set.completed for session_set in exercise_sets[exercise_id])
+                and exercise_ids[position] != exercise_id
+            ):
+                raise SessionStateConflict("Completed Exercise cards cannot be moved.")
+
+        session.exercise_order = list(exercise_ids)
+        await self.db.commit()
 
     async def log_set(
         self,

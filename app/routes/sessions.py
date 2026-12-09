@@ -1,13 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import SessionSet, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.session_repo import SessionRepository
-from app.schemas.session import SessionSetLog
+from app.schemas.session import SessionExerciseOrder, SessionSetLog
 from app.services.session_writes import (
     ActiveSessionsExist,
     SessionSetEditConflict,
@@ -73,6 +74,31 @@ async def view_session(
         current_user=current_user,
         active_page="sessions",
     )
+
+
+@router.post("/sessions/{session_id}/order", response_class=JSONResponse)
+async def reorder_session_exercises(
+    request: Request,
+    session_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        order = SessionExerciseOrder.model_validate(await request.json())
+    except (ValidationError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail="Invalid exercise order") from exc
+
+    try:
+        await SessionWrites(db).reorder_exercises(
+            current_user.id, session_id, order.exercise_ids
+        )
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"ok": True}
 
 
 @router.post("/sessions/{session_id}/sets/{set_id}/log", response_class=JSONResponse)
