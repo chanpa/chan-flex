@@ -1331,7 +1331,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
                 workout_id=workout.id,
                 exercise_id=exercise.id,
                 position=index,
-                sets=1,
+                sets=2 if index == 1 else 1,
                 reps=8,
             )
             for index, exercise in enumerate(exercises, start=1)
@@ -1371,8 +1371,26 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
                 exercise_names[0]
             )
             completed_card = page.locator(f"#exercise-{workout_exercise_ids[0]}")
+            first_set_status = completed_card.locator(
+                '[data-set-number="1"] [role="status"]'
+            )
             await completed_card.get_by_role("button", name="Complete set 1").click()
-            await expect(completed_card.get_by_role("status")).to_have_text("Saved.")
+            await expect(first_set_status).to_have_text("Saved.")
+            await expect(completed_card).not_to_have_attribute("data-completed", "")
+            await expect(completed_card.get_by_title("Drag to reorder")).to_have_count(
+                1
+            )
+            assert (
+                await cards.evaluate_all(
+                    "items => items.map(item => item.dataset.exerciseId)"
+                )
+                == workout_exercise_ids
+            )
+
+            await completed_card.get_by_role("button", name="Complete set 2").click()
+            await expect(
+                completed_card.locator('[data-set-number="2"] [role="status"]')
+            ).to_have_text("Saved.")
             await expect(completed_card).to_have_attribute("data-completed", "")
             await expect(completed_card.get_by_title("Drag to reorder")).to_have_count(
                 0
@@ -1440,12 +1458,15 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             ).to_have_count(0)
 
             await completed_card.get_by_role("button", name="Edit set 1").click()
-            weight = completed_card.locator('input[name="weight_kg"]')
-            reps = completed_card.locator('input[name="reps_completed"]')
+            completed_first_set = completed_card.locator('[data-set-number="1"]')
+            weight = completed_first_set.locator('input[name="weight_kg"]')
+            reps = completed_first_set.locator('input[name="reps_completed"]')
             await weight.fill("62")
             await reps.fill("9")
             await completed_card.get_by_role("button", name="Save set 1").click()
-            await expect(completed_card.get_by_role("status")).to_have_text("Saved.")
+            await expect(completed_first_set.get_by_role("status")).to_have_text(
+                "Saved."
+            )
             assert (
                 await cards.evaluate_all(
                     "items => items.map(item => item.dataset.exerciseId)"

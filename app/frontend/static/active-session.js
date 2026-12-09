@@ -107,8 +107,10 @@ function initializeSetRow(row) {
       const exercise = row.closest("[data-exercise-card]");
       const restoreActionFocus = document.activeElement === button;
       markCompletedExercise(exercise);
-      exerciseList.appendChild(exercise);
-      lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
+      if (exercise.hasAttribute("data-completed")) {
+        exerciseList.appendChild(exercise);
+        lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
+      }
       if (restoreActionFocus) button.focus();
     }
   });
