@@ -1,0 +1,59 @@
+# Chan Flex product specification
+
+On main, these stories describe the website’s current capabilities. Read each row as a user goal followed by the outcomes a person can observe. The [glossary](../GLOSSARY.md) defines the training terms. A Workout is the reusable plan. A Workout Session is one attempt to perform it.
+
+## Enter and navigate
+
+| ID | User story | Acceptance criteria |
+|---|---|---|
+| ACCESS-01 | As a visitor, I want to sign in so I can reach my training plans. | Home offers Google sign-in. Successful sign-in opens my personal dashboard. Opening a protected planning page while signed out shows a login prompt. |
+| ACCESS-02 | As a signed-in person, I want to sign out and keep my training private. | Signing out returns me to the landing page. Other users cannot open or change my Programs or Workout Sessions using their addresses. |
+| NAV-01 | I want to move between training activities on my phone or desktop. | From signed-in navigation I can reach Exercises, Programs, Sessions and home. On a narrow screen I can open the navigation menu. An unavailable page gives me a way back. |
+| NAV-02 | I want a readable color scheme. | Toggling the theme switches between light and dark. Reloading in the same browser retains my choice. |
+| HOME-01 | I want to pick up training from my dashboard. | I see Program, Workout and Exercise counts. I can open my recent Program, open or start its available Workouts, create a Program or browse Exercises. Recent sessions show their status and open their details. An empty dashboard offers a way into planning. |
+
+## Discover and contribute exercises
+
+| ID | User story | Acceptance criteria |
+|---|---|---|
+| EX-01 | I want to find an Exercise suited to my equipment and training goal. | I can search the catalog by name, apply muscle, equipment and category filters, clear filters and page through results. An empty result offers a way to adjust my search or add an Exercise. |
+| EX-02 | I want to understand an Exercise before adding it to a Workout. | Opening a catalog result shows its classification and equipment. Where supplied, I can read its description and instructions, see its muscle groups and roles on the anatomy view and follow its video link. |
+| EX-03 | I want to contribute a movement to the shared catalog. | I can enter a name, category and equipment, add optional details and add or remove muscle assignments with primary, secondary or tertiary roles. A successful submission returns to the catalog and another user can find the Exercise. A missing name or duplicate submission shows an error. For a duplicate name my entries remain available to correct. |
+
+## Build and retire training plans
+
+| ID | User story | Acceptance criteria |
+|---|---|---|
+| PLAN-01 | I want to organize training into a personal Program. | From Programs or the dashboard I can create a named Program with an optional description and duration in weeks. Valid input opens its detail page. Invalid input shows validation feedback. I can reopen my Program from the active list. |
+| PLAN-02 | I want to plan successive training days. | From my Program I can add a named Workout with optional notes. New Workouts appear in day order. Submitting a blank name leaves the Program unchanged. |
+| PLAN-03 | I want to prescribe exercises in the order I will perform them. | From Workout detail I can search for and select a catalog Exercise, enter positive target sets and reps, and optionally enter nonnegative rest seconds and notes. Adding appends it to the prescription. Removing an entry preserves the order of the others and retains past Session Sets. |
+| PLAN-04 | I want to see what a Workout involves and how I have performed. | Workout detail shows the ordered prescription, exercise links, sets, reps and available rest instructions, notes and progress comparisons. I can start an available Workout from this page. |
+| PLAN-05 | I want to retire a Workout or a whole Program without losing my training record. | Archiving hides the plan from active planning and prevents new starts for affected Workouts. An affected Active Session blocks archiving until I finish or abandon it. Finished Sessions remain readable with their Workout names and logged sets. |
+| PLAN-06 | I want to bring a retired plan back into use. | I can browse archived Programs and archived Workouts and restore them. Restoring a Program makes previously available Workouts available again. A separately archived Workout stays archived until I restore it. |
+
+## Perform a workout
+
+| ID | User story | Acceptance criteria |
+|---|---|---|
+| SESSION-01 | I want to start or resume training without duplicating my session. | Starting creates an Active Session with numbered sets from the prescription and an elapsed timer. Starting the same Workout again reopens it with saved progress. Starting another Workout, even from another Program, offers to resume the active one. Concurrent starts allow at most one new Active Session. Any pre-existing active sessions remain accessible to resolve individually. |
+| SESSION-02 | I want previous performance to help me choose what to lift. | The active view presents available prior weight and rep suggestions for the exercise and set. I can use a suggestion or enter my own values. |
+| SESSION-03 | I want to record a set as I complete it. | Logging marks the numbered set complete and retains entered weight in kg, completed reps and notes. Zero is distinguishable from an omitted value. Invalid negative values are rejected. Repeated clicks or retrying an accepted save leave one recorded result. |
+| SESSION-04 | I want to correct a recording mistake before finishing. | Editing a logged set updates its saved values and preserves its completion time. A delayed retry of the original log preserves the correction. If Finish saved first, I see the finished result and the correction cannot change it. |
+| SESSION-05 | I want to finish even if I skipped some sets. | I can confirm Finish with optional session notes. The Finished Session shows the saved notes and distinguishes completed and incomplete sets. Retrying Finish preserves the first saved notes and finish time. |
+| SESSION-06 | I want to discard an attempt I will not keep. | Confirming Abandon on an Active Session discards that attempt and frees me to start another Workout if I have no remaining Active Sessions. A delayed abandon cannot erase an already finished record. |
+
+## Review training history
+
+| ID | User story | Acceptance criteria |
+|---|---|---|
+| HISTORY-01 | I want to find an earlier attempt or return to an unfinished one. | Sessions lists my attempts with their status. Selecting an active attempt opens recording. Selecting a finished one opens its summary. Empty history points me to Programs. |
+| HISTORY-02 | I want to understand what I accomplished in a Finished Session. | Detail shows elapsed minutes, completed sets, total reps and total kg lifted, with exercise and set details. Totals reflect recorded work. Comparisons use only earlier attempts. Removing an Exercise from the prescription or archiving the plan preserves the record. Finished sets are read-only. |
+| HISTORY-03 | I want to remove a Finished Session deliberately. | Confirming deletion from its detail returns me to history. The deleted attempt disappears and its former detail address no longer opens it. |
+
+## Maintaining the specification
+
+When scoping a feature issue, identify affected story IDs and the proposed change in outcome. On its branch, update these stories before implementing a change to user-visible behavior. Keep existing IDs when refining a story and assign a new ID for a distinct goal. Merge the specification and implementation in the same PR. The specification diff against the PR base records the delta. Reviewers can see the added, changed or removed stories without maintaining a separate change log.
+
+In the PR’s **User story validation** section, reference the affected IDs and the evidence for each changed outcome. Use Playwright for browser journeys and focused tests for rules such as concurrent starts. A story’s presence here describes expected behavior and does not certify automated coverage.
+
+Whenever you register a story here, add one row with the same ID to the [story coverage table](story-coverage.md) in the same PR. Record existing test evidence and mark unverified outcomes as pending. Update the row when implementation or tests change its coverage.
