@@ -7,12 +7,14 @@ check-uv:
 
 check-node:
 	@which npm > /dev/null 2>&1 || (echo "Error: Node.js/npm not found. Please install Node.js first." && exit 1)
+	@required=$$(sed 's/^v//; s/\..*//' .nvmrc); actual=$$(node -p 'process.versions.node.split(".")[0]'); \
+		test "$$actual" = "$$required" || { echo "Error: Node.js $$required (see .nvmrc) is required; found $$actual."; exit 1; }
 
-check-tailwind:
+check-tailwind: check-node
 	@which npx > /dev/null 2>&1 || (echo "Error: Node.js/npx not found. Please install Node.js first." && exit 1)
 	@npx tailwindcss --version > /dev/null 2>&1 || (echo "Installing Tailwind CSS..." && npm install)
 
-check-prettier:
+check-prettier: check-node
 	@which npx > /dev/null 2>&1 || (echo "Error: Node.js/npx not found. Please install Node.js first." && exit 1)
 	@npx prettier --version > /dev/null 2>&1 || (echo "Installing Pretttier..." && npm install)
 
