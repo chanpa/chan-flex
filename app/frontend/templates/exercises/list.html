@@ -142,7 +142,7 @@
             >
                 {% if has_prev %}
                     <a
-                        href="?offset={{ offset - limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}"
+                        href="?offset={{ offset - limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}"
                         class="btn-ghost"
                         >← Prev</a
                     >
@@ -155,7 +155,7 @@
                 >
                 {% if has_next %}
                     <a
-                        href="?offset={{ offset + limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}"
+                        href="?offset={{ offset + limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}"
                         class="btn-ghost"
                         >Next →</a
                     >
