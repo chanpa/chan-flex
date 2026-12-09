@@ -38,7 +38,7 @@ The active-session UI also exposes drag handles on unfinished exercise cards. Th
 
 ## Evidence
 
-- [Chromium scenarios](../e2e/test_session_page.py)
+- [Application browser journeys](../e2e/test_application_journeys.py) and [isolated Active Session JavaScript checks](../e2e/test_active_session_js.py)
 - [Authentication, privacy and cross-feature HTTP flows](../tests/test_web_flows.py) and [error pages](../tests/test_http_errors.py)
 - [Exercise creation](../tests/test_exercise_creation.py), [Workout creation](../tests/test_workout_creation.py), [prescription changes](../tests/test_workout_prescription.py) and [plan archives](../tests/test_plan_archives.py)
 - [Session starts](../tests/test_session_start.py), [retries](../tests/test_session_retries.py), [corrections](../tests/test_session_corrections.py) and [history](../tests/test_workout_history.py)
