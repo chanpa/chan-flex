@@ -620,3 +620,64 @@ async def test_rendered_set_row_saves_retries_and_shows_finish_winner(browser_ap
             await expect(row.locator("[data-set-action]")).to_be_hidden()
         finally:
             await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending(
+    browser_app,
+):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page()
+            await page.goto(browser_app["base_url"])
+            await page.set_content(
+                """
+                <p id="elapsed-time" data-started-at="2026-03-08T10:00:00Z"></p>
+                <textarea id="mobile-session-notes"></textarea>
+                <textarea id="session-notes"></textarea>
+                <div id="exercise-list">
+                  <section data-exercise-card>
+                    <div class="set-row" data-set-url="/sessions/1/sets/2" data-set-number="1">
+                      <input name="weight_kg" value="50">
+                      <input name="reps_completed" value="8">
+                      <input name="notes" value="">
+                      <button type="button" data-set-action aria-label="Complete set 1">✓</button>
+                      <p role="status"></p>
+                    </div>
+                  </section>
+                </div>
+                """
+            )
+            await page.evaluate(
+                """() => {
+                  window.saveRequests = 0;
+                  window.fetch = () => {
+                    window.saveRequests += 1;
+                    return new Promise(resolve => {
+                      window.resolveSave = () => resolve({
+                        ok: true,
+                        status: 200,
+                        json: async () => ({ ok: true, completed: true, weight_kg: 50, reps_completed: 8, notes: "" }),
+                      });
+                    });
+                  };
+                }"""
+            )
+            await page.add_script_tag(
+                content=(ROOT / "app/frontend/static/active-session.js").read_text()
+            )
+
+            row = page.locator(".set-row")
+            action = row.get_by_role("button", name="Complete set 1")
+            status = row.get_by_role("status")
+            await action.click()
+            await expect(status).to_have_text("Saving…")
+            await action.click(force=True)
+            assert await page.evaluate("window.saveRequests") == 1
+            await expect(status).to_have_text("Saving…")
+
+            await page.evaluate("window.resolveSave()")
+            await expect(status).to_have_text("Saved.")
+        finally:
+            await browser.close()
