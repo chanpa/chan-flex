@@ -113,10 +113,10 @@
                 </div>
 
                 <div class="divide-y divide-[var(--border-subtle)]">
-                    {% for s in group.sets %}
-                        {% set prev = prev_lookup.get((s.workout_exercise_id, s.set_number)) %}
-                        {% set suggested_weight = prev.weight_kg if prev and prev.weight_kg is not none else none %}
-                        {% set suggested_reps = prev.reps_completed if prev and prev.reps_completed is not none else (we.reps if we else none) %}
+                    {% for row in group.sets %}
+                        {% set s = row.set %}
+                        {% set suggested_weight = row.suggested_weight %}
+                        {% set suggested_reps = row.suggested_reps %}
                         <div
                             class="set-row flex flex-col gap-2 p-3 sm:p-4 transition-colors {% if s.completed %}
                                 bg-elevated opacity-60

@@ -22,6 +22,12 @@ class FinishedSessionSetRow(TypedDict):
     notes: str | None
 
 
+class ActiveSessionSetRow(TypedDict):
+    set: SessionSet
+    suggested_weight: float | None
+    suggested_reps: int | None
+
+
 class FinishedSessionTotals(TypedDict):
     completed_set_count: int
     total_reps: int
@@ -32,7 +38,8 @@ class FinishedSessionTotals(TypedDict):
 class SessionDetail(TypedDict):
     ws: WorkoutSession
     grouped: (
-        list[SessionExerciseGroup[SessionSet]]
+        list[SessionExerciseGroup[ActiveSessionSetRow]]
+        | list[SessionExerciseGroup[SessionSet]]
         | list[SessionExerciseGroup[FinishedSessionSetRow]]
     )
     totals: FinishedSessionTotals | None
@@ -65,11 +72,9 @@ class WorkoutHistory:
         )
         return {
             "ws": session,
-            "grouped": (
-                _finished_session_groups(session)
-                if session.is_finished
-                else _group_session_sets(session)
-            ),
+            "grouped": _finished_session_groups(session)
+            if session.is_finished
+            else _active_session_groups(session, previous),
             "totals": _finished_session_totals(session)
             if session.is_finished
             else None,
@@ -219,6 +224,51 @@ def _finished_session_groups(
             ],
         }
         for group in _group_session_sets(session)
+    ]
+
+
+def _active_session_groups(
+    session: WorkoutSession, previous: WorkoutSession | None
+) -> list[SessionExerciseGroup[ActiveSessionSetRow]]:
+    previous_sets = {
+        (session_set.workout_exercise_id, session_set.set_number): session_set
+        for session_set in (previous.sets if previous else [])
+    }
+    groups = _group_session_sets(session)
+    return [
+        {
+            "workout_exercise_id": group["workout_exercise_id"],
+            "workout_exercise": group["workout_exercise"],
+            "sets": [
+                {
+                    "set": session_set,
+                    "suggested_weight": (
+                        old.weight_kg
+                        if (
+                            old := previous_sets.get(
+                                (
+                                    session_set.workout_exercise_id,
+                                    session_set.set_number,
+                                )
+                            )
+                        )
+                        is not None
+                        else None
+                    ),
+                    "suggested_reps": (
+                        old.reps_completed
+                        if old is not None and old.reps_completed is not None
+                        else (
+                            group["workout_exercise"].reps
+                            if group["workout_exercise"] is not None
+                            else None
+                        )
+                    ),
+                }
+                for session_set in group["sets"]
+            ],
+        }
+        for group in groups
     ]
 
 
