@@ -70,8 +70,21 @@ def browser_app(tmp_path_factory):
             name="Browser Test Workout",
             day_number=1,
         )
-        db.add(workout)
+        sibling_workout = Workout(
+            program_id=program.id,
+            name="Browser Test Sibling",
+            day_number=2,
+        )
+        db.add_all([workout, sibling_workout])
         db.flush()
+        sibling_prescription = WorkoutExercise(
+            workout_id=sibling_workout.id,
+            exercise_id=other_exercise.id,
+            position=1,
+            sets=3,
+            reps=10,
+        )
+        db.add(sibling_prescription)
 
         workout_exercise = WorkoutExercise(
             workout_id=workout.id,
@@ -679,5 +692,59 @@ async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending(
 
             await page.evaluate("window.resolveSave()")
             await expect(status).to_have_text("Saved.")
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_selected_workout_detail_keeps_identity_progress_and_start_state(
+    browser_app,
+):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{browser_app['base_url']}/programs")
+            await page.get_by_role("link", name="Browser Test Program").click()
+            await expect(
+                page.get_by_role("link", name="Browser Test Workout")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Browser Test Sibling")
+            ).to_be_visible()
+            await page.get_by_role("link", name="Browser Test Workout").click()
+
+            await expect(
+                page.get_by_role("heading", name="Browser Test Workout")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Playwright Bench Press")
+            ).to_be_visible()
+            await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
+            await expect(page.get_by_text("Reps up 3")).to_be_visible()
+            await expect(page.get_by_role("button", name="▶ Start")).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Browser Test Sibling")
+            ).to_have_count(0)
+
+            await page.get_by_role("link", name="Browser Test Program").click()
+            await page.get_by_role("link", name="Browser Test Sibling").click()
+            await page.get_by_role("button", name="Archive Workout").click()
+            await page.get_by_role("link", name="Archived Workouts", exact=True).click()
+            await page.get_by_role("link", name="Browser Test Sibling").click()
+            await expect(
+                page.get_by_text("Archived Workout", exact=True)
+            ).to_be_visible()
+            await expect(page.get_by_role("button", name="▶ Start")).to_have_count(0)
         finally:
             await browser.close()
