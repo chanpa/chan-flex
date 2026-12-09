@@ -134,9 +134,11 @@ Workout archives.
 
 ## Read the history
 
-A finished session orders exercise groups by their earliest set completion
-time and shows incomplete sets alongside logged ones. It summarizes completed
-sets, reps, duration, and total kilograms lifted where available. Comparisons
+A finished session uses its saved Workout Session exercise order, keeping
+unfinished Exercises first and completed Exercises in completion order. Older
+sessions without a saved order use earliest set completion time. It shows
+incomplete sets alongside logged ones and summarizes completed sets, reps,
+duration, and total kilograms lifted where available. Comparisons
 use the latest session for the same user and workout that finished strictly
 before the one being viewed. For matching workout exercise IDs, they compare
 total reps and, when all compared sets have weights, average weight. The

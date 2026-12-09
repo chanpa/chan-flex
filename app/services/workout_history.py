@@ -303,6 +303,17 @@ def _group_session_sets(
 
     groups = list(grouped_by_id.values())
     if session.is_finished:
+        if session.exercise_order:
+            exercise_positions = {
+                exercise_id: position
+                for position, exercise_id in enumerate(session.exercise_order)
+            }
+            return sorted(
+                groups,
+                key=lambda group: exercise_positions.get(
+                    group["workout_exercise_id"], float("inf")
+                ),
+            )
         return sorted(
             groups,
             key=lambda group: min(

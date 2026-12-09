@@ -1519,5 +1519,46 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
                     ] == workout_exercise_ids
             finally:
                 db_engine.dispose()
+
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Finish Workout").click()
+            assert page.url.endswith(f"/sessions/{session_url.rsplit('/', 1)[-1]}")
+            await expect(page.locator("#exercise-list")).to_have_count(0)
+            finished_names = page.locator(".space-y-px a[href^='/exercises/']")
+            assert await finished_names.all_text_contents() == [
+                exercise_names[index] for index in [3, 1, 0, 2]
+            ]
+            await expect(page.locator(".drag-handle")).to_have_count(0)
+            await expect(page.get_by_role("button", name="Delete")).to_be_visible()
+
+            await page.goto(
+                f"{browser_app['base_url']}/programs/{program_id}/workouts/{workout_id}"
+            )
+            await page.get_by_role("button", name="▶ Start").click()
+            second_cards = page.locator("#exercise-list > [data-exercise-card]")
+            completion_order = [3, 1, 0, 2]
+            for exercise_index in completion_order:
+                exercise_id = workout_exercise_ids[exercise_index]
+                card = page.locator(f"#exercise-{exercise_id}")
+                set_count = 2 if exercise_index == 0 else 1
+                for set_number in range(1, set_count + 1):
+                    await card.get_by_role(
+                        "button", name=f"Complete set {set_number}"
+                    ).click()
+                    await expect(
+                        card.locator(
+                            f'[data-set-number="{set_number}"] [role="status"]'
+                        )
+                    ).to_have_text("Saved.")
+            assert await second_cards.evaluate_all(
+                "items => items.map(item => item.dataset.exerciseId)"
+            ) == [workout_exercise_ids[index] for index in completion_order]
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Finish Workout").click()
+            finished_names = page.locator(".space-y-px a[href^='/exercises/']")
+            assert await finished_names.all_text_contents() == [
+                exercise_names[index] for index in completion_order
+            ]
+            await expect(page.locator(".drag-handle")).to_have_count(0)
         finally:
             await browser.close()
