@@ -681,3 +681,68 @@ async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending(
             await expect(status).to_have_text("Saved.")
         finally:
             await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_person_can_create_and_reopen_a_prescribed_workout(browser_app):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{base_url}/programs/new")
+
+            await page.get_by_label("Program Name").fill("Planning Journey")
+            await page.get_by_label("Description").fill("A browser planned program")
+            await page.get_by_label("Duration (weeks, optional)").fill("8")
+            await page.get_by_role("button", name="Create Program").click()
+            await expect(
+                page.get_by_role("heading", name="Planning Journey")
+            ).to_be_visible()
+
+            for name in ("Upper Day", "Lower Day"):
+                await page.get_by_role("link", name="Add Workout").first.click()
+                await page.get_by_label("Workout Name").fill(name)
+                await page.get_by_label("Notes (optional)").fill(f"Notes for {name}")
+                await page.get_by_role("button", name="Create Workout").click()
+                await page.get_by_role("link", name="Planning Journey").click()
+
+            await expect(page.get_by_role("link", name="1 Upper Day")).to_be_visible()
+            await expect(page.get_by_role("link", name="2 Lower Day")).to_be_visible()
+            await expect(page.get_by_role("link", name="Upper Day")).to_be_visible()
+            await expect(page.get_by_role("link", name="Lower Day")).to_be_visible()
+            await page.get_by_role("link", name="Upper Day").click()
+            await expect(page.get_by_role("heading", name="Upper Day")).to_be_visible()
+            await page.get_by_placeholder("Search exercises...").fill(
+                "Playwright Bench"
+            )
+            result = page.get_by_role("button", name="Playwright Bench Press")
+            await expect(result).to_be_visible()
+            await result.click()
+            await page.locator('input[name="sets"]').fill("4")
+            await page.locator('input[name="reps"]').fill("8")
+            await page.locator('input[name="rest_seconds"]').fill("75")
+            await page.locator('input[name="notes"]').fill("Leave two reps in reserve")
+            await page.get_by_role("button", name="Add to Workout").click()
+
+            await expect(page.get_by_text("Playwright Bench Press")).to_be_visible()
+            await expect(page.get_by_text("4 sets × 8 reps")).to_be_visible()
+            await expect(
+                page.get_by_text("Leave two reps in reserve").first
+            ).to_be_visible()
+            await page.get_by_role("link", name="Planning Journey").click()
+            await expect(page.get_by_role("link", name="Upper Day")).to_be_visible()
+            await page.get_by_role("link", name="Upper Day").press("Enter")
+            await expect(page.get_by_text("Playwright Bench Press")).to_be_visible()
+        finally:
+            await browser.close()
