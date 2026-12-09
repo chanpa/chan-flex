@@ -1,9 +1,12 @@
 import asyncio
+from urllib.parse import parse_qs, urlparse
+
 import pytest
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from app.db.models import SessionSet
+from app.db.models import Exercise, ExerciseMuscle, SessionSet
+from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
 
 
 @pytest.mark.asyncio
@@ -394,5 +397,160 @@ async def test_person_can_create_and_reopen_a_prescribed_workout(browser_app):
                 page.get_by_text("Archived Workout", exact=True)
             ).to_be_visible()
             await expect(page.get_by_role("button", name="▶ Start")).to_have_count(0)
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_exercise_filters_persist_across_catalog_pages(browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        matching = [
+            Exercise(
+                name=f"Pagination Match {index:02}",
+                category=ExerciseCategory.STRENGTH,
+                equipment=Equipment.BARBELL,
+                muscles=[
+                    ExerciseMuscle(muscle=MuscleGroup.CHEST, role=MuscleRole.PRIMARY)
+                ],
+            )
+            for index in range(11)
+        ]
+        distractors = [
+            Exercise(
+                name="Pagination Match Cardio Barbell",
+                category=ExerciseCategory.CARDIO,
+                equipment=Equipment.BARBELL,
+                muscles=[
+                    ExerciseMuscle(muscle=MuscleGroup.CHEST, role=MuscleRole.PRIMARY)
+                ],
+            ),
+            Exercise(
+                name="Pagination Match Strength Dumbbell",
+                category=ExerciseCategory.STRENGTH,
+                equipment=Equipment.DUMBBELL,
+                muscles=[
+                    ExerciseMuscle(muscle=MuscleGroup.CHEST, role=MuscleRole.PRIMARY)
+                ],
+            ),
+            Exercise(
+                name="Pagination Match Strength Back",
+                category=ExerciseCategory.STRENGTH,
+                equipment=Equipment.BARBELL,
+                muscles=[
+                    ExerciseMuscle(muscle=MuscleGroup.LATS, role=MuscleRole.PRIMARY)
+                ],
+            ),
+        ]
+        db.add_all([*matching, *distractors])
+        db.commit()
+    engine.dispose()
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{browser_app['base_url']}/exercises")
+
+            await page.locator('input[name="search"]').fill("Pagination Match")
+            await page.locator('select[name="muscle"]').select_option("chest")
+            await page.locator('select[name="equipment"]').select_option("barbell")
+            await page.locator('select[name="category"]').select_option("strength")
+            await page.get_by_role("button", name="Filter").click()
+            await expect(page.get_by_text("1–9 of 11")).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match 00")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match Cardio Barbell")
+            ).to_have_count(0)
+
+            await page.get_by_role("link", name="Next →").click()
+            query = parse_qs(urlparse(page.url).query)
+            assert query == {
+                "offset": ["9"],
+                "limit": ["9"],
+                "search": ["Pagination Match"],
+                "muscle": ["chest"],
+                "equipment": ["barbell"],
+                "category": ["strength"],
+            }
+            await expect(page.get_by_text("10–11 of 11")).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match 09")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match Strength Dumbbell")
+            ).to_have_count(0)
+            await expect(page.locator('select[name="muscle"]')).to_have_value("chest")
+            await expect(page.locator('select[name="equipment"]')).to_have_value(
+                "barbell"
+            )
+            await expect(page.locator('select[name="category"]')).to_have_value(
+                "strength"
+            )
+            await page.get_by_role("link", name="← Prev").click()
+            await expect(page.get_by_text("1–9 of 11")).to_be_visible()
+
+            await page.get_by_role("link", name="Clear").click()
+            await page.locator('input[name="search"]').fill("Pagination Match")
+            await page.get_by_role("button", name="Filter").click()
+            await expect(page.get_by_text("1–9 of 14")).to_be_visible()
+            await page.get_by_role("link", name="Next →").click()
+            await expect(
+                page.get_by_role("link", name="Pagination Match Cardio Barbell")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match Strength Dumbbell")
+            ).to_be_visible()
+
+            await page.get_by_role("link", name="Clear").click()
+            await page.locator('select[name="muscle"]').select_option("chest")
+            await page.get_by_role("button", name="Filter").click()
+            await expect(page.get_by_text("1–9 of 13")).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match 00")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match Strength Back")
+            ).to_have_count(0)
+
+            await page.get_by_role("link", name="Clear").click()
+            await page.locator('select[name="equipment"]').select_option("dumbbell")
+            await page.get_by_role("button", name="Filter").click()
+            await expect(
+                page.get_by_role("link", name="Pagination Match Strength Dumbbell")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match 00")
+            ).to_have_count(0)
+
+            await page.get_by_role("link", name="Clear").click()
+            await page.locator('select[name="category"]').select_option("cardio")
+            await page.get_by_role("button", name="Filter").click()
+            await expect(
+                page.get_by_role("link", name="Pagination Match Cardio Barbell")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Pagination Match 00")
+            ).to_have_count(0)
+
+            await page.get_by_role("link", name="Clear").click()
+            await page.locator('input[name="search"]').fill("No Such Catalog Match")
+            await page.get_by_role("button", name="Filter").click()
+            await expect(page.get_by_text("No exercises found")).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="+ Add Exercise")
+            ).to_be_visible()
         finally:
             await browser.close()

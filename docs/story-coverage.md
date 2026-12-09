@@ -13,7 +13,7 @@ Maintain one row per current product story ID. Add the row when the story is reg
 | NAV-01 | — | HTTP error tests check rendered navigation. Follow desktop and mobile menu links and recover from an unavailable page. |
 | NAV-02 | — | Toggle theme and reload to verify persistence. |
 | HOME-01 | — | Web flows check the dashboard greeting. Check counts, empty state, recent Program shortcuts and opening active and finished sessions. |
-| EX-01 | — | Web flows check autocomplete results. Exercise catalog text search, each filter, combined filters, clear, pagination and no matches. Pagination links currently carry only search and muscle filters. |
+| EX-01 | `test_exercise_filters_persist_across_catalog_pages` checks search, muscle, equipment and category individually and together; verifies matching and excluded Exercises across Next and Previous, clears filters and checks the empty state. | Chromium coverage exercises both pagination directions with every filter selected. |
 | EX-02 | — | Open a catalog result and check classification, equipment, instructions, muscle roles, anatomy and video link for a populated Exercise. |
 | EX-03 | — | Exercise creation and web flows cover invalid names, duplicates, preserved input and shared visibility. Submit the real form with optional fields and add/remove muscle rows. |
 | PLAN-01 | `test_person_can_create_and_reopen_a_prescribed_workout` creates a Program from Programs, enters description and duration, and sees its detail page. | Dashboard entry, invalid Program form feedback and active-list reopening remain pending. |
