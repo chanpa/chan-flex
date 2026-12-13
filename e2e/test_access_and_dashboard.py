@@ -55,7 +55,11 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
                 page.get_by_role("link", name="Progress", exact=True)
             ).to_be_visible()
             await page.get_by_role("link", name="Progress", exact=True).click()
-            await expect(page.get_by_role("heading", name="Progress")).to_be_visible()
+            await expect(
+                page.get_by_role("navigation", name="Breadcrumb").get_by_text(
+                    "Progress", exact=True
+                )
+            ).to_be_visible()
             await expect(
                 page.get_by_role("heading", name="Weekly sessions")
             ).to_be_visible()
@@ -182,7 +186,7 @@ async def test_dashboard_shortcuts_and_empty_state(browser_app):
             await expect(
                 page.get_by_role(
                     "heading",
-                    name=f"Sessions · {current_session_date.strftime('%b %-d')}–{current_session_date.strftime('%b %-d, %Y')}",
+                    name=f"Sessions on {current_session_date.strftime('%b %-d, %Y')}",
                 )
             ).to_be_visible()
             await expect(
@@ -237,7 +241,7 @@ async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
             await expect(exercise_progress).to_be_visible()
             await exercise_progress.click()
             await expect(page).to_have_url(
-                f"{base_url}/progress?tab=exercises&exercise_id={browser_app['exercise_id']}&return_to=%2Fexercises%2F{browser_app['exercise_id']}"
+                f"{base_url}/progress/exercises?exercise_id={browser_app['exercise_id']}&return_to=%2Fexercises%2F{browser_app['exercise_id']}"
             )
             await expect(
                 page.get_by_role("heading", name="Playwright Bench Press")
@@ -262,7 +266,7 @@ async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
             await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
             await page.get_by_role("link", name="View Program Progress").click()
             await expect(page).to_have_url(
-                f"{base_url}/progress?tab=programs&program_id={browser_app['program_id']}&return_to=%2Fprograms%2F{browser_app['program_id']}"
+                f"{base_url}/progress/programs?program_id={browser_app['program_id']}&return_to=%2Fprograms%2F{browser_app['program_id']}"
             )
             await page.get_by_role("link", name="Back to Program").click()
             await expect(page).to_have_url(
@@ -274,7 +278,7 @@ async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
                 "link", name="Open personal Progress for this Exercise"
             ).first.click()
             await expect(page).to_have_url(
-                f"{base_url}/progress?tab=exercises&exercise_id={browser_app['exercise_id']}&return_to=%2Fsessions%2F{browser_app['current_session_id']}"
+                f"{base_url}/progress/exercises?exercise_id={browser_app['exercise_id']}&return_to=%2Fsessions%2F{browser_app['current_session_id']}"
             )
             await page.get_by_role("link", name="Back to Finished Session").click()
             await expect(page).to_have_url(

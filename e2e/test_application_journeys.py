@@ -143,8 +143,8 @@ async def test_program_progress_shows_weekly_chart_table_and_session_drilldown(
             )
             page = await context.new_page()
             response = await page.goto(
-                f"{browser_app['base_url']}/progress?tab=programs"
-                f"&program_id={browser_app['program_id']}&range=1y&metric=volume"
+                f"{browser_app['base_url']}/progress/programs"
+                f"?program_id={browser_app['program_id']}&range=1y&metric=volume"
             )
 
             assert response is not None and response.status == 200
@@ -170,8 +170,8 @@ async def test_program_progress_shows_weekly_chart_table_and_session_drilldown(
 
             await page.get_by_label("Measure").select_option("sessions")
             await expect(page).to_have_url(
-                f"{browser_app['base_url']}/progress?tab=programs"
-                f"&program_id={browser_app['program_id']}&range=1y&metric=sessions"
+                f"{browser_app['base_url']}/progress/programs"
+                f"?program_id={browser_app['program_id']}&range=1y&metric=sessions"
             )
             session_rows = page.get_by_role("table").get_by_role("row")
             await expect(session_rows.filter(has_text="1 session")).to_have_count(2)
@@ -246,7 +246,7 @@ async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
                 ]
             )
             page = await context.new_page()
-            response = await page.goto(f"{base_url}/progress?tab=exercises&range=all")
+            response = await page.goto(f"{base_url}/progress/exercises?range=all")
             assert response is not None and response.status == 200
 
             await page.get_by_role("searchbox", name="Search Exercises by name").fill(
