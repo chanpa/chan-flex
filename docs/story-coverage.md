@@ -8,13 +8,13 @@ Maintain one row per current product story ID. Add the row when the story is reg
 
 | Story | Current browser evidence | Other evidence and remaining checks |
 |---|---|---|
-| OPS-01 | — | <code>tests/test_runtime.py</code> checks configuration, missing storage and explicit initialization. <code>scripts/smoke-docker.sh</code> checks non-root Compose startup, database readiness, Google redirect, CSS and a saved user after replacement and restart. See [offline rehearsal](docker.md). Live Google callback and physical host reboot remain manual. |
+| OPS-01 | — | <code>tests/test_runtime.py</code> checks configuration, missing storage and explicit initialization. <code>scripts/smoke-docker.sh</code> checks non-root Compose startup, database readiness, Google redirect, CSS and a saved user after replacement and restart. See the [isolated daemon restart](#isolated-release-evidence) and [host rehearsal](docker.md). Live Google callback and physical host reboot remain manual. |
 | OPS-02 | — | [Cutover rehearsal](../scripts/rehearse-cutover.sh) exercises missing and empty storage, rollback, restored SQLite and PostgreSQL copies, production Host, Google redirect and unchanged Active and Finished Session details and totals over HTTP. [Host validation](deployment.md) covers live sign-in, TLS proxy and systemd manually. |
 | OPS-03 | — | [scripts/test-release.sh](../scripts/test-release.sh) checks tag and actor eligibility, failed smoke, isolated registry publication, revision after digest pull and duplicate refusal. Hosted [ruleset and CI rehearsal](releases.md) pending. |
-| OPS-04 | — | [Docker rollout rehearsal](../scripts/test-deploy.sh) checks failed pull, changed database, failed backups, recovery before migration, installed image and saved record after upgrade and separate restore on SQLite and PostgreSQL. Real schema changes need a separate rehearsal. |
+| OPS-04 | — | [Docker rollout rehearsal](../scripts/test-deploy.sh) checks failed pull, changed database, rejection of an empty current schema during migration and readiness, failed backups, recovery before migration, installed image and saved record after upgrade and separate restore on SQLite and PostgreSQL. Real schema changes need a separate rehearsal. |
 | OPS-05 | — | [Rollout drills](../scripts/test-deploy.sh) cover failed tag suppression, deliberate retry, migration and readiness rollback to the healthy previous digest, partial SQLite DDL, a persistent hold and separate restore. Recovery on the home host remains manual. |
-| OPS-06 | — | [Local registry rehearsal](../scripts/test-updates.sh) checks opt-in, pause across restart, offline catch-up, semantic order, duplicates, changed tags, suppression and retry. [Private GHCR pagination and physical reboot](updates.md) remain manual. |
-| OPS-07 | [Tag push rehearsal](updates.md#rehearse-a-tag-push-ops-07) checks the published digest, commit and successful rollout. [Chromium](../scripts/check_release_browser.py) verifies styled dashboard access (ACCESS-01), a single Active Session with 42.5 kg × 7 (SESSION-01), both history links (HISTORY-01) and unchanged 50 kg × 8 and 400 kg total (HISTORY-02) before and after deployment. | Live Google sign-in and hosted publication remain manual. |
+| OPS-06 | — | [Local registry rehearsal](../scripts/test-updates.sh) checks pause and saved records across offline restart, catch-up, registry loss after download, semantic order, duplicates, changed tags after manual rollback, suppression and retry. [Private GHCR pagination and physical reboot](updates.md) remain manual. |
+| OPS-07 | [Recorded result](#isolated-release-evidence). [Tag push rehearsal](updates.md#rehearse-a-tag-push-ops-07) checks the published digest, commit and successful rollout. [Chromium](../scripts/check_release_browser.py) verifies styled dashboard access (ACCESS-01), a single Active Session with 42.5 kg × 7 (SESSION-01), both history links (HISTORY-01) and unchanged 50 kg × 8 and 400 kg total (HISTORY-02) before and after deployment. | Live Google sign-in and hosted publication remain manual. |
 | ACCESS-01 | `test_local_sign_in_sign_out_navigation_and_theme` starts at landing, completes the local OAuth callback, and reaches the authenticated dashboard. It also checks the protected-page sign-in prompt after logout. | Existing web flows exercise callback state validation and authenticated dashboard rendering. Live Google provider sign-in remains untested. |
 | ACCESS-02 | `test_local_sign_in_sign_out_navigation_and_theme` signs out and verifies the landing sign-in action returns; then it revisits `/programs` and gets the rendered 403 sign-in prompt. | Web flows check cross-user plan and session access at HTTP level. |
 | NAV-01 | `test_local_sign_in_sign_out_navigation_and_theme` follows Exercises, Programs and Sessions on desktop, opens the mobile menu and follows Programs, then recovers from a 404 with Go Back and Browse Exercises. | HTTP error tests check rendered navigation. |
@@ -50,3 +50,24 @@ Active Session reordering is described by SESSION-07. Unfinished Exercise cards 
 - [Authentication, privacy and cross-feature HTTP flows](../tests/test_web_flows.py) and [error pages](../tests/test_http_errors.py)
 - [Exercise creation](../tests/test_exercise_creation.py), [Workout creation](../tests/test_workout_creation.py), [prescription changes](../tests/test_workout_prescription.py) and [plan archives](../tests/test_plan_archives.py)
 - [Session starts](../tests/test_session_start.py), [retries](../tests/test_session_retries.py), [corrections](../tests/test_session_corrections.py) and [history](../tests/test_workout_history.py)
+
+## Isolated release evidence
+
+On 2026-12-13, [the local tag-push rehearsal](updates.md#rehearse-a-tag-push-ops-07)
+passed at commit `314c1e063dfe94a3062adb14bbbfe4bc9ed31b80`. The branch
+push and unrelated tag left v1.0.0 running. The v1.0.1 push passed source
+checks (82 tests) and image smoke. At 13:04:10 UTC automatic rollout reported
+success for the tested and published digest
+`localhost:5070/journey7qpmuwopmn@sha256:f49ecdeb4f4ac5dcee8521d92fcdcce4b87ffa8a8940d8dcdf4195d4c33674cb`.
+Chromium passed the OPS-07 checks above before and after the upgrade. The
+registry and Git remote were disposable. A rerun creates its own channel.
+
+For OPS-01 the same commit was built for a separate loopback registry on
+port 5071. After seeding with `scripts/seed_rehearsal.py`, Chromium passed
+on port 8071. The registry was stopped and connection refusal confirmed
+before and after restarting the isolated rootless Docker daemon with the
+app still running. Without a Compose start, the container returned healthy
+on the same image
+`sha256:dbe61d660f3840f129f0c368de30e2e3d60f3d1cca428e31ebb2f94d57751203`.
+Repeating the browser checks confirmed the saved 42.5 kg × 7 set and 400 kg
+Finished Session total. Physical host reboot remains unverified.
