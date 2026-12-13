@@ -64,7 +64,7 @@
             {% if not has_matches %}
                 <p class="text-muted p-5 text-center">No qualifying Finished Sessions for this Workout in the selected range. Try another range or finish a session with a logged set.</p>
             {% elif not has_metric_values %}
-                <p class="text-muted p-3 text-center">No {{ metric_label|lower }} measurements are available in this range. The table keeps unknown values visible as gaps.</p>
+                <p class="text-muted p-3 text-center">No {{ metric_label|lower }} measurements are available in this range. Unknown values appear as gaps in the table.</p>
             {% endif %}
 
             {% if has_matches and has_metric_values %}
