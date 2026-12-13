@@ -18,6 +18,7 @@ from app.services.session_writes import (
     WorkoutHasNoExercises,
     WorkoutUnavailable,
 )
+from app.services.progress import ProgressService
 from app.services.workout_history import WorkoutHistory
 
 router = APIRouter()
@@ -66,6 +67,17 @@ async def view_session(
     detail = await WorkoutHistory(db).session_detail(session_id, current_user.id)
     if detail is None:
         raise HTTPException(status_code=404)
+    detail["personal_records"] = (
+        (
+            await ProgressService(db).get_personal_records(
+                current_user.id,
+                timezone_name=current_user.timezone,
+                session_id=session_id,
+            )
+        )["for_session"]
+        if detail["ws"].is_finished
+        else {}
+    )
 
     return render(
         request,

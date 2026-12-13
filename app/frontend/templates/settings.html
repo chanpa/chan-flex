@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Settings — ChanFlex{% endblock %}
+
+{% block content %}
+    <div class="top-container">
+        <nav class="breadcrumbs">
+            /
+            <span class="breadcrumb-active">Settings</span>
+        </nav>
+    </div>
+
+    <section class="card-stack max-w-2xl">
+        <div class="border border-theme bg-surface p-5 sm:p-8">
+            <h1 class="display font-extrabold text-3xl sm:text-4xl uppercase mb-2">Settings</h1>
+            <p class="text-muted mb-6">Choose the time zone used for your training dates and progress.</p>
+            {% if error %}
+                <p class="text-sm text-[var(--color-red-500)] mb-4" role="alert">{{ error }}</p>
+            {% endif %}
+            <form method="post" action="/settings/timezone" class="grid gap-3">
+                <label for="timezone" class="font-semibold">Time zone</label>
+                <select
+                    id="timezone"
+                    name="timezone"
+                    required
+                    aria-describedby="timezone-help"
+                    class="input-field"
+                >
+                    {% for timezone in timezone_choices %}
+                        <option value="{{ timezone }}" {% if timezone == timezone_value %}selected{% endif %}>{{ timezone }}</option>
+                    {% endfor %}
+                </select>
+                <p id="timezone-help" class="text-faint text-sm">Choose the IANA time zone used for your training dates and progress.</p>
+                <div><button type="submit" class="btn-primary">Save time zone</button></div>
+            </form>
+        </div>
+    </section>
+{% endblock %}

@@ -5,7 +5,7 @@ import socket
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from urllib.error import URLError
@@ -30,6 +30,7 @@ from app.db.models import (  # noqa: E402
     WorkoutSession,
 )
 from app.db.models.exercise import Equipment, ExerciseCategory  # noqa: E402
+from app.services.timezones import local_datetime  # noqa: E402
 
 SECRET_KEY = "playwright-test-secret"
 
@@ -47,6 +48,7 @@ def browser_app(tmp_path_factory):
             email="playwright@example.test",
             email_verified=True,
             name="Playwright User",
+            timezone="Europe/Helsinki",
         )
         exercise = Exercise(
             name="Playwright Bench Press",
@@ -90,17 +92,19 @@ def browser_app(tmp_path_factory):
         db.add_all([workout_exercise, other_workout_exercise])
         db.flush()
 
+        current_finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        previous_finished_at = current_finished_at - timedelta(days=7)
         previous = WorkoutSession(
             user_id=user.id,
             workout_id=workout.id,
-            started_at=datetime(2026, 3, 1, 10),
-            finished_at=datetime(2026, 3, 1, 11),
+            started_at=previous_finished_at - timedelta(hours=1),
+            finished_at=previous_finished_at,
         )
         current = WorkoutSession(
             user_id=user.id,
             workout_id=workout.id,
-            started_at=datetime(2026, 3, 8, 10),
-            finished_at=datetime(2026, 3, 8, 11),
+            started_at=current_finished_at - timedelta(hours=1),
+            finished_at=current_finished_at,
         )
         active = WorkoutSession(
             user_id=user.id,
@@ -116,7 +120,7 @@ def browser_app(tmp_path_factory):
                     workout_exercise_id=workout_exercise.id,
                     set_number=1,
                     completed=True,
-                    completed_at=datetime(2026, 3, 1, 10, 30),
+                    completed_at=previous_finished_at - timedelta(minutes=30),
                     weight_kg=60,
                     reps_completed=8,
                 ),
@@ -125,7 +129,7 @@ def browser_app(tmp_path_factory):
                     workout_exercise_id=workout_exercise.id,
                     set_number=1,
                     completed=True,
-                    completed_at=datetime(2026, 3, 8, 10, 30),
+                    completed_at=current_finished_at - timedelta(minutes=30),
                     weight_kg=62,
                     reps_completed=11,
                 ),
@@ -139,7 +143,7 @@ def browser_app(tmp_path_factory):
                     workout_exercise_id=other_workout_exercise.id,
                     set_number=1,
                     completed=True,
-                    completed_at=datetime(2026, 3, 8, 10, 40),
+                    completed_at=current_finished_at - timedelta(minutes=20),
                     weight_kg=0,
                     reps_completed=0,
                 ),
@@ -148,7 +152,7 @@ def browser_app(tmp_path_factory):
                     workout_exercise_id=other_workout_exercise.id,
                     set_number=2,
                     completed=True,
-                    completed_at=datetime(2026, 3, 8, 10, 45),
+                    completed_at=current_finished_at - timedelta(minutes=15),
                 ),
                 SessionSet(
                     session_id=active.id,
@@ -164,8 +168,11 @@ def browser_app(tmp_path_factory):
         )
         db.commit()
         user_id = user.id
+        exercise_id = exercise.id
         program_id = program.id
+        workout_id = workout.id
         current_session_id = current.id
+        current_local_date = local_datetime(current_finished_at, user.timezone).date()
         active_session_id = active.id
         active_set_id = next(
             session_set.id
@@ -225,9 +232,15 @@ def browser_app(tmp_path_factory):
         yield {
             "base_url": base_url,
             "database_url": f"sqlite:///{database_path}",
+            "exercise_id": str(exercise_id),
             "program_id": str(program_id),
+            "workout_id": str(workout_id),
             "session_cookie": session_cookie,
             "current_session_id": current_session_id,
+            "current_session_local_date": current_local_date.isoformat(),
+            "current_session_local_label": current_local_date.strftime(
+                "%A, %B %-d, %Y"
+            ),
             "active_session_id": active_session_id,
             "active_set_id": active_set_id,
         }

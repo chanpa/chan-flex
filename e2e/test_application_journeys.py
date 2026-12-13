@@ -1,7 +1,8 @@
 import asyncio
 import base64
 import json
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 from itsdangerous import TimestampSigner
@@ -20,6 +21,13 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
+
+
+async def open_account_theme_switch(page):
+    menu = page.locator("details.account-menu")
+    if not await menu.evaluate("element => element.open"):
+        await menu.locator("summary").click()
+    return page.locator("#theme-toggle")
 
 
 @pytest.mark.asyncio
@@ -112,6 +120,192 @@ async def test_session_page_shows_previous_weight_and_rep_comparisons(browser_ap
             await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
             await expect(page.get_by_text("Reps up 3")).to_be_visible()
             await expect(page.get_by_text("vs prior")).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_program_progress_shows_weekly_chart_table_and_session_drilldown(
+    browser_app,
+):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 390, "height": 844})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            response = await page.goto(
+                f"{browser_app['base_url']}/progress/programs"
+                f"?program_id={browser_app['program_id']}&range=1y&metric=volume"
+            )
+
+            assert response is not None and response.status == 200
+            await expect(
+                page.get_by_role("heading", name="Browser Test Program")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("group", name="Weekly Program progression chart")
+            ).to_be_visible()
+            rows = page.get_by_role("table").get_by_role("row")
+            await expect(rows.filter(has_text="682.00 kg")).to_have_count(1)
+            await expect(rows.filter(has_text="480.00 kg")).to_have_count(1)
+
+            await (
+                rows.filter(has_text="480.00 kg")
+                .get_by_role("link", name="View sessions")
+                .click()
+            )
+            await expect(page.get_by_text("Browser Test Workout").last).to_be_visible()
+            await expect(
+                page.get_by_role("heading", name="Sessions ·", exact=False)
+            ).to_be_visible()
+
+            await page.get_by_label("Measure").select_option("sessions")
+            await expect(page).to_have_url(
+                f"{browser_app['base_url']}/progress/programs"
+                f"?program_id={browser_app['program_id']}&range=1y&metric=sessions"
+            )
+            session_rows = page.get_by_role("table").get_by_role("row")
+            await expect(session_rows.filter(has_text="1 session")).to_have_count(2)
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_overview_statistics_compare_custom_period_with_previous_week(
+    browser_app,
+):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 390, "height": 844})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            current_date = browser_app["current_session_local_date"]
+            start_date = (
+                datetime.fromisoformat(current_date).date() - timedelta(days=6)
+            ).isoformat()
+            response = await page.goto(
+                f"{browser_app['base_url']}/progress?range=custom"
+                f"&start={start_date}&end={current_date}"
+            )
+
+            assert response is not None and response.status == 200
+            cards = page.get_by_role("region", name="Overview statistics").get_by_role(
+                "article"
+            )
+            await expect(cards).to_have_count(4)
+            sessions = page.get_by_role("article", name="Finished sessions")
+            volume = page.get_by_role("article", name="Training volume")
+            training_time = page.get_by_role("article", name="Training time")
+            records = page.get_by_role("article", name="Personal records")
+            await expect(sessions).to_contain_text("1 session")
+            await expect(sessions).to_contain_text("vs")
+            await expect(volume).to_contain_text("682 kg")
+            await expect(volume).to_contain_text("+202 kg")
+            await expect(training_time).to_contain_text("60 minutes")
+            await expect(training_time).to_contain_text("0 minutes")
+            await expect(records).to_contain_text("3 records")
+            await expect(records).to_contain_text("+3 records")
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
+    browser_app,
+):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 390, "height": 844})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            response = await page.goto(f"{base_url}/progress/exercises?range=all")
+            assert response is not None and response.status == 200
+
+            await page.get_by_role("searchbox", name="Search Exercises by name").fill(
+                "Playwright Bench"
+            )
+            await page.get_by_role("button", name="Search Progress").click()
+            await page.get_by_role("link", name="Playwright Bench Press").click()
+
+            await expect(
+                page.get_by_role("heading", name="Playwright Bench Press")
+            ).to_be_visible()
+            await expect(page.get_by_role("table")).to_contain_text(
+                "Playwright Bench Press"
+            )
+            await expect(page.get_by_role("table")).to_contain_text("62")
+            await expect(page.locator("#exercise-chart-title")).to_have_text(
+                "Heaviest weight for Playwright Bench Press"
+            )
+            assert (
+                await page.locator(
+                    f'a[href="/sessions/{browser_app["current_session_id"]}"]'
+                ).count()
+                > 0
+            )
+
+            program_id = (
+                await page.get_by_label("Program")
+                .locator('option:has-text("Browser Test Program")')
+                .get_attribute("value")
+            )
+            assert program_id is not None
+            await page.get_by_label("Program").select_option(value=program_id)
+            await expect(page).to_have_url(re.compile(r"program_id=" + program_id))
+            await page.wait_for_load_state("networkidle")
+            await expect(page.get_by_label("Program")).to_have_value(program_id)
+
+            workout_id = (
+                await page.get_by_label("Workout")
+                .locator('option:has-text("Browser Test Workout")')
+                .get_attribute("value")
+            )
+            assert workout_id is not None
+            await page.get_by_label("Workout").select_option(value=workout_id)
+            await expect(page).to_have_url(re.compile(r"workout_id=" + workout_id))
+            await page.wait_for_load_state("networkidle")
+            await expect(page.get_by_label("Workout")).to_have_value(workout_id)
+            await expect(page.get_by_role("table")).to_contain_text("62")
+
+            await page.get_by_label("Exercise chart metric").select_option("reps")
+            await expect(page).to_have_url(re.compile(r"metric=reps"))
+            await expect(page.locator("#exercise-chart-title")).to_have_text(
+                "Most reps for Playwright Bench Press"
+            )
+            await expect(page).to_have_url(re.compile(r"metric=reps"))
+
+            await (await open_account_theme_switch(page)).click()
+            await expect(
+                page.get_by_role("heading", name="Playwright Bench Press")
+            ).to_be_visible()
         finally:
             await browser.close()
 

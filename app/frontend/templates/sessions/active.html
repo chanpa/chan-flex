@@ -8,7 +8,7 @@
             <a href="/sessions">Sessions</a>
             /
             <span class="breadcrumb-active"
-                >{{ ws.started_at.strftime('%A, %B %d %Y') }}</span
+                >{{ local_datetime(ws.started_at, current_user.timezone).strftime('%A, %B %d %Y') }}</span
             >
         </nav>
         <form

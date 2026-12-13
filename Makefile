@@ -2,6 +2,11 @@
 
 # ── Dependency checks ─────────────────────────────────────────────────────────
 
+node_bin := $(shell sh scripts/node-bin.sh)
+ifneq ($(node_bin),)
+export PATH := $(node_bin):$(PATH)
+endif
+
 check-uv:
 	@which uv > /dev/null 2>&1 || (echo "Installing uv..." && curl -LsSf https://astral.sh/uv/install.sh | sh)
 
@@ -50,9 +55,16 @@ format: check-uv check-prettier
 
 # ── Checks ───────────────────────────────────────────────────────────────────
 
+.PHONY: check-css
+check-css: check-node
+	@set -eu; output=$$(mktemp); trap 'rm -f "$$output"' EXIT; \
+		npx tailwindcss -i ./app/frontend/input_styles.css -o "$$output"; \
+		git show :app/frontend/static/styles.css | cmp -s - "$$output" || \
+		{ echo 'Run make css and stage app/frontend/static/styles.css'; exit 1; }
+
 test: check-uv check-node
 	npm ci
-	$(MAKE) css
+	$(MAKE) check-css
 	uv sync --locked --all-groups
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .

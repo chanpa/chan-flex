@@ -25,6 +25,13 @@
         --text: #fafaf6;
         --text-muted: #c1c3cd;
         --text-faint: #989da9;
+        --progress-line: #4ade80;
+        --progress-fill: color-mix(in srgb, #4ade80 14%, transparent);
+        --record-gold: #facc15;
+        --activity-0: #303238;
+        --activity-1: #14532d;
+        --activity-2: #16a34a;
+        --activity-3: #86efac;
     }
     :root.light {
         --accent: #386605;
@@ -39,6 +46,13 @@
         --text: #191b21;
         --text-muted: #505560;
         --text-faint: #626775;
+        --progress-line: #15803d;
+        --progress-fill: color-mix(in srgb, #15803d 12%, transparent);
+        --record-gold: #a16207;
+        --activity-0: #e5e7eb;
+        --activity-1: #bbf7d0;
+        --activity-2: #4ade80;
+        --activity-3: #15803d;
     }
     :root {
         --bg-translucent: color-mix(in srgb, var(--bg) 94%, transparent);
@@ -60,6 +74,7 @@
 }
 
 @layer components {
+    .record-gold { color: var(--record-gold); fill: var(--record-gold); font-weight: 700; }
     .workout-anatomy-map {
         width: 100%;
     }
@@ -224,6 +239,32 @@
 .progress-down {
     color: #f87171;
 }
+    .field-label { display: grid; gap: .35rem; min-width: 8rem; color: var(--text-muted); font-size: .8rem; font-weight: 700; }
+    .progress-table { border-collapse: collapse; font-size: .9rem; }
+    .progress-table th, .progress-table td { border-bottom: 1px solid var(--border-subtle); padding: .65rem .5rem; text-align: left; }
+    .progress-table th { color: var(--text-muted); }
+    .progress-link { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+    .progress-link:hover { color: var(--accent-hover); }
+    .chart-axis { fill: var(--text-faint); font-size: 11px; }
+    .progress-tabs { display: flex; gap: .5rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 1rem; overflow-x: auto; }
+    .progress-tab { color: var(--text-muted); padding: .65rem .9rem; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .progress-tab:hover, .progress-tab.is-active { color: var(--accent); border-color: var(--accent); }
+    .progress-stat { display: grid; gap: .35rem; padding: 1rem; border: 1px solid var(--border-subtle); border-radius: .75rem; background: var(--bg-elevated); }
+    .progress-stat strong { font-size: 1.35rem; }
+    .exercise-chart { min-height: 15rem; }
+    .frequency-bar { transition: fill .15s ease; }
+    a:hover .frequency-bar, a:focus-visible .frequency-bar { fill: var(--accent-hover); }
+    .activity-level-0 { fill: var(--activity-0); }
+    .activity-level-1 { fill: var(--activity-1); }
+    .activity-level-2 { fill: var(--activity-2); }
+    .activity-level-3 { fill: var(--activity-3); }
+    .activity-day { stroke: var(--border-subtle); stroke-width: .5; }
+    .activity-date-link:hover .activity-day, .activity-date-link:focus-visible .activity-day { stroke: var(--secondary); stroke-width: 2; }
+    .activity-legend { width: .75rem; height: .75rem; border: 1px solid var(--border-subtle); border-radius: .2rem; }
+    .activity-legend.activity-level-0 { background-color: var(--activity-0); }
+    .activity-legend.activity-level-1 { background-color: var(--activity-1); }
+    .activity-legend.activity-level-2 { background-color: var(--activity-2); }
+    .activity-legend.activity-level-3 { background-color: var(--activity-3); }
 
 @layer components {
     .brand {
@@ -392,4 +433,92 @@ main:has(> .hero) {
 @media (width < 22rem) {
     .training .brand { font-size: 1rem; gap: .25rem; }
     .training header .btn-ghost { padding-inline: .35rem; }
+}
+
+@layer components {
+    .account-menu {
+        position: relative;
+    }
+    .account-menu-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: .55rem;
+        max-width: 12rem;
+        min-height: 2.75rem;
+        padding: .5rem .85rem;
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        color: var(--text-muted);
+        cursor: pointer;
+        list-style: none;
+        transition: color 150ms, border-color 150ms, background-color 150ms;
+    }
+    .account-menu-trigger::-webkit-details-marker {
+        display: none;
+    }
+    .account-menu-trigger:hover,
+    .account-menu[open] .account-menu-trigger {
+        color: var(--text);
+        border-color: var(--text-faint);
+        background: var(--bg-elevated);
+    }
+    .account-menu-trigger:focus-visible,
+    .account-menu-item:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+    .account-menu-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 600;
+    }
+    .account-menu-chevron {
+        flex: none;
+        transition: transform 150ms;
+    }
+    .account-menu[open] .account-menu-chevron {
+        transform: rotate(180deg);
+    }
+    .account-menu-panel {
+        position: absolute;
+        z-index: 60;
+        top: calc(100% + .5rem);
+        right: 0;
+        display: grid;
+        width: min(14rem, calc(100vw - 2rem));
+        gap: .25rem;
+        padding: .5rem;
+        border: 1px solid var(--border);
+        border-radius: .9rem;
+        background: var(--bg-surface);
+        box-shadow: 0 12px 30px rgb(0 0 0 / .28);
+    }
+    .account-menu-item {
+        display: block;
+        width: 100%;
+        padding: .7rem .8rem;
+        border: 0;
+        border-radius: .55rem;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        font: inherit;
+        font-size: .9rem;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    .account-menu-item:hover {
+        background: var(--bg-elevated);
+        color: var(--accent);
+    }
+    .account-menu-logout {
+        border-top: 1px solid var(--border-subtle);
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+        color: var(--text-muted);
+    }
+    .account-menu-panel form {
+        margin-top: .2rem;
+    }
 }

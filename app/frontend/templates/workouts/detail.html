@@ -59,7 +59,7 @@
                 </div>
             </div>
         </div>
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             {% if available and workout.exercises %}
                 <form
                     method="post"
@@ -80,6 +80,7 @@
             {% else %}
                 <div class="flex-1"></div>
             {% endif %}
+            <a class="btn-ghost text-xs sm:text-sm px-3 sm:px-4" href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}%2Fworkouts%2F{{ workout.id }}">View Workout Progress</a>
             <form
                 method="post"
                 action="/programs/{{ program.id }}/workouts/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"

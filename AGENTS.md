@@ -11,3 +11,5 @@ Use the five default triage labels. See `docs/agents/triage-labels.md`.
 ### Domain docs
 
 This repo uses a single-context domain layout. See `docs/agents/domain.md`.
+
+For reviews, see [coding standards](CODING_STANDARDS.md). For local checks and CI, see [testing](docs/testing.md).

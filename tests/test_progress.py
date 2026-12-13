@@ -1,0 +1,647 @@
+from datetime import date, datetime, time, timedelta, timezone
+
+import pytest
+
+from app.db.models import SessionSet, WorkoutSession
+from app.services.progress import ProgressService
+from app.services.timezones import local_datetime
+
+
+@pytest.mark.asyncio
+async def test_overview_counts_only_owned_finished_sessions_with_a_completed_set(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    workout.is_archived = True
+    qualifying = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 2, 10),
+        finished_at=datetime(2026, 3, 2, 11),
+    )
+    empty_finished = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 3, 10),
+        finished_at=datetime(2026, 3, 3, 11),
+    )
+    active = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 4, 10),
+    )
+    other_user = WorkoutSession(
+        user_id="someone-else",
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 5, 10),
+        finished_at=datetime(2026, 3, 5, 11),
+    )
+    db_session.add_all([qualifying, empty_finished, active, other_user])
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=qualifying.id,
+                workout_exercise_id=exercise_row.id,
+                set_number=1,
+                completed=True,
+            ),
+            SessionSet(
+                session_id=empty_finished.id,
+                workout_exercise_id=exercise_row.id,
+                set_number=1,
+                completed=False,
+            ),
+            SessionSet(
+                session_id=active.id,
+                workout_exercise_id=exercise_row.id,
+                set_number=1,
+                completed=True,
+            ),
+            SessionSet(
+                session_id=other_user.id,
+                workout_exercise_id=exercise_row.id,
+                set_number=1,
+                completed=True,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 2),
+        end_date=date(2026, 3, 8),
+        bucket="weekly",
+        today=date(2026, 3, 8),
+    )
+
+    assert overview["total_sessions"] == 1
+    assert overview["buckets"] == [
+        {"start": date(2026, 3, 2), "end": date(2026, 3, 8), "count": 1}
+    ]
+
+
+@pytest.mark.asyncio
+async def test_overview_fills_inactive_buckets_and_weekly_starts_monday(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 11, 10),
+        finished_at=datetime(2026, 3, 11, 11),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=exercise_row.id,
+            set_number=1,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 2),
+        end_date=date(2026, 3, 22),
+        bucket="weekly",
+        today=date(2026, 3, 22),
+    )
+
+    assert [bucket["start"] for bucket in overview["buckets"]] == [
+        date(2026, 3, 2),
+        date(2026, 3, 9),
+        date(2026, 3, 16),
+    ]
+    assert [bucket["count"] for bucket in overview["buckets"]] == [0, 1, 0]
+
+
+@pytest.mark.asyncio
+async def test_overview_buckets_finished_at_in_the_persons_local_date(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 8, 22),
+        finished_at=datetime(2026, 3, 8, 23, 30),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=exercise_row.id,
+            set_number=1,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        bucket="weekly",
+        timezone_name="Europe/Helsinki",
+        today=date(2026, 3, 15),
+    )
+
+    assert overview["total_sessions"] == 1
+    assert overview["buckets"][0]["count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_progress_page_is_signed_in_and_keeps_filter_selection(client, app):
+    response = await client.get("/progress?range=4w&bucket=monthly")
+
+    assert response.status_code == 200
+    assert 'href="/progress"' in response.text
+    assert 'value="4w" selected' in response.text
+    assert 'value="monthly" selected' in response.text
+    assert "Finish a session with at least one logged set" in response.text
+    assert 'hx-push-url="true"' in response.text
+    assert 'hx-target="#progress-view"' in response.text
+
+    partial = await client.get(
+        "/progress?range=4w&bucket=monthly", headers={"HX-Request": "true"}
+    )
+    assert partial.status_code == 200
+    assert 'id="progress-view"' in partial.text
+    assert "<html" not in partial.text
+
+
+@pytest.mark.asyncio
+async def test_progress_charts_reveal_each_period_value_on_pointer_hover(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=finished_at - timedelta(minutes=45),
+        finished_at=finished_at,
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=occurrence.id,
+            set_number=1,
+            completed=True,
+            weight_kg=50,
+            reps_completed=5,
+        )
+    )
+    await db_session.commit()
+
+    weekly = await client.get("/progress?range=all&bucket=weekly")
+    monthly = await client.get("/progress?range=all&bucket=monthly")
+    program = await client.get(
+        f"/progress?tab=programs&program_id={workout.program_id}&range=all"
+    )
+    workout_page = await client.get(
+        f"/progress/workouts?workout_id={workout.id}&range=all&metric=volume"
+    )
+
+    assert weekly.status_code == monthly.status_code == 200
+    assert program.status_code == workout_page.status_code == 200
+    local_date = local_datetime(finished_at, user.timezone).date()
+    week_start = local_date - timedelta(days=local_date.weekday())
+    assert (
+        f"<title>{week_start.strftime('%b %-d, %Y')}: 1 session</title>" in weekly.text
+    )
+    assert f"<title>{local_date.strftime('%B %Y')}: 1 session</title>" in monthly.text
+    assert (
+        f"<title>Week of {week_start.strftime('%b %-d, %Y')}: 1 session</title>"
+        in program.text
+    )
+    assert (
+        f"<title>{local_date.strftime('%b %-d, %Y')}: 250 kg</title>"
+        in workout_page.text
+    )
+
+
+@pytest.mark.asyncio
+async def test_all_history_range_includes_future_finished_sessions_in_every_view(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    today = date(2026, 3, 1)
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 3, 11),
+        finished_at=datetime(2026, 3, 3, 12),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=occurrence.id,
+            set_number=1,
+            completed=True,
+            weight_kg=50,
+            reps_completed=5,
+        )
+    )
+    await db_session.commit()
+
+    service = ProgressService(db_session)
+    overview = await service.get_overview(user.id, range_key="all", today=today)
+    exercise = await service.get_exercise_progress(
+        user.id,
+        exercise_id=workout_with_exercise["exercise"].id,
+        range_key="all",
+        today=today,
+    )
+    program = await service.get_program_progress(
+        user.id,
+        program_id=workout.program_id,
+        range_key="all",
+        today=today,
+    )
+    workout_result = await service.get_workout_progress(
+        user.id,
+        workout_id=workout.id,
+        range_key="all",
+        today=today,
+    )
+
+    expected_end = date(2026, 3, 3)
+    assert overview["end_date"] == expected_end
+    assert exercise["end_date"] == expected_end
+    assert program["end_date"] == expected_end
+    assert workout_result["end_date"] == expected_end
+
+
+@pytest.mark.asyncio
+async def test_overview_default_periods_cover_three_months_and_monthly_zeros(
+    db_session, user
+):
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        bucket="monthly",
+        today=date(2026, 3, 31),
+    )
+
+    assert overview["range_key"] == "3m"
+    assert overview["start_date"] == date(2026, 1, 1)
+    assert overview["end_date"] == date(2026, 3, 31)
+    assert [bucket["start"] for bucket in overview["buckets"]] == [
+        date(2026, 1, 1),
+        date(2026, 2, 1),
+        date(2026, 3, 1),
+    ]
+    assert [bucket["count"] for bucket in overview["buckets"]] == [0, 0, 0]
+
+
+@pytest.mark.asyncio
+async def test_overview_includes_rolling_year_daily_activity_and_streaks(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    workout.is_archived = True
+    # A two-session day counts twice. These weeks cross the calendar year.
+    finished_days = [
+        datetime(2025, 12, 29, 10),
+        datetime(2026, 1, 5, 10),
+        datetime(2026, 1, 12, 10),
+        datetime(2026, 1, 21, 10),
+        datetime(2026, 1, 21, 12),
+        datetime(2026, 1, 20, 10),
+    ]
+    saved_sessions = []
+    for finished_at in finished_days:
+        session = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=finished_at - timedelta(hours=1),
+            finished_at=finished_at,
+        )
+        db_session.add(session)
+        saved_sessions.append(session)
+        await db_session.flush()
+        db_session.add(
+            SessionSet(
+                session_id=session.id,
+                workout_exercise_id=exercise_row.id,
+                set_number=1,
+                completed=True,
+            )
+        )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="4w",
+        today=date(2026, 1, 21),
+        timezone_name="Europe/Helsinki",
+    )
+
+    assert overview["activity_start"] == date(2025, 1, 22)
+    days = {item["date"]: item["count"] for item in overview["activity_days"]}
+    assert len(days) == 365
+    assert days[date(2026, 1, 21)] == 2
+    assert days[date(2026, 1, 20)] == 1
+    assert days[date(2025, 12, 28)] == 0
+    assert overview["average_sessions_per_week"] == 0.1
+    assert overview["current_streak"] == 4
+    assert overview["longest_streak"] == 4
+
+    removed = saved_sessions[4]
+    await db_session.delete(removed)
+    await db_session.commit()
+    after_delete = await ProgressService(db_session).get_overview(
+        user.id, range_key="4w", today=date(2026, 1, 21)
+    )
+    updated_days = {
+        item["date"]: item["count"] for item in after_delete["activity_days"]
+    }
+    assert updated_days[date(2026, 1, 21)] == 1
+
+
+@pytest.mark.asyncio
+async def test_daily_activity_uses_local_midnight_boundaries(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 8, 22),
+        finished_at=datetime(2026, 3, 8, 23, 30),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=exercise_row.id,
+            set_number=1,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        timezone_name="Europe/Helsinki",
+        today=date(2026, 3, 9),
+    )
+
+    counts = {item["date"]: item["count"] for item in overview["activity_days"]}
+    assert counts[date(2026, 3, 8)] == 0
+    assert counts[date(2026, 3, 9)] == 1
+
+
+@pytest.mark.asyncio
+async def test_daily_activity_drilldown_ignores_the_selected_frequency_range(
+    client, db_session, user, workout_with_exercise
+):
+    local_now = local_datetime(datetime.now(timezone.utc), user.timezone)
+    assert local_now is not None
+    finished_date = local_now.date() - timedelta(days=150)
+    finished_at = datetime.combine(finished_date, time(10))
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout_with_exercise["workout"].id,
+        started_at=finished_at - timedelta(hours=1),
+        finished_at=finished_at,
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=workout_with_exercise["workout_exercise"].id,
+            set_number=1,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+
+    response = await client.get(
+        "/progress",
+        params={
+            "range": "4w",
+            "focus_start": finished_date.isoformat(),
+            "focus_end": finished_date.isoformat(),
+        },
+    )
+
+    assert response.status_code == 200
+    assert f"Sessions on {finished_date.strftime('%b %-d, %Y')}" in response.text
+    assert workout_with_exercise["workout"].name in response.text
+
+
+@pytest.mark.asyncio
+async def test_current_streak_survives_an_empty_ongoing_week(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    for finished_at in [datetime(2026, 1, 5, 10), datetime(2026, 1, 12, 10)]:
+        session = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=finished_at - timedelta(hours=1),
+            finished_at=finished_at,
+        )
+        db_session.add(session)
+        await db_session.flush()
+        db_session.add(
+            SessionSet(
+                session_id=session.id,
+                workout_exercise_id=exercise_row.id,
+                set_number=1,
+                completed=True,
+            )
+        )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id, today=date(2026, 1, 20)
+    )
+
+    assert overview["current_streak"] == 2
+    assert overview["longest_streak"] == 2
+
+
+@pytest.mark.asyncio
+async def test_overview_compares_selected_range_statistics_to_previous_equivalent_period(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    sessions = [
+        WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 4, 10),
+            finished_at=datetime(2026, 3, 4, 11),
+        ),
+        WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 10, 10),
+            finished_at=datetime(2026, 3, 10, 11),
+        ),
+        WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 12, 10),
+            finished_at=datetime(2026, 3, 12, 10, 30),
+        ),
+        WorkoutSession(
+            user_id="someone-else",
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 11, 10),
+            finished_at=datetime(2026, 3, 11, 11),
+        ),
+    ]
+    db_session.add_all(sessions)
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=sessions[0].id,
+                workout_exercise_id=occurrence.id,
+                set_number=1,
+                completed=True,
+                weight_kg=40,
+                reps_completed=8,
+            ),
+            SessionSet(
+                session_id=sessions[1].id,
+                workout_exercise_id=occurrence.id,
+                set_number=1,
+                completed=True,
+                weight_kg=50,
+                reps_completed=8,
+            ),
+            SessionSet(
+                session_id=sessions[2].id,
+                workout_exercise_id=occurrence.id,
+                set_number=1,
+                completed=True,
+            ),
+            SessionSet(
+                session_id=sessions[3].id,
+                workout_exercise_id=occurrence.id,
+                set_number=1,
+                completed=True,
+                weight_kg=500,
+                reps_completed=8,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        today=date(2026, 3, 15),
+    )
+
+    statistics = {item["key"]: item for item in overview["statistics"]}
+    assert overview["comparisons_available"] is True
+    assert statistics["sessions"] == {
+        "key": "sessions",
+        "label": "Finished sessions",
+        "unit": "sessions",
+        "value": 2,
+        "previous": 1,
+        "change": 1,
+        "change_percent": 100,
+    }
+    assert statistics["volume"] == {
+        "key": "volume",
+        "label": "Training volume",
+        "unit": "kg",
+        "value": 400,
+        "previous": 320,
+        "change": 80,
+        "change_percent": 25,
+    }
+    assert statistics["duration"] == {
+        "key": "duration",
+        "label": "Training time",
+        "unit": "minutes",
+        "value": 90,
+        "previous": 60,
+        "change": 30,
+        "change_percent": 50,
+    }
+    assert statistics["records"] == {
+        "key": "records",
+        "label": "Personal records",
+        "unit": "records",
+        "value": 3,
+        "previous": 0,
+        "change": 3,
+        "change_percent": None,
+    }
+
+
+@pytest.mark.asyncio
+async def test_overview_omits_all_history_comparison_and_preserves_unknown_volume(
+    db_session, user, workout_with_exercise
+):
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout_with_exercise["workout"].id,
+        started_at=datetime(2026, 3, 10, 10),
+        finished_at=datetime(2026, 3, 10, 11),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=workout_with_exercise["workout_exercise"].id,
+            set_number=1,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+
+    all_history = await ProgressService(db_session).get_overview(
+        user.id, range_key="all", today=date(2026, 3, 15)
+    )
+
+    assert all_history["comparisons_available"] is False
+    assert all(item["change"] is None for item in all_history["statistics"])
+
+    custom = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        today=date(2026, 3, 15),
+    )
+    volume = next(item for item in custom["statistics"] if item["key"] == "volume")
+    assert volume["value"] is None
+    assert volume["change"] is None
+    assert volume["change_percent"] is None

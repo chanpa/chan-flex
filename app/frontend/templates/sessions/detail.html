@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}
     {{ ws.workout.name }}
-    — {{ ws.started_at.strftime('%b %d, %Y') }}
+    — {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%b %d, %Y') }}
 {% endblock %}
 
 {% block content %}
@@ -11,7 +11,7 @@
             <a href="/sessions">Sessions</a>
             /
             <span class="breadcrumb-active"
-                >{{ ws.started_at.strftime('%A, %B %d %Y') }}</span
+                >{{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%A, %B %d %Y') }}</span
             >
         </nav>
     </div>
@@ -113,6 +113,13 @@
                                 <span class="tag text-faint">vs prior</span>
                             </div>
                         {% endif %}
+                        {% if we and personal_records.get(we.exercise.id) %}
+                            <ul class="mt-2 text-xs" aria-label="Personal records earned in this Finished Session">
+                                {% for record in personal_records[we.exercise.id] %}
+                                    <li class="record-gold"><span aria-hidden="true">★</span> Personal record · {{ record.label }}: {{ '%g'|format(record.value) }} {{ record.unit }} (+{{ '%g'|format(record.improvement) }} {{ record.unit }}; previous best {{ '%g'|format(record.previous_best) }} {{ record.unit }})</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
                     </div>
                     <span class="tag text-muted text-xs"
                         >{{ group.sets | selectattr("completed") | list | length }}/{{ group.sets | length }}
@@ -170,6 +177,7 @@
                         </div>
                     {% endfor %}
                 </div>
+                {% if we %}<div class="px-4 sm:px-5 py-2 text-right"><a class="progress-link text-sm" aria-label="Open personal Progress for this Exercise" href="/progress/exercises?exercise_id={{ we.exercise.id }}&amp;return_to=%2Fsessions%2F{{ ws.id }}">View Progress →</a></div>{% endif %}
             </div>
         {% endfor %}
     </div>

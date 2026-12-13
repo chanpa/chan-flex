@@ -39,7 +39,7 @@ USER 10001:10001'
 COPY <<PY alembic/versions/fault.py
 from alembic import op
 revision = "fault"
-down_revision = "20261209_session_exercise_order"
+down_revision = "20261213_personal_timezone"
 def upgrade():
     op.execute("CREATE TABLE partial (id INTEGER)")
     raise RuntimeError()

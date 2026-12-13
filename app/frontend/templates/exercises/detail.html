@@ -27,6 +27,7 @@
             >
                 {{ exercise.name }}
             </h1>
+            <a class="btn-ghost inline-flex mb-5" href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fexercises%2F{{ exercise.id }}">Track personal progress</a>
 
             {% if exercise.description %}
                 <p
