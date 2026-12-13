@@ -1,0 +1,158 @@
+<div id="progress-view">
+    <section class="card-stack" aria-labelledby="exercise-progress-title">
+        <div class="summary p-4 sm:p-6">
+            <form
+                id="exercise-progress-filters"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end mb-6"
+                method="get"
+                action="/progress"
+                hx-get="/progress"
+                hx-target="#progress-view"
+                hx-swap="outerHTML"
+                hx-push-url="true"
+                hx-trigger="change"
+            >
+                <input type="hidden" name="tab" value="exercises" />
+                <label class="field-label">
+                    <span>Search Exercises</span>
+                    <input class="input-field" type="search" name="q" value="{{ query }}" placeholder="Exercise name" aria-label="Search Exercises by name" />
+                </label>
+                <label class="field-label">
+                    <span>Program</span>
+                    <select class="select-field" name="program_id">
+                        <option value="">All Programs</option>
+                        {% for option in programs %}
+                            <option value="{{ option.id }}" {% if program_id == option.id %}selected{% endif %}>{{ option.name }}{% if option.is_archived %} · Archived{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="field-label">
+                    <span>Workout</span>
+                    <select class="select-field" name="workout_id">
+                        <option value="">All Workouts</option>
+                        {% for option in workouts %}
+                            <option value="{{ option.id }}" {% if workout_id == option.id %}selected{% endif %}>{{ option.name }}{% if option.is_archived %} · Archived{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="field-label">
+                    <span>Date range</span>
+                    <select class="select-field" name="range">
+                        {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
+                            <option value="{{ value }}" {% if range_key == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                {% if range_key == 'custom' and start_date and end_date %}
+                    <label class="field-label"><span>From</span><input class="input-field" type="date" name="start" value="{{ start_date.isoformat() }}" required /></label>
+                    <label class="field-label"><span>To</span><input class="input-field" type="date" name="end" value="{{ end_date.isoformat() }}" required /></label>
+                {% endif %}
+                {% if exercise %}
+                    <input type="hidden" name="exercise_id" value="{{ exercise.id }}" />
+                    <label class="field-label">
+                        <span>Metric</span>
+                        <select class="select-field" name="metric" aria-label="Exercise chart metric">
+                            {% for value in metrics %}
+                                <option value="{{ value }}" {% if metric == value %}selected{% endif %}>{{ {'weight': 'Heaviest weight', 'reps': 'Most reps', 'e1rm': 'Estimated 1RM', 'volume': 'Training volume'}[value] }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
+                <div>
+                    <button class="btn-primary" type="submit">Search Progress</button>
+                    {% if exercise %}<a class="progress-link ml-3" href="/progress?tab=exercises&amp;q={{ query|urlencode }}">Change Exercise</a>{% endif %}
+                </div>
+            </form>
+
+            {% if not exercise %}
+                {% if exercise_choices %}
+                    <div class="border-t border-subtle pt-5" aria-live="polite">
+                        <h2 id="exercise-progress-title" class="display text-xl font-bold mb-3">Choose an Exercise</h2>
+                        <ul class="divide-y divide-[var(--border-subtle)]">
+                            {% for item in exercise_choices %}
+                                <li class="py-3"><a class="progress-link" href="/progress?tab=exercises&amp;exercise_id={{ item.id }}&amp;q={{ query|urlencode }}&amp;range={{ range_key }}{% if program_id %}&amp;program_id={{ program_id }}{% endif %}{% if workout_id %}&amp;workout_id={{ workout_id }}{% endif %}{% if range_key == 'custom' and start_date and end_date %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}">{{ item.name }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% else %}
+                    <p id="exercise-progress-title" class="text-muted p-5 text-center">{% if query %}No Exercises match “{{ query }}” in your finished sessions. Try another name.{% else %}Finish a session with at least one logged set to start your Exercise progress history.{% endif %}</p>
+                {% endif %}
+            {% else %}
+                <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+                    <div>
+                        <p class="tag text-muted mb-1">Exercise progression · {{ exercise.equipment.value|replace('_', ' ')|title }}</p>
+                        <h2 id="exercise-progress-title" class="display text-2xl sm:text-3xl font-bold">{{ exercise.name }}</h2>
+                    </div>
+                    <p class="tag text-muted">{{ session_count }} qualifying {{ 'session' if session_count == 1 else 'sessions' }} · {{ start_date.strftime('%b %-d, %Y') if start_date else '' }}{% if end_date %}–{{ end_date.strftime('%b %-d, %Y') }}{% endif %}</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Exercise summary">
+                    <div class="progress-stat"><span class="tag text-muted">{{ 'Best added weight' if exercise.equipment.value == 'bodyweight' else 'Best weight' }}</span><strong>{{ (best_weight|string + ' kg') if best_weight is not none else '—' }}</strong></div>
+                    <div class="progress-stat"><span class="tag text-muted">Best estimated 1RM</span><strong>{% if exercise.equipment.value == 'bodyweight' %}Not applicable{% else %}{{ (best_e1rm|round(1)|string + ' kg') if best_e1rm is not none else 'Not available' }}{% endif %}</strong></div>
+                    <div class="progress-stat"><span class="tag text-muted">Qualifying sessions</span><strong>{{ session_count }}</strong></div>
+                </div>
+
+                {% if has_matches %}
+                    <div class="mb-6" role="group" aria-label="{{ metric_label }} chart">
+                        {% if chart_has_values %}
+                            <div class="overflow-x-auto">
+                                <svg class="exercise-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="img" aria-labelledby="exercise-chart-title exercise-chart-desc" preserveAspectRatio="none">
+                                    <title id="exercise-chart-title">{{ metric_label }} for {{ exercise.name }}</title>
+                                    <desc id="exercise-chart-desc">Each point represents one Finished Session. The table below lists its sets and session link.</desc>
+                                    {% for guide in [0, 1, 2, 3] %}
+                                        <line x1="58" x2="704" y1="{{ 202 - guide * 61 }}" y2="{{ 202 - guide * 61 }}" stroke="var(--border-subtle)" stroke-width="1" />
+                                    {% endfor %}
+                                    {% for segment in area_segments %}
+                                        <polygon points="{% for point in segment %}{{ point.x }},{{ point.y }} {% endfor %}" fill="var(--progress-fill)" />
+                                    {% endfor %}
+                                    {% for segment in chart_segments %}
+                                        {% if segment|length > 1 %}<polyline points="{% for point in segment %}{{ point.x }},{{ point.y }} {% endfor %}" fill="none" stroke="var(--progress-line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />{% endif %}
+                                    {% endfor %}
+                                    {% for point in points %}
+                                        {% set value = point[{'weight': 'max_weight', 'reps': 'max_reps', 'e1rm': 'best_e1rm', 'volume': 'volume'}[metric]] %}
+                                        {% if value is not none %}<a href="/sessions/{{ point.session_id }}" tabindex="0" aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ value|round(1) }} {{ metric_unit }}. Open Finished Session"><circle cx="{{ point.chart_x }}" cy="{{ point.chart_y }}" r="5" fill="var(--progress-line)" stroke="var(--bg-elevated)" stroke-width="2" /></a>{% endif %}
+                                    {% endfor %}
+                                    {% for point in points %}
+                                        {% if loop.first or point.date.month != points[loop.index0 - 1].date.month %}<text x="{{ 58 + ((point.date - start_date).days / [(end_date - start_date).days, 1]|max) * 646 }}" y="228" text-anchor="middle" class="chart-axis">{{ point.date.strftime('%b %Y') }}</text>{% endif %}
+                                    {% endfor %}
+                                </svg>
+                            </div>
+                        {% else %}
+                            <p class="text-muted p-4 text-center">No recorded {{ metric_label|lower }} values in this range. The table keeps incomplete measurements visible.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="progress-table w-full">
+                            <caption class="sr-only">{{ exercise.name }} sets by Finished Session</caption>
+                            <thead><tr><th scope="col">Date</th><th scope="col">Program · Workout</th><th scope="col">Session metrics</th><th scope="col">Recorded sets</th></tr></thead>
+                            <tbody>
+                                {% for point in points|reverse %}
+                                    <tr>
+                                        <th scope="row"><a class="progress-link" href="/sessions/{{ point.session_id }}">{{ point.date.strftime('%b %-d, %Y') }}</a></th>
+                                        <td>{{ point.program_name }} · {{ point.workout_name }}</td>
+                                        <td>
+                                            <span class="block">Weight: {{ point.max_weight if point.max_weight is not none else '—' }} kg</span>
+                                            <span class="block">Reps: {{ point.max_reps if point.max_reps is not none else '—' }}</span>
+                                            {% if exercise.equipment.value != 'bodyweight' %}<span class="block">Estimated 1RM: {{ (point.best_e1rm|round(1)|string + ' kg') if point.best_e1rm is not none else '—' }}</span>{% endif %}
+                                            <span class="block">Volume: {{ (point.volume|round(1)|string + ' kg') if point.volume is not none else '—' }}</span>
+                                        </td>
+                                        <td>
+                                            <ul class="space-y-1">
+                                                {% for set in point.sets %}
+                                                    <li>Set {{ set.set_number }}: {{ set.weight_kg if set.weight_kg is not none else 'weight not recorded' }}{% if set.weight_kg is not none %} kg{% endif %} × {{ set.reps if set.reps is not none else 'reps not recorded' }}{% if set.notes %}<span class="block text-faint">{{ set.notes }}</span>{% endif %}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted p-5 text-center">No qualifying {{ exercise.name }} sessions match these filters. Choose a wider date range or clear a Program or Workout filter.</p>
+                {% endif %}
+            {% endif %}
+        </div>
+    </section>
+</div>

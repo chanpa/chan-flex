@@ -495,6 +495,13 @@
   .gap-px {
     gap: 1px;
   }
+  .space-y-1 {
+    :where(& > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 1) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--tw-space-y-reverse)));
+    }
+  }
   .space-y-2 {
     :where(& > :not(:last-child)) {
       --tw-space-y-reverse: 0;
@@ -677,6 +684,9 @@
   .py-6 {
     padding-block: calc(var(--spacing) * 6);
   }
+  .py-8 {
+    padding-block: calc(var(--spacing) * 8);
+  }
   .py-12 {
     padding-block: calc(var(--spacing) * 12);
   }
@@ -685,6 +695,9 @@
   }
   .pt-4 {
     padding-top: calc(var(--spacing) * 4);
+  }
+  .pt-5 {
+    padding-top: calc(var(--spacing) * 5);
   }
   .pt-6 {
     padding-top: calc(var(--spacing) * 6);
@@ -1221,6 +1234,8 @@
     --text: #fafaf6;
     --text-muted: #c1c3cd;
     --text-faint: #989da9;
+    --progress-line: #4ade80;
+    --progress-fill: color-mix(in srgb, #4ade80 14%, transparent);
     --activity-0: #303238;
     --activity-1: #14532d;
     --activity-2: #16a34a;
@@ -1239,6 +1254,8 @@
     --text: #191b21;
     --text-muted: #505560;
     --text-faint: #626775;
+    --progress-line: #15803d;
+    --progress-fill: color-mix(in srgb, #15803d 12%, transparent);
     --activity-0: #e5e7eb;
     --activity-1: #bbf7d0;
     --activity-2: #4ade80;
@@ -1555,6 +1572,37 @@
 .chart-axis {
   fill: var(--text-faint);
   font-size: 11px;
+}
+.progress-tabs {
+  display: flex;
+  gap: .5rem;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 1rem;
+  overflow-x: auto;
+}
+.progress-tab {
+  color: var(--text-muted);
+  padding: .65rem .9rem;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.progress-tab:hover, .progress-tab.is-active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.progress-stat {
+  display: grid;
+  gap: .35rem;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: .75rem;
+  background: var(--bg-elevated);
+}
+.progress-stat strong {
+  font-size: 1.35rem;
+}
+.exercise-chart {
+  min-height: 15rem;
 }
 .frequency-bar {
   transition: fill .15s ease;

@@ -1,0 +1,6 @@
+<nav class="progress-tabs" aria-label="Progress views">
+    <a class="progress-tab {% if tab == 'overview' %}is-active{% endif %}" href="/progress" {% if tab == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+    <a class="progress-tab {% if tab == 'exercises' %}is-active{% endif %}" href="/progress?tab=exercises" {% if tab == 'exercises' %}aria-current="page"{% endif %}>Exercises</a>
+    <a class="progress-tab {% if tab == 'workouts' %}is-active{% endif %}" href="/progress/workouts" {% if tab == 'workouts' %}aria-current="page"{% endif %}>Workouts</a>
+    <a class="progress-tab {% if tab == 'programs' %}is-active{% endif %}" href="/progress?tab=programs" {% if tab == 'programs' %}aria-current="page"{% endif %}>Programs</a>
+</nav>

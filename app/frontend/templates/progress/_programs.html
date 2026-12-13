@@ -9,12 +9,7 @@
 <div id="progress-view">
     <section class="card-stack" aria-labelledby="program-progress-title">
         <div class="summary p-4 sm:p-6">
-            <nav class="flex flex-wrap gap-2 mb-5" aria-label="Progress tabs">
-                <a class="btn-ghost text-sm" href="/progress?tab=overview">Overview</a>
-                <a class="btn-ghost text-sm" href="/progress?tab=exercises">Exercises</a>
-                <a class="btn-ghost text-sm" href="/progress?tab=workouts">Workouts</a>
-                <a class="btn-primary text-sm" href="/progress?tab=programs" aria-current="page">Programs</a>
-            </nav>
+            {% include "progress/_tabs.html" %}
 
             <form
                 id="program-progress-filters"
