@@ -39,6 +39,8 @@ with httpx.Client(base_url="http://127.0.0.1:8001", headers={"Host":"flex.chanpa
     assert "/auth/login" in client.get("/").raise_for_status().text
     assert "accounts.google.com" in client.get("/auth/login").headers["location"]
     assert "tailwindcss" in client.get("/static/styles.css").raise_for_status().text
+    for asset in ("recovery.webp", "gym.webp", "anton.ttf", "anton-license.txt"):
+        assert client.get(f"/static/{asset}").raise_for_status().content, asset
 with sqlite3.connect("/data/chanflex.db") as db:
     db.execute("INSERT INTO users (id,google_id,email) VALUES ('1','smoke','test@example.test')")
 PY

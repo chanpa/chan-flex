@@ -6,7 +6,7 @@ On main, these stories describe the website’s current capabilities. Read each 
 
 | ID | User story | Acceptance criteria |
 |---|---|---|
-| ACCESS-01 | As a visitor, I want to sign in so I can reach my training plans. | Home offers Google sign-in. Successful sign-in opens my personal dashboard. Opening a protected planning page while signed out shows a login prompt. |
+| ACCESS-01 | As a visitor, I want to sign in so I can reach my training plans. | Home shows a gym photo alongside Google sign-in. Successful sign-in opens my personal dashboard. Opening a protected planning page while signed out shows a login prompt. |
 | ACCESS-02 | As a signed-in person, I want to sign out and keep my training private. | Signing out returns me to the landing page. Other users cannot open or change my Programs or Workout Sessions using their addresses. |
 | NAV-01 | I want to move between training activities on my phone or desktop. | From signed-in navigation I can reach Exercises, Programs, Sessions, Progress and home. On a narrow screen I can open the navigation menu. An unavailable page gives me a way back. |
 | NAV-02 | I want a readable color scheme. | Toggling the theme switches between light and dark. Reloading in the same browser retains my choice. Navigation, cards, form controls and primary actions share a consistent visual style across training pages. Signed-in pages show a subdued gym backdrop around opaque cards with distinct headers and spacing between cards in both themes. |

@@ -10,6 +10,9 @@
 !app/frontend/templates/**/*.html
 !app/frontend/static/*.js
 !app/frontend/static/*.svg
+!app/frontend/static/*.webp
+!app/frontend/static/anton.ttf
+!app/frontend/static/anton-license.txt
 !app/frontend/static/favicon.png
 !app/frontend/static/styles.css
 !scripts/backup_database.py
