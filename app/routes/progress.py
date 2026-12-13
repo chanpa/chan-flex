@@ -1,4 +1,6 @@
 from datetime import date
+import re
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -10,6 +12,28 @@ from app.frontend import render
 from app.services.progress import ProgressService
 
 router = APIRouter(prefix="/progress", tags=["progress"])
+
+
+def _validated_return_to(value: str | None) -> tuple[str | None, str | None]:
+    if not value:
+        return None, None
+    parsed = urlsplit(value)
+    path = parsed.path
+    if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment:
+        return None, None
+    routes = (
+        (r"/exercises/[A-Za-z0-9_-]+", "Back to Exercise"),
+        (r"/sessions/[A-Za-z0-9_-]+", "Back to Finished Session"),
+        (
+            r"/programs/[A-Za-z0-9_-]+/workouts/[A-Za-z0-9_-]+",
+            "Back to Workout",
+        ),
+        (r"/programs/[A-Za-z0-9_-]+", "Back to Program"),
+    )
+    for pattern, label in routes:
+        if re.fullmatch(pattern, path):
+            return path, label
+    return None, None
 
 
 @router.get("", response_class=HTMLResponse)
@@ -27,6 +51,7 @@ async def overview(
     program_id: str | None = None,
     workout_id: str | None = None,
     metric: str | None = None,
+    return_to: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -50,6 +75,7 @@ async def overview(
             else "progress/overview.html"
         )
         data["tab"] = "programs"
+        data["return_to"], data["return_label"] = _validated_return_to(return_to)
         return render(
             request,
             template,
@@ -77,6 +103,7 @@ async def overview(
             else "progress/exercises.html"
         )
         data["tab"] = "exercises"
+        data["return_to"], data["return_label"] = _validated_return_to(return_to)
         return render(
             request,
             template,
@@ -101,6 +128,7 @@ async def overview(
         else "progress/overview.html"
     )
     data["tab"] = "overview"
+    data["return_to"], data["return_label"] = _validated_return_to(return_to)
     return render(
         request,
         template,
@@ -118,6 +146,7 @@ async def workout_progress(
     start: date | None = None,
     end: date | None = None,
     metric: str = "volume",
+    return_to: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -138,6 +167,7 @@ async def workout_progress(
         else "progress/workouts.html"
     )
     data["tab"] = "workouts"
+    data["return_to"], data["return_label"] = _validated_return_to(return_to)
     return render(
         request,
         template,
