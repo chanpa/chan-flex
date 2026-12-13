@@ -100,8 +100,10 @@
                                 <svg class="exercise-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="img" aria-labelledby="exercise-chart-title exercise-chart-desc" preserveAspectRatio="none">
                                     <title id="exercise-chart-title">{{ metric_label }} for {{ exercise.name }}</title>
                                     <desc id="exercise-chart-desc">Each point represents one Finished Session. The table below lists its sets and session link.</desc>
+                                    <text transform="translate(13 110) rotate(-90)" text-anchor="middle" class="chart-axis">{{ metric_unit }}</text>
                                     {% for guide in [0, 1, 2, 3] %}
                                         <line x1="58" x2="704" y1="{{ 202 - guide * 61 }}" y2="{{ 202 - guide * 61 }}" stroke="var(--border-subtle)" stroke-width="1" />
+                                        <text x="52" y="{{ 206 - guide * 61 }}" text-anchor="end" class="chart-axis">{{ chart_ticks[guide] }}</text>
                                     {% endfor %}
                                     {% for segment in area_segments %}
                                         <polygon points="{% for point in segment %}{{ point.x }},{{ point.y }} {% endfor %}" fill="var(--progress-fill)" />
