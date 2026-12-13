@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from playwright.async_api import async_playwright, expect
 
@@ -49,7 +51,20 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await expect(
                 page.get_by_role("heading", name="Weekly sessions")
             ).to_be_visible()
-
+            await expect(
+                page.get_by_role("heading", name="Daily activity · past year")
+            ).to_be_visible()
+            await expect(
+                page.get_by_label(
+                    "Activity intensity scale: 0, 1, 2, 3 or more sessions"
+                )
+            ).to_be_visible()
+            await page.get_by_text("Daily activity table").click()
+            await expect(
+                page.get_by_role(
+                    "table", name="Daily qualifying sessions during the past year"
+                )
+            ).to_be_visible()
             await page.get_by_role("button", name="Toggle theme").click()
             await expect(page.locator("html")).to_have_class("light")
             await page.reload()
@@ -146,6 +161,25 @@ async def test_dashboard_shortcuts_and_empty_state(browser_app):
             await page.get_by_role("link", name="Browser Test Program").click()
             await expect(page).to_have_url(
                 f"{base_url}/programs/{browser_app['program_id']}"
+            )
+            await page.goto(f"{base_url}/progress")
+            current_session_date = date.fromisoformat(
+                browser_app["current_session_local_date"]
+            )
+            await page.get_by_role(
+                "link",
+                name=f"{browser_app['current_session_local_label']}: 1 session. View sessions",
+            ).click()
+            await expect(
+                page.get_by_role(
+                    "heading",
+                    name=f"Sessions · {current_session_date.strftime('%b %-d')}–{current_session_date.strftime('%b %-d, %Y')}",
+                )
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Browser Test Workout", exact=True)
+            ).to_have_attribute(
+                "href", f"/sessions/{browser_app['current_session_id']}"
             )
 
             await context.clear_cookies()

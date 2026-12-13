@@ -87,6 +87,74 @@ class ProgressService:
             (session, _local_date(session.finished_at, zone_name))
             for session in sessions
         ]
+        activity_start = today - timedelta(days=364)
+        activity_counts = {
+            activity_start + timedelta(days=offset): 0 for offset in range(365)
+        }
+        active_weeks: set[date] = set()
+        for _, finished in dated:
+            week_start = finished - timedelta(days=finished.weekday())
+            active_weeks.add(week_start)
+            if finished in activity_counts:
+                activity_counts[finished] += 1
+
+        longest_streak = 0
+        current_run = 0
+        previous_week: date | None = None
+        for week_start in sorted(active_weeks):
+            if previous_week and week_start - previous_week == timedelta(days=7):
+                current_run += 1
+            else:
+                current_run = 1
+            longest_streak = max(longest_streak, current_run)
+            previous_week = week_start
+
+        current_week = today - timedelta(days=today.weekday())
+        if current_week in active_weeks:
+            streak_anchor = current_week
+        elif current_week - timedelta(days=7) in active_weeks:
+            streak_anchor = current_week - timedelta(days=7)
+        else:
+            streak_anchor = None
+        current_streak = 0
+        while streak_anchor and streak_anchor in active_weeks:
+            current_streak += 1
+            streak_anchor -= timedelta(days=7)
+
+        grid_start = activity_start - timedelta(days=activity_start.weekday())
+        grid_end = today + timedelta(days=6 - today.weekday())
+        activity_weeks = (grid_end - grid_start).days // 7 + 1
+        activity_days = []
+        month_labels = []
+        prior_month: tuple[int, int] | None = None
+        for offset in range(365):
+            day = activity_start + timedelta(days=offset)
+            count = activity_counts[day]
+            week_index = (day - grid_start).days // 7
+            activity_days.append(
+                {
+                    "date": day,
+                    "count": count,
+                    "week_index": week_index,
+                    "weekday_index": day.weekday(),
+                    "level": min(count, 3),
+                }
+            )
+            month = (day.year, day.month)
+            if month != prior_month:
+                month_labels.append(
+                    {
+                        "week_index": week_index,
+                        "label": day.strftime("%b"),
+                    }
+                )
+                prior_month = month
+        activity_week_starts = {
+            day - timedelta(days=day.weekday()) for day in activity_counts
+        }
+        average_sessions_per_week = round(
+            sum(activity_counts.values()) / len(activity_week_starts), 1
+        )
 
         if range_key == "4w":
             start = today - timedelta(days=27)
@@ -149,13 +217,19 @@ class ProgressService:
         ]
         total_sessions = len(filtered)
         focus_sessions = []
+        focus_session_dates = {}
         if focus_start and focus_end:
             focus_sessions = [
                 session
-                for session, finished in filtered
+                for session, finished in dated
                 if focus_start <= finished <= focus_end
             ]
             focus_sessions.sort(key=lambda session: session.finished_at, reverse=True)
+            focus_session_dates = {
+                session.id: finished
+                for session, finished in dated
+                if focus_start <= finished <= focus_end
+            }
 
         return {
             "range_key": range_key,
@@ -170,6 +244,15 @@ class ProgressService:
             "focus_start": focus_start,
             "focus_end": focus_end,
             "focus_sessions": focus_sessions,
+            "focus_session_dates": focus_session_dates,
+            "activity_start": activity_start,
+            "activity_end": today,
+            "activity_days": activity_days,
+            "activity_weeks": activity_weeks,
+            "month_labels": month_labels,
+            "average_sessions_per_week": average_sessions_per_week,
+            "current_streak": current_streak,
+            "longest_streak": longest_streak,
         }
 
     async def get_workout_progress(

@@ -42,6 +42,77 @@
             <p class="tag text-muted">{{ total_sessions }} qualifying {{ 'session' if total_sessions == 1 else 'sessions' }} · {{ timezone_name }}</p>
         </form>
 
+        <section class="mb-8" aria-labelledby="activity-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+                <div>
+                    <p class="tag text-muted mb-1">Training consistency</p>
+                    <h2 id="activity-title" class="display text-2xl sm:text-3xl font-bold">Daily activity · past year</h2>
+                </div>
+                <p class="text-sm text-faint">{{ activity_start.strftime('%b %-d, %Y') }} – {{ activity_end.strftime('%b %-d, %Y') }} · {{ timezone_name }}</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5" aria-label="Training streak summaries">
+                <div class="rounded-xl border border-theme p-4">
+                    <p class="tag text-muted">Average sessions per week</p>
+                    <p class="display text-2xl font-bold">{{ '%.1f'|format(average_sessions_per_week) }}</p>
+                    <p class="text-xs text-faint">Past year</p>
+                </div>
+                <div class="rounded-xl border border-theme p-4">
+                    <p class="tag text-muted">Current streak</p>
+                    <p class="display text-2xl font-bold">{{ current_streak }} {{ 'week' if current_streak == 1 else 'weeks' }}</p>
+                    <p class="text-xs text-faint">Consecutive training weeks</p>
+                </div>
+                <div class="rounded-xl border border-theme p-4">
+                    <p class="tag text-muted">Longest streak</p>
+                    <p class="display text-2xl font-bold">{{ longest_streak }} {{ 'week' if longest_streak == 1 else 'weeks' }}</p>
+                    <p class="text-xs text-faint">Consecutive training weeks</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto" role="group" aria-label="Daily training activity for the past year">
+                <svg class="activity-calendar w-full min-w-[52rem]" viewBox="0 0 {{ 32 + activity_weeks * 14 }} 132" role="group" aria-labelledby="activity-chart-title activity-chart-description" preserveAspectRatio="xMinYMin meet">
+                    <title id="activity-chart-title">Daily training activity</title>
+                    <desc id="activity-chart-description">Each square is a local date. Darker green means more qualifying Finished Sessions. Select a date to view its sessions.</desc>
+                    {% for month in month_labels %}
+                        <text x="{{ 28 + month.week_index * 14 }}" y="13" class="chart-axis">{{ month.label }}</text>
+                    {% endfor %}
+                    {% for label in [('Mon', 0), ('Wed', 2), ('Fri', 4)] %}
+                        <text x="22" y="{{ 32 + label[1] * 14 }}" text-anchor="end" class="chart-axis">{{ label[0] }}</text>
+                    {% endfor %}
+                    {% for item in activity_days %}
+                        <a href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}" tabindex="0" aria-label="{{ item.date.strftime('%A, %B %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions">
+                            <title>{{ item.date.strftime('%A, %B %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}</title>
+                            <rect x="{{ 28 + item.week_index * 14 }}" y="{{ 24 + item.weekday_index * 14 }}" width="10" height="10" rx="2" class="activity-day activity-level-{{ item.level }}" />
+                        </a>
+                    {% endfor %}
+                </svg>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+                <p class="text-sm text-faint">Daily qualifying sessions. Multiple sessions on one date count separately.</p>
+                <div class="flex items-center gap-2 text-xs text-muted" aria-label="Activity intensity scale: 0, 1, 2, 3 or more sessions">
+                    <span>Sessions per day:</span>
+                    <span>0</span><span class="activity-legend activity-level-0" aria-hidden="true"></span>
+                    <span>1</span><span class="activity-legend activity-level-1" aria-hidden="true"></span>
+                    <span>2</span><span class="activity-legend activity-level-2" aria-hidden="true"></span>
+                    <span>3+</span><span class="activity-legend activity-level-3" aria-hidden="true"></span>
+                </div>
+            </div>
+            <details class="mt-4">
+                <summary class="progress-link cursor-pointer">Daily activity table</summary>
+                <div class="mt-3 max-h-80 overflow-auto">
+                    <table class="progress-table w-full">
+                        <caption class="sr-only">Daily qualifying sessions during the past year</caption>
+                        <thead><tr><th scope="col">Date</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
+                        <tbody>
+                            {% for item in activity_days|reverse %}
+                                <tr><th scope="row">{{ item.date.strftime('%A, %B %-d, %Y') }}</th><td>{{ item.count }}</td><td><a class="progress-link" href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}">View sessions</a></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </section>
+
         <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
             <div>
                 <p class="tag text-muted mb-1">Training frequency</p>
@@ -100,7 +171,7 @@
             {% if focus_sessions %}
                 <ul class="divide-y divide-[var(--border-subtle)]">
                     {% for session in focus_sessions %}
-                        <li class="py-3 flex items-center justify-between gap-4"><a class="progress-link" href="/sessions/{{ session.id }}">{{ session.workout.name }}</a><time class="text-faint text-sm">{{ session.finished_at.strftime('%b %-d, %Y') }}</time></li>
+                        <li class="py-3 flex items-center justify-between gap-4"><a class="progress-link" href="/sessions/{{ session.id }}">{{ session.workout.name }}</a><time class="text-faint text-sm">{{ focus_session_dates[session.id].strftime('%b %-d, %Y') }}</time></li>
                     {% endfor %}
                 </ul>
             {% else %}
