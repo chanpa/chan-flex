@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
 
 jobs:
   verify:
@@ -32,3 +36,30 @@ jobs:
         env:
           SECRET_KEY: test-secret-key
           ADMIN_EMAIL: admin@example.test
+
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
+    runs-on: ubuntu-latest
+    concurrency: release-${{ github.ref }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      RELEASE_ACTORS: ${{ vars.RELEASE_ACTORS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - run: scripts/build-release.sh
+      - name: Authenticate to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Test, publish and retrieve the exact image
+        run: |
+          release=$(scripts/publish-release.sh)
+          echo "$GITHUB_REF_NAME $GITHUB_SHA $release" | tee -a "$GITHUB_STEP_SUMMARY"
+          docker pull "$release"

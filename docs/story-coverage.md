@@ -8,6 +8,7 @@ Maintain one row per current product story ID. Add the row when the story is reg
 
 | Story | Current browser evidence | Other evidence and remaining checks |
 |---|---|---|
+| OPS-03 | — | [scripts/test-release.sh](../scripts/test-release.sh) checks tag and actor eligibility, failed smoke, isolated registry publication, revision after digest pull and duplicate refusal. Hosted [ruleset and CI rehearsal](releases.md) pending. |
 | ACCESS-01 | `test_local_sign_in_sign_out_navigation_and_theme` starts at landing, completes the local OAuth callback, and reaches the authenticated dashboard. It also checks the protected-page sign-in prompt after logout. | Existing web flows exercise callback state validation and authenticated dashboard rendering. Live Google provider sign-in remains untested. |
 | ACCESS-02 | `test_local_sign_in_sign_out_navigation_and_theme` signs out and verifies the landing sign-in action returns; then it revisits `/programs` and gets the rendered 403 sign-in prompt. | Web flows check cross-user plan and session access at HTTP level. |
 | NAV-01 | `test_local_sign_in_sign_out_navigation_and_theme` follows Exercises, Programs and Sessions on desktop, opens the mobile menu and follows Programs, then recovers from a 404 with Go Back and Browse Exercises. | HTTP error tests check rendered navigation. |

@@ -4,6 +4,11 @@ set -eu
 export CHANFLEX_IMAGE="${1:?supply a local image}"
 root=$(mktemp -d)
 cp compose.yaml "$root"
+cat > "$root/compose.override.yaml" <<'EOF'
+services:
+  app:
+    ports: !reset []
+EOF
 cd "$root"
 export COMPOSE_PROJECT_NAME="smoke$$"
 cleanup() {

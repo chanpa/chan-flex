@@ -63,4 +63,5 @@ Whenever you register a story here, add one row with the same ID to the [story c
 
 | ID | User story | Acceptance criteria |
 |---|---|---|
+| OPS-03 | As a maintainer, I want to release a verified image by pushing a stable version tag. | Only a trusted maintainer’s protected stable tag can publish after source and image checks pass. The release identifies the tagged commit and pullable digest. Repeated publication cannot replace a version. |
 | OPS-01 | As an operator, I want to install a tested image on a clean server and keep my data through restarts. | I supply Google credentials and storage at runtime and explicitly initialize an empty database. The site serves styles and Google sign-in through the existing proxy. A replacement container and an offline reboot preserve the installed release and saved records. |
