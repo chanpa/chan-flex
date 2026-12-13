@@ -2,6 +2,11 @@
 set -euo pipefail
 umask 077
 
+if (( EUID == 0 )); then
+    echo 'Run make server-setup as the account that owns Docker and /srv/chanflex. The script uses sudo only for system operations.' >&2
+    exit 2
+fi
+
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 install_dir=${CHANFLEX_INSTALL_DIR:-/srv/chanflex}
 
@@ -63,9 +68,24 @@ fix_ownership() {
 }
 start_and_check() {
     cd "$install_dir"
-    docker compose run --rm app python -m app.runtime check
-    docker compose up -d --wait --wait-timeout 60
-    curl -fsS -H 'Host: flex.chanpalizer.com' http://127.0.0.1:8001/healthz
+    if ! docker compose run --rm app python -m app.runtime check; then
+        echo 'Database readiness failed. The existing app remains stopped. Keep recovery.db and inspect runtime.env and the database path.' >&2
+        return 1
+    fi
+    if ! docker compose up -d --wait --wait-timeout 60; then
+        echo 'Docker did not become healthy. The old app remains stopped. Check these logs:' >&2
+        docker compose ps -a >&2 || true
+        docker compose logs --tail 100 app >&2 || true
+        echo "Recovery copy: $install_dir/recovery.db. Do not start the old app until schema compatibility is confirmed." >&2
+        return 1
+    fi
+    if ! curl -fsS -H 'Host: flex.chanpalizer.com' http://127.0.0.1:8001/healthz; then
+        echo 'The container is running but HTTP health failed. Check:' >&2
+        docker compose ps -a >&2 || true
+        docker compose logs --tail 100 app >&2 || true
+        echo "Recovery copy: $install_dir/recovery.db. The old app remains stopped." >&2
+        return 1
+    fi
     printf '\nOpen https://flex.chanpalizer.com, sign in, and verify your training history.\n'
 }
 setup_empty() {
@@ -100,6 +120,7 @@ setup_existing() {
     read -r -p 'Continue? [y/N] ' answer
     [[ $answer =~ ^[Yy]$ ]] || exit 1
     sudo systemctl disable --now "$service"
+    trap 'status=$?; echo "Migration stopped after stopping $service. Recovery copy: $install_dir/recovery.db. Review Docker logs and docs/deployment.md before restarting either app." >&2; exit "$status"' ERR
     python3 - "$source_db" "$install_dir/recovery.db" <<'PY'
 import sqlite3, sys
 src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
@@ -130,6 +151,7 @@ PY
     cd "$install_dir"
     docker compose run --rm app python -m app.runtime migrate
     start_and_check
+    trap - ERR
     say 'Confirm existing sessions in the browser before enabling updates or restoring public traffic.'
 }
 enable_updates() {
