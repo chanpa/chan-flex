@@ -78,3 +78,34 @@ Compare its private tag list with the selected release across more than
 Pause, publish a newer version and reboot the machine. Check that the old
 digest still serves the same saved records after two cron intervals. Resume
 and confirm that the next poll installs the new digest exactly once.
+
+## Rehearse a tag push (OPS-07)
+
+On a disposable Linux amd64 Docker host with loopback ports 8001 and 5070
+free, use a checkout with both HEAD and HEAD^ supporting image publication.
+Install the polling tools above, Git, Make, Node per .nvmrc, uv, Docker
+Buildx and Compose. From the repository root run
+
+```sh
+uv run --locked playwright install --with-deps chromium
+scripts/test-journey.sh
+```
+
+The script publishes HEAD^ as v1.0.0 to a temporary loopback registry and
+seeds SQLite. It starts a two-second poller before pushing an ordinary
+branch, an unrelated tag and finally HEAD as v1.0.1 to a local bare remote.
+The receive hook runs source checks and the release build and publication
+scripts. Allow five minutes per push and three more minutes for rollout.
+Save the success line with the tag, revision, digest and backup path.
+The script checks the running image against the published digest and runs
+the same Chromium checks on both sides of the upgrade.
+
+The browser resolves the production hostname to loopback and uses a signed
+test session. The Google redirect is checked separately without following
+it. This leaves real Google consent, TLS, the reverse proxy, GitHub tag
+protection, hosted Actions and GHCR access for operator verification.
+
+Exit cleanup removes the temporary checkout, registry, Compose project,
+test images, database and backups. If forcibly interrupted, stop the test
+processes and discard the disposable host. Docker build cache and downloaded
+base images can remain on a reused test host.
