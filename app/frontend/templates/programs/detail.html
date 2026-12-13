@@ -49,7 +49,7 @@
         </div>
     </div>
     <div class="mb-6 sm:mb-8">
-        <a class="btn-ghost inline-flex" href="/progress?tab=programs&amp;program_id={{ program.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}">View Program Progress</a>
+        <a class="btn-ghost inline-flex" href="/progress/programs?program_id={{ program.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}">View Program Progress</a>
     </div>
 
     {% set total_exercises = namespace(count=0) %}

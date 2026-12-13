@@ -37,6 +37,8 @@ def _validated_return_to(value: str | None) -> tuple[str | None, str | None]:
 
 
 @router.get("", response_class=HTMLResponse)
+@router.get("/exercises", response_class=HTMLResponse)
+@router.get("/programs", response_class=HTMLResponse)
 async def overview(
     request: Request,
     tab: str = "overview",
@@ -55,6 +57,13 @@ async def overview(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    # Keep the older query-based tab URLs working while exposing one canonical
+    # path for every named tab.
+    tab = {
+        "/progress/exercises": "exercises",
+        "/progress/programs": "programs",
+    }.get(request.url.path, tab)
+
     if tab == "programs":
         data = await ProgressService(db).get_program_progress(
             current_user.id,

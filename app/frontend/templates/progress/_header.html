@@ -1,6 +1,9 @@
 <header class="mb-4 sm:mb-6">
     <div class="top-container">
-        <nav class="breadcrumbs">/ <span class="breadcrumb-active">Progress</span></nav>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a href="/progress">/ Progress</a>
+            {% if tab != 'overview' %}<span aria-hidden="true">/</span><span class="breadcrumb-active">{{ tab|capitalize }}</span>{% endif %}
+        </nav>
     </div>
     {% include "progress/_tabs.html" %}
 </header>

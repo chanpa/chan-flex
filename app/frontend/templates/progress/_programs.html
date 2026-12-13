@@ -13,8 +13,8 @@
                 id="program-progress-filters"
                 class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5"
                 method="get"
-                action="/progress"
-                hx-get="/progress"
+                action="/progress/programs"
+                hx-get="/progress/programs"
                 hx-target="#progress-view"
                 hx-swap="outerHTML"
                 hx-push-url="true"
@@ -85,7 +85,7 @@
                             {% set stride = 668 / points|length %}
                             {% set bar_width = [stride * 0.62, 34]|min %}
                             {% set bar_height = (point.value / max_value.value * 152) if point.value is not none and max_value.value else (2 if point.value == 0 and point.session_count else 0) %}
-                            <a href="/progress?tab=programs&amp;program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}" tabindex="0" aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit) }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions">
+                            <a href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}" tabindex="0" aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit) }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions">
                                 <title>Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}</title>
                                 {% if point.value is not none %}<rect x="{{ 42 + loop.index0 * stride + (stride - bar_width) / 2 }}" y="{{ 196 - bar_height }}" width="{{ bar_width }}" height="{{ bar_height }}" rx="{{ bar_width / 2 }}" fill="var(--accent)" class="frequency-bar" />{% endif %}
                                 <text x="{{ 42 + loop.index0 * stride + stride / 2 }}" y="220" text-anchor="middle" class="chart-axis">{{ point.start.strftime('%b %-d') }}</text>
@@ -105,7 +105,7 @@
                                     <th scope="row">{{ point.start.strftime('%b %-d, %Y') }}</th>
                                     <td>{{ point_text(point, metric, unit) }}</td>
                                     <td>{{ point.session_count }}</td>
-                                    <td><a class="progress-link" href="/progress?tab=programs&amp;program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}">View sessions</a></td>
+                                    <td><a class="progress-link" href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}">View sessions</a></td>
                                 </tr>
                             {% endfor %}
                         </tbody>
