@@ -376,3 +376,163 @@ async def test_current_streak_survives_an_empty_ongoing_week(
 
     assert overview["current_streak"] == 2
     assert overview["longest_streak"] == 2
+
+
+@pytest.mark.asyncio
+async def test_overview_compares_selected_range_statistics_to_previous_equivalent_period(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    sessions = [
+        WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 4, 10),
+            finished_at=datetime(2026, 3, 4, 11),
+        ),
+        WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 10, 10),
+            finished_at=datetime(2026, 3, 10, 11),
+        ),
+        WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 12, 10),
+            finished_at=datetime(2026, 3, 12, 10, 30),
+        ),
+        WorkoutSession(
+            user_id="someone-else",
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 11, 10),
+            finished_at=datetime(2026, 3, 11, 11),
+        ),
+    ]
+    db_session.add_all(sessions)
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SessionSet(
+                session_id=sessions[0].id,
+                workout_exercise_id=occurrence.id,
+                set_number=1,
+                completed=True,
+                weight_kg=40,
+                reps_completed=8,
+            ),
+            SessionSet(
+                session_id=sessions[1].id,
+                workout_exercise_id=occurrence.id,
+                set_number=1,
+                completed=True,
+                weight_kg=50,
+                reps_completed=8,
+            ),
+            SessionSet(
+                session_id=sessions[2].id,
+                workout_exercise_id=occurrence.id,
+                set_number=1,
+                completed=True,
+            ),
+            SessionSet(
+                session_id=sessions[3].id,
+                workout_exercise_id=occurrence.id,
+                set_number=1,
+                completed=True,
+                weight_kg=500,
+                reps_completed=8,
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        today=date(2026, 3, 15),
+    )
+
+    statistics = {item["key"]: item for item in overview["statistics"]}
+    assert overview["comparisons_available"] is True
+    assert statistics["sessions"] == {
+        "key": "sessions",
+        "label": "Finished sessions",
+        "unit": "sessions",
+        "value": 2,
+        "previous": 1,
+        "change": 1,
+        "change_percent": 100,
+    }
+    assert statistics["volume"] == {
+        "key": "volume",
+        "label": "Training volume",
+        "unit": "kg",
+        "value": 400,
+        "previous": 320,
+        "change": 80,
+        "change_percent": 25,
+    }
+    assert statistics["duration"] == {
+        "key": "duration",
+        "label": "Training time",
+        "unit": "minutes",
+        "value": 90,
+        "previous": 60,
+        "change": 30,
+        "change_percent": 50,
+    }
+    assert statistics["records"] == {
+        "key": "records",
+        "label": "Personal records",
+        "unit": "records",
+        "value": 3,
+        "previous": 0,
+        "change": 3,
+        "change_percent": None,
+    }
+
+
+@pytest.mark.asyncio
+async def test_overview_omits_all_history_comparison_and_preserves_unknown_volume(
+    db_session, user, workout_with_exercise
+):
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout_with_exercise["workout"].id,
+        started_at=datetime(2026, 3, 10, 10),
+        finished_at=datetime(2026, 3, 10, 11),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=workout_with_exercise["workout_exercise"].id,
+            set_number=1,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+
+    all_history = await ProgressService(db_session).get_overview(
+        user.id, range_key="all", today=date(2026, 3, 15)
+    )
+
+    assert all_history["comparisons_available"] is False
+    assert all(item["change"] is None for item in all_history["statistics"])
+
+    custom = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        today=date(2026, 3, 15),
+    )
+    volume = next(item for item in custom["statistics"] if item["key"] == "volume")
+    assert volume["value"] is None
+    assert volume["change"] is None
+    assert volume["change_percent"] is None

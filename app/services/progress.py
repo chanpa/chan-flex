@@ -90,7 +90,10 @@ class ProgressService:
 
         result = await self.session.scalars(
             select(WorkoutSession)
-            .options(selectinload(WorkoutSession.workout))
+            .options(
+                selectinload(WorkoutSession.workout),
+                selectinload(WorkoutSession.sets),
+            )
             .join(SessionSet, SessionSet.session_id == WorkoutSession.id)
             .where(
                 WorkoutSession.user_id == user_id,
@@ -235,6 +238,76 @@ class ProgressService:
             for index, period in enumerate(period_starts)
         ]
         total_sessions = len(filtered)
+        comparison_days = (end - start).days + 1
+        previous_start = start - timedelta(days=comparison_days)
+        previous_end = start - timedelta(days=1)
+        previous_filtered = [
+            (session, finished)
+            for session, finished in dated
+            if previous_start <= finished <= previous_end
+        ]
+        comparisons_available = range_key != "all" and bool(dated)
+
+        def summarize_sessions(items: list[tuple[WorkoutSession, date]]) -> dict:
+            volume = 0.0
+            has_volume = False
+            duration = 0
+            session_ids = set()
+            for session, _ in items:
+                session_ids.add(session.id)
+                duration += session.duration_minutes or 0
+                for session_set in session.sets:
+                    if (
+                        session_set.completed
+                        and session_set.weight_kg is not None
+                        and session_set.reps_completed is not None
+                    ):
+                        volume += session_set.weight_kg * session_set.reps_completed
+                        has_volume = True
+            measured_volume = volume if has_volume else 0 if not items else None
+            records = sum(
+                len(record_data["by_session"].get(session_id, []))
+                for session_id in session_ids
+            )
+            return {
+                "sessions": len(items),
+                "volume": measured_volume,
+                "duration": duration,
+                "records": records,
+            }
+
+        current_summary = summarize_sessions(filtered)
+        previous_summary = summarize_sessions(previous_filtered)
+        statistics = []
+        for key, label, unit in (
+            ("sessions", "Finished sessions", "sessions"),
+            ("volume", "Training volume", "kg"),
+            ("duration", "Training time", "minutes"),
+            ("records", "Personal records", "records"),
+        ):
+            value = current_summary[key]
+            previous = previous_summary[key] if comparisons_available else None
+            change = (
+                value - previous
+                if comparisons_available and value is not None and previous is not None
+                else None
+            )
+            change_percent = (
+                round(change / previous * 100, 1)
+                if change is not None and previous is not None and previous > 0
+                else None
+            )
+            statistics.append(
+                {
+                    "key": key,
+                    "label": label,
+                    "unit": unit,
+                    "value": value,
+                    "previous": previous,
+                    "change": change,
+                    "change_percent": change_percent,
+                }
+            )
         focus_sessions = []
         focus_session_dates = {}
         if focus_start and focus_end:
@@ -257,6 +330,10 @@ class ProgressService:
             "bucket": bucket,
             "buckets": buckets,
             "total_sessions": total_sessions,
+            "statistics": statistics,
+            "comparisons_available": comparisons_available,
+            "comparison_start_date": previous_start,
+            "comparison_end_date": previous_end,
             "has_history": bool(dated),
             "has_matches": bool(filtered),
             "timezone_name": timezone_name or DEFAULT_TIMEZONE,
