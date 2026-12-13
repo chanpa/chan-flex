@@ -4,6 +4,13 @@ import pytest
 from playwright.async_api import async_playwright, expect
 
 
+async def open_account_theme_switch(page):
+    menu = page.locator("details.account-menu")
+    if not await menu.evaluate("element => element.open"):
+        await menu.locator("summary").click()
+    return page.locator("#theme-toggle")
+
+
 @pytest.mark.asyncio
 async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
     base_url = browser_app["base_url"]
@@ -61,13 +68,13 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
                     "table", name="Daily qualifying sessions during the past year"
                 )
             ).to_be_visible()
-            await page.get_by_role("button", name="Toggle theme").click()
+            await (await open_account_theme_switch(page)).click()
             await expect(page.locator("html")).to_have_class("light")
             await page.reload()
             await expect(page.locator("html")).to_have_class("light")
 
             await page.set_viewport_size({"width": 390, "height": 844})
-            await page.get_by_role("button", name="Toggle theme").click()
+            await (await open_account_theme_switch(page)).click()
             await page.locator('button[onclick="toggleMobileMenu()"]').click()
             mobile_menu = page.locator("#mobile-menu")
             await expect(mobile_menu).to_be_visible()
@@ -77,7 +84,7 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await mobile_menu.get_by_role("link", name="Progress").click()
             await expect(page).to_have_url(f"{base_url}/progress")
 
-            await page.get_by_role("button", name="Logout").click()
+            await page.get_by_role("button", name="Log out").click()
             await expect(
                 page.get_by_role("link", name="Sign In", exact=True)
             ).to_be_visible()
@@ -269,7 +276,7 @@ async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
             )
 
             await page.set_viewport_size({"width": 390, "height": 844})
-            await page.get_by_role("button", name="Toggle theme").click()
+            await (await open_account_theme_switch(page)).click()
             await expect(page.locator("html")).to_have_class("light")
             await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
             await expect(
@@ -289,7 +296,7 @@ async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
                 page.get_by_role("link", name="Back to Exercise")
             ).to_be_visible()
 
-            await page.get_by_role("button", name="Toggle theme").click()
+            await (await open_account_theme_switch(page)).click()
             await expect(page.locator("html")).not_to_have_class("light")
             await page.goto(
                 f"{base_url}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
@@ -303,7 +310,7 @@ async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
             ).to_be_visible()
 
             await page.set_viewport_size({"width": 1280, "height": 900})
-            await page.get_by_role("button", name="Toggle theme").click()
+            await (await open_account_theme_switch(page)).click()
             await expect(page.locator("html")).to_have_class("light")
             await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
             await expect(
