@@ -83,7 +83,7 @@ async def test_training_details_link_to_filtered_progress_and_back(
 
     assert exercise_page.status_code == 200
     assert (
-        f'href="/progress?tab=exercises&amp;exercise_id={exercise.id}'
+        f'href="/progress/exercises?exercise_id={exercise.id}'
         f'&amp;return_to=%2Fexercises%2F{exercise.id}"'
     ) in exercise_page.text
     assert workout_page.status_code == 200
@@ -93,7 +93,7 @@ async def test_training_details_link_to_filtered_progress_and_back(
     ) in workout_page.text
     assert program_page.status_code == 200
     assert (
-        f'href="/progress?tab=programs&amp;program_id={program.id}'
+        f'href="/progress/programs?program_id={program.id}'
         f'&amp;return_to=%2Fprograms%2F{program.id}"'
     ) in program_page.text
 
@@ -121,7 +121,7 @@ async def test_training_details_link_to_filtered_progress_and_back(
     session_page = await client.get(f"/sessions/{session.id}")
     assert session_page.status_code == 200
     assert (
-        f'href="/progress?tab=exercises&amp;exercise_id={exercise.id}'
+        f'href="/progress/exercises?exercise_id={exercise.id}'
         f'&amp;return_to=%2Fsessions%2F{session.id}"'
     ) in session_page.text
 

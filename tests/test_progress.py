@@ -450,7 +450,7 @@ async def test_daily_activity_drilldown_ignores_the_selected_frequency_range(
     )
 
     assert response.status_code == 200
-    assert "Sessions ·" in response.text
+    assert f"Sessions on {finished_date.strftime('%b %-d, %Y')}" in response.text
     assert workout_with_exercise["workout"].name in response.text
 
 
