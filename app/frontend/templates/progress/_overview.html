@@ -204,8 +204,14 @@
     </div>
 
     {% if focus_start and focus_end %}
-        <div class="summary p-4 sm:p-6" aria-live="polite">
-            <h2 class="display text-xl font-bold mb-3">Sessions · {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}</h2>
+        <div id="focused-sessions" class="summary p-4 sm:p-6 scroll-mt-24" aria-live="polite">
+            <h2 class="display text-xl font-bold mb-3">
+                {% if focus_start == focus_end %}
+                    Sessions on {{ focus_start.strftime('%b %-d, %Y') }}
+                {% else %}
+                    Sessions · {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}
+                {% endif %}
+            </h2>
             {% if focus_sessions %}
                 <ul class="divide-y divide-[var(--border-subtle)]">
                     {% for session in focus_sessions %}
@@ -216,6 +222,11 @@
                 <p class="text-muted">No qualifying sessions in this period.</p>
             {% endif %}
         </div>
+        <script>
+            window.addEventListener("load", () => {
+                document.getElementById("focused-sessions")?.scrollIntoView({ block: "start" });
+            }, { once: true });
+        </script>
     {% endif %}
 </section>
 </div>
