@@ -35,6 +35,9 @@ class WorkoutSession(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     exercise_order: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    prescription: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSON, nullable=True
+    )
 
     workout: Mapped[Workout] = relationship()
     user: Mapped["User"] = relationship()

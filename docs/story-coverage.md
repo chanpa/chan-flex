@@ -12,7 +12,7 @@ Maintain one row per current product story ID. Add the row when the story is reg
 | PROGRESS-02 | Pending | Pending — timezone boundaries and streaks. |
 | PROGRESS-03 | Pending | Pending — cross-plan aggregation and drill-down. |
 | PROGRESS-04 | Pending | Pending — missing data, bodyweight and estimate limits. |
-| PROGRESS-05 | Pending | Pending — prescription snapshots and changes. |
+| PROGRESS-05 | Pending | `test_started_session_keeps_original_workout_prescription` verifies a new session captures ordered Exercise IDs, positions, set and rep targets, and rest; a retry, plan edits, logging, session reorder, finish, and archive preserve the snapshot, and deleting the session deletes it. Finished Session comparison labels, range handling, and unknown legacy targets remain pending. |
 | PROGRESS-06 | Pending | Pending — weekly Program totals. |
 | PROGRESS-07 | Pending | Pending — records, ties, filters and deletion. |
 | PROGRESS-08 | Pending | Pending — period comparisons and accessible chart tables. |

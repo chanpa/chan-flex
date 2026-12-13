@@ -86,6 +86,17 @@ class SessionWrites:
 
         session = WorkoutSession(user_id=user_id, workout_id=workout_id)
         session.exercise_order = [exercise.id for exercise in exercises]
+        session.prescription = [
+            {
+                "workout_exercise_id": exercise.id,
+                "exercise_id": exercise.exercise_id,
+                "position": exercise.position,
+                "sets": exercise.sets,
+                "reps": exercise.reps,
+                "rest_seconds": exercise.rest_seconds,
+            }
+            for exercise in exercises
+        ]
         self.db.add(session)
         await self.db.flush()
         for exercise in exercises:
