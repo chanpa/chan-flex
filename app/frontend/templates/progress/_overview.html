@@ -120,7 +120,7 @@
                         <text x="22" y="{{ 32 + label[1] * 14 }}" text-anchor="end" class="chart-axis">{{ label[0] }}</text>
                     {% endfor %}
                     {% for item in activity_days %}
-                        <a href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}" tabindex="0" aria-label="{{ item.date.strftime('%A, %B %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions">
+                        <a class="activity-date-link" href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}" tabindex="0" aria-label="{{ item.date.strftime('%A, %B %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions">
                             <title>{{ item.date.strftime('%A, %B %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}</title>
                             <rect x="{{ 28 + item.week_index * 14 }}" y="{{ 24 + item.weekday_index * 14 }}" width="10" height="10" rx="2" class="activity-day activity-level-{{ item.level }}" />
                         </a>
@@ -166,6 +166,7 @@
                 <p class="text-muted p-3 text-center">No qualifying sessions in this range. Choose another date range to see your training.</p>
             {% endif %}
             {% set max_count = buckets|map(attribute='count')|max %}
+            {% set label_stride = ((buckets|length + 13) // 14) %}
             <div class="overflow-x-auto" role="group" aria-label="{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} training frequency chart">
                 <svg class="frequency-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="group" aria-labelledby="frequency-chart-title frequency-chart-description" preserveAspectRatio="none">
                     <title id="frequency-chart-title">{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} training frequency</title>
@@ -181,7 +182,9 @@
                         <a href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}" tabindex="0" aria-label="{{ item.start.strftime('%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions">
                             <title>{{ item.start.strftime('%B %Y' if bucket == 'monthly' else '%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}</title>
                             <rect x="{{ 42 + loop.index0 * stride + (stride - bar_width) / 2 }}" y="{{ 196 - bar_height }}" width="{{ bar_width }}" height="{{ bar_height }}" rx="{{ bar_width / 2 }}" fill="var(--accent)" class="frequency-bar" />
-                            <text x="{{ 42 + loop.index0 * stride + stride / 2 }}" y="220" text-anchor="middle" class="chart-axis">{{ item.start.strftime('%b %-d') if bucket == 'weekly' else item.start.strftime('%b') }}</text>
+                            {% if loop.index0 % label_stride == 0 or loop.last %}
+                                <text x="{{ 42 + loop.index0 * stride + stride / 2 }}" y="220" text-anchor="middle" class="chart-axis">{{ item.start.strftime('%b %-d') if bucket == 'weekly' else item.start.strftime('%b') }}</text>
+                            {% endif %}
                         </a>
                     {% endfor %}
                 </svg>
