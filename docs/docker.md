@@ -71,3 +71,5 @@ Block registry access while preserving database connectivity. Reboot without
 stopping the app manually. Confirm the same image ID, healthy status and saved
 record before restoring registry access. Docker restarts the existing container
 unless explicitly stopped. Keep the installed image and container locally.
+
+See [manual upgrades by digest](rollout.md) after provisioning.

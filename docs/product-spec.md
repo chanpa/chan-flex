@@ -64,3 +64,4 @@ Whenever you register a story here, add one row with the same ID to the [story c
 | ID | User story | Acceptance criteria |
 |---|---|---|
 | OPS-01 | As an operator, I want to install a tested image on a clean server and keep my data through restarts. | I supply Google credentials and storage at runtime and explicitly initialize an empty database. The site serves styles and Google sign-in through the existing proxy. A replacement container and an offline reboot preserve the installed release and saved records. |
+| OPS-04 | As an operator, I want to upgrade to a verified digest without losing my last write. | Only one upgrade runs at a time. Preparation failures leave the installed release available. A checked final backup precedes migration. I can see the release identity, recovery point and outcome, with success requiring matching schema, running image and healthy service. |
