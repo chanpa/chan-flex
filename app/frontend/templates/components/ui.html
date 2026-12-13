@@ -1,6 +1,6 @@
 {% macro navigation(active, mobile=false) %}
     <nav class="{{ 'flex flex-col p-3' if mobile else 'hidden sm:flex items-center gap-1' }}">
-        {% for page in ['exercises', 'programs', 'sessions', 'progress', 'settings'] %}
+        {% for page in ['exercises', 'programs', 'sessions', 'progress'] %}
             <a href="/{{ page }}" class="nav-link" {% if active == page %}aria-current="page"{% endif %}>{{ page|capitalize }}</a>
         {% endfor %}
     </nav>

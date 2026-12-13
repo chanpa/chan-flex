@@ -36,7 +36,11 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await expect(
                 page.get_by_role("link", name="Sessions", exact=True)
             ).to_be_visible()
-            await page.get_by_role("link", name="Settings", exact=True).click()
+            await expect(page.locator('header nav a[href="/settings"]')).to_have_count(
+                0
+            )
+            menu = await open_account_menu(page)
+            await menu.get_by_role("link", name="Settings", exact=True).click()
             await expect(page.get_by_role("heading", name="Settings")).to_be_visible()
             timezone_field = page.get_by_label("Time zone")
             await expect(timezone_field).to_have_value("Europe/Helsinki")

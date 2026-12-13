@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from hashlib import sha256
 from pathlib import Path
 
 from fastapi import Request
@@ -10,6 +11,10 @@ from app.services.timezones import local_datetime
 templates = Jinja2Templates(
     directory=Path(__file__).parent.parent / "frontend/templates"
 )
+
+templates.env.globals["stylesheet_version"] = sha256(
+    (Path(__file__).parent / "static/styles.css").read_bytes()
+).hexdigest()[:16]
 
 
 def render(
