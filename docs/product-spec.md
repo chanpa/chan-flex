@@ -64,3 +64,4 @@ Whenever you register a story here, add one row with the same ID to the [story c
 | ID | User story | Acceptance criteria |
 |---|---|---|
 | OPS-01 | As an operator, I want to install a tested image on a clean server and keep my data through restarts. | I supply Google credentials and storage at runtime and explicitly initialize an empty database. The site serves styles and Google sign-in through the existing proxy. A replacement container and an offline reboot preserve the installed release and saved records. |
+| OPS-02 | As an operator, I want to move my existing installation to Docker without losing access or history. | I can verify the same account, Active Session with logged Session Sets and Finished Session totals before reopening traffic. Missing or empty expected storage aborts the move. I can resume the old installation after a failed transfer without overlapping writers. |
