@@ -39,6 +39,7 @@
     --text-7xl: 4.5rem;
     --text-7xl--line-height: 1;
     --font-weight-normal: 400;
+    --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
     --font-weight-extrabold: 800;
@@ -533,6 +534,12 @@
       margin-block-end: calc(calc(var(--spacing) * 5) * calc(1 - var(--tw-space-y-reverse)));
     }
   }
+  .gap-x-2 {
+    column-gap: calc(var(--spacing) * 2);
+  }
+  .gap-y-1 {
+    row-gap: calc(var(--spacing) * 1);
+  }
   .divide-y {
     :where(& > :not(:last-child)) {
       --tw-divide-y-reverse: 0;
@@ -783,6 +790,10 @@
   .font-extrabold {
     --tw-font-weight: var(--font-weight-extrabold);
     font-weight: var(--font-weight-extrabold);
+  }
+  .font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
   }
   .font-normal {
     --tw-font-weight: var(--font-weight-normal);
@@ -1211,6 +1222,11 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
+  .xl\:grid-cols-4 {
+    @media (width >= 80rem) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
 }
 @layer theme, base, components, utilities;
 @layer theme;
@@ -1239,6 +1255,7 @@
     --text-faint: #989da9;
     --progress-line: #4ade80;
     --progress-fill: color-mix(in srgb, #4ade80 14%, transparent);
+    --record-gold: #facc15;
     --activity-0: #303238;
     --activity-1: #14532d;
     --activity-2: #16a34a;
@@ -1259,6 +1276,7 @@
     --text-faint: #626775;
     --progress-line: #15803d;
     --progress-fill: color-mix(in srgb, #15803d 12%, transparent);
+    --record-gold: #a16207;
     --activity-0: #e5e7eb;
     --activity-1: #bbf7d0;
     --activity-2: #4ade80;
@@ -1293,6 +1311,10 @@
   }
 }
 @layer components {
+  .record-gold {
+    color: var(--record-gold);
+    font-weight: 700;
+  }
   .workout-anatomy-map {
     width: 100%;
   }

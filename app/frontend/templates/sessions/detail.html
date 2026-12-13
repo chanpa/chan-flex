@@ -113,6 +113,13 @@
                                 <span class="tag text-faint">vs prior</span>
                             </div>
                         {% endif %}
+                        {% if we and personal_records.get(we.exercise.id) %}
+                            <ul class="mt-2 text-xs" aria-label="Personal records earned in this Finished Session">
+                                {% for record in personal_records[we.exercise.id] %}
+                                    <li class="record-gold"><span aria-hidden="true">★</span> Personal record · {{ record.label }}: {{ '%g'|format(record.value) }} {{ record.unit }} (+{{ '%g'|format(record.improvement) }} {{ record.unit }}; previous best {{ '%g'|format(record.previous_best) }} {{ record.unit }})</li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
                     </div>
                     <span class="tag text-muted text-xs"
                         >{{ group.sets | selectattr("completed") | list | length }}/{{ group.sets | length }}

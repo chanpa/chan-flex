@@ -28,6 +28,19 @@ WORKOUT_METRIC_LABELS = {
     "reps": "Total reps",
     "duration": "Duration",
 }
+RECORD_VALUE_KEYS = {
+    "weight": "max_weight",
+    "reps": "max_reps",
+    "e1rm": "best_e1rm",
+    "volume": "volume",
+}
+RECORD_LABELS = {
+    "weight": "Weight",
+    "reps": "Reps",
+    "e1rm": "Estimated 1RM",
+    "volume": "Training volume",
+}
+RECORD_UNITS = {"weight": "kg", "reps": "reps", "e1rm": "kg", "volume": "kg"}
 
 
 def _shift_month(value: date, months: int) -> date:
@@ -77,7 +90,10 @@ class ProgressService:
 
         result = await self.session.scalars(
             select(WorkoutSession)
-            .options(selectinload(WorkoutSession.workout))
+            .options(
+                selectinload(WorkoutSession.workout),
+                selectinload(WorkoutSession.sets),
+            )
             .join(SessionSet, SessionSet.session_id == WorkoutSession.id)
             .where(
                 WorkoutSession.user_id == user_id,
@@ -160,6 +176,8 @@ class ProgressService:
             sum(activity_counts.values()) / len(activity_week_starts), 1
         )
 
+        record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
+
         if range_key == "4w":
             start = today - timedelta(days=27)
             end = today
@@ -220,6 +238,76 @@ class ProgressService:
             for index, period in enumerate(period_starts)
         ]
         total_sessions = len(filtered)
+        comparison_days = (end - start).days + 1
+        previous_start = start - timedelta(days=comparison_days)
+        previous_end = start - timedelta(days=1)
+        previous_filtered = [
+            (session, finished)
+            for session, finished in dated
+            if previous_start <= finished <= previous_end
+        ]
+        comparisons_available = range_key != "all" and bool(dated)
+
+        def summarize_sessions(items: list[tuple[WorkoutSession, date]]) -> dict:
+            volume = 0.0
+            has_volume = False
+            duration = 0
+            session_ids = set()
+            for session, _ in items:
+                session_ids.add(session.id)
+                duration += session.duration_minutes or 0
+                for session_set in session.sets:
+                    if (
+                        session_set.completed
+                        and session_set.weight_kg is not None
+                        and session_set.reps_completed is not None
+                    ):
+                        volume += session_set.weight_kg * session_set.reps_completed
+                        has_volume = True
+            measured_volume = volume if has_volume else 0 if not items else None
+            records = sum(
+                len(record_data["by_session"].get(session_id, []))
+                for session_id in session_ids
+            )
+            return {
+                "sessions": len(items),
+                "volume": measured_volume,
+                "duration": duration,
+                "records": records,
+            }
+
+        current_summary = summarize_sessions(filtered)
+        previous_summary = summarize_sessions(previous_filtered)
+        statistics = []
+        for key, label, unit in (
+            ("sessions", "Finished sessions", "sessions"),
+            ("volume", "Training volume", "kg"),
+            ("duration", "Training time", "minutes"),
+            ("records", "Personal records", "records"),
+        ):
+            value = current_summary[key]
+            previous = previous_summary[key] if comparisons_available else None
+            change = (
+                value - previous
+                if comparisons_available and value is not None and previous is not None
+                else None
+            )
+            change_percent = (
+                round(change / previous * 100, 1)
+                if change is not None and previous is not None and previous > 0
+                else None
+            )
+            statistics.append(
+                {
+                    "key": key,
+                    "label": label,
+                    "unit": unit,
+                    "value": value,
+                    "previous": previous,
+                    "change": change,
+                    "change_percent": change_percent,
+                }
+            )
         focus_sessions = []
         focus_session_dates = {}
         if focus_start and focus_end:
@@ -242,6 +330,10 @@ class ProgressService:
             "bucket": bucket,
             "buckets": buckets,
             "total_sessions": total_sessions,
+            "statistics": statistics,
+            "comparisons_available": comparisons_available,
+            "comparison_start_date": previous_start,
+            "comparison_end_date": previous_end,
             "has_history": bool(dated),
             "has_matches": bool(filtered),
             "timezone_name": timezone_name or DEFAULT_TIMEZONE,
@@ -257,6 +349,145 @@ class ProgressService:
             "average_sessions_per_week": average_sessions_per_week,
             "current_streak": current_streak,
             "longest_streak": longest_streak,
+            "recent_records": record_data["recent_records"],
+        }
+
+    async def get_personal_records(
+        self,
+        user_id: str,
+        *,
+        timezone_name: str | None = None,
+        session_id: str | None = None,
+    ) -> dict:
+        """Recalculate strict lifetime Exercise records from qualifying history."""
+        zone_name = timezone_name or DEFAULT_TIMEZONE
+        result = await self.session.execute(
+            select(SessionSet, WorkoutSession, WorkoutExercise, Exercise)
+            .join(WorkoutSession, WorkoutSession.id == SessionSet.session_id)
+            .join(
+                WorkoutExercise,
+                WorkoutExercise.id == SessionSet.workout_exercise_id,
+            )
+            .join(Exercise, Exercise.id == WorkoutExercise.exercise_id)
+            .join(Workout, Workout.id == WorkoutSession.workout_id)
+            .join(Program, Program.id == Workout.program_id)
+            .where(
+                WorkoutSession.user_id == user_id,
+                Program.user_id == user_id,
+                WorkoutSession.finished_at.is_not(None),
+                SessionSet.completed.is_(True),
+                WorkoutExercise.workout_id == Workout.id,
+            )
+        )
+        by_session_exercise: dict[str, dict[str, list[dict]]] = {}
+        by_session: dict[str, list[dict]] = {}
+        grouped: dict[tuple[str, str], dict] = {}
+        for session_set, session, occurrence, exercise in result.all():
+            key = (session.id, exercise.id)
+            item = grouped.setdefault(
+                key,
+                {
+                    "session_id": session.id,
+                    "finished_at": session.finished_at,
+                    "date": _local_date(session.finished_at, zone_name),
+                    "exercise_id": exercise.id,
+                    "exercise_name": exercise.name,
+                    "equipment": exercise.equipment,
+                    "max_weight": None,
+                    "max_reps": None,
+                    "best_e1rm": None,
+                    "volume": None,
+                },
+            )
+            weight = session_set.weight_kg
+            reps = session_set.reps_completed
+            if weight is not None:
+                item["max_weight"] = (
+                    weight
+                    if item["max_weight"] is None
+                    else max(item["max_weight"], weight)
+                )
+            if reps is not None:
+                item["max_reps"] = (
+                    reps if item["max_reps"] is None else max(item["max_reps"], reps)
+                )
+            if weight is not None and reps is not None:
+                item["volume"] = (item["volume"] or 0) + weight * reps
+            if (
+                exercise.equipment != Equipment.BODYWEIGHT
+                and weight is not None
+                and weight > 0
+                and reps is not None
+                and reps > 0
+            ):
+                estimated = (
+                    weight
+                    if reps == 1
+                    else weight * (1 + reps / 30)
+                    if 2 <= reps <= 10
+                    else None
+                )
+                if estimated is not None:
+                    item["best_e1rm"] = max(item["best_e1rm"] or estimated, estimated)
+
+        previous: dict[str, dict[str, float | int]] = {}
+        achievements = []
+        chronological = sorted(
+            grouped.values(),
+            key=lambda item: (item["finished_at"], item["session_id"]),
+        )
+        for item in chronological:
+            best_for_exercise = previous.setdefault(item["exercise_id"], {})
+            for metric, value_key in RECORD_VALUE_KEYS.items():
+                value = item[value_key]
+                if value is None:
+                    continue
+                if metric not in best_for_exercise:
+                    best_for_exercise[metric] = value
+                    continue
+                previous_best = best_for_exercise[metric]
+                if value <= previous_best:
+                    continue
+                label = RECORD_LABELS[metric]
+                if metric == "weight" and item["equipment"] == Equipment.BODYWEIGHT:
+                    label = "Added weight"
+                achievement = {
+                    "session_id": item["session_id"],
+                    "exercise_id": item["exercise_id"],
+                    "exercise_name": item["exercise_name"],
+                    "date": item["date"],
+                    "metric": metric,
+                    "label": label,
+                    "unit": RECORD_UNITS[metric],
+                    "value": value,
+                    "previous_best": previous_best,
+                    "improvement": value - previous_best,
+                }
+                achievements.append(achievement)
+                by_session_exercise.setdefault(item["session_id"], {}).setdefault(
+                    item["exercise_id"], []
+                ).append(achievement)
+                by_session.setdefault(item["session_id"], []).append(achievement)
+                best_for_exercise[metric] = value
+
+        achievements.sort(
+            key=lambda item: (item["date"], item["session_id"], item["exercise_id"]),
+            reverse=True,
+        )
+        for records in by_session_exercise.values():
+            for items in records.values():
+                items.sort(key=lambda item: item["metric"])
+        selected_session_records = by_session.get(session_id, []) if session_id else []
+        selected_by_exercise: dict[str, list[dict]] = {}
+        for achievement in selected_session_records:
+            selected_by_exercise.setdefault(achievement["exercise_id"], []).append(
+                achievement
+            )
+        return {
+            "recent_records": achievements[:5],
+            "by_session_exercise": by_session_exercise,
+            "by_session": by_session,
+            "for_session": selected_by_exercise,
         }
 
     async def get_program_progress(
@@ -723,8 +954,14 @@ class ProgressService:
             if end < start:
                 start, end = end, start
         points = [point for point in points if start <= point["date"] <= end]
+        record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
         for point in points:
             point["sets"].sort(key=lambda item: (item["position"], item["set_number"]))
+            point["records"] = (
+                record_data["by_session_exercise"]
+                .get(point["session_id"], {})
+                .get(selected_exercise.id, [])
+            )
 
         is_bodyweight = selected_exercise.equipment == Equipment.BODYWEIGHT
         metrics = (
