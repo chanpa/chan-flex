@@ -4,10 +4,15 @@ import pytest
 from playwright.async_api import async_playwright, expect
 
 
-async def open_account_theme_switch(page):
+async def open_account_menu(page):
     menu = page.locator("details.account-menu")
     if not await menu.evaluate("element => element.open"):
         await menu.locator("summary").click()
+    return menu
+
+
+async def open_account_theme_switch(page):
+    await open_account_menu(page)
     return page.locator("#theme-toggle")
 
 
@@ -84,6 +89,7 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await mobile_menu.get_by_role("link", name="Progress").click()
             await expect(page).to_have_url(f"{base_url}/progress")
 
+            await open_account_menu(page)
             await page.get_by_role("button", name="Log out").click()
             await expect(
                 page.get_by_role("link", name="Sign In", exact=True)
