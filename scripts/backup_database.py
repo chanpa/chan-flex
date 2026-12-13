@@ -53,6 +53,8 @@ def main() -> int:
             sqlite3.connect(destination) as target,
         ):
             source.backup(target)
+            if target.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise RuntimeError("SQLite backup failed integrity check")
     elif url.get_backend_name() == "postgresql":
         pg_dump = shutil.which("pg_dump")
         if not pg_dump:
@@ -64,7 +66,9 @@ def main() -> int:
         command_env = os.environ.copy()
         if url.password:
             command_env["PGPASSWORD"] = url.password
-        safe_url = url.set(drivername="postgresql").render_as_string(hide_password=True)
+        safe_url = url._replace(
+            drivername="postgresql", password=None
+        ).render_as_string()
         subprocess.run(
             [
                 pg_dump,
@@ -76,6 +80,9 @@ def main() -> int:
             ],
             check=True,
             env=command_env,
+        )
+        subprocess.run(
+            ["pg_restore", "--file", os.devnull, str(destination)], check=True
         )
     else:
         raise RuntimeError(

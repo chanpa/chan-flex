@@ -1,0 +1,32 @@
+services:
+  app:
+    image: ${CHANFLEX_IMAGE:?set CHANFLEX_IMAGE to the installed digest}
+    pull_policy: never
+    restart: unless-stopped
+    env_file:
+      - path: runtime.env
+        format: raw
+    environment:
+      ENV: production
+      AUTH_PROVIDER: google
+      CHANFLEX_BACKUP_DIR: /backups
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./backups
+        target: /backups
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.runtime", "health"]
+      interval: 15s
+      timeout: 8s
+      start_period: 10s
+      start_interval: 2s
+      retries: 3

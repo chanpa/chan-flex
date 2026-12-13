@@ -33,3 +33,9 @@ devenv.local.yaml
 
 # pre-commit
 .pre-commit-config.yaml
+
+# Local Compose installation
+/runtime.env
+/data/
+/backups/
+/registry.netrc
