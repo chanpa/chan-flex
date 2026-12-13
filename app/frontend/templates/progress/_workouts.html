@@ -1,10 +1,5 @@
 <div id="progress-view" class="card-stack">
-    <nav class="summary p-3 flex flex-wrap gap-2" aria-label="Progress views">
-        <a class="btn btn-secondary" href="/progress">Overview</a>
-        <a class="btn btn-secondary" href="/progress/exercises">Exercises</a>
-        <a class="btn btn-primary" href="/progress/workouts" aria-current="page">Workouts</a>
-        <a class="btn btn-secondary" href="/progress/programs">Programs</a>
-    </nav>
+    {% include "progress/_tabs.html" %}
 
     <section class="summary p-4 sm:p-6" aria-labelledby="workout-progress-title">
         {% if workouts %}
