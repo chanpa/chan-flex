@@ -139,7 +139,7 @@
                         <thead><tr><th scope="col">Date</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
                         <tbody>
                             {% for item in activity_days|reverse %}
-                                <tr><th scope="row">{{ item.date.strftime('%A, %B %-d, %Y') }}</th><td>{{ item.count }}</td><td><a class="progress-link" href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}">View sessions</a></td></tr>
+                                {% if item.count > 0 %}<tr><th scope="row">{{ item.date.strftime('%A, %B %-d, %Y') }}</th><td>{{ item.count }}</td><td><a class="progress-link" href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}">View sessions</a></td></tr>{% endif %}
                             {% endfor %}
                         </tbody>
                     </table>
@@ -189,11 +189,11 @@
                     <thead><tr><th scope="col">{{ 'Week starting Monday' if bucket == 'weekly' else 'Month' }}</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
                     <tbody>
                         {% for item in buckets %}
-                            <tr>
+                            {% if item.count > 0 %}<tr>
                                 <th scope="row">{{ item.start.strftime('%b %-d, %Y') if bucket == 'weekly' else item.start.strftime('%B %Y') }}</th>
                                 <td>{{ item.count }}</td>
                                 <td><a class="progress-link" href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}">View sessions</a></td>
-                            </tr>
+                            </tr>{% endif %}
                         {% endfor %}
                     </tbody>
                 </table>

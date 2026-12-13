@@ -81,6 +81,7 @@
                             <line x1="42" x2="710" y1="{{ 196 - guide * 52 }}" y2="{{ 196 - guide * 52 }}" stroke="var(--border-subtle)" stroke-width="1" />
                             <text x="34" y="{{ 200 - guide * 52 }}" text-anchor="end" class="chart-axis">{{ ((max_value.value * guide / 3)|round(0, 'floor')|int) }}</text>
                         {% endfor %}
+                        {% set label_stride = ((points|length + 13) // 14) %}
                         {% for point in points %}
                             {% set stride = 668 / points|length %}
                             {% set bar_width = [stride * 0.62, 34]|min %}
@@ -88,7 +89,7 @@
                             <a href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}" tabindex="0" aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit) }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions">
                                 <title>Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}</title>
                                 {% if point.value is not none %}<rect x="{{ 42 + loop.index0 * stride + (stride - bar_width) / 2 }}" y="{{ 196 - bar_height }}" width="{{ bar_width }}" height="{{ bar_height }}" rx="{{ bar_width / 2 }}" fill="var(--accent)" class="frequency-bar" />{% endif %}
-                                <text x="{{ 42 + loop.index0 * stride + stride / 2 }}" y="220" text-anchor="middle" class="chart-axis">{{ point.start.strftime('%b %-d') }}</text>
+                                {% if loop.index0 % label_stride == 0 or loop.last %}<text x="{{ 42 + loop.index0 * stride + stride / 2 }}" y="220" text-anchor="middle" class="chart-axis">{{ point.start.strftime('%b %-d') }}</text>{% endif %}
                             </a>
                         {% endfor %}
                     </svg>
@@ -101,12 +102,12 @@
                         <thead><tr><th scope="col">Week starting Monday</th><th scope="col">{{ {'sessions': 'Sessions', 'volume': 'Volume', 'sets': 'Completed sets', 'time': 'Training time'}[metric] }}</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
                         <tbody>
                             {% for point in points %}
-                                <tr>
+                                {% if point.session_count > 0 %}<tr>
                                     <th scope="row">{{ point.start.strftime('%b %-d, %Y') }}</th>
                                     <td>{{ point_text(point, metric, unit) }}</td>
                                     <td>{{ point.session_count }}</td>
                                     <td><a class="progress-link" href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}">View sessions</a></td>
-                                </tr>
+                                </tr>{% endif %}
                             {% endfor %}
                         </tbody>
                     </table>
