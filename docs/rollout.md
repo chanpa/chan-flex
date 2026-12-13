@@ -8,7 +8,9 @@ installed CHANFLEX_IMAGE digest line in .env. Keep credentials and the explicit
 DATABASE_URL in runtime.env. Do not edit either file or change mounts during
 the upgrade. Allow space for two database copies and both images.
 
-Copy [rollout.sh](../scripts/rollout.sh) to that directory. Use Bash, Linux
+Copy [rollout.sh](../scripts/rollout.sh) and
+[release-version.sh](../scripts/release-version.sh) to that directory.
+Use Bash, Linux
 flock and the verified release's actual tag, full commit SHA and package digest.
 A pull needs read access to the package. Run from the installation directory.
 
@@ -21,7 +23,10 @@ docker compose logs --tail 100 app
 
 The command rejects concurrent runs. It checks the current service, compares
 database locations and retains the old image locally under a digest-derived
-tag. It pulls the candidate, checks its version and revision labels and takes
+tag. It records both versions in the same permanent `.release-images`
+directory as the poller. Reusing a version with another digest is rejected
+even after rollback. It pulls the candidate if the digest is absent locally,
+checks its version and revision labels and takes
 a preliminary backup while the site remains open. A failure here leaves the
 current app running.
 

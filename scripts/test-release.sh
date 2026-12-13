@@ -9,6 +9,17 @@ done
 if GITHUB_ACTOR=main eligible refs/tags/v1.2.3; then exit 1; fi
 if GITHUB_REF_PROTECTED=false eligible refs/tags/v1.2.3; then exit 1; fi
 
+# Manual rollout must reject the same noncanonical version before deployment.
+(
+    root=$(mktemp -d)
+    trap 'rm -rf "$root"' EXIT
+    rollout=$PWD/scripts/rollout.sh
+    cd "$root"
+    status=0
+    bash "$rollout" v01.2.3 "$(printf %040d 0)" "localhost:5066/test@sha256:$(printf %064d 0)" || status=$?
+    [[ $status == 2 ]]
+)
+
 # Use a fresh loopback registry in the Docker daemon's network namespace.
 docker run -d --rm --name "test-release-$$" --network host \
     -e REGISTRY_HTTP_ADDR=127.0.0.1:5066 registry:2

@@ -6,7 +6,8 @@ tag=${1:?release tag}
 commit=${2:?commit SHA}
 image=${3:?image digest}
 digest='^[a-z0-9][a-z0-9.:/_-]*@sha256:[0-9a-f]{64}$'
-if ! [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $commit =~ ^[0-9a-f]{40}$ && $image =~ $digest ]]; then
+source "$(dirname "$0")/release-version.sh"
+if ! [[ $tag =~ $stable && $commit =~ ^[0-9a-f]{40}$ && $image =~ $digest ]]; then
     echo "Expected vX.Y.Z, full commit SHA and repository@sha256:digest" >&2
     exit 2
 fi
@@ -30,7 +31,6 @@ if [[ -f $failed ]] && [[ ${4:-} != --retry || $(cat "$failed") != "$release" ]]
     record suppressed
     exit 1
 fi
-echo "$release" > "$failed"
 manual() {
     if [[ -e .recovery-required ]]; then
         echo "Pause updates, stop writers and preserve later writes. See docs/rollout.md for recovery." >&2
@@ -55,8 +55,13 @@ fail() {
 }
 trap fail ERR
 previous=$(sed -n 's/^CHANFLEX_IMAGE=//p' .env)
-[[ $previous =~ $digest && $(cat .env) == "CHANFLEX_IMAGE=$previous" && -d data && -d backups ]]
+[[ $previous =~ $digest && $(cat .env) == "CHANFLEX_IMAGE=$previous" ]]
 export CHANFLEX_IMAGE=$previous
+current=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$previous")
+remember "$current" "$previous"
+remember "$tag" "$image"
+echo "$release" > "$failed"
+[[ -d data && -d backups ]]
 
 verify_running() {
     local id expected
@@ -86,7 +91,7 @@ configured=$(docker compose run --rm -T app python -c "$identity")
 docker image tag "$previous" "chanflex-previous:${previous##*:}"
 stage=pull
 record started
-docker pull "$image"
+docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
 [[ $(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") == "$tag $commit" ]]
 export CHANFLEX_IMAGE=$image
 

@@ -11,7 +11,8 @@ It never needs an inbound port, source tree, build or host Python.
 Finish [installation](docker.md) or [cutover](deployment.md), including
 checking sign-in and saved records. Confirm the installed image has the
 version and revision labels and runs by digest. Keep automatic updates off
-until then. Copy [updates.sh](../scripts/updates.sh) and
+until then. Copy [updates.sh](../scripts/updates.sh),
+[release-version.sh](../scripts/release-version.sh) and
 [rollout.sh](../scripts/rollout.sh) beside compose.yaml. Use the same
 Docker user, context and Compose project throughout. Install Bash, util-linux
 flock, GNU coreutils, curl and jq. Protect the directory with mode 700.
@@ -66,10 +67,11 @@ observed candidate digest is pinned even across a failed download.
 
 ## Rehearsal
 
-On a disposable Linux engine with ports 8001 and 5069 free run
+On a disposable Linux engine with ports 8069 and 5069 free run
 `bash scripts/test-updates.sh chanflex:test` from the checkout using the
 local production image. This exercises an isolated registry, reversed
-publication, pause through app restart, registry loss and catch-up, changed
+publication, saved sessions across an offline app restart, registry loss
+after download, catch-up, manual rollout and rollback between polls, changed
 tags, failed rollout suppression and retry.
 
 Before enabling production, also rehearse on an isolated GHCR package.

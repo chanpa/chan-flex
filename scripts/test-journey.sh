@@ -10,7 +10,7 @@ export GITHUB_ACTOR=test RELEASE_ACTORS=test GITHUB_REF_PROTECTED=true GITHUB_RE
 repo=$PWD
 sha=$(git rev-parse HEAD)
 export JOURNEY_ROOT=$root
-cp compose.yaml scripts/{updates,rollout}.sh "$root"
+cp compose.yaml scripts/{updates,rollout,release-version}.sh "$root"
 sed -n '/^DATABASE_URL=/,/^REDIRECT_URI=/p' scripts/smoke-docker.sh > "$root/runtime.env"
 git init -q --bare "$root/remote.git"
 git clone -q --no-tags . "$root/source"

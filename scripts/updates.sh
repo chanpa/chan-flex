@@ -24,8 +24,7 @@ name=${repo#*/}
 labels='{{index .Config.Labels "org.opencontainers.image.version"}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
 identity=$(docker image inspect -f "$labels" "$installed")
 current=${identity% *}
-number='(0|[1-9][0-9]*)'
-stable="^v$number[.]$number[.]$number$"
+source "$(dirname "$0")/release-version.sh"
 [[ $current =~ $stable && ${identity#* } =~ ^[0-9a-f]{40}$ ]]
 echo "$(date -u +%FT%TZ) tag=$current commit=${identity#* } image=$installed outcome=installed"
 
@@ -60,16 +59,6 @@ hash=$("${request[@]}" -H "Accept: application/vnd.oci.image.index.v1+json" \
     -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
     "$api/manifests/$tag" | sha256sum)
 image=$repo@sha256:${hash%% *}
-mkdir -p .release-images
-remember() {
-    local file=.release-images/$1
-    if [[ -e $file && $(cat "$file") != "$2" ]]; then
-        echo "tag=$1 image=$2 outcome=changed" >&2
-        exit 1
-    fi
-    echo "$2" > "$file.next"
-    mv "$file.next" "$file"
-}
 remember "$current" "$installed"
 remember "$tag" "$image"
 [[ $tag != "$current" ]] || exit 0
