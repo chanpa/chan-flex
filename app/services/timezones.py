@@ -1,7 +1,11 @@
 from datetime import datetime, timezone
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 DEFAULT_TIMEZONE = "Europe/Helsinki"
+
+
+def timezone_choices() -> tuple[str, ...]:
+    return tuple(sorted(available_timezones()))
 
 
 def get_timezone(name: str | None) -> ZoneInfo:
