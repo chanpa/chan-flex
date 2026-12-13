@@ -9,7 +9,7 @@ Maintain one row per current product story ID. Add the row when the story is reg
 | Story | Current browser evidence | Other evidence and remaining checks |
 |---|---|---|
 | PROGRESS-01 | Pending | Pending — qualification, calendar and frequency buckets. |
-| PROGRESS-02 | Pending | Pending — timezone boundaries and streaks. |
+| PROGRESS-02 | Pending | `tests/test_timezone_preferences.py::test_person_can_save_valid_timezone_and_invalid_value_keeps_previous` verifies authenticated save, reload, IANA validation and retention of the previous choice. `tests/test_timezone_preferences.py::test_timezone_preferences_are_private` verifies separate account settings. `tests/test_timezone_preferences.py::test_finished_session_dates_use_personal_timezone` verifies local date conversion before and after the spring DST transition without changing the saved instant. `e2e/test_access_and_dashboard.py::test_local_sign_in_sign_out_navigation_and_theme` exercises the settings form in Chromium. A legacy user row upgraded from `20261209_session_exercise_order` was manually verified to receive `Europe/Helsinki`. Pending — Progress grouping, streak boundaries and broader browser checks. |
 | PROGRESS-03 | Pending | Pending — cross-plan aggregation and drill-down. |
 | PROGRESS-04 | Pending | Pending — missing data, bodyweight and estimate limits. |
 | PROGRESS-05 | Pending | `test_started_session_keeps_original_workout_prescription` verifies a new session captures ordered Exercise IDs, positions, set and rep targets, and rest; a retry, plan edits, logging, session reorder, finish, and archive preserve the snapshot, and deleting the session deletes it. Finished Session comparison labels, range handling, and unknown legacy targets remain pending. |

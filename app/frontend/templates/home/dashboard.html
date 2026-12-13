@@ -154,7 +154,7 @@
                     >
                         <div class="min-w-0">
                             <p class="tag text-faint text-xs mb-1">
-                                {{ ws.started_at.strftime('%a %b %d, %Y') }}
+                                {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%a %b %d, %Y') }}
                             </p>
                             <h3
                                 class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate"

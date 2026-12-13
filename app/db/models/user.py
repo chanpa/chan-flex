@@ -4,6 +4,7 @@ from sqlalchemy import (
     DateTime,
     String,
     func,
+    text,
 )
 
 from app.db.base import Base, new_uuid
@@ -23,5 +24,11 @@ class User(Base):
     email_verified = Column(Boolean)
     name = Column(String)
     picture_url = Column(String)
+    timezone = Column(
+        String(64),
+        nullable=False,
+        default="Europe/Helsinki",
+        server_default=text("'Europe/Helsinki'"),
+    )
     created_at = Column(DateTime, default=func.now())
     last_login_at = Column(DateTime, onupdate=func.now())
