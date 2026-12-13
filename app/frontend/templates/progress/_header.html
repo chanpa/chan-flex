@@ -2,8 +2,13 @@
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             <span aria-hidden="true">/</span>
-            <a href="/progress">Progress</a>
-            {% if tab != 'overview' %}<span aria-hidden="true">/</span><span class="breadcrumb-active">{{ tab|capitalize }}</span>{% endif %}
+            {% if tab == 'overview' %}
+                <span class="breadcrumb-active">Progress</span>
+            {% else %}
+                <a href="/progress">Progress</a>
+                <span aria-hidden="true">/</span>
+                <span class="breadcrumb-active">{{ tab|capitalize }}</span>
+            {% endif %}
         </nav>
     </div>
     {% include "progress/_tabs.html" %}
