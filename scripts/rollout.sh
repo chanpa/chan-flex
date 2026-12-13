@@ -18,8 +18,39 @@ previous=unknown
 record() {
     echo "$(date -u +%FT%TZ) stage=$stage tag=$tag commit=$commit image=$image previous=$previous backup=${backup:-none} outcome=$1" | tee -a rollout.log >&2
 }
+if [[ -e .recovery-required ]]; then
+    cat .recovery-required >&2
+    record blocked
+    exit 1
+fi
+mkdir -p .failed-releases
+failed=.failed-releases/$tag
+release="$tag $commit $image"
+if [[ -f $failed ]] && [[ ${4:-} != --retry || $(cat "$failed") != "$release" ]]; then
+    record suppressed
+    exit 1
+fi
+echo "$release" > "$failed"
+manual() {
+    if [[ -e .recovery-required ]]; then
+        echo "Pause updates, stop writers and preserve later writes. See docs/rollout.md for recovery." >&2
+        record manual
+    fi
+}
 fail() {
-    if (( BASH_SUBSHELL == 0 )); then record failed; fi
+    if (( BASH_SUBSHELL )); then exit 1; fi
+    record failed
+    if [[ $stage == migration || $stage == readiness ]]; then
+        docker compose stop app
+        stage=rollback
+        [[ $compatible == yes ]]
+        export CHANFLEX_IMAGE=$previous
+        docker compose run --rm -T app python -m app.runtime check
+        docker compose up -d --wait --wait-timeout 60
+        verify_running
+        record recovered
+        rm .recovery-required
+    fi
     exit 1
 }
 trap fail ERR
@@ -66,6 +97,8 @@ stage=preliminary
 backup=$(snapshot)
 record checked
 stage=stop
+echo "$release previous=$previous" > .recovery-required
+trap manual EXIT
 docker compose stop app
 stage=final
 if ! final=$(snapshot); then
@@ -75,9 +108,17 @@ if ! final=$(snapshot); then
     docker compose start app --wait --wait-timeout 60
     verify_running
     record resumed
+    rm .recovery-required
     exit 1
 fi
 backup=$final
+echo "backup=$backup" >> .recovery-required
+# A failed non-transactional migration may change tables without advancing
+# Alembic's revision. Require a matching candidate head BEFORE migration.
+compatible=no
+if docker compose run --rm -T app python -m app.runtime check; then
+    compatible=yes
+fi
 stage=migration
 record started
 docker compose run --rm -T app python -m app.runtime migrate
@@ -88,3 +129,4 @@ stage=install
 printf 'CHANFLEX_IMAGE=%s\n' "$image" > .env.next
 mv .env.next .env
 record success
+rm "$failed" .recovery-required

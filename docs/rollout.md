@@ -50,5 +50,61 @@ app image as in [the installation guide](docker.md), then run
 two labeled versions and a fault fixture in a temporary loopback registry.
 It tests failed pulls, database drift and backup failures, then checks the
 installed digest and saved record both live and after restoring the final
-backup into separate SQLite and PostgreSQL databases. These fixtures share
-the same migration head. Rehearse schema changes separately.
+backup into separate SQLite and PostgreSQL databases. Repeat with
+`bash scripts/test-deploy.sh chanflex:test recovery` to check failed
+startup and migration rollback, a partial SQLite migration with a stale
+revision, blocked retry and deliberate restore into a separate file.
+
+## Recovery
+
+Pause automatic polling and wait for any active deployment to finish before
+manual work. Keep the installation directory including hidden files on
+persistent storage. Each attempt writes its identity to
+`.failed-releases/TAG` before preparation and clears it on success. A repeat
+is suppressed across restarts. After fixing the cause, append `--retry` to
+the original rollout command with the identical tag, commit and image. Only
+retry a release newer than the installed version. A verified newer release
+can supersede a failed one when no recovery hold exists.
+
+A hold in `.recovery-required` blocks even deliberate retries. Check
+`rollout.log`, the scheduler journal, `docker compose ps -a` and app logs.
+The last migration entry identifies the final backup and previous image.
+If interrupted, check for unfinished one-shot containers before touching
+the database. Keep traffic closed and stop the app. Preserve the current
+database separately, including SQLite journal and WAL files. A separate
+PostgreSQL dump or storage snapshot may be needed. Prefer repairing forward
+on a copy with a compatible release.
+
+For deliberate restore, keep the original and restore to a fresh destination.
+For SQLite copy the verified final backup to an unused filename under data
+owned by the app user. For PostgreSQL use
+`pg_restore -e -d NEW_EMPTY_DATABASE backups/NAME.dump` with the correct
+server and account. Check the restored copy offline with the previous image.
+Compare records with the preserved database and reconcile every post-backup
+write before switching. If there are unresolved differences, remain paused.
+
+Point runtime.env at the reconciled copy and set the single CHANFLEX_IMAGE
+line in .env to the verified compatible digest (normally the previous one
+for a restored backup). Unset shell overrides. Run the following in order,
+stopping on any error.
+
+```bash
+docker compose run --rm app python -m app.runtime check
+docker compose up -d --wait --wait-timeout 60
+docker compose exec app python -m app.runtime health
+docker inspect -f '{{.Image}}' "$(docker compose ps -q app)"
+docker image inspect -f '{{.Id}}' "$(cut -d= -f2 .env)"
+```
+
+Confirm both IDs match. Verify sign-in, the Active Session and Finished
+Session totals before reopening traffic. Only then remove
+`.recovery-required` and resume polling. Keep the failed tag record until
+a successful retry.
+
+Automatic rollback requires both images to target the original schema.
+If the candidate could have applied migrations, even an unchanged revision
+can hide partial DDL. Treat that situation as manual recovery. A recovered
+rollout still exits unsuccessfully and leaves the failed tag suppressed.
+The previous digest must pass a schema check before restarting, then pass
+the normal running image and HTTP health checks. No script restores live
+data.
