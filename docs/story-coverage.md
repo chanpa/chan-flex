@@ -8,6 +8,15 @@ Maintain one row per current product story ID. Add the row when the story is reg
 
 | Story | Current browser evidence | Other evidence and remaining checks |
 |---|---|---|
+| PROGRESS-01 | Pending | Pending — qualification, calendar and frequency buckets. |
+| PROGRESS-02 | Pending | Pending — timezone boundaries and streaks. |
+| PROGRESS-03 | Pending | Pending — cross-plan aggregation and drill-down. |
+| PROGRESS-04 | Pending | Pending — missing data, bodyweight and estimate limits. |
+| PROGRESS-05 | Pending | Pending — prescription snapshots and changes. |
+| PROGRESS-06 | Pending | Pending — weekly Program totals. |
+| PROGRESS-07 | Pending | Pending — records, ties, filters and deletion. |
+| PROGRESS-08 | Pending | Pending — period comparisons and accessible chart tables. |
+| PROGRESS-09 | Pending | Pending — navigation, scoped links and account isolation. |
 | OPS-01 | — | <code>tests/test_runtime.py</code> checks configuration, missing storage and explicit initialization. <code>scripts/smoke-docker.sh</code> checks non-root Compose startup, database readiness, Google redirect, CSS and a saved user after replacement and restart. See the [isolated daemon restart](#isolated-release-evidence) and [host rehearsal](docker.md). Live Google callback and physical host reboot remain manual. |
 | OPS-02 | — | [Cutover rehearsal](../scripts/rehearse-cutover.sh) exercises missing and empty storage, rollback, restored SQLite and PostgreSQL copies, production Host, Google redirect and unchanged Active and Finished Session details and totals over HTTP. [Host validation](deployment.md) covers live sign-in, TLS proxy and systemd manually. |
 | OPS-03 | — | [scripts/test-release.sh](../scripts/test-release.sh) checks tag and actor eligibility, failed smoke, isolated registry publication, revision after digest pull and duplicate refusal. Hosted [ruleset and CI rehearsal](releases.md) pending. |

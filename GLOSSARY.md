@@ -22,6 +22,9 @@ _Avoid_: Session, workout session
 **Workout Exercise**:
 An **Exercise** prescribed at a particular position in a **Workout**, with target sets and reps and optional rest time and notes.
 
+**Workout prescription**:
+The ordered **Workout Exercises** and their targets at the start of a **Workout Session**. Later edits to the **Workout** leave that session’s prescription unchanged.
+
 ### Recording
 
 **Workout Session**:
@@ -36,3 +39,23 @@ A **Workout Session** the person has explicitly finished and can review in histo
 
 **Session Set**:
 One numbered set for a **Workout Exercise** during a **Workout Session**. A completed set can record the weight used, reps performed, and any notes.
+
+### Progress
+
+**Training frequency**:
+The number of **Finished Sessions** with at least one completed **Session Set** in a given period. Two such sessions on the same day count twice.
+
+**Training volume**:
+The sum of weight in kilograms multiplied by reps for each completed **Session Set** with both values recorded.
+
+**Estimated one-rep max (1RM)**:
+An estimate of the heaviest weight a person could lift once for an **Exercise**, based on the weight and reps of a completed **Session Set**.
+
+**Personal record**:
+A performance that strictly exceeds a person’s previous best for an **Exercise** on a particular measure across all **Programs** and **Workouts**. The first recorded value establishes a baseline.
+
+**Training week**:
+Monday through Sunday in the person’s chosen time zone. A qualifying **Finished Session** counts in the week it finished.
+
+**Training streak**:
+Consecutive **Training weeks** with at least one **Finished Session** containing a completed **Session Set**. A current streak remains alive through the end of the ongoing week.
