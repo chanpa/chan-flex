@@ -165,6 +165,7 @@ def browser_app(tmp_path_factory):
         db.commit()
         user_id = user.id
         program_id = program.id
+        workout_id = workout.id
         current_session_id = current.id
         active_session_id = active.id
         active_set_id = next(
@@ -226,6 +227,7 @@ def browser_app(tmp_path_factory):
             "base_url": base_url,
             "database_url": f"sqlite:///{database_path}",
             "program_id": str(program_id),
+            "workout_id": str(workout_id),
             "session_cookie": session_cookie,
             "current_session_id": current_session_id,
             "active_session_id": active_session_id,
