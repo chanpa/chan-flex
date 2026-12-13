@@ -5,7 +5,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import User
 from app.dependencies import get_current_user, get_db
 from app.frontend import render
-from app.routes import auth, exercises, program, sessions, settings, user, workout
+from app.routes import (
+    auth,
+    exercises,
+    program,
+    progress,
+    sessions,
+    settings,
+    user,
+    workout,
+)
 from app.services.dashboard import DashboardService
 
 router = APIRouter()
@@ -41,6 +50,7 @@ def register_routes(app: FastAPI):
     app.include_router(settings.router)
     app.include_router(auth.router)
     app.include_router(exercises.router)
+    app.include_router(progress.router)
     app.include_router(program.router)
     app.include_router(workout.router)
     app.include_router(sessions.router)

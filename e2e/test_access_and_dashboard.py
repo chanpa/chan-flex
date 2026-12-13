@@ -41,6 +41,14 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await expect(page.get_by_label("Time zone")).to_have_value(
                 "Europe/Helsinki"
             )
+            await expect(
+                page.get_by_role("link", name="Progress", exact=True)
+            ).to_be_visible()
+            await page.get_by_role("link", name="Progress", exact=True).click()
+            await expect(page.get_by_role("heading", name="Progress")).to_be_visible()
+            await expect(
+                page.get_by_role("heading", name="Weekly sessions")
+            ).to_be_visible()
 
             await page.get_by_role("button", name="Toggle theme").click()
             await expect(page.locator("html")).to_have_class("light")
@@ -52,8 +60,11 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await page.locator('button[onclick="toggleMobileMenu()"]').click()
             mobile_menu = page.locator("#mobile-menu")
             await expect(mobile_menu).to_be_visible()
-            await mobile_menu.get_by_role("link", name="Programs").click()
-            await expect(page).to_have_url(f"{base_url}/programs")
+            await expect(
+                mobile_menu.get_by_role("link", name="Progress")
+            ).to_be_visible()
+            await mobile_menu.get_by_role("link", name="Progress").click()
+            await expect(page).to_have_url(f"{base_url}/progress")
 
             await page.get_by_role("button", name="Logout").click()
             await expect(
