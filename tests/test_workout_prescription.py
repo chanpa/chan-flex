@@ -4,7 +4,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.db.models import Exercise, SessionSet, User, Workout, WorkoutExercise
+from app.db.models import (
+    Exercise,
+    SessionSet,
+    User,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
 from app.db.models.exercise import Equipment, ExerciseCategory
 from app.dependencies import get_db
 
@@ -96,6 +103,105 @@ async def test_prescription_edits_respect_workout_and_owner(
     db_session.expire_all()
     assert prescription(await client.get(workout_url)) == [(1, "Regression Exercise")]
     assert prescription(await client.get(sibling_url)) == []
+
+
+async def test_started_session_keeps_original_workout_prescription(
+    client, db_session, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    original = workout_with_exercise["workout_exercise"]
+    second_exercise = Exercise(
+        name="Second Movement",
+        category=ExerciseCategory.STRENGTH,
+        equipment=Equipment.BARBELL,
+    )
+    db_session.add(second_exercise)
+    await db_session.flush()
+    second = WorkoutExercise(
+        workout_id=workout.id,
+        exercise_id=second_exercise.id,
+        position=2,
+        sets=3,
+        reps=5,
+        rest_seconds=90,
+    )
+    original.sets = 2
+    original.reps = 8
+    original.rest_seconds = 60
+    db_session.add(second)
+    await db_session.commit()
+
+    workout_url = f"/programs/{program.id}/workouts/{workout.id}"
+    started = await client.post(f"{workout_url}/start")
+    assert started.status_code == 303
+    session_url = started.headers["location"]
+    session_id = session_url.rsplit("/", 1)[1]
+    resumed = await client.post(f"{workout_url}/start")
+    assert resumed.headers["location"] == session_url
+
+    expected = [
+        {
+            "workout_exercise_id": original.id,
+            "exercise_id": original.exercise_id,
+            "position": 1,
+            "sets": 2,
+            "reps": 8,
+            "rest_seconds": 60,
+        },
+        {
+            "workout_exercise_id": second.id,
+            "exercise_id": second_exercise.id,
+            "position": 2,
+            "sets": 3,
+            "reps": 5,
+            "rest_seconds": 90,
+        },
+    ]
+    session = await db_session.get(WorkoutSession, session_id)
+    assert session.prescription == expected
+
+    original.position = 2
+    original.sets = 4
+    original.reps = 12
+    original.rest_seconds = 120
+    second.position = 1
+    second.sets = 1
+    second.reps = 1
+    second.rest_seconds = None
+    await db_session.commit()
+
+    reordered = await client.post(
+        f"{session_url}/order",
+        json={"exercise_ids": [second.id, original.id]},
+    )
+    assert reordered.status_code == 200
+    session = await db_session.get(WorkoutSession, session_id)
+    assert session.prescription == expected
+
+    session_set = await db_session.scalar(
+        select(SessionSet).where(SessionSet.session_id == session_id)
+    )
+    logged = await client.post(
+        f"{session_url}/sets/{session_set.id}/log",
+        data={"weight_kg": "40", "reps_completed": "8"},
+    )
+    assert logged.status_code == 200
+    await db_session.refresh(session)
+    assert session.prescription == expected
+
+    finished = await client.post(f"{session_url}/finish")
+    assert finished.status_code == 303
+    archived = await client.post(f"{workout_url}/archive")
+    assert archived.status_code == 303
+    session = await db_session.get(WorkoutSession, session_id)
+    assert session.prescription == expected
+
+    deleted = await client.post(
+        f"{session_url}/delete", data={"intent": "delete_finished"}
+    )
+    assert deleted.status_code == 303
+    assert await db_session.get(WorkoutSession, session_id) is None
 
 
 class TestPrescriptionRace:
@@ -196,3 +302,26 @@ class TestPrescriptionRace:
             if first == "append":
                 expected_sets.extend([(added.id, 1), (added.id, 2), (added.id, 3)])
             assert sorted(saved_sets.all()) == sorted(expected_sets)
+            saved_session = await verification.get(WorkoutSession, session_id)
+            expected_prescription = [
+                {
+                    "workout_exercise_id": original_id,
+                    "exercise_id": workout_with_exercise["exercise"].id,
+                    "position": 1,
+                    "sets": 2,
+                    "reps": 8,
+                    "rest_seconds": None,
+                }
+            ]
+            if first == "append":
+                expected_prescription.append(
+                    {
+                        "workout_exercise_id": added.id,
+                        "exercise_id": exercise_id,
+                        "position": 2,
+                        "sets": 3,
+                        "reps": 5,
+                        "rest_seconds": 90,
+                    }
+                )
+            assert saved_session.prescription == expected_prescription
