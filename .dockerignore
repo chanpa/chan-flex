@@ -1,0 +1,15 @@
+**
+!pyproject.toml
+!uv.lock
+!package.json
+!package-lock.json
+!alembic.ini
+!alembic/**/*.py
+!app/**/*.py
+!app/frontend/input_styles.css
+!app/frontend/templates/**/*.html
+!app/frontend/static/*.js
+!app/frontend/static/*.svg
+!app/frontend/static/favicon.png
+!app/frontend/static/styles.css
+!scripts/backup_database.py

@@ -58,3 +58,9 @@ When scoping a feature issue, identify affected story IDs and the proposed chang
 In the PR’s **User story validation** section, reference the affected IDs and the evidence for each changed outcome. Use Playwright for browser journeys and focused tests for rules such as concurrent starts. A story’s presence here describes expected behavior and does not certify automated coverage.
 
 Whenever you register a story here, add one row with the same ID to the [story coverage table](story-coverage.md) in the same PR. Record existing test evidence and mark unverified outcomes as pending. Update the row when implementation or tests change its coverage.
+
+## Operate Chan Flex
+
+| ID | User story | Acceptance criteria |
+|---|---|---|
+| OPS-01 | As an operator, I want to install a tested image on a clean server and keep my data through restarts. | I supply Google credentials and storage at runtime and explicitly initialize an empty database. The site serves styles and Google sign-in through the existing proxy. A replacement container and an offline reboot preserve the installed release and saved records. |

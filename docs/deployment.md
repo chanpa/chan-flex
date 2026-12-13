@@ -1,5 +1,7 @@
 # Deployment
 
+For a fresh image-based installation, see [Docker provisioning](docker.md). The following procedure applies to the legacy host checkout.
+
 ChanFlex is deployed to the systemd service `chanflex` from the server checkout.
 The deploy command accepts a remote branch or commit SHA and updates that exact
 revision:
