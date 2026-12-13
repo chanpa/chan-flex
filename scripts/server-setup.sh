@@ -141,10 +141,23 @@ enable_updates() {
     command -v docker >/dev/null && docker compose ps --status running | grep -q app || {
         echo 'Start and verify the Docker app before enabling updates.' >&2; exit 1;
     }
-    command -v flock >/dev/null && command -v curl >/dev/null && command -v jq >/dev/null || {
-        echo 'Install flock, curl and jq first (Debian/Ubuntu: sudo apt install util-linux curl jq).' >&2; exit 1;
-    }
-    command -v crontab >/dev/null || { echo 'Install and enable cron first.' >&2; exit 1; }
+    if ! command -v flock >/dev/null || ! command -v curl >/dev/null || \
+        ! command -v jq >/dev/null || ! command -v crontab >/dev/null; then
+        if command -v apt-get >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y util-linux curl jq cron
+        else
+            echo 'Missing flock, curl, jq or cron. Install them with this server OS package manager.' >&2
+            exit 1
+        fi
+    fi
+    if command -v systemctl >/dev/null; then
+        if systemctl list-unit-files cron.service >/dev/null 2>&1; then
+            sudo systemctl enable --now cron.service
+        elif systemctl list-unit-files crond.service >/dev/null 2>&1; then
+            sudo systemctl enable --now crond.service
+        fi
+    fi
     (crontab -l 2>/dev/null | grep -vF 'updates.sh poll' || true
         printf '*/10 * * * * cd %s && umask 077 && /bin/bash updates.sh poll >>updates.log 2>&1\n' "$install_dir") | crontab -
     bash updates.sh resume
