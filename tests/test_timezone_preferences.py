@@ -28,7 +28,8 @@ async def test_person_can_save_valid_timezone_and_invalid_value_keeps_previous(
 
     invalid = await client.post("/settings/timezone", data={"timezone": "Not/A_Zone"})
     assert invalid.status_code == 422
-    assert "Not/A_Zone" in invalid.text
+    assert 'value="America/Los_Angeles" selected' in invalid.text
+    assert "Not/A_Zone" not in invalid.text
 
     db_session.expire_all()
     stored = await db_session.get(User, user_id)
