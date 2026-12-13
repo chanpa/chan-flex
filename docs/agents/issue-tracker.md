@@ -24,9 +24,15 @@ creating the branch.
   child PR independently. A dependent child waits until its blocker has merged
   into `main`, then branches from the updated `main`. Close the parent after
   all children are complete and the parent acceptance criteria are satisfied.
+- **GitHub Stacks** — Use a stack when a change needs code from an open
+  prerequisite PR, work can continue during review, and each step can land
+  safely in order. A large ticket can also split into separately testable
+  steps this way. Keep independent siblings on separate branches. Where
+  several dependencies converge, wait until all but one are on `main`
+  before stacking on the remaining prerequisite. Keep non-code blockers
+  in force.
 - **Parent integration PR (exception)** — Use an integration branch when
-  subtickets need shared unpublished code or the complete change must pass one
-  combined integration gate before it reaches `main`. Create the integration
+  the combined change must land atomically. Create the integration
   branch from `main` and open a draft parent PR against `main` after its first
   change. Branch subtickets from the integration branch and target it with
   their child PRs. Reference each child with `#<number>` and keep it open until
@@ -36,6 +42,24 @@ GitHub interprets closing keywords only when a PR targets the repository's
 default branch. A child PR targeting an integration branch cannot close its
 subticket; in that workflow, the parent PR closes the parent and all subtickets
 after the combined change merges to `main`. See [GitHub's linking rules](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue).
+
+### Working with GitHub Stacks
+
+1. Use `gh stack init --base main <bottom-branch> <next-branch>` in
+   dependency order. Use the issue branch convention above, adding a short
+   step suffix when splitting one ticket. If native stacks are unavailable,
+   wait for the prerequisite to merge and use the independent workflow.
+2. Test each step against its immediate base. Before publishing, inspect
+   `gh stack view` and confirm every included branch is in scope.
+   `gh stack submit` publishes the whole stack. Verify each PR's base and
+   incremental diff, then add its issue reference and validation evidence.
+3. After a prerequisite changes, use `gh stack sync` and `gh stack rebase`
+   as needed. Retest affected steps and verify their diffs before resubmitting.
+4. [Merge bottom up](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests)
+   when authorized. An upper PR includes unmerged steps below it. Reference
+   each ticket by number until its final step targets `main`, then add
+   `Closes #<number>`. Verify closure after landing. Keep the tracking
+   parent open until every child and parent validation is complete.
 
 ## Implement a spec
 
@@ -51,12 +75,9 @@ after the combined change merges to `main`. See [GitHub's linking rules](https:/
    specific test and what it verified, or with short manual check steps and
    the expected result. Group related stories when the same evidence covers
    them. Mark any story that still needs verification as pending.
-4. Choose the PR workflow above from the dependency graph and integration
-   needs. Prefer independent child PRs against `main`; use an integration PR
-   only when its combined merge boundary adds value.
-5. In the independent workflow, include `Closes #<subticket-number>` in each
-   child PR and close the parent after all children and parent validation are
-   complete. In the integration workflow, mark the parent PR ready only after
+4. Apply the workflow rules above to each dependency chain. Independent
+   PRs and stacks can coexist under one tracking issue.
+5. In the integration workflow, mark the parent PR ready only after
    every child PR has merged and combined validation passes; include a
    separate `Closes #<number>` line for the parent and every subticket in that
    parent PR.
