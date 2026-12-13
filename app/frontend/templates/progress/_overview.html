@@ -44,10 +44,13 @@
             <p class="text-sm text-faint">Finished Sessions with at least one completed set</p>
         </div>
 
-        {% if has_matches %}
+        {% if has_history %}
+            {% if not has_matches %}
+                <p class="text-muted p-3 text-center">No qualifying sessions in this range. Choose another date range to see your training.</p>
+            {% endif %}
             {% set max_count = buckets|map(attribute='count')|max %}
             <div class="overflow-x-auto" role="group" aria-label="{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} training frequency chart">
-                <svg class="frequency-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="img" aria-labelledby="frequency-chart-title frequency-chart-description" preserveAspectRatio="none">
+                <svg class="frequency-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="group" aria-labelledby="frequency-chart-title frequency-chart-description" preserveAspectRatio="none">
                     <title id="frequency-chart-title">{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} training frequency</title>
                     <desc id="frequency-chart-description">Each bar shows qualifying sessions. Select a bar to see its sessions.</desc>
                     {% for guide in [0, 1, 2, 3] %}
@@ -80,8 +83,6 @@
                     </tbody>
                 </table>
             </div>
-        {% elif has_history %}
-            <p class="text-muted p-5 text-center">No qualifying sessions in this range. Choose another date range to see your training.</p>
         {% else %}
             <p class="text-muted p-5 text-center">Finish a session with at least one logged set to start your progress history.</p>
         {% endif %}

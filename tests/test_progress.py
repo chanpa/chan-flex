@@ -172,3 +172,31 @@ async def test_progress_page_is_signed_in_and_keeps_filter_selection(client, app
     assert "Finish a session with at least one logged set" in response.text
     assert 'hx-push-url="true"' in response.text
     assert 'hx-target="#progress-view"' in response.text
+
+    partial = await client.get(
+        "/progress?range=4w&bucket=monthly", headers={"HX-Request": "true"}
+    )
+    assert partial.status_code == 200
+    assert 'id="progress-view"' in partial.text
+    assert "<html" not in partial.text
+
+
+@pytest.mark.asyncio
+async def test_overview_default_periods_cover_three_months_and_monthly_zeros(
+    db_session, user
+):
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        bucket="monthly",
+        today=date(2026, 3, 31),
+    )
+
+    assert overview["range_key"] == "3m"
+    assert overview["start_date"] == date(2026, 1, 1)
+    assert overview["end_date"] == date(2026, 3, 31)
+    assert [bucket["start"] for bucket in overview["buckets"]] == [
+        date(2026, 1, 1),
+        date(2026, 2, 1),
+        date(2026, 3, 1),
+    ]
+    assert [bucket["count"] for bucket in overview["buckets"]] == [0, 0, 0]

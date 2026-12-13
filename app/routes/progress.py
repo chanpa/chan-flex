@@ -30,7 +30,7 @@ async def overview(
         start_date=start,
         end_date=end,
         bucket=bucket,
-        timezone_name=getattr(current_user, "timezone", "Europe/Helsinki"),
+        timezone_name=current_user.timezone,
         focus_start=focus_start,
         focus_end=focus_end,
     )

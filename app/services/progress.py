@@ -2,16 +2,15 @@ from __future__ import annotations
 
 import calendar
 from datetime import date, datetime, timedelta, timezone
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.models import SessionSet, WorkoutSession
+from app.services.timezones import DEFAULT_TIMEZONE, local_datetime
 
 
-DEFAULT_TIMEZONE = "Europe/Helsinki"
 RANGES = {"4w", "3m", "6m", "1y", "all", "custom"}
 
 
@@ -22,18 +21,10 @@ def _shift_month(value: date, months: int) -> date:
     return date(year, month + 1, day)
 
 
-def _safe_timezone(name: str | None) -> ZoneInfo:
-    try:
-        return ZoneInfo(name or DEFAULT_TIMEZONE)
-    except ZoneInfoNotFoundError:
-        return ZoneInfo(DEFAULT_TIMEZONE)
-
-
-def _local_date(value: datetime, zone: ZoneInfo) -> date:
-    # SQLite returns naive values for DateTime columns; session writes store UTC.
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(zone).date()
+def _local_date(value: datetime, timezone_name: str | None) -> date:
+    converted = local_datetime(value, timezone_name)
+    assert converted is not None
+    return converted.date()
 
 
 def _add_months(value: date) -> date:
@@ -59,8 +50,10 @@ class ProgressService:
         focus_start: date | None = None,
         focus_end: date | None = None,
     ) -> dict:
-        zone = _safe_timezone(timezone_name)
-        today = today or datetime.now(zone).date()
+        zone_name = timezone_name or DEFAULT_TIMEZONE
+        local_now = local_datetime(datetime.now(timezone.utc), zone_name)
+        assert local_now is not None
+        today = today or local_now.date()
         if range_key not in RANGES:
             range_key = "3m"
         if bucket not in {"weekly", "monthly"}:
@@ -79,7 +72,8 @@ class ProgressService:
         )
         sessions = list(result)
         dated = [
-            (session, _local_date(session.finished_at, zone)) for session in sessions
+            (session, _local_date(session.finished_at, zone_name))
+            for session in sessions
         ]
 
         if range_key == "4w":

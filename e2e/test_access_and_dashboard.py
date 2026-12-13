@@ -22,6 +22,25 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await expect(
                 page.get_by_role("link", name="Sessions", exact=True)
             ).to_be_visible()
+            await page.get_by_role("link", name="Settings", exact=True).click()
+            await expect(page.get_by_role("heading", name="Settings")).to_be_visible()
+            timezone_field = page.get_by_label("Time zone")
+            await expect(timezone_field).to_have_value("Europe/Helsinki")
+            await timezone_field.fill("America/Los_Angeles")
+            await page.get_by_role("button", name="Save time zone").click()
+            await expect(timezone_field).to_have_value("America/Los_Angeles")
+            await page.reload()
+            timezone_field = page.get_by_label("Time zone")
+            await expect(timezone_field).to_have_value("America/Los_Angeles")
+            await timezone_field.fill("Not/A_Zone")
+            await page.get_by_role("button", name="Save time zone").click()
+            await expect(page.get_by_role("alert")).to_be_visible()
+            await expect(timezone_field).to_have_value("Not/A_Zone")
+            await timezone_field.fill("Europe/Helsinki")
+            await page.get_by_role("button", name="Save time zone").click()
+            await expect(page.get_by_label("Time zone")).to_have_value(
+                "Europe/Helsinki"
+            )
             await expect(
                 page.get_by_role("link", name="Progress", exact=True)
             ).to_be_visible()
