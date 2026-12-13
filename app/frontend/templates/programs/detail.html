@@ -106,7 +106,7 @@
     </div>
 
     {% if workouts %}
-        <div class="space-y-px">
+        <div class="card-stack">
             {% for workout in workouts %}
                 <a
                     href="/programs/{{ program.id }}/workouts/{{ workout.id }}"

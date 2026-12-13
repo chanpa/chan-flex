@@ -11,32 +11,11 @@
         </h1>
     </div>
 
-    <!-- Stats -->
-    <div
-        class="grid grid-cols-3 gap-px bg-[var(--border)] border border-theme mb-8 sm:mb-12"
-    >
-        <div class="bg-surface p-4 sm:p-8 text-center">
-            <p class="display font-extrabold text-4xl sm:text-6xl accent-text">
-                {{ program_count }}
-            </p>
-            <p class="tag text-muted mt-1 sm:mt-2">
-                Program{{ 's' if program_count != 1 }}
-            </p>
-        </div>
-        <div class="bg-surface p-4 sm:p-8 text-center">
-            <p class="display font-extrabold text-4xl sm:text-6xl">
-                {{ workout_count }}
-            </p>
-            <p class="tag text-muted mt-1 sm:mt-2">
-                Workout{{ 's' if workout_count != 1 }}
-            </p>
-        </div>
-        <div class="bg-surface p-4 sm:p-8 text-center">
-            <p class="display font-extrabold text-4xl sm:text-6xl">
-                {{ exercise_count }}
-            </p>
-            <p class="tag text-muted mt-1 sm:mt-2">Exercises</p>
-        </div>
+    {% from "components/ui.html" import summary %}
+    <div class="summary-grid grid-cols-3 stats mb-8 sm:mb-12">
+        {{ summary('Program' if program_count == 1 else 'Programs', 'program', count=program_count) }}
+        {{ summary('Workout' if workout_count == 1 else 'Workouts', 'workout', count=workout_count) }}
+        {{ summary('Exercises', 'exercise', count=exercise_count) }}
     </div>
 
     <!-- Recent program -->
@@ -46,7 +25,7 @@
             <div class="border border-theme">
                 <a
                     href="/programs/{{ recent_program.id }}"
-                    class="flex bg-surface items-center justify-between p-5 sm:p-8 hover:bg-elevated transition-colors group block border-b border-theme"
+                    class="flex card-header items-center justify-between p-5 sm:p-8 transition-colors group block border-b border-theme"
                 >
                     <div class="min-w-0">
                         {% if recent_program.duration_weeks %}
@@ -126,7 +105,7 @@
 
     <!-- Quick actions -->
     <div
-        class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)] border border-theme mb-8 sm:mb-12"
+        class="grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden bg-[var(--border)] border border-theme mb-8 sm:mb-12"
     >
         <a
             href="/programs/new"
@@ -167,7 +146,7 @@
                     >View all →</a
                 >
             </div>
-            <div class="space-y-px">
+            <div class="card-stack">
                 {% for ws in recent_sessions %}
                     <a
                         href="/sessions/{{ ws.id }}"

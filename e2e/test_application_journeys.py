@@ -1524,7 +1524,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             await page.get_by_role("button", name="Finish Workout").click()
             assert page.url.endswith(f"/sessions/{session_url.rsplit('/', 1)[-1]}")
             await expect(page.locator("#exercise-list")).to_have_count(0)
-            finished_names = page.locator(".space-y-px a[href^='/exercises/']")
+            finished_names = page.locator("main a[href^='/exercises/']")
             assert await finished_names.all_text_contents() == [
                 exercise_names[index] for index in [3, 1, 0, 2]
             ]
@@ -1555,7 +1555,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             ) == [workout_exercise_ids[index] for index in completion_order]
             page.once("dialog", lambda dialog: dialog.accept())
             await page.get_by_role("button", name="Finish Workout").click()
-            finished_names = page.locator(".space-y-px a[href^='/exercises/']")
+            finished_names = page.locator("main a[href^='/exercises/']")
             assert await finished_names.all_text_contents() == [
                 exercise_names[index] for index in completion_order
             ]

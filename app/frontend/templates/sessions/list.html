@@ -10,7 +10,7 @@
     </div>
 
     {% if sessions %}
-        <div class="space-y-px">
+        <div class="card-stack">
             <p class="text-muted mb-2 ml-1 text-sm">
                 {{ sessions | length }} recorded
                 session{{ 's' if sessions | length != 1 }}
