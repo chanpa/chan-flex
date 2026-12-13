@@ -47,6 +47,7 @@
     --leading-tight: 1.25;
     --leading-relaxed: 1.625;
     --radius-sm: 0.25rem;
+    --radius-xl: 0.75rem;
     --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     --blur-sm: 8px;
     --default-transition-duration: 150ms;
@@ -260,6 +261,9 @@
   .mt-2 {
     margin-top: calc(var(--spacing) * 2);
   }
+  .mt-3 {
+    margin-top: calc(var(--spacing) * 3);
+  }
   .mt-4 {
     margin-top: calc(var(--spacing) * 4);
   }
@@ -353,6 +357,9 @@
   .h-16 {
     height: calc(var(--spacing) * 16);
   }
+  .max-h-80 {
+    max-height: calc(var(--spacing) * 80);
+  }
   .min-h-\[60vh\] {
     min-height: 60vh;
   }
@@ -409,6 +416,9 @@
   }
   .min-w-\[36rem\] {
     min-width: 36rem;
+  }
+  .min-w-\[52rem\] {
+    min-width: 52rem;
   }
   .flex-1 {
     flex: 1;
@@ -536,6 +546,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .overflow-auto {
+    overflow: auto;
+  }
   .overflow-hidden {
     overflow: hidden;
   }
@@ -547,6 +560,9 @@
   }
   .rounded-sm {
     border-radius: var(--radius-sm);
+  }
+  .rounded-xl {
+    border-radius: var(--radius-xl);
   }
   .border {
     border-style: var(--tw-border-style);
@@ -664,6 +680,9 @@
   }
   .py-6 {
     padding-block: calc(var(--spacing) * 6);
+  }
+  .py-8 {
+    padding-block: calc(var(--spacing) * 8);
   }
   .py-12 {
     padding-block: calc(var(--spacing) * 12);
@@ -1214,6 +1233,10 @@
     --text-faint: #989da9;
     --progress-line: #4ade80;
     --progress-fill: color-mix(in srgb, #4ade80 14%, transparent);
+    --activity-0: #303238;
+    --activity-1: #14532d;
+    --activity-2: #16a34a;
+    --activity-3: #86efac;
   }
   :root.light {
     --accent: #386605;
@@ -1230,6 +1253,10 @@
     --text-faint: #626775;
     --progress-line: #15803d;
     --progress-fill: color-mix(in srgb, #15803d 12%, transparent);
+    --activity-0: #e5e7eb;
+    --activity-1: #bbf7d0;
+    --activity-2: #4ade80;
+    --activity-3: #15803d;
   }
   :root {
     --bg-translucent: var(--bg);
@@ -1579,6 +1606,32 @@
 }
 a:hover .frequency-bar, a:focus-visible .frequency-bar {
   fill: var(--accent-hover);
+}
+.activity-level-0 {
+  fill: var(--activity-0);
+}
+.activity-level-1 {
+  fill: var(--activity-1);
+}
+.activity-level-2 {
+  fill: var(--activity-2);
+}
+.activity-level-3 {
+  fill: var(--activity-3);
+}
+.activity-day {
+  stroke: var(--border-subtle);
+  stroke-width: .5;
+}
+a:hover .activity-day, a:focus-visible .activity-day {
+  stroke: var(--secondary);
+  stroke-width: 2;
+}
+.activity-legend {
+  width: .75rem;
+  height: .75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: .2rem;
 }
 @layer components {
   .brand {

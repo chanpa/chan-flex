@@ -27,6 +27,10 @@
         --text-faint: #989da9;
         --progress-line: #4ade80;
         --progress-fill: color-mix(in srgb, #4ade80 14%, transparent);
+        --activity-0: #303238;
+        --activity-1: #14532d;
+        --activity-2: #16a34a;
+        --activity-3: #86efac;
     }
     :root.light {
         --accent: #386605;
@@ -43,6 +47,10 @@
         --text-faint: #626775;
         --progress-line: #15803d;
         --progress-fill: color-mix(in srgb, #15803d 12%, transparent);
+        --activity-0: #e5e7eb;
+        --activity-1: #bbf7d0;
+        --activity-2: #4ade80;
+        --activity-3: #15803d;
     }
     :root {
         --bg-translucent: color-mix(in srgb, var(--bg) 94%, transparent);
@@ -243,6 +251,13 @@
     .exercise-chart { min-height: 15rem; }
     .frequency-bar { transition: fill .15s ease; }
     a:hover .frequency-bar, a:focus-visible .frequency-bar { fill: var(--accent-hover); }
+    .activity-level-0 { fill: var(--activity-0); }
+    .activity-level-1 { fill: var(--activity-1); }
+    .activity-level-2 { fill: var(--activity-2); }
+    .activity-level-3 { fill: var(--activity-3); }
+    .activity-day { stroke: var(--border-subtle); stroke-width: .5; }
+    a:hover .activity-day, a:focus-visible .activity-day { stroke: var(--secondary); stroke-width: 2; }
+    .activity-legend { width: .75rem; height: .75rem; border: 1px solid var(--border-subtle); border-radius: .2rem; }
 
 @layer components {
     .brand {
