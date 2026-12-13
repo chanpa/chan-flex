@@ -1,9 +1,10 @@
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 
 from app.db.models import SessionSet, WorkoutSession
 from app.services.progress import ProgressService
+from app.services.timezones import local_datetime
 
 
 @pytest.mark.asyncio
@@ -12,6 +13,7 @@ async def test_overview_counts_only_owned_finished_sessions_with_a_completed_set
 ):
     workout = workout_with_exercise["workout"]
     exercise_row = workout_with_exercise["workout_exercise"]
+    workout.is_archived = True
     qualifying = WorkoutSession(
         user_id=user.id,
         workout_id=workout.id,
@@ -200,3 +202,177 @@ async def test_overview_default_periods_cover_three_months_and_monthly_zeros(
         date(2026, 3, 1),
     ]
     assert [bucket["count"] for bucket in overview["buckets"]] == [0, 0, 0]
+
+
+@pytest.mark.asyncio
+async def test_overview_includes_rolling_year_daily_activity_and_streaks(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    workout.is_archived = True
+    # A two-session day counts twice. These weeks cross the calendar year.
+    finished_days = [
+        datetime(2025, 12, 29, 10),
+        datetime(2026, 1, 5, 10),
+        datetime(2026, 1, 12, 10),
+        datetime(2026, 1, 21, 10),
+        datetime(2026, 1, 21, 12),
+        datetime(2026, 1, 20, 10),
+    ]
+    saved_sessions = []
+    for finished_at in finished_days:
+        session = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=finished_at - timedelta(hours=1),
+            finished_at=finished_at,
+        )
+        db_session.add(session)
+        saved_sessions.append(session)
+        await db_session.flush()
+        db_session.add(
+            SessionSet(
+                session_id=session.id,
+                workout_exercise_id=exercise_row.id,
+                set_number=1,
+                completed=True,
+            )
+        )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="4w",
+        today=date(2026, 1, 21),
+        timezone_name="Europe/Helsinki",
+    )
+
+    assert overview["activity_start"] == date(2025, 1, 22)
+    days = {item["date"]: item["count"] for item in overview["activity_days"]}
+    assert len(days) == 365
+    assert days[date(2026, 1, 21)] == 2
+    assert days[date(2026, 1, 20)] == 1
+    assert days[date(2025, 12, 28)] == 0
+    assert overview["average_sessions_per_week"] == 0.1
+    assert overview["current_streak"] == 4
+    assert overview["longest_streak"] == 4
+
+    removed = saved_sessions[4]
+    await db_session.delete(removed)
+    await db_session.commit()
+    after_delete = await ProgressService(db_session).get_overview(
+        user.id, range_key="4w", today=date(2026, 1, 21)
+    )
+    updated_days = {
+        item["date"]: item["count"] for item in after_delete["activity_days"]
+    }
+    assert updated_days[date(2026, 1, 21)] == 1
+
+
+@pytest.mark.asyncio
+async def test_daily_activity_uses_local_midnight_boundaries(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 8, 22),
+        finished_at=datetime(2026, 3, 8, 23, 30),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=exercise_row.id,
+            set_number=1,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        timezone_name="Europe/Helsinki",
+        today=date(2026, 3, 9),
+    )
+
+    counts = {item["date"]: item["count"] for item in overview["activity_days"]}
+    assert counts[date(2026, 3, 8)] == 0
+    assert counts[date(2026, 3, 9)] == 1
+
+
+@pytest.mark.asyncio
+async def test_daily_activity_drilldown_ignores_the_selected_frequency_range(
+    client, db_session, user, workout_with_exercise
+):
+    local_now = local_datetime(datetime.now(timezone.utc), user.timezone)
+    assert local_now is not None
+    finished_date = local_now.date() - timedelta(days=150)
+    finished_at = datetime.combine(finished_date, time(10))
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout_with_exercise["workout"].id,
+        started_at=finished_at - timedelta(hours=1),
+        finished_at=finished_at,
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=workout_with_exercise["workout_exercise"].id,
+            set_number=1,
+            completed=True,
+        )
+    )
+    await db_session.commit()
+
+    response = await client.get(
+        "/progress",
+        params={
+            "range": "4w",
+            "focus_start": finished_date.isoformat(),
+            "focus_end": finished_date.isoformat(),
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Sessions ·" in response.text
+    assert workout_with_exercise["workout"].name in response.text
+
+
+@pytest.mark.asyncio
+async def test_current_streak_survives_an_empty_ongoing_week(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    exercise_row = workout_with_exercise["workout_exercise"]
+    for finished_at in [datetime(2026, 1, 5, 10), datetime(2026, 1, 12, 10)]:
+        session = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=finished_at - timedelta(hours=1),
+            finished_at=finished_at,
+        )
+        db_session.add(session)
+        await db_session.flush()
+        db_session.add(
+            SessionSet(
+                session_id=session.id,
+                workout_exercise_id=exercise_row.id,
+                set_number=1,
+                completed=True,
+            )
+        )
+    await db_session.commit()
+
+    overview = await ProgressService(db_session).get_overview(
+        user.id, today=date(2026, 1, 20)
+    )
+
+    assert overview["current_streak"] == 2
+    assert overview["longest_streak"] == 2
