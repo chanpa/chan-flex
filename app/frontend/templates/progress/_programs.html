@@ -1,3 +1,4 @@
+{% import "progress/_frequency_chart.html" as chart %}
 {% macro point_text(point, metric, unit) -%}
     {% if metric == 'time' %}{{ '%.1f'|format(point.value) if point.value is not none else 'Unknown' }} {{ unit }}
     {% elif point.value is none %}Unknown
@@ -76,19 +77,12 @@
                     <svg class="frequency-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="group" aria-labelledby="program-chart-title program-chart-description" preserveAspectRatio="none">
                         <title id="program-chart-title">Weekly {{ metric }} for {{ program.name }}</title>
                         <desc id="program-chart-description">Each bar shows {{ metric }} for a Monday through Sunday local week. Unknown volume is shown as a gap. Select a week to inspect its Finished Sessions.</desc>
-                        {% for guide in [0, 1, 2, 3] %}
-                            <line x1="42" x2="710" y1="{{ 196 - guide * 52 }}" y2="{{ 196 - guide * 52 }}" stroke="var(--border-subtle)" stroke-width="1" />
-                            <text x="34" y="{{ 200 - guide * 52 }}" text-anchor="end" class="chart-axis">{{ ((max_value.value * guide / 3)|round(0, 'floor')|int) }}</text>
-                        {% endfor %}
-                        {% set label_stride = ((points|length + 13) // 14) %}
+                        {{ chart.guides(max_value.value) }}
                         {% for point in points %}
-                            {% set stride = 668 / points|length %}
-                            {% set bar_width = [stride * 0.62, 34]|min %}
                             {% set bar_height = (point.value / max_value.value * 152) if point.value is not none and max_value.value else (2 if point.value == 0 and point.session_count else 0) %}
                             <a href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}" tabindex="0" aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit) }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions">
                                 <title>Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}</title>
-                                {% if point.value is not none %}<rect x="{{ 42 + loop.index0 * stride + (stride - bar_width) / 2 }}" y="{{ 196 - bar_height }}" width="{{ bar_width }}" height="{{ bar_height }}" rx="{{ bar_width / 2 }}" fill="var(--accent)" class="frequency-bar" />{% endif %}
-                                {% if loop.index0 % label_stride == 0 or loop.last %}<text x="{{ 42 + loop.index0 * stride + stride / 2 }}" y="220" text-anchor="middle" class="chart-axis">{{ point.start.strftime('%b %-d') }}</text>{% endif %}
+                                {{ chart.bar(loop.index0, points|length, bar_height if point.value is not none else none, point.start) }}
                             </a>
                         {% endfor %}
                     </svg>

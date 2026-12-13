@@ -13,7 +13,6 @@
                 hx-trigger="change"
             >
                 {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}" />{% endif %}
-                <input type="hidden" name="tab" value="exercises" />
                 <label class="field-label">
                     <span>Search Exercises</span>
                     <input class="input-field" type="search" name="q" value="{{ query }}" placeholder="Exercise name" aria-label="Search Exercises by name" />

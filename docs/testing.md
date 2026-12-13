@@ -6,9 +6,21 @@ Run the unit and ASGI integration tests with:
 uv run pytest
 ```
 
-`make test` also rebuilds the generated stylesheet before running checks. CI
-separately verifies that the committed stylesheet matches its source, so local
-rebuilds do not weaken the pull request check.
+Run `sh scripts/install-git-hooks.sh` once per clone. Git resolves
+`.githooks` in each worktree. Make selects the Node major in `.nvmrc` from
+PATH or installed nvm versions. For interactive shell activation, review
+`.envrc` and run `direnv allow` if you use direnv.
+
+Pre-commit runs `make test`. Its `make check-css` compares a temporary
+Tailwind build with the staged stylesheet. If they differ, run `make css`
+and stage the resulting CSS with the template changes. CI uses the same check.
+Pre-push runs the browser suite for changes under app or e2e and Python
+dependency changes. Push from a clean checkout of that branch.
+
+For a CI run, use `sh scripts/watch-ci.sh RUN_ID`. It prints a compact
+status and selected failure lines. The Progress visual checks compare the
+tab strip with Overview in the same browser, then check rendered chart
+geometry and colors. Pytest keeps the tab images in its temporary directory.
 
 Start the app for local development and manual testing with:
 
