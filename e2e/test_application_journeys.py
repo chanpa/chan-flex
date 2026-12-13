@@ -23,6 +23,13 @@ from app.db.models import (
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
 
 
+async def open_account_theme_switch(page):
+    menu = page.locator("details.account-menu")
+    if not await menu.evaluate("element => element.open"):
+        await menu.locator("summary").click()
+    return page.locator("#theme-toggle")
+
+
 @pytest.mark.asyncio
 async def test_landing_page_offers_google_sign_in(browser_app):
     async with async_playwright() as playwright:
@@ -295,7 +302,7 @@ async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
             )
             await expect(page).to_have_url(re.compile(r"metric=reps"))
 
-            await page.get_by_role("button", name="Toggle theme").click()
+            await (await open_account_theme_switch(page)).click()
             await expect(
                 page.get_by_role("heading", name="Playwright Bench Press")
             ).to_be_visible()

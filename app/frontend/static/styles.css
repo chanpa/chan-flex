@@ -403,9 +403,6 @@
   .max-w-6xl {
     max-width: var(--container-6xl);
   }
-  .max-w-32 {
-    max-width: calc(var(--spacing) * 32);
-  }
   .max-w-md {
     max-width: var(--container-md);
   }
@@ -693,9 +690,6 @@
   }
   .py-6 {
     padding-block: calc(var(--spacing) * 6);
-  }
-  .py-8 {
-    padding-block: calc(var(--spacing) * 8);
   }
   .py-12 {
     padding-block: calc(var(--spacing) * 12);
@@ -1205,11 +1199,6 @@
     @media (width >= 40rem) {
       font-size: var(--text-xl);
       line-height: var(--tw-leading, var(--text-xl--line-height));
-    }
-  }
-  .md\:inline {
-    @media (width >= 48rem) {
-      display: inline;
     }
   }
   .lg\:col-span-2 {
@@ -1896,6 +1885,91 @@ main:has(> .hero) {
   }
   .training header .btn-ghost {
     padding-inline: .35rem;
+  }
+}
+@layer components {
+  .account-menu {
+    position: relative;
+  }
+  .account-menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    max-width: 12rem;
+    min-height: 2.75rem;
+    padding: .5rem .85rem;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    color: var(--text-muted);
+    cursor: pointer;
+    list-style: none;
+    transition: color 150ms, border-color 150ms, background-color 150ms;
+  }
+  .account-menu-trigger::-webkit-details-marker {
+    display: none;
+  }
+  .account-menu-trigger:hover, .account-menu[open] .account-menu-trigger {
+    color: var(--text);
+    border-color: var(--text-faint);
+    background: var(--bg-elevated);
+  }
+  .account-menu-trigger:focus-visible, .account-menu-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .account-menu-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .account-menu-chevron {
+    flex: none;
+    transition: transform 150ms;
+  }
+  .account-menu[open] .account-menu-chevron {
+    transform: rotate(180deg);
+  }
+  .account-menu-panel {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + .5rem);
+    right: 0;
+    display: grid;
+    width: min(14rem, calc(100vw - 2rem));
+    gap: .25rem;
+    padding: .5rem;
+    border: 1px solid var(--border);
+    border-radius: .9rem;
+    background: var(--bg-surface);
+    box-shadow: 0 12px 30px rgb(0 0 0 / .28);
+  }
+  .account-menu-item {
+    display: block;
+    width: 100%;
+    padding: .7rem .8rem;
+    border: 0;
+    border-radius: .55rem;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font: inherit;
+    font-size: .9rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .account-menu-item:hover {
+    background: var(--bg-elevated);
+    color: var(--accent);
+  }
+  .account-menu-logout {
+    border-top: 1px solid var(--border-subtle);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    color: var(--text-muted);
+  }
+  .account-menu-panel form {
+    margin-top: .2rem;
   }
 }
 @property --tw-rotate-x {
