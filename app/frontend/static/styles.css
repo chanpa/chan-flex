@@ -261,6 +261,9 @@
   .mt-4 {
     margin-top: calc(var(--spacing) * 4);
   }
+  .mt-5 {
+    margin-top: calc(var(--spacing) * 5);
+  }
   .mt-6 {
     margin-top: calc(var(--spacing) * 6);
   }
@@ -398,6 +401,9 @@
   }
   .min-w-0 {
     min-width: calc(var(--spacing) * 0);
+  }
+  .min-w-\[36rem\] {
+    min-width: 36rem;
   }
   .flex-1 {
     flex: 1;
@@ -942,6 +948,11 @@
       align-items: flex-end;
     }
   }
+  .sm\:justify-between {
+    @media (width >= 40rem) {
+      justify-content: space-between;
+    }
+  }
   .sm\:gap-3 {
     @media (width >= 40rem) {
       gap: calc(var(--spacing) * 3);
@@ -1471,6 +1482,44 @@
 }
 .progress-down {
   color: #f87171;
+}
+.field-label {
+  display: grid;
+  gap: .35rem;
+  min-width: 8rem;
+  color: var(--text-muted);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.progress-table {
+  border-collapse: collapse;
+  font-size: .9rem;
+}
+.progress-table th, .progress-table td {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: .65rem .5rem;
+  text-align: left;
+}
+.progress-table th {
+  color: var(--text-muted);
+}
+.progress-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.progress-link:hover {
+  color: var(--accent-hover);
+}
+.chart-axis {
+  fill: var(--text-faint);
+  font-size: 11px;
+}
+.frequency-bar {
+  transition: fill .15s ease;
+}
+a:hover .frequency-bar, a:focus-visible .frequency-bar {
+  fill: var(--accent-hover);
 }
 @layer components {
   .brand {

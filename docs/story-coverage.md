@@ -8,15 +8,15 @@ Maintain one row per current product story ID. Add the row when the story is reg
 
 | Story | Current browser evidence | Other evidence and remaining checks |
 |---|---|---|
-| PROGRESS-01 | Pending | Pending — qualification, calendar and frequency buckets. |
+| PROGRESS-01 | `test_local_sign_in_sign_out_navigation_and_theme` now opens Progress from signed-in desktop navigation and follows it from the mobile menu. | `tests/test_progress.py` checks finished sessions with a completed set, owner scoping, local finish dates and Monday-based weeks with zero periods. The year calendar and streaks remain pending for #81. |
 | PROGRESS-02 | Pending | Pending — timezone boundaries and streaks. |
 | PROGRESS-03 | Pending | Pending — cross-plan aggregation and drill-down. |
 | PROGRESS-04 | Pending | Pending — missing data, bodyweight and estimate limits. |
 | PROGRESS-05 | Pending | Pending — prescription snapshots and changes. |
 | PROGRESS-06 | Pending | Pending — weekly Program totals. |
 | PROGRESS-07 | Pending | Pending — records, ties, filters and deletion. |
-| PROGRESS-08 | Pending | Pending — period comparisons and accessible chart tables. |
-| PROGRESS-09 | Pending | Pending — navigation, scoped links and account isolation. |
+| PROGRESS-08 | The overview renders frequency bars with an equivalent linked table; interactive range and bucket controls preserve URL state through HTMX. | `tests/test_progress.py` checks custom ranges, empty-period buckets and filter state. Remaining range-boundary, comparison and chart/table journey checks are pending. |
+| PROGRESS-09 | The navigation journey opens Progress on desktop and mobile. | `tests/test_progress.py` verifies Progress is signed-in and personal session counts are owner scoped. Dashboard, plan and Finished Session shortcuts remain pending for #87. |
 | OPS-01 | — | <code>tests/test_runtime.py</code> checks configuration, missing storage and explicit initialization. <code>scripts/smoke-docker.sh</code> checks non-root Compose startup, database readiness, Google redirect, CSS and a saved user after replacement and restart. See the [isolated daemon restart](#isolated-release-evidence) and [host rehearsal](docker.md). Live Google callback and physical host reboot remain manual. |
 | OPS-02 | — | [Cutover rehearsal](../scripts/rehearse-cutover.sh) exercises missing and empty storage, rollback, restored SQLite and PostgreSQL copies, production Host, Google redirect and unchanged Active and Finished Session details and totals over HTTP. [Host validation](deployment.md) covers live sign-in, TLS proxy and systemd manually. |
 | OPS-03 | — | [scripts/test-release.sh](../scripts/test-release.sh) checks tag and actor eligibility, failed smoke, isolated registry publication, revision after digest pull and duplicate refusal. Hosted [ruleset and CI rehearsal](releases.md) pending. |
