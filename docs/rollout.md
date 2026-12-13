@@ -108,3 +108,5 @@ rollout still exits unsuccessfully and leaves the failed tag suppressed.
 The previous digest must pass a schema check before restarting, then pass
 the normal running image and HTTP health checks. No script restores live
 data.
+
+After verifying installation and recovery, [opt in to automatic updates](updates.md).

@@ -38,3 +38,4 @@ devenv.local.yaml
 /runtime.env
 /data/
 /backups/
+/registry.netrc
