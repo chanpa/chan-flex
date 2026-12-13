@@ -62,6 +62,29 @@ def _add_months(value: date) -> date:
     )
 
 
+def _resolve_date_range(
+    range_key: str,
+    *,
+    today: date,
+    start_date: date | None,
+    end_date: date | None,
+    history_dates: list[date],
+) -> tuple[date, date]:
+    if range_key == "4w":
+        return today - timedelta(days=27), today
+    if range_key == "3m":
+        return _shift_month(today, -3) + timedelta(days=1), today
+    if range_key == "6m":
+        return _shift_month(today, -6) + timedelta(days=1), today
+    if range_key == "1y":
+        return _shift_month(today, -12) + timedelta(days=1), today
+    if range_key == "all":
+        return min(history_dates, default=today), max([today, *history_dates])
+    start = start_date or (today - timedelta(days=89))
+    end = end_date or today
+    return (end, start) if end < start else (start, end)
+
+
 class ProgressService:
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -178,26 +201,13 @@ class ProgressService:
 
         record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
 
-        if range_key == "4w":
-            start = today - timedelta(days=27)
-            end = today
-        elif range_key == "3m":
-            start = _shift_month(today, -3) + timedelta(days=1)
-            end = today
-        elif range_key == "6m":
-            start = _shift_month(today, -6) + timedelta(days=1)
-            end = today
-        elif range_key == "1y":
-            start = _shift_month(today, -12) + timedelta(days=1)
-            end = today
-        elif range_key == "all":
-            start = min((finished for _, finished in dated), default=today)
-            end = today
-        else:
-            start = start_date or (today - timedelta(days=89))
-            end = end_date or today
-            if end < start:
-                start, end = end, start
+        start, end = _resolve_date_range(
+            range_key,
+            today=today,
+            start_date=start_date,
+            end_date=end_date,
+            history_dates=[finished for _, finished in dated],
+        )
 
         if bucket == "weekly":
             first = start - timedelta(days=start.weekday())
@@ -526,7 +536,13 @@ class ProgressService:
         )
 
         if selected_program is None:
-            start, end = self._date_range(range_key, start_date, end_date, today, [])
+            start, end = _resolve_date_range(
+                range_key,
+                today=today,
+                start_date=start_date,
+                end_date=end_date,
+                history_dates=[],
+            )
             return {
                 "programs": programs,
                 "program": None,
@@ -567,12 +583,12 @@ class ProgressService:
             (session, _local_date(session.finished_at, zone_name))
             for session in sessions
         ]
-        start, end = self._date_range(
+        start, end = _resolve_date_range(
             range_key,
-            start_date,
-            end_date,
-            today,
-            [finished for _, finished in dated],
+            today=today,
+            start_date=start_date,
+            end_date=end_date,
+            history_dates=[finished for _, finished in dated],
         )
         filtered = [
             (session, finished)
@@ -691,30 +707,6 @@ class ProgressService:
             "sets": "sets",
             "time": "minutes",
         }[metric]
-
-    @staticmethod
-    def _date_range(
-        range_key: str,
-        start_date: date | None,
-        end_date: date | None,
-        today: date,
-        finished_dates: list[date],
-    ) -> tuple[date, date]:
-        if range_key == "4w":
-            start, end = today - timedelta(days=27), today
-        elif range_key == "3m":
-            start, end = _shift_month(today, -3) + timedelta(days=1), today
-        elif range_key == "6m":
-            start, end = _shift_month(today, -6) + timedelta(days=1), today
-        elif range_key == "1y":
-            start, end = _shift_month(today, -12) + timedelta(days=1), today
-        elif range_key == "all":
-            start, end = min(finished_dates, default=today), today
-        else:
-            start, end = start_date or (today - timedelta(days=89)), end_date or today
-            if end < start:
-                start, end = end, start
-        return start, end
 
     async def get_exercise_progress(
         self,
@@ -933,26 +925,13 @@ class ProgressService:
                 point["session_id"],
             ),
         )
-        if range_key == "4w":
-            start = today - timedelta(days=27)
-            end = today
-        elif range_key == "3m":
-            start = _shift_month(today, -3) + timedelta(days=1)
-            end = today
-        elif range_key == "6m":
-            start = _shift_month(today, -6) + timedelta(days=1)
-            end = today
-        elif range_key == "1y":
-            start = _shift_month(today, -12) + timedelta(days=1)
-            end = today
-        elif range_key == "all":
-            start = min((point["date"] for point in points), default=today)
-            end = max((today, *(point["date"] for point in points)))
-        else:
-            start = start_date or (today - timedelta(days=89))
-            end = end_date or today
-            if end < start:
-                start, end = end, start
+        start, end = _resolve_date_range(
+            range_key,
+            today=today,
+            start_date=start_date,
+            end_date=end_date,
+            history_dates=[point["date"] for point in points],
+        )
         points = [point for point in points if start <= point["date"] <= end]
         record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
         for point in points:
@@ -1114,12 +1093,12 @@ class ProgressService:
             for session in sessions
             if session.finished_at is not None
         ]
-        start, end = _progress_period(
+        start, end = _resolve_date_range(
             range_key,
             today=today,
             start_date=start_date,
             end_date=end_date,
-            dates=[finished for _, finished in dated_sessions],
+            history_dates=[finished for _, finished in dated_sessions],
         )
 
         previous: WorkoutSession | None = None
@@ -1239,29 +1218,6 @@ def _exercise_chart_segments(
         for segment in segments
     ]
     return segments, areas
-
-
-def _progress_period(
-    range_key: str,
-    *,
-    today: date,
-    start_date: date | None,
-    end_date: date | None,
-    dates: list[date],
-) -> tuple[date, date]:
-    if range_key == "4w":
-        return today - timedelta(days=27), today
-    if range_key == "3m":
-        return _shift_month(today, -3) + timedelta(days=1), today
-    if range_key == "6m":
-        return _shift_month(today, -6) + timedelta(days=1), today
-    if range_key == "1y":
-        return _shift_month(today, -12) + timedelta(days=1), today
-    if range_key == "all":
-        return min(dates, default=today), today
-    start = start_date or (today - timedelta(days=89))
-    end = end_date or today
-    return (end, start) if end < start else (start, end)
 
 
 def _workout_metric_display(metric: str, value: float | int | None) -> str:
