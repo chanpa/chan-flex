@@ -137,6 +137,7 @@ enable_updates() {
         echo "Finish Docker setup first in $install_dir." >&2; exit 1;
     }
     prepare_files
+    cd "$install_dir"
     command -v docker >/dev/null && docker compose ps --status running | grep -q app || {
         echo 'Start and verify the Docker app before enabling updates.' >&2; exit 1;
     }
@@ -144,7 +145,6 @@ enable_updates() {
         echo 'Install flock, curl and jq first (Debian/Ubuntu: sudo apt install util-linux curl jq).' >&2; exit 1;
     }
     command -v crontab >/dev/null || { echo 'Install and enable cron first.' >&2; exit 1; }
-    cd "$install_dir"
     (crontab -l 2>/dev/null | grep -vF 'updates.sh poll' || true
         printf '*/10 * * * * cd %s && umask 077 && /bin/bash updates.sh poll >>updates.log 2>&1\n' "$install_dir") | crontab -
     bash updates.sh resume
