@@ -179,6 +179,7 @@
                         {% set bar_width = [stride * 0.62, 34]|min %}
                         {% set bar_height = (item.count / max_count * 152) if max_count else 0 %}
                         <a href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}" tabindex="0" aria-label="{{ item.start.strftime('%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions">
+                            <title>{{ item.start.strftime('%B %Y' if bucket == 'monthly' else '%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}</title>
                             <rect x="{{ 42 + loop.index0 * stride + (stride - bar_width) / 2 }}" y="{{ 196 - bar_height }}" width="{{ bar_width }}" height="{{ bar_height }}" rx="{{ bar_width / 2 }}" fill="var(--accent)" class="frequency-bar" />
                             <text x="{{ 42 + loop.index0 * stride + stride / 2 }}" y="220" text-anchor="middle" class="chart-axis">{{ item.start.strftime('%b %-d') if bucket == 'weekly' else item.start.strftime('%b') }}</text>
                         </a>

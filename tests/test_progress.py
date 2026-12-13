@@ -184,6 +184,115 @@ async def test_progress_page_is_signed_in_and_keeps_filter_selection(client, app
 
 
 @pytest.mark.asyncio
+async def test_progress_charts_reveal_each_period_value_on_pointer_hover(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=finished_at - timedelta(minutes=45),
+        finished_at=finished_at,
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=occurrence.id,
+            set_number=1,
+            completed=True,
+            weight_kg=50,
+            reps_completed=5,
+        )
+    )
+    await db_session.commit()
+
+    weekly = await client.get("/progress?range=all&bucket=weekly")
+    monthly = await client.get("/progress?range=all&bucket=monthly")
+    program = await client.get(
+        f"/progress?tab=programs&program_id={workout.program_id}&range=all"
+    )
+    workout_page = await client.get(
+        f"/progress/workouts?workout_id={workout.id}&range=all&metric=volume"
+    )
+
+    assert weekly.status_code == monthly.status_code == 200
+    assert program.status_code == workout_page.status_code == 200
+    local_date = local_datetime(finished_at, user.timezone).date()
+    week_start = local_date - timedelta(days=local_date.weekday())
+    assert (
+        f"<title>{week_start.strftime('%b %-d, %Y')}: 1 session</title>" in weekly.text
+    )
+    assert f"<title>{local_date.strftime('%B %Y')}: 1 session</title>" in monthly.text
+    assert (
+        f"<title>Week of {week_start.strftime('%b %-d, %Y')}: 1 session</title>"
+        in program.text
+    )
+    assert (
+        f"<title>{local_date.strftime('%b %-d, %Y')}: 250 kg</title>"
+        in workout_page.text
+    )
+
+
+@pytest.mark.asyncio
+async def test_all_history_range_includes_future_finished_sessions_in_every_view(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    today = date(2026, 3, 1)
+    session = WorkoutSession(
+        user_id=user.id,
+        workout_id=workout.id,
+        started_at=datetime(2026, 3, 3, 11),
+        finished_at=datetime(2026, 3, 3, 12),
+    )
+    db_session.add(session)
+    await db_session.flush()
+    db_session.add(
+        SessionSet(
+            session_id=session.id,
+            workout_exercise_id=occurrence.id,
+            set_number=1,
+            completed=True,
+            weight_kg=50,
+            reps_completed=5,
+        )
+    )
+    await db_session.commit()
+
+    service = ProgressService(db_session)
+    overview = await service.get_overview(user.id, range_key="all", today=today)
+    exercise = await service.get_exercise_progress(
+        user.id,
+        exercise_id=workout_with_exercise["exercise"].id,
+        range_key="all",
+        today=today,
+    )
+    program = await service.get_program_progress(
+        user.id,
+        program_id=workout.program_id,
+        range_key="all",
+        today=today,
+    )
+    workout_result = await service.get_workout_progress(
+        user.id,
+        workout_id=workout.id,
+        range_key="all",
+        today=today,
+    )
+
+    expected_end = date(2026, 3, 3)
+    assert overview["end_date"] == expected_end
+    assert exercise["end_date"] == expected_end
+    assert program["end_date"] == expected_end
+    assert workout_result["end_date"] == expected_end
+
+
+@pytest.mark.asyncio
 async def test_overview_default_periods_cover_three_months_and_monthly_zeros(
     db_session, user
 ):

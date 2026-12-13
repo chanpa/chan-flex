@@ -80,6 +80,7 @@
                         {% for attempt in attempts %}
                             {% if attempt.value is not none %}
                                 <a href="/sessions/{{ attempt.id }}" aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Open session details">
+                                    <title>{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}</title>
                                     <circle cx="{{ attempt.x }}" cy="{{ attempt.y }}" r="7" fill="var(--accent)" stroke="var(--surface-card)" stroke-width="3" />
                                 </a>
                             {% endif %}
