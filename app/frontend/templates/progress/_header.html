@@ -1,7 +1,8 @@
 <header class="mb-4 sm:mb-6">
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            <a href="/progress">/ Progress</a>
+            <span aria-hidden="true">/</span>
+            <a href="/progress">Progress</a>
             {% if tab != 'overview' %}<span aria-hidden="true">/</span><span class="breadcrumb-active">{{ tab|capitalize }}</span>{% endif %}
         </nav>
     </div>
