@@ -2,7 +2,7 @@ import asyncio
 import base64
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 from itsdangerous import TimestampSigner
@@ -168,6 +168,54 @@ async def test_program_progress_shows_weekly_chart_table_and_session_drilldown(
             )
             session_rows = page.get_by_role("table").get_by_role("row")
             await expect(session_rows.filter(has_text="1 session")).to_have_count(2)
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_overview_statistics_compare_custom_period_with_previous_week(
+    browser_app,
+):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 390, "height": 844})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            current_date = browser_app["current_session_local_date"]
+            start_date = (
+                datetime.fromisoformat(current_date).date() - timedelta(days=6)
+            ).isoformat()
+            response = await page.goto(
+                f"{browser_app['base_url']}/progress?range=custom"
+                f"&start={start_date}&end={current_date}"
+            )
+
+            assert response is not None and response.status == 200
+            cards = page.get_by_role("region", name="Overview statistics").get_by_role(
+                "article"
+            )
+            await expect(cards).to_have_count(4)
+            sessions = page.get_by_role("article", name="Finished sessions")
+            volume = page.get_by_role("article", name="Training volume")
+            training_time = page.get_by_role("article", name="Training time")
+            records = page.get_by_role("article", name="Personal records")
+            await expect(sessions).to_contain_text("1 session")
+            await expect(sessions).to_contain_text("vs")
+            await expect(volume).to_contain_text("682 kg")
+            await expect(volume).to_contain_text("+202 kg")
+            await expect(training_time).to_contain_text("60 minutes")
+            await expect(training_time).to_contain_text("0 minutes")
+            await expect(records).to_contain_text("3 records")
+            await expect(records).to_contain_text("+3 records")
         finally:
             await browser.close()
 

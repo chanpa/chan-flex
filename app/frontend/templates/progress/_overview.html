@@ -59,6 +59,28 @@
             <p class="tag text-muted">{{ total_sessions }} qualifying {{ 'session' if total_sessions == 1 else 'sessions' }} · {{ timezone_name }}</p>
         </form>
 
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-8" aria-label="Overview statistics">
+            {% for item in statistics %}
+                <article class="summary p-4 sm:p-5" aria-label="{{ item.label }}">
+                    <p class="tag text-muted">{{ item.label }}</p>
+                    <p class="display text-2xl sm:text-3xl font-bold mt-1">
+                        {% if item.value is none %}Not available{% else %}{{ '%g'|format(item.value) }} <span class="text-base font-medium">{% if item.value == 1 and item.unit == 'sessions' %}session{% elif item.value == 1 and item.unit == 'records' %}record{% elif item.value == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}</span>{% endif %}
+                    </p>
+                    {% if comparisons_available and item.change is not none %}
+                        <p class="text-sm text-muted mt-2">
+                            {% if item.change > 0 %}+{% endif %}{{ '%g'|format(item.change) }} {% if item.change|abs == 1 and item.unit == 'sessions' %}session{% elif item.change|abs == 1 and item.unit == 'records' %}record{% elif item.change|abs == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}
+                            {% if item.change_percent is not none %}({% if item.change_percent > 0 %}+{% endif %}{{ '%g'|format(item.change_percent) }}%){% endif %}
+                            <span class="block text-xs text-faint">vs {{ comparison_start_date.strftime('%b %-d') }} – {{ comparison_end_date.strftime('%b %-d, %Y') }}</span>
+                        </p>
+                    {% elif comparisons_available %}
+                        <p class="text-sm text-faint mt-2">Comparison unavailable</p>
+                    {% else %}
+                        <p class="text-sm text-faint mt-2">No period comparison</p>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </section>
+
         <section class="mb-8" aria-labelledby="activity-title">
             <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
                 <div>
