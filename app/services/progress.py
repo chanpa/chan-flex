@@ -970,12 +970,13 @@ class ProgressService:
             for point in points
             if point[values_by_metric[selected_metric]] is not None
         ]
+        chart_maximum = max(chart_values, default=0)
         chart_segments, area_segments = _exercise_chart_segments(
             points,
             values_by_metric[selected_metric],
             start,
             end,
-            max(chart_values, default=0),
+            chart_maximum,
         )
         best_weight = max(
             (
@@ -1002,6 +1003,9 @@ class ProgressService:
                 "metric": selected_metric,
                 "metric_label": metric_label,
                 "metric_unit": metric_unit,
+                "chart_ticks": [
+                    round(chart_maximum * guide / 3, 1) for guide in range(4)
+                ],
                 "default_metric": "reps" if is_bodyweight else "weight",
                 "metrics": metrics,
                 "points": points,
