@@ -1313,6 +1313,7 @@
 @layer components {
   .record-gold {
     color: var(--record-gold);
+    fill: var(--record-gold);
     font-weight: 700;
   }
   .workout-anatomy-map {
