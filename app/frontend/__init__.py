@@ -5,6 +5,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app.db.models.user import User
+from app.services.timezones import local_datetime
 
 templates = Jinja2Templates(
     directory=Path(__file__).parent.parent / "frontend/templates"
@@ -26,6 +27,7 @@ def render(
         context={
             "current_user": current_user,
             "active_page": active_page,
+            "local_datetime": local_datetime,
             **(context or {}),
         },
         status_code=status_code,
