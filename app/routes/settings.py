@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.services.timezones import DEFAULT_TIMEZONE
+from app.services.timezones import DEFAULT_TIMEZONE, timezone_choices
 
 router = APIRouter()
 
@@ -20,7 +20,10 @@ async def settings_page(
     return render(
         request,
         "settings.html",
-        {"timezone_value": current_user.timezone or DEFAULT_TIMEZONE},
+        {
+            "timezone_value": current_user.timezone or DEFAULT_TIMEZONE,
+            "timezone_choices": timezone_choices(),
+        },
         current_user=current_user,
         active_page="settings",
     )
@@ -41,8 +44,9 @@ async def update_timezone(
             request,
             "settings.html",
             {
-                "timezone_value": timezone_name,
-                "error": "Enter a valid IANA time zone, such as Europe/Helsinki.",
+                "timezone_value": current_user.timezone or DEFAULT_TIMEZONE,
+                "timezone_choices": timezone_choices(),
+                "error": "Choose a valid IANA time zone.",
             },
             current_user=current_user,
             active_page="settings",

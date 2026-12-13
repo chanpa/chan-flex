@@ -18,17 +18,18 @@
             {% endif %}
             <form method="post" action="/settings/timezone" class="grid gap-3">
                 <label for="timezone" class="font-semibold">Time zone</label>
-                <input
+                <select
                     id="timezone"
                     name="timezone"
-                    type="text"
-                    value="{{ timezone_value }}"
-                    autocomplete="off"
                     required
                     aria-describedby="timezone-help"
                     class="input-field"
-                />
-                <p id="timezone-help" class="text-faint text-sm">Use an IANA name, such as Europe/Helsinki or America/Los_Angeles.</p>
+                >
+                    {% for timezone in timezone_choices %}
+                        <option value="{{ timezone }}" {% if timezone == timezone_value %}selected{% endif %}>{{ timezone }}</option>
+                    {% endfor %}
+                </select>
+                <p id="timezone-help" class="text-faint text-sm">Choose the IANA time zone used for your training dates and progress.</p>
                 <div><button type="submit" class="btn-primary">Save time zone</button></div>
             </form>
         </div>
