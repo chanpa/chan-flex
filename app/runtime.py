@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import json
 import os
 from pathlib import Path
 
@@ -11,14 +12,50 @@ from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import inspect
+from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
+
+
+def database_url(*, initialize=False):
+    url = make_url(os.environ["DATABASE_URL"])
+    if url.drivername == "sqlite+aiosqlite":
+        path = Path(url.database or "")
+        if not path.is_absolute() or url.query:
+            raise SystemExit("Require an absolute SQLite file without URI options")
+        if not initialize and not path.is_file():
+            raise SystemExit("Missing SQLite database")
+    elif url.drivername != "postgresql+psycopg" or not url.database:
+        raise SystemExit("Require SQLite or an explicit PostgreSQL database")
+    return url
+
+
+def account_marker():
+    return Path(os.environ["CHANFLEX_BACKUP_DIR"]) / ".expected-users"
+
+
+def verify_accounts(accounts, *, cutover=False):
+    marker = account_marker()
+    if cutover and not marker.exists() and accounts:
+        with marker.open("x") as file:
+            json.dump(sorted(accounts), file)
+    expected = json.loads(marker.read_text())
+    if not isinstance(expected, list) or not set(expected).issubset(accounts):
+        raise SystemExit("Missing expected Chan Flex accounts")
+    if not expected and accounts:
+        # A fresh installation has no accounts until the first sign-in.
+        from tempfile import NamedTemporaryFile
+
+        with NamedTemporaryFile("w", dir=marker.parent, delete=False) as file:
+            json.dump(sorted(accounts), file)
+        os.replace(file.name, marker)
 
 
 def inspect_schema(connection):
     tables = set(inspect(connection).get_table_names())
     revisions = MigrationContext.configure(connection).get_current_heads()
+    if "users" in tables:
+        verify_accounts(set(connection.scalars(text("SELECT id FROM users"))))
     return tables, revisions
 
 
@@ -54,21 +91,14 @@ def main():
     ):
         if not os.getenv(key, "").strip():
             raise SystemExit(f"Missing {key}")
-    url = make_url(os.environ["DATABASE_URL"])
-    if url.drivername == "sqlite+aiosqlite":
-        path = Path(url.database or "")
-        if not path.is_absolute() or url.query:
-            raise SystemExit("Require an absolute SQLite file without URI options")
-        if action != "init" and not path.is_file():
-            raise SystemExit("Missing SQLite database")
-    elif url.drivername != "postgresql+psycopg" or not url.database:
-        raise SystemExit("Require SQLite or an explicit PostgreSQL database")
-
+    url = database_url(initialize=action == "init")
     config = Config("alembic.ini")
     tables, revisions = asyncio.run(schema(url))
     if action == "init":
         if tables:
             raise SystemExit("Initialization requires an empty database")
+        with account_marker().open("x") as file:
+            json.dump([], file)
     elif not revisions or "users" not in tables:
         raise SystemExit("Missing Chan Flex schema")
     if action in ("init", "migrate"):

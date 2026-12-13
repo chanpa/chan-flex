@@ -8,6 +8,7 @@ import pytest
 def production(tmp_path):
     return {
         "ENV": "production",
+        "CHANFLEX_BACKUP_DIR": str(tmp_path),
         "AUTH_PROVIDER": "google",
         "GOOGLE_CLIENT_ID": "test-client",
         "GOOGLE_CLIENT_SECRET": "test-client-secret",

@@ -13,12 +13,12 @@ cd "$root"
 export COMPOSE_PROJECT_NAME="smoke$$"
 cleanup() {
     docker compose down
-    docker run --rm --user 0 -v "$root/data:/data" "$CHANFLEX_IMAGE" rm -f /data/chanflex.db
+    docker run --rm --user 0 -v "$root:/test" "$CHANFLEX_IMAGE" rm -rf /test/data /test/backups
     rm -rf "$root"
 }
 trap cleanup EXIT
 mkdir data backups
-docker run --rm --user 0 -v "$root/data:/data" "$CHANFLEX_IMAGE" chown 10001:10001 /data
+docker run --rm --user 0 -v "$root/data:/data" -v "$root/backups:/backups" "$CHANFLEX_IMAGE" chown 10001:10001 /data /backups
 cat > runtime.env <<'ENV'
 DATABASE_URL=sqlite+aiosqlite:////data/chanflex.db
 GOOGLE_CLIENT_ID=smoke-client

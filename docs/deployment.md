@@ -80,7 +80,11 @@ pg_restore --exit-on-error --single-transaction --no-owner --no-acl -d service=c
 
 Supply email, sessions and sets from the frozen source. Repeat the check
 for each expected account before and after migration. A schema check alone
-cannot identify the correct training history.
+cannot identify the correct training history. The first successful check
+records the database's account IDs in `backups/.expected-users`. Preserve
+this private file separately from the database, including during restores.
+Migration, startup and readiness reject a missing marker or missing recorded
+accounts. This safeguard cannot detect loss of individual sessions.
 
 ```sh
 set -eu

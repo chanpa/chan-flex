@@ -60,6 +60,11 @@ requires an existing schema. Only run it after stopping writers and verifying
 a recovery copy. Keep the TLS proxy on the same host forwarding
 https://flex.chanpalizer.com to 127.0.0.1:8001 with the original Host header.
 Open the styled landing page, sign in through Google and confirm your dashboard.
+Run `docker compose exec app python -m app.runtime health` after signing in.
+Initialization creates `backups/.expected-users` with an empty list. The first
+runtime check that sees accounts records their IDs there. Keep this private
+file with the installation, including during restores. Never reset it to
+bypass a missing account warning.
 
 ## Offline rehearsal
 

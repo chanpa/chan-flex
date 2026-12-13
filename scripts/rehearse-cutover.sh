@@ -19,7 +19,7 @@ cat >> compose.yaml <<'YAML'
 YAML
 cleanup() {
     docker compose down -v
-    docker run --rm --user 0 -v "$root/data:/data" -v "$root/backups:/backups" "$CHANFLEX_IMAGE" rm -f /backups/recovery.db /data/source.db /data/copy.db
+    docker run --rm --user 0 -v "$root/data:/data" -v "$root/backups:/backups" "$CHANFLEX_IMAGE" rm -f /backups/.expected-users /backups/recovery.db /data/source.db /data/copy.db
     rm -rf "$root"
 }
 trap cleanup EXIT
@@ -98,8 +98,10 @@ PY
         docker compose exec -T db createdb -U postgres copy.db
         docker compose exec -T db pg_restore -U postgres --exit-on-error -d copy.db < recovery.dump
     fi
+    run rm /backups/.expected-users
     check
     run python -m app.runtime migrate
     check
     verify
+    run rm /backups/.expected-users
 done

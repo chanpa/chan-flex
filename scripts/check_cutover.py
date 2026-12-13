@@ -1,4 +1,4 @@
-"""Read-only preflight for an existing installation, run inside Compose."""
+"""Verify records and save expected accounts for an existing installation, run inside Compose."""
 
 import asyncio
 import os
@@ -6,24 +6,21 @@ import sys
 from pathlib import Path
 
 from sqlalchemy import text
-from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
+
+from app.runtime import database_url, verify_accounts
 
 
 async def main():
     email, sessions, sets = sys.argv[1:]
     expected = (1, int(sessions), int(sets))
-    url = make_url(os.environ["DATABASE_URL"])
+    url = database_url()
     if url.drivername == "sqlite+aiosqlite":
         path = Path(url.database or "")
-        if not path.is_absolute() or url.query or not path.is_file():
-            raise SystemExit("Missing or invalid SQLite file")
         if not os.access(path, os.R_OK | os.W_OK) or not os.access(
             path.parent, os.W_OK
         ):
             raise SystemExit("Insufficient SQLite permissions")
-    elif url.drivername != "postgresql+psycopg" or not url.database:
-        raise SystemExit("Unsupported database")
     engine = create_async_engine(url)
     async with engine.connect() as connection:
         result = await connection.execute(
@@ -41,6 +38,8 @@ async def main():
             raise SystemExit(
                 f"Users, sessions, sets: expected {expected}, found {actual}"
             )
+        accounts = await connection.scalars(text("SELECT id FROM users"))
+        verify_accounts(set(accounts), cutover=True)
     await engine.dispose()
 
 

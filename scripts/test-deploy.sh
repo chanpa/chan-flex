@@ -157,4 +157,18 @@ for path in ["/data/chanflex.db", sys.argv[1]]:
 PY
     fi
     docker compose stop app
+    # Keep the same URL, SQLite inode and current schema, losing only the data.
+    docker compose run --rm -T app python - <<'PYTHON'
+import os, sqlite3, psycopg
+url = os.environ["DATABASE_URL"]
+db = sqlite3.connect("/data/chanflex.db") if url.startswith("sqlite") else psycopg.connect(url.replace("+psycopg",""))
+with db:
+    db.execute("DELETE FROM users")
+PYTHON
+    for action in migrate check; do
+        if docker compose run --rm -T app python -m app.runtime "$action"; then
+            echo "Accepted empty replacement on $backend during $action"; exit 1
+        fi
+    done
+    docker compose run --rm -T app rm /backups/.expected-users
 done
