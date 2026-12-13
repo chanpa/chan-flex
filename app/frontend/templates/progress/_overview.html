@@ -5,6 +5,23 @@
     <a class="btn btn-secondary" href="/progress/workouts">Workouts</a>
     <a class="btn btn-secondary" href="/progress/programs">Programs</a>
 </nav>
+{% if recent_records %}
+    <section class="summary p-4 sm:p-6 mb-4" aria-labelledby="personal-records-title">
+        <p class="tag text-muted mb-1">Recent achievements</p>
+        <h2 id="personal-records-title" class="display text-xl sm:text-2xl font-bold mb-3">Recent personal records</h2>
+        <ul class="divide-y divide-[var(--border-subtle)]" aria-label="Recent personal records">
+            {% for record in recent_records %}
+                <li class="py-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="record-gold" aria-hidden="true">★</span>
+                    <a class="progress-link" href="/sessions/{{ record.session_id }}">{{ record.exercise_name }}</a>
+                    <span>{{ record.label }} record: {{ '%g'|format(record.value) }} {{ record.unit }}</span>
+                    <span class="text-muted">(+{{ '%g'|format(record.improvement) }} {{ record.unit }}; previous best {{ '%g'|format(record.previous_best) }} {{ record.unit }})</span>
+                    <time class="text-sm text-faint" datetime="{{ record.date.isoformat() }}">{{ record.date.strftime('%b %-d, %Y') }}</time>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}
 <section class="card-stack" aria-labelledby="frequency-title">
     <div class="summary p-4 sm:p-6">
         <form

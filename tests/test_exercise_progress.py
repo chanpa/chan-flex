@@ -177,6 +177,13 @@ async def test_bodyweight_exercise_has_reps_without_estimated_one_rep_max(
         datetime(2026, 3, 10, 10),
         [(occurrence, True, 10, 8)],
     )
+    await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 11, 10),
+        [(occurrence, True, 12, 9)],
+    )
     await db_session.commit()
 
     result = await ProgressService(db_session).get_exercise_progress(
@@ -184,15 +191,188 @@ async def test_bodyweight_exercise_has_reps_without_estimated_one_rep_max(
         exercise_id=bodyweight.id,
         range_key="all",
         timezone_name="UTC",
-        today=datetime(2026, 3, 10).date(),
+        today=datetime(2026, 3, 11).date(),
     )
 
     assert result["default_metric"] == "reps"
     assert result["metrics"] == ["reps", "weight", "volume"]
-    assert result["best_reps"] == 8
-    assert result["best_weight"] == 10
+    assert result["best_reps"] == 9
+    assert result["best_weight"] == 12
     assert result["best_e1rm"] is None
     assert result["points"][0]["volume"] == 80
+    assert {item["metric"] for item in result["points"][1]["records"]} == {
+        "weight",
+        "reps",
+        "volume",
+    }
+
+
+@pytest.mark.asyncio
+async def test_personal_records_compare_lifetime_baselines_before_filters_and_recalculate_on_delete(
+    db_session, user, workout_with_exercise
+):
+    exercise = workout_with_exercise["exercise"]
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 1, 10),
+        [(occurrence, True, 100, 1)],
+    )
+    await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 2, 10),
+        [(occurrence, True, 100, 1)],
+    )
+    record = await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 3, 10),
+        [(occurrence, True, 110, 2)],
+    )
+    later = await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 4, 10),
+        [(occurrence, True, 105, 1)],
+    )
+    other_user = type(user)(
+        google_id="other-record-user", email="other-record@example.test"
+    )
+    db_session.add(other_user)
+    await db_session.flush()
+    await _session(
+        db_session,
+        other_user,
+        workout,
+        datetime(2026, 3, 5, 10),
+        [(occurrence, True, 500, 20)],
+    )
+    await db_session.commit()
+
+    progress = ProgressService(db_session)
+    tied_result = await progress.get_exercise_progress(
+        user.id,
+        exercise_id=exercise.id,
+        range_key="custom",
+        start_date=datetime(2026, 3, 2).date(),
+        end_date=datetime(2026, 3, 2).date(),
+        timezone_name="UTC",
+        today=datetime(2026, 3, 5).date(),
+    )
+    assert tied_result["points"][0]["records"] == []
+
+    record_result = await progress.get_exercise_progress(
+        user.id,
+        exercise_id=exercise.id,
+        range_key="custom",
+        start_date=datetime(2026, 3, 3).date(),
+        end_date=datetime(2026, 3, 3).date(),
+        timezone_name="UTC",
+        today=datetime(2026, 3, 5).date(),
+    )
+    earned = record_result["points"][0]["records"]
+    assert {item["metric"] for item in earned} == {
+        "weight",
+        "reps",
+        "e1rm",
+        "volume",
+    }
+    assert {
+        item["metric"]: (item["value"], item["previous_best"], item["improvement"])
+        for item in earned
+    } == {
+        "weight": (110, 100, 10),
+        "reps": (2, 1, 1),
+        "e1rm": (
+            pytest.approx(110 * (1 + 2 / 30)),
+            100,
+            pytest.approx(110 * (1 + 2 / 30) - 100),
+        ),
+        "volume": (220, 100, 120),
+    }
+
+    await db_session.delete(record)
+    await db_session.commit()
+    recalculated = await progress.get_exercise_progress(
+        user.id,
+        exercise_id=exercise.id,
+        range_key="custom",
+        start_date=datetime(2026, 3, 4).date(),
+        end_date=datetime(2026, 3, 4).date(),
+        timezone_name="UTC",
+        today=datetime(2026, 3, 5).date(),
+    )
+    assert {item["metric"] for item in recalculated["points"][0]["records"]} == {
+        "weight",
+        "e1rm",
+        "volume",
+    }
+    assert all(
+        item["session_id"] == later.id for item in recalculated["points"][0]["records"]
+    )
+
+
+@pytest.mark.asyncio
+async def test_missing_metric_does_not_establish_a_record_baseline(
+    db_session, user, workout_with_exercise
+):
+    exercise = workout_with_exercise["exercise"]
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 1, 10),
+        [(occurrence, True, None, 8)],
+    )
+    measured_baseline = await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 2, 10),
+        [(occurrence, True, 50, 8)],
+    )
+    improved = await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 3, 10),
+        [(occurrence, True, 55, 8)],
+    )
+    await db_session.commit()
+
+    result = await ProgressService(db_session).get_exercise_progress(
+        user.id,
+        exercise_id=exercise.id,
+        range_key="all",
+        timezone_name="UTC",
+        today=datetime(2026, 3, 3).date(),
+    )
+
+    baseline_records = next(
+        point["records"]
+        for point in result["points"]
+        if point["session_id"] == measured_baseline.id
+    )
+    improved_records = next(
+        point["records"]
+        for point in result["points"]
+        if point["session_id"] == improved.id
+    )
+    assert baseline_records == []
+    assert {item["metric"] for item in improved_records} == {
+        "weight",
+        "e1rm",
+        "volume",
+    }
 
 
 @pytest.mark.asyncio
