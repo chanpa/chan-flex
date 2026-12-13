@@ -193,3 +193,129 @@ async def test_dashboard_shortcuts_and_empty_state(browser_app):
             ).to_have_attribute("href", "/programs")
         finally:
             await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 1280, "height": 900})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(base_url)
+            chart = page.get_by_role(
+                "img", name="Daily training activity during the past year"
+            )
+            await expect(chart).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="View Progress activity")
+            ).to_have_attribute("href", "/progress?range=1y")
+            await page.get_by_role("link", name="View Progress activity").click()
+            await expect(page).to_have_url(f"{base_url}/progress?range=1y")
+
+            await page.goto(f"{base_url}/exercises/{browser_app['exercise_id']}")
+            exercise_progress = page.get_by_role("link", name="Track personal progress")
+            await expect(exercise_progress).to_be_visible()
+            await exercise_progress.click()
+            await expect(page).to_have_url(
+                f"{base_url}/progress?tab=exercises&exercise_id={browser_app['exercise_id']}&return_to=%2Fexercises%2F{browser_app['exercise_id']}"
+            )
+            await expect(
+                page.get_by_role("heading", name="Playwright Bench Press")
+            ).to_be_visible()
+            await page.get_by_role("link", name="Back to Exercise").click()
+            await expect(page).to_have_url(
+                f"{base_url}/exercises/{browser_app['exercise_id']}"
+            )
+
+            await page.goto(
+                f"{base_url}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
+            )
+            await page.get_by_role("link", name="View Workout Progress").click()
+            await expect(page).to_have_url(
+                f"{base_url}/progress/workouts?workout_id={browser_app['workout_id']}&return_to=%2Fprograms%2F{browser_app['program_id']}%2Fworkouts%2F{browser_app['workout_id']}"
+            )
+            await page.get_by_role("link", name="Back to Workout").click()
+            await expect(page).to_have_url(
+                f"{base_url}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
+            )
+
+            await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
+            await page.get_by_role("link", name="View Program Progress").click()
+            await expect(page).to_have_url(
+                f"{base_url}/progress?tab=programs&program_id={browser_app['program_id']}&return_to=%2Fprograms%2F{browser_app['program_id']}"
+            )
+            await page.get_by_role("link", name="Back to Program").click()
+            await expect(page).to_have_url(
+                f"{base_url}/programs/{browser_app['program_id']}"
+            )
+
+            await page.goto(f"{base_url}/sessions/{browser_app['current_session_id']}")
+            await page.get_by_role(
+                "link", name="Open personal Progress for this Exercise"
+            ).first.click()
+            await expect(page).to_have_url(
+                f"{base_url}/progress?tab=exercises&exercise_id={browser_app['exercise_id']}&return_to=%2Fsessions%2F{browser_app['current_session_id']}"
+            )
+            await page.get_by_role("link", name="Back to Finished Session").click()
+            await expect(page).to_have_url(
+                f"{base_url}/sessions/{browser_app['current_session_id']}"
+            )
+
+            await page.set_viewport_size({"width": 390, "height": 844})
+            await page.get_by_role("button", name="Toggle theme").click()
+            await expect(page.locator("html")).to_have_class("light")
+            await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
+            await expect(
+                page.get_by_role("link", name="View Program Progress")
+            ).to_be_visible()
+            await page.get_by_role("link", name="View Program Progress").click()
+            await expect(
+                page.get_by_role("link", name="Back to Program")
+            ).to_be_visible()
+
+            await page.goto(f"{base_url}/exercises/{browser_app['exercise_id']}")
+            await expect(
+                page.get_by_role("link", name="Track personal progress")
+            ).to_be_visible()
+            await page.get_by_role("link", name="Track personal progress").click()
+            await expect(
+                page.get_by_role("link", name="Back to Exercise")
+            ).to_be_visible()
+
+            await page.get_by_role("button", name="Toggle theme").click()
+            await expect(page.locator("html")).not_to_have_class("light")
+            await page.goto(
+                f"{base_url}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
+            )
+            await expect(
+                page.get_by_role("link", name="View Workout Progress")
+            ).to_be_visible()
+            await page.get_by_role("link", name="View Workout Progress").click()
+            await expect(
+                page.get_by_role("link", name="Back to Workout")
+            ).to_be_visible()
+
+            await page.set_viewport_size({"width": 1280, "height": 900})
+            await page.get_by_role("button", name="Toggle theme").click()
+            await expect(page.locator("html")).to_have_class("light")
+            await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
+            await expect(
+                page.get_by_role("link", name="View Program Progress")
+            ).to_be_visible()
+            await page.get_by_role("link", name="View Program Progress").click()
+            await expect(
+                page.get_by_role("link", name="Back to Program")
+            ).to_be_visible()
+        finally:
+            await browser.close()

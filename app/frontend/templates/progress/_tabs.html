@@ -1,6 +1,7 @@
 <nav class="progress-tabs" aria-label="Progress views">
-    <a class="progress-tab {% if tab == 'overview' %}is-active{% endif %}" href="/progress" {% if tab == 'overview' %}aria-current="page"{% endif %}>Overview</a>
-    <a class="progress-tab {% if tab == 'exercises' %}is-active{% endif %}" href="/progress?tab=exercises" {% if tab == 'exercises' %}aria-current="page"{% endif %}>Exercises</a>
-    <a class="progress-tab {% if tab == 'workouts' %}is-active{% endif %}" href="/progress/workouts" {% if tab == 'workouts' %}aria-current="page"{% endif %}>Workouts</a>
-    <a class="progress-tab {% if tab == 'programs' %}is-active{% endif %}" href="/progress?tab=programs" {% if tab == 'programs' %}aria-current="page"{% endif %}>Programs</a>
+    <a class="progress-tab {% if tab == 'overview' %}is-active{% endif %}" href="/progress{% if return_to %}?return_to={{ return_to|urlencode }}{% endif %}" {% if tab == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+    <a class="progress-tab {% if tab == 'exercises' %}is-active{% endif %}" href="/progress?tab=exercises{% if return_to %}&amp;return_to={{ return_to|urlencode }}{% endif %}" {% if tab == 'exercises' %}aria-current="page"{% endif %}>Exercises</a>
+    <a class="progress-tab {% if tab == 'workouts' %}is-active{% endif %}" href="/progress/workouts{% if return_to %}?return_to={{ return_to|urlencode }}{% endif %}" {% if tab == 'workouts' %}aria-current="page"{% endif %}>Workouts</a>
+    <a class="progress-tab {% if tab == 'programs' %}is-active{% endif %}" href="/progress?tab=programs{% if return_to %}&amp;return_to={{ return_to|urlencode }}{% endif %}" {% if tab == 'programs' %}aria-current="page"{% endif %}>Programs</a>
+    {% if return_to %}<a class="progress-tab" href="{{ return_to }}">{{ return_label }}</a>{% endif %}
 </nav>
