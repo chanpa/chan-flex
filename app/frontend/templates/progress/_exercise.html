@@ -110,7 +110,8 @@
                                     {% endfor %}
                                     {% for point in points %}
                                         {% set value = point[{'weight': 'max_weight', 'reps': 'max_reps', 'e1rm': 'best_e1rm', 'volume': 'volume'}[metric]] %}
-                                        {% if value is not none %}<a href="/sessions/{{ point.session_id }}" tabindex="0" aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ value|round(1) }} {{ metric_unit }}. Open Finished Session"><circle cx="{{ point.chart_x }}" cy="{{ point.chart_y }}" r="5" fill="var(--progress-line)" stroke="var(--bg-elevated)" stroke-width="2" /></a>{% endif %}
+                                        {% set point_records = point.records|selectattr('metric', 'equalto', metric)|list %}
+                                        {% if value is not none %}<a href="/sessions/{{ point.session_id }}" tabindex="0" aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ value|round(1) }} {{ metric_unit }}{% if point_records %}. Personal record: {{ point_records[0].label }}, improved by {{ '%g'|format(point_records[0].improvement) }} {{ point_records[0].unit }} over the previous best {{ '%g'|format(point_records[0].previous_best) }} {{ point_records[0].unit }}{% endif %}. Open Finished Session"><title>{{ point.date.strftime('%b %-d, %Y') }}: {{ value|round(1) }} {{ metric_unit }}{% if point_records %} · Personal record{% endif %}</title><circle cx="{{ point.chart_x }}" cy="{{ point.chart_y }}" r="5" fill="var(--progress-line)" stroke="var(--bg-elevated)" stroke-width="2" />{% if point_records %}<text x="{{ point.chart_x + 8 }}" y="{{ point.chart_y - 7 }}" class="record-gold" font-size="16" aria-hidden="true">★</text>{% endif %}</a>{% endif %}
                                     {% endfor %}
                                     {% for point in points %}
                                         {% if loop.first or point.date.month != points[loop.index0 - 1].date.month %}<text x="{{ 58 + ((point.date - start_date).days / [(end_date - start_date).days, 1]|max) * 646 }}" y="228" text-anchor="middle" class="chart-axis">{{ point.date.strftime('%b %Y') }}</text>{% endif %}
@@ -136,6 +137,9 @@
                                             <span class="block">Reps: {{ point.max_reps if point.max_reps is not none else '—' }}</span>
                                             {% if exercise.equipment.value != 'bodyweight' %}<span class="block">Estimated 1RM: {{ (point.best_e1rm|round(1)|string + ' kg') if point.best_e1rm is not none else '—' }}</span>{% endif %}
                                             <span class="block">Volume: {{ (point.volume|round(1)|string + ' kg') if point.volume is not none else '—' }}</span>
+                                            {% for record in point.records %}
+                                                <span class="block record-gold"><span aria-hidden="true">★</span> {{ record.label }} record: {{ '%g'|format(record.value) }} {{ record.unit }} (+{{ '%g'|format(record.improvement) }} {{ record.unit }}; previous best {{ '%g'|format(record.previous_best) }} {{ record.unit }})</span>
+                                            {% endfor %}
                                         </td>
                                         <td>
                                             <ul class="space-y-1">
