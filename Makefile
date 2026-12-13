@@ -1,4 +1,4 @@
-.PHONY: dev build watch migrate upgrade downgrade status history seed seed-ppl reset install test test-e2e check-uv check-node check-tailwind check-prettier
+.PHONY: dev build watch migrate upgrade downgrade status history seed seed-ppl reset install server-setup test test-e2e check-uv check-node check-tailwind check-prettier
 
 # ── Dependency checks ─────────────────────────────────────────────────────────
 
@@ -22,6 +22,11 @@ check-prettier: check-node
 
 install: check-uv check-tailwind
 	uv sync
+
+# ── Docker server setup ──────────────────────────────────────────────────────
+
+server-setup:
+	@bash scripts/server-setup.sh
 
 # ── Dev ───────────────────────────────────────────────────────────────────────
 
