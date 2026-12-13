@@ -1,0 +1,137 @@
+{% macro point_text(point, metric, unit) -%}
+    {% if metric == 'time' %}{{ '%.1f'|format(point.value) if point.value is not none else 'Unknown' }} {{ unit }}
+    {% elif point.value is none %}Unknown
+    {% elif metric == 'volume' %}{{ '%.2f'|format(point.value) }} {{ unit }}
+    {% elif metric == 'sessions' %}{{ point.value|int }} {{ 'session' if point.value == 1 else 'sessions' }}
+    {% elif metric == 'sets' %}{{ point.value|int }} {{ 'set' if point.value == 1 else 'sets' }}
+    {% else %}{{ point.value|int }} {{ unit }}{% endif %}
+{%- endmacro %}
+<div id="progress-view">
+    <section class="card-stack" aria-labelledby="program-progress-title">
+        <div class="summary p-4 sm:p-6">
+            <nav class="flex flex-wrap gap-2 mb-5" aria-label="Progress tabs">
+                <a class="btn-ghost text-sm" href="/progress?tab=overview">Overview</a>
+                <a class="btn-ghost text-sm" href="/progress?tab=exercises">Exercises</a>
+                <a class="btn-ghost text-sm" href="/progress?tab=workouts">Workouts</a>
+                <a class="btn-primary text-sm" href="/progress?tab=programs" aria-current="page">Programs</a>
+            </nav>
+
+            <form
+                id="program-progress-filters"
+                class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5"
+                method="get"
+                action="/progress"
+                hx-get="/progress"
+                hx-target="#progress-view"
+                hx-swap="outerHTML"
+                hx-push-url="true"
+                hx-trigger="change"
+            >
+                <input type="hidden" name="tab" value="programs" />
+                <div class="flex flex-wrap gap-3 items-end">
+                    <label class="field-label">
+                        <span>Program</span>
+                        <select class="select-field" name="program_id">
+                            <option value="">Choose a Program</option>
+                            {% for item in programs %}
+                                <option value="{{ item.id }}" {% if program and program.id == item.id %}selected{% endif %}>{{ item.name }}{% if item.is_archived %} · Archived{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="field-label">
+                        <span>Date range</span>
+                        <select class="select-field" name="range">
+                            {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
+                                <option value="{{ value }}" {% if range_key == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="field-label">
+                        <span>Measure</span>
+                        <select class="select-field" name="metric">
+                            {% for value, label in [('sessions', 'Sessions'), ('volume', 'Volume'), ('sets', 'Completed sets'), ('time', 'Training time')] %}
+                                <option value="{{ value }}" {% if metric == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% if range_key == 'custom' %}
+                        <label class="field-label"><span>From</span><input class="input-field" type="date" name="start" value="{{ start_date.isoformat() }}" required /></label>
+                        <label class="field-label"><span>To</span><input class="input-field" type="date" name="end" value="{{ end_date.isoformat() }}" required /></label>
+                    {% endif %}
+                </div>
+                {% if program %}
+                    <p class="tag text-muted">{{ total_sessions }} qualifying {{ 'session' if total_sessions == 1 else 'sessions' }} · {{ 'Archived Program' if program.is_archived else 'Active Program' }}</p>
+                {% endif %}
+            </form>
+
+            <div class="mb-4">
+                <p class="tag text-muted mb-1">Program progression</p>
+                <h2 id="program-progress-title" class="display text-2xl sm:text-3xl font-bold">{{ program.name if program else 'Weekly training' }}</h2>
+                {% if program %}<p class="text-sm text-faint mt-1">Weekly {{ {'sessions': 'qualifying sessions', 'volume': 'training volume', 'sets': 'completed sets', 'time': 'training time'}[metric] }} · local Monday weeks</p>{% endif %}
+            </div>
+
+            {% if not programs %}
+                <p class="text-muted p-5 text-center">Create a Program to review its weekly training history.</p>
+            {% elif not program %}
+                <p class="text-muted p-5 text-center">Choose a Program to see its weekly workload. Archived Programs remain available.</p>
+            {% elif not has_matches %}
+                <p class="text-muted p-5 text-center">No qualifying Finished Sessions for this Program in the selected dates.</p>
+            {% else %}
+                {% set max_value = namespace(value=0) %}
+                {% for point in points %}{% if point.value is not none and point.value > max_value.value %}{% set max_value.value = point.value %}{% endif %}{% endfor %}
+                <div class="overflow-x-auto" role="group" aria-label="Weekly Program progression chart">
+                    <svg class="frequency-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="group" aria-labelledby="program-chart-title program-chart-description" preserveAspectRatio="none">
+                        <title id="program-chart-title">Weekly {{ metric }} for {{ program.name }}</title>
+                        <desc id="program-chart-description">Each bar shows {{ metric }} for a Monday through Sunday local week. Unknown volume is shown as a gap. Select a week to inspect its Finished Sessions.</desc>
+                        {% for guide in [0, 1, 2, 3] %}
+                            <line x1="42" x2="710" y1="{{ 196 - guide * 52 }}" y2="{{ 196 - guide * 52 }}" stroke="var(--border-subtle)" stroke-width="1" />
+                            <text x="34" y="{{ 200 - guide * 52 }}" text-anchor="end" class="chart-axis">{{ ((max_value.value * guide / 3)|round(0, 'floor')|int) }}</text>
+                        {% endfor %}
+                        {% for point in points %}
+                            {% set stride = 668 / points|length %}
+                            {% set bar_width = [stride * 0.62, 34]|min %}
+                            {% set bar_height = (point.value / max_value.value * 152) if point.value is not none and max_value.value else (2 if point.value == 0 and point.session_count else 0) %}
+                            <a href="/progress?tab=programs&amp;program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}" tabindex="0" aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit) }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions">
+                                {% if point.value is not none %}<rect x="{{ 42 + loop.index0 * stride + (stride - bar_width) / 2 }}" y="{{ 196 - bar_height }}" width="{{ bar_width }}" height="{{ bar_height }}" rx="{{ bar_width / 2 }}" fill="var(--accent)" class="frequency-bar" />{% endif %}
+                                <text x="{{ 42 + loop.index0 * stride + stride / 2 }}" y="220" text-anchor="middle" class="chart-axis">{{ point.start.strftime('%b %-d') }}</text>
+                            </a>
+                        {% endfor %}
+                    </svg>
+                </div>
+                <p class="text-sm text-faint mt-3">{{ 'Volume is unknown when no completed set has both weight and reps recorded. Zero is retained when it was recorded.' if metric == 'volume' else 'Inactive weeks remain visible as zero.' }}</p>
+
+                <div class="mt-5 overflow-x-auto">
+                    <table class="progress-table w-full">
+                        <caption class="sr-only">Weekly {{ metric }} for {{ program.name }}</caption>
+                        <thead><tr><th scope="col">Week starting Monday</th><th scope="col">{{ {'sessions': 'Sessions', 'volume': 'Volume', 'sets': 'Completed sets', 'time': 'Training time'}[metric] }}</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
+                        <tbody>
+                            {% for point in points %}
+                                <tr>
+                                    <th scope="row">{{ point.start.strftime('%b %-d, %Y') }}</th>
+                                    <td>{{ point_text(point, metric, unit) }}</td>
+                                    <td>{{ point.session_count }}</td>
+                                    <td><a class="progress-link" href="/progress?tab=programs&amp;program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}">View sessions</a></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if focus_start and focus_end and program %}
+            <div class="summary p-4 sm:p-6" aria-live="polite">
+                <h2 class="display text-xl font-bold mb-3">Sessions · {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}</h2>
+                {% if focus_sessions %}
+                    <ul class="divide-y divide-[var(--border-subtle)]">
+                        {% for session in focus_sessions %}
+                            <li class="py-3 flex items-center justify-between gap-4"><a class="progress-link" href="/sessions/{{ session.id }}">{{ session.workout.name }}</a><time class="text-faint text-sm">{{ focus_session_dates[session.id].strftime('%b %-d, %Y') }}</time></li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">No qualifying sessions in this week.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+</div>
