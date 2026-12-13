@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Workout Progress · Chan Flex{% endblock %}
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+    <header class="mb-6">
+        <p class="tag text-muted mb-1">Training trends</p>
+        <h1 class="display text-3xl font-bold">Progress</h1>
+    </header>
+    {% include "progress/_workouts.html" %}
+    <script defer src="https://unpkg.com/htmx.org@2.0.4"></script>
+</div>
+{% endblock %}

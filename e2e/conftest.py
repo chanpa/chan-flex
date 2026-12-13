@@ -169,6 +169,7 @@ def browser_app(tmp_path_factory):
         db.commit()
         user_id = user.id
         program_id = program.id
+        workout_id = workout.id
         current_session_id = current.id
         current_local_date = local_datetime(current_finished_at, user.timezone).date()
         active_session_id = active.id
@@ -231,6 +232,7 @@ def browser_app(tmp_path_factory):
             "base_url": base_url,
             "database_url": f"sqlite:///{database_path}",
             "program_id": str(program_id),
+            "workout_id": str(workout_id),
             "session_cookie": session_cookie,
             "current_session_id": current_session_id,
             "current_session_local_date": current_local_date.isoformat(),
