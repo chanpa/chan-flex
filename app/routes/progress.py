@@ -1,7 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Request
-from fastapi import HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +30,34 @@ async def overview(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    if tab == "programs":
+        data = await ProgressService(db).get_program_progress(
+            current_user.id,
+            program_id=program_id,
+            range_key=range,
+            start_date=start,
+            end_date=end,
+            metric=metric or "sessions",
+            timezone_name=current_user.timezone,
+            focus_start=focus_start,
+            focus_end=focus_end,
+        )
+        if program_id is not None and data["program"] is None:
+            raise HTTPException(status_code=404, detail="Program not found")
+        template = (
+            "progress/_programs.html"
+            if request.headers.get("HX-Request") == "true"
+            else "progress/overview.html"
+        )
+        data["tab"] = "programs"
+        return render(
+            request,
+            template,
+            data,
+            current_user=current_user,
+            active_page="progress",
+        )
+
     if tab == "exercises":
         data = await ProgressService(db).get_exercise_progress(
             current_user.id,

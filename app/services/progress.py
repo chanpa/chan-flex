@@ -20,6 +20,7 @@ from app.services.timezones import DEFAULT_TIMEZONE, local_datetime
 
 
 RANGES = {"4w", "3m", "6m", "1y", "all", "custom"}
+PROGRAM_METRICS = {"sessions", "volume", "sets", "time"}
 WORKOUT_METRICS = {"volume", "sets", "reps", "duration"}
 WORKOUT_METRIC_LABELS = {
     "volume": "Training volume",
@@ -257,6 +258,232 @@ class ProgressService:
             "current_streak": current_streak,
             "longest_streak": longest_streak,
         }
+
+    async def get_program_progress(
+        self,
+        user_id: str,
+        *,
+        program_id: str | None = None,
+        range_key: str = "3m",
+        start_date: date | None = None,
+        end_date: date | None = None,
+        metric: str = "sessions",
+        timezone_name: str | None = None,
+        today: date | None = None,
+        focus_start: date | None = None,
+        focus_end: date | None = None,
+    ) -> dict:
+        """Return weekly, owner-scoped workload for one current or archived Program."""
+        zone_name = timezone_name or DEFAULT_TIMEZONE
+        local_now = local_datetime(datetime.now(timezone.utc), zone_name)
+        assert local_now is not None
+        today = today or local_now.date()
+        if range_key not in RANGES:
+            range_key = "3m"
+        if metric not in PROGRAM_METRICS:
+            metric = "sessions"
+
+        programs = list(
+            await self.session.scalars(
+                select(Program)
+                .where(Program.user_id == user_id)
+                .order_by(Program.name, Program.id)
+            )
+        )
+        selected_program = next(
+            (program for program in programs if program.id == program_id), None
+        )
+
+        if selected_program is None:
+            start, end = self._date_range(range_key, start_date, end_date, today, [])
+            return {
+                "programs": programs,
+                "program": None,
+                "range_key": range_key,
+                "start_date": start,
+                "end_date": end,
+                "metric": metric,
+                "unit": self._program_metric_unit(metric),
+                "points": [],
+                "total_sessions": 0,
+                "has_matches": False,
+                "focus_start": focus_start,
+                "focus_end": focus_end,
+                "focus_sessions": [],
+                "focus_session_dates": {},
+            }
+
+        result = await self.session.scalars(
+            select(WorkoutSession)
+            .options(
+                selectinload(WorkoutSession.workout),
+                selectinload(WorkoutSession.sets),
+            )
+            .join(Workout, Workout.id == WorkoutSession.workout_id)
+            .join(Program, Program.id == Workout.program_id)
+            .join(SessionSet, SessionSet.session_id == WorkoutSession.id)
+            .where(
+                WorkoutSession.user_id == user_id,
+                Program.user_id == user_id,
+                Program.id == selected_program.id,
+                WorkoutSession.finished_at.is_not(None),
+                SessionSet.completed.is_(True),
+            )
+            .distinct()
+        )
+        sessions = list(result)
+        dated = [
+            (session, _local_date(session.finished_at, zone_name))
+            for session in sessions
+        ]
+        start, end = self._date_range(
+            range_key,
+            start_date,
+            end_date,
+            today,
+            [finished for _, finished in dated],
+        )
+        filtered = [
+            (session, finished)
+            for session, finished in dated
+            if start <= finished <= end
+        ]
+        first_week = start - timedelta(days=start.weekday())
+        last_week = end - timedelta(days=end.weekday())
+        week_starts: list[date] = []
+        cursor = first_week
+        while cursor <= last_week:
+            week_starts.append(cursor)
+            cursor += timedelta(days=7)
+
+        sessions_by_week: dict[date, list[WorkoutSession]] = {
+            week: [] for week in week_starts
+        }
+        for session, finished in filtered:
+            week = finished - timedelta(days=finished.weekday())
+            if week in sessions_by_week:
+                sessions_by_week[week].append(session)
+
+        points = []
+        for week in week_starts:
+            week_sessions = sessions_by_week[week]
+            completed_sets = [
+                session_set
+                for session in week_sessions
+                for session_set in session.sets
+                if session_set.completed
+            ]
+            valid_volume_sets = [
+                session_set
+                for session_set in completed_sets
+                if session_set.weight_kg is not None
+                and session_set.reps_completed is not None
+            ]
+            if metric == "sessions":
+                value = len(week_sessions)
+            elif metric == "sets":
+                value = len(completed_sets)
+            elif metric == "volume":
+                value = (
+                    round(
+                        sum(
+                            session_set.weight_kg * session_set.reps_completed
+                            for session_set in valid_volume_sets
+                        ),
+                        2,
+                    )
+                    if valid_volume_sets
+                    else (None if week_sessions else 0)
+                )
+            else:
+                seconds = sum(
+                    max(
+                        0,
+                        (session.finished_at - session.started_at).total_seconds(),
+                    )
+                    for session in week_sessions
+                    if session.finished_at is not None
+                )
+                value = round(seconds / 60, 1)
+
+            points.append(
+                {
+                    "start": week,
+                    "end": week + timedelta(days=6),
+                    "value": value,
+                    "session_count": len(week_sessions),
+                    "sessions": sorted(
+                        week_sessions,
+                        key=lambda item: item.finished_at,
+                        reverse=True,
+                    ),
+                }
+            )
+
+        focus_sessions = []
+        focus_session_dates = {}
+        if focus_start and focus_end:
+            focus_sessions = [
+                session
+                for session, finished in filtered
+                if focus_start <= finished <= focus_end
+            ]
+            focus_sessions.sort(key=lambda session: session.finished_at, reverse=True)
+            focus_session_dates = {
+                session.id: finished
+                for session, finished in filtered
+                if focus_start <= finished <= focus_end
+            }
+
+        return {
+            "programs": programs,
+            "program": selected_program,
+            "range_key": range_key,
+            "start_date": start,
+            "end_date": end,
+            "metric": metric,
+            "unit": self._program_metric_unit(metric),
+            "points": points,
+            "total_sessions": len(filtered),
+            "has_matches": bool(filtered),
+            "focus_start": focus_start,
+            "focus_end": focus_end,
+            "focus_sessions": focus_sessions,
+            "focus_session_dates": focus_session_dates,
+        }
+
+    @staticmethod
+    def _program_metric_unit(metric: str) -> str:
+        return {
+            "sessions": "sessions",
+            "volume": "kg",
+            "sets": "sets",
+            "time": "minutes",
+        }[metric]
+
+    @staticmethod
+    def _date_range(
+        range_key: str,
+        start_date: date | None,
+        end_date: date | None,
+        today: date,
+        finished_dates: list[date],
+    ) -> tuple[date, date]:
+        if range_key == "4w":
+            start, end = today - timedelta(days=27), today
+        elif range_key == "3m":
+            start, end = _shift_month(today, -3) + timedelta(days=1), today
+        elif range_key == "6m":
+            start, end = _shift_month(today, -6) + timedelta(days=1), today
+        elif range_key == "1y":
+            start, end = _shift_month(today, -12) + timedelta(days=1), today
+        elif range_key == "all":
+            start, end = min(finished_dates, default=today), today
+        else:
+            start, end = start_date or (today - timedelta(days=89)), end_date or today
+            if end < start:
+                start, end = end, start
+        return start, end
 
     async def get_exercise_progress(
         self,

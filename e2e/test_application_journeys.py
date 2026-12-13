@@ -118,6 +118,61 @@ async def test_session_page_shows_previous_weight_and_rep_comparisons(browser_ap
 
 
 @pytest.mark.asyncio
+async def test_program_progress_shows_weekly_chart_table_and_session_drilldown(
+    browser_app,
+):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 390, "height": 844})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            response = await page.goto(
+                f"{browser_app['base_url']}/progress?tab=programs"
+                f"&program_id={browser_app['program_id']}&range=1y&metric=volume"
+            )
+
+            assert response is not None and response.status == 200
+            await expect(
+                page.get_by_role("heading", name="Browser Test Program")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("group", name="Weekly Program progression chart")
+            ).to_be_visible()
+            rows = page.get_by_role("table").get_by_role("row")
+            await expect(rows.filter(has_text="682.00 kg")).to_have_count(1)
+            await expect(rows.filter(has_text="480.00 kg")).to_have_count(1)
+
+            await (
+                rows.filter(has_text="480.00 kg")
+                .get_by_role("link", name="View sessions")
+                .click()
+            )
+            await expect(page.get_by_text("Browser Test Workout").last).to_be_visible()
+            await expect(
+                page.get_by_role("heading", name="Sessions ·", exact=False)
+            ).to_be_visible()
+
+            await page.get_by_label("Measure").select_option("sessions")
+            await expect(page).to_have_url(
+                f"{browser_app['base_url']}/progress?tab=programs"
+                f"&program_id={browser_app['program_id']}&range=1y&metric=sessions"
+            )
+            session_rows = page.get_by_role("table").get_by_role("row")
+            await expect(session_rows.filter(has_text="1 session")).to_have_count(2)
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
 async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
     browser_app,
 ):
