@@ -15,15 +15,48 @@ router = APIRouter(prefix="/progress", tags=["progress"])
 @router.get("", response_class=HTMLResponse)
 async def overview(
     request: Request,
+    tab: str = "overview",
     range: str = "3m",
     start: date | None = None,
     end: date | None = None,
     bucket: str = "weekly",
     focus_start: date | None = None,
     focus_end: date | None = None,
+    q: str = "",
+    exercise_id: str | None = None,
+    program_id: str | None = None,
+    workout_id: str | None = None,
+    metric: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    if tab == "exercises":
+        data = await ProgressService(db).get_exercise_progress(
+            current_user.id,
+            exercise_id=exercise_id,
+            query=q,
+            program_id=program_id,
+            workout_id=workout_id,
+            range_key=range,
+            start_date=start,
+            end_date=end,
+            timezone_name=current_user.timezone,
+            metric=metric,
+        )
+        template = (
+            "progress/_exercise.html"
+            if request.headers.get("HX-Request") == "true"
+            else "progress/exercises.html"
+        )
+        data["tab"] = "exercises"
+        return render(
+            request,
+            template,
+            data,
+            current_user=current_user,
+            active_page="progress",
+        )
+
     data = await ProgressService(db).get_overview(
         current_user.id,
         range_key=range,
@@ -39,6 +72,7 @@ async def overview(
         if request.headers.get("HX-Request") == "true"
         else "progress/overview.html"
     )
+    data["tab"] = "overview"
     return render(
         request,
         template,

@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+import re
 from datetime import datetime
 from urllib.parse import parse_qs, urlparse
 
@@ -112,6 +113,89 @@ async def test_session_page_shows_previous_weight_and_rep_comparisons(browser_ap
             await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
             await expect(page.get_by_text("Reps up 3")).to_be_visible()
             await expect(page.get_by_text("vs prior")).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
+    browser_app,
+):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 390, "height": 844})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            response = await page.goto(f"{base_url}/progress?tab=exercises&range=all")
+            assert response is not None and response.status == 200
+
+            await page.get_by_role("searchbox", name="Search Exercises by name").fill(
+                "Playwright Bench"
+            )
+            await page.get_by_role("button", name="Search Progress").click()
+            await page.get_by_role("link", name="Playwright Bench Press").click()
+
+            await expect(
+                page.get_by_role("heading", name="Playwright Bench Press")
+            ).to_be_visible()
+            await expect(page.get_by_role("table")).to_contain_text(
+                "Playwright Bench Press"
+            )
+            await expect(page.get_by_role("table")).to_contain_text("62")
+            await expect(page.locator("#exercise-chart-title")).to_have_text(
+                "Heaviest weight for Playwright Bench Press"
+            )
+            assert (
+                await page.locator(
+                    f'a[href="/sessions/{browser_app["current_session_id"]}"]'
+                ).count()
+                > 0
+            )
+
+            program_id = (
+                await page.get_by_label("Program")
+                .locator('option:has-text("Browser Test Program")')
+                .get_attribute("value")
+            )
+            assert program_id is not None
+            await page.get_by_label("Program").select_option(value=program_id)
+            await expect(page).to_have_url(re.compile(r"program_id=" + program_id))
+            await page.wait_for_load_state("networkidle")
+            await expect(page.get_by_label("Program")).to_have_value(program_id)
+
+            workout_id = (
+                await page.get_by_label("Workout")
+                .locator('option:has-text("Browser Test Workout")')
+                .get_attribute("value")
+            )
+            assert workout_id is not None
+            await page.get_by_label("Workout").select_option(value=workout_id)
+            await expect(page).to_have_url(re.compile(r"workout_id=" + workout_id))
+            await page.wait_for_load_state("networkidle")
+            await expect(page.get_by_label("Workout")).to_have_value(workout_id)
+            await expect(page.get_by_role("table")).to_contain_text("62")
+
+            await page.get_by_label("Exercise chart metric").select_option("reps")
+            await expect(page).to_have_url(re.compile(r"metric=reps"))
+            await expect(page.locator("#exercise-chart-title")).to_have_text(
+                "Most reps for Playwright Bench Press"
+            )
+            await expect(page).to_have_url(re.compile(r"metric=reps"))
+
+            await page.get_by_role("button", name="Toggle theme").click()
+            await expect(
+                page.get_by_role("heading", name="Playwright Bench Press")
+            ).to_be_visible()
         finally:
             await browser.close()
 

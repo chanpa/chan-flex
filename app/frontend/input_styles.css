@@ -25,6 +25,8 @@
         --text: #fafaf6;
         --text-muted: #c1c3cd;
         --text-faint: #989da9;
+        --progress-line: #4ade80;
+        --progress-fill: color-mix(in srgb, #4ade80 14%, transparent);
     }
     :root.light {
         --accent: #386605;
@@ -39,6 +41,8 @@
         --text: #191b21;
         --text-muted: #505560;
         --text-faint: #626775;
+        --progress-line: #15803d;
+        --progress-fill: color-mix(in srgb, #15803d 12%, transparent);
     }
     :root {
         --bg-translucent: color-mix(in srgb, var(--bg) 94%, transparent);
@@ -231,6 +235,12 @@
     .progress-link { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
     .progress-link:hover { color: var(--accent-hover); }
     .chart-axis { fill: var(--text-faint); font-size: 11px; }
+    .progress-tabs { display: flex; gap: .5rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 1rem; overflow-x: auto; }
+    .progress-tab { color: var(--text-muted); padding: .65rem .9rem; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .progress-tab:hover, .progress-tab.is-active { color: var(--accent); border-color: var(--accent); }
+    .progress-stat { display: grid; gap: .35rem; padding: 1rem; border: 1px solid var(--border-subtle); border-radius: .75rem; background: var(--bg-elevated); }
+    .progress-stat strong { font-size: 1.35rem; }
+    .exercise-chart { min-height: 15rem; }
     .frequency-bar { transition: fill .15s ease; }
     a:hover .frequency-bar, a:focus-visible .frequency-bar { fill: var(--accent-hover); }
 
