@@ -85,6 +85,7 @@ setup_empty() {
 setup_existing() {
     local source_db recovery marker_tmp
     say 'Existing SQLite install migration. The old app will be stopped before copying its database.'
+    mkdir -p "$install_dir"
     ask source_db 'Absolute path to the old chanflex.db'
     [[ -f $source_db ]] || { echo "Database not found: $source_db" >&2; exit 1; }
     [[ ! -e "$install_dir/recovery.db" ]] || { echo 'recovery.db already exists; move it safely before retrying.' >&2; exit 1; }
