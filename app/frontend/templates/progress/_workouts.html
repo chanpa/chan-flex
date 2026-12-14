@@ -35,7 +35,7 @@
                     <label class="field-label">
                         <span>Measure</span>
                         <select class="select-field" name="metric">
-                            {% for value, label in [('volume', 'Training volume'), ('sets', 'Completed sets'), ('reps', 'Total reps'), ('duration', 'Duration')] %}
+                            {% for value, label in metric_options.items() %}
                                 <option value="{{ value }}" {% if metric == value %}selected{% endif %}>{{ label }}</option>
                             {% endfor %}
                         </select>
@@ -56,7 +56,7 @@
             </div>
 
             {% if not has_matches %}
-                <p class="text-muted p-5 text-center">No qualifying Finished Sessions for this Workout in the selected range. Try another range or finish a session with a logged set.</p>
+                <p class="text-muted p-5 text-center">No qualifying Finished Sessions for this Workout in the selected range. Try another range or finish a session with a completed set or cardio result.</p>
             {% elif not has_metric_values %}
                 <p class="text-muted p-3 text-center">No {{ metric_label|lower }} measurements are available in this range. Unknown values appear as gaps in the table.</p>
             {% endif %}
@@ -93,15 +93,22 @@
                     <table class="progress-table w-full">
                         <caption class="sr-only">{{ metric_label }} and details for each qualifying Workout attempt</caption>
                         <thead>
-                            <tr><th scope="col">Finished</th><th scope="col">{{ metric_label }}</th><th scope="col">Completed sets</th><th scope="col">Total reps</th><th scope="col">Prescription</th><th scope="col">Session</th></tr>
+                            <tr>
+                                <th scope="col">Finished</th><th scope="col">{{ metric_label }}</th>
+                                {% if metric != 'duration' %}<th scope="col">Elapsed time</th>{% endif %}
+                                {% if 'sets' in metric_options and metric != 'sets' %}<th scope="col">Completed sets</th>{% endif %}
+                                {% if 'reps' in metric_options and metric != 'reps' %}<th scope="col">Total reps</th>{% endif %}
+                                <th scope="col">Prescription</th><th scope="col">Session</th>
+                            </tr>
                         </thead>
                         <tbody>
                             {% for attempt in attempts|reverse %}
                                 <tr>
                                     <th scope="row">{{ attempt.local_date.strftime('%b %-d, %Y') }}</th>
                                     <td>{{ attempt.value_display }}</td>
-                                    <td>{{ attempt.completed_sets }}</td>
-                                    <td>{{ attempt.total_reps if attempt.total_reps is not none else 'Unknown' }}</td>
+                                    {% if metric != 'duration' %}<td>{{ attempt.duration_minutes }} min</td>{% endif %}
+                                    {% if 'sets' in metric_options and metric != 'sets' %}<td>{{ attempt.completed_sets }}</td>{% endif %}
+                                    {% if 'reps' in metric_options and metric != 'reps' %}<td>{{ attempt.total_reps if attempt.total_reps is not none else 'Unknown' }}</td>{% endif %}
                                     <td>
                                         {% if attempt.prescription_change %}
                                             <span class="tag text-muted" aria-label="Prescription changed since the previous qualifying attempt">Changed</span>
@@ -119,7 +126,7 @@
                 </div>
             {% endif %}
         {% else %}
-            <p class="text-muted p-5 text-center">Create a Workout and finish a session with at least one logged set to compare attempts.</p>
+            <p class="text-muted p-5 text-center">Create a Workout and finish a session with a completed set or cardio result to compare attempts.</p>
         {% endif %}
     </section>
 </div>
