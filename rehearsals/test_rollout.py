@@ -13,8 +13,12 @@ def _assert_restored(installation, backend):
         database = installation.database
         installation.docker("exec", database, "createdb", "-U", "postgres", "restored")
         # Copy the actual binary dump to the isolated database container intact.
-        installation.compose("cp", f"app:{backup}", "restore.dump")
-        installation.docker("cp", "restore.dump", f"{database}:/tmp/restore.dump")
+        dump = installation.root / "restore.dump"
+        try:
+            installation.compose("cp", f"app:{backup}", dump)
+            installation.docker("cp", dump, f"{database}:/tmp/restore.dump")
+        finally:
+            dump.unlink(missing_ok=True)
         installation.docker(
             "exec",
             database,
@@ -150,11 +154,11 @@ ENTRYPOINT ["/bin/sh", "-c", "if test -n \"$(ls /backups/*.sqlite3 2>/dev/null)\
         "exec", "-T", "--user", "0", "app", "chown", "10001", "/backups"
     )
     result = installation.rollout("v1.2.0", broken, check=False)
-    assert (
-        result.returncode
-        and "stage=final " in result.stderr
-        and "outcome=failed" in result.stderr
-    )
+    assert result.returncode, result
+    assert any(
+        "stage=final " in line and "outcome=failed" in line
+        for line in result.stderr.splitlines()
+    ), result.stderr
     assert installation.last_rollout["outcome"] == "resumed", result.stderr
     assert installation.container == original
     installation.assert_running(old)
@@ -204,8 +208,11 @@ PYTHON
         ("v2.0.0", migration, "migration"),
     ):
         result = installation.rollout(tag, digest, check=False)
-        assert result.returncode and f"stage={stage} " in result.stderr
-        assert "outcome=failed" in result.stderr
+        assert result.returncode, result
+        assert any(
+            f"stage={stage} " in line and "outcome=failed" in line
+            for line in result.stderr.splitlines()
+        ), result.stderr
         assert installation.last_rollout["outcome"] == "recovered", result.stderr
         installation.assert_running(old)
     result = installation.rollout("v3.0.0", partial, check=False)

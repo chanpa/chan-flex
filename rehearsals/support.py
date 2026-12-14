@@ -1,5 +1,6 @@
 import re
 import shutil
+import socket
 import subprocess
 import time
 from contextlib import ExitStack, contextmanager
@@ -71,22 +72,49 @@ class Installation:
         self.cleanup.callback(
             remove, "container", self.registry, cwd=self.root, env=self.env
         )
-        self.docker(
-            "run", "-d", "--name", self.registry, "-p", "127.0.0.1::5000", "registry:2"
-        )
-        address = self.docker("port", self.registry, "5000/tcp").stdout.strip()
-        self.repo = f"localhost:{address.rsplit(':', 1)[1]}/{self.project}"
+        for _ in range(5):
+            # A registry restart must retain its port. Docker's unspecified
+            # published port is assigned again when the container starts.
+            with socket.socket() as reservation:
+                reservation.bind(("127.0.0.1", 0))
+                port = reservation.getsockname()[1]
+            result = self.docker(
+                "run",
+                "-d",
+                "--name",
+                self.registry,
+                "-p",
+                f"127.0.0.1:{port}:5000",
+                "registry:2",
+                check=False,
+            )
+            if result.returncode == 0:
+                break
+            if not any(
+                message in result.stderr
+                for message in ("address already in use", "port is already allocated")
+            ):
+                raise AssertionError(f"Could not start registry: {result.stderr}")
+            remove("container", self.registry, cwd=self.root, env=self.env)
+        else:
+            raise AssertionError(f"Could not allocate a registry port: {result.stderr}")
+        self.registry_url = f"http://127.0.0.1:{port}/v2/"
+        self.repo = f"localhost:{port}/{self.project}"
+        self.wait_for_registry()
+
+    def wait_for_registry(self):
         with httpx.Client(trust_env=False, timeout=1) as client:
             for _ in range(60):
                 try:
-                    if client.get(f"http://{address}/v2/").is_success:
+                    if client.get(self.registry_url).is_success:
                         return
                 except httpx.TransportError:
                     pass
                 time.sleep(0.25)
-        logs = self.docker("logs", self.registry)
+        logs = self.docker("logs", "--tail", "25", self.registry)
         raise AssertionError(
-            f"Registry did not become ready:\n{logs.stdout}{logs.stderr}"
+            f"Registry did not become ready at {self.registry_url}:\n"
+            f"{logs.stdout}{logs.stderr}"
         )
 
     def docker(self, *args, **kwargs):
@@ -127,7 +155,9 @@ class Installation:
         result = self.docker("push", ref)
         match = re.search(r"digest: (sha256:[0-9a-f]{64})", result.stdout)
         assert match, result.stdout + result.stderr
-        return f"{self.repo}@{match[1]}"
+        digest = f"{self.repo}@{match[1]}"
+        self.track_image(digest)
+        return digest
 
     def set_database(self, url):
         path = self.root / "runtime.env"
@@ -143,10 +173,10 @@ class Installation:
 
     def start(self, image, *, backend="sqlite", seed=False):
         (self.root / ".env").write_text(f"CHANFLEX_IMAGE={image}\n")
-        for directory in ("data", "backups"):
-            (self.root / directory).mkdir()
         self.cleanup.callback(self.clean_storage, image)
         self.cleanup.callback(self.compose, "down", "--volumes", "--remove-orphans")
+        for directory in ("data", "backups"):
+            (self.root / directory).mkdir()
         self.mount_as_root(image, "chown", "10001:10001", "/test/data", "/test/backups")
         if backend == "postgres":
             self.compose("create", "app")

@@ -35,6 +35,7 @@ def docker_env(pytestconfig):
     ).stdout
     if "chan-flex-rehearsal=true" not in (json.loads(labels) or []):
         pytest.fail("Docker daemon must have the label chan-flex-rehearsal=true")
+    env["BUILDX_BUILDER"] = "default"
     return env
 
 
