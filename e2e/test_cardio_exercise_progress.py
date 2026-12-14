@@ -119,10 +119,14 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
             await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
             program_id = browser_app["program_id"]
             workout_id = browser_app["workout_id"]
-            await page.get_by_label("Program", exact=True).select_option(program_id)
+            await page.get_by_role(
+                "combobox", name="Program", exact=True
+            ).select_option(program_id)
             await expect(page).to_have_url(re.compile(f"program_id={program_id}"))
             await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
-            await page.get_by_label("Workout", exact=True).select_option(workout_id)
+            await page.get_by_role(
+                "combobox", name="Workout", exact=True
+            ).select_option(workout_id)
             await expect(page).to_have_url(re.compile(f"workout_id={workout_id}"))
             await expect(metric).to_have_value("pace")
             point = page.get_by_role(
