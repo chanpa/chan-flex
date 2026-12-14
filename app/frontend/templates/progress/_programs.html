@@ -1,6 +1,7 @@
 {% import "progress/_frequency_chart.html" as chart %}
 {% macro point_text(point, metric, unit) -%}
-    {% if metric == 'time' %}{{ '%.1f'|format(point.value) if point.value is not none else 'Unknown' }} {{ unit }}
+    {% if point.cardio_display %}{{ point.cardio_display }}
+    {% elif metric == 'time' %}{{ '%.1f'|format(point.value) if point.value is not none else 'Unknown' }} {{ unit }}
     {% elif point.value is none %}Unknown
     {% elif metric == 'volume' %}{{ '%.2f'|format(point.value) }} {{ unit }}
     {% elif metric == 'sessions' %}{{ point.value|int }} {{ 'session' if point.value == 1 else 'sessions' }}
@@ -43,7 +44,7 @@
                     <label class="field-label">
                         <span>Measure</span>
                         <select class="select-field" name="metric">
-                            {% for value, label in [('sessions', 'Sessions'), ('volume', 'Volume'), ('sets', 'Completed sets'), ('time', 'Training time')] %}
+                            {% for value, label in metric_options.items() %}
                                 <option value="{{ value }}" {% if metric == value %}selected{% endif %}>{{ label }}</option>
                             {% endfor %}
                         </select>
@@ -61,7 +62,7 @@
             <div class="mb-4">
                 <p class="tag text-muted mb-1">Program progression</p>
                 <h2 id="program-progress-title" class="display text-2xl sm:text-3xl font-bold">{{ program.name if program else 'Weekly training' }}</h2>
-                {% if program %}<p class="text-sm text-faint mt-1">Weekly {{ {'sessions': 'qualifying sessions', 'volume': 'training volume', 'sets': 'completed sets', 'time': 'training time'}[metric] }} · local Monday weeks</p>{% endif %}
+                {% if program %}<p class="text-sm text-faint mt-1">Weekly {{ {'sessions': 'qualifying sessions', 'volume': 'training volume'}.get(metric, metric_label|lower) }} · local Monday weeks</p>{% endif %}
             </div>
 
             {% if not programs %}
@@ -75,24 +76,28 @@
                 {% for point in points %}{% if point.value is not none and point.value > max_value.value %}{% set max_value.value = point.value %}{% endif %}{% endfor %}
                 <div class="overflow-x-auto" role="group" aria-label="Weekly Program progression chart">
                     <svg class="frequency-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="group" aria-labelledby="program-chart-title program-chart-description" preserveAspectRatio="none">
-                        <title id="program-chart-title">Weekly {{ metric }} for {{ program.name }}</title>
-                        <desc id="program-chart-description">Each bar shows {{ metric }} for a Monday through Sunday local week. Unknown volume is shown as a gap. Select a week to inspect its Finished Sessions.</desc>
-                        {{ chart.guides(max_value.value) }}
+                        <title id="program-chart-title">Weekly {{ metric_label|lower }} for {{ program.name }}</title>
+                        <desc id="program-chart-description">Each bar shows {{ metric_label|lower }} for a Monday through Sunday local week. Unknown measurements are shown as gaps. Select a week to inspect its Finished Sessions.</desc>
+                        {{ chart.guides(max_value.value, fractional=metric.startswith('cardio_')) }}
                         {% for point in points %}
-                            {% set bar_height = (point.value / max_value.value * 152) if point.value is not none and max_value.value else (2 if point.value == 0 and point.session_count else 0) %}
-                            <a href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}" tabindex="0" aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit) }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions">
+                            {% set bar_height = 2 if point.value == 0 and point.session_count else ((point.value / max_value.value * 152) if point.value is not none and max_value.value else 0) %}
+                            <a href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}" tabindex="0" aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions">
                                 <title>Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}</title>
                                 {{ chart.bar(loop.index0, points|length, bar_height if point.value is not none else none, point.start) }}
                             </a>
                         {% endfor %}
                     </svg>
                 </div>
-                <p class="text-sm text-faint mt-3">{{ 'Volume is unknown when no completed set has both weight and reps recorded. Zero is retained when it was recorded.' if metric == 'volume' else 'Inactive weeks remain visible as zero.' }}</p>
+                {% if metric.startswith('cardio_') %}
+                    <p class="text-sm text-faint mt-3">Weeks without this measurement appear as gaps. Zero is retained when it was recorded.</p>
+                {% else %}
+                    <p class="text-sm text-faint mt-3">{{ 'Volume is unknown when no completed set has both weight and reps recorded. Zero is retained when it was recorded.' if metric == 'volume' else 'Inactive weeks remain visible as zero.' }}</p>
+                {% endif %}
 
                 <div class="mt-5 overflow-x-auto">
                     <table class="progress-table w-full">
-                        <caption class="sr-only">Weekly {{ metric }} for {{ program.name }}</caption>
-                        <thead><tr><th scope="col">Week starting Monday</th><th scope="col">{{ {'sessions': 'Sessions', 'volume': 'Volume', 'sets': 'Completed sets', 'time': 'Training time'}[metric] }}</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
+                        <caption class="sr-only">Weekly {{ metric_label|lower }} for {{ program.name }}</caption>
+                        <thead><tr><th scope="col">Week starting Monday</th><th scope="col">{{ metric_label }}</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
                         <tbody>
                             {% for point in points %}
                                 {% if point.session_count > 0 %}<tr>
@@ -109,7 +114,7 @@
         </div>
 
         {% if focus_start and focus_end and program %}
-            <div class="summary p-4 sm:p-6" aria-live="polite">
+            <div id="focused-sessions" class="summary p-4 sm:p-6 scroll-mt-24" aria-live="polite">
                 <h2 class="display text-xl font-bold mb-3">Sessions · {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}</h2>
                 {% if focus_sessions %}
                     <ul class="divide-y divide-[var(--border-subtle)]">
@@ -121,6 +126,11 @@
                     <p class="text-muted">No qualifying sessions in this week.</p>
                 {% endif %}
             </div>
+            <script>
+                window.addEventListener("load", () => {
+                    document.getElementById("focused-sessions")?.scrollIntoView({ block: "start" });
+                }, { once: true });
+            </script>
         {% endif %}
     </section>
 </div>
