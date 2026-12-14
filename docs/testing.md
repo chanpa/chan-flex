@@ -52,8 +52,9 @@ Exercise definitions for all selections are maintained in
 Each run reports how many Exercises it added or skipped. An existing name
 keeps its ID, description, and Muscle roles. Both `make dev` and `make reset`
 run `uv run python -m seed_catalog default` after migrations. On a fresh
-database this loads 60 Exercises using the core definitions first, followed by
-PPL entries with new names and 28 additional Exercises. The catalog includes a
+database this loads 71 Exercises using the core definitions first, followed by
+PPL entries with new names, 28 additional strength Exercises and 11 cardio
+Exercises. The catalog includes a
 video link when a matching creator video has been verified; see
 `docs/exercise-video-audit.md` for the per-exercise results.
 

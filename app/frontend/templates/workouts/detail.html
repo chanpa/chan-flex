@@ -121,9 +121,11 @@
                                     class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors block truncate"
                                     >{{ we.exercise.name }}</a
                                 >
-                                <span class="tag text-muted text-xs"
-                                    >{{ we.exercise.equipment.value | replace("_", " ") }}</span
-                                >
+                                {% if we.exercise.equipment %}
+                                    <span class="tag text-muted text-xs"
+                                        >{{ we.exercise.equipment.value | replace("_", " ") }}</span
+                                    >
+                                {% endif %}
                             </div>
                             {% if available %}
                                 <form
@@ -359,7 +361,7 @@
             const results = document.getElementById("exercise-results");
             searchTimeout = setTimeout(async () => {
                 const res = await fetch(
-                    `/exercises/search?q=${encodeURIComponent(query)}`,
+                    `/exercises/search?q=${encodeURIComponent(query)}&type=strength`,
                 );
                 const data = await res.json();
                 if (!data.length) {
@@ -375,8 +377,8 @@
                         class="w-full flex items-center justify-between px-4 py-3 bg-surface hover:bg-elevated transition-colors text-left cursor-pointer border-0 gap-3">
                     <span class="display font-bold uppercase text-sm sm:text-base truncate">${e.name}</span>
                     <div class="flex gap-1.5 shrink-0">
-                        <span class="tag text-muted border border-theme px-2 py-0.5 hidden sm:inline">${e.equipment.replace(/_/g, " ")}</span>
-                        <span class="tag accent-text border accent-border px-2 py-0.5">${e.category}</span>
+                        <span class="tag text-muted border border-theme px-2 py-0.5 hidden sm:inline">${e.equipment ? e.equipment.replace(/_/g, " ") : ""}</span>
+                        <span class="tag accent-text border accent-border px-2 py-0.5">${e.exercise_type === "cardio" ? e.activity_type : e.category}</span>
                     </div>
                 </button>`,
                     )

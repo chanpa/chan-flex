@@ -43,8 +43,8 @@ def seed(tmp_path, selection, database_name="test.db"):
 
 def exercise_fields(exercise):
     return {
-        "category": exercise.category.value,
-        "equipment": exercise.equipment.value,
+        "category": exercise.category.value if exercise.category else None,
+        "equipment": exercise.equipment.value if exercise.equipment else None,
         "description": exercise.description,
         "instructions": exercise.instructions,
         "video_url": exercise.video_url,
@@ -105,7 +105,7 @@ async def test_first_selection_wins_and_reruns_preserve_ids(
     ("name", "runs"),
     [
         ("Barbell Bench Press", [("core", 11, 1), ("ppl", 20, 12)]),
-        ("Push-Up", [("default", 59, 1), ("default", 0, 60)]),
+        ("Push-Up", [("default", 70, 1), ("default", 0, 71)]),
     ],
 )
 async def test_existing_edited_exercise_keeps_its_workout_reference(
@@ -153,20 +153,49 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
 async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_database):
     database, output = reset_database
     assert [line for line in output.splitlines() if line.startswith("Done")] == [
-        report(60, 0),
+        report(71, 0),
     ]
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
     try:
         async with async_sessionmaker(engine)() as session:
             exercises, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 60
+            assert total == 71
             legacy = {**original_selection("ppl"), **original_selection("core")}
             saved = {exercise.name: exercise_fields(exercise) for exercise in exercises}
             assert {name: saved[name] for name in legacy} == legacy
 
+            cardio = {
+                "Outdoor Walking": "walking",
+                "Outdoor Running": "running",
+                "Treadmill Walking": "treadmill",
+                "Treadmill Running": "treadmill",
+                "Cycling": "cycling",
+                "Stationary Cycling": "stationary_cycling",
+                "Rowing": "rowing",
+                "Swimming": "swimming",
+                "Elliptical": "elliptical",
+                "Stair Climbing": "stair_climbing",
+                "Jump Rope": "jump_rope",
+            }
+            classification = {
+                exercise.name: (
+                    exercise.exercise_type.value,
+                    exercise.activity_type.value if exercise.activity_type else None,
+                )
+                for exercise in exercises
+            }
+            assert {name for name in saved if name in cardio} == set(cardio)
+            for name, activity in cardio.items():
+                assert classification[name] == ("cardio", activity)
+                assert saved[name]["category"] is None
+                assert saved[name]["muscles"] == []
+                assert saved[name]["description"] and saved[name]["instructions"]
+
             expanded = {
-                name: fields for name, fields in saved.items() if name not in legacy
+                name: fields
+                for name, fields in saved.items()
+                if name not in legacy and name not in cardio
             }
             assert expanded["Front Squat"]["equipment"] == "barbell"
             assert expanded["Push-Up"]["video_url"] == (
@@ -182,10 +211,10 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
                 assert any(role == "primary" for _, role in fields["muscles"])
 
             ids_before = {exercise.name: exercise.id for exercise in exercises}
-        assert seed(database.parent, "default", database.name) == report(0, 60)
+        assert seed(database.parent, "default", database.name) == report(0, 71)
         async with async_sessionmaker(engine)() as session:
             reseeded, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 60
+            assert total == 71
             assert {exercise.name: exercise.id for exercise in reseeded} == ids_before
     finally:
         await engine.dispose()

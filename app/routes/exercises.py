@@ -3,11 +3,23 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User
-from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
+from app.db.models.exercise import (
+    ActivityType,
+    Equipment,
+    ExerciseCategory,
+    ExerciseType,
+    MuscleGroup,
+    MuscleRole,
+)
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
 from app.schemas.exercise import parse_exercise_form
+from app.services.activity_types import (
+    activity_type_label,
+    exercise_supported_measurements,
+    measurement_display,
+)
 from app.services.muscles import MUSCLE_ROLE_COLORS
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
@@ -19,6 +31,8 @@ async def list_exercises(
     muscle: MuscleGroup | None = Query(None),
     equipment: Equipment | None = Query(None),
     category: ExerciseCategory | None = Query(None),
+    exercise_type: ExerciseType | None = Query(None, alias="type"),
+    activity_type: ActivityType | None = Query(None),
     search: str | None = Query(None),
     offset: int = Query(0, ge=0),
     limit: int = Query(9, ge=1, le=100),
@@ -29,6 +43,8 @@ async def list_exercises(
         muscle=muscle,
         equipment=equipment,
         category=category,
+        exercise_type=exercise_type,
+        activity_type=activity_type,
         search=search,
         offset=offset,
         limit=limit,
@@ -47,11 +63,19 @@ async def list_exercises(
                 "muscle": muscle,
                 "equipment": equipment,
                 "category": category,
+                "type": exercise_type,
+                "activity_type": activity_type,
                 "search": search,
             },
             "muscle_groups": list(MuscleGroup),
             "equipment_list": list(Equipment),
             "categories": list(ExerciseCategory),
+            "exercise_types": list(ExerciseType),
+            "activity_types": list(ActivityType),
+            "activity_labels": {
+                activity.value: activity_type_label(activity)
+                for activity in ActivityType
+            },
         },
         current_user=current_user,
         active_page="exercises",
@@ -61,17 +85,20 @@ async def list_exercises(
 @router.get("/search", response_class=JSONResponse)
 async def search_exercises(
     q: str = Query(default="", min_length=0),
+    exercise_type: ExerciseType | None = Query(None, alias="type"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     repo = ExerciseRepository(db)
-    exercises, _ = await repo.get_all(search=q, limit=10)
+    exercises, _ = await repo.get_all(search=q, exercise_type=exercise_type, limit=10)
     return [
         {
             "id": e.id,
             "name": e.name,
-            "equipment": e.equipment.value,
-            "category": e.category.value,
+            "equipment": e.equipment.value if e.equipment else None,
+            "category": e.category.value if e.category else None,
+            "exercise_type": e.exercise_type.value,
+            "activity_type": e.activity_type.value if e.activity_type else None,
         }
         for e in exercises
     ]
@@ -113,6 +140,12 @@ async def get_exercise(
         muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
             exercise_muscle.role
         ]
+    supported_measurements = [
+        measurement_display(measurement, exercise.activity_type)
+        for measurement in exercise_supported_measurements(
+            exercise.activity_type, exercise.supported_measurements
+        )
+    ]
 
     return render(
         request=request,
@@ -120,6 +153,12 @@ async def get_exercise(
         context={
             "exercise": exercise,
             "muscle_colors": muscle_colors,
+            "supported_measurements": supported_measurements,
+            "activity_label": (
+                activity_type_label(exercise.activity_type)
+                if exercise.activity_type
+                else None
+            ),
         },
         current_user=current_user,
         active_page="exercises",

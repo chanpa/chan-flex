@@ -94,6 +94,8 @@ async def test_exercise_create_validation_and_search(client, db_session, user):
             "name": "Test Squat",
             "equipment": Equipment.BARBELL.value,
             "category": ExerciseCategory.STRENGTH.value,
+            "exercise_type": "strength",
+            "activity_type": None,
         }
     ]
 
