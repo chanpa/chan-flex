@@ -1,13 +1,16 @@
 """Exercise the release commands through a tag push and check the training UI."""
 
+import subprocess
+import time
 from base64 import b64encode
+from contextlib import contextmanager
 from urllib.parse import parse_qs, urlparse
 
 import httpx
 from itsdangerous import TimestampSigner
 from playwright.sync_api import expect, sync_playwright
 
-from support import SOURCE, run
+from support import SOURCE, kill_group, run
 
 
 RELEASE_HOOK = """\
@@ -28,6 +31,49 @@ git diff --exit-code -- app/frontend/static/styles.css
 scripts/build-release.sh
 scripts/publish-release.sh > ../published
 """
+
+POLL_UPDATES = """\
+set -eu
+while [[ $(cat .env) == "CHANFLEX_IMAGE=$1" ]]; do
+    bash updates.sh poll
+    touch first-poll
+    sleep 1
+done
+"""
+
+
+@contextmanager
+def poll_until_upgraded(installation, old):
+    log = installation.root / "poll.log"
+    ready = installation.root / "first-poll"
+    installation.track_previous()
+    with (
+        log.open("w") as output,
+        subprocess.Popen(
+            ("bash", "-c", POLL_UPDATES, "poll-updates", old),
+            cwd=installation.root,
+            env=installation.env,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        ) as worker,
+    ):
+        try:
+            deadline = time.monotonic() + 30
+            while not ready.exists() and worker.poll() is None:
+                assert time.monotonic() < deadline, log.read_text()
+                time.sleep(0.1)
+            assert ready.exists() and worker.poll() is None, log.read_text()
+            yield
+            try:
+                assert worker.wait(timeout=120) == 0, log.read_text()
+            except subprocess.TimeoutExpired:
+                raise AssertionError(
+                    f"Periodic updates did not install a new release:\n{log.read_text()}"
+                ) from None
+        finally:
+            kill_group(worker)
+            worker.wait()
 
 
 def check_training_ui(port):
@@ -116,7 +162,8 @@ def test_stable_tag_deploys_and_preserves_training_records(installation):
     assert old.startswith(f"{installation.repo}@sha256:")
     installation.track_image(old)
     installation.start(old, seed=True)
-    check_training_ui(installation.port)
+    port = installation.port
+    check_training_ui(port)
     original = installation.container
     assert original
 
@@ -125,20 +172,23 @@ def test_stable_tag_deploys_and_preserves_training_records(installation):
     hook.chmod(0o755)
     installation.updates("resume")
 
-    for ref in ("refs/heads/test", "refs/tags/demo"):
-        result = run("git", "push", remote, f"{sha}:{ref}", cwd=SOURCE, env=env)
-        assert f"Rejected {ref}" in result.stderr
-        assert not published.exists()
-        installation.updates("poll")
-        assert installation.container == original
+    with poll_until_upgraded(installation, old):
+        for ref in ("refs/heads/test", "refs/tags/demo"):
+            result = run("git", "push", remote, f"{sha}:{ref}", cwd=SOURCE, env=env)
+            assert f"Rejected {ref}" in result.stderr
+            assert not published.exists()
+            assert installation.container == original
 
-    installation.track_image(f"{installation.repo}:v1.0.1")
-    result = run("git", "push", remote, f"{sha}:refs/tags/v1.0.1", cwd=SOURCE, env=env)
-    assert published.is_file(), result.stderr
-    new = published.read_text().strip()
-    assert new.startswith(f"{installation.repo}@sha256:") and new != old, result.stderr
-    installation.track_image(new)
-    installation.updates("poll")
+        installation.track_image(f"{installation.repo}:v1.0.1")
+        result = run(
+            "git", "push", remote, f"{sha}:refs/tags/v1.0.1", cwd=SOURCE, env=env
+        )
+        assert published.is_file(), result.stderr
+        new = published.read_text().strip()
+        installation.track_image(new)
+        assert new.startswith(f"{installation.repo}@sha256:") and new != old, (
+            result.stderr
+        )
     rollout = installation.last_rollout
     assert rollout["tag"] == "v1.0.1", rollout
     assert rollout["commit"] == sha, rollout
@@ -153,4 +203,5 @@ def test_stable_tag_deploys_and_preserves_training_records(installation):
         deployed,
     ).stdout.strip()
     assert commit == sha
-    check_training_ui(installation.port)
+    assert installation.port == port
+    check_training_ui(port)

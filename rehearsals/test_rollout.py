@@ -2,6 +2,12 @@ import pytest
 
 from support import SQLITE
 
+SESSION_SETS = (
+    "SELECT u.id, s.weight_kg, s.reps_completed FROM users u "
+    "JOIN workout_sessions w ON w.user_id = u.id "
+    "JOIN session_sets s ON s.session_id = w.id ORDER BY w.id"
+)
+
 
 def _app_python(installation, code, *args):
     return installation.compose("exec", "-T", "app", "python", "-", *args, input=code)
@@ -40,9 +46,7 @@ def _assert_restored(installation, backend):
                 "-d",
                 db,
                 "-Atc",
-                "SELECT u.id, s.weight_kg, s.reps_completed FROM users u "
-                "JOIN workout_sessions w ON w.user_id = u.id "
-                "JOIN session_sets s ON s.session_id = w.id ORDER BY w.id",
+                SESSION_SETS,
             ).stdout
             assert rows.splitlines() == ["person|42.5|7", "person|50|8"]
     else:
@@ -54,14 +58,11 @@ import sys
 
 with sqlite3.connect(sys.argv[1]) as backup, sqlite3.connect("/data/restored.db") as restored:
     backup.backup(restored)
-    rows = restored.execute(
-        "SELECT u.id, s.weight_kg, s.reps_completed FROM users u "
-        "JOIN workout_sessions w ON w.user_id = u.id "
-        "JOIN session_sets s ON s.session_id = w.id ORDER BY w.id"
-    ).fetchall()
+    rows = restored.execute(sys.argv[2]).fetchall()
     assert rows == [("person", 42.5, 7), ("person", 50, 8)], rows
 """,
             backup,
+            SESSION_SETS,
         )
 
 

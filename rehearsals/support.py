@@ -1,9 +1,11 @@
+import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import time
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,22 +17,41 @@ SQLITE = "sqlite+aiosqlite:////data/chanflex.db"
 
 
 def run(*args, cwd, env, check=True, input=None, timeout=300):
-    result = subprocess.run(
+    with subprocess.Popen(
         args,
         cwd=cwd,
         env=env,
-        input=input,
+        stdin=subprocess.PIPE if input is not None else None,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
-        capture_output=True,
-        timeout=timeout,
-        check=False,
-    )
+        start_new_session=True,
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(input, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            kill_group(process)
+            stdout, stderr = process.communicate()
+            raise AssertionError(
+                f"{' '.join(map(str, args))} (timed out after {timeout}s)\n"
+                f"{stdout}{stderr}"
+            ) from None
+        except BaseException:
+            kill_group(process)
+            process.communicate()
+            raise
+        result = subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
     if check and result.returncode:
         raise AssertionError(
             f"{' '.join(map(str, args))} (exit {result.returncode})\n"
             f"{result.stdout}{result.stderr}"
         )
     return result
+
+
+def kill_group(process):
+    with suppress(ProcessLookupError):
+        os.killpg(process.pid, signal.SIGKILL)
 
 
 def remove(kind, ref, *, cwd, env):

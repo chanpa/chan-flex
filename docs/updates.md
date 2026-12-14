@@ -93,10 +93,11 @@ uv run --locked pytest --docker-rehearsal rehearsals/test_tag_journey.py
 
 The test publishes HEAD^ as v1.0.0 to its temporary registry, seeds SQLite and
 pushes a branch, an unrelated tag and a stable tag for HEAD to a local bare
-remote. The receive hook runs the source checks and release commands. The
-test polls for automatic rollout and checks the published digest, running
-image, tagged revision and training records through Chromium before and after
-the upgrade. The browser resolves the production hostname to loopback and
+remote. The receive hook runs the source checks and release commands. A
+periodic updater runs before the push and installs the published release. The
+test checks the published digest, running image and tagged revision, and opens
+the same Chromium address before and after the upgrade to check the training
+records. The browser resolves the production hostname to loopback and
 uses a signed test session. The test checks the Google redirect without
 following it.
 

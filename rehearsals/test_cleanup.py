@@ -1,6 +1,3 @@
-from contextlib import ExitStack
-
-import httpx
 import pytest
 
 from support import Installation, disposable_installation
@@ -42,16 +39,20 @@ def test_cleanup_after_interrupted_setup(tmp_path, docker_env, monkeypatch):
         directory = tmp_path / "interrupted"
         directory.mkdir()
 
-        def interrupt(*args, **kwargs):
+        interrupted = None
+
+        def interrupt(site):
+            nonlocal interrupted
+            interrupted = site
             raise KeyboardInterrupt("deliberate interruption")
 
         with monkeypatch.context() as patch:
-            patch.setattr(httpx.Client, "get", interrupt)
+            patch.setattr(Installation, "wait_for_registry", interrupt)
             with pytest.raises(KeyboardInterrupt, match="deliberate interruption"):
-                with ExitStack() as cleanup:
-                    site = Installation(directory, docker_env, cleanup)
-                    site.setup()
-        _assert_cleaned(sentinel, site)
+                with disposable_installation(directory, docker_env):
+                    pytest.fail("Installation setup completed despite interruption")
+        assert interrupted is not None
+        _assert_cleaned(sentinel, interrupted)
 
 
 def test_cleanup_after_failed_assertion(installation, docker_env, base_image, tmp_path):
