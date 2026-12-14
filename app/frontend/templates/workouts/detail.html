@@ -422,8 +422,10 @@
         }
         function searchExercises(query) {
             clearTimeout(searchTimeout);
+            clearTimeout(hideResultsTimeout);
             const search = ++latestSearch;
             const results = document.getElementById("exercise-results");
+            results.classList.add("hidden");
             searchTimeout = setTimeout(async () => {
                 const res = await fetch(
                     `/exercises/search?q=${encodeURIComponent(query)}`,
@@ -456,6 +458,8 @@
                     if (exercise.equipment) details.append(equipment);
                     details.append(type);
                     button.append(name, details);
+                    // Keep the search input focused until the click selects the result.
+                    button.addEventListener("pointerdown", (event) => event.preventDefault());
                     button.addEventListener("click", () => selectExercise(exercise));
                     return button;
                 }));

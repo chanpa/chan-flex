@@ -49,6 +49,197 @@ async def test_duplicate_exercise_keeps_entered_form_values(client):
     assert_name_conflict(duplicate)
 
 
+def cardio_form(**overrides):
+    form = {
+        "name": "Custom Rowing Machine",
+        "exercise_type": "cardio",
+        "activity_type": "other",
+        "equipment": "machine",
+        "description": "A rower with an unfamiliar console.",
+        "instructions": "Set the damper\nRow steadily",
+        "video_url": "https://example.test/rower",
+        "measurements": ["distance", "power", "heart_rate"],
+    }
+    form.update(overrides)
+    return form
+
+
+async def find_exercises(client, name):
+    response = await client.get("/exercises/search", params={"q": name})
+    assert response.status_code == 200
+    return response.json()
+
+
+@pytest.mark.asyncio
+async def test_cardio_exercise_requires_name_and_activity_type(client):
+    response = await client.post(
+        "/exercises",
+        data={"name": "", "exercise_type": "cardio", "activity_type": ""},
+    )
+
+    assert response.status_code == 422
+    assert "Name is required" in response.text
+    assert "Select an activity type" in response.text
+    assert re.search(r'value="cardio"\s+selected', response.text)
+    assert await find_exercises(client, "") == []
+
+
+@pytest.mark.asyncio
+async def test_cardio_exercise_rejects_unknown_activity_type(client):
+    response = await client.post(
+        "/exercises",
+        data={"name": "Moon Walk", "exercise_type": "cardio", "activity_type": "moon"},
+    )
+
+    assert response.status_code == 422
+    assert "Select a valid activity type" in response.text
+    assert await find_exercises(client, "Moon Walk") == []
+
+
+@pytest.mark.asyncio
+async def test_other_cardio_persists_selected_measurements(client):
+    response = await client.post(
+        "/exercises", data=cardio_form(), follow_redirects=False
+    )
+
+    assert response.status_code == 303
+    [exercise] = await find_exercises(client, "Custom Rowing Machine")
+    assert exercise["exercise_type"] == "cardio"
+    assert exercise["activity_type"] == "other"
+    assert exercise["category"] is None
+    assert exercise["equipment"] == "machine"
+    detail = await client.get(f"/exercises/{exercise['id']}")
+    assert detail.status_code == 200
+    assert "Duration (hh:mm:ss)" in detail.text
+    assert "Distance (km)" in detail.text
+    assert "Average power (W)" in detail.text
+    assert "Average heart rate (bpm)" in detail.text
+    assert "Calories (kcal)" not in detail.text
+
+
+@pytest.mark.asyncio
+async def test_standard_cardio_derives_measurements_without_equipment(client):
+    response = await client.post(
+        "/exercises",
+        data={
+            "name": "Custom Treadmill Walk",
+            "exercise_type": "cardio",
+            "activity_type": "treadmill",
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    [exercise] = await find_exercises(client, "Custom Treadmill Walk")
+    assert exercise["activity_type"] == "treadmill"
+    assert exercise["equipment"] is None
+    detail = await client.get(f"/exercises/{exercise['id']}")
+    assert detail.status_code == 200
+    assert "Distance (km)" in detail.text
+    assert "Incline (%)" in detail.text
+    assert "Floors climbed" not in detail.text
+
+
+@pytest.mark.asyncio
+async def test_cardio_rejects_unknown_duplicate_and_unsupported_measurements(client):
+    unknown = await client.post(
+        "/exercises",
+        data=cardio_form(name="Teleport Walk", measurements=["teleport"]),
+    )
+    assert unknown.status_code == 422
+    assert "Select valid measurements" in unknown.text
+    assert await find_exercises(client, "Teleport Walk") == []
+
+    duplicate = await client.post(
+        "/exercises",
+        data=cardio_form(name="Double Distance", measurements=["distance", "distance"]),
+    )
+    assert duplicate.status_code == 422
+    assert "Select each measurement once" in duplicate.text
+    assert await find_exercises(client, "Double Distance") == []
+
+    unsupported = await client.post(
+        "/exercises",
+        data={
+            "name": "Walking Floors",
+            "exercise_type": "cardio",
+            "activity_type": "walking",
+            "measurements": ["floors"],
+        },
+    )
+    assert unsupported.status_code == 422
+    assert "not supported by this activity type" in unsupported.text
+    assert await find_exercises(client, "Walking Floors") == []
+
+
+@pytest.mark.asyncio
+async def test_duplicate_cardio_keeps_type_activity_measurements_and_details(client):
+    created = await client.post("/exercises", data=cardio_form())
+    assert created.status_code == 303
+
+    duplicate = await client.post(
+        "/exercises",
+        data=cardio_form(description="A duplicate that must stay editable."),
+    )
+
+    assert duplicate.status_code == 409
+    assert "Custom Rowing Machine&#39; already exists" in duplicate.text
+    assert re.search(r'value="cardio"\s+selected', duplicate.text)
+    assert re.search(r'value="other"\s+selected', duplicate.text)
+    assert re.search(r'value="machine"\s+selected', duplicate.text)
+    for measurement in ("distance", "power", "heart_rate"):
+        assert re.search(rf'value="{measurement}"[^>]*\bchecked\b', duplicate.text)
+    assert "A duplicate that must stay editable.</textarea" in duplicate.text
+    assert "Set the damper\nRow steadily" in duplicate.text
+    assert 'value="https://example.test/rower"' in duplicate.text
+
+
+@pytest.mark.asyncio
+async def test_strength_exercise_still_requires_category_equipment_and_primary_muscle(
+    client,
+):
+    no_muscles = await client.post(
+        "/exercises",
+        data={
+            "name": "No Muscles",
+            "exercise_type": "strength",
+            "category": "strength",
+            "equipment": "barbell",
+        },
+    )
+    assert no_muscles.status_code == 422
+    assert "At least one muscle is required" in no_muscles.text
+    assert await find_exercises(client, "No Muscles") == []
+
+    secondary_only = await client.post(
+        "/exercises",
+        data={
+            "name": "Secondary Only",
+            "exercise_type": "strength",
+            "category": "strength",
+            "equipment": "barbell",
+            "muscles[0][muscle]": "chest",
+            "muscles[0][role]": "secondary",
+        },
+    )
+    assert secondary_only.status_code == 422
+    assert "At least one primary muscle is required" in secondary_only.text
+    assert await find_exercises(client, "Secondary Only") == []
+
+    missing_classification = await client.post(
+        "/exercises",
+        data={
+            "name": "Unclassified Press",
+            "exercise_type": "strength",
+            "muscles[0][muscle]": "chest",
+            "muscles[0][role]": "primary",
+        },
+    )
+    assert missing_classification.status_code == 422
+    assert missing_classification.text.count("Select a valid value") >= 2
+    assert await find_exercises(client, "Unclassified Press") == []
+
+
 @pytest.mark.asyncio
 async def test_concurrent_exercise_submissions_create_one_shared_exercise(
     tmp_path, login_as

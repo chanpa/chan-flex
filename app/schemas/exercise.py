@@ -10,7 +10,10 @@ from app.db.models.exercise import (
     MuscleGroup,
     MuscleRole,
 )
-from app.services.activity_types import normalize_measurements
+from app.services.activity_types import (
+    store_supported_measurements,
+    supported_measurements,
+)
 
 
 class MuscleSchema(BaseModel):
@@ -57,7 +60,7 @@ class ExerciseListResponse(BaseModel):
     limit: int
 
 
-def _selected_measurement_values(form: Mapping[str, str]) -> list[str]:
+def selected_measurement_values(form: Mapping[str, str]) -> list[str]:
     getlist = getattr(form, "getlist", None)
     if getlist is not None:
         return list(getlist("measurements"))
@@ -87,7 +90,7 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
     category = form.get("category") or None
     equipment = form.get("equipment") or None
     activity_type = None
-    supported_measurements = None
+    measurement_selection = None
 
     if exercise_type is ExerciseType.STRENGTH:
         index = 0
@@ -124,14 +127,28 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
             except ValueError:
                 errors["activity_type"] = "Select a valid activity type"
 
-        if activity_type is ActivityType.OTHER:
-            try:
-                selected = normalize_measurements(_selected_measurement_values(form))
-                supported_measurements = [m.value for m in selected]
-                if not supported_measurements:
-                    supported_measurements = ["duration"]
-            except ValueError:
-                errors["measurements"] = "Select valid measurements"
+        selected = [
+            value.strip()
+            for value in selected_measurement_values(form)
+            if value.strip()
+        ]
+        if activity_type is not None:
+            if len(selected) != len(set(selected)):
+                errors["measurements"] = "Select each measurement once"
+            elif activity_type is ActivityType.OTHER:
+                try:
+                    measurement_selection = store_supported_measurements(
+                        activity_type, selected
+                    )
+                except ValueError:
+                    errors["measurements"] = "Select valid measurements"
+            elif selected:
+                try:
+                    supported_measurements(activity_type, selected)
+                except ValueError:
+                    errors["measurements"] = (
+                        "Measurement is not supported by this activity type"
+                    )
 
     if errors:
         return None, errors
@@ -144,7 +161,7 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
             category=category,
             equipment=equipment,
             activity_type=activity_type,
-            supported_measurements=supported_measurements,
+            supported_measurements=measurement_selection,
             instructions=form.get("instructions") or None,
             video_url=form.get("video_url") or None,
             muscles=muscles,
