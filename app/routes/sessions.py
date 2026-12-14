@@ -4,13 +4,16 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import SessionSet, User
+from app.db.models import CardioResult, SessionSet, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.session_repo import SessionRepository
 from app.schemas.session import SessionExerciseOrder, SessionSetLog
+from app.services.cardio_results import cardio_result_rows
+from app.services.progress import ProgressService
 from app.services.session_writes import (
     ActiveSessionsExist,
+    CardioResultEditConflict,
     SessionSetEditConflict,
     SessionStateConflict,
     SessionWriteNotFound,
@@ -18,7 +21,6 @@ from app.services.session_writes import (
     WorkoutHasNoExercises,
     WorkoutUnavailable,
 )
-from app.services.progress import ProgressService
 from app.services.workout_history import WorkoutHistory
 
 router = APIRouter()
@@ -169,6 +171,52 @@ def _saved_set(saved: SessionSet, *, ok: bool = True) -> dict:
         "weight_kg": saved.weight_kg,
         "reps_completed": saved.reps_completed,
         "notes": saved.notes,
+    }
+
+
+@router.post(
+    "/sessions/{session_id}/cardio/{occurrence_id}/{action}",
+    response_class=JSONResponse,
+)
+async def record_cardio(
+    request: Request,
+    session_id: str,
+    occurrence_id: str,
+    action: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    if action not in {"log", "edit"}:
+        raise HTTPException(status_code=404)
+    try:
+        saved, occurrence = await SessionWrites(db).record_cardio(
+            current_user.id,
+            session_id,
+            occurrence_id,
+            request.form,
+            edit=action == "edit",
+        )
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except CardioResultEditConflict as exc:
+        return JSONResponse(
+            status_code=409,
+            content=jsonable_encoder(
+                _saved_cardio(exc.saved, exc.occurrence, ok=False)
+            ),
+        )
+    return _saved_cardio(saved, occurrence)
+
+
+def _saved_cardio(saved: CardioResult, occurrence: dict, *, ok: bool = True) -> dict:
+    return {
+        "ok": ok,
+        "completed_at": saved.completed_at,
+        "measurements": saved.actuals,
+        "notes": saved.notes,
+        "rows": cardio_result_rows(saved, occurrence),
     }
 
 

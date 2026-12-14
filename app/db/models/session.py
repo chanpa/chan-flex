@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
@@ -46,6 +47,9 @@ class WorkoutSession(Base):
         cascade="all, delete-orphan",
         order_by="SessionSet.workout_exercise_id, SessionSet.set_number",
     )
+    cardio_results: Mapped[list["CardioResult"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan"
+    )
 
     @property
     def is_finished(self) -> bool:
@@ -77,3 +81,28 @@ class SessionSet(Base):
 
     session: Mapped["WorkoutSession"] = relationship(back_populates="sets")
     workout_exercise: Mapped["WorkoutExercise"] = relationship()
+
+
+class CardioResult(Base):
+    __tablename__ = "cardio_results"
+    __table_args__ = (
+        CheckConstraint("duration_seconds > 0", name="positive_cardio_duration"),
+    )
+
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("workout_sessions.id"), primary_key=True
+    )
+    workout_exercise_id: Mapped[str] = mapped_column(
+        ForeignKey("workout_exercises.id"), primary_key=True, index=True
+    )
+    duration_seconds: Mapped[int] = mapped_column(Integer)
+    measurements: Mapped[dict[str, int | float]] = mapped_column(JSON)
+    notes: Mapped[str | None] = mapped_column(Text)
+    completed_at: Mapped[datetime] = mapped_column(DateTime)
+
+    session: Mapped[WorkoutSession] = relationship(back_populates="cardio_results")
+    workout_exercise: Mapped[WorkoutExercise] = relationship()
+
+    @property
+    def actuals(self) -> dict[str, int | float]:
+        return {"duration": self.duration_seconds, **self.measurements}

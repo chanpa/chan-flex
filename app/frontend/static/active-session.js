@@ -18,6 +18,7 @@ mobileNotes.addEventListener("input", () => {
 
 const exerciseList = document.getElementById("exercise-list");
 const setRowSelector = "[data-set-url]";
+const cardioFormSelector = "[data-cardio-url]";
 
 function initializeSetRow(row) {
   const button = row.querySelector("[data-set-action]");
@@ -104,14 +105,101 @@ function initializeSetRow(row) {
     button.removeAttribute("aria-disabled");
     status.textContent = "Saved.";
     if (logging && saved.completed) {
-      const exercise = row.closest("[data-exercise-card]");
-      const restoreActionFocus = document.activeElement === button;
-      markCompletedExercise(exercise);
-      if (exercise.hasAttribute("data-completed")) {
-        exerciseList.appendChild(exercise);
-        lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
+      moveCompletedExercise(row, button);
+    }
+  });
+}
+
+function moveCompletedExercise(record, button) {
+  const exercise = record.closest("[data-exercise-card]");
+  const restoreActionFocus = document.activeElement === button;
+  markCompletedExercise(exercise);
+  if (exercise.hasAttribute("data-completed")) {
+    exerciseList.appendChild(exercise);
+    lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
+  }
+  if (restoreActionFocus) button.focus();
+}
+
+function showCardioResult(form, saved) {
+  const recorded = form.parentElement.querySelector("[data-cardio-saved]");
+  const list = recorded.querySelector("dl");
+  list.replaceChildren();
+  for (const row of saved.rows) {
+    const item = document.createElement("div");
+    const label = document.createElement("dt");
+    const value = document.createElement("dd");
+    label.className = "text-faint";
+    label.textContent = row.label;
+    value.textContent = row.display;
+    item.append(label, value);
+    list.append(item);
+  }
+  recorded.querySelector("[data-cardio-notes]").textContent = saved.notes ?? "";
+  recorded.hidden = false;
+}
+
+function initializeCardioForm(form) {
+  const button = form.querySelector("[data-cardio-action]");
+  const fields = form.querySelector("[data-cardio-fields]");
+  const status = form.querySelector('[role="status"]');
+  let pending = false;
+
+  button.addEventListener("click", (event) => {
+    if (button.type !== "button" || pending) return;
+    event.preventDefault();
+    fields.hidden = false;
+    button.type = "submit";
+    button.textContent = "Save result";
+    status.textContent = "";
+    form.elements.duration.focus();
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (pending || fields.hidden) return;
+    const editing = form.hasAttribute("data-completed");
+    const body = new FormData(form);
+    pending = true;
+    button.setAttribute("aria-disabled", "true");
+    fields.inert = true;
+    status.textContent = "Saving…";
+
+    try {
+      const response = await fetch(
+        `${form.dataset.cardioUrl}/${editing ? "edit" : "log"}`,
+        { method: "POST", body },
+      );
+      const saved = await response.json();
+      const finished = editing && response.status === 409;
+      if (response.status === 422) {
+        status.textContent = saved.detail;
+        return;
       }
-      if (restoreActionFocus) button.focus();
+      if ((!response.ok && !finished) || !Array.isArray(saved.rows)) {
+        throw new Error("Cardio result save rejected");
+      }
+      for (const input of fields.querySelectorAll("input")) {
+        input.value = saved.measurements[input.name] ?? "";
+      }
+      form.elements.duration.value = saved.rows[0].display;
+      form.elements.notes.value = saved.notes ?? "";
+      showCardioResult(form, saved);
+      form.setAttribute("data-completed", "");
+      fields.hidden = true;
+      button.type = "button";
+      button.textContent = "Edit result";
+      button.hidden = finished;
+      status.textContent = finished
+        ? "Session finished. Showing saved values."
+        : "Saved.";
+      if (!editing) moveCompletedExercise(form, button);
+    } catch {
+      status.textContent = "Could not save this result. Try again.";
+    } finally {
+      pending = false;
+      fields.inert = false;
+      button.removeAttribute("aria-disabled");
     }
   });
 }
@@ -119,7 +207,7 @@ function initializeSetRow(row) {
 function markCompletedExercise(exercise) {
   if (
     exercise.hasAttribute("data-completed") ||
-    exercise.querySelector(`${setRowSelector}:not([data-completed])`)
+    exercise.querySelector(`${setRowSelector}:not([data-completed]), ${cardioFormSelector}:not([data-completed])`)
   )
     return;
 
@@ -134,6 +222,9 @@ function markCompletedExercise(exercise) {
 
 for (const row of exerciseList.querySelectorAll(setRowSelector)) {
   initializeSetRow(row);
+}
+for (const form of exerciseList.querySelectorAll(cardioFormSelector)) {
+  initializeCardioForm(form);
 }
 for (const exercise of exerciseList.querySelectorAll("[data-exercise-card]")) {
   markCompletedExercise(exercise);

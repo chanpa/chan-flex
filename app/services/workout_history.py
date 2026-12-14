@@ -6,6 +6,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import SessionSet, Workout, WorkoutExercise, WorkoutSession
 from app.repositories.session_repo import SessionRepository, WorkoutExerciseAppearance
+from app.services.activity_types import (
+    MEASUREMENT_ORDER,
+    Measurement,
+    measurement_label,
+)
+from app.services.cardio_results import (
+    cardio_measurement_rows,
+    cardio_occurrences,
+    cardio_result_rows,
+)
+from app.services.cardio_targets import format_duration
 
 
 class SessionExerciseGroup[SetRow](TypedDict):
@@ -45,6 +56,7 @@ class SessionDetail(TypedDict):
     totals: FinishedSessionTotals | None
     prev_lookup: dict[tuple[str, int], SessionSet]
     comparisons: dict[str, list[dict[str, str]]]
+    cardio_cards: dict[str, dict]
 
 
 class WorkoutHistory:
@@ -70,11 +82,41 @@ class WorkoutHistory:
             exclude_session_id=session.id,
             before_finished_at=session.finished_at,
         )
+        grouped = (
+            _finished_session_groups(session)
+            if session.is_finished
+            else _active_session_groups(session, previous)
+        )
+        cardio = cardio_occurrences(session)
+        if cardio:
+            occurrences = await self.sessions.get_occurrences(list(cardio))
+            groups_by_id = {group["workout_exercise_id"]: group for group in grouped}
+            groups_by_id.update(
+                {
+                    key: {
+                        "workout_exercise_id": key,
+                        "workout_exercise": occurrences.get(key),
+                        "sets": [],
+                    }
+                    for key in cardio
+                }
+            )
+            grouped = [
+                groups_by_id[key]
+                for key in session.exercise_order or groups_by_id
+                if key in groups_by_id
+            ]
+        previous_cardio = (
+            {}
+            if session.is_finished
+            else await self.sessions.get_previous_cardio_results(user_id, list(cardio))
+        )
+        saved_cardio = {
+            result.workout_exercise_id: result for result in session.cardio_results
+        }
         return {
             "ws": session,
-            "grouped": _finished_session_groups(session)
-            if session.is_finished
-            else _active_session_groups(session, previous),
+            "grouped": grouped,
             "totals": _finished_session_totals(session)
             if session.is_finished
             else None,
@@ -83,7 +125,53 @@ class WorkoutHistory:
                 for session_set in (previous.sets if previous else [])
             },
             "comparisons": _build_session_comparisons(session, previous),
+            "cardio_cards": {
+                key: _cardio_card(
+                    snapshot, saved_cardio.get(key), previous_cardio.get(key)
+                )
+                for key, snapshot in cardio.items()
+            },
         }
+
+
+def _cardio_card(snapshot, result, previous) -> dict:
+    units = snapshot.get("measurement_units") or {}
+    targets = snapshot["targets"]
+    fields = []
+    actuals = result.actuals if result else {}
+    for measurement in MEASUREMENT_ORDER:
+        name = measurement.value
+        if name not in (snapshot.get("supported_measurements") or []):
+            continue
+        value = actuals.get(name)
+        fields.append(
+            {
+                "name": name,
+                "label": measurement_label(measurement),
+                "unit": units.get(name),
+                "expanded": measurement in (Measurement.DURATION, Measurement.DISTANCE)
+                or name in targets,
+                "value": format_duration(value)
+                if measurement is Measurement.DURATION and value is not None
+                else value,
+            }
+        )
+    previous_snapshot = (
+        cardio_occurrences(previous.session).get(previous.workout_exercise_id, {})
+        if previous
+        else {}
+    )
+    return {
+        "targets": cardio_measurement_rows(targets, units),
+        "target_notes": snapshot.get("notes"),
+        "fields": fields,
+        "result": result,
+        "saved_rows": cardio_result_rows(result, snapshot) if result else [],
+        "previous_rows": cardio_result_rows(previous, previous_snapshot)
+        if previous
+        else [],
+        "previous_notes": previous.notes if previous else None,
+    }
 
 
 def _completed_sets(session_sets: Iterable[SessionSet], exercise_id: str):

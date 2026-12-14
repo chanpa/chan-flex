@@ -1,0 +1,137 @@
+import re
+
+from playwright.async_api import async_playwright, expect
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+
+from app.db.models import Exercise, WorkoutExercise
+
+
+async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser_app):
+    base_url = browser_app["base_url"]
+    workout_id = browser_app["workout_id"]
+    workout_url = (
+        f"{base_url}/programs/{browser_app['program_id']}/workouts/{workout_id}"
+    )
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        exercises = {
+            exercise.name: exercise.id for exercise in db.scalars(select(Exercise))
+        }
+        treadmill = exercises["Planning Treadmill Walk"]
+        warmup = WorkoutExercise(
+            workout_id=workout_id,
+            exercise_id=treadmill,
+            position=3,
+            sets=None,
+            reps=None,
+            targets={"duration": 900, "incline": 12},
+            notes="Warm up steadily",
+        )
+        cooldown = WorkoutExercise(
+            workout_id=workout_id,
+            exercise_id=treadmill,
+            position=4,
+            sets=None,
+            reps=None,
+            targets={"distance": 2},
+        )
+        outdoor = WorkoutExercise(
+            workout_id=workout_id,
+            exercise_id=exercises["Planning Outdoor Walk"],
+            position=5,
+            sets=None,
+            reps=None,
+            targets={"distance": 5},
+        )
+        db.add_all([warmup, cooldown, outdoor])
+        db.flush()
+        warmup_id, cooldown_id, outdoor_id = warmup.id, cooldown.id, outdoor.id
+        db.commit()
+    engine.dispose()
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(
+                viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
+            )
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{base_url}/sessions/{browser_app['active_session_id']}")
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Abandon").click()
+            await expect(page).to_have_url(f"{base_url}/sessions")
+            await page.goto(workout_url)
+            await page.get_by_role("button", name="Start").click()
+            await expect(page).to_have_url(re.compile(r"/sessions/[\w-]+$"))
+            active_url = page.url
+
+            first = page.locator(f"#exercise-{warmup_id}")
+            second = page.locator(f"#exercise-{cooldown_id}")
+            outside = page.locator(f"#exercise-{outdoor_id}")
+            bench = page.locator("[data-exercise-card]").filter(
+                has=page.get_by_role("link", name="Playwright Bench Press")
+            )
+            cards = page.locator("[data-exercise-card]")
+            await expect(first.get_by_text("Warm up steadily")).to_be_visible()
+            await expect(first.get_by_text("12%", exact=True)).to_be_visible()
+            await expect(first.get_by_label("Duration")).to_have_value("")
+            await expect(first.get_by_label("Distance")).to_have_value("")
+            await expect(first.get_by_label("Incline")).to_be_visible()
+            await expect(first.get_by_label("Calories")).to_be_hidden()
+            await expect(second.get_by_label("Incline")).to_be_hidden()
+            await expect(outside.get_by_label("Incline")).to_have_count(0)
+            await first.get_by_text("More details").click()
+            await first.get_by_label("Calories").fill("0")
+            await first.get_by_label("Duration").fill("00:12:00")
+            await first.get_by_label("Distance").fill("1")
+            await first.get_by_role("button", name="Complete cardio").click()
+            await expect(first.get_by_text("0 kcal")).to_be_visible()
+            await expect(first.get_by_text("12:00 min/km")).to_be_visible()
+            await expect(cards.last).to_have_id(f"exercise-{warmup_id}")
+
+            await bench.get_by_label("kg").fill("42.5")
+            await bench.get_by_label("reps", exact=True).fill("7")
+            await bench.get_by_role("button", name="Complete set 1").click()
+            await expect(bench.get_by_role("button", name="Edit set 1")).to_be_visible()
+            await second.get_by_label("Duration").fill("00:06:00")
+            await second.get_by_label("Distance").fill("0.5")
+            await second.get_by_role("button", name="Complete cardio").click()
+            await expect(cards.last).to_have_id(f"exercise-{cooldown_id}")
+
+            await first.get_by_role("button", name="Edit result").click()
+            await expect(first.get_by_label("Duration")).to_have_value("12:00")
+            await first.get_by_label("Duration").fill("00:10:00")
+            await first.get_by_role("button", name="Save result").click()
+            await expect(first.get_by_text("10:00 min/km")).to_be_visible()
+            await page.reload()
+            await expect(cards.nth(2)).to_have_id(f"exercise-{warmup_id}")
+            await expect(cards.last).to_have_id(f"exercise-{cooldown_id}")
+            await expect(first.get_by_text("10:00 min/km")).to_be_visible()
+
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Finish Workout").last.click()
+            await expect(page.get_by_text("Skipped", exact=True)).to_be_visible()
+            await expect(page.get_by_text("10:00 min/km")).to_be_visible()
+            await expect(page.get_by_role("button", name="Edit result")).to_have_count(
+                0
+            )
+            await expect(page.get_by_text("Sets done")).to_be_visible()
+            await expect(page.get_by_text("42.5")).to_be_visible()
+            await page.goto(workout_url)
+            await page.get_by_role("button", name="Start").click()
+            await expect(first.get_by_text("Previous result")).to_be_visible()
+            await expect(first.get_by_text("10:00 min/km")).to_be_visible()
+            await expect(first.get_by_label("Duration")).to_have_value("")
+            assert page.url != active_url
+        finally:
+            await browser.close()
