@@ -634,7 +634,7 @@ async def test_finished_session_summary_uses_recorded_values_on_completed_sets(
         rf">\s*{completed_count}\s*</p>\s*<p[^>]*>Sets done</p>", response.text
     )
     assert re.search(rf">\s*{reps}\s*</p>\s*<p[^>]*>Total reps</p>", response.text)
-    assert re.search(r">\s*60\s*</p>\s*<p[^>]*>Minutes</p>", response.text)
+    assert re.search(r">\s*60\s*</p>\s*<p[^>]*>Elapsed minutes</p>", response.text)
     if volume_display is None:
         assert "Total kg lifted" not in response.text
     else:
