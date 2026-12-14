@@ -45,12 +45,14 @@ also run the tracked command directly with
 `uv run python -m seed_catalog core` or `uv run python -m seed_catalog ppl`.
 
 Each run reports how many Exercises it added or skipped. An existing name
-keeps its ID, description, and Muscle roles. On a fresh database, `make dev`
-runs core first, then adds the PPL entries with new names.
+keeps its ID, description, and Muscle roles. Both `make dev` and `make reset`
+run `uv run python -m seed_catalog default` after migrations. On a fresh
+database this loads 60 Exercises using the core definitions first, followed by
+PPL entries with new names and 28 additional Exercises with YouTube
+demonstrations.
 
 To recreate the disposable local `chanflex.db`, unset `DATABASE_URL` and run
-`make reset`. This deletes the local database, applies migrations, and seeds
-core followed by PPL.
+`make reset`. This deletes the local database before migrating and seeding it.
 
 Run the Playwright browser tests with:
 

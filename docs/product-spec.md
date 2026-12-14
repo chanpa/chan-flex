@@ -16,8 +16,8 @@ On main, these stories describe the website’s current capabilities. Read each 
 
 | ID | User story | Acceptance criteria |
 |---|---|---|
-| EX-01 | I want to find an Exercise suited to my equipment and training goal. | I can search the catalog by name, apply muscle, equipment and category filters, clear filters and page through results. An empty result offers a way to adjust my search or add an Exercise. |
-| EX-02 | I want to understand an Exercise before adding it to a Workout. | Opening a catalog result shows its classification and equipment. Where supplied, I can read its description and instructions, see its muscle groups and roles on the anatomy view and follow its video link. |
+| EX-01 | I want to find an Exercise suited to my equipment and training goal. | I can search the catalog by name, apply muscle, equipment and category filters, clear filters and page through results. An empty result offers a way to adjust my search or add an Exercise. The default seeded catalog includes classic lifts, familiar gym movements and bodyweight options. |
+| EX-02 | I want to understand an Exercise before adding it to a Workout. | Opening a catalog result shows its classification and equipment. Where supplied, I can read its description and instructions, see its muscle groups and roles on the anatomy view and follow its video link. Every exercise added by the default catalog expansion has a YouTube demonstration for that movement. |
 | EX-03 | I want to contribute a movement to the shared catalog. | I can enter a name, category and equipment, add optional details and add or remove muscle assignments with primary, secondary or tertiary roles. A successful submission returns to the catalog and another user can find the Exercise. A missing name or duplicate submission shows an error. For a duplicate name my entries remain available to correct. |
 
 ## Build and retire training plans
