@@ -135,9 +135,10 @@ async def test_cardio_chart_uses_paired_rates_weighted_values_and_missing_gaps(
         [(bike, 900, {})],
     )
     result = await ProgressService(db_session).get_exercise_progress(
-        user.id, exercise_id=bike.id, range_key="all", metric="speed"
+        user.id, exercise_id=bike.id, range_key="all"
     )
 
+    assert result["metric"] == "speed"
     assert result["metric_unit"] == "km/h"
     first, second = result["points"]
     assert first["metric_display"] == "18 km/h"

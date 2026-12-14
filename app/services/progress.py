@@ -17,13 +17,13 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.db.models.exercise import Equipment, ExerciseType
+from app.services.activity_types import rules_for
 from app.services.cardio_exercise_progress import (
     cardio_exercise_history,
     cardio_metric_details,
     cardio_metric_display,
 )
 from app.services.cardio_records import cardio_records
-from app.services.cardio_results import cardio_occurrences
 from app.services.cardio_targets import format_duration
 from app.services.cardio_totals import cardio_totals
 from app.services.timezones import DEFAULT_TIMEZONE, local_datetime
@@ -284,9 +284,7 @@ class ProgressService:
             volume = 0.0
             has_volume = False
             duration = 0
-            cardio_duration = 0
-            distance_km = []
-            calories = []
+            cardio = cardio_totals(session for session, _ in items)
             session_ids = set()
             for session, _ in items:
                 session_ids.add(session.id)
@@ -299,20 +297,6 @@ class ProgressService:
                     ):
                         volume += session_set.weight_kg * session_set.reps_completed
                         has_volume = True
-                occurrences = cardio_occurrences(session)
-                for result in session.cardio_results:
-                    cardio_duration += result.duration_seconds
-                    measurements = result.measurements
-                    occurrence = occurrences.get(result.workout_exercise_id, {})
-                    unit = (occurrence.get("measurement_units") or {}).get("distance")
-                    if "distance" in measurements and unit in {"km", "m"}:
-                        distance_km.append(
-                            measurements["distance"] / 1000
-                            if unit == "m"
-                            else measurements["distance"]
-                        )
-                    if "calories" in measurements:
-                        calories.append(measurements["calories"])
             measured_volume = volume if has_volume else 0 if not items else None
             records = sum(
                 len(record_data["by_session"].get(session_id, []))
@@ -323,9 +307,9 @@ class ProgressService:
                 "volume": measured_volume,
                 "duration": duration,
                 "records": records,
-                "cardio_duration": cardio_duration or None,
-                "cardio_distance": sum(distance_km) if distance_km else None,
-                "cardio_calories": sum(calories) if calories else None,
+                "cardio_duration": cardio.get("duration"),
+                "cardio_distance": cardio.get("distance"),
+                "cardio_calories": cardio.get("calories"),
             }
 
         current_summary = summarize_sessions(filtered)
@@ -988,7 +972,17 @@ class ProgressService:
             points = [point for point in points if start <= point["date"] <= end]
             details = cardio_metric_details(selected_exercise.activity_type)
             metrics = [key for key in details if any(key in point for point in points)]
-            selected_metric = metric if metric in metrics else "duration"
+            activity = selected_exercise.activity_type
+            preferred = (
+                rules_for(activity).default_comparison.lower()
+                if activity
+                else "duration"
+            )
+            selected_metric = (
+                metric
+                if metric in metrics
+                else (preferred if preferred in metrics else "duration")
+            )
             label, unit = details[selected_metric]
             records_by_session = defaultdict(list)
             if points:

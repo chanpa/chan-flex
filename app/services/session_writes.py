@@ -15,7 +15,11 @@ from app.services.activity_types import (
     exercise_supported_measurements,
     measurement_unit,
 )
-from app.services.cardio_results import cardio_occurrences, parse_cardio_actuals
+from app.services.cardio_results import (
+    CardioOccurrence,
+    cardio_occurrences,
+    parse_cardio_actuals,
+)
 from app.services.cardio_timers import (
     elapsed_ms,
     running_timer,
@@ -43,7 +47,7 @@ class SessionSetEditConflict(Exception):
 
 
 class CardioResultEditConflict(Exception):
-    def __init__(self, saved: CardioResult, occurrence: dict):
+    def __init__(self, saved: CardioResult, occurrence: CardioOccurrence):
         self.saved = saved
         self.occurrence = occurrence
 
@@ -109,6 +113,27 @@ def _move_completed_to_end(session: WorkoutSession, occurrence_id: str) -> None:
     ] + [occurrence_id]
 
 
+def _completed_exercise_order(session: WorkoutSession) -> list[str]:
+    sets = session.sets
+    unfinished = {item.workout_exercise_id for item in sets if not item.completed}
+    completed = {item.workout_exercise_id for item in sets} - unfinished
+    completed.update(result.workout_exercise_id for result in session.cardio_results)
+    return [
+        item for item in _session_exercise_order(session, sets) if item in completed
+    ]
+
+
+def _completion_index(session: WorkoutSession, occurrence_id: str) -> int | None:
+    return next(
+        (
+            index
+            for index, item in enumerate(_completed_exercise_order(session))
+            if item == occurrence_id
+        ),
+        None,
+    )
+
+
 class SessionWrites:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -171,13 +196,8 @@ class SessionWrites:
             raise SessionStateConflict("Finished Sessions cannot be reordered.")
 
         session_sets = session.sets
-        exercise_sets: dict[str, list[SessionSet]] = {}
-        for session_set in session_sets:
-            exercise_sets.setdefault(session_set.workout_exercise_id, []).append(
-                session_set
-            )
-
-        occurrences = exercise_sets.keys() | cardio_occurrences(session).keys()
+        occurrences = {item.workout_exercise_id for item in session_sets}
+        occurrences.update(cardio_occurrences(session))
         if (
             len(exercise_ids) != len(occurrences)
             or len(set(exercise_ids)) != len(exercise_ids)
@@ -186,17 +206,8 @@ class SessionWrites:
             raise ValueError("Order must contain each Session Exercise exactly once.")
 
         current_order = _session_exercise_order(session, session_sets)
-        completed_ids = {
-            result.workout_exercise_id for result in session.cardio_results
-        }
-        completed_ids.update(
-            occurrence_id
-            for occurrence_id, sets in exercise_sets.items()
-            if all(session_set.completed for session_set in sets)
-        )
-        completed_order = [
-            exercise_id for exercise_id in current_order if exercise_id in completed_ids
-        ]
+        completed_order = _completed_exercise_order(session)
+        completed_ids = set(completed_order)
         unfinished_order = [
             exercise_id
             for exercise_id in current_order
@@ -223,7 +234,7 @@ class SessionWrites:
         read_form: Callable[[], Awaitable[Mapping]],
         *,
         edit: bool,
-    ) -> tuple[CardioResult, dict]:
+    ) -> tuple[CardioResult, CardioOccurrence, int | None]:
         await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         occurrence = cardio_occurrences(session).get(occurrence_id)
@@ -238,29 +249,30 @@ class SessionWrites:
             None,
         )
         if saved is not None and not edit:
-            return saved, occurrence
+            return saved, occurrence, _completion_index(session, occurrence_id)
         if saved is None and (edit or session.is_finished):
             raise SessionWriteNotFound()
         if session.is_finished:
             raise CardioResultEditConflict(saved, occurrence)
 
         form = await read_form()
-        actuals = parse_cardio_actuals(
-            form, occurrence.get("supported_measurements") or []
-        )
+        actuals = parse_cardio_actuals(form, occurrence.supported_measurements)
         notes = form.get("notes", "")
         if not isinstance(notes, str):
             raise ValueError("Notes must be text.")
         if saved is None:
+            completion_index = len(_completed_exercise_order(session))
             saved = self._complete_cardio(session, occurrence_id)
             timers = dict(session.cardio_timers or {})
             timers.pop(occurrence_id, None)
             session.cardio_timers = timers or None
+        else:
+            completion_index = _completion_index(session, occurrence_id)
         saved.duration_seconds = actuals.pop("duration")
         saved.measurements = actuals
         saved.notes = notes.strip() or None
         await self.db.commit()
-        return saved, occurrence
+        return saved, occurrence, completion_index
 
     def _complete_cardio(
         self, session: WorkoutSession, occurrence_id: str
@@ -347,26 +359,27 @@ class SessionWrites:
         session_id: str,
         set_id: str,
         read_log: Callable[[], Awaitable[SessionSetLog]],
-    ) -> SessionSet:
+    ) -> tuple[SessionSet, int | None]:
         session, session_set = await self._locked_set(user_id, session_id, set_id)
+        exercise_id = session_set.workout_exercise_id
 
         if session_set.completed:
-            return session_set
+            return session_set, _completion_index(session, exercise_id)
         if session.is_finished:
             raise SessionWriteNotFound()
 
         self._apply_set_values(session_set, await read_log())
         session_set.completed = True
         session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
-        exercise_id = session_set.workout_exercise_id
         if all(
             item.completed
             for item in session.sets
             if item.workout_exercise_id == exercise_id
         ):
             _move_completed_to_end(session, exercise_id)
+        completion_index = _completion_index(session, exercise_id)
         await self.db.commit()
-        return session_set
+        return session_set, completion_index
 
     async def edit_set(
         self,

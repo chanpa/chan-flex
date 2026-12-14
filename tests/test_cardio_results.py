@@ -47,6 +47,7 @@ async def test_cardio_requires_positive_duration_and_preserves_optional_zero(
         {"duration": "0"},
         {"duration": "-1"},
         {"duration": "600", "distance": "NaN"},
+        {"duration": "600", "distance": "5.0000000000000001"},
         {"duration": "600", "calories": "-1"},
         {"duration": "600", "incline": "12"},
     ):
@@ -155,6 +156,9 @@ async def test_previous_cardio_result_is_per_occurrence_and_skips_empty_attempts
     assert (await client.post(f"{session_url}/finish")).status_code == 303
     skipped = (await client.post(f"{workout_url}/start")).headers["location"]
     assert (await client.post(f"{skipped}/finish")).status_code == 303
+    workout = (await client.get(workout_url)).text
+    assert workout.count("Last cardio result") == 2
+    assert "Long effort" in workout and "Short effort" in workout
     resumed = (await client.post(f"{workout_url}/start")).headers["location"]
     page = (await client.get(resumed)).text
     first_card, second_card = page.split("data-exercise-card")[-2:]
@@ -162,6 +166,16 @@ async def test_previous_cardio_result_is_per_occurrence_and_skips_empty_attempts
     assert "Previous result" in second_card and "Short effort" in second_card
     assert "Short effort" not in first_card
     assert "Long effort" not in second_card
+    first_url = first.replace(session_url, resumed)
+    assert (
+        await client.post(
+            f"{first_url}/log", data={"duration": "130", "notes": "Faster effort"}
+        )
+    ).status_code == 200
+    assert (await client.post(f"{resumed}/finish")).status_code == 303
+    workout = (await client.get(workout_url)).text
+    assert workout.count("Prior cardio result") == 1
+    assert workout.index("Faster effort") < workout.index("Long effort")
 
 
 async def test_cardio_writes_are_account_and_occurrence_scoped(

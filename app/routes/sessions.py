@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import ValidationError
@@ -9,7 +9,7 @@ from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.session_repo import SessionRepository
 from app.schemas.session import CardioTimerChange, SessionExerciseOrder, SessionSetLog
-from app.services.cardio_results import cardio_result_rows
+from app.services.cardio_results import CardioOccurrence, cardio_result_rows
 from app.services.cardio_timers import timer_now_ms, timer_snapshot
 from app.services.progress import ProgressService
 from app.services.session_writes import (
@@ -121,18 +121,21 @@ async def reorder_session_exercises(
 @router.post("/sessions/{session_id}/sets/{set_id}/log", response_class=JSONResponse)
 async def log_set(
     request: Request,
+    response: Response,
     session_id: str,
     set_id: str,
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
     try:
-        saved = await SessionWrites(db).log_set(
+        saved, completion_index = await SessionWrites(db).log_set(
             current_user.id, session_id, set_id, lambda: _read_set(request)
         )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
 
+    if completion_index is not None:
+        response.headers["X-Exercise-Completion-Index"] = str(completion_index)
     return _saved_set(saved)
 
 
@@ -213,6 +216,7 @@ def _timer_conflict(exc: CardioTimerConflict) -> JSONResponse:
 )
 async def record_cardio(
     request: Request,
+    response: Response,
     session_id: str,
     occurrence_id: str,
     action: str,
@@ -222,7 +226,7 @@ async def record_cardio(
     if action not in {"log", "edit"}:
         raise HTTPException(status_code=404)
     try:
-        saved, occurrence = await SessionWrites(db).record_cardio(
+        saved, occurrence, completion_index = await SessionWrites(db).record_cardio(
             current_user.id,
             session_id,
             occurrence_id,
@@ -240,10 +244,17 @@ async def record_cardio(
                 _saved_cardio(exc.saved, exc.occurrence, ok=False)
             ),
         )
+    if completion_index is not None:
+        response.headers["X-Exercise-Completion-Index"] = str(completion_index)
     return _saved_cardio(saved, occurrence)
 
 
-def _saved_cardio(saved: CardioResult, occurrence: dict, *, ok: bool = True) -> dict:
+def _saved_cardio(
+    saved: CardioResult,
+    occurrence: CardioOccurrence,
+    *,
+    ok: bool = True,
+) -> dict:
     return {
         "ok": ok,
         "completed_at": saved.completed_at,

@@ -1,3 +1,4 @@
+import asyncio
 import re
 
 from playwright.async_api import async_playwright, expect
@@ -108,9 +109,13 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             await expect(first.get_by_label("Distance")).to_have_value("")
             await expect(first.get_by_label("Incline")).to_be_visible()
             await expect(first.get_by_label("Calories")).to_be_hidden()
+            await expect(first.get_by_label("Notes", exact=True)).to_be_hidden()
             await expect(second.get_by_label("Incline")).to_be_hidden()
             await expect(outside.get_by_label("Incline")).to_have_count(0)
-            await first.get_by_role("button", name="Start timer").click()
+            await first.get_by_role("button", name="Start timer").press("Enter")
+            await expect(
+                first.get_by_role("button", name="Pause timer")
+            ).to_be_focused()
             await expect(
                 first.get_by_text(re.compile(r"Running · 0:(?!00)\d{2}"))
             ).to_be_visible()
@@ -134,7 +139,8 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             await expect(
                 second.get_by_role("button", name="Resume timer")
             ).to_be_visible()
-            await first.get_by_role("button", name="Stop timer").click()
+            await first.get_by_role("button", name="Stop timer").press("Enter")
+            await expect(first.get_by_label("Duration")).to_be_focused()
             await expect(first.get_by_label("Duration")).to_have_value(
                 re.compile(r"0:(?!00)\d{2}")
             )
@@ -146,21 +152,46 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             await first.get_by_label("Calories").fill("0")
             await first.get_by_label("Duration").fill("00:12:00")
             await first.get_by_label("Distance").fill("1")
-            await first.get_by_role("button", name="Complete cardio").click()
+            committed = asyncio.Event()
+            release = asyncio.Event()
+
+            async def delay_completion(route):
+                response = await route.fetch()
+                committed.set()
+                await release.wait()
+                await route.fulfill(response=response)
+
+            await page.route(f"**/cardio/{warmup_id}/log", delay_completion)
+            await first.get_by_label("Duration").press("Enter")
+            try:
+                await asyncio.wait_for(committed.wait(), timeout=10)
+                await expect(
+                    first.get_by_role("button", name="Complete cardio")
+                ).to_be_focused()
+                await bench.get_by_label("kg").fill("42.5")
+                await bench.get_by_label("reps", exact=True).fill("7")
+                await bench.get_by_role("button", name="Complete set 1").click()
+                await expect(
+                    bench.get_by_role("button", name="Edit set 1")
+                ).to_be_visible()
+                await second.get_by_label("Duration").fill("00:06:00")
+                await second.get_by_label("Distance").fill("0.5")
+                await second.get_by_label("Duration").press("Enter")
+                await expect(
+                    second.get_by_role("button", name="Edit result")
+                ).to_be_focused()
+            finally:
+                release.set()
             await expect(first.get_by_text("0 kcal")).to_be_visible()
             await expect(first.get_by_text("12:00 min/km")).to_be_visible()
-            await expect(cards.last).to_have_id(f"exercise-{warmup_id}")
-
-            await bench.get_by_label("kg").fill("42.5")
-            await bench.get_by_label("reps", exact=True).fill("7")
-            await bench.get_by_role("button", name="Complete set 1").click()
-            await expect(bench.get_by_role("button", name="Edit set 1")).to_be_visible()
-            await second.get_by_label("Duration").fill("00:06:00")
-            await second.get_by_label("Distance").fill("0.5")
-            await second.get_by_role("button", name="Complete cardio").click()
+            await expect(
+                second.get_by_role("button", name="Edit result")
+            ).to_be_focused()
+            await expect(cards.nth(2)).to_have_id(f"exercise-{warmup_id}")
             await expect(cards.last).to_have_id(f"exercise-{cooldown_id}")
 
             await first.get_by_role("button", name="Edit result").click()
+            await expect(first.get_by_label("Notes", exact=True)).to_be_hidden()
             await expect(first.get_by_label("Duration")).to_have_value("12:00")
             await first.get_by_label("Duration").fill("00:10:00")
             await first.get_by_role("button", name="Save result").click()
@@ -205,6 +236,10 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             await expect(page.get_by_text("Elapsed minutes")).to_be_visible()
 
             await page.goto(workout_url)
+            await expect(
+                page.get_by_role("heading", name=re.compile("Last cardio result"))
+            ).to_have_count(2)
+            await expect(page.get_by_text("10:00 min/km")).to_be_visible()
             await page.get_by_role("button", name="Start").click()
             await expect(first.get_by_text("Previous result")).to_be_visible()
             await expect(first.get_by_text("10:00 min/km")).to_be_visible()

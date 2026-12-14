@@ -41,8 +41,10 @@ async def _render_workout_detail(
     add_form: dict | None = None,
 ):
     muscle_colors = build_workout_muscle_colors(workout.exercises)
-    exercise_progress = await WorkoutHistory(db).workout_progress(
-        workout, current_user.id
+    history = WorkoutHistory(db)
+    exercise_progress = await history.workout_progress(workout, current_user.id)
+    cardio_progress = await history.workout_cardio_progress(
+        workout, current_user.id, current_user.timezone
     )
     return render(
         request,
@@ -55,6 +57,7 @@ async def _render_workout_detail(
             "has_muscles": any(we.exercise.muscles for we in workout.exercises),
             "prescription_rows": build_prescription_rows(workout.exercises),
             "exercise_progress": exercise_progress,
+            "cardio_progress": cardio_progress,
             "errors": errors or {},
             "add_form": add_form,
             "cardio_fields": [

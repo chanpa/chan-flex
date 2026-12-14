@@ -1,4 +1,6 @@
 from collections.abc import Mapping
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from math import isfinite
 from typing import TypedDict
 
@@ -6,9 +8,9 @@ from app.db.models import CardioResult, WorkoutSession
 from app.db.models.exercise import ActivityType
 from app.services.activity_types import (
     MEASUREMENT_ORDER,
-    RateUnit,
+    Measurement,
     measurement_label,
-    rules_for,
+    pace_interval,
 )
 from app.services.cardio_targets import (
     CardioValue,
@@ -24,16 +26,39 @@ class CardioRates(TypedDict):
     speed_kmh: float
 
 
-def cardio_occurrences(session: WorkoutSession) -> dict[str, dict]:
+@dataclass(frozen=True)
+class CardioOccurrence:
+    exercise_id: str
+    position: int
+    activity_type: ActivityType | None
+    supported_measurements: tuple[str, ...]
+    units: dict[str, str]
+    targets: dict[str, CardioValue]
+    notes: str | None
+
+
+def cardio_occurrences(session: WorkoutSession) -> dict[str, CardioOccurrence]:
     """Only snapshots with cardio targets represent manually recordable efforts."""
     return {
-        row["workout_exercise_id"]: row
-        for row in session.prescription or []
+        row["workout_exercise_id"]: CardioOccurrence(
+            exercise_id=row["exercise_id"],
+            position=row.get("position", index),
+            activity_type=ActivityType(row["activity_type"])
+            if row.get("activity_type")
+            else None,
+            supported_measurements=tuple(row.get("supported_measurements") or ()),
+            units=row.get("measurement_units") or {},
+            targets=row["targets"],
+            notes=row.get("notes"),
+        )
+        for index, row in enumerate(session.prescription or [])
         if row.get("exercise_type") == "cardio" and isinstance(row.get("targets"), dict)
     }
 
 
-def parse_cardio_actuals(form: Mapping, supported: list[str]) -> dict[str, CardioValue]:
+def parse_cardio_actuals(
+    form: Mapping, supported: tuple[str, ...]
+) -> dict[str, CardioValue]:
     values = {}
     for measurement in MEASUREMENT_ORDER:
         name = measurement.value
@@ -46,6 +71,16 @@ def parse_cardio_actuals(form: Mapping, supported: list[str]) -> dict[str, Cardi
         if name not in supported:
             raise ValueError(f"{label} is not supported by this Activity.")
         value = parse_target_value(measurement, raw)
+        if measurement is Measurement.DISTANCE:
+            # Records compare the decimal that round-trips through JSON storage.
+            try:
+                exact = Decimal(raw) == Decimal(str(value))
+            except InvalidOperation:
+                exact = False
+            if not exact:
+                raise ValueError(
+                    "Distance cannot be stored exactly. Enter a shorter value."
+                )
         if value < 0:
             raise ValueError(f"{label} cannot be negative.")
         values[name] = value
@@ -60,7 +95,7 @@ def cardio_rates(
     duration_seconds: int,
     distance: float | None,
     distance_unit: str | None,
-    activity_type: str | None,
+    activity_type: ActivityType | None,
 ) -> CardioRates | None:
     """Return seconds per pace interval and km/h, using only valid actual pairs."""
     if not distance or distance <= 0 or duration_seconds <= 0:
@@ -70,18 +105,12 @@ def cardio_rates(
     distance_km = distance / 1000 if distance_unit == "m" else distance
     if not distance_km:
         return None
-    preferred = (
-        rules_for(ActivityType(activity_type)).preferred_rate if activity_type else None
-    )
-    pace_unit, interval_km = {
-        RateUnit.PACE_PER_500M: (RateUnit.PACE_PER_500M.value, 0.5),
-        RateUnit.PACE_PER_100M: (RateUnit.PACE_PER_100M.value, 0.1),
-    }.get(preferred, (RateUnit.PACE_PER_KM.value, 1))
-    pace = duration_seconds * interval_km / distance_km
+    pace_unit, interval_metres = pace_interval(activity_type)
+    pace = duration_seconds * (interval_metres / 1000) / distance_km
     speed = distance_km * (3600 / duration_seconds)
     if not isfinite(pace) or not isfinite(speed):
         return None
-    return {"pace_seconds": pace, "pace_unit": pace_unit, "speed_kmh": speed}
+    return {"pace_seconds": pace, "pace_unit": pace_unit.value, "speed_kmh": speed}
 
 
 def cardio_measurement_rows(values: dict, units: dict) -> list[dict[str, str]]:
@@ -101,14 +130,16 @@ def cardio_measurement_rows(values: dict, units: dict) -> list[dict[str, str]]:
     return rows
 
 
-def cardio_result_rows(result: CardioResult, occurrence: dict) -> list[dict[str, str]]:
-    units = occurrence.get("measurement_units") or {}
+def cardio_result_rows(
+    result: CardioResult, occurrence: CardioOccurrence | None
+) -> list[dict[str, str]]:
+    units = occurrence.units if occurrence else {}
     rows = cardio_measurement_rows(result.actuals, units)
     rates = cardio_rates(
         result.duration_seconds,
         result.measurements.get("distance"),
         units.get("distance"),
-        occurrence.get("activity_type"),
+        occurrence.activity_type if occurrence else None,
     )
     if rates:
         rows.extend(

@@ -47,9 +47,9 @@ class SessionRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_previous_cardio_results(
-        self, user_id: str, occurrence_ids: list[str]
-    ) -> dict[str, CardioResult]:
+    async def get_recent_cardio_results(
+        self, user_id: str, occurrence_ids: list[str], *, limit: int = 1
+    ) -> dict[str, list[CardioResult]]:
         if not occurrence_ids:
             return {}
 
@@ -79,10 +79,14 @@ class SessionRepository:
                 (ranked.c.session_id == CardioResult.session_id)
                 & (ranked.c.workout_exercise_id == CardioResult.workout_exercise_id),
             )
-            .where(ranked.c.rank == 1)
+            .where(ranked.c.rank <= limit)
+            .order_by(ranked.c.rank)
             .options(selectinload(CardioResult.session))
         )
-        return {result.workout_exercise_id: result for result in results}
+        grouped: dict[str, list[CardioResult]] = {}
+        for result in results:
+            grouped.setdefault(result.workout_exercise_id, []).append(result)
+        return grouped
 
     async def get_occurrences(self, ids: list[str]) -> dict[str, WorkoutExercise]:
         if not ids:

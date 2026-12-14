@@ -133,6 +133,19 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
             await expect(metric.locator("option")).to_have_text(
                 ["Duration", "Distance", "Average pace", "Average speed"]
             )
+            await expect(metric).to_have_value("pace")
+            chart = page.get_by_role("group", name="Average pace chart", exact=True)
+            line, markers = await chart.evaluate(
+                """chart => [
+                    Array.from(chart.querySelector("polyline").points, point => [point.x, point.y]),
+                    Array.from(chart.querySelectorAll('circle[r="5"]'), marker => [
+                        marker.cx.baseVal.value, marker.cy.baseVal.value,
+                    ]),
+                ]"""
+            )
+            assert len(markers) == 2
+            assert line == markers
+            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
             await metric.select_option("distance")
             await expect(
                 page.get_by_role("link", name=re.compile(r"300 m\..*efforts"))
@@ -217,6 +230,11 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
             page = await context.new_page()
             await page.goto(f"{base_url}/progress/exercises")
             await page.get_by_role("link", name="Pool Swim").click()
+            await expect(
+                page.get_by_role("group", name="Average pace chart", exact=True)
+            ).to_be_visible()
+            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
+            await page.get_by_label("Exercise chart metric").select_option("duration")
             marker = page.get_by_role(
                 "link",
                 name=re.compile(r"8:00.*Fastest 100 m: 120 s.*previous best 150 s"),

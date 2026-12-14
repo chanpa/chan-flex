@@ -34,8 +34,8 @@
             />
         </div>
         <div class="w-full sm:w-40">
-            <label class="tag text-muted block mb-1.5">Type</label>
-            <select name="type" class="select-field">
+            <label for="filter-type" class="tag text-muted block mb-1.5">Type</label>
+            <select id="filter-type" name="type" class="select-field">
                 <option value="">All types</option>
                 {% for t in exercise_types %}
                     <option
@@ -79,8 +79,8 @@
         {% endif %}
         {% if not filters.type or filters.type.value != "strength" %}
             <div class="w-full sm:w-44">
-                <label class="tag text-muted block mb-1.5">Activity</label>
-                <select name="activity_type" class="select-field">
+                <label for="filter-activity" class="tag text-muted block mb-1.5">Activity</label>
+                <select id="filter-activity" name="activity_type" class="select-field">
                     <option value="">All activities</option>
                     {% for a in activity_types %}
                         <option

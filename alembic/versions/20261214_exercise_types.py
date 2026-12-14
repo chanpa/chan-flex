@@ -5,6 +5,7 @@ Revises: 20261213_personal_timezone
 """
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "20261214_exercise_types"
@@ -32,14 +33,20 @@ ACTIVITY_TYPES = (
     "JUMP_ROPE",
     "OTHER",
 )
+EXERCISE_TYPE = sa.Enum("STRENGTH", "CARDIO", name="exercisetype")
+ACTIVITY_TYPE = sa.Enum(*ACTIVITY_TYPES, name="activitytype")
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        EXERCISE_TYPE.create(bind, checkfirst=False)
+        ACTIVITY_TYPE.create(bind, checkfirst=False)
     op.add_column(
         "exercises",
         sa.Column(
             "exercise_type",
-            sa.Enum("STRENGTH", "CARDIO", name="exercisetype"),
+            EXERCISE_TYPE,
             nullable=False,
             server_default="STRENGTH",
         ),
@@ -48,7 +55,7 @@ def upgrade() -> None:
         "exercises",
         sa.Column(
             "activity_type",
-            sa.Enum(*ACTIVITY_TYPES, name="activitytype"),
+            ACTIVITY_TYPE,
             nullable=True,
         ),
     )
@@ -116,3 +123,7 @@ def downgrade() -> None:
     op.drop_column("exercises", "supported_measurements")
     op.drop_column("exercises", "activity_type")
     op.drop_column("exercises", "exercise_type")
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        ACTIVITY_TYPE.drop(bind, checkfirst=False)
+        EXERCISE_TYPE.drop(bind, checkfirst=False)
