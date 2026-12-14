@@ -5,16 +5,23 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import CardioResult, SessionSet, WorkoutExercise, WorkoutSession
+from app.db.models.session import CardioTimerState
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
-from app.schemas.session import SessionSetLog
+from app.schemas.session import CardioTimerChange, SessionSetLog
 from app.services.activity_types import (
     Measurement,
     exercise_supported_measurements,
     measurement_unit,
 )
 from app.services.cardio_results import cardio_occurrences, parse_cardio_actuals
+from app.services.cardio_timers import (
+    elapsed_ms,
+    running_timer,
+    timer_now_ms,
+    timer_snapshot,
+)
 from app.services.user_writes import lock_user_writes
 
 
@@ -39,6 +46,12 @@ class CardioResultEditConflict(Exception):
     def __init__(self, saved: CardioResult, occurrence: dict):
         self.saved = saved
         self.occurrence = occurrence
+
+
+class CardioTimerConflict(SessionStateConflict):
+    def __init__(self, message: str, timers: dict[str, CardioTimerState], now_ms: int):
+        super().__init__(message)
+        self.timers = timer_snapshot(timers, now_ms)
 
 
 class WorkoutHasNoExercises(Exception):
@@ -239,18 +252,94 @@ class SessionWrites:
         if not isinstance(notes, str):
             raise ValueError("Notes must be text.")
         if saved is None:
-            saved = CardioResult(
-                session_id=session.id,
-                workout_exercise_id=occurrence_id,
-                completed_at=datetime.now(timezone.utc).replace(tzinfo=None),
-            )
-            self.db.add(saved)
-            _move_completed_to_end(session, occurrence_id)
+            saved = self._complete_cardio(session, occurrence_id)
+            timers = dict(session.cardio_timers or {})
+            timers.pop(occurrence_id, None)
+            session.cardio_timers = timers or None
         saved.duration_seconds = actuals.pop("duration")
         saved.measurements = actuals
         saved.notes = notes.strip() or None
         await self.db.commit()
         return saved, occurrence
+
+    def _complete_cardio(
+        self, session: WorkoutSession, occurrence_id: str
+    ) -> CardioResult:
+        saved = CardioResult(
+            session_id=session.id,
+            workout_exercise_id=occurrence_id,
+            completed_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        )
+        self.db.add(saved)
+        _move_completed_to_end(session, occurrence_id)
+        return saved
+
+    async def change_cardio_timer(
+        self,
+        user_id: str,
+        session_id: str,
+        occurrence_id: str,
+        change: CardioTimerChange,
+    ) -> dict[str, dict[str, int | str]]:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        if occurrence_id not in cardio_occurrences(session):
+            raise SessionWriteNotFound()
+        if session.is_finished or any(
+            result.workout_exercise_id == occurrence_id
+            for result in session.cardio_results
+        ):
+            raise SessionStateConflict(
+                "Timers can only be changed on incomplete cardio in an Active Session."
+            )
+
+        timers = dict(session.cardio_timers or {})
+        current = timers.get(occurrence_id)
+        revision = current["revision"] if current else 0
+        state = current["state"] if current else None
+        action = change.action
+        now = timer_now_ms()
+        allowed = {
+            "start": (None, "stopped"),
+            "pause": ("running",),
+            "resume": ("paused",),
+            "stop": ("running", "paused"),
+        }
+        if change.revision != revision or state not in allowed[action]:
+            raise CardioTimerConflict(
+                "The timer changed. Review its current state and try again.",
+                timers,
+                now,
+            )
+
+        if action in ("start", "resume"):
+            previous = running_timer(timers)
+            if previous:
+                previous_id, timer = previous
+                timers[previous_id] = {
+                    "state": "paused",
+                    "revision": timer["revision"] + 1,
+                    "elapsed_ms": elapsed_ms(timer, now),
+                    "started_ms": None,
+                }
+            timers[occurrence_id] = {
+                "state": "running",
+                "revision": revision + 1,
+                "elapsed_ms": current["elapsed_ms"]
+                if current and action == "resume"
+                else 0,
+                "started_ms": now,
+            }
+        elif current is not None:
+            timers[occurrence_id] = {
+                "state": "paused" if action == "pause" else "stopped",
+                "revision": revision + 1,
+                "elapsed_ms": elapsed_ms(current, now),
+                "started_ms": None,
+            }
+        session.cardio_timers = timers
+        await self.db.commit()
+        return timer_snapshot(timers, timer_now_ms())
 
     async def log_set(
         self,
@@ -320,14 +409,48 @@ class SessionWrites:
         self,
         user_id: str,
         session_id: str,
-        read_notes: Callable[[], Awaitable[str | None]],
+        read_form: Callable[[], Awaitable[Mapping]],
     ) -> None:
         await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         if session.is_finished:
             return
 
-        session.notes = await read_notes()
+        form = await read_form()
+        timers = session.cardio_timers or {}
+        running = running_timer(timers)
+        choice = form.get("timer_choice")
+        now = timer_now_ms()
+        if running:
+            occurrence_id, timer = running
+            if (
+                choice not in ("record", "discard")
+                or form.get("timer_occurrence") != occurrence_id
+                or form.get("timer_revision") != str(timer["revision"])
+            ):
+                raise CardioTimerConflict(
+                    "Choose whether to record or discard the running timer.",
+                    timers,
+                    now,
+                )
+            if choice == "record":
+                duration = elapsed_ms(timer, now) // 1000
+                if duration < 1:
+                    raise CardioTimerConflict(
+                        "Time at least one second before recording the timer.",
+                        timers,
+                        now,
+                    )
+                saved = self._complete_cardio(session, occurrence_id)
+                saved.duration_seconds = duration
+                saved.measurements = {}
+        elif choice:
+            raise CardioTimerConflict(
+                "The timer is no longer running. Confirm Finish again.", timers, now
+            )
+
+        session.cardio_timers = None
+        session.notes = form.get("notes") or None
         session.finished_at = datetime.now(timezone.utc)
         await self.db.commit()
 

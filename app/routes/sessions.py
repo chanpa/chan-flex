@@ -8,12 +8,14 @@ from app.db.models import CardioResult, SessionSet, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.session_repo import SessionRepository
-from app.schemas.session import SessionExerciseOrder, SessionSetLog
+from app.schemas.session import CardioTimerChange, SessionExerciseOrder, SessionSetLog
 from app.services.cardio_results import cardio_result_rows
+from app.services.cardio_timers import timer_now_ms, timer_snapshot
 from app.services.progress import ProgressService
 from app.services.session_writes import (
     ActiveSessionsExist,
     CardioResultEditConflict,
+    CardioTimerConflict,
     SessionSetEditConflict,
     SessionStateConflict,
     SessionWriteNotFound,
@@ -69,6 +71,10 @@ async def view_session(
     detail = await WorkoutHistory(db).session_detail(session_id, current_user.id)
     if detail is None:
         raise HTTPException(status_code=404)
+    if not detail["ws"].is_finished:
+        detail["cardio_timers"] = timer_snapshot(
+            detail["ws"].cardio_timers, timer_now_ms()
+        )
     detail["personal_records"] = (
         (
             await ProgressService(db).get_personal_records(
@@ -175,6 +181,36 @@ def _saved_set(saved: SessionSet, *, ok: bool = True) -> dict:
 
 
 @router.post(
+    "/sessions/{session_id}/cardio/{occurrence_id}/timer",
+    response_class=JSONResponse,
+)
+async def change_cardio_timer(
+    session_id: str,
+    occurrence_id: str,
+    change: CardioTimerChange,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        timers = await SessionWrites(db).change_cardio_timer(
+            current_user.id, session_id, occurrence_id, change
+        )
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except CardioTimerConflict as exc:
+        return _timer_conflict(exc)
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"timers": timers}
+
+
+def _timer_conflict(exc: CardioTimerConflict) -> JSONResponse:
+    return JSONResponse(
+        status_code=409, content={"detail": str(exc), "timers": exc.timers}
+    )
+
+
+@router.post(
     "/sessions/{session_id}/cardio/{occurrence_id}/{action}",
     response_class=JSONResponse,
 )
@@ -227,16 +263,20 @@ async def finish_session(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
-    async def read_notes() -> str | None:
-        form = await request.form()
-        return form.get("notes") or None
-
+    wants_json = request.headers.get("accept") == "application/json"
     try:
-        await SessionWrites(db).finish(current_user.id, session_id, read_notes)
+        await SessionWrites(db).finish(current_user.id, session_id, request.form)
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
+    except CardioTimerConflict as exc:
+        if wants_json:
+            return _timer_conflict(exc)
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
+    url = f"/sessions/{session_id}"
+    if wants_json:
+        return JSONResponse({"url": url})
+    return RedirectResponse(url=url, status_code=303)
 
 
 @router.get("/sessions", response_class=HTMLResponse)

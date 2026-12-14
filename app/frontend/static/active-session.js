@@ -186,6 +186,7 @@ function initializeCardioForm(form) {
       form.elements.notes.value = saved.notes ?? "";
       showCardioResult(form, saved);
       form.setAttribute("data-completed", "");
+      form.dispatchEvent(new Event("cardio-completed", { bubbles: true }));
       fields.hidden = true;
       button.type = "button";
       button.textContent = "Edit result";

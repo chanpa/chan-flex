@@ -171,7 +171,13 @@ async def client(app, user):
 @pytest.fixture
 def race_posts(app, client, db_session, monkeypatch):
     async def post_in_commit_order(
-        first_url, second_url, *, first_data=None, second_data=None
+        first_url,
+        second_url,
+        *,
+        first_data=None,
+        second_data=None,
+        first_json=None,
+        second_json=None,
     ):
         first_ready = asyncio.Event()
         second_writing = asyncio.Event()
@@ -217,9 +223,13 @@ def race_posts(app, client, db_session, monkeypatch):
         with monkeypatch.context() as patch:
             patch.setitem(app.dependency_overrides, get_db, concurrent_db)
             async with asyncio.timeout(5), asyncio.TaskGroup() as requests:
-                first = requests.create_task(client.post(first_url, data=first_data))
+                first = requests.create_task(
+                    client.post(first_url, data=first_data, json=first_json)
+                )
                 await first_ready.wait()
-                second = requests.create_task(client.post(second_url, data=second_data))
+                second = requests.create_task(
+                    client.post(second_url, data=second_data, json=second_json)
+                )
                 await second_writing.wait()
                 release_first.set()
             return first.result(), second.result()

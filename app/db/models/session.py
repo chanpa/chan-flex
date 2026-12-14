@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 from sqlalchemy import (
     JSON,
@@ -24,6 +24,13 @@ if TYPE_CHECKING:
     from app.db.models.user import User
 
 
+class CardioTimerState(TypedDict):
+    state: Literal["running", "paused", "stopped"]
+    revision: int
+    elapsed_ms: int
+    started_ms: int | None
+
+
 class WorkoutSession(Base):
     """A user performing a specific workout on a specific date."""
 
@@ -37,6 +44,9 @@ class WorkoutSession(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     exercise_order: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     prescription: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSON, nullable=True
+    )
+    cardio_timers: Mapped[dict[str, CardioTimerState] | None] = mapped_column(
         JSON, nullable=True
     )
 
