@@ -190,6 +190,13 @@ async def test_cardio_snapshot_survives_resume_plan_removal_and_archive(
     assert "Warm up" not in (await client.get(url)).text
     resumed = await client.post(f"{url}/start")
     assert resumed.headers["location"] == session_url
+    active = await client.get(session_url)
+    cardio_url = f"{session_url}/cardio/{first['workout_exercise_id']}"
+    assert f'data-cardio-url="{cardio_url}"' in active.text
+    assert "Warm up" in active.text
+    assert (
+        await client.post(f"{cardio_url}/log", data={"duration": "500", "incline": "8"})
+    ).status_code == 200
     await db_session.refresh(saved)
     assert saved.prescription == original
 
@@ -233,6 +240,9 @@ async def test_legacy_cardio_plan_keeps_sets_without_inventing_targets(
     assert entry["supported_measurements"] is None
     assert entry["measurement_units"] is None
     assert entry["targets"] is None
+    active = await client.get(start.headers["location"])
+    assert "Legacy Cardio" in active.text
+    assert "data-cardio-url" not in active.text
 
 
 async def test_progress_compares_original_cardio_targets(

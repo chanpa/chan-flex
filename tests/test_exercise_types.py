@@ -182,6 +182,7 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
         ("legacy-set-cardio", "legacy-we-cardio", 10.0, 12),
         ("legacy-set-strength", "legacy-we-strength", 100.0, 5),
     ]
+    assert connection.execute("SELECT COUNT(*) FROM cardio_results").fetchone()[0] == 0
     muscles = connection.execute(
         "SELECT exercise_id, muscle, role FROM exercise_muscles ORDER BY exercise_id"
     ).fetchall()

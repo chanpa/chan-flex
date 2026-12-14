@@ -186,24 +186,17 @@ def format_duration(seconds: int | float) -> str:
     return f"{minutes}:{secs:02d}"
 
 
-def format_target_value(
+def format_measurement_value(
     measurement: Measurement,
     value: CardioValue,
-    activity_type,
+    unit: str,
 ) -> str:
     if measurement is Measurement.DURATION:
         return format_duration(value)
-    if measurement is Measurement.INCLINE:
+    if unit == "%":
         return f"{value:g}%"
-    if measurement is Measurement.RESISTANCE:
+    if unit == "level":
         return f"Level {value:g}"
-    if measurement is Measurement.POWER:
-        return f"{value:g} W"
-    if measurement is Measurement.FLOORS:
-        return f"{value:g} floors"
-    if measurement is Measurement.JUMPS:
-        return f"{value:g} jumps"
-    unit = measurement_unit(measurement, activity_type)
     return f"{value:g} {unit}" if unit else f"{value:g}"
 
 
@@ -219,8 +212,10 @@ def target_rows(
             {
                 "measurement": measurement.value,
                 "label": measurement_label(measurement),
-                "display": format_target_value(
-                    measurement, values[measurement.value], activity_type
+                "display": format_measurement_value(
+                    measurement,
+                    values[measurement.value],
+                    measurement_unit(measurement, activity_type),
                 ),
             }
         )
