@@ -93,6 +93,8 @@ async def test_cardio_only_finish_updates_dashboard_and_overview(browser_app):
             )
             await focus.get_by_role("link", name="Cardio Walk").click()
             await expect(page).to_have_url(session_url)
-            await expect(page.get_by_text("1.25 km", exact=True)).to_be_visible()
+            await expect(
+                page.get_by_role("definition").filter(has_text="1.25 km")
+            ).to_be_visible()
         finally:
             await browser.close()
