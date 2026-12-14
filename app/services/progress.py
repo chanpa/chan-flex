@@ -16,7 +16,12 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
-from app.db.models.exercise import Equipment
+from app.db.models.exercise import Equipment, ExerciseType
+from app.services.cardio_exercise_progress import (
+    cardio_exercise_history,
+    cardio_metric_details,
+    cardio_metric_display,
+)
 from app.services.cardio_results import cardio_occurrences
 from app.services.cardio_targets import format_duration
 from app.services.cardio_totals import cardio_totals
@@ -885,6 +890,28 @@ class ProgressService:
             if query.strip().casefold() not in selected_exercise.name.casefold():
                 selected_exercise = None
 
+        cardio_points = []
+        if (
+            selected_exercise is None
+            or selected_exercise.exercise_type is ExerciseType.CARDIO
+        ):
+            cardio_ids, cardio_points = await cardio_exercise_history(
+                self.session, user_id, selected_exercise, zone_name
+            )
+            cardio_choices = await self.session.scalars(
+                select(Exercise).where(
+                    Exercise.id.in_(cardio_ids),
+                    Exercise.name.ilike(f"%{query.strip()}%"),
+                )
+            )
+            choices = {
+                exercise.id: exercise
+                for exercise in (*exercise_choices, *cardio_choices)
+            }
+            exercise_choices = sorted(
+                choices.values(), key=lambda exercise: exercise.name
+            )
+
         result: dict = {
             "exercise_choices": exercise_choices,
             "exercise": selected_exercise,
@@ -919,8 +946,81 @@ class ProgressService:
             statement = statement.where(Program.id == selected_program_id)
         if selected_workout_id:
             statement = statement.where(Workout.id == selected_workout_id)
-        rows = (await self.session.execute(statement)).all()
-
+        rows = [] if cardio_points else (await self.session.execute(statement)).all()
+        # A legacy cardio-labelled plan can still have genuine Session Sets.
+        if cardio_points or (
+            selected_exercise.exercise_type is ExerciseType.CARDIO and not rows
+        ):
+            points = [
+                point
+                for point in cardio_points
+                if (
+                    not selected_program_id
+                    or point["program_id"] == selected_program_id
+                )
+                and (
+                    not selected_workout_id
+                    or point["workout_id"] == selected_workout_id
+                )
+            ]
+            start, end = _resolve_date_range(
+                range_key,
+                today=today,
+                start_date=start_date,
+                end_date=end_date,
+                history_dates=[point["date"] for point in points],
+            )
+            points = [point for point in points if start <= point["date"] <= end]
+            details = cardio_metric_details(selected_exercise.activity_type)
+            metrics = [key for key in details if any(key in point for point in points)]
+            selected_metric = metric if metric in metrics else "duration"
+            label, unit = details[selected_metric]
+            values = []
+            for point in points:
+                for key in metrics:
+                    point.setdefault(key, None)
+                value = point[selected_metric]
+                if value is not None:
+                    values.append(value)
+                point["metric_display"] = cardio_metric_display(
+                    selected_metric, value, unit
+                )
+                point["metric_rows"] = [
+                    {
+                        "label": details[key][0],
+                        "display": cardio_metric_display(
+                            key, point[key], details[key][1]
+                        ),
+                    }
+                    for key in metrics
+                ]
+            maximum = max(values, default=0)
+            chart_segments, area_segments = _exercise_chart_segments(
+                points, selected_metric, start, end, maximum
+            )
+            result.update(
+                is_cardio=True,
+                start_date=start,
+                end_date=end,
+                metric=selected_metric,
+                metrics=metrics,
+                metric_labels={key: details[key][0] for key in metrics},
+                metric_label=label,
+                metric_unit=unit,
+                chart_ticks=[
+                    format_duration(round(maximum * guide / 3))
+                    if selected_metric in {"duration", "pace"}
+                    else f"{maximum * guide / 3:.3g}"
+                    for guide in range(4)
+                ],
+                points=points,
+                session_count=len(points),
+                chart_segments=chart_segments,
+                area_segments=area_segments,
+                chart_has_values=bool(values),
+                has_matches=bool(points),
+            )
+            return result
         grouped: dict[str, dict] = {}
         for session_set, session, occurrence, exercise, workout, program in rows:
             local_finished = local_datetime(session.finished_at, zone_name)
