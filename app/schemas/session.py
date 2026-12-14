@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 
@@ -28,3 +30,8 @@ class SessionSetLog(BaseModel):
 
 class SessionExerciseOrder(BaseModel):
     exercise_ids: list[str]
+
+
+class CardioTimerChange(BaseModel):
+    action: Literal["start", "pause", "resume", "stop"]
+    revision: int = Field(strict=True, ge=0)

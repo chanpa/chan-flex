@@ -6,7 +6,13 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Exercise, SessionSet, WorkoutExercise, WorkoutSession
+from app.db.models import (
+    CardioResult,
+    Exercise,
+    SessionSet,
+    WorkoutExercise,
+    WorkoutSession,
+)
 
 
 @dataclass(frozen=True)
@@ -30,13 +36,9 @@ class SessionRepository:
 
     async def get_by_id(self, session_id: str, user_id: str) -> WorkoutSession | None:
         result = await self.session.execute(
-            select(WorkoutSession)
+            self._base_query()
             .options(
-                selectinload(WorkoutSession.workout),
-                selectinload(WorkoutSession.sets)
-                .selectinload(SessionSet.workout_exercise)
-                .selectinload(WorkoutExercise.exercise)
-                .selectinload(Exercise.muscles),
+                selectinload(WorkoutSession.cardio_results),
             )
             .where(
                 WorkoutSession.id == session_id,
@@ -44,6 +46,59 @@ class SessionRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def get_recent_cardio_results(
+        self, user_id: str, occurrence_ids: list[str], *, limit: int = 1
+    ) -> dict[str, list[CardioResult]]:
+        if not occurrence_ids:
+            return {}
+
+        ranked = (
+            select(
+                CardioResult.session_id,
+                CardioResult.workout_exercise_id,
+                func.row_number()
+                .over(
+                    partition_by=CardioResult.workout_exercise_id,
+                    order_by=(WorkoutSession.finished_at.desc(), WorkoutSession.id),
+                )
+                .label("rank"),
+            )
+            .join(WorkoutSession, CardioResult.session_id == WorkoutSession.id)
+            .where(
+                WorkoutSession.user_id == user_id,
+                WorkoutSession.finished_at.is_not(None),
+                CardioResult.workout_exercise_id.in_(occurrence_ids),
+            )
+            .subquery()
+        )
+        results = await self.session.scalars(
+            select(CardioResult)
+            .join(
+                ranked,
+                (ranked.c.session_id == CardioResult.session_id)
+                & (ranked.c.workout_exercise_id == CardioResult.workout_exercise_id),
+            )
+            .where(ranked.c.rank <= limit)
+            .order_by(ranked.c.rank)
+            .options(selectinload(CardioResult.session))
+        )
+        grouped: dict[str, list[CardioResult]] = {}
+        for result in results:
+            grouped.setdefault(result.workout_exercise_id, []).append(result)
+        return grouped
+
+    async def get_occurrences(self, ids: list[str]) -> dict[str, WorkoutExercise]:
+        if not ids:
+            return {}
+        rows = await self.session.scalars(
+            select(WorkoutExercise)
+            .where(WorkoutExercise.id.in_(ids))
+            .options(
+                selectinload(WorkoutExercise.exercise).selectinload(Exercise.muscles)
+            )
+        )
+        return {row.id: row for row in rows}
 
     async def get_recent_workout_exercise_appearances(
         self, workout_id: str, user_id: str, workout_exercise_ids: list[str]

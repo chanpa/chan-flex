@@ -2,7 +2,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Exercise, Program, SessionSet, Workout, WorkoutExercise
+from app.db.models import (
+    Exercise,
+    Program,
+    SessionSet,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
 
 
 class WorkoutRepository:
@@ -55,10 +62,11 @@ class WorkoutRepository:
         self,
         workout_id: str,
         exercise_id: str,
-        sets: int,
-        reps: int,
+        sets: int | None,
+        reps: int | None,
         rest_seconds: int | None,
         notes: str | None,
+        targets: dict[str, int | float] | None = None,
     ) -> WorkoutExercise:
         last_position = await self.session.scalar(
             select(func.max(WorkoutExercise.position)).where(
@@ -73,6 +81,7 @@ class WorkoutRepository:
             sets=sets,
             reps=reps,
             rest_seconds=rest_seconds,
+            targets=targets,
             notes=notes,
         )
         self.session.add(we)
@@ -113,7 +122,9 @@ class WorkoutRepository:
                 SessionSet.workout_exercise_id == workout_exercise_id
             )
         )
-        if session_set_count:
+        if session_set_count or await self._referenced_by_session(
+            workout_exercise_id, workout_id
+        ):
             we.is_archived = True
         else:
             await self.session.delete(we)
@@ -123,3 +134,20 @@ class WorkoutRepository:
         ):
             exercise.position = position
         return True
+
+    async def _referenced_by_session(
+        self, workout_exercise_id: str, workout_id: str
+    ) -> bool:
+        sessions = await self.session.execute(
+            select(
+                WorkoutSession.exercise_order,
+                WorkoutSession.prescription,
+            ).where(WorkoutSession.workout_id == workout_id)
+        )
+        for exercise_order, prescription in sessions.all():
+            if exercise_order and workout_exercise_id in exercise_order:
+                return True
+            for row in prescription or []:
+                if str(row.get("workout_exercise_id", "")) == workout_exercise_id:
+                    return True
+        return False

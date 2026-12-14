@@ -1,0 +1,183 @@
+const finishForm = document.getElementById("finish-form");
+const finishDialog = document.getElementById("finish-timer-dialog");
+const finishStatus = document.getElementById("finish-status");
+const dialogStatus = finishDialog.querySelector('[role="status"]');
+const timerCards = new Map(
+  Array.from(document.querySelectorAll("[data-cardio-timer]"), (controls) => {
+    const card = controls.closest("[data-exercise-card]");
+    return [card.dataset.exerciseId, { card, controls }];
+  }),
+);
+const actions = {
+  ready: ["start"],
+  running: ["pause", "stop"],
+  paused: ["resume", "stop"],
+  stopped: ["start"],
+};
+let timers = {};
+let sampledAt = Date.now();
+let pending = false;
+let reviewedTimer;
+
+function formatDuration(ms) {
+  const total = Math.floor(ms / 1000);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
+    : `${minutes}:${seconds}`;
+}
+
+function visibleRunningTimer() {
+  return Object.entries(timers).find(
+    ([id, timer]) => timerCards.has(id) && timer.state === "running",
+  );
+}
+
+function updateClocks() {
+  const sinceSample = Math.max(0, Date.now() - sampledAt);
+  for (const [id, { controls }] of timerCards) {
+    const timer = timers[id];
+    const elapsed =
+      (timer?.elapsed_ms ?? 0) + (timer?.state === "running" ? sinceSample : 0);
+    const state = timer?.state ?? "ready";
+    controls.querySelector("[data-timer-clock]").textContent =
+      `${state[0].toUpperCase()}${state.slice(1)} · ${formatDuration(elapsed)}`;
+  }
+}
+
+function showTimers(snapshot) {
+  for (const [id, { card, controls }] of timerCards) {
+    const timer = snapshot[id];
+    const duration = card.querySelector("[data-cardio-url]").elements.duration;
+    if (timer?.state === "stopped" && timer.revision !== timers[id]?.revision) {
+      duration.value = formatDuration(timer.elapsed_ms);
+    }
+    const buttons = Array.from(
+      controls.querySelectorAll("[data-timer-action]"),
+    );
+    const focused = document.activeElement;
+    for (const button of buttons) {
+      button.hidden = !actions[timer?.state ?? "ready"].includes(
+        button.dataset.timerAction,
+      );
+    }
+    controls.hidden = false;
+    if (buttons.includes(focused) && focused.hidden) {
+      if (timer?.state === "stopped") duration.focus();
+      else buttons.find((button) => !button.hidden).focus();
+    }
+  }
+  timers = snapshot;
+  sampledAt = Date.now();
+  updateClocks();
+}
+
+async function changeTimer(id, form, button, status) {
+  if (pending) return;
+  pending = true;
+  button.setAttribute("aria-disabled", "true");
+  status.textContent = "";
+  try {
+    const response = await fetch(`${form.dataset.cardioUrl}/timer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: button.dataset.timerAction,
+        revision: timers[id]?.revision ?? 0,
+      }),
+    });
+    const payload = await response.json();
+    if (payload.timers) showTimers(payload.timers);
+    if (!response.ok) {
+      status.textContent =
+        payload.detail || "Could not change the timer. Try again.";
+    }
+  } catch {
+    status.textContent = "Could not change the timer. Try again.";
+  } finally {
+    pending = false;
+    button.removeAttribute("aria-disabled");
+  }
+}
+
+for (const [id, { card, controls }] of timerCards) {
+  const form = card.querySelector("[data-cardio-url]");
+  const status = controls.querySelector('[role="status"]');
+  for (const button of controls.querySelectorAll("[data-timer-action]")) {
+    button.addEventListener("click", () =>
+      changeTimer(id, form, button, status),
+    );
+  }
+  form.addEventListener("cardio-completed", () => {
+    controls.hidden = true;
+    timerCards.delete(id);
+    delete timers[id];
+  });
+}
+
+function askAboutTimer(running, message = "") {
+  reviewedTimer = running;
+  const [id] = running;
+  const { card } = timerCards.get(id);
+  finishDialog.querySelector("[data-timed-exercise]").textContent =
+    card.querySelector(".card-header a, .card-header .display").textContent;
+  dialogStatus.textContent = message;
+  if (!finishDialog.open) finishDialog.showModal();
+}
+
+async function finishWorkout(choice) {
+  if (pending) return;
+  pending = true;
+  const body = new FormData(finishForm);
+  if (choice) {
+    const [id, timer] = reviewedTimer;
+    body.set("timer_choice", choice);
+    body.set("timer_occurrence", id);
+    body.set("timer_revision", timer.revision);
+  }
+  finishStatus.textContent = "";
+  dialogStatus.textContent = "";
+  try {
+    const response = await fetch(finishForm.action, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body,
+    });
+    const payload = await response.json();
+    if (response.ok) {
+      window.location.assign(payload.url);
+      return;
+    }
+    if (!payload.timers) throw new Error("Finish rejected");
+    showTimers(payload.timers);
+    const current = visibleRunningTimer();
+    if (current) askAboutTimer(current, payload.detail);
+    else {
+      finishDialog.close();
+      finishStatus.textContent = payload.detail;
+    }
+  } catch {
+    const status = finishDialog.open ? dialogStatus : finishStatus;
+    status.textContent = "Could not finish the workout. Try again.";
+  } finally {
+    pending = false;
+  }
+}
+
+finishForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (pending) return;
+  const running = visibleRunningTimer();
+  if (running) askAboutTimer(running);
+  else if (window.confirm("Finish this workout?")) void finishWorkout();
+});
+for (const button of finishDialog.querySelectorAll("[data-finish-timer]")) {
+  button.addEventListener("click", () =>
+    finishWorkout(button.dataset.finishTimer),
+  );
+}
+
+showTimers(JSON.parse(finishDialog.dataset.cardioTimers));
+setInterval(updateClocks, 250);

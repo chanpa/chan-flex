@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import calendar
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -15,18 +16,37 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
-from app.db.models.exercise import Equipment
+from app.db.models.exercise import Equipment, ExerciseType
+from app.services.activity_types import rules_for
+from app.services.cardio_exercise_progress import (
+    cardio_exercise_history,
+    cardio_metric_details,
+    cardio_metric_display,
+)
+from app.services.cardio_records import cardio_records
+from app.services.cardio_targets import format_duration
+from app.services.cardio_totals import cardio_totals
 from app.services.timezones import DEFAULT_TIMEZONE, local_datetime
 
-
 RANGES = {"4w", "3m", "6m", "1y", "all", "custom"}
-PROGRAM_METRICS = {"sessions", "volume", "sets", "time"}
-WORKOUT_METRICS = {"volume", "sets", "reps", "duration"}
+PLAN_CARDIO_METRICS = {
+    "cardio_duration": "Cardio duration",
+    "cardio_distance": "Cardio distance",
+    "cardio_calories": "Recorded calories",
+}
+PROGRAM_METRIC_LABELS = {
+    "sessions": "Sessions",
+    "volume": "Volume",
+    "sets": "Completed sets",
+    "time": "Training time",
+    **PLAN_CARDIO_METRICS,
+}
 WORKOUT_METRIC_LABELS = {
     "volume": "Training volume",
     "sets": "Completed sets",
     "reps": "Total reps",
     "duration": "Duration",
+    **PLAN_CARDIO_METRICS,
 }
 RECORD_VALUE_KEYS = {
     "weight": "max_weight",
@@ -116,14 +136,16 @@ class ProgressService:
             .options(
                 selectinload(WorkoutSession.workout),
                 selectinload(WorkoutSession.sets),
+                selectinload(WorkoutSession.cardio_results),
             )
-            .join(SessionSet, SessionSet.session_id == WorkoutSession.id)
             .where(
                 WorkoutSession.user_id == user_id,
                 WorkoutSession.finished_at.is_not(None),
-                SessionSet.completed.is_(True),
+                or_(
+                    WorkoutSession.sets.any(SessionSet.completed.is_(True)),
+                    WorkoutSession.cardio_results.any(),
+                ),
             )
-            .distinct()
         )
         sessions = list(result)
         dated = [
@@ -262,6 +284,7 @@ class ProgressService:
             volume = 0.0
             has_volume = False
             duration = 0
+            cardio = cardio_totals(session for session, _ in items)
             session_ids = set()
             for session, _ in items:
                 session_ids.add(session.id)
@@ -284,6 +307,9 @@ class ProgressService:
                 "volume": measured_volume,
                 "duration": duration,
                 "records": records,
+                "cardio_duration": cardio.get("duration"),
+                "cardio_distance": cardio.get("distance"),
+                "cardio_calories": cardio.get("calories"),
             }
 
         current_summary = summarize_sessions(filtered)
@@ -294,9 +320,14 @@ class ProgressService:
             ("volume", "Training volume", "kg"),
             ("duration", "Training time", "minutes"),
             ("records", "Personal records", "records"),
+            ("cardio_duration", "Cardio duration", "seconds"),
+            ("cardio_distance", "Cardio distance", "km"),
+            ("cardio_calories", "Cardio calories", "kcal"),
         ):
             value = current_summary[key]
             previous = previous_summary[key] if comparisons_available else None
+            if key.startswith("cardio_") and value is None and previous is None:
+                continue
             change = (
                 value - previous
                 if comparisons_available and value is not None and previous is not None
@@ -463,6 +494,7 @@ class ProgressService:
                     label = "Added weight"
                 achievement = {
                     "session_id": item["session_id"],
+                    "finished_at": item["finished_at"],
                     "exercise_id": item["exercise_id"],
                     "exercise_name": item["exercise_name"],
                     "date": item["date"],
@@ -474,14 +506,22 @@ class ProgressService:
                     "improvement": value - previous_best,
                 }
                 achievements.append(achievement)
-                by_session_exercise.setdefault(item["session_id"], {}).setdefault(
-                    item["exercise_id"], []
-                ).append(achievement)
-                by_session.setdefault(item["session_id"], []).append(achievement)
                 best_for_exercise[metric] = value
 
+        achievements.extend(await cardio_records(self.session, user_id, zone_name))
+        for achievement in achievements:
+            earned_in = achievement["session_id"]
+            by_session_exercise.setdefault(earned_in, {}).setdefault(
+                achievement["exercise_id"], []
+            ).append(achievement)
+            by_session.setdefault(earned_in, []).append(achievement)
+
         achievements.sort(
-            key=lambda item: (item["date"], item["session_id"], item["exercise_id"]),
+            key=lambda item: (
+                item["finished_at"],
+                item["session_id"],
+                item["exercise_id"],
+            ),
             reverse=True,
         )
         for records in by_session_exercise.values():
@@ -489,15 +529,20 @@ class ProgressService:
                 items.sort(key=lambda item: item["metric"])
         selected_session_records = by_session.get(session_id, []) if session_id else []
         selected_by_exercise: dict[str, list[dict]] = {}
+        selected_by_occurrence: dict[str, list[dict]] = {}
         for achievement in selected_session_records:
-            selected_by_exercise.setdefault(achievement["exercise_id"], []).append(
-                achievement
-            )
+            if occurrence_id := achievement.get("workout_exercise_id"):
+                selected_by_occurrence.setdefault(occurrence_id, []).append(achievement)
+            else:
+                selected_by_exercise.setdefault(achievement["exercise_id"], []).append(
+                    achievement
+                )
         return {
             "recent_records": achievements[:5],
             "by_session_exercise": by_session_exercise,
             "by_session": by_session,
             "for_session": selected_by_exercise,
+            "for_session_occurrence": selected_by_occurrence,
         }
 
     async def get_program_progress(
@@ -521,7 +566,7 @@ class ProgressService:
         today = today or local_now.date()
         if range_key not in RANGES:
             range_key = "3m"
-        if metric not in PROGRAM_METRICS:
+        if metric not in PROGRAM_METRIC_LABELS:
             metric = "sessions"
 
         programs = list(
@@ -536,6 +581,8 @@ class ProgressService:
         )
 
         if selected_program is None:
+            if metric in PLAN_CARDIO_METRICS:
+                metric = "sessions"
             start, end = _resolve_date_range(
                 range_key,
                 today=today,
@@ -550,6 +597,9 @@ class ProgressService:
                 "start_date": start,
                 "end_date": end,
                 "metric": metric,
+                "metric_options": _plan_metric_options(
+                    PROGRAM_METRIC_LABELS, set(), True
+                ),
                 "unit": self._program_metric_unit(metric),
                 "points": [],
                 "total_sessions": 0,
@@ -565,18 +615,20 @@ class ProgressService:
             .options(
                 selectinload(WorkoutSession.workout),
                 selectinload(WorkoutSession.sets),
+                selectinload(WorkoutSession.cardio_results),
             )
             .join(Workout, Workout.id == WorkoutSession.workout_id)
             .join(Program, Program.id == Workout.program_id)
-            .join(SessionSet, SessionSet.session_id == WorkoutSession.id)
             .where(
                 WorkoutSession.user_id == user_id,
                 Program.user_id == user_id,
                 Program.id == selected_program.id,
                 WorkoutSession.finished_at.is_not(None),
-                SessionSet.completed.is_(True),
+                or_(
+                    WorkoutSession.sets.any(SessionSet.completed.is_(True)),
+                    WorkoutSession.cardio_results.any(),
+                ),
             )
-            .distinct()
         )
         sessions = list(result)
         dated = [
@@ -612,6 +664,8 @@ class ProgressService:
                 sessions_by_week[week].append(session)
 
         points = []
+        available_cardio_metrics = set()
+        has_strength = False
         for week in week_starts:
             week_sessions = sessions_by_week[week]
             completed_sets = [
@@ -626,12 +680,18 @@ class ProgressService:
                 if session_set.weight_kg is not None
                 and session_set.reps_completed is not None
             ]
-            if metric == "sessions":
-                value = len(week_sessions)
-            elif metric == "sets":
-                value = len(completed_sets)
-            elif metric == "volume":
-                value = (
+            week_cardio = _plan_cardio_values(week_sessions)
+            available_cardio_metrics.update(week_cardio)
+            has_strength |= bool(completed_sets)
+            seconds = sum(
+                max(0, (session.finished_at - session.started_at).total_seconds())
+                for session in week_sessions
+                if session.finished_at is not None
+            )
+            values = {
+                "sessions": len(week_sessions),
+                "sets": len(completed_sets),
+                "volume": (
                     round(
                         sum(
                             session_set.weight_kg * session_set.reps_completed
@@ -641,23 +701,16 @@ class ProgressService:
                     )
                     if valid_volume_sets
                     else (None if week_sessions else 0)
-                )
-            else:
-                seconds = sum(
-                    max(
-                        0,
-                        (session.finished_at - session.started_at).total_seconds(),
-                    )
-                    for session in week_sessions
-                    if session.finished_at is not None
-                )
-                value = round(seconds / 60, 1)
+                ),
+                "time": round(seconds / 60, 1),
+                **week_cardio,
+            }
 
             points.append(
                 {
                     "start": week,
                     "end": week + timedelta(days=6),
-                    "value": value,
+                    "values": values,
                     "session_count": len(week_sessions),
                     "sessions": sorted(
                         week_sessions,
@@ -666,6 +719,17 @@ class ProgressService:
                     ),
                 }
             )
+
+        metric_options = _plan_metric_options(
+            PROGRAM_METRIC_LABELS,
+            available_cardio_metrics,
+            has_strength or not filtered,
+        )
+        if metric not in metric_options:
+            metric = "sessions"
+        for point in points:
+            point["value"] = point["values"].get(metric)
+            point["cardio_display"] = _plan_cardio_display(metric, point["value"])
 
         focus_sessions = []
         focus_session_dates = {}
@@ -689,6 +753,8 @@ class ProgressService:
             "start_date": start,
             "end_date": end,
             "metric": metric,
+            "metric_label": PROGRAM_METRIC_LABELS[metric],
+            "metric_options": metric_options,
             "unit": self._program_metric_unit(metric),
             "points": points,
             "total_sessions": len(filtered),
@@ -706,6 +772,9 @@ class ProgressService:
             "volume": "kg",
             "sets": "sets",
             "time": "minutes",
+            "cardio_duration": "minutes",
+            "cardio_distance": "km",
+            "cardio_calories": "kcal",
         }[metric]
 
     async def get_exercise_progress(
@@ -820,6 +889,28 @@ class ProgressService:
             if query.strip().casefold() not in selected_exercise.name.casefold():
                 selected_exercise = None
 
+        cardio_points = []
+        if (
+            selected_exercise is None
+            or selected_exercise.exercise_type is ExerciseType.CARDIO
+        ):
+            cardio_ids, cardio_points = await cardio_exercise_history(
+                self.session, user_id, selected_exercise, zone_name
+            )
+            cardio_choices = await self.session.scalars(
+                select(Exercise).where(
+                    Exercise.id.in_(cardio_ids),
+                    Exercise.name.ilike(f"%{query.strip()}%"),
+                )
+            )
+            choices = {
+                exercise.id: exercise
+                for exercise in (*exercise_choices, *cardio_choices)
+            }
+            exercise_choices = sorted(
+                choices.values(), key=lambda exercise: exercise.name
+            )
+
         result: dict = {
             "exercise_choices": exercise_choices,
             "exercise": selected_exercise,
@@ -854,8 +945,97 @@ class ProgressService:
             statement = statement.where(Program.id == selected_program_id)
         if selected_workout_id:
             statement = statement.where(Workout.id == selected_workout_id)
-        rows = (await self.session.execute(statement)).all()
-
+        rows = [] if cardio_points else (await self.session.execute(statement)).all()
+        # A legacy cardio-labelled plan can still have genuine Session Sets.
+        if cardio_points or (
+            selected_exercise.exercise_type is ExerciseType.CARDIO and not rows
+        ):
+            points = [
+                point
+                for point in cardio_points
+                if (
+                    not selected_program_id
+                    or point["program_id"] == selected_program_id
+                )
+                and (
+                    not selected_workout_id
+                    or point["workout_id"] == selected_workout_id
+                )
+            ]
+            start, end = _resolve_date_range(
+                range_key,
+                today=today,
+                start_date=start_date,
+                end_date=end_date,
+                history_dates=[point["date"] for point in points],
+            )
+            points = [point for point in points if start <= point["date"] <= end]
+            details = cardio_metric_details(selected_exercise.activity_type)
+            metrics = [key for key in details if any(key in point for point in points)]
+            activity = selected_exercise.activity_type
+            preferred = (
+                rules_for(activity).default_comparison.lower()
+                if activity
+                else "duration"
+            )
+            selected_metric = (
+                metric
+                if metric in metrics
+                else (preferred if preferred in metrics else "duration")
+            )
+            label, unit = details[selected_metric]
+            records_by_session = defaultdict(list)
+            if points:
+                for record in await cardio_records(self.session, user_id, zone_name):
+                    if record["exercise_id"] == selected_exercise.id:
+                        records_by_session[record["session_id"]].append(record)
+            values = []
+            for point in points:
+                point["records"] = records_by_session[point["session_id"]]
+                for key in metrics:
+                    point.setdefault(key, None)
+                value = point[selected_metric]
+                if value is not None:
+                    values.append(value)
+                point["metric_display"] = cardio_metric_display(
+                    selected_metric, value, unit
+                )
+                point["metric_rows"] = [
+                    {
+                        "label": details[key][0],
+                        "display": cardio_metric_display(
+                            key, point[key], details[key][1]
+                        ),
+                    }
+                    for key in metrics
+                ]
+            maximum = max(values, default=0)
+            chart_segments, area_segments = _exercise_chart_segments(
+                points, selected_metric, start, end, maximum
+            )
+            result.update(
+                is_cardio=True,
+                start_date=start,
+                end_date=end,
+                metric=selected_metric,
+                metrics=metrics,
+                metric_labels={key: details[key][0] for key in metrics},
+                metric_label=label,
+                metric_unit=unit,
+                chart_ticks=[
+                    format_duration(round(maximum * guide / 3))
+                    if selected_metric in {"duration", "pace"}
+                    else f"{maximum * guide / 3:.3g}"
+                    for guide in range(4)
+                ],
+                points=points,
+                session_count=len(points),
+                chart_segments=chart_segments,
+                area_segments=area_segments,
+                chart_has_values=bool(values),
+                has_matches=bool(points),
+            )
+            return result
         grouped: dict[str, dict] = {}
         for session_set, session, occurrence, exercise, workout, program in rows:
             local_finished = local_datetime(session.finished_at, zone_name)
@@ -1040,7 +1220,7 @@ class ProgressService:
         today = today or local_now.date()
         if range_key not in RANGES:
             range_key = "3m"
-        if metric not in WORKOUT_METRICS:
+        if metric not in WORKOUT_METRIC_LABELS:
             metric = "volume"
 
         workouts_result = await self.session.scalars(
@@ -1077,12 +1257,16 @@ class ProgressService:
                     selectinload(WorkoutSession.sets).selectinload(
                         SessionSet.workout_exercise
                     ),
+                    selectinload(WorkoutSession.cardio_results),
                 )
                 .where(
                     WorkoutSession.user_id == user_id,
                     WorkoutSession.workout_id == workout.id,
                     WorkoutSession.finished_at.is_not(None),
-                    WorkoutSession.sets.any(SessionSet.completed.is_(True)),
+                    or_(
+                        WorkoutSession.sets.any(SessionSet.completed.is_(True)),
+                        WorkoutSession.cardio_results.any(),
+                    ),
                 )
                 .order_by(
                     WorkoutSession.finished_at,
@@ -1106,8 +1290,13 @@ class ProgressService:
         )
 
         previous: WorkoutSession | None = None
-        all_attempts = []
+        attempts = []
         for session, finished in dated_sessions:
+            if finished < start:
+                previous = session
+                continue
+            if finished > end:
+                break
             sets = [row for row in session.sets if row.completed]
             reps_values = [
                 row.reps_completed for row in sets if row.reps_completed is not None
@@ -1122,6 +1311,7 @@ class ProgressService:
                 "sets": len(sets),
                 "reps": sum(reps_values) if reps_values else None,
                 "duration": session.duration_minutes,
+                **_plan_cardio_values([session]),
             }
             change_summary = (
                 _prescription_changes(previous, session) if previous is not None else []
@@ -1131,15 +1321,13 @@ class ProgressService:
                 if previous is not None and previous.finished_at is not None
                 else None
             )
-            value = values[metric]
-            all_attempts.append(
+            attempts.append(
                 {
                     "id": session.id,
                     "session": session,
                     "finished_at": session.finished_at,
                     "local_date": finished,
-                    "value": value,
-                    "value_display": _workout_metric_display(metric, value),
+                    "values": values,
                     "completed_sets": len(sets),
                     "total_reps": sum(reps_values) if reps_values else None,
                     "duration_minutes": session.duration_minutes,
@@ -1150,9 +1338,17 @@ class ProgressService:
             )
             previous = session
 
-        attempts = [
-            attempt for attempt in all_attempts if start <= attempt["local_date"] <= end
-        ]
+        metric_options = _plan_metric_options(
+            WORKOUT_METRIC_LABELS,
+            {key for attempt in attempts for key in attempt["values"]},
+            not attempts or any(attempt["completed_sets"] for attempt in attempts),
+        )
+        if metric not in metric_options:
+            metric = "duration" if attempts else "volume"
+        for attempt in attempts:
+            value = attempt["values"].get(metric)
+            attempt["value"] = value
+            attempt["value_display"] = _workout_metric_display(metric, value)
         known_values = [
             attempt["value"] for attempt in attempts if attempt["value"] is not None
         ]
@@ -1166,6 +1362,7 @@ class ProgressService:
             "attempts": attempts,
             "metric": metric,
             "metric_label": WORKOUT_METRIC_LABELS[metric],
+            "metric_options": metric_options,
             "range_key": range_key,
             "start_date": start,
             "end_date": end,
@@ -1173,7 +1370,7 @@ class ProgressService:
             "has_metric_values": bool(known_values),
             "chart_segments": chart_segments,
             "chart_ticks": [
-                round(max(known_values, default=0) * guide / 3, 1) for guide in range(4)
+                f"{max(known_values, default=0) * guide / 3:.3g}" for guide in range(4)
             ],
             "timezone_name": zone_name,
         }
@@ -1224,7 +1421,38 @@ def _exercise_chart_segments(
     return segments, areas
 
 
+def _plan_cardio_values(sessions: list[WorkoutSession]) -> dict[str, int | float]:
+    return {
+        f"cardio_{key}": value / 60 if key == "duration" else value
+        for key, value in cardio_totals(sessions).items()
+    }
+
+
+def _plan_metric_options(
+    labels: dict[str, str], available: set[str], has_strength: bool
+) -> dict[str, str]:
+    return {
+        key: label
+        for key, label in labels.items()
+        if (key not in PLAN_CARDIO_METRICS or key in available)
+        and (has_strength or key not in {"volume", "sets", "reps"})
+    }
+
+
+def _plan_cardio_display(metric: str, value: float | int | None) -> str:
+    if metric not in PLAN_CARDIO_METRICS:
+        return ""
+    if value is None:
+        return "Unknown"
+    if metric == "cardio_duration":
+        return format_duration(round(value * 60))
+    unit = "km" if metric == "cardio_distance" else "kcal"
+    return f"{value:g} {unit}"
+
+
 def _workout_metric_display(metric: str, value: float | int | None) -> str:
+    if metric in PLAN_CARDIO_METRICS:
+        return _plan_cardio_display(metric, value)
     if value is None:
         return "Unknown"
     if metric == "volume":
@@ -1267,16 +1495,27 @@ def _prescription_changes(
     elif old_ids != new_ids:
         changes.append("Exercise order changed")
 
+    old_cardio = _cardio_prescription_targets(old)
+    new_cardio = _cardio_prescription_targets(new)
+    cardio_ids = old_cardio.keys() | new_cardio.keys()
+    cardio_targets_changed = any(
+        _cardio_targets_changed(old_cardio[key], new_cardio[key])
+        for key in old_cardio.keys() & new_cardio.keys()
+    )
     old_targets = [
         (str(row.get("exercise_id", "")), row.get("sets"), row.get("reps"))
         for row in old
+        if row.get("exercise_id") not in cardio_ids
     ]
     new_targets = [
         (str(row.get("exercise_id", "")), row.get("sets"), row.get("reps"))
         for row in new
+        if row.get("exercise_id") not in cardio_ids
     ]
-    if sorted(old_targets) != sorted(new_targets) or (
-        old_ids == new_ids and old_targets != new_targets
+    if (
+        cardio_targets_changed
+        or sorted(old_targets) != sorted(new_targets)
+        or (old_ids == new_ids and old_targets != new_targets)
     ):
         changes.append("Targets changed")
     old_rest = [
@@ -1285,6 +1524,7 @@ def _prescription_changes(
             -1 if row.get("rest_seconds") is None else int(row["rest_seconds"]),
         )
         for row in old
+        if row.get("exercise_id") not in cardio_ids
     ]
     new_rest = [
         (
@@ -1292,12 +1532,52 @@ def _prescription_changes(
             -1 if row.get("rest_seconds") is None else int(row["rest_seconds"]),
         )
         for row in new
+        if row.get("exercise_id") not in cardio_ids
     ]
     if sorted(old_rest) != sorted(new_rest) or (
         old_ids == new_ids and old_rest != new_rest
     ):
         changes.append("Rest instructions changed")
     return changes
+
+
+def _cardio_prescription_targets(rows):
+    cardio_ids = {
+        row["exercise_id"] for row in rows if isinstance(row.get("targets"), dict)
+    }
+    by_exercise = defaultdict(list)
+    for row in rows:
+        if row.get("exercise_id") not in cardio_ids:
+            continue
+        targets = row.get("targets")
+        units = row.get("measurement_units") or {}
+        signature = (
+            {name: (value, units.get(name)) for name, value in targets.items()}
+            if isinstance(targets, dict)
+            else None
+        )
+        by_exercise[row["exercise_id"]].append(
+            (row.get("workout_exercise_id"), signature)
+        )
+    return by_exercise
+
+
+def _cardio_targets_changed(old, new) -> bool:
+    if len(old) == len(new):
+        # Compare prescription order even when the plan rows were replaced.
+        pairs = ((before[1], after[1]) for before, after in zip(old, new, strict=True))
+    else:
+        # A removal or addition can shift positions; compare only retained rows.
+        before_by_id = dict(old)
+        pairs = (
+            (before_by_id.get(occurrence_id), target)
+            for occurrence_id, target in new
+            if occurrence_id is not None
+        )
+    return any(
+        before is not None and after is not None and before != after
+        for before, after in pairs
+    )
 
 
 def _workout_chart(attempts: list[dict], known_values: list[float | int]):

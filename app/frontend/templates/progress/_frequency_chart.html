@@ -1,7 +1,8 @@
-{% macro guides(maximum) %}
+{% macro guides(maximum, fractional=false) %}
     {% for guide in [0, 1, 2, 3] %}
         <line x1="42" x2="710" y1="{{ 196 - guide * 52 }}" y2="{{ 196 - guide * 52 }}" stroke="var(--border-subtle)" stroke-width="1" />
-        <text x="34" y="{{ 200 - guide * 52 }}" text-anchor="end" class="chart-axis">{{ (maximum * guide / 3)|round(0, 'floor')|int }}</text>
+        {% set tick = maximum * guide / 3 %}
+        <text x="34" y="{{ 200 - guide * 52 }}" text-anchor="end" class="chart-axis">{{ '%.3g'|format(tick) if fractional else tick|round(0, 'floor')|int }}</text>
     {% endfor %}
 {% endmacro %}
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "sessions/_cardio.html" as cardio_ui %}
 {% block title %}{{ ws.workout.name }} — In Progress{% endblock %}
 
 {% block content %}
@@ -40,7 +41,13 @@
             >
                 {{ ws.workout.name }}
             </h1>
-            <p class="tag text-muted mt-2" id="elapsed-time" data-started-at="{{ ws.started_at.isoformat() }}Z">0:00</p>
+            <p
+                class="tag text-muted mt-2"
+                id="elapsed-time"
+                data-started-at="{{ ws.started_at.isoformat() }}Z"
+            >
+                0:00
+            </p>
         </div>
         <form
             method="post"
@@ -56,11 +63,16 @@
             ></textarea>
             <button
                 type="submit"
-                onclick="return confirm('Finish this workout?')"
+                {% if not cardio_cards %}
+                    onclick="return confirm('Finish this workout?')"
+                {% endif %}
                 class="btn-primary w-full sm:w-auto mb-2"
             >
                 Finish Workout
             </button>
+            {% if cardio_cards %}
+                <p id="finish-status" class="text-sm" role="status"></p>
+            {% endif %}
         </form>
     </div>
 
@@ -72,6 +84,7 @@
     >
         {% for group in grouped %}
             {% set we = group.workout_exercise %}
+            {% set cardio = cardio_cards.get(group.workout_exercise_id) %}
             <div
                 class="border border-theme"
                 id="exercise-{{ group.workout_exercise_id }}"
@@ -104,10 +117,13 @@
                                 {% endif %}{% endfor %}
                             </div>
                         {% else %}
-                            <span class="display font-bold text-xl sm:text-2xl uppercase text-muted">Removed exercise</span>
+                            <span
+                                class="display font-bold text-xl sm:text-2xl uppercase text-muted"
+                                >Removed exercise</span
+                            >
                         {% endif %}
                     </div>
-                    {% if we %}
+                    {% if we and not cardio %}
                         <div class="text-right shrink-0">
                             <p class="display font-bold text-xl text-muted">
                                 {{ we.sets }}
@@ -118,98 +134,102 @@
                     {% endif %}
                 </div>
 
-                <div class="divide-y divide-[var(--border-subtle)]">
-                    {% for row in group.sets %}
-                        {% set s = row.set %}
-                        {% set suggested_weight = row.suggested_weight %}
-                        {% set suggested_reps = row.suggested_reps %}
-                        <div
-                            class="set-row flex flex-col gap-2 p-3 sm:p-4 transition-colors {% if s.completed %}
-                                bg-elevated opacity-60
-                            {% endif %}"
-                            id="set-{{ s.id }}"
-                            data-set-url="/sessions/{{ ws.id }}/sets/{{ s.id }}"
-                            data-set-number="{{ s.set_number }}"
-                            {% if s.completed %}data-completed{% endif %}
-                        >
-                            <!-- Top row: set number + kg + reps + complete button -->
-                            <div class="flex items-end gap-2 sm:gap-3">
-                                <div class="shrink-0 pb-2">
-                                    <span
-                                        class="display font-extrabold text-lg text-faint"
-                                        >{{ s.set_number }}</span
+                {% if cardio %}
+                    {{ cardio_ui.active(cardio, ws.id, group.workout_exercise_id) }}
+                {% else %}
+                    <div class="divide-y divide-[var(--border-subtle)]">
+                        {% for row in group.sets %}
+                            {% set s = row.set %}
+                            {% set suggested_weight = row.suggested_weight %}
+                            {% set suggested_reps = row.suggested_reps %}
+                            <div
+                                class="set-row flex flex-col gap-2 p-3 sm:p-4 transition-colors {% if s.completed %}
+                                    bg-elevated opacity-60
+                                {% endif %}"
+                                id="set-{{ s.id }}"
+                                data-set-url="/sessions/{{ ws.id }}/sets/{{ s.id }}"
+                                data-set-number="{{ s.set_number }}"
+                                {% if s.completed %}data-completed{% endif %}
+                            >
+                                <!-- Top row: set number + kg + reps + complete button -->
+                                <div class="flex items-end gap-2 sm:gap-3">
+                                    <div class="shrink-0 pb-2">
+                                        <span
+                                            class="display font-extrabold text-lg text-faint"
+                                            >{{ s.set_number }}</span
+                                        >
+                                    </div>
+                                    <div class="flex-1">
+                                        <label
+                                            for="weight-{{ s.id }}"
+                                            class="tag text-faint text-xs block mb-1"
+                                            >kg</label
+                                        >
+                                        <input
+                                            type="number"
+                                            step="0.5"
+                                            min="0"
+                                            {% if not s.completed %}
+                                                placeholder="{{ suggested_weight if suggested_weight is not none else '—' }}"
+                                                {% if suggested_weight is not none %}data-suggestion="{{ suggested_weight }}"{% endif %}
+                                            {% endif %}
+                                            value="{{ s.weight_kg if s.weight_kg is not none else '' }}"
+                                            class="input-field text-center text-sm"
+                                            id="weight-{{ s.id }}"
+                                            name="weight_kg"
+                                            {{ 'disabled' if s.completed else '' }}
+                                        />
+                                    </div>
+                                    <div class="flex-1">
+                                        <label
+                                            for="reps-{{ s.id }}"
+                                            class="tag text-faint text-xs block mb-1"
+                                            >reps</label
+                                        >
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            {% if not s.completed %}
+                                                placeholder="{{ suggested_reps if suggested_reps is not none else '—' }}"
+                                                {% if suggested_reps is not none %}data-suggestion="{{ suggested_reps }}"{% endif %}
+                                            {% endif %}
+                                            value="{{ s.reps_completed if s.reps_completed is not none else '' }}"
+                                            class="input-field text-center text-sm"
+                                            id="reps-{{ s.id }}"
+                                            name="reps_completed"
+                                            {{ 'disabled' if s.completed else '' }}
+                                        />
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        data-set-action
+                                        aria-label="{{ 'Edit' if s.completed else 'Complete' }} set {{ s.set_number }}"
+                                        class="btn-ghost shrink-0 hover:[border-color:var(--accent)]"
+                                        style="min-width:44px;min-height:44px;"
                                     >
-                                </div>
-                                <div class="flex-1">
-                                    <label
-                                        for="weight-{{ s.id }}"
-                                        class="tag text-faint text-xs block mb-1"
-                                        >kg</label
-                                    >
-                                    <input
-                                        type="number"
-                                        step="0.5"
-                                        min="0"
-                                        {% if not s.completed %}
-                                            placeholder="{{ suggested_weight if suggested_weight is not none else '—' }}"
-                                            {% if suggested_weight is not none %}data-suggestion="{{ suggested_weight }}"{% endif %}
-                                        {% endif %}
-                                        value="{{ s.weight_kg if s.weight_kg is not none else '' }}"
-                                        class="input-field text-center text-sm"
-                                        id="weight-{{ s.id }}"
-                                        name="weight_kg"
-                                        {{ 'disabled' if s.completed else '' }}
-                                    />
-                                </div>
-                                <div class="flex-1">
-                                    <label
-                                        for="reps-{{ s.id }}"
-                                        class="tag text-faint text-xs block mb-1"
-                                        >reps</label
-                                    >
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        {% if not s.completed %}
-                                            placeholder="{{ suggested_reps if suggested_reps is not none else '—' }}"
-                                            {% if suggested_reps is not none %}data-suggestion="{{ suggested_reps }}"{% endif %}
-                                        {% endif %}
-                                        value="{{ s.reps_completed if s.reps_completed is not none else '' }}"
-                                        class="input-field text-center text-sm"
-                                        id="reps-{{ s.id }}"
-                                        name="reps_completed"
-                                        {{ 'disabled' if s.completed else '' }}
-                                    />
+                                        {{ 'Edit' if s.completed else '✓' }}
+                                    </button>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    data-set-action
-                                    aria-label="{{ 'Edit' if s.completed else 'Complete' }} set {{ s.set_number }}"
-                                    class="btn-ghost shrink-0 hover:[border-color:var(--accent)]"
-                                    style="min-width:44px;min-height:44px;"
-                                >
-                                    {{ 'Edit' if s.completed else '✓' }}
-                                </button>
+                                <!-- Notes row: full width on all screen sizes -->
+                                <div class="pl-5">
+                                    <input
+                                        type="text"
+                                        placeholder="Notes / RPE..."
+                                        aria-label="Notes / RPE for set {{ s.set_number }}"
+                                        value="{{ s.notes or '' }}"
+                                        class="input-field text-sm"
+                                        id="notes-{{ s.id }}"
+                                        name="notes"
+                                        {{ 'disabled' if s.completed else '' }}
+                                    />
+                                    <p class="text-sm" role="status"></p>
+                                </div>
                             </div>
-
-                            <!-- Notes row: full width on all screen sizes -->
-                            <div class="pl-5">
-                                <input
-                                    type="text"
-                                    placeholder="Notes / RPE..."
-                                    aria-label="Notes / RPE for set {{ s.set_number }}"
-                                    value="{{ s.notes or '' }}"
-                                    class="input-field text-sm"
-                                    id="notes-{{ s.id }}"
-                                    name="notes"
-                                    {{ 'disabled' if s.completed else '' }}
-                                />
-                                <p class="text-sm" role="status"></p>
-                            </div>
-                        </div>
-                    {% endfor %}
-                </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
             </div>
         {% endfor %}
     </div>
@@ -225,12 +245,52 @@
         <button
             type="submit"
             form="finish-form"
-            onclick="return confirm('Finish this workout?')"
+            {% if not cardio_cards %}
+                onclick="return confirm('Finish this workout?')"
+            {% endif %}
             class="btn-primary w-full py-4 text-lg text-center"
         >
             Finish Workout
         </button>
     </div>
 
+    {% if cardio_cards %}
+        <dialog
+            id="finish-timer-dialog"
+            aria-labelledby="finish-timer-title"
+            data-cardio-timers="{{ cardio_timers | tojson | forceescape }}"
+            class="m-auto w-[min(90%,28rem)] border border-theme bg-elevated p-4"
+        >
+            <h2 id="finish-timer-title" class="display font-bold text-xl">
+                Finish with a running timer?
+            </h2>
+            <p class="my-3 text-sm">
+                Record the elapsed duration for
+                <strong data-timed-exercise></strong>, or discard the timer.
+                Other unfinished efforts will be skipped.
+            </p>
+            <p class="text-sm" role="status"></p>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    class="btn-primary"
+                    data-finish-timer="record"
+                >
+                    Record duration and finish
+                </button>
+                <button
+                    type="button"
+                    class="btn-ghost"
+                    data-finish-timer="discard"
+                >
+                    Discard timer and finish
+                </button>
+                <form method="dialog">
+                    <button class="btn-ghost" autofocus>Keep training</button>
+                </form>
+            </div>
+        </dialog>
+        <script type="module" src="/static/cardio-timers.js"></script>
+    {% endif %}
     <script type="module" src="/static/active-session.js"></script>
 {% endblock %}

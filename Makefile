@@ -7,8 +7,21 @@ ifneq ($(node_bin),)
 export PATH := $(node_bin):$(PATH)
 endif
 
+make_root := $(shell cd "$$(dirname "$(firstword $(MAKEFILE_LIST))")" && pwd)
+uv_version := $(shell awk '$$1 == "uv" { print $$2 }' "$(make_root)/.tool-versions")
+uv_install_dir := $(make_root)/.uv-bin/$(uv_version)
+export PATH := $(uv_install_dir):$(PATH)
+
 check-uv:
-	@which uv > /dev/null 2>&1 || (echo "Installing uv..." && curl -LsSf https://astral.sh/uv/install.sh | sh)
+	@set -eu; \
+		test -n "$(uv_version)" || { echo "Error: no uv version pinned in .tool-versions."; exit 1; }; \
+		if [ "$$(uv --version 2>/dev/null | cut -d ' ' -f 2)" != "$(uv_version)" ]; then \
+			echo "Installing uv $(uv_version) in $(uv_install_dir)..."; \
+			installer=$$(mktemp); trap 'rm -f "$$installer"' EXIT; \
+			curl -LsSf "https://astral.sh/uv/$(uv_version)/install.sh" -o "$$installer"; \
+			UV_UNMANAGED_INSTALL="$(uv_install_dir)" sh "$$installer"; \
+		fi; \
+		test "$$(uv --version | cut -d ' ' -f 2)" = "$(uv_version)"
 
 check-node:
 	@which npm > /dev/null 2>&1 || (echo "Error: Node.js/npm not found. Please install Node.js first." && exit 1)
@@ -107,7 +120,7 @@ reset: check-uv
 	$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" bootstrap-dev-db
 
 .PHONY: bootstrap-dev-db
-bootstrap-dev-db:
+bootstrap-dev-db: check-uv
 	uv run alembic upgrade head
 	uv run python -m seed_catalog default
 	ENV=dev uv run python -m seed_programs
