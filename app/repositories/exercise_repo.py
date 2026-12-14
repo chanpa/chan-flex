@@ -54,7 +54,7 @@ class ExerciseRepository:
         )
         return result.scalar_one_or_none()
 
-    async def create(self, data: dict, user_id: str) -> str | None:
+    async def create(self, data: dict, user_id: str | None) -> str | None:
         """Return the new Exercise ID, or None if the name is already in use."""
         insert = {
             "postgresql": postgresql_insert,
