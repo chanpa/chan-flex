@@ -37,6 +37,21 @@ does not need Google credentials. To test Google sign-in locally, set
 `GOOGLE_CLIENT_SECRET`, then run `make dev`. Production defaults to Google
 sign-in and rejects the local provider.
 
+## Seed the local Exercise catalog
+
+Apply migrations with `make upgrade`, then run `make seed` for the core
+selection or `make seed-ppl` for the Push / Pull / Legs selection. You can
+also run the tracked command directly with
+`uv run python -m seed_catalog core` or `uv run python -m seed_catalog ppl`.
+
+Each run reports how many Exercises it added or skipped. An existing name
+keeps its ID, description, and Muscle roles. On a fresh database, `make dev`
+runs core first, then adds the PPL entries with new names.
+
+To recreate the disposable local `chanflex.db`, unset `DATABASE_URL` and run
+`make reset`. This deletes the local database, applies migrations, and seeds
+core followed by PPL.
+
 Run the Playwright browser tests with:
 
 ```sh
