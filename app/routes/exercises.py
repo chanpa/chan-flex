@@ -21,6 +21,10 @@ from app.services.activity_types import (
     exercise_supported_measurements,
     measurement_display,
 )
+from app.services.cardio_targets import (
+    distance_unit,
+    target_measurements,
+)
 from app.services.muscles import MUSCLE_ROLE_COLORS
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
@@ -125,6 +129,8 @@ async def search_exercises(
             "category": e.category.value if e.category else None,
             "exercise_type": e.exercise_type.value,
             "activity_type": e.activity_type.value if e.activity_type else None,
+            "target_measurements": [m.value for m in target_measurements(e)],
+            "distance_unit": distance_unit(e) if e.activity_type else None,
         }
         for e in exercises
     ]

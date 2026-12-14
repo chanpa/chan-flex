@@ -148,6 +148,12 @@ async def test_started_session_keeps_original_workout_prescription(
             "sets": 2,
             "reps": 8,
             "rest_seconds": 60,
+            "exercise_type": "strength",
+            "activity_type": None,
+            "supported_measurements": None,
+            "measurement_units": None,
+            "targets": None,
+            "notes": original.notes,
         },
         {
             "workout_exercise_id": second.id,
@@ -156,6 +162,12 @@ async def test_started_session_keeps_original_workout_prescription(
             "sets": 3,
             "reps": 5,
             "rest_seconds": 90,
+            "exercise_type": "strength",
+            "activity_type": None,
+            "supported_measurements": None,
+            "measurement_units": None,
+            "targets": None,
+            "notes": None,
         },
     ]
     session = await db_session.get(WorkoutSession, session_id)
@@ -311,6 +323,12 @@ class TestPrescriptionRace:
                     "sets": 2,
                     "reps": 8,
                     "rest_seconds": None,
+                    "exercise_type": "strength",
+                    "activity_type": None,
+                    "supported_measurements": None,
+                    "measurement_units": None,
+                    "targets": None,
+                    "notes": None,
                 }
             ]
             if first == "append":
@@ -322,6 +340,12 @@ class TestPrescriptionRace:
                         "sets": 3,
                         "reps": 5,
                         "rest_seconds": 90,
+                        "exercise_type": "strength",
+                        "activity_type": None,
+                        "supported_measurements": None,
+                        "measurement_units": None,
+                        "targets": None,
+                        "notes": "Pause at the top",
                     }
                 )
             assert saved_session.prescription == expected_prescription

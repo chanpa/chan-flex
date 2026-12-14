@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     DateTime,
     ForeignKey,
@@ -82,9 +83,12 @@ class WorkoutExercise(Base):
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
     exercise_id: Mapped[str] = mapped_column(ForeignKey("exercises.id"), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
-    sets: Mapped[int] = mapped_column(Integer, default=3)
-    reps: Mapped[int] = mapped_column(Integer, default=10)
+    sets: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=3)
+    reps: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=10)
     rest_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    targets: Mapped[dict[str, int | float] | None] = mapped_column(
+        JSON(none_as_null=True), nullable=True
+    )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 

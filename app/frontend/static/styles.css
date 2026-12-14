@@ -448,6 +448,9 @@
   .grid-cols-1 {
     grid-template-columns: repeat(1, minmax(0, 1fr));
   }
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -812,6 +815,9 @@
   }
   .text-\[var\(--color-red-500\)\] {
     color: var(--color-red-500);
+  }
+  .text-red-400 {
+    color: var(--color-red-400);
   }
   .normal-case {
     text-transform: none;

@@ -4,11 +4,16 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import SessionSet, WorkoutSession
+from app.db.models import SessionSet, WorkoutExercise, WorkoutSession
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.session import SessionSetLog
+from app.services.activity_types import (
+    Measurement,
+    exercise_supported_measurements,
+    measurement_unit,
+)
 from app.services.user_writes import lock_user_writes
 
 
@@ -36,6 +41,33 @@ class WorkoutHasNoExercises(Exception):
 class ActiveSessionsExist(Exception):
     def __init__(self, sessions: list[WorkoutSession]):
         self.sessions = sessions
+
+
+def _snapshot_occurrence(row: WorkoutExercise) -> dict[str, object]:
+    exercise = row.exercise
+    activity_type = exercise.activity_type
+    measurements = exercise_supported_measurements(
+        activity_type, exercise.supported_measurements
+    )
+    if not measurements and row.targets is not None:
+        measurements = (Measurement.DURATION,)
+    return {
+        "workout_exercise_id": row.id,
+        "exercise_id": row.exercise_id,
+        "position": row.position,
+        "exercise_type": exercise.exercise_type.value,
+        "activity_type": activity_type.value if activity_type is not None else None,
+        "supported_measurements": [item.value for item in measurements] or None,
+        "measurement_units": {
+            item.value: measurement_unit(item, activity_type) for item in measurements
+        }
+        or None,
+        "targets": dict(row.targets) if row.targets is not None else None,
+        "sets": row.sets,
+        "reps": row.reps,
+        "rest_seconds": row.rest_seconds,
+        "notes": row.notes,
+    }
 
 
 def _session_exercise_order(
@@ -86,21 +118,11 @@ class SessionWrites:
 
         session = WorkoutSession(user_id=user_id, workout_id=workout_id)
         session.exercise_order = [exercise.id for exercise in exercises]
-        session.prescription = [
-            {
-                "workout_exercise_id": exercise.id,
-                "exercise_id": exercise.exercise_id,
-                "position": exercise.position,
-                "sets": exercise.sets,
-                "reps": exercise.reps,
-                "rest_seconds": exercise.rest_seconds,
-            }
-            for exercise in exercises
-        ]
+        session.prescription = [_snapshot_occurrence(row) for row in exercises]
         self.db.add(session)
         await self.db.flush()
         for exercise in exercises:
-            for set_number in range(1, exercise.sets + 1):
+            for set_number in range(1, (exercise.sets or 0) + 1):
                 self.db.add(
                     SessionSet(
                         session_id=session.id,
@@ -139,12 +161,13 @@ class SessionWrites:
         completed_order = [
             exercise_id
             for exercise_id in current_order
-            if all(session_set.completed for session_set in exercise_sets[exercise_id])
+            if exercise_id in exercise_sets
+            and all(session_set.completed for session_set in exercise_sets[exercise_id])
         ]
         unfinished_order = [
             exercise_id
             for exercise_id in current_order
-            if exercise_id not in completed_order
+            if exercise_id in exercise_sets and exercise_id not in completed_order
         ]
         if completed_order and exercise_ids[-len(completed_order) :] != completed_order:
             raise SessionStateConflict(
@@ -156,7 +179,11 @@ class SessionWrites:
                 "Completed Exercise cards cannot be moved and must remain last."
             )
 
-        session.exercise_order = list(exercise_ids)
+        # Until cardio logging is available, only strength rows are reorderable.
+        reordered = iter(exercise_ids)
+        session.exercise_order = [
+            next(reordered) if item in exercise_sets else item for item in current_order
+        ]
         await self.db.commit()
 
     async def log_set(

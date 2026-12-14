@@ -1,9 +1,16 @@
 from collections.abc import Iterable
 
-from app.db.models import WorkoutExercise
-from app.db.models.exercise import MuscleGroup, MuscleRole
+from app.db.models import Exercise, WorkoutExercise
+from app.db.models.exercise import ExerciseType, MuscleGroup, MuscleRole
+from app.services.activity_types import activity_type_label
+from app.services.cardio_targets import (
+    TARGET_FIELDS,
+    distance_unit,
+    is_cardio_prescription,
+    target_measurements,
+    target_rows,
+)
 from app.services.muscles import MUSCLE_ROLE_COLORS
-
 
 MUSCLE_ROLE_PRIORITY = {
     MuscleRole.PRIMARY: 3,
@@ -32,3 +39,59 @@ def build_workout_muscle_colors(
         for muscle in MuscleGroup
     }
     return muscle_colors
+
+
+def build_prescription_rows(
+    workout_exercises: Iterable[WorkoutExercise],
+) -> list[dict]:
+    rows = []
+    for workout_exercise in workout_exercises:
+        exercise = workout_exercise.exercise
+        cardio = is_cardio_prescription(workout_exercise)
+        rows.append(
+            {
+                "workout_exercise": workout_exercise,
+                "is_cardio": cardio,
+                "activity_label": (
+                    activity_type_label(exercise.activity_type)
+                    if exercise.activity_type is not None
+                    else "Activity not specified"
+                ),
+                "targets": target_rows(workout_exercise.targets, exercise.activity_type)
+                if cardio
+                else [],
+            }
+        )
+    return rows
+
+
+def build_add_exercise_form(form, selected_exercise: Exercise | None) -> dict | None:
+    if form is None:
+        return None
+    values = {
+        name: str(form.get(name) or "")
+        for name in ("sets", "reps", "rest_seconds", "notes", *TARGET_FIELDS)
+    }
+    cardio = (
+        selected_exercise is not None
+        and selected_exercise.exercise_type is ExerciseType.CARDIO
+    )
+    measurements = (
+        [measurement.value for measurement in target_measurements(selected_exercise)]
+        if cardio
+        else []
+    )
+    return {
+        "values": values,
+        "selected_json": (
+            {
+                "id": selected_exercise.id,
+                "name": selected_exercise.name,
+                "exercise_type": selected_exercise.exercise_type.value,
+                "target_measurements": measurements,
+                "distance_unit": distance_unit(selected_exercise),
+            }
+            if selected_exercise is not None
+            else None
+        ),
+    }

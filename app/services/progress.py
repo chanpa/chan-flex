@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import calendar
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -17,7 +18,6 @@ from app.db.models import (
 )
 from app.db.models.exercise import Equipment
 from app.services.timezones import DEFAULT_TIMEZONE, local_datetime
-
 
 RANGES = {"4w", "3m", "6m", "1y", "all", "custom"}
 PROGRAM_METRICS = {"sessions", "volume", "sets", "time"}
@@ -1267,16 +1267,29 @@ def _prescription_changes(
     elif old_ids != new_ids:
         changes.append("Exercise order changed")
 
+    old_cardio = _cardio_prescription_targets(old)
+    new_cardio = _cardio_prescription_targets(new)
+    cardio_ids = old_cardio.keys() | new_cardio.keys()
+    cardio_targets_changed = any(
+        len(old_cardio[key]) == len(new_cardio[key])
+        and all(target is not None for target in old_cardio[key] + new_cardio[key])
+        and old_cardio[key] != new_cardio[key]
+        for key in old_cardio.keys() & new_cardio.keys()
+    )
     old_targets = [
         (str(row.get("exercise_id", "")), row.get("sets"), row.get("reps"))
         for row in old
+        if row.get("exercise_id") not in cardio_ids
     ]
     new_targets = [
         (str(row.get("exercise_id", "")), row.get("sets"), row.get("reps"))
         for row in new
+        if row.get("exercise_id") not in cardio_ids
     ]
-    if sorted(old_targets) != sorted(new_targets) or (
-        old_ids == new_ids and old_targets != new_targets
+    if (
+        cardio_targets_changed
+        or sorted(old_targets) != sorted(new_targets)
+        or (old_ids == new_ids and old_targets != new_targets)
     ):
         changes.append("Targets changed")
     old_rest = [
@@ -1285,6 +1298,7 @@ def _prescription_changes(
             -1 if row.get("rest_seconds") is None else int(row["rest_seconds"]),
         )
         for row in old
+        if row.get("exercise_id") not in cardio_ids
     ]
     new_rest = [
         (
@@ -1292,12 +1306,34 @@ def _prescription_changes(
             -1 if row.get("rest_seconds") is None else int(row["rest_seconds"]),
         )
         for row in new
+        if row.get("exercise_id") not in cardio_ids
     ]
     if sorted(old_rest) != sorted(new_rest) or (
         old_ids == new_ids and old_rest != new_rest
     ):
         changes.append("Rest instructions changed")
     return changes
+
+
+def _cardio_prescription_targets(rows):
+    # Pair repeated occurrences by their position within each Exercise. Unknown
+    # legacy prescriptions cannot establish a change to an actual cardio target.
+    cardio_ids = {
+        row["exercise_id"] for row in rows if isinstance(row.get("targets"), dict)
+    }
+    by_exercise = defaultdict(list)
+    for row in rows:
+        if row.get("exercise_id") not in cardio_ids:
+            continue
+        targets = row.get("targets")
+        units = row.get("measurement_units") or {}
+        signature = (
+            {name: (value, units.get(name)) for name, value in targets.items()}
+            if targets is not None
+            else None
+        )
+        by_exercise[row["exercise_id"]].append(signature)
+    return by_exercise
 
 
 def _workout_chart(attempts: list[dict], known_values: list[float | int]):
