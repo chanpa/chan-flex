@@ -6,11 +6,13 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app.db.models.user import User
+from app.services.cardio_targets import format_duration
 from app.services.timezones import local_datetime
 
 templates = Jinja2Templates(
     directory=Path(__file__).parent.parent / "frontend/templates"
 )
+templates.env.filters["format_duration"] = format_duration
 
 templates.env.globals["stylesheet_version"] = sha256(
     (Path(__file__).parent / "static/styles.css").read_bytes()

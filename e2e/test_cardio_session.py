@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Exercise, WorkoutExercise
+from app.db.models import Exercise, Workout, WorkoutExercise
 
 
 async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser_app):
@@ -44,9 +44,23 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             reps=None,
             targets={"distance": 5},
         )
-        db.add_all([warmup, cooldown, outdoor])
+        cardio_only = Workout(
+            program_id=browser_app["program_id"], name="Just Walking", day_number=2
+        )
+        db.add_all([warmup, cooldown, outdoor, cardio_only])
         db.flush()
         warmup_id, cooldown_id, outdoor_id = warmup.id, cooldown.id, outdoor.id
+        cardio_workout_id = cardio_only.id
+        db.add(
+            WorkoutExercise(
+                workout_id=cardio_workout_id,
+                exercise_id=treadmill,
+                position=1,
+                sets=None,
+                reps=None,
+                targets={"duration": 900},
+            )
+        )
         db.commit()
     engine.dispose()
 
@@ -66,6 +80,12 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
                 ]
             )
             page = await context.new_page()
+            await page.goto(f"{base_url}/sessions/{browser_app['current_session_id']}")
+            strength_totals = page.get_by_role("group", name="Strength totals")
+            cardio_totals = page.get_by_role("group", name="Cardio totals")
+            await expect(strength_totals.get_by_text("Sets done")).to_be_visible()
+            await expect(cardio_totals).to_have_count(0)
+
             await page.goto(f"{base_url}/sessions/{browser_app['active_session_id']}")
             page.once("dialog", lambda dialog: dialog.accept())
             await page.get_by_role("button", name="Abandon").click()
@@ -174,6 +194,16 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             )
             await expect(page.get_by_text("Sets done")).to_be_visible()
             await expect(page.get_by_text("42.5")).to_be_visible()
+            await expect(strength_totals.get_by_text("298", exact=True)).to_be_visible()
+            await expect(cardio_totals.get_by_text("16:00", exact=True)).to_be_visible()
+            await expect(
+                cardio_totals.get_by_text("1.5 km", exact=True)
+            ).to_be_visible()
+            await expect(
+                cardio_totals.get_by_text("0 kcal", exact=True)
+            ).to_be_visible()
+            await expect(page.get_by_text("Elapsed minutes")).to_be_visible()
+
             await page.goto(workout_url)
             await page.get_by_role("button", name="Start").click()
             await expect(first.get_by_text("Previous result")).to_be_visible()
@@ -200,5 +230,19 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             await expect(page.get_by_role("button", name="Start timer")).to_have_count(
                 0
             )
+
+            await page.goto(
+                f"{base_url}/programs/{browser_app['program_id']}/workouts/{cardio_workout_id}"
+            )
+            await page.get_by_role("button", name="Start").click()
+            await page.get_by_label("Duration").fill("00:09:00")
+            await page.get_by_role("button", name="Complete cardio").click()
+            await expect(page.get_by_role("button", name="Edit result")).to_be_visible()
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Finish Workout").last.click()
+            await expect(cardio_totals.get_by_text("9:00", exact=True)).to_be_visible()
+            await expect(cardio_totals.get_by_text("Total distance")).to_have_count(0)
+            await expect(cardio_totals.get_by_text("Total calories")).to_have_count(0)
+            await expect(strength_totals).to_have_count(0)
         finally:
             await browser.close()
