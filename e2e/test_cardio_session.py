@@ -90,6 +90,38 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             await expect(first.get_by_label("Calories")).to_be_hidden()
             await expect(second.get_by_label("Incline")).to_be_hidden()
             await expect(outside.get_by_label("Incline")).to_have_count(0)
+            await first.get_by_role("button", name="Start timer").click()
+            await expect(
+                first.get_by_text(re.compile(r"Running · 0:(?!00)\d{2}"))
+            ).to_be_visible()
+            await page.reload()
+            await expect(
+                first.get_by_role("button", name="Pause timer")
+            ).to_be_visible()
+            await second.get_by_role("button", name="Start timer").click()
+            await expect(
+                first.get_by_role("button", name="Resume timer")
+            ).to_be_visible()
+            await page.goto(f"{base_url}/sessions")
+            await page.goto(active_url)
+            await expect(
+                first.get_by_role("button", name="Resume timer")
+            ).to_be_visible()
+            await expect(
+                second.get_by_role("button", name="Pause timer")
+            ).to_be_visible()
+            await first.get_by_role("button", name="Resume timer").click()
+            await expect(
+                second.get_by_role("button", name="Resume timer")
+            ).to_be_visible()
+            await first.get_by_role("button", name="Stop timer").click()
+            await expect(first.get_by_label("Duration")).to_have_value(
+                re.compile(r"0:(?!00)\d{2}")
+            )
+            await expect(first.get_by_text("Recorded result")).to_be_hidden()
+            stopped_duration = await first.get_by_label("Duration").input_value()
+            await page.reload()
+            await expect(first.get_by_label("Duration")).to_have_value(stopped_duration)
             await first.get_by_text("More details").click()
             await first.get_by_label("Calories").fill("0")
             await first.get_by_label("Duration").fill("00:12:00")
@@ -118,9 +150,24 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             await expect(cards.last).to_have_id(f"exercise-{cooldown_id}")
             await expect(first.get_by_text("10:00 min/km")).to_be_visible()
 
-            page.once("dialog", lambda dialog: dialog.accept())
+            await outside.get_by_role("button", name="Start timer").click()
+            await expect(
+                outside.get_by_role("button", name="Pause timer")
+            ).to_be_visible()
             await page.get_by_role("button", name="Finish Workout").last.click()
+            finish = page.get_by_role("dialog", name="Finish with a running timer?")
+            await expect(finish.get_by_text("Planning Outdoor Walk")).to_be_visible()
+            await finish.get_by_role("button", name="Keep training").click()
+            await expect(
+                outside.get_by_role("button", name="Pause timer")
+            ).to_be_visible()
+            await page.get_by_placeholder("Session notes...").last.fill(
+                "Skipped the last walk"
+            )
+            await page.get_by_role("button", name="Finish Workout").last.click()
+            await finish.get_by_role("button", name="Discard timer and finish").click()
             await expect(page.get_by_text("Skipped", exact=True)).to_be_visible()
+            await expect(page.get_by_text("Skipped the last walk")).to_be_visible()
             await expect(page.get_by_text("10:00 min/km")).to_be_visible()
             await expect(page.get_by_role("button", name="Edit result")).to_have_count(
                 0
@@ -133,5 +180,25 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(browser
             await expect(first.get_by_text("10:00 min/km")).to_be_visible()
             await expect(first.get_by_label("Duration")).to_have_value("")
             assert page.url != active_url
+            await outside.get_by_role("button", name="Start timer").click()
+            await expect(
+                outside.get_by_text(re.compile(r"Running · 0:(?!00)\d{2}"))
+            ).to_be_visible()
+            await page.get_by_role("button", name="Finish Workout").last.click()
+            await finish.get_by_role(
+                "button", name="Record duration and finish"
+            ).click()
+            await expect(page.get_by_role("button", name="Delete")).to_be_visible()
+            await expect(
+                page.get_by_role("heading", name="Recorded result")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("definition").filter(
+                    has_text=re.compile(r"^0:(?!00)\d{2}$")
+                )
+            ).to_be_visible()
+            await expect(page.get_by_role("button", name="Start timer")).to_have_count(
+                0
+            )
         finally:
             await browser.close()

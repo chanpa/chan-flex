@@ -59,6 +59,45 @@
                 {{ cardio.result.notes or '' if cardio.result else '' }}
             </p>
         </section>
+        {% if not cardio.result %}
+            <section data-cardio-timer hidden aria-label="Cardio timer">
+                <p class="tag text-muted mb-2" data-timer-clock></p>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        data-timer-action="start"
+                    >
+                        Start timer
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        data-timer-action="pause"
+                        hidden
+                    >
+                        Pause timer
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        data-timer-action="resume"
+                        hidden
+                    >
+                        Resume timer
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        data-timer-action="stop"
+                        hidden
+                    >
+                        Stop timer
+                    </button>
+                </div>
+                <p class="text-sm" role="status"></p>
+            </section>
+        {% endif %}
         <form
             method="post"
             action="/sessions/{{ session_id }}/cardio/{{ occurrence_id }}/{{ 'edit' if cardio.result else 'log' }}"

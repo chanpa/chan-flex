@@ -63,11 +63,17 @@
             ></textarea>
             <button
                 type="submit"
-                onclick="return confirm('Finish this workout?')"
+                {% if not cardio_cards %}onclick="return confirm('Finish this
+                workout?')"{% endif %}
                 class="btn-primary w-full sm:w-auto mb-2"
             >
                 Finish Workout
             </button>
+            {% if cardio_cards %}<p
+                id="finish-status"
+                class="text-sm"
+                role="status"
+            ></p>{% endif %}
         </form>
     </div>
 
@@ -240,12 +246,51 @@
         <button
             type="submit"
             form="finish-form"
-            onclick="return confirm('Finish this workout?')"
+            {% if not cardio_cards %}onclick="return confirm('Finish this
+            workout?')"{% endif %}
             class="btn-primary w-full py-4 text-lg text-center"
         >
             Finish Workout
         </button>
     </div>
 
+    {% if cardio_cards %}
+        <dialog
+            id="finish-timer-dialog"
+            aria-labelledby="finish-timer-title"
+            data-cardio-timers="{{ cardio_timers | tojson | forceescape }}"
+            class="m-auto w-[min(90%,28rem)] border border-theme bg-elevated p-4"
+        >
+            <h2 id="finish-timer-title" class="display font-bold text-xl">
+                Finish with a running timer?
+            </h2>
+            <p class="my-3 text-sm">
+                Record the elapsed duration for
+                <strong data-timed-exercise></strong>, or discard the timer.
+                Other unfinished efforts will be skipped.
+            </p>
+            <p class="text-sm" role="status"></p>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    class="btn-primary"
+                    data-finish-timer="record"
+                >
+                    Record duration and finish
+                </button>
+                <button
+                    type="button"
+                    class="btn-ghost"
+                    data-finish-timer="discard"
+                >
+                    Discard timer and finish
+                </button>
+                <form method="dialog">
+                    <button class="btn-ghost" autofocus>Keep training</button>
+                </form>
+            </div>
+        </dialog>
+        <script type="module" src="/static/cardio-timers.js"></script>
+    {% endif %}
     <script type="module" src="/static/active-session.js"></script>
 {% endblock %}
