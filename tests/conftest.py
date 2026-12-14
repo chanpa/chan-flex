@@ -1,5 +1,6 @@
 import asyncio
 import os
+import subprocess
 import sys
 import base64
 import json
@@ -29,6 +30,33 @@ from app.db.models import (
 from app.db.models.exercise import Equipment, ExerciseCategory
 from app.dependencies import get_db
 from app.main import create_app
+
+
+@pytest.fixture
+def reset_database(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    for entry in (".nvmrc", "alembic", "alembic.ini", "scripts"):
+        (tmp_path / entry).symlink_to(root / entry)
+
+    database = tmp_path / "chanflex.db"
+    database.write_text("A disposable database left over from a previous run.")
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(root),
+        "UV_PROJECT": str(root),
+        "ENV": "production",
+    }
+    env.pop("DATABASE_URL", None)
+    command = subprocess.run(
+        ["make", "-f", str(root / "Makefile"), "reset"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert command.returncode == 0, command.stdout + command.stderr
+    return database, command.stdout
 
 
 @pytest_asyncio.fixture

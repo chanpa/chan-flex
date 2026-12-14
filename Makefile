@@ -36,9 +36,7 @@ server-setup:
 # ── Dev ───────────────────────────────────────────────────────────────────────
 
 dev: install
-	uv run alembic upgrade head
-	uv run python -m seed_catalog default
-	uv run python -m seed_programs
+	$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" bootstrap-dev-db
 	npx tailwindcss -i ./app/frontend/input_styles.css -o ./app/frontend/static/styles.css
 	ENV=dev AUTH_PROVIDER="$${AUTH_PROVIDER:-local}" SECRET_KEY="$${SECRET_KEY:-local-manual-testing-secret}" ADMIN_EMAIL="$${ADMIN_EMAIL:-admin@example.test}" uv run uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload --lifespan on --log-level debug
 
@@ -113,6 +111,10 @@ seed-ppl: check-uv
 
 reset: check-uv
 	rm -f chanflex.db
+	$(MAKE) -f "$(firstword $(MAKEFILE_LIST))" bootstrap-dev-db
+
+.PHONY: bootstrap-dev-db
+bootstrap-dev-db:
 	uv run alembic upgrade head
 	uv run python -m seed_catalog default
-	uv run python -m seed_programs
+	ENV=dev uv run python -m seed_programs

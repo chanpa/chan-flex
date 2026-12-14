@@ -150,26 +150,9 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
     ]
 
 
-async def test_make_reset_recreates_the_expanded_core_first_catalog(tmp_path):
-    for entry in ("alembic", "alembic.ini", "scripts"):
-        (tmp_path / entry).symlink_to(ROOT / entry)
-
-    database = tmp_path / "chanflex.db"
-    database.write_text("A disposable database left over from a previous run.")
-    env = {**os.environ, "PYTHONPATH": str(ROOT), "UV_PROJECT": str(ROOT)}
-    env.pop("DATABASE_URL", None)
-    command = subprocess.run(
-        ["make", "-f", str(ROOT / "Makefile"), "reset"],
-        cwd=tmp_path,
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert command.returncode == 0, command.stdout + command.stderr
-    assert [
-        line for line in command.stdout.splitlines() if line.startswith("Done")
-    ] == [
+async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_database):
+    database, output = reset_database
+    assert [line for line in output.splitlines() if line.startswith("Done")] == [
         report(60, 0),
     ]
 
@@ -199,7 +182,7 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(tmp_path):
                 assert any(role == "primary" for _, role in fields["muscles"])
 
             ids_before = {exercise.name: exercise.id for exercise in exercises}
-        assert seed(tmp_path, "default", database.name) == report(0, 60)
+        assert seed(database.parent, "default", database.name) == report(0, 60)
         async with async_sessionmaker(engine)() as session:
             reseeded, total = await ExerciseRepository(session).get_all(limit=100)
             assert total == 60

@@ -26,25 +26,10 @@ def reseed_programs(database_url):
 
 
 @pytest.fixture
-async def seeded_programs(tmp_path, app, monkeypatch):
+async def seeded_programs(reset_database, app, monkeypatch):
     monkeypatch.setenv("ENV", "dev")
     monkeypatch.setenv("AUTH_PROVIDER", "local")
-    for entry in ("alembic", "alembic.ini", "scripts"):
-        (tmp_path / entry).symlink_to(ROOT / entry)
-
-    database = tmp_path / "chanflex.db"
-    env = {**os.environ, "PYTHONPATH": str(ROOT), "UV_PROJECT": str(ROOT)}
-    env.pop("DATABASE_URL", None)
-    reset = subprocess.run(
-        ["make", "-f", str(ROOT / "Makefile"), "reset"],
-        cwd=tmp_path,
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert reset.returncode == 0, reset.stdout + reset.stderr
-
+    database, _ = reset_database
     database_url = f"sqlite+aiosqlite:///{database}"
 
     engine = create_async_engine(database_url)
@@ -117,7 +102,7 @@ async def test_local_sign_in_can_open_and_start_ordered_sample_workouts(
     assert "Lat Pulldown" in started.text
 
 
-async def test_repeat_seeding_preserves_plan_changes_and_keeps_plans_private(
+async def test_reseeding_preserves_edited_workout_and_archived_program_for_owner_only(
     anonymous_client, seeded_programs, login_as
 ):
     database_url, sessions = seeded_programs

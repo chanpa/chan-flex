@@ -15,10 +15,18 @@ from app.services.user_writes import lock_user_writes
 
 
 @dataclass(frozen=True)
+class ExerciseTemplate:
+    name: str
+    sets: int
+    reps: int
+    rest_seconds: int
+
+
+@dataclass(frozen=True)
 class WorkoutTemplate:
     name: str
     notes: str
-    exercises: tuple[tuple[str, int, int, int], ...]  # name, sets, reps, rest seconds
+    exercises: tuple[ExerciseTemplate, ...]
 
 
 @dataclass(frozen=True)
@@ -43,12 +51,18 @@ PROGRAMS = (
                 "Warm up with progressively heavier sets before your first press "
                 "and pull. Lower each rep under control and end the set if form slips.",
                 (
-                    ("Dumbbell Bench Press", 1, 8, 180),
-                    ("Lat Pulldown", 1, 8, 150),
-                    ("Seated Cable Row", 1, 10, 120),
-                    ("Lateral Raise", 1, 12, 90),
-                    ("Tricep Pushdown", 1, 10, 90),
-                    ("Dumbbell Curl", 1, 10, 90),
+                    ExerciseTemplate(
+                        "Dumbbell Bench Press", sets=1, reps=8, rest_seconds=180
+                    ),
+                    ExerciseTemplate("Lat Pulldown", sets=1, reps=8, rest_seconds=150),
+                    ExerciseTemplate(
+                        "Seated Cable Row", sets=1, reps=10, rest_seconds=120
+                    ),
+                    ExerciseTemplate("Lateral Raise", sets=1, reps=12, rest_seconds=90),
+                    ExerciseTemplate(
+                        "Tricep Pushdown", sets=1, reps=10, rest_seconds=90
+                    ),
+                    ExerciseTemplate("Dumbbell Curl", sets=1, reps=10, rest_seconds=90),
                 ),
             ),
             WorkoutTemplate(
@@ -56,10 +70,12 @@ PROGRAMS = (
                 "Do progressively heavier warm-up sets on Leg Press. Keep the "
                 "Romanian Deadlift about two clean reps short of failure.",
                 (
-                    ("Leg Press", 1, 10, 180),
-                    ("Romanian Deadlift", 1, 8, 180),
-                    ("Leg Curl", 1, 12, 120),
-                    ("Calf Raise", 1, 12, 90),
+                    ExerciseTemplate("Leg Press", sets=1, reps=10, rest_seconds=180),
+                    ExerciseTemplate(
+                        "Romanian Deadlift", sets=1, reps=8, rest_seconds=180
+                    ),
+                    ExerciseTemplate("Leg Curl", sets=1, reps=12, rest_seconds=120),
+                    ExerciseTemplate("Calf Raise", sets=1, reps=12, rest_seconds=90),
                 ),
             ),
         ),
@@ -75,22 +91,32 @@ PROGRAMS = (
                 "Full Body A",
                 "Warm up the squat and bench press. Count split squat reps per leg.",
                 (
-                    ("Barbell Squat", 3, 6, 180),
-                    ("Barbell Bench Press", 3, 8, 150),
-                    ("Seated Cable Row", 3, 10, 120),
-                    ("Bulgarian Split Squat", 2, 8, 120),
-                    ("Leg Curl", 2, 12, 90),
+                    ExerciseTemplate("Barbell Squat", sets=3, reps=6, rest_seconds=180),
+                    ExerciseTemplate(
+                        "Barbell Bench Press", sets=3, reps=8, rest_seconds=150
+                    ),
+                    ExerciseTemplate(
+                        "Seated Cable Row", sets=3, reps=10, rest_seconds=120
+                    ),
+                    ExerciseTemplate(
+                        "Bulgarian Split Squat", sets=2, reps=8, rest_seconds=120
+                    ),
+                    ExerciseTemplate("Leg Curl", sets=2, reps=12, rest_seconds=90),
                 ),
             ),
             WorkoutTemplate(
                 "Full Body B",
                 "Warm up the Romanian Deadlift, then use a controlled lowering phase.",
                 (
-                    ("Romanian Deadlift", 3, 8, 180),
-                    ("Overhead Press", 3, 8, 150),
-                    ("Lat Pulldown", 3, 10, 120),
-                    ("Leg Press", 3, 10, 150),
-                    ("Calf Raise", 2, 15, 90),
+                    ExerciseTemplate(
+                        "Romanian Deadlift", sets=3, reps=8, rest_seconds=180
+                    ),
+                    ExerciseTemplate(
+                        "Overhead Press", sets=3, reps=8, rest_seconds=150
+                    ),
+                    ExerciseTemplate("Lat Pulldown", sets=3, reps=10, rest_seconds=120),
+                    ExerciseTemplate("Leg Press", sets=3, reps=10, rest_seconds=150),
+                    ExerciseTemplate("Calf Raise", sets=2, reps=15, rest_seconds=90),
                 ),
             ),
         ),
@@ -105,24 +131,32 @@ PROGRAMS = (
                 "Upper",
                 "Warm up the bench press, then keep the row strict and controlled.",
                 (
-                    ("Barbell Bench Press", 3, 6, 180),
-                    ("Barbell Row", 3, 8, 150),
-                    ("Dumbbell Shoulder Press", 3, 8, 120),
-                    ("Lat Pulldown", 3, 10, 120),
-                    ("Lateral Raise", 2, 12, 75),
-                    ("Dumbbell Curl", 2, 12, 75),
-                    ("Tricep Pushdown", 2, 12, 75),
+                    ExerciseTemplate(
+                        "Barbell Bench Press", sets=3, reps=6, rest_seconds=180
+                    ),
+                    ExerciseTemplate("Barbell Row", sets=3, reps=8, rest_seconds=150),
+                    ExerciseTemplate(
+                        "Dumbbell Shoulder Press", sets=3, reps=8, rest_seconds=120
+                    ),
+                    ExerciseTemplate("Lat Pulldown", sets=3, reps=10, rest_seconds=120),
+                    ExerciseTemplate("Lateral Raise", sets=2, reps=12, rest_seconds=75),
+                    ExerciseTemplate("Dumbbell Curl", sets=2, reps=12, rest_seconds=75),
+                    ExerciseTemplate(
+                        "Tricep Pushdown", sets=2, reps=12, rest_seconds=75
+                    ),
                 ),
             ),
             WorkoutTemplate(
                 "Lower",
                 "Build up to your working weight on the squat and Romanian Deadlift.",
                 (
-                    ("Barbell Squat", 3, 6, 180),
-                    ("Romanian Deadlift", 3, 8, 180),
-                    ("Leg Press", 2, 10, 120),
-                    ("Leg Curl", 2, 12, 90),
-                    ("Calf Raise", 3, 12, 90),
+                    ExerciseTemplate("Barbell Squat", sets=3, reps=6, rest_seconds=180),
+                    ExerciseTemplate(
+                        "Romanian Deadlift", sets=3, reps=8, rest_seconds=180
+                    ),
+                    ExerciseTemplate("Leg Press", sets=2, reps=10, rest_seconds=120),
+                    ExerciseTemplate("Leg Curl", sets=2, reps=12, rest_seconds=90),
+                    ExerciseTemplate("Calf Raise", sets=3, reps=12, rest_seconds=90),
                 ),
             ),
         ),
@@ -138,33 +172,49 @@ PROGRAMS = (
                 "Push",
                 "Do progressively heavier warm-up sets before the first press.",
                 (
-                    ("Barbell Bench Press", 3, 8, 150),
-                    ("Incline Dumbbell Press", 3, 10, 120),
-                    ("Dumbbell Shoulder Press", 2, 10, 120),
-                    ("Lateral Raise", 3, 12, 75),
-                    ("Tricep Pushdown", 3, 12, 75),
+                    ExerciseTemplate(
+                        "Barbell Bench Press", sets=3, reps=8, rest_seconds=150
+                    ),
+                    ExerciseTemplate(
+                        "Incline Dumbbell Press", sets=3, reps=10, rest_seconds=120
+                    ),
+                    ExerciseTemplate(
+                        "Dumbbell Shoulder Press", sets=2, reps=10, rest_seconds=120
+                    ),
+                    ExerciseTemplate("Lateral Raise", sets=3, reps=12, rest_seconds=75),
+                    ExerciseTemplate(
+                        "Tricep Pushdown", sets=3, reps=12, rest_seconds=75
+                    ),
                 ),
             ),
             WorkoutTemplate(
                 "Pull",
                 "Use a controlled return on the pulldown and rows. Count dumbbell row reps per arm.",
                 (
-                    ("Lat Pulldown", 3, 8, 120),
-                    ("Seated Cable Row", 3, 10, 120),
-                    ("Single Arm Dumbbell Row", 2, 12, 90),
-                    ("Face Pull", 2, 15, 75),
-                    ("Hammer Curl", 3, 12, 75),
+                    ExerciseTemplate("Lat Pulldown", sets=3, reps=8, rest_seconds=120),
+                    ExerciseTemplate(
+                        "Seated Cable Row", sets=3, reps=10, rest_seconds=120
+                    ),
+                    ExerciseTemplate(
+                        "Single Arm Dumbbell Row", sets=2, reps=12, rest_seconds=90
+                    ),
+                    ExerciseTemplate("Face Pull", sets=2, reps=15, rest_seconds=75),
+                    ExerciseTemplate("Hammer Curl", sets=3, reps=12, rest_seconds=75),
                 ),
             ),
             WorkoutTemplate(
                 "Legs",
                 "Count split squat reps per leg. Warm up before the first working set.",
                 (
-                    ("Hack Squat", 3, 8, 180),
-                    ("Romanian Deadlift", 3, 8, 180),
-                    ("Bulgarian Split Squat", 2, 10, 120),
-                    ("Leg Curl", 2, 12, 90),
-                    ("Calf Raise", 3, 15, 90),
+                    ExerciseTemplate("Hack Squat", sets=3, reps=8, rest_seconds=180),
+                    ExerciseTemplate(
+                        "Romanian Deadlift", sets=3, reps=8, rest_seconds=180
+                    ),
+                    ExerciseTemplate(
+                        "Bulgarian Split Squat", sets=2, reps=10, rest_seconds=120
+                    ),
+                    ExerciseTemplate("Leg Curl", sets=2, reps=12, rest_seconds=90),
+                    ExerciseTemplate("Calf Raise", sets=3, reps=15, rest_seconds=90),
                 ),
             ),
         ),
@@ -201,10 +251,10 @@ async def main():
                 pending.append((program_id, template))
 
         names = {
-            name
+            exercise.name
             for _, template in pending
             for workout in template.workouts
-            for name, *_ in workout.exercises
+            for exercise in workout.exercises
         }
         exercises = {
             exercise.name: exercise
@@ -232,13 +282,13 @@ async def main():
                             day_number=day,
                             exercises=[
                                 WorkoutExercise(
-                                    exercise=exercises[name],
+                                    exercise=exercises[exercise.name],
                                     position=position,
-                                    sets=sets,
-                                    reps=reps,
-                                    rest_seconds=rest,
+                                    sets=exercise.sets,
+                                    reps=exercise.reps,
+                                    rest_seconds=exercise.rest_seconds,
                                 )
-                                for position, (name, sets, reps, rest) in enumerate(
+                                for position, exercise in enumerate(
                                     workout.exercises, start=1
                                 )
                             ],
