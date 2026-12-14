@@ -1,27 +1,8 @@
-"""
-Seed script for a Push / Pull / Legs exercise library.
-Run with: uv run python -m seed_ppl
-Idempotent — skips exercises that already exist by name.
-"""
+"""Definitions for the ppl Exercise selection."""
 
 import asyncio
-import uuid
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import sessionmaker
-
-from app.db import engine
-from app.db.models.exercise import (
-    Equipment,
-    Exercise,
-    ExerciseCategory,
-    ExerciseMuscle,
-    MuscleGroup,
-    MuscleRole,
-)
-
-AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
 
 EXERCISES = [
     # ── PUSH ──────────────────────────────────────────────────────
@@ -446,45 +427,7 @@ EXERCISES = [
 ]
 
 
-async def seed():
-    async with AsyncSessionLocal() as session:
-        result = await session.execute(select(Exercise.name))
-        existing_names = set(result.scalars().all())
-
-        added = 0
-        skipped = 0
-
-        for data in EXERCISES:
-            if data["name"] in existing_names:
-                skipped += 1
-                continue
-
-            exercise = Exercise(
-                id=str(uuid.uuid4()),
-                name=data["name"],
-                category=data["category"],
-                equipment=data["equipment"],
-                description=data.get("description"),
-                instructions=data.get("instructions"),
-                video_url=data.get("video_url"),
-            )
-            session.add(exercise)
-            await session.flush()
-
-            for muscle_group, role in data["muscles"]:
-                session.add(
-                    ExerciseMuscle(
-                        exercise_id=exercise.id,
-                        muscle=muscle_group,
-                        role=role,
-                    )
-                )
-
-            added += 1
-
-        await session.commit()
-        print(f"Done — {added} exercises added, {skipped} skipped.")
-
-
 if __name__ == "__main__":
-    asyncio.run(seed())
+    from seed_catalog import seed
+
+    asyncio.run(seed(EXERCISES))
