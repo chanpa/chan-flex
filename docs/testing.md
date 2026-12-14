@@ -11,9 +11,14 @@ Run `sh scripts/install-git-hooks.sh` once per clone. Git resolves
 PATH or installed nvm versions. For interactive shell activation, review
 `.envrc` and run `direnv allow` if you use direnv.
 
-Pre-commit runs `make test`. Its `make check-css` compares a temporary
-Tailwind build with the staged stylesheet. If they differ, run `make css`
-and stage the resulting CSS with the template changes. CI uses the same check.
+Pre-commit and CI both run `make test`. From a clean checkout, run it to
+reproduce the shared checks: install locked dependencies, check generated CSS,
+run Ruff lint and formatting checks, run pytest, and import the app in a
+fresh production-only Python environment. Node and Python versions are
+selected from `.nvmrc` and `.python-version`.
+
+The CSS check compares a temporary Tailwind build with the staged stylesheet.
+If they differ, run `make css` and stage the resulting CSS with the template changes.
 Pre-push runs the browser suite for changes under app or e2e and Python
 dependency changes. Push from a clean checkout of that branch.
 
@@ -69,9 +74,10 @@ Run the Playwright browser tests with:
 make test-e2e
 ```
 
-The first browser test run installs Playwright's Chromium build. The browser
-tests create a temporary SQLite database and start a local test server; they do
-not use `chanflex.db` or call Google's OAuth service.
+The first browser test run installs Playwright's Chromium build. CI installs
+Chromium system dependencies on the runner before invoking the same target.
+The browser tests create a temporary SQLite database and start a local test
+server; they do not use `chanflex.db` or call Google's OAuth service.
 
 ## Regression test patterns
 
