@@ -67,12 +67,10 @@ observed candidate digest is pinned even across a failed download.
 
 ## Rehearsal
 
-On a disposable Linux engine with ports 8069 and 5069 free run
-`bash scripts/test-updates.sh chanflex:test` from the checkout using the
-local production image. This exercises an isolated registry, reversed
-publication, saved sessions across an offline app restart, registry loss
-after download, catch-up, manual rollout and rollback between polls, changed
-tags, failed rollout suppression and retry.
+Run [the Docker polling scenarios](testing.md#docker-release-rehearsals)
+to check stable version ordering, paused updates and saved sessions across an
+offline restart, registry loss after download, catch-up, manual rollout and
+rollback between polls, changed tags, suppression and deliberate retry.
 
 Before enabling production, also rehearse on an isolated GHCR package.
 Compare its private tag list with the selected release across more than
@@ -83,31 +81,24 @@ and confirm that the next poll installs the new digest exactly once.
 
 ## Rehearse a tag push (OPS-07)
 
-On a disposable Linux amd64 Docker host with loopback ports 8001 and 5070
-free, use a checkout with both HEAD and HEAD^ supporting image publication.
-Install the polling tools above, Git, Make, Node per .nvmrc, uv, Docker
-Buildx and Compose. From the repository root run
+On a disposable Linux amd64 Docker daemon, use a checkout with both HEAD
+and HEAD^ supporting image publication. Install the
+[rehearsal prerequisites](testing.md#docker-release-rehearsals), Git, Make,
+Node per .nvmrc, uv and Chromium. From the repository root run
 
 ```sh
 uv run --locked playwright install --with-deps chromium
-scripts/test-journey.sh
+uv run --locked pytest --docker-rehearsal rehearsals/test_tag_journey.py
 ```
 
-The script publishes HEAD^ as v1.0.0 to a temporary loopback registry and
-seeds SQLite. It starts a two-second poller before pushing an ordinary
-branch, an unrelated tag and finally HEAD as v1.0.1 to a local bare remote.
-The receive hook runs source checks and the release build and publication
-scripts. Allow five minutes per push and three more minutes for rollout.
-Save the success line with the tag, revision, digest and backup path.
-The script checks the running image against the published digest and runs
-the same Chromium checks on both sides of the upgrade.
+The test publishes HEAD^ as v1.0.0 to its temporary registry, seeds SQLite and
+pushes a branch, an unrelated tag and a stable tag for HEAD to a local bare
+remote. The receive hook runs the source checks and release commands. The
+test polls for automatic rollout and checks the published digest, running
+image, tagged revision and training records through Chromium before and after
+the upgrade. The browser resolves the production hostname to loopback and
+uses a signed test session. The test checks the Google redirect without
+following it.
 
-The browser resolves the production hostname to loopback and uses a signed
-test session. The Google redirect is checked separately without following
-it. This leaves real Google consent, TLS, the reverse proxy, GitHub tag
-protection, hosted Actions and GHCR access for operator verification.
-
-Exit cleanup removes the temporary checkout, registry, Compose project,
-test images, database and backups. If forcibly interrupted, stop the test
-processes and discard the disposable host. Docker build cache and downloaded
-base images can remain on a reused test host.
+Real Google consent, TLS, the reverse proxy, GitHub tag protection, hosted
+Actions and GHCR access still need operator verification.

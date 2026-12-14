@@ -7,7 +7,7 @@ root=$(mktemp -d)
 repo=localhost:5067/$COMPOSE_PROJECT_NAME
 commit=abcdef0123456789abcdef0123456789abcdef01
 cp compose.yaml scripts/{rollout,release-version}.sh "$root"
-sed -n '/^DATABASE_URL=/,/^REDIRECT_URI=/p' scripts/smoke-docker.sh > "$root/runtime.env"
+cp scripts/rehearsal.env "$root/runtime.env"
 docker run -d --name "$COMPOSE_PROJECT_NAME" -p 127.0.0.1:5067:5000 registry:2
 cd "$root"
 cleanup() {

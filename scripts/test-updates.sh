@@ -9,7 +9,7 @@ cp compose.yaml scripts/{rollout,release-version}.sh "$root"
 sed -i s/8001:8001/8069:8001/ "$root/compose.yaml"
 seeds=$PWD/scripts
 script=$PWD/scripts/updates.sh
-sed -n '/^DATABASE_URL=/,/^REDIRECT_URI=/p' scripts/smoke-docker.sh > "$root/runtime.env"
+cp scripts/rehearsal.env "$root/runtime.env"
 docker run -d --name "$COMPOSE_PROJECT_NAME" -p 127.0.0.1:5069:5000 registry:2
 cd "$root"
 cleanup() {

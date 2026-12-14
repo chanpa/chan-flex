@@ -49,16 +49,12 @@ image and any newer data. Never copy a backup over the live database.
 
 ## Disposable rehearsal
 
-On an isolated Docker host with ports 8001 and 5067 free, build the local
-app image as in [the installation guide](docker.md), then run
-`bash scripts/test-deploy.sh chanflex:test` from the checkout. This creates
-two labeled versions and a fault fixture in a temporary loopback registry.
-It tests failed pulls, database drift and backup failures, then checks the
-installed digest and saved record both live and after restoring the final
-backup into separate SQLite and PostgreSQL databases. Repeat with
-`bash scripts/test-deploy.sh chanflex:test recovery` to check failed
-startup and migration rollback, a partial SQLite migration with a stale
-revision, blocked retry and deliberate restore into a separate file.
+Run the [Docker rollout scenarios](testing.md#docker-release-rehearsals)
+to check failed pulls, database drift, failed backups and recovery before
+migration. The SQLite and PostgreSQL cases each verify the installed digest
+and recover saved records into a separate database. The recovery case checks
+migration and readiness failures, partial SQLite DDL, a persistent hold and
+deliberate restore into a separate file.
 
 ## Recovery
 
