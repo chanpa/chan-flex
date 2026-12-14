@@ -38,7 +38,7 @@
             </div>
             <div class="flex flex-col gap-2 sm:gap-3 shrink-0 justify-between">
                 {% set total_sets = namespace(count=0) %}
-                {% for we in workout.exercises %}{% set total_sets.count = total_sets.count + we.sets %}{% endfor %}
+                {% for we in workout.exercises %}{% if we.sets %}{% set total_sets.count = total_sets.count + we.sets %}{% endif %}{% endfor %}
                 <div
                     class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
                 >
@@ -47,6 +47,7 @@
                     </p>
                     <p class="tag text-faint text-xs">Exercises</p>
                 </div>
+                {% if total_sets.count %}
                 <div
                     class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
                 >
@@ -57,6 +58,7 @@
                     </p>
                     <p class="tag text-faint text-xs">Sets</p>
                 </div>
+                {% endif %}
             </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -94,7 +96,7 @@
     </div>
 
     <!-- Muscle map -->
-    {% if workout.exercises %}
+    {% if has_muscles %}
         <div
             class="workout-muscle-map border border-theme bg-elevated p-4 sm:p-6 mb-6 sm:mb-10 flex flex-col sm:flex-row gap-6 sm:gap-10 items-center"
         >
@@ -104,8 +106,13 @@
 
     <!-- Exercise list -->
     <div class="card-stack mb-6 sm:mb-10">
-        {% for we in workout.exercises %}
-            <div class="bg-surface border border-theme">
+        {% for row in prescription_rows %}
+            {% set we = row.workout_exercise %}
+            <div
+                class="bg-surface border border-theme"
+                data-workout-exercise-id="{{ we.id }}"
+                data-prescription-type="{{ 'cardio' if row.is_cardio else 'strength' }}"
+            >
                 <div class="flex items-start gap-3 sm:gap-5 p-4 sm:p-5">
                     <span
                         class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0 mt-0.5"
@@ -121,7 +128,11 @@
                                     class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors block truncate"
                                     >{{ we.exercise.name }}</a
                                 >
-                                {% if we.exercise.equipment %}
+                                {% if row.is_cardio %}
+                                    <span class="tag text-muted text-xs"
+                                        >{{ row.activity_label }}</span
+                                    >
+                                {% elif we.exercise.equipment %}
                                     <span class="tag text-muted text-xs"
                                         >{{ we.exercise.equipment.value | replace("_", " ") }}</span
                                     >
@@ -131,11 +142,13 @@
                                 <form
                                     method="post"
                                     action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
-                                    onsubmit="return confirm('Remove {{ we.exercise.name }}?')"
+                                    data-exercise-name="{{ we.exercise.name }}"
+                                    onsubmit="return confirm(`Remove ${this.dataset.exerciseName}?`)"
                                     class="shrink-0"
                                 >
                                     <button
                                         type="submit"
+                                        aria-label="Remove {{ we.exercise.name }}"
                                         class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
                                     >
                                         ×
@@ -143,6 +156,7 @@
                                 </form>
                             {% endif %}
                         </div>
+                        {% if not row.is_cardio %}
                         <div class="flex gap-1.5 flex-wrap mb-3">
                             {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
                                 <span class="tag accent-text text-xs"
@@ -155,8 +169,9 @@
                                 >
                             {% endif %}{% endfor %}
                         </div>
+                        {% endif %}
                         {% set progress = exercise_progress.get(we.id) %}
-                        {% if progress %}
+                        {% if progress and not row.is_cardio %}
                             <div class="flex items-center flex-wrap gap-2 mb-3 text-xs">
                                 <span class="tag text-faint">Last · {{ progress.date }}</span>
                                 <span class="text-faint">·</span>
@@ -170,35 +185,53 @@
                                 {% endif %}
                             </div>
                         {% endif %}
-                        <div class="flex items-center gap-3 sm:gap-6">
-                            <div class="text-center">
-                                <p
-                                    class="display font-bold text-xl sm:text-2xl"
-                                >
-                                    {{ we.sets }}
-                                </p>
-                                <p class="tag text-faint text-xs">sets</p>
-                            </div>
-                            <span class="display font-bold text-sm text-faint"
-                                >×</span
-                            >
-                            <div class="text-center">
-                                <p
-                                    class="display font-bold text-xl sm:text-2xl"
-                                >
-                                    {{ we.reps }}
-                                </p>
-                                <p class="tag text-faint text-xs">reps</p>
-                            </div>
-                            {% if we.rest_seconds %}
-                                <div class="text-center">
-                                    <p
-                                        class="display font-bold text-xl sm:text-2xl text-muted"
+                        <div class="flex items-center gap-3 sm:gap-6 flex-wrap">
+                            {% if row.is_cardio %}
+                                {% for target in row.targets %}
+                                    <div
+                                        class="text-center"
+                                        data-cardio-target="{{ target.measurement }}"
                                     >
-                                        {{ we.rest_seconds }}s
+                                        <p
+                                            class="display font-bold text-xl sm:text-2xl"
+                                        >
+                                            {{ target.display }}
+                                        </p>
+                                        <p class="tag text-faint text-xs">
+                                            {{ target.label }}
+                                        </p>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center" data-strength-target="sets">
+                                    <p
+                                        class="display font-bold text-xl sm:text-2xl"
+                                    >
+                                        {{ we.sets }}
                                     </p>
-                                    <p class="tag text-faint text-xs">rest</p>
+                                    <p class="tag text-faint text-xs">sets</p>
                                 </div>
+                                <span class="display font-bold text-sm text-faint"
+                                    >×</span
+                                >
+                                <div class="text-center" data-strength-target="reps">
+                                    <p
+                                        class="display font-bold text-xl sm:text-2xl"
+                                    >
+                                        {{ we.reps }}
+                                    </p>
+                                    <p class="tag text-faint text-xs">reps</p>
+                                </div>
+                                {% if we.rest_seconds %}
+                                    <div class="text-center" data-strength-target="rest">
+                                        <p
+                                            class="display font-bold text-xl sm:text-2xl text-muted"
+                                        >
+                                            {{ we.rest_seconds }}s
+                                        </p>
+                                        <p class="tag text-faint text-xs">rest</p>
+                                    </div>
+                                {% endif %}
                             {% endif %}
                             {% if we.notes %}
                                 <p
@@ -256,6 +289,9 @@
             ></div>
         </div>
 
+        {% if errors.targets %}
+            <p class="mb-4 text-sm text-red-400" role="alert">{{ errors.targets }}</p>
+        {% endif %}
         <form
             method="post"
             action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises"
@@ -279,46 +315,71 @@
                     ✕
                 </button>
             </div>
-            <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-4">
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-4" id="strength-targets">
                 <div>
-                    <label class="tag text-muted block mb-1.5 text-xs"
+                    <label for="target-sets" class="tag text-muted block mb-1.5 text-xs"
                         >Sets</label
                     ><input
                         type="number"
+                        id="target-sets"
                         name="sets"
-                        value="3"
+                        value="{{ add_form['values']['sets'] if add_form else 3 }}"
                         min="1"
                         max="20"
                         class="input-field text-center"
                     />
                 </div>
                 <div>
-                    <label class="tag text-muted block mb-1.5 text-xs"
+                    <label for="target-reps" class="tag text-muted block mb-1.5 text-xs"
                         >Reps</label
                     ><input
                         type="number"
+                        id="target-reps"
                         name="reps"
-                        value="10"
+                        value="{{ add_form['values']['reps'] if add_form else 10 }}"
                         min="1"
                         max="100"
                         class="input-field text-center"
                     />
                 </div>
                 <div>
-                    <label class="tag text-muted block mb-1.5 text-xs"
+                    <label for="target-rest" class="tag text-muted block mb-1.5 text-xs"
                         >Rest (s)</label
                     ><input
                         type="number"
+                        id="target-rest"
                         name="rest_seconds"
-                        value="90"
+                        value="{{ add_form['values']['rest_seconds'] if add_form else 90 }}"
                         min="0"
                         step="15"
                         class="input-field text-center"
                     />
                 </div>
             </div>
+            <div id="cardio-targets" class="hidden mb-4">
+                <p class="text-muted text-sm mb-3">Enter a duration or applicable distance. Other targets are optional.</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {% for name, label in cardio_fields %}
+                        <div hidden>
+                            <label for="target-{{ name }}" class="tag text-muted block mb-1.5 text-xs">{{ label }}</label>
+                            <input
+                                id="target-{{ name }}"
+                                name="{{ name }}"
+                                value="{{ add_form['values'][name] if add_form else '' }}"
+                                class="input-field"
+                                {% if name == "duration" %}
+                                    type="text" placeholder="00:30:00"
+                                {% else %}
+                                    type="number" min="0" step="{{ 1 if name in ('floors', 'jumps') else 'any' }}"
+                                {% endif %}
+                                disabled
+                            />
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
             <div class="mb-4 sm:mb-5">
-                <label class="tag text-muted block mb-1.5 text-xs"
+                <label for="target-notes" class="tag text-muted block mb-1.5 text-xs"
                     >Notes
                     <span class="text-faint normal-case font-normal"
                         >(optional)</span
@@ -326,7 +387,9 @@
                 >
                 <input
                     type="text"
+                    id="target-notes"
                     name="notes"
+                    value="{{ add_form['values']['notes'] if add_form else '' }}"
                     class="input-field"
                     placeholder='e.g. "RPE 8" or "go to failure"'
                 />
@@ -343,6 +406,7 @@
     <script>
         let searchTimeout = null;
         let hideResultsTimeout = null;
+        let latestSearch = 0;
         function hideExerciseResults() {
             clearTimeout(hideResultsTimeout);
             hideResultsTimeout = setTimeout(() => {
@@ -358,38 +422,68 @@
         }
         function searchExercises(query) {
             clearTimeout(searchTimeout);
+            const search = ++latestSearch;
             const results = document.getElementById("exercise-results");
             searchTimeout = setTimeout(async () => {
                 const res = await fetch(
-                    `/exercises/search?q=${encodeURIComponent(query)}&type=strength`,
+                    `/exercises/search?q=${encodeURIComponent(query)}`,
                 );
                 const data = await res.json();
+                if (search !== latestSearch) return;
                 if (!data.length) {
                     results.innerHTML =
                         '<p class="tag text-faint text-center py-5">No results</p>';
                     results.classList.remove("hidden");
                     return;
                 }
-                results.innerHTML = data
-                    .map(
-                        (e) => `
-                <button type="button" onclick="selectExercise('${e.id}','${e.name}')"
-                        class="w-full flex items-center justify-between px-4 py-3 bg-surface hover:bg-elevated transition-colors text-left cursor-pointer border-0 gap-3">
-                    <span class="display font-bold uppercase text-sm sm:text-base truncate">${e.name}</span>
-                    <div class="flex gap-1.5 shrink-0">
-                        <span class="tag text-muted border border-theme px-2 py-0.5 hidden sm:inline">${e.equipment ? e.equipment.replace(/_/g, " ") : ""}</span>
-                        <span class="tag accent-text border accent-border px-2 py-0.5">${e.exercise_type === "cardio" ? e.activity_type : e.category}</span>
-                    </div>
-                </button>`,
-                    )
-                    .join("");
+                results.replaceChildren(...data.map((exercise) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "w-full flex items-center justify-between gap-3 px-4 py-3 bg-surface hover:bg-elevated transition-colors text-left cursor-pointer border-0";
+                    const name = document.createElement("span");
+                    name.className = "display font-bold uppercase text-sm sm:text-base truncate";
+                    name.textContent = exercise.name;
+                    const details = document.createElement("div");
+                    details.className = "flex gap-1.5 shrink-0";
+                    const equipment = document.createElement("span");
+                    equipment.className = "tag text-muted border border-theme px-2 py-0.5 hidden sm:inline";
+                    equipment.textContent = exercise.equipment?.replaceAll("_", " ");
+                    const type = document.createElement("span");
+                    type.className = "tag accent-text border accent-border px-2 py-0.5";
+                    type.textContent = exercise.exercise_type === "cardio"
+                        ? (exercise.activity_type || "cardio").replaceAll("_", " ")
+                        : exercise.category;
+                    if (exercise.equipment) details.append(equipment);
+                    details.append(type);
+                    button.append(name, details);
+                    button.addEventListener("click", () => selectExercise(exercise));
+                    return button;
+                }));
                 results.classList.remove("hidden");
             }, 250);
         }
-        function selectExercise(id, name) {
-            document.getElementById("selected-exercise-id").value = id;
-            document.getElementById("selected-exercise-name").textContent =
-                name;
+        function selectExercise(exercise, restore = false) {
+            ++latestSearch;
+            const cardio = exercise.exercise_type === "cardio";
+            document.getElementById("selected-exercise-id").value = exercise.id;
+            document.getElementById("selected-exercise-name").textContent = exercise.name;
+            const strengthTargets = document.getElementById("strength-targets");
+            strengthTargets.classList.toggle("hidden", cardio);
+            for (const input of strengthTargets.querySelectorAll("input")) {
+                input.disabled = cardio;
+                if (!restore) input.value = {sets: 3, reps: 10, rest_seconds: 90}[input.name];
+            }
+            const cardioTargets = document.getElementById("cardio-targets");
+            cardioTargets.classList.toggle("hidden", !cardio);
+            document.querySelector('label[for="target-distance"]').textContent =
+                exercise.distance_unit ? `Distance (${exercise.distance_unit})` : "Distance";
+            for (const input of cardioTargets.querySelectorAll("input")) {
+                const allowed = cardio && exercise.target_measurements.includes(input.name);
+                input.disabled = !allowed;
+                input.parentElement.hidden = !allowed;
+                if (!restore) input.value = "";
+            }
+            if (!restore) document.getElementById("target-notes").value = "";
             document
                 .getElementById("add-exercise-form")
                 .classList.remove("hidden");
@@ -403,6 +497,9 @@
                 .getElementById("add-exercise-form")
                 .classList.add("hidden");
         }
+        {% if add_form and add_form.selected_json %}
+            selectExercise({{ add_form.selected_json | tojson }}, true);
+        {% endif %}
     </script>
     {% endif %}
 {% endblock %}

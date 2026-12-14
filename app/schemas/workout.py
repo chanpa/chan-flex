@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
+
+from app.services.cardio_targets import TARGET_FIELDS
 
 
 class WorkoutCreate(BaseModel):
@@ -15,10 +17,11 @@ class WorkoutCreate(BaseModel):
 
 class WorkoutExerciseCreate(BaseModel):
     exercise_id: str
-    sets: int = Field(default=3, gt=0)
-    reps: int = Field(default=10, gt=0)
-    rest_seconds: int | None = Field(default=None, ge=0)
+    sets: int | None = None
+    reps: int | None = None
+    rest_seconds: int | None = None
     notes: str | None = None
+    targets: dict[str, str] = Field(default_factory=dict)
 
     @classmethod
     def from_form(cls, form):
@@ -26,13 +29,32 @@ class WorkoutExerciseCreate(BaseModel):
         if not exercise_id:
             raise ValueError("exercise_id is required")
 
+        def optional_int(name: str) -> int | None:
+            raw = form.get(name)
+            if raw is None:
+                return None
+            text = str(raw).strip()
+            if not text:
+                return None
+            return int(text)
+
         try:
-            return cls(
-                exercise_id=exercise_id,
-                sets=form.get("sets") or 3,
-                reps=form.get("reps") or 10,
-                rest_seconds=form.get("rest_seconds") or None,
-                notes=form.get("notes") or None,
-            )
-        except ValidationError as exc:
+            sets = optional_int("sets")
+            reps = optional_int("reps")
+            rest_seconds = optional_int("rest_seconds")
+        except ValueError as exc:
             raise ValueError("Sets, reps, and rest time must be valid numbers") from exc
+
+        notes = str(form.get("notes") or "").strip() or None
+        return cls(
+            exercise_id=exercise_id,
+            sets=sets,
+            reps=reps,
+            rest_seconds=rest_seconds,
+            notes=notes,
+            targets={
+                name: str(form.get(name)).strip()
+                for name in TARGET_FIELDS
+                if form.get(name) is not None
+            },
+        )

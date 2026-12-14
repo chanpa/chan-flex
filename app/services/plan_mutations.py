@@ -8,6 +8,7 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
+from app.services.cardio_targets import build_prescription
 from app.services.user_writes import lock_user_writes
 
 
@@ -27,6 +28,11 @@ class InvalidWorkout(Exception):
     def __init__(self, program: Program, message: str):
         super().__init__(message)
         self.program = program
+
+
+class InvalidWorkoutExercise(Exception):
+    def __init__(self, message: str):
+        super().__init__(message)
 
 
 class PlanMutations:
@@ -66,18 +72,28 @@ class PlanMutations:
         read_exercise: Callable[[], Awaitable[WorkoutExerciseCreate]],
     ) -> None:
         await self._lock_editable_workout(user_id, program_id, workout_id)
-        values = await read_exercise()
+        try:
+            values = await read_exercise()
+        except ValueError as exc:
+            raise InvalidWorkoutExercise(str(exc)) from exc
 
-        if await ExerciseRepository(self.db).get_by_id(values.exercise_id) is None:
+        exercise = await ExerciseRepository(self.db).get_by_id(values.exercise_id)
+        if exercise is None:
             raise PlanNotFound("Exercise not found")
+
+        try:
+            prescription = build_prescription(exercise, values)
+        except ValueError as exc:
+            raise InvalidWorkoutExercise(str(exc)) from exc
 
         await WorkoutRepository(self.db).add_exercise(
             workout_id=workout_id,
             exercise_id=values.exercise_id,
-            sets=values.sets,
-            reps=values.reps,
-            rest_seconds=values.rest_seconds,
+            sets=prescription.sets,
+            reps=prescription.reps,
+            rest_seconds=prescription.rest_seconds,
             notes=values.notes,
+            targets=prescription.targets,
         )
         await self.db.commit()
 

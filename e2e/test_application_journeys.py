@@ -5,16 +5,17 @@ import re
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
-from itsdangerous import TimestampSigner
 import pytest
+from itsdangerous import TimestampSigner
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
+
 from app.db.models import (
     Exercise,
     ExerciseMuscle,
-    SessionSet,
     Program,
+    SessionSet,
     User,
     Workout,
     WorkoutExercise,
@@ -616,6 +617,81 @@ async def test_person_can_create_and_reopen_a_prescribed_workout(browser_app):
 
 
 @pytest.mark.asyncio
+async def test_plans_two_walks_around_a_lift(browser_app):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": 390, "height": 844})
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            await page.goto(f"{base_url}/programs/new")
+            await page.get_by_label("Program Name").fill("Mixed Planning Journey")
+            await page.get_by_role("button", name="Create Program").click()
+            await page.get_by_role("link", name="Add Workout").first.click()
+            await page.get_by_label("Workout Name").fill("Walk Lift Walk")
+            await page.get_by_role("button", name="Create Workout").click()
+
+            async def select_exercise(name):
+                await page.get_by_placeholder("Search exercises...").fill(name)
+                await page.get_by_role("button", name=name).click(timeout=5000)
+
+            add = page.get_by_role("button", name="Add to Workout")
+            await select_exercise("Planning Outdoor Walk")
+            await expect(page.get_by_label("Incline (%)")).to_be_hidden()
+            await select_exercise("Planning Treadmill Walk")
+            await expect(page.locator('input[name="sets"]')).to_be_hidden()
+            await expect(page.get_by_label("Average power (W)")).to_be_hidden()
+            await page.get_by_label("Duration (hh:mm:ss)").fill("00:10:00")
+            await page.get_by_label("Incline (%)").fill("8")
+            await page.get_by_label("Notes (optional)").fill("Warm up walk")
+            await add.click()
+
+            await select_exercise("Playwright Bench Press")
+            await expect(page.get_by_label("Duration (hh:mm:ss)")).to_be_hidden()
+            await page.locator('input[name="sets"]').fill("4")
+            await page.locator('input[name="reps"]').fill("8")
+            await add.click()
+
+            await select_exercise("Planning Treadmill Walk")
+            await expect(page.locator('label[for="target-distance"]')).to_have_text(
+                "Distance (km)"
+            )
+            await page.locator("#target-distance").fill("2.5")
+            await page.get_by_label("Incline (%)").fill("3")
+            await add.click()
+            await page.reload()
+            cards = page.locator("[data-workout-exercise-id]")
+            await expect(cards.nth(0)).to_contain_text("10:00")
+            await expect(cards.nth(0)).to_contain_text("8%")
+            await expect(cards.nth(0)).to_contain_text(
+                "Warm up walk", use_inner_text=True
+            )
+            await expect(cards.nth(1)).to_contain_text("Playwright Bench Press")
+            await expect(cards.nth(1)).to_contain_text("4 sets × 8 reps")
+            await expect(cards.nth(2)).to_contain_text("2.5 km")
+            await expect(cards.nth(2)).to_contain_text("3%")
+            page.once("dialog", lambda dialog: dialog.accept())
+            await (
+                cards.nth(0)
+                .get_by_role("button", name="Remove Planning Treadmill Walk")
+                .click()
+            )
+            await expect(cards).to_have_count(2)
+            await expect(cards.nth(0)).to_contain_text("Playwright Bench Press")
+            await expect(cards.nth(1)).to_contain_text("2.5 km")
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
 async def test_exercise_filters_persist_across_catalog_pages(browser_app):
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
@@ -1200,7 +1276,9 @@ async def test_removing_prescribed_exercise_keeps_order_and_session_history(
                 has=page.get_by_role("link", name="Playwright Bench Press")
             )
             page.once("dialog", lambda dialog: dialog.accept())
-            await bench_card.get_by_role("button", name="×").click()
+            await bench_card.get_by_role(
+                "button", name="Remove Playwright Bench Press"
+            ).click()
 
             remaining_links = page.locator("a[href^='/exercises/']")
             await expect(remaining_links).to_have_count(1)

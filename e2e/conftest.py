@@ -7,7 +7,6 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-
 from urllib.error import URLError
 from urllib.request import urlopen
 
@@ -29,7 +28,12 @@ from app.db.models import (  # noqa: E402
     WorkoutExercise,
     WorkoutSession,
 )
-from app.db.models.exercise import Equipment, ExerciseCategory  # noqa: E402
+from app.db.models.exercise import (  # noqa: E402
+    ActivityType,
+    Equipment,
+    ExerciseCategory,
+    ExerciseType,
+)
 from app.services.timezones import local_datetime  # noqa: E402
 
 SECRET_KEY = "playwright-test-secret"
@@ -60,7 +64,18 @@ def browser_app(tmp_path_factory):
             category=ExerciseCategory.STRENGTH,
             equipment=Equipment.BARBELL,
         )
-        db.add_all([user, exercise, other_exercise])
+        walks = [
+            Exercise(
+                name="Planning " + name,
+                exercise_type=ExerciseType.CARDIO,
+                activity_type=activity,
+            )
+            for name, activity in (
+                ("Treadmill Walk", ActivityType.TREADMILL),
+                ("Outdoor Walk", ActivityType.WALKING),
+            )
+        ]
+        db.add_all([user, exercise, other_exercise, *walks])
         db.flush()
 
         program = Program(user_id=user.id, name="Browser Test Program")
