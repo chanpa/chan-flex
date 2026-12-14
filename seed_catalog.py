@@ -5,6 +5,7 @@ import asyncio
 
 from app.db import AsyncSessionLocal
 from app.repositories.exercise_repo import ExerciseRepository
+from seed_exercise_definitions import SELECTIONS
 
 
 async def seed(exercises):
@@ -24,21 +25,10 @@ async def seed(exercises):
 
 
 def main():
-    from seed_exercises_expanded import EXERCISES as expanded
-    from seed_exercises_n import EXERCISES as core
-    from seed_ppl import EXERCISES as ppl
-
-    core_names = {exercise["name"] for exercise in core}
-    default = [
-        *core,
-        *(exercise for exercise in ppl if exercise["name"] not in core_names),
-        *expanded,
-    ]
-    selections = {"core": core, "ppl": ppl, "default": default}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("selection", choices=selections)
+    parser.add_argument("selection", choices=SELECTIONS)
     args = parser.parse_args()
-    asyncio.run(seed(selections[args.selection]))
+    asyncio.run(seed(SELECTIONS[args.selection]))
 
 
 if __name__ == "__main__":

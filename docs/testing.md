@@ -46,13 +46,16 @@ Apply migrations with `make upgrade`, then run `make seed` for the core
 selection or `make seed-ppl` for the Push / Pull / Legs selection. You can
 also run the tracked command directly with
 `uv run python -m seed_catalog core` or `uv run python -m seed_catalog ppl`.
+Exercise definitions for all selections are maintained in
+`seed_exercise_definitions.py`.
 
 Each run reports how many Exercises it added or skipped. An existing name
 keeps its ID, description, and Muscle roles. Both `make dev` and `make reset`
 run `uv run python -m seed_catalog default` after migrations. On a fresh
 database this loads 60 Exercises using the core definitions first, followed by
-PPL entries with new names and 28 additional Exercises with YouTube
-demonstrations.
+PPL entries with new names and 28 additional Exercises. The catalog includes a
+video link when a matching creator video has been verified; see
+`docs/exercise-video-audit.md` for the per-exercise results.
 
 To recreate the disposable local `chanflex.db`, unset `DATABASE_URL` and run
 `make reset`. This deletes the local database before migrating and seeding it.
