@@ -130,6 +130,20 @@ OAuth redirect, then uses a disposable signed session to verify 42.5 kg × 7
 and a Finished Session of 50 kg × 8 totaling 400 kg. Actual proxy TLS,
 Google authentication and systemd remain host checks.
 
+## Checkout retirement status
+
+[#94](https://github.com/chanpa/chan-flex/issues/94) remains open. There is no
+recorded operator confirmation covering migration and the end of fallback
+requirements for every supported host. The [cutover and release evidence in
+PR #71](https://github.com/chanpa/chan-flex/pull/71) is from isolated
+rehearsals.
+
+Before retiring the checkout path, record which hosts are supported and, for
+each host, the operator's confirmation that the Docker cutover passed the
+checks in [Verify and switch](#verify-and-switch), the recovery backup was
+tested, and the fallback window has ended. Until then, retain the checkout
+procedure below and the [cutover rollback procedure](#roll-back-a-failed-cutover).
+
 ## Legacy checkout only
 
 Before switching, `make deploy REF=origin/main` (or an exact commit SHA)
