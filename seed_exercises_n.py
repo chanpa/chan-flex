@@ -1,26 +1,8 @@
-"""
-Seed script for the core exercise library.
-Run with: uv run python -m seed_exercises
-Idempotent — skips exercises that already exist by name.
-"""
+"""Definitions for the core Exercise selection."""
 
 import asyncio
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import sessionmaker
-
-from app.db import engine
-from app.db.models.exercise import (
-    Equipment,
-    Exercise,
-    ExerciseCategory,
-    ExerciseMuscle,
-    MuscleGroup,
-    MuscleRole,
-)
-
-AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
 
 EXERCISES = [
     {
@@ -42,7 +24,7 @@ EXERCISES = [
         "equipment": Equipment.BARBELL,
         "description": "The king of lower body exercises. Builds quad, glute, and overall leg mass and strength.",
         "instructions": "Bar rests on upper traps, feet shoulder width apart\nBrace core and initiate with hips back and down\nDescend until hips are at or below parallel\nDrive through full foot to stand, keeping chest up",
-        "video_url": "https://www.youtube.com/watch?v=Dy28eq2PjcM",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.SECONDARY),
@@ -56,7 +38,7 @@ EXERCISES = [
         "equipment": Equipment.BARBELL,
         "description": "The ultimate posterior chain compound lift. Builds total body strength and muscle.",
         "instructions": "Stand with bar over mid-foot, hip width stance\nHinge down and grip just outside legs\nCreate tension by pushing the floor away, not pulling the bar\nLock out hips and knees at the top, lower with control",
-        "video_url": "https://www.youtube.com/watch?v=op9kVnSso6Q",
+        "video_url": "https://www.youtube.com/watch?v=AweC3UaM14o",
         "muscles": [
             (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
@@ -72,7 +54,7 @@ EXERCISES = [
         "equipment": Equipment.BARBELL,
         "description": "A vertical pressing movement that builds shoulder mass and overhead strength.",
         "instructions": "Stand with bar at collarbone height, grip just outside shoulders\nBrace core and glutes\nPress bar overhead to full lockout\nLower back to starting position with control",
-        "video_url": "https://www.youtube.com/watch?v=2yjwXTZQDDI",
+        "video_url": "https://www.youtube.com/watch?v=G2qpTG1Eh40",
         "muscles": [
             (MuscleGroup.FRONT_DELTS, MuscleRole.PRIMARY),
             (MuscleGroup.SIDE_DELTS, MuscleRole.SECONDARY),
@@ -86,7 +68,7 @@ EXERCISES = [
         "equipment": Equipment.BARBELL,
         "description": "A heavy compound rowing movement for building thickness and strength across the back.",
         "instructions": "Hinge at hips until torso is roughly parallel to floor\nGrip bar just outside legs with overhand grip\nPull bar to lower chest/upper abdomen\nControl the descent — don't just drop it",
-        "video_url": "https://www.youtube.com/watch?v=FWJR5Ve8bnQ",
+        "video_url": "https://www.youtube.com/watch?v=6FZHJGzMFEc",
         "muscles": [
             (MuscleGroup.LATS, MuscleRole.PRIMARY),
             (MuscleGroup.RHOMBOIDS, MuscleRole.SECONDARY),
@@ -101,7 +83,7 @@ EXERCISES = [
         "equipment": Equipment.BARBELL,
         "description": "A hip hinge movement that builds hamstring and glute strength through a long range of motion.",
         "instructions": "Stand holding bar at hips with overhand grip\nHinge at hips, pushing them back as bar travels down the legs\nFeel the hamstring stretch, then drive hips forward to stand\nKeep bar close, back flat throughout",
-        "video_url": "https://www.youtube.com/watch?v=JCXUYuzwNrM",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.SECONDARY),
@@ -127,7 +109,7 @@ EXERCISES = [
         "equipment": Equipment.DUMBBELL,
         "description": "Targets the upper chest with dumbbells on an incline bench for a fuller range of motion.",
         "instructions": "Set bench to 30–45 degrees\nHold dumbbells at shoulder height\nPress up and slightly inward to full extension\nLower with control through full range",
-        "video_url": "https://www.youtube.com/watch?v=8iPEnn-ltC8",
+        "video_url": "https://www.youtube.com/watch?v=5CECBjd7HLQ",
         "muscles": [
             (MuscleGroup.CHEST, MuscleRole.PRIMARY),
             (MuscleGroup.FRONT_DELTS, MuscleRole.SECONDARY),
@@ -140,7 +122,7 @@ EXERCISES = [
         "equipment": Equipment.DUMBBELL,
         "description": "A unilateral leg exercise that builds quad and glute strength while improving balance.",
         "instructions": "Rest rear foot on bench, hold dumbbells at sides\nLower front leg until rear knee nearly touches the floor\nFront shin stays relatively vertical\nDrive through front heel to stand",
-        "video_url": "https://www.youtube.com/watch?v=2C-uNgKwPLE",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.SECONDARY),
@@ -154,7 +136,7 @@ EXERCISES = [
         "equipment": Equipment.DUMBBELL,
         "description": "An isolation exercise for the side delts that widens the shoulder silhouette.",
         "instructions": "Hold dumbbells at sides with a slight elbow bend\nRaise arms out to the sides to shoulder height\nPause briefly at the top\nLower with control — don't let them drop",
-        "video_url": "https://www.youtube.com/watch?v=3VcKaXpzqRo",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.SIDE_DELTS, MuscleRole.PRIMARY),
             (MuscleGroup.FRONT_DELTS, MuscleRole.TERTIARY),
@@ -166,7 +148,7 @@ EXERCISES = [
         "equipment": Equipment.BODYWEIGHT,
         "description": "A foundational upper body pulling movement that builds width and strength across the back.",
         "instructions": "Hang from bar with overhand grip, slightly wider than shoulders\nDepress and retract shoulder blades to initiate\nPull until chin clears the bar\nLower with full control to a dead hang",
-        "video_url": "https://www.youtube.com/watch?v=eGo4IYlbE5g",
+        "video_url": "https://www.youtube.com/watch?v=iWpoegdfgtc",
         "muscles": [
             (MuscleGroup.LATS, MuscleRole.PRIMARY),
             (MuscleGroup.BICEPS, MuscleRole.SECONDARY),
@@ -180,7 +162,7 @@ EXERCISES = [
         "equipment": Equipment.CABLE,
         "description": "A rear delt and external rotation exercise that is essential for shoulder health and posture.",
         "instructions": "Set cable to face height with rope attachment\nGrip rope with thumbs facing you\nPull to face, separating hands and externally rotating at the top\nHold briefly at end range, control back",
-        "video_url": "https://www.youtube.com/watch?v=rep-qVOkqgk",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.REAR_DELTS, MuscleRole.PRIMARY),
             (MuscleGroup.RHOMBOIDS, MuscleRole.SECONDARY),
@@ -190,44 +172,7 @@ EXERCISES = [
 ]
 
 
-async def seed():
-    async with AsyncSessionLocal() as session:
-        result = await session.execute(select(Exercise.name))
-        existing_names = set(result.scalars().all())
-
-        added = 0
-        skipped = 0
-
-        for data in EXERCISES:
-            if data["name"] in existing_names:
-                skipped += 1
-                continue
-
-            exercise = Exercise(
-                name=data["name"],
-                category=data["category"],
-                equipment=data["equipment"],
-                description=data.get("description"),
-                instructions=data.get("instructions"),
-                video_url=data.get("video_url"),
-            )
-            session.add(exercise)
-            await session.flush()
-
-            for muscle_group, role in data["muscles"]:
-                session.add(
-                    ExerciseMuscle(
-                        exercise_id=exercise.id,
-                        muscle=muscle_group,
-                        role=role,
-                    )
-                )
-
-            added += 1
-
-        await session.commit()
-        print(f"Done — {added} exercises added, {skipped} skipped.")
-
-
 if __name__ == "__main__":
-    asyncio.run(seed())
+    from seed_catalog import seed
+
+    asyncio.run(seed(EXERCISES))

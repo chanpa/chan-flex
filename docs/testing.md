@@ -29,13 +29,36 @@ make dev
 ```
 
 This installs dependencies, applies local database migrations, seeds the
-exercise library, builds the stylesheet, and starts the app at
+exercise library and sample Programs, builds the stylesheet, and starts the app at
 <http://127.0.0.1:8001>. It uses `chanflex.db` in the project directory unless
 `DATABASE_URL` is set. Local sign-in uses a fixed `Local Developer` account and
-does not need Google credentials. To test Google sign-in locally, set
+does not need Google credentials. The account’s Programs include Mentzer-Inspired
+Low Volume, Full Body A/B, Upper / Lower, and Push / Pull / Legs.
+
+To test Google sign-in locally, set
 `AUTH_PROVIDER=google` and provide `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET`, then run `make dev`. Production defaults to Google
 sign-in and rejects the local provider.
+
+## Seed the local Exercise catalog
+
+Apply migrations with `make upgrade`, then run `make seed` for the core
+selection or `make seed-ppl` for the Push / Pull / Legs selection. You can
+also run the tracked command directly with
+`uv run python -m seed_catalog core` or `uv run python -m seed_catalog ppl`.
+
+Each run reports how many Exercises it added or skipped. An existing name
+keeps its ID, description, and Muscle roles. Both `make dev` and `make reset`
+run `uv run python -m seed_catalog default` after migrations. On a fresh
+database this loads 60 Exercises using the core definitions first, followed by
+PPL entries with new names and 28 additional Exercises with YouTube
+demonstrations.
+
+To recreate the disposable local `chanflex.db`, unset `DATABASE_URL` and run
+`make reset`. This deletes the local database before migrating and seeding it.
+With the default exercise catalog already loaded, `uv run python -m seed_programs`
+adds missing sample Programs to the Local Developer account. Rerunning the command
+preserves edits, archived plans, and Workout Sessions.
 
 Run the Playwright browser tests with:
 

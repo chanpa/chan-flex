@@ -16,8 +16,8 @@ On main, these stories describe the website’s current capabilities. Read each 
 
 | ID | User story | Acceptance criteria |
 |---|---|---|
-| EX-01 | I want to find an Exercise suited to my equipment and training goal. | I can search the catalog by name, apply muscle, equipment and category filters, clear filters and page through results. An empty result offers a way to adjust my search or add an Exercise. |
-| EX-02 | I want to understand an Exercise before adding it to a Workout. | Opening a catalog result shows its classification and equipment. Where supplied, I can read its description and instructions, see its muscle groups and roles on the anatomy view and follow its video link. |
+| EX-01 | I want to find an Exercise suited to my equipment and training goal. | I can search the catalog by name, apply muscle, equipment and category filters, clear filters and page through results. An empty result offers a way to adjust my search or add an Exercise. The default seeded catalog includes classic lifts, familiar gym movements and bodyweight options. |
+| EX-02 | I want to understand an Exercise before adding it to a Workout. | Opening a catalog result shows its classification and equipment. Where supplied, I can read its description and instructions, see its muscle groups and roles on the anatomy view and follow its video link. A YouTube demonstration is available when a matching video from Jeff Nippard, Jeremy Ethier or Renaissance Periodization has been verified; otherwise the video link is omitted. |
 | EX-03 | I want to contribute a movement to the shared catalog. | I can enter a name, category and equipment, add optional details and add or remove muscle assignments with primary, secondary or tertiary roles. A successful submission returns to the catalog and another user can find the Exercise. A missing name or duplicate submission shows an error. For a duplicate name my entries remain available to correct. |
 
 ## Build and retire training plans
@@ -30,6 +30,7 @@ On main, these stories describe the website’s current capabilities. Read each 
 | PLAN-04 | I want to see what a Workout involves and how I have performed. | Workout detail shows the ordered prescription, exercise links, sets, reps and available rest instructions, notes and progress comparisons. I can start an available Workout from this page. |
 | PLAN-05 | I want to retire a Workout or a whole Program without losing my training record. | Archiving hides the plan from active planning and prevents new starts for affected Workouts. An affected Active Session blocks archiving until I finish or abandon it. Finished Sessions remain readable with their Workout names and logged sets. |
 | PLAN-06 | I want to bring a retired plan back into use. | I can browse archived Programs and archived Workouts and restore them. Restoring a Program makes previously available Workouts available again. A separately archived Workout stays archived until I restore it. |
+| PLAN-07 | As a developer using local sign-in, I want ready-to-train sample Programs. | After running `make dev` or `make reset` on my local development database, I can open a Mentzer-inspired low-volume plan, Full Body A/B, Upper / Lower, or Push / Pull / Legs. Their Workouts appear in day order with catalog Exercises and sets, reps, and rest targets. I can start and edit them like any of my Programs. Starting development again preserves my edits and history. These plans belong to the Local Developer account. |
 
 ## Perform a workout
 
