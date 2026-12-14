@@ -14,7 +14,7 @@ EXERCISES = [
             "Bend your elbows to bring your chest close to the floor.\n"
             "Press the floor away until your arms straighten."
         ),
-        "video_url": "https://www.youtube.com/watch?v=vh72hbUqqfs",
+        "video_url": "https://www.youtube.com/watch?v=mm6_WcoCVTA",
         "muscles": [
             (MuscleGroup.CHEST, MuscleRole.PRIMARY),
             (MuscleGroup.TRICEPS, MuscleRole.SECONDARY),
@@ -32,7 +32,7 @@ EXERCISES = [
             "Lean slightly forward and lower with control to a comfortable depth.\n"
             "Press back up without swinging."
         ),
-        "video_url": "https://www.youtube.com/watch?v=8UugSoVJLag",
+        "video_url": "https://www.youtube.com/watch?v=4LA1kF7yCGo",
         "muscles": [
             (MuscleGroup.CHEST, MuscleRole.PRIMARY),
             (MuscleGroup.TRICEPS, MuscleRole.PRIMARY),
@@ -49,7 +49,7 @@ EXERCISES = [
             "Lower the bar to your lower chest with your wrists stacked over your forearms.\n"
             "Press it back up while keeping your feet planted."
         ),
-        "video_url": "https://www.youtube.com/watch?v=UYJsFzqdgK4",
+        "video_url": "https://www.youtube.com/watch?v=FiQUzPtS90E",
         "muscles": [
             (MuscleGroup.TRICEPS, MuscleRole.PRIMARY),
             (MuscleGroup.CHEST, MuscleRole.SECONDARY),
@@ -66,7 +66,7 @@ EXERCISES = [
             "Keep your back against the pad and press the handles forward.\n"
             "Return slowly until your chest feels a comfortable stretch."
         ),
-        "video_url": "https://www.youtube.com/watch?v=xUm0BiZCWlQ",
+        "video_url": "https://www.youtube.com/watch?v=NwzUje3z0qY",
         "muscles": [
             (MuscleGroup.CHEST, MuscleRole.PRIMARY),
             (MuscleGroup.TRICEPS, MuscleRole.SECONDARY),
@@ -83,7 +83,7 @@ EXERCISES = [
             "Bend your elbows to bring the bar near or just behind your head.\n"
             "Straighten your elbows while keeping your upper arms steady."
         ),
-        "video_url": "https://www.youtube.com/watch?v=RavQHfFxbdA",
+        "video_url": "https://www.youtube.com/watch?v=l3rHYPtMUo8",
         "muscles": [
             (MuscleGroup.TRICEPS, MuscleRole.PRIMARY),
         ],
@@ -98,7 +98,7 @@ EXERCISES = [
             "With a slight elbow bend, raise the dumbbells out to the sides.\n"
             "Lower them slowly while holding your torso still."
         ),
-        "video_url": "https://www.youtube.com/watch?v=ttvfGg9d76c",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.REAR_DELTS, MuscleRole.PRIMARY),
             (MuscleGroup.RHOMBOIDS, MuscleRole.SECONDARY),
@@ -115,7 +115,7 @@ EXERCISES = [
             "Lift both shoulders toward your ears without rolling them.\n"
             "Pause briefly and lower your shoulders with control."
         ),
-        "video_url": "https://www.youtube.com/watch?v=cJRVVxmytaM",
+        "video_url": "https://www.youtube.com/watch?v=_t3lrPI6Ns4",
         "muscles": [
             (MuscleGroup.TRAPS, MuscleRole.PRIMARY),
             (MuscleGroup.FOREARMS, MuscleRole.SECONDARY),
@@ -131,7 +131,7 @@ EXERCISES = [
             "Walk with even steps while keeping the weights from swinging.\n"
             "Put the weights down with control at the end of the carry."
         ),
-        "video_url": "https://www.youtube.com/watch?v=Tgi5SNDbBZQ",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.FOREARMS, MuscleRole.PRIMARY),
             (MuscleGroup.TRAPS, MuscleRole.PRIMARY),
@@ -149,7 +149,7 @@ EXERCISES = [
             "Brace and bend your knees and hips to descend between your feet.\n"
             "Drive through your whole foot to stand while keeping your elbows lifted."
         ),
-        "video_url": "https://www.youtube.com/watch?v=tlfahNdNPPI",
+        "video_url": "https://www.youtube.com/watch?v=v-mQm_droHg",
         "muscles": [
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.SECONDARY),
@@ -167,7 +167,7 @@ EXERCISES = [
             "Brace with your arms straight and push through your feet to stand.\n"
             "Bend your knees and hips to return the bar to the floor."
         ),
-        "video_url": "https://www.youtube.com/watch?v=VNgxEhOoOjo",
+        "video_url": "https://www.youtube.com/watch?v=v709aJKv-gM",
         "muscles": [
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
@@ -186,7 +186,7 @@ EXERCISES = [
             "Grip inside your knees, brace your torso and push the floor away.\n"
             "Stand tall, then guide the bar back to the floor."
         ),
-        "video_url": "https://www.youtube.com/watch?v=1v4r9hht_K4",
+        "video_url": "https://www.youtube.com/watch?v=pfSMst14EFk",
         "muscles": [
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
@@ -205,7 +205,7 @@ EXERCISES = [
             "Push your hips back while keeping your spine steady.\n"
             "Stop when you feel a hamstring stretch, then drive your hips forward to stand."
         ),
-        "video_url": "https://www.youtube.com/watch?v=Daq-wJMUnes",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
@@ -222,7 +222,7 @@ EXERCISES = [
             "Push your hips back and keep the weights close as they travel down your legs.\n"
             "Return to standing once you reach a comfortable hamstring stretch."
         ),
-        "video_url": "https://www.youtube.com/watch?v=FQKfr1YDhEk",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
@@ -239,7 +239,7 @@ EXERCISES = [
             "Bend at the knees and hips while keeping your heels grounded.\n"
             "Push through your whole foot to return to standing."
         ),
-        "video_url": "https://www.youtube.com/watch?v=MeIiIdhvXT4",
+        "video_url": "https://www.youtube.com/watch?v=lrqtGXD32FA",
         "muscles": [
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
@@ -257,7 +257,7 @@ EXERCISES = [
             "Bend your knees and hips and sit down between your feet.\n"
             "Keep your feet flat as you stand back up."
         ),
-        "video_url": "https://www.youtube.com/watch?v=nFAscG0XUNY",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
@@ -275,7 +275,7 @@ EXERCISES = [
             "Bend both knees until your back knee nearly reaches the floor.\n"
             "Press through your front foot to stand and bring your feet together."
         ),
-        "video_url": "https://www.youtube.com/watch?v=sjlsISvHyZs",
+        "video_url": "https://www.youtube.com/watch?v=D-c2CWwEweo",
         "muscles": [
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
@@ -293,7 +293,7 @@ EXERCISES = [
             "Drive through that foot to stand on top with minimal push from the trailing leg.\n"
             "Lower under control and repeat on the other side."
         ),
-        "video_url": "https://www.youtube.com/watch?v=hgkk12L_Umk",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.QUADS, MuscleRole.PRIMARY),
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
@@ -310,7 +310,7 @@ EXERCISES = [
             "Press into the floor and lift your hips until your shoulders, hips and knees align.\n"
             "Lower slowly while keeping your ribs down."
         ),
-        "video_url": "https://www.youtube.com/watch?v=8bbE64NuDTU",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
             (MuscleGroup.HAMSTRINGS, MuscleRole.SECONDARY),
@@ -327,7 +327,7 @@ EXERCISES = [
             "Curl the lower pad down and back by bending your knees.\n"
             "Let your legs straighten slowly without lifting your hips."
         ),
-        "video_url": "https://www.youtube.com/watch?v=ELOCsoDSmrg",
+        "video_url": "https://www.youtube.com/watch?v=Orxowest56U",
         "muscles": [
             (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
             (MuscleGroup.CALF, MuscleRole.SECONDARY),
@@ -343,7 +343,7 @@ EXERCISES = [
             "Press through your forefeet to lift your heels as high as you can control.\n"
             "Lower your heels below the platform for a comfortable stretch."
         ),
-        "video_url": "https://www.youtube.com/watch?v=eT8tqSyjsWg",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.CALF, MuscleRole.PRIMARY),
         ],
@@ -358,7 +358,7 @@ EXERCISES = [
             "Hike it between your legs and quickly extend your hips to send it toward chest height.\n"
             "Let it swing back between your legs and hinge again."
         ),
-        "video_url": "https://www.youtube.com/watch?v=bDCeXbMJVNs",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
             (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
@@ -377,7 +377,7 @@ EXERCISES = [
             "Extend your legs and brace so your ribs and pelvis stay aligned.\n"
             "Breathe evenly while holding your body steady."
         ),
-        "video_url": "https://www.youtube.com/watch?v=pSHjTRCQxIw",
+        "video_url": "https://www.youtube.com/watch?v=Ff4_A3y7JR0",
         "muscles": [
             (MuscleGroup.ABS, MuscleRole.PRIMARY),
             (MuscleGroup.OBLIQUES, MuscleRole.SECONDARY),
@@ -394,7 +394,7 @@ EXERCISES = [
             "Stack your feet and lift your hips to form a straight line.\n"
             "Keep breathing while holding the position, then switch sides."
         ),
-        "video_url": "https://www.youtube.com/watch?v=44ND4bOB-T0",
+        "video_url": "https://www.youtube.com/watch?v=KzEakx0Oja8",
         "muscles": [
             (MuscleGroup.OBLIQUES, MuscleRole.PRIMARY),
             (MuscleGroup.ABS, MuscleRole.SECONDARY),
@@ -411,7 +411,7 @@ EXERCISES = [
             "Extend one leg and the opposite arm while keeping your lower back steady.\n"
             "Return to the start and repeat with the other arm and leg."
         ),
-        "video_url": "https://www.youtube.com/watch?v=bxn9FBrt4-A",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.ABS, MuscleRole.PRIMARY),
             (MuscleGroup.OBLIQUES, MuscleRole.SECONDARY),
@@ -427,7 +427,7 @@ EXERCISES = [
             "Extend one leg and the opposite arm without turning your hips.\n"
             "Return slowly and repeat on the other side."
         ),
-        "video_url": "https://www.youtube.com/watch?v=ZdAHe9_HeEw",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.SPINE_ERECTORS, MuscleRole.PRIMARY),
             (MuscleGroup.ABS, MuscleRole.PRIMARY),
@@ -445,7 +445,7 @@ EXERCISES = [
             "Curl your ribs toward your pelvis until your shoulder blades lift slightly.\n"
             "Lower slowly without pulling on your neck."
         ),
-        "video_url": "https://www.youtube.com/watch?v=NGRKFMKhF8s",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.ABS, MuscleRole.PRIMARY),
         ],
@@ -460,7 +460,7 @@ EXERCISES = [
             "Bend your knees toward your chest and curl your pelvis up slightly.\n"
             "Lower slowly without swinging."
         ),
-        "video_url": "https://www.youtube.com/watch?v=X-ACS9vpRyU",
+        "video_url": "https://www.youtube.com/watch?v=RD_A-Z15ER4",
         "muscles": [
             (MuscleGroup.ABS, MuscleRole.PRIMARY),
             (MuscleGroup.HIP_FLEXORS, MuscleRole.SECONDARY),
@@ -477,7 +477,7 @@ EXERCISES = [
             "Roll forward only as far as you can without arching your lower back.\n"
             "Pull the bar back to the starting position with control."
         ),
-        "video_url": "https://www.youtube.com/watch?v=mIYuVpQF3N8",
+        "video_url": "",
         "muscles": [
             (MuscleGroup.ABS, MuscleRole.PRIMARY),
             (MuscleGroup.OBLIQUES, MuscleRole.SECONDARY),

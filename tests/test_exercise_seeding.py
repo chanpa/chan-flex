@@ -170,13 +170,13 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
             }
             assert expanded["Front Squat"]["equipment"] == "barbell"
             assert expanded["Push-Up"]["video_url"] == (
-                "https://www.youtube.com/watch?v=vh72hbUqqfs"
+                "https://www.youtube.com/watch?v=mm6_WcoCVTA"
             )
             assert expanded["Kettlebell Swing"]["equipment"] == "kettlebell"
             assert ["abs", "primary"] in expanded["Dead Bug"]["muscles"]
             for fields in expanded.values():
                 assert fields["description"] and fields["instructions"]
-                assert fields["video_url"].startswith(
+                assert not fields["video_url"] or fields["video_url"].startswith(
                     "https://www.youtube.com/watch?v="
                 )
                 assert any(role == "primary" for _, role in fields["muscles"])
