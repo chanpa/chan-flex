@@ -13,7 +13,71 @@ A named movement in the shared catalog, such as a barbell squat. It has a catego
 The part a muscle group plays in an **Exercise**, classified as primary, secondary, or tertiary.
 
 **Program**:
-A person's training plan containing **Workouts**, optionally with a duration in weeks.
+A training plan containing **Workouts**, optionally with a duration in weeks. A person's own plan is private by default.
+
+**Program Catalog**:
+The collection of **Official Programs** and **Community Programs** available to all signed-in people.
+
+**Official Program**:
+A **Program** Chan Flex provides in the **Program Catalog** for everyone to discover and follow.
+
+**Community Program**:
+A snapshot of a person's **Program** shared in the **Program Catalog**. It changes only when the author explicitly updates the publication.
+
+**Public display name**:
+The name an author chooses to identify themselves on **Community Programs** and in credits for variations.
+
+**Program variation**:
+A **Community Program** adapted from another **Program** in the **Program Catalog**. It credits the source **Program** and its author.
+
+**Saved Program**:
+A bookmark that points to the latest published version of a **Program** in the **Program Catalog**.
+_Avoid_: Interested
+
+**Followed Program**:
+A personal **Program** someone currently trains with, either created by them or copied from the **Program Catalog**. A person can follow several different **Programs** at once.
+
+**Archived Program**:
+A personal **Program** someone has stopped following. It retains their edits and training history and can be restored.
+
+**Training goal**:
+An outcome a **Program** aims to support. A **Program** can target several goals, such as strength and muscle growth.
+
+**Experience level**:
+The recommended training background for a **Program**, expressed as beginner, intermediate, advanced or all levels.
+
+**Recommended training frequency**:
+The number or range of **Workouts** recommended per week for a **Program**. The same **Workout** can occur several times in a week.
+
+**Workout sequence**:
+The repeating order of **Workouts** in a **Program**, independent of weekdays.
+
+**Personal schedule**:
+A person's optional assignment of **Workouts** to weekdays for a **Followed Program**.
+
+**Recommended rest days**:
+The suggested number of days off between **Workout Sessions** in a **Program**.
+
+**Program Run**:
+One attempt to complete a personal **Program**. A person can repeat the same **Program** across several runs.
+
+**Program start date**:
+The date the first **Finished Session** in a **Program Run** began. The date is provisional during the first **Active Session** and becomes fixed on finishing it.
+
+**Program week**:
+A seven-day period counted from the **Program start date**, excluding time paused. It can begin on any day of a **Training week**.
+
+**Paused Run**:
+A temporarily suspended **Program Run** whose **Program week** stops advancing until the person resumes it.
+
+**Stopped Run**:
+A **Program Run** the person ended early without marking it complete.
+
+**Completed Run**:
+A **Program Run** the person explicitly marked complete, regardless of planned duration.
+
+**Next Workout**:
+The suggested **Workout** following the most recently completed **Workout** in the **Program Run**, wrapping back to the first after the last.
 
 **Workout**:
 A reusable plan within a **Program** with an ordered list of **Workout Exercises**.
