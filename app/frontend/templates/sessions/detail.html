@@ -1,5 +1,11 @@
 {% extends "base.html" %}
 {% import "sessions/_cardio.html" as cardio_ui %}
+{% macro summary_stat(value, label) %}
+    <div>
+        <p class="display font-extrabold text-3xl sm:text-4xl">{{ value }}</p>
+        <p class="tag text-muted">{{ label }}</p>
+    </div>
+{% endmacro %}
 {% block title %}
     {{ ws.workout.name }}
     —
@@ -50,41 +56,42 @@
         </form>
     </div>
 
-    <div
-        class="flex gap-4 sm:gap-8 p-4 sm:p-6 border border-theme bg-elevated mb-6 sm:mb-10 overflow-x-auto"
+    <section
+        aria-label="Session totals"
+        class="flex flex-wrap gap-4 sm:gap-8 p-4 sm:p-6 border border-theme bg-elevated mb-6 sm:mb-10"
     >
-        <div class="shrink-0">
-            <p class="display font-extrabold text-3xl sm:text-4xl accent-text">
-                {{ totals.completed_set_count }}
-            </p>
-            <p class="tag text-muted">Sets done</p>
-        </div>
-        <div class="w-px bg-[var(--border)] shrink-0"></div>
-        <div class="shrink-0">
-            <p class="display font-extrabold text-3xl sm:text-4xl">
-                {{ totals.total_reps }}
-            </p>
-            <p class="tag text-muted">Total reps</p>
-        </div>
-        {% if totals.duration_minutes %}
-            <div class="w-px bg-[var(--border)] shrink-0"></div>
-            <div class="shrink-0">
-                <p class="display font-extrabold text-3xl sm:text-4xl">
-                    {{ totals.duration_minutes }}
-                </p>
-                <p class="tag text-muted">Minutes</p>
+        {% if totals.duration_minutes is not none %}
+            {{ summary_stat(totals.duration_minutes, 'Elapsed minutes') }}
+        {% endif %}
+        {% if totals.completed_set_count %}
+            <div
+                role="group"
+                aria-label="Strength totals"
+                class="flex flex-wrap gap-4 sm:gap-8"
+            >
+                {{ summary_stat(totals.completed_set_count, 'Sets done') }}
+                {{ summary_stat(totals.total_reps, 'Total reps') }}
+                {% if totals.volume_display is not none %}
+                    {{ summary_stat(totals.volume_display, 'Total kg lifted') }}
+                {% endif %}
             </div>
         {% endif %}
-        {% if totals.volume_display is not none %}
-            <div class="w-px bg-[var(--border)] shrink-0"></div>
-            <div class="shrink-0">
-                <p class="display font-extrabold text-3xl sm:text-4xl">
-                    {{ totals.volume_display }}
-                </p>
-                <p class="tag text-muted">Total kg lifted</p>
+        {% if totals.cardio_duration_display is not none %}
+            <div
+                role="group"
+                aria-label="Cardio totals"
+                class="flex flex-wrap gap-4 sm:gap-8"
+            >
+                {{ summary_stat(totals.cardio_duration_display, 'Cardio duration') }}
+                {% if totals.cardio_distance_display is not none %}
+                    {{ summary_stat(totals.cardio_distance_display, 'Total distance') }}
+                {% endif %}
+                {% if totals.cardio_calories_display is not none %}
+                    {{ summary_stat(totals.cardio_calories_display, 'Total calories') }}
+                {% endif %}
             </div>
         {% endif %}
-    </div>
+    </section>
 
     <div class="card-stack">
         {% for group in grouped %}
