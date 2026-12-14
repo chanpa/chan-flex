@@ -130,28 +130,12 @@ OAuth redirect, then uses a disposable signed session to verify 42.5 kg × 7
 and a Finished Session of 50 kg × 8 totaling 400 kg. Actual proxy TLS,
 Google authentication and systemd remain host checks.
 
-## Checkout retirement status
+## After confirmed cutover
 
-[#94](https://github.com/chanpa/chan-flex/issues/94) remains open. There is no
-recorded operator confirmation covering migration and the end of fallback
-requirements for every supported host. The [cutover and release evidence in
-PR #71](https://github.com/chanpa/chan-flex/pull/71) is from isolated
-rehearsals.
-
-Before retiring the checkout path, record which hosts are supported and, for
-each host, the operator's confirmation that the Docker cutover passed the
-checks in [Verify and switch](#verify-and-switch), the recovery backup was
-tested, and the fallback window has ended. Until then, retain the checkout
-procedure below and the [cutover rollback procedure](#roll-back-a-failed-cutover).
-
-## Legacy checkout only
-
-Before switching, `make deploy REF=origin/main` (or an exact commit SHA)
-still updates a clean server checkout. Build and commit CSS with `npm ci &&
-make css` and wait for CI before using it. The script backs up under
-`~/.local/state/chanflex/backups` by default, stops systemd, updates the
-checkout and dependencies, migrates, restarts and checks health. Its backup
-precedes the write freeze and its code rollback cannot reverse migrations.
-Use the final frozen recovery copy described above for cutover. Inspect
-`sudo journalctl -u chanflex -n 100 --no-pager` for service failures.
-Retain encrypted off-host backups separately.
+Operator confirmation on [#94](https://github.com/chanpa/chan-flex/issues/94)
+records that all supported hosts completed Docker cutover and no longer need
+the checkout fallback. Use [manual upgrades by digest](rollout.md) for
+deployment and `docker compose logs app` for application logs. Keep the
+migration and rollback procedures above available for recovery reference;
+they do not authorize resuming checkout deployment. Retain encrypted off-host
+backups separately.

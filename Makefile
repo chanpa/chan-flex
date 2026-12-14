@@ -92,13 +92,6 @@ test-e2e: check-uv
 
 # ── Prod ──────────────────────────────────────────────────────────────────────
 
-deploy:
-	@test -n "$(REF)" || (echo "Usage: make deploy REF=origin/main (or a commit SHA)" && exit 2)
-	./scripts/deploy.sh "$(REF)"
-
-logs:
-	journalctl -u chanflex -f
-
 # ── Database ──────────────────────────────────────────────────────────────────
 
 migrate: check-uv
