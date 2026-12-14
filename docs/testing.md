@@ -77,3 +77,30 @@ that rule; repository settings must be updated by someone with the needed
 repository permissions.
 
 See the [story coverage audit](story-coverage.md) for existing browser assertions and remaining gaps by product story.
+
+## Docker release rehearsals
+
+Run these scenarios from the repository root on Linux with Docker Buildx,
+Compose 2.24.4 or newer, and the command-line tools used by the
+[installation](docker.md) and [update](updates.md) scripts. Use a disposable
+local daemon with the Docker label `chan-flex-rehearsal=true`, and export
+`DOCKER_HOST` with its Unix socket URL. A disposable VM or a dedicated
+rootless daemon can provide that isolation. The tests allocate their own
+loopback ports and use separate registries, Compose projects and storage.
+
+Run one scenario by its pytest node ID. Add `-x` to stop at the first failure.
+
+```sh
+uv run --locked pytest --docker-rehearsal 'rehearsals/test_rollout.py::test_upgrade_and_restore[sqlite]'
+uv run --locked pytest --docker-rehearsal 'rehearsals/test_rollout.py::test_upgrade_and_restore[postgres]'
+uv run --locked pytest --docker-rehearsal rehearsals/test_rollout.py
+uv run --locked pytest --docker-rehearsal rehearsals/test_updates.py
+uv run --locked pytest --docker-rehearsal rehearsals/test_cleanup.py
+```
+
+Pytest reports failed commands with their output and retains rollout logs
+in the scenario's temporary directory. The fixtures remove owned containers,
+networks, database files and image references after a failure or interruption.
+The daemon may keep build cache and shared base images. See
+[tag-push rehearsal](updates.md#rehearse-a-tag-push-ops-07) for the Chromium
+scenario and hosted checks.

@@ -2,6 +2,7 @@
 # Exercise an already built image on an isolated Docker host.
 set -eu
 export CHANFLEX_IMAGE="${1:?supply a local image}"
+fixture=$(cd "$(dirname "$0")" && pwd)/rehearsal.env
 root=$(mktemp -d)
 cp compose.yaml "$root"
 cat > "$root/compose.override.yaml" <<'EOF'
@@ -19,14 +20,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir data backups
 docker run --rm --user 0 -v "$root/data:/data" -v "$root/backups:/backups" "$CHANFLEX_IMAGE" chown 10001:10001 /data /backups
-cat > runtime.env <<'ENV'
-DATABASE_URL=sqlite+aiosqlite:////data/chanflex.db
-GOOGLE_CLIENT_ID=smoke-client
-GOOGLE_CLIENT_SECRET=smoke-client-secret
-ADMIN_EMAIL=test@example.test
-SECRET_KEY=smoke-test-only
-REDIRECT_URI=https://flex.chanpalizer.com/auth/callback/google
-ENV
+cp "$fixture" runtime.env
 docker compose run --rm app python -m app.runtime init
 docker compose up --wait --wait-timeout 60
 docker compose exec -T app python - <<'PY'
