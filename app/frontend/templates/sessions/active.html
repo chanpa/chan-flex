@@ -63,17 +63,16 @@
             ></textarea>
             <button
                 type="submit"
-                {% if not cardio_cards %}onclick="return confirm('Finish this
-                workout?')"{% endif %}
+                {% if not cardio_cards %}
+                    onclick="return confirm('Finish this workout?')"
+                {% endif %}
                 class="btn-primary w-full sm:w-auto mb-2"
             >
                 Finish Workout
             </button>
-            {% if cardio_cards %}<p
-                id="finish-status"
-                class="text-sm"
-                role="status"
-            ></p>{% endif %}
+            {% if cardio_cards %}
+                <p id="finish-status" class="text-sm" role="status"></p>
+            {% endif %}
         </form>
     </div>
 
@@ -246,8 +245,9 @@
         <button
             type="submit"
             form="finish-form"
-            {% if not cardio_cards %}onclick="return confirm('Finish this
-            workout?')"{% endif %}
+            {% if not cardio_cards %}
+                onclick="return confirm('Finish this workout?')"
+            {% endif %}
             class="btn-primary w-full py-4 text-lg text-center"
         >
             Finish Workout
