@@ -62,6 +62,7 @@ function initializeSetRow(row) {
 
     let saved;
     let finished;
+    let completionIndex;
     try {
       const endpoint = logging ? "log" : "edit";
       const response = await fetch(`${row.dataset.setUrl}/${endpoint}`, {
@@ -71,6 +72,7 @@ function initializeSetRow(row) {
       finished = !logging && response.status === 409;
       if (!response.ok && !finished) throw new Error("Set save rejected");
       saved = await response.json();
+      completionIndex = savedCompletionIndex(response);
       if (saved.ok !== !finished || typeof saved.completed !== "boolean") {
         throw new Error("Invalid saved set");
       }
@@ -105,20 +107,32 @@ function initializeSetRow(row) {
     button.removeAttribute("aria-disabled");
     status.textContent = "Saved.";
     if (logging && saved.completed) {
-      moveCompletedExercise(row, button);
+      moveCompletedExercise(row, completionIndex);
     }
   });
 }
 
-function moveCompletedExercise(record, button) {
+function savedCompletionIndex(response) {
+  return Number.parseInt(response.headers.get("X-Exercise-Completion-Index"), 10);
+}
+
+function moveCompletedExercise(record, completionIndex) {
   const exercise = record.closest("[data-exercise-card]");
-  const restoreActionFocus = document.activeElement === button;
-  markCompletedExercise(exercise);
-  if (exercise.hasAttribute("data-completed")) {
-    exerciseList.appendChild(exercise);
-    lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
+  const focused = document.activeElement;
+  if (Number.isInteger(completionIndex)) {
+    exercise.dataset.completionIndex = completionIndex;
   }
-  if (restoreActionFocus) button.focus();
+  markCompletedExercise(exercise);
+  if (!exercise.hasAttribute("data-completed")) return;
+  // The server assigns the position under the session write lock, so a
+  // response delivered late can insert its card ahead of a newer completion.
+  const following = exerciseCards().find(
+    (card) =>
+      card.hasAttribute("data-completed") &&
+      Number(card.dataset.completionIndex) > Number(exercise.dataset.completionIndex),
+  );
+  exerciseList.insertBefore(exercise, following ?? null);
+  if (exercise.contains(focused)) focused.focus();
 }
 
 function showCardioResult(form, saved) {
@@ -162,6 +176,7 @@ function initializeCardioForm(form) {
     const body = new FormData(form);
     pending = true;
     button.setAttribute("aria-disabled", "true");
+    if (fields.contains(document.activeElement)) button.focus();
     fields.inert = true;
     status.textContent = "Saving…";
 
@@ -188,13 +203,14 @@ function initializeCardioForm(form) {
       form.setAttribute("data-completed", "");
       form.dispatchEvent(new Event("cardio-completed", { bubbles: true }));
       fields.hidden = true;
+      fields.querySelector("details").open = false;
       button.type = "button";
       button.textContent = "Edit result";
       button.hidden = finished;
       status.textContent = finished
         ? "Session finished. Showing saved values."
         : "Saved.";
-      if (!editing) moveCompletedExercise(form, button);
+      if (!editing) moveCompletedExercise(form, savedCompletionIndex(response));
     } catch {
       status.textContent = "Could not save this result. Try again.";
     } finally {
@@ -233,28 +249,26 @@ for (const exercise of exerciseList.querySelectorAll("[data-exercise-card]")) {
 
 const exerciseCards = () =>
   Array.from(exerciseList.querySelectorAll("[data-exercise-card]"));
+exerciseCards()
+  .filter((card) => card.hasAttribute("data-completed"))
+  .forEach((card, index) => {
+    card.dataset.completionIndex = index;
+  });
 let lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
-let dragStartOrder = [];
 
 function restoreOrder(order) {
   const cardsById = new Map(
-    exerciseCards().map((card) => [card.dataset.exerciseId, card]),
+    exerciseCards()
+      .filter((card) => !card.hasAttribute("data-completed"))
+      .map((card) => [card.dataset.exerciseId, card]),
+  );
+  const firstCompleted = exerciseList.querySelector(
+    "[data-exercise-card][data-completed]",
   );
   for (const exerciseId of order) {
     const card = cardsById.get(exerciseId);
-    if (card) exerciseList.appendChild(card);
+    if (card) exerciseList.insertBefore(card, firstCompleted);
   }
-}
-
-function restoreCompletedPositions() {
-  const unfinished = exerciseCards().filter(
-    (card) => !card.hasAttribute("data-completed"),
-  );
-  let nextUnfinished = 0;
-  const restored = dragStartOrder.map((card) =>
-    card.hasAttribute("data-completed") ? card : unfinished[nextUnfinished++],
-  );
-  exerciseList.replaceChildren(...restored);
 }
 
 async function saveExerciseOrder() {
@@ -283,11 +297,8 @@ window.Sortable?.create(exerciseList, {
   handle: ".drag-handle",
   animation: 150,
   ghostClass: "opacity-40",
-  onStart: () => {
-    dragStartOrder = exerciseCards();
-  },
   onEnd: () => {
-    restoreCompletedPositions();
+    restoreOrder(exerciseCards().map((card) => card.dataset.exerciseId));
     void saveExerciseOrder();
   },
 });

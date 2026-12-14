@@ -35,6 +35,13 @@ class RateUnit(enum.Enum):
     SPEED_KMH = "km/h"
 
 
+PACE_INTERVAL_METRES = {
+    RateUnit.PACE_PER_KM: 1000,
+    RateUnit.PACE_PER_500M: 500,
+    RateUnit.PACE_PER_100M: 100,
+}
+
+
 MEASUREMENT_ORDER = (
     Measurement.DURATION,
     Measurement.DISTANCE,
@@ -181,6 +188,12 @@ ACTIVITY_RULES: dict[ActivityType, ActivityRules] = {
 
 def rules_for(activity_type: ActivityType) -> ActivityRules:
     return ACTIVITY_RULES[activity_type]
+
+
+def pace_interval(activity_type: ActivityType | None) -> tuple[RateUnit, int]:
+    preferred = rules_for(activity_type).preferred_rate if activity_type else None
+    unit = preferred if preferred in PACE_INTERVAL_METRES else RateUnit.PACE_PER_KM
+    return unit, PACE_INTERVAL_METRES[unit]
 
 
 def activity_type_label(activity_type: ActivityType) -> str:

@@ -39,7 +39,7 @@ async def test_rendered_set_row_saves_retries_and_shows_finish_winner():
                   ];
                   window.fetch = async () => {
                     const reply = replies.shift();
-                    return { ok: reply.status >= 200 && reply.status < 300, status: reply.status, json: async () => reply.body };
+                    return new Response(JSON.stringify(reply.body), { status: reply.status });
                   };
                 }"""
             )
@@ -118,11 +118,9 @@ async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending():
                   window.fetch = () => {
                     window.saveRequests += 1;
                     return new Promise(resolve => {
-                      window.resolveSave = () => resolve({
-                        ok: true,
-                        status: 200,
-                        json: async () => ({ ok: true, completed: true, weight_kg: 50, reps_completed: 8, notes: "" }),
-                      });
+                      window.resolveSave = () => resolve(new Response(JSON.stringify({
+                        ok: true, completed: true, weight_kg: 50, reps_completed: 8, notes: "",
+                      })));
                     });
                   };
                 }"""

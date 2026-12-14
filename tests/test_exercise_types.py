@@ -21,6 +21,42 @@ from app.db.models.exercise import (
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS_MIGRATION = "20261213_personal_timezone"
+EXERCISE_TYPE_MIGRATION = "20261214_exercise_types"
+
+
+@pytest.mark.parametrize(
+    ("direction", "revisions", "statements"),
+    [
+        (
+            "upgrade",
+            f"{PREVIOUS_MIGRATION}:head",
+            (
+                ("CREATE TYPE exercisetype", "ADD COLUMN exercise_type"),
+                ("CREATE TYPE activitytype", "ADD COLUMN activity_type"),
+            ),
+        ),
+        (
+            "downgrade",
+            f"{EXERCISE_TYPE_MIGRATION}:{PREVIOUS_MIGRATION}",
+            (
+                ("DROP COLUMN exercise_type", "DROP TYPE exercisetype"),
+                ("DROP COLUMN activity_type", "DROP TYPE activitytype"),
+            ),
+        ),
+    ],
+)
+def test_postgresql_migration_orders_native_enum_ddl(direction, revisions, statements):
+    command = subprocess.run(
+        [sys.executable, "-m", "alembic", direction, revisions, "--sql"],
+        cwd=ROOT,
+        env={**os.environ, "DATABASE_URL": "postgresql+psycopg://localhost/test"},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    )
+    for before, after in statements:
+        assert command.stdout.index(before) < command.stdout.index(after)
 
 
 def test_activity_type_rules_define_supported_measurements_and_units():

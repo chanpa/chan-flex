@@ -3,7 +3,7 @@ from fractions import Fraction
 from sqlalchemy import select
 
 from app.db.models import Exercise
-from app.services.activity_types import RateUnit
+from app.services.activity_types import pace_interval
 from app.services.cardio_exercise_progress import finished_cardio_sessions
 from app.services.cardio_results import cardio_occurrences, cardio_rates
 from app.services.timezones import local_datetime
@@ -14,22 +14,16 @@ MILESTONE_METRES = {
     "swimming": (100, 400, 1000),
     "rowing": (500, 1000, 2000, 5000),
 }
-PACE_INTERVAL_METRES = {
-    RateUnit.PACE_PER_KM.value: 1000,
-    RateUnit.PACE_PER_100M.value: 100,
-    RateUnit.PACE_PER_500M.value: 500,
-}
 
 
 def _record_candidates(result, snapshot):
     duration = result.duration_seconds
     yield "duration", "Longest duration", duration, "s", 1
-    supported = snapshot.get("supported_measurements") or []
+    supported = snapshot.supported_measurements
     if "power" in supported and "power" in result.measurements:
         yield "power", "Highest average power", result.measurements["power"], "W", 1
 
-    units = snapshot.get("measurement_units") or {}
-    unit = units.get("distance")
+    unit = snapshot.units.get("distance")
     distance = result.measurements.get("distance")
     if "distance" not in supported or distance is None or unit not in {"km", "m"}:
         return
@@ -39,16 +33,15 @@ def _record_candidates(result, snapshot):
     metres = Fraction(str(distance)) * metres_per_unit
     yield "distance", "Longest distance", metres, unit, Fraction(1, metres_per_unit)
 
-    activity = snapshot.get("activity_type")
+    activity = snapshot.activity_type
     rates = cardio_rates(duration, distance, unit, activity)
     if rates:
-        pace_unit = rates["pace_unit"]
-        interval = PACE_INTERVAL_METRES[pace_unit]
+        pace_unit, interval = pace_interval(activity)
         yield (
             "pace",
             "Fastest average pace",
             duration / metres,
-            pace_unit.replace("min/", "s/"),
+            pace_unit.value.replace("min/", "s/"),
             interval,
         )
         yield (
@@ -59,7 +52,7 @@ def _record_candidates(result, snapshot):
             Fraction(18, 5),
         )
 
-    if metres in MILESTONE_METRES.get(activity, ()):
+    if activity and metres in MILESTONE_METRES.get(activity.value, ()):
         milestone = f"{float(metres / metres_per_unit):g} {unit}"
         yield f"time_{metres}", f"Fastest {milestone}", duration, "s", 1
 
@@ -80,7 +73,7 @@ async def cardio_records(db, user_id, timezone_name):
         # Identical completion times retain the saved prescription order.
         efforts.sort(key=lambda effort: effort[0].completed_at)
         for result, snapshot in efforts:
-            exercise_id = snapshot["exercise_id"]
+            exercise_id = snapshot.exercise_id
             for metric, label, value, unit, scale in _record_candidates(
                 result, snapshot
             ):

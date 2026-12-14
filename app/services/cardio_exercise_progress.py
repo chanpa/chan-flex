@@ -11,7 +11,7 @@ from app.services.activity_types import (
     RateUnit,
     measurement_label,
     measurement_unit,
-    rules_for,
+    pace_interval,
 )
 from app.services.cardio_results import (
     cardio_occurrences,
@@ -57,12 +57,12 @@ async def cardio_exercise_history(db, user_id, exercise, timezone_name):
             snapshot = snapshots.get(result.workout_exercise_id)
             if snapshot is None:
                 continue
-            exercise_ids.add(snapshot["exercise_id"])
-            if exercise is not None and snapshot["exercise_id"] == exercise.id:
+            exercise_ids.add(snapshot.exercise_id)
+            if exercise is not None and snapshot.exercise_id == exercise.id:
                 selected.append((result, snapshot))
         if not selected:
             continue
-        selected.sort(key=lambda effort: effort[1]["position"])
+        selected.sort(key=lambda effort: effort[1].position)
         local_finished = local_datetime(session.finished_at, timezone_name)
         assert local_finished is not None
         points.append(
@@ -96,17 +96,15 @@ def _aggregate_efforts(efforts, activity_type):
     for result, snapshot in efforts:
         duration = result.duration_seconds
         actuals = result.actuals
-        supported = snapshot.get("supported_measurements") or []
-        units = snapshot.get("measurement_units") or {}
         for measurement in MEASUREMENT_ORDER:
             name = measurement.value
-            if name not in supported or name not in actuals:
+            if name not in snapshot.supported_measurements or name not in actuals:
                 continue
             value = actuals[name]
             if measurement is Measurement.DISTANCE:
-                if units.get(name) == DistanceUnit.METRES.value:
+                if snapshot.units.get(name) == DistanceUnit.METRES.value:
                     value /= 1000
-                elif units.get(name) != DistanceUnit.KILOMETRES.value:
+                elif snapshot.units.get(name) != DistanceUnit.KILOMETRES.value:
                     continue
                 if value > 0:
                     paired_distance_km += value
@@ -132,7 +130,7 @@ def _aggregate_efforts(efforts, activity_type):
         paired_duration,
         paired_distance_km,
         DistanceUnit.KILOMETRES.value,
-        activity_type.value if activity_type else None,
+        activity_type,
     )
     if rates:
         totals.update(pace=rates["pace_seconds"], speed=rates["speed_kmh"])
@@ -140,12 +138,7 @@ def _aggregate_efforts(efforts, activity_type):
 
 
 def cardio_metric_details(activity_type):
-    preferred = rules_for(activity_type).preferred_rate if activity_type else None
-    pace_unit = (
-        preferred
-        if preferred in (RateUnit.PACE_PER_100M, RateUnit.PACE_PER_500M)
-        else RateUnit.PACE_PER_KM
-    )
+    pace_unit, _ = pace_interval(activity_type)
     return {
         **{
             measurement.value: (

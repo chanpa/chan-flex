@@ -69,6 +69,10 @@ async def list_exercises(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    if exercise_type is ExerciseType.STRENGTH:
+        activity_type = None
+    elif exercise_type is ExerciseType.CARDIO:
+        muscle = category = None
     exercises, total = await ExerciseRepository(db).get_all(
         muscle=muscle,
         equipment=equipment,
