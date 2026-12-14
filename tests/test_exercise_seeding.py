@@ -25,12 +25,12 @@ def report(added, skipped):
     return f"Done — {added} exercises added, {skipped} skipped."
 
 
-def seed(tmp_path, selection):
+def seed(tmp_path, selection, database_name="test.db"):
     command = subprocess.run(
         [sys.executable, "-m", "seed_catalog", selection],
         env={
             **os.environ,
-            "DATABASE_URL": f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
+            "DATABASE_URL": f"sqlite+aiosqlite:///{tmp_path / database_name}",
         },
         cwd=ROOT,
         capture_output=True,
@@ -101,8 +101,15 @@ async def test_first_selection_wins_and_reruns_preserve_ids(
     }
 
 
+@pytest.mark.parametrize(
+    ("name", "runs"),
+    [
+        ("Barbell Bench Press", [("core", 11, 1), ("ppl", 20, 12)]),
+        ("Push-Up", [("default", 59, 1), ("default", 0, 60)]),
+    ],
+)
 async def test_existing_edited_exercise_keeps_its_workout_reference(
-    tmp_path, file_db_session
+    name, runs, tmp_path, file_db_session
 ):
     user = User(email="catalog@example.test", google_id="catalog-owner")
     file_db_session.add(user)
@@ -114,7 +121,7 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
     workout = await workouts.create(program.id, name="Existing Workout", day_number=1)
     original_id = await ExerciseRepository(file_db_session).create(
         {
-            "name": "Barbell Bench Press",
+            "name": name,
             "category": ExerciseCategory.STRENGTH,
             "equipment": Equipment.BARBELL,
             "description": "Use the narrow grip from my training plan.",
@@ -128,8 +135,8 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
     )
     await file_db_session.commit()
 
-    assert seed(tmp_path, "core") == report(11, 1)
-    assert seed(tmp_path, "ppl") == report(20, 12)
+    for selection, added, skipped in runs:
+        assert seed(tmp_path, selection) == report(added, skipped)
     reopened = await workouts.get_by_id(workout.id, program.id, fresh=True)
     (saved_prescription,) = reopened.exercises
     assert saved_prescription.id == prescription.id
@@ -143,7 +150,7 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
     ]
 
 
-async def test_make_reset_recreates_the_core_first_catalog(tmp_path):
+async def test_make_reset_recreates_the_expanded_core_first_catalog(tmp_path):
     for entry in ("alembic", "alembic.ini", "scripts"):
         (tmp_path / entry).symlink_to(ROOT / entry)
 
@@ -163,20 +170,39 @@ async def test_make_reset_recreates_the_core_first_catalog(tmp_path):
     assert [
         line for line in command.stdout.splitlines() if line.startswith("Done")
     ] == [
-        report(12, 0),
-        report(20, 12),
+        report(60, 0),
     ]
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
     try:
         async with async_sessionmaker(engine)() as session:
             exercises, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 32
-            assert {
-                exercise.name: exercise_fields(exercise) for exercise in exercises
-            } == {
-                **original_selection("ppl"),
-                **original_selection("core"),
+            assert total == 60
+            legacy = {**original_selection("ppl"), **original_selection("core")}
+            saved = {exercise.name: exercise_fields(exercise) for exercise in exercises}
+            assert {name: saved[name] for name in legacy} == legacy
+
+            expanded = {
+                name: fields for name, fields in saved.items() if name not in legacy
             }
+            assert expanded["Front Squat"]["equipment"] == "barbell"
+            assert expanded["Push-Up"]["video_url"] == (
+                "https://www.youtube.com/watch?v=vh72hbUqqfs"
+            )
+            assert expanded["Kettlebell Swing"]["equipment"] == "kettlebell"
+            assert ["abs", "primary"] in expanded["Dead Bug"]["muscles"]
+            for fields in expanded.values():
+                assert fields["description"] and fields["instructions"]
+                assert fields["video_url"].startswith(
+                    "https://www.youtube.com/watch?v="
+                )
+                assert any(role == "primary" for _, role in fields["muscles"])
+
+            ids_before = {exercise.name: exercise.id for exercise in exercises}
+        assert seed(tmp_path, "default", database.name) == report(0, 60)
+        async with async_sessionmaker(engine)() as session:
+            reseeded, total = await ExerciseRepository(session).get_all(limit=100)
+            assert total == 60
+            assert {exercise.name: exercise.id for exercise in reseeded} == ids_before
     finally:
         await engine.dispose()

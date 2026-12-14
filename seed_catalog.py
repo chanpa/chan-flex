@@ -1,4 +1,4 @@
-"""Seed the core or PPL exercise selection into a migrated database."""
+"""Seed an exercise catalog selection into a migrated database."""
 
 import argparse
 import asyncio
@@ -24,10 +24,17 @@ async def seed(exercises):
 
 
 def main():
+    from seed_exercises_expanded import EXERCISES as expanded
     from seed_exercises_n import EXERCISES as core
     from seed_ppl import EXERCISES as ppl
 
-    selections = {"core": core, "ppl": ppl}
+    core_names = {exercise["name"] for exercise in core}
+    default = [
+        *core,
+        *(exercise for exercise in ppl if exercise["name"] not in core_names),
+        *expanded,
+    ]
+    selections = {"core": core, "ppl": ppl, "default": default}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("selection", choices=selections)
     args = parser.parse_args()
