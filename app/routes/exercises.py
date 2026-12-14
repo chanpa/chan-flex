@@ -14,8 +14,9 @@ from app.db.models.exercise import (
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
-from app.schemas.exercise import parse_exercise_form
+from app.schemas.exercise import parse_exercise_form, selected_measurement_values
 from app.services.activity_types import (
+    Measurement,
     activity_type_label,
     exercise_supported_measurements,
     measurement_display,
@@ -23,6 +24,31 @@ from app.services.activity_types import (
 from app.services.muscles import MUSCLE_ROLE_COLORS
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
+
+
+def _new_exercise_context(form=None) -> dict:
+    return {
+        "muscle_groups": list(MuscleGroup),
+        "equipment_list": list(Equipment),
+        "categories": list(ExerciseCategory),
+        "muscle_roles": list(MuscleRole),
+        "exercise_types": list(ExerciseType),
+        "activity_types": list(ActivityType),
+        "activity_labels": {
+            activity.value: activity_type_label(activity) for activity in ActivityType
+        },
+        "measurement_options": [
+            {
+                "value": measurement.value,
+                "label": measurement_display(measurement, ActivityType.OTHER),
+            }
+            for measurement in Measurement
+            if measurement is not Measurement.DURATION
+        ],
+        "selected_measurements": (
+            selected_measurement_values(form) if form is not None else []
+        ),
+    }
 
 
 @router.get("", response_class=HTMLResponse)
@@ -112,12 +138,7 @@ async def new_exercise_form(
     return render(
         request=request,
         template="exercises/new.html",
-        context={
-            "muscle_groups": list(MuscleGroup),
-            "equipment_list": list(Equipment),
-            "categories": list(ExerciseCategory),
-            "muscle_roles": list(MuscleRole),
-        },
+        context=_new_exercise_context(),
         current_user=current_user,
         active_page="exercises",
     )
@@ -180,12 +201,9 @@ async def create_exercise(
             request=request,
             template="exercises/new.html",
             context={
+                **_new_exercise_context(form),
                 "errors": errors,
                 "form": form,  # repopulate fields
-                "muscle_groups": list(MuscleGroup),
-                "equipment_list": list(Equipment),
-                "categories": list(ExerciseCategory),
-                "muscle_roles": list(MuscleRole),
             },
             current_user=current_user,
             active_page="exercises",
@@ -200,13 +218,10 @@ async def create_exercise(
             request=request,
             template="exercises/new.html",
             context={
+                **_new_exercise_context(form),
                 "errors": {"name": f"'{body.name}' already exists"},
                 "form": form,
                 "muscle_rows": body.muscles,
-                "muscle_groups": list(MuscleGroup),
-                "equipment_list": list(Equipment),
-                "categories": list(ExerciseCategory),
-                "muscle_roles": list(MuscleRole),
             },
             current_user=current_user,
             active_page="exercises",

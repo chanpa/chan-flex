@@ -819,6 +819,9 @@
   .uppercase {
     text-transform: uppercase;
   }
+  .accent-\[var\(--accent\)\] {
+    accent-color: var(--accent);
+  }
   .opacity-30 {
     opacity: 30%;
   }
