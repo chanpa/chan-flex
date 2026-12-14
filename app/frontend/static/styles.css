@@ -206,6 +206,12 @@
   }
 }
 @layer utilities {
+  .pointer-events-none {
+    pointer-events: none;
+  }
+  .invisible {
+    visibility: hidden;
+  }
   .visible {
     visibility: visible;
   }
@@ -860,10 +866,22 @@
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
+  .group-focus-within\/cardio-point\:visible {
+    &:is(:where(.group\/cardio-point):focus-within *) {
+      visibility: visible;
+    }
+  }
   .group-hover\:\[color\:var\(--accent-hover\)\] {
     &:is(:where(.group):hover *) {
       @media (hover: hover) {
         color: var(--accent-hover);
+      }
+    }
+  }
+  .group-hover\/cardio-point\:visible {
+    &:is(:where(.group\/cardio-point):hover *) {
+      @media (hover: hover) {
+        visibility: visible;
       }
     }
   }
