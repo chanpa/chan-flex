@@ -29,10 +29,13 @@ make dev
 ```
 
 This installs dependencies, applies local database migrations, seeds the
-exercise library, builds the stylesheet, and starts the app at
+exercise library and sample Programs, builds the stylesheet, and starts the app at
 <http://127.0.0.1:8001>. It uses `chanflex.db` in the project directory unless
 `DATABASE_URL` is set. Local sign-in uses a fixed `Local Developer` account and
-does not need Google credentials. To test Google sign-in locally, set
+does not need Google credentials. The account’s Programs include Mentzer-Inspired
+Low Volume, Full Body A/B, Upper / Lower, and Push / Pull / Legs.
+
+To test Google sign-in locally, set
 `AUTH_PROVIDER=google` and provide `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET`, then run `make dev`. Production defaults to Google
 sign-in and rejects the local provider.
@@ -53,6 +56,9 @@ demonstrations.
 
 To recreate the disposable local `chanflex.db`, unset `DATABASE_URL` and run
 `make reset`. This deletes the local database before migrating and seeding it.
+With the default exercise catalog already loaded, `uv run python -m seed_programs`
+adds missing sample Programs to the Local Developer account. Rerunning the command
+preserves edits, archived plans, and Workout Sessions.
 
 Run the Playwright browser tests with:
 

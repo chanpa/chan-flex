@@ -7,15 +7,15 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.dependencies import get_db
 from app.db.models import User
+from app.dependencies import get_db
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run_module(database_url, module, *arguments):
+def reseed_programs(database_url):
     result = subprocess.run(
-        [sys.executable, "-m", module, *arguments],
+        [sys.executable, "-m", "seed_programs"],
         cwd=ROOT,
         env={**os.environ, "DATABASE_URL": database_url, "ENV": "dev"},
         capture_output=True,
@@ -29,11 +29,23 @@ def run_module(database_url, module, *arguments):
 async def seeded_programs(tmp_path, app, monkeypatch):
     monkeypatch.setenv("ENV", "dev")
     monkeypatch.setenv("AUTH_PROVIDER", "local")
-    database_url = f"sqlite+aiosqlite:///{tmp_path / 'seeded.db'}"
-    run_module(database_url, "alembic", "upgrade", "head")
-    run_module(database_url, "seed_exercises_n")
-    run_module(database_url, "seed_ppl")
-    run_module(database_url, "seed_programs")
+    for entry in ("alembic", "alembic.ini", "scripts"):
+        (tmp_path / entry).symlink_to(ROOT / entry)
+
+    database = tmp_path / "chanflex.db"
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "UV_PROJECT": str(ROOT)}
+    env.pop("DATABASE_URL", None)
+    reset = subprocess.run(
+        ["make", "-f", str(ROOT / "Makefile"), "reset"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert reset.returncode == 0, reset.stdout + reset.stderr
+
+    database_url = f"sqlite+aiosqlite:///{database}"
 
     engine = create_async_engine(database_url)
     sessions = async_sessionmaker(engine, expire_on_commit=False)
@@ -41,6 +53,7 @@ async def seeded_programs(tmp_path, app, monkeypatch):
     async def override_db():
         async with sessions() as session:
             yield session
+            await session.commit()
 
     app.dependency_overrides[get_db] = override_db
     try:
@@ -126,7 +139,7 @@ async def test_repeat_seeding_preserves_plan_changes_and_keeps_plans_private(
     archived_link = initial["Upper / Lower"]
     assert (await anonymous_client.post(f"{archived_link}/archive")).status_code == 303
 
-    run_module(database_url, "seed_programs")
+    reseed_programs(database_url)
     active = program_links(await anonymous_client.get("/programs"))
     assert active == {
         name: link for name, link in initial.items() if link != archived_link
