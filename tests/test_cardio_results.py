@@ -227,3 +227,108 @@ async def test_mixed_order_retains_completed_positions_and_abandon_discards_resu
     assert (await client.get(session_url)).status_code == 404
     replacement = (await client.post(f"{workout_url}/start")).headers["location"]
     assert "Previous result" not in (await client.get(replacement)).text
+
+
+async def test_history_totals_keep_saved_cardio_after_replacing_targets_and_archiving(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    workout_url = f"/programs/{program.id}/workouts/{workout.id}"
+    run = Exercise(
+        name="History Run",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=ActivityType.RUNNING,
+    )
+    row = Exercise(
+        name="History Row",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=ActivityType.ROWING,
+    )
+    stranger = User(
+        google_id="history-stranger",
+        email="history-stranger@example.test",
+        name="History Stranger",
+    )
+    db_session.add_all([run, row, stranger])
+    await db_session.commit()
+    for exercise, target, notes in (
+        (run, "5", "Long run target"),
+        (run, "2", "Short run target"),
+        (row, "500", "Row target"),
+    ):
+        added = await client.post(
+            f"{workout_url}/exercises",
+            data={"exercise_id": exercise.id, "distance": target, "notes": notes},
+        )
+        assert added.status_code == 303
+    session_url = (await client.post(f"{workout_url}/start")).headers["location"]
+    active = (await client.get(session_url)).text
+    long_run, short_run, rowing = re.findall(r'data-cardio-url="([^"]+)"', active)
+    for attempt, duration, distance, notes in (
+        (rowing, "180", "250", "Rowed 250 metres"),
+        (long_run, "600", "1.5", "Ran 1.5 kilometres"),
+    ):
+        result = await client.post(
+            f"{attempt}/log",
+            data={
+                "duration": duration,
+                "distance": distance,
+                "calories": "0" if attempt == rowing else "",
+                "notes": notes,
+            },
+        )
+        assert result.status_code == 200
+    assert (await client.post(f"{session_url}/finish")).status_code == 303
+
+    occurrence_id = long_run.rsplit("/", 1)[-1]
+    removed = await client.post(f"{workout_url}/exercises/{occurrence_id}/delete")
+    assert removed.status_code == 303
+    replacement = await client.post(
+        f"{workout_url}/exercises",
+        data={"exercise_id": run.id, "distance": "7", "notes": "Replacement target"},
+    )
+    assert replacement.status_code == 303
+    assert (await client.post(f"{workout_url}/archive")).status_code == 303
+
+    detail = await client.get(session_url)
+    assert detail.status_code == 200
+    history = detail.text
+    for value, label in (
+        ("0", "Elapsed minutes"),
+        ("13:00", "Cardio duration"),
+        ("1.75 km", "Total distance"),
+        ("0 kcal", "Total calories"),
+    ):
+        assert re.search(
+            rf">\s*{re.escape(value)}\s*</p>\s*<p[^>]*>{label}</p>", history
+        )
+    assert "Sets done" not in history
+    assert "Heart rate" not in history
+    assert "Replacement target" not in history
+    assert "500 m" in history and "250 m" in history
+    assert "5 km" in history and "1.5 km" in history
+    assert "2 km" in history and "Skipped" in history
+    assert history.index("Short run target") < history.index("Rowed 250 metres")
+    assert history.index("Rowed 250 metres") < history.index("Ran 1.5 kilometres")
+    assert "Edit result" not in history
+    assert (
+        await client.post(f"{long_run}/edit", data={"duration": "60"})
+    ).status_code == 409
+    assert (
+        await client.post(f"{short_run}/log", data={"duration": "60"})
+    ).status_code == 404
+
+    login_as(anonymous_client, stranger.id)
+    assert (await anonymous_client.get(session_url)).status_code == 404
+    assert session_url not in (await anonymous_client.get("/sessions")).text
+    delete_data = {"intent": "delete_finished"}
+    assert (
+        await anonymous_client.post(f"{session_url}/delete", data=delete_data)
+    ).status_code == 404
+    assert session_url in (await client.get("/sessions")).text
+    deleted = await client.post(f"{session_url}/delete", data=delete_data)
+    assert deleted.status_code == 303
+    assert deleted.headers["location"] == "/sessions"
+    assert session_url not in (await client.get("/sessions")).text
+    assert (await client.get(session_url)).status_code == 404
