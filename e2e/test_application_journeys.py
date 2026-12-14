@@ -1068,6 +1068,217 @@ async def test_create_and_inspect_community_exercise(browser_app):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("viewport_name", "viewport"),
+    [
+        ("mobile", {"width": 390, "height": 844}),
+        ("desktop", {"width": 1280, "height": 800}),
+    ],
+)
+async def test_create_and_rediscover_custom_cardio_exercise(
+    browser_app, viewport_name, viewport
+):
+    exercise_name = f"Playwright Custom Rower {viewport_name}"
+    corrected_name = f"Playwright Custom Rower Corrected {viewport_name}"
+    description = "An unfamiliar rower console."
+
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        other_user = User(
+            google_id=f"cardio-other-{viewport_name}",
+            email=f"cardio-other-{viewport_name}@example.test",
+            email_verified=True,
+            name=f"Cardio Other {viewport_name}",
+        )
+        db.add(other_user)
+        db.flush()
+        other_user_id = other_user.id
+        db.commit()
+    engine.dispose()
+
+    other_cookie_payload = base64.b64encode(
+        json.dumps({"user_id": other_user_id}).encode("utf-8")
+    )
+    other_session_cookie = (
+        TimestampSigner("playwright-test-secret")
+        .sign(other_cookie_payload)
+        .decode("utf-8")
+    )
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport=viewport)
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{browser_app['base_url']}/exercises/new")
+
+            await expect(page.locator('select[name="category"]')).to_be_visible()
+            await expect(page.locator(".muscle-row").first).to_be_visible()
+            await expect(page.locator('select[name="activity_type"]')).to_be_hidden()
+
+            await page.locator('select[name="exercise_type"]').select_option("cardio")
+            await expect(page.locator('select[name="category"]')).to_be_hidden()
+            await expect(page.locator(".muscle-row").first).to_be_hidden()
+            await expect(page.locator('select[name="activity_type"]')).to_be_visible()
+            await expect(
+                page.locator('input[name="measurements"][value="distance"]')
+            ).to_be_hidden()
+
+            await page.locator('input[name="name"]').fill(exercise_name)
+            await page.get_by_role("button", name="Create Exercise").click()
+            await expect(
+                page.get_by_text("Select an activity type").last
+            ).to_be_visible()
+
+            await page.locator('select[name="activity_type"]').select_option("other")
+            for measurement in ("distance", "power", "heart_rate"):
+                await expect(
+                    page.locator(f'input[name="measurements"][value="{measurement}"]')
+                ).to_be_visible()
+            await page.locator('select[name="equipment"]').select_option("machine")
+            await page.locator('textarea[name="description"]').fill(description)
+            await page.locator('textarea[name="instructions"]').fill(
+                "Set the damper to five\nKeep the stroke long"
+            )
+            await page.locator('input[name="video_url"]').fill(
+                "https://example.test/custom-rower"
+            )
+            await page.locator('input[name="measurements"][value="distance"]').check()
+            await page.locator('input[name="measurements"][value="power"]').check()
+            await page.locator('input[name="measurements"][value="heart_rate"]').check()
+
+            await page.locator('select[name="exercise_type"]').select_option("strength")
+            await expect(page.locator('select[name="category"]')).to_be_visible()
+            await expect(page.locator(".muscle-row").first).to_be_visible()
+            await expect(page.locator('select[name="activity_type"]')).to_be_hidden()
+            await page.locator('select[name="exercise_type"]').select_option("cardio")
+
+            await page.get_by_role("button", name="Create Exercise").click()
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
+
+            await page.goto(f"{browser_app['base_url']}/exercises/new")
+            await page.locator('select[name="exercise_type"]').select_option("cardio")
+            await page.locator('select[name="activity_type"]').select_option("other")
+            await page.locator('input[name="name"]').fill(exercise_name)
+            await page.locator('select[name="equipment"]').select_option("machine")
+            await page.locator('textarea[name="description"]').fill(
+                "A duplicate rower entry that must remain editable."
+            )
+            await page.locator('textarea[name="instructions"]').fill(
+                "Duplicate rower setup"
+            )
+            await page.locator('input[name="measurements"][value="distance"]').check()
+            await page.locator('input[name="measurements"][value="calories"]').check()
+            await page.get_by_role("button", name="Create Exercise").click()
+
+            await expect(
+                page.get_by_text(f"{exercise_name}' already exists")
+            ).to_be_visible()
+            await expect(page.locator('select[name="exercise_type"]')).to_have_value(
+                "cardio"
+            )
+            await expect(page.locator('select[name="activity_type"]')).to_have_value(
+                "other"
+            )
+            await expect(page.locator('select[name="equipment"]')).to_have_value(
+                "machine"
+            )
+            await expect(page.locator('textarea[name="description"]')).to_have_value(
+                "A duplicate rower entry that must remain editable."
+            )
+            await expect(page.locator('textarea[name="instructions"]')).to_have_value(
+                "Duplicate rower setup"
+            )
+            await expect(
+                page.locator('input[name="measurements"][value="distance"]')
+            ).to_be_checked()
+            await expect(
+                page.locator('input[name="measurements"][value="calories"]')
+            ).to_be_checked()
+
+            await page.locator('input[name="name"]').fill(corrected_name)
+            await page.get_by_role("button", name="Create Exercise").click()
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
+
+            standard_name = f"Playwright Equipment-Free Walk {viewport_name}"
+            await page.goto(f"{browser_app['base_url']}/exercises/new")
+            await page.get_by_label("Exercise Type").select_option("cardio")
+            await page.get_by_label("Activity Type").select_option("other")
+            await page.get_by_label("Floors climbed").check()
+            await page.get_by_label("Activity Type").select_option("walking")
+            await expect(page.get_by_label("Floors climbed")).to_be_hidden()
+            await page.get_by_label("Exercise Name").fill(standard_name)
+            await page.get_by_role("button", name="Create Exercise").click()
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
+            await page.locator('input[name="search"]').fill(standard_name)
+            await page.get_by_role("button", name="Filter").click()
+            await page.get_by_role("link", name=standard_name).click()
+            await expect(page.get_by_text("Distance (km)")).to_be_visible()
+            await expect(page.get_by_text("Floors climbed")).to_have_count(0)
+            await expect(page.get_by_text("Barbell", exact=True)).to_have_count(0)
+
+            await page.goto(f"{browser_app['base_url']}/exercises")
+            await page.locator('input[name="search"]').fill(exercise_name)
+            await page.get_by_role("button", name="Filter").click()
+            await page.get_by_role("link", name=exercise_name).click()
+
+            await expect(
+                page.get_by_role("heading", name=exercise_name)
+            ).to_be_visible()
+            await expect(page.get_by_text("cardio", exact=True).first).to_be_visible()
+            await expect(page.get_by_text("Other", exact=True).first).to_be_visible()
+            await expect(page.get_by_text("Supported measurements")).to_be_visible()
+            await expect(page.get_by_text("Distance (km)")).to_be_visible()
+            await expect(page.get_by_text("Average power (W)")).to_be_visible()
+            await expect(page.get_by_text("Average heart rate (bpm)")).to_be_visible()
+            await expect(page.get_by_text("Community", exact=True)).to_be_visible()
+            await expect(page.get_by_text(description)).to_be_visible()
+            await expect(page.get_by_text("Set the damper to five")).to_be_visible()
+            await expect(page.get_by_text("Keep the stroke long")).to_be_visible()
+            await expect(page.locator(".exercise-muscle-anatomy")).to_have_count(0)
+            await expect(page.get_by_text("Muscles Worked")).to_have_count(0)
+            await expect(
+                page.get_by_role("link", name="▶ Watch Demo")
+            ).to_have_attribute("href", "https://example.test/custom-rower")
+
+            second_context = await browser.new_context(viewport=viewport)
+            await second_context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": other_session_cookie,
+                        "url": browser_app["base_url"],
+                    }
+                ]
+            )
+            second_page = await second_context.new_page()
+            await second_page.goto(f"{browser_app['base_url']}/exercises")
+            await second_page.locator('input[name="search"]').fill(exercise_name)
+            await second_page.get_by_role("button", name="Filter").click()
+            await expect(
+                second_page.get_by_role("link", name=exercise_name)
+            ).to_be_visible()
+            await second_page.get_by_role("link", name=exercise_name).click()
+            await expect(
+                second_page.get_by_role("heading", name=exercise_name)
+            ).to_be_visible()
+            await expect(
+                second_page.get_by_text("Average heart rate (bpm)")
+            ).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
 async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
     browser_app,
 ):
