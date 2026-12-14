@@ -16,7 +16,7 @@ from app.services.cardio_results import (
     cardio_occurrences,
     cardio_result_rows,
 )
-from app.services.cardio_targets import format_duration
+from app.services.cardio_targets import format_duration, format_measurement_value
 
 
 class SessionExerciseGroup[SetRow](TypedDict):
@@ -44,6 +44,9 @@ class FinishedSessionTotals(TypedDict):
     total_reps: int
     duration_minutes: int | None
     volume_display: str | None
+    cardio_duration_display: str | None
+    cardio_distance_display: str | None
+    cardio_calories_display: str | None
 
 
 class SessionDetail(TypedDict):
@@ -117,7 +120,7 @@ class WorkoutHistory:
         return {
             "ws": session,
             "grouped": grouped,
-            "totals": _finished_session_totals(session)
+            "totals": _finished_session_totals(session, cardio)
             if session.is_finished
             else None,
             "prev_lookup": {
@@ -271,7 +274,9 @@ def _summarize_sets(sets: list[SessionSet]) -> str:
     return " · ".join(summaries)
 
 
-def _finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
+def _finished_session_totals(
+    session: WorkoutSession, cardio: dict[str, dict]
+) -> FinishedSessionTotals:
     completed_set_count = 0
     total_reps = 0
     volume_kg = 0.0
@@ -285,11 +290,43 @@ def _finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
         if reps and session_set.weight_kg:
             volume_kg += session_set.weight_kg * reps
 
+    cardio_duration = 0
+    distances_km = []
+    calories = []
+    for result in session.cardio_results:
+        occurrence = cardio.get(result.workout_exercise_id)
+        if occurrence is None:
+            continue
+        cardio_duration += result.duration_seconds
+        units = occurrence.get("measurement_units") or {}
+        distance = result.measurements.get("distance")
+        if distance is not None:
+            match units.get("distance"):
+                case "km":
+                    distances_km.append(distance)
+                case "m":
+                    distances_km.append(distance / 1000)
+        if "calories" in result.measurements:
+            calories.append(result.measurements["calories"])
+
     return {
         "completed_set_count": completed_set_count,
         "total_reps": total_reps,
         "duration_minutes": session.duration_minutes,
         "volume_display": f"{volume_kg:.0f}" if volume_kg > 0 else None,
+        "cardio_duration_display": format_duration(cardio_duration)
+        if cardio_duration
+        else None,
+        "cardio_distance_display": format_measurement_value(
+            Measurement.DISTANCE, sum(distances_km), "km"
+        )
+        if distances_km
+        else None,
+        "cardio_calories_display": format_measurement_value(
+            Measurement.CALORIES, sum(calories), "kcal"
+        )
+        if calories
+        else None,
     }
 
 

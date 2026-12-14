@@ -2,9 +2,166 @@ from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 
-from app.db.models import SessionSet, WorkoutSession
+from app.db.models import (
+    CardioResult,
+    Exercise,
+    SessionSet,
+    WorkoutExercise,
+    WorkoutSession,
+)
+from app.db.models.exercise import ActivityType, ExerciseType
 from app.services.progress import ProgressService
 from app.services.timezones import local_datetime
+
+
+@pytest.fixture
+async def cardio_training(db_session, user, workout_with_exercise):
+    workout = workout_with_exercise["workout"]
+    workout.is_archived = True
+    cardio_occurrences = {}
+    for position, unit, activity in (
+        (1, "km", ActivityType.RUNNING),
+        (2, "m", ActivityType.SWIMMING),
+    ):
+        occurrence = WorkoutExercise(
+            workout_id=workout.id,
+            exercise=Exercise(
+                name=activity.value,
+                exercise_type=ExerciseType.CARDIO,
+                activity_type=activity,
+            ),
+            position=position,
+            sets=None,
+            reps=None,
+            targets={"duration": 900},
+        )
+        db_session.add(occurrence)
+        cardio_occurrences[unit] = occurrence
+    await db_session.flush()
+    sessions = []
+    for finish, unit, duration, measurements in (
+        (datetime(2026, 3, 8, 20), "km", 600, {"distance": 1, "calories": 0}),
+        (datetime(2026, 3, 8, 23, 30), "m", 900, {"distance": 750, "calories": 50}),
+        (datetime(2026, 3, 9, 10), "km", 300, {"distance": 2}),
+        (None, "km", 1200, {"distance": 10, "calories": 500}),
+    ):
+        occurrence = cardio_occurrences[unit]
+        session = WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=(finish or datetime(2026, 3, 9, 13)) - timedelta(hours=1),
+            finished_at=finish,
+            prescription=[
+                {
+                    "exercise_id": occurrence.exercise_id,
+                    "workout_exercise_id": occurrence.id,
+                    "exercise_type": "cardio",
+                    "targets": {"duration": 900},
+                    "measurement_units": {"distance": unit},
+                }
+            ],
+        )
+        db_session.add(session)
+        await db_session.flush()
+        db_session.add(
+            CardioResult(
+                session_id=session.id,
+                workout_exercise_id=occurrence.id,
+                duration_seconds=duration,
+                measurements=measurements,
+                completed_at=session.started_at,
+            )
+        )
+        sessions.append(session)
+    db_session.add(
+        SessionSet(
+            session_id=sessions[2].id,
+            workout_exercise_id=workout_with_exercise["workout_exercise"].id,
+            set_number=1,
+            completed=True,
+            weight_kg=30,
+            reps_completed=5,
+        )
+    )
+    await db_session.commit()
+    return sessions
+
+
+async def test_cardio_sessions_count_once_on_local_finish_dates_and_disappear_on_delete(
+    db_session, user, cardio_training
+):
+    filters = dict(
+        range_key="custom",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        focus_start=date(2026, 3, 9),
+        focus_end=date(2026, 3, 9),
+        today=date(2026, 3, 15),
+    )
+    service = ProgressService(db_session)
+    overview = await service.get_overview(
+        user.id, timezone_name="Europe/Helsinki", **filters
+    )
+    assert overview["total_sessions"] == overview["buckets"][0]["count"] == 2
+    assert overview["current_streak"] == overview["longest_streak"] == 2
+    assert {row.id for row in overview["focus_sessions"]} == {
+        row.id for row in cardio_training[1:3]
+    }
+    counts = {day["date"]: day["count"] for day in overview["activity_days"]}
+    assert counts[date(2026, 3, 8)] == 1
+    assert counts[date(2026, 3, 9)] == 2
+
+    utc = await service.get_overview(user.id, timezone_name="UTC", **filters)
+    assert utc["total_sessions"] == 1
+
+    await db_session.delete(cardio_training[0])
+    await db_session.delete(cardio_training[1])
+    await db_session.commit()
+    updated = await service.get_overview(
+        user.id, timezone_name="Europe/Helsinki", **filters
+    )
+    assert updated["total_sessions"] == updated["current_streak"] == 1
+    assert [row.id for row in updated["focus_sessions"]] == [cardio_training[2].id]
+
+
+async def test_overview_compares_cardio_totals_without_changing_strength_volume(
+    db_session, user, cardio_training
+):
+    service = ProgressService(db_session)
+    overview = await service.get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        today=date(2026, 3, 15),
+    )
+    statistics = {item["key"]: item for item in overview["statistics"]}
+    assert statistics["duration"]["value"] == 120
+    assert statistics["volume"]["value"] == 150
+    assert statistics["volume"]["previous"] is None
+    assert statistics["cardio_duration"]["value"] == 1200
+    assert statistics["cardio_duration"]["change"] == 600
+    assert statistics["cardio_distance"]["value"] == 2.75
+    assert statistics["cardio_distance"]["change_percent"] == 175
+    assert statistics["cardio_calories"]["value"] == 50
+    assert statistics["cardio_calories"]["previous"] == 0
+    assert statistics["cardio_calories"]["change"] == 50
+    assert statistics["cardio_calories"]["change_percent"] is None
+
+    await db_session.delete(cardio_training[1])
+    await db_session.commit()
+    overview = await service.get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        today=date(2026, 3, 15),
+    )
+    calories = next(
+        item for item in overview["statistics"] if item["key"] == "cardio_calories"
+    )
+    assert calories["value"] is calories["change"] is None
+    assert calories["previous"] == 0
 
 
 @pytest.mark.asyncio

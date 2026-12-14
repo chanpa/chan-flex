@@ -71,4 +71,4 @@ async def test_finish_retry_keeps_the_original_notes_and_finish_time(
     assert detail.status_code == 200
     assert "Original session notes" in detail.text
     assert "Replacement notes" not in detail.text
-    assert re.search(r">\s*5\s*</p>\s*<p[^>]*>Minutes</p>", detail.text)
+    assert re.search(r">\s*5\s*</p>\s*<p[^>]*>Elapsed minutes</p>", detail.text)
