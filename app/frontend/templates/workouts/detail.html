@@ -458,8 +458,6 @@
                     if (exercise.equipment) details.append(equipment);
                     details.append(type);
                     button.append(name, details);
-                    // Keep the search input focused until the click selects the result.
-                    button.addEventListener("pointerdown", (event) => event.preventDefault());
                     button.addEventListener("click", () => selectExercise(exercise));
                     return button;
                 }));

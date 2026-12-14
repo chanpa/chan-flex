@@ -641,7 +641,11 @@ async def test_plans_two_walks_around_a_lift(browser_app):
 
             async def select_exercise(name):
                 await page.get_by_placeholder("Search exercises...").fill(name)
-                await page.get_by_role("button", name=name).click(timeout=5000)
+                await (
+                    page.locator("#exercise-results")
+                    .get_by_role("button", name=name)
+                    .click(timeout=5000)
+                )
                 await expect(page.locator("#selected-exercise-name")).to_have_text(name)
 
             add = page.get_by_role("button", name="Add to Workout")
@@ -673,7 +677,7 @@ async def test_plans_two_walks_around_a_lift(browser_app):
             await expect(cards.nth(0)).to_contain_text("10:00")
             await expect(cards.nth(0)).to_contain_text("8%")
             await expect(cards.nth(0)).to_contain_text(
-                "Warm up walk", use_inner_text=True
+                "WARM UP WALK", use_inner_text=True
             )
             await expect(cards.nth(1)).to_contain_text("Playwright Bench Press")
             await expect(cards.nth(1)).to_contain_text("4 sets × 8 reps")
