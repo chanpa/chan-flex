@@ -22,6 +22,7 @@ from app.services.cardio_exercise_progress import (
     cardio_metric_details,
     cardio_metric_display,
 )
+from app.services.cardio_records import cardio_records
 from app.services.cardio_results import cardio_occurrences
 from app.services.cardio_targets import format_duration
 from app.services.cardio_totals import cardio_totals
@@ -509,6 +510,7 @@ class ProgressService:
                     label = "Added weight"
                 achievement = {
                     "session_id": item["session_id"],
+                    "finished_at": item["finished_at"],
                     "exercise_id": item["exercise_id"],
                     "exercise_name": item["exercise_name"],
                     "date": item["date"],
@@ -520,14 +522,22 @@ class ProgressService:
                     "improvement": value - previous_best,
                 }
                 achievements.append(achievement)
-                by_session_exercise.setdefault(item["session_id"], {}).setdefault(
-                    item["exercise_id"], []
-                ).append(achievement)
-                by_session.setdefault(item["session_id"], []).append(achievement)
                 best_for_exercise[metric] = value
 
+        achievements.extend(await cardio_records(self.session, user_id, zone_name))
+        for achievement in achievements:
+            earned_in = achievement["session_id"]
+            by_session_exercise.setdefault(earned_in, {}).setdefault(
+                achievement["exercise_id"], []
+            ).append(achievement)
+            by_session.setdefault(earned_in, []).append(achievement)
+
         achievements.sort(
-            key=lambda item: (item["date"], item["session_id"], item["exercise_id"]),
+            key=lambda item: (
+                item["finished_at"],
+                item["session_id"],
+                item["exercise_id"],
+            ),
             reverse=True,
         )
         for records in by_session_exercise.values():
@@ -535,15 +545,20 @@ class ProgressService:
                 items.sort(key=lambda item: item["metric"])
         selected_session_records = by_session.get(session_id, []) if session_id else []
         selected_by_exercise: dict[str, list[dict]] = {}
+        selected_by_occurrence: dict[str, list[dict]] = {}
         for achievement in selected_session_records:
-            selected_by_exercise.setdefault(achievement["exercise_id"], []).append(
-                achievement
-            )
+            if occurrence_id := achievement.get("workout_exercise_id"):
+                selected_by_occurrence.setdefault(occurrence_id, []).append(achievement)
+            else:
+                selected_by_exercise.setdefault(achievement["exercise_id"], []).append(
+                    achievement
+                )
         return {
             "recent_records": achievements[:5],
             "by_session_exercise": by_session_exercise,
             "by_session": by_session,
             "for_session": selected_by_exercise,
+            "for_session_occurrence": selected_by_occurrence,
         }
 
     async def get_program_progress(
@@ -975,8 +990,14 @@ class ProgressService:
             metrics = [key for key in details if any(key in point for point in points)]
             selected_metric = metric if metric in metrics else "duration"
             label, unit = details[selected_metric]
+            records_by_session = defaultdict(list)
+            if points:
+                for record in await cardio_records(self.session, user_id, zone_name):
+                    if record["exercise_id"] == selected_exercise.id:
+                        records_by_session[record["session_id"]].append(record)
             values = []
             for point in points:
+                point["records"] = records_by_session[point["session_id"]]
                 for key in metrics:
                     point.setdefault(key, None)
                 value = point[selected_metric]

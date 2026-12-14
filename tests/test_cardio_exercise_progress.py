@@ -2,7 +2,14 @@ from datetime import datetime
 
 import pytest
 
-from app.db.models import CardioResult, Exercise, WorkoutExercise, WorkoutSession
+from app.db.models import (
+    CardioResult,
+    Exercise,
+    Program,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
 from app.db.models.exercise import ActivityType, ExerciseType
 from app.services.activity_types import (
     exercise_supported_measurements,
@@ -157,3 +164,253 @@ async def test_cardio_chart_uses_paired_rates_weighted_values_and_missing_gaps(
     )
     assert filtered["metrics"] == ["duration"]
     assert filtered["metric"] == "duration"
+
+
+@pytest.mark.asyncio
+async def test_cardio_records_use_individual_efforts_and_recalculate_after_deletion(
+    db_session, user, workout_with_exercise
+):
+    walk = Exercise(
+        name="Treadmill walk",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=ActivityType.TREADMILL,
+    )
+    db_session.add(walk)
+    await db_session.flush()
+    workout = workout_with_exercise["workout"]
+    older_program = Program(user_id=user.id, name="Earlier program")
+    db_session.add(older_program)
+    await db_session.flush()
+    older_workout = Workout(
+        program_id=older_program.id, name="Earlier workout", day_number=1
+    )
+    db_session.add(older_workout)
+    await db_session.flush()
+    baseline = await _finished_session(
+        db_session, user, older_workout, datetime(2026, 3, 10, 10), [(walk, 900, {})]
+    )
+    tied = await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 11, 10),
+        [(walk, 900, {}), (walk, 900, {})],
+    )
+    winner = await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 12, 10),
+        [(walk, 960, {}), (walk, 600, {})],
+    )
+    service = ProgressService(db_session)
+    data = await service.get_personal_records(user.id, session_id=winner.id)
+    assert set(data["by_session"]) == {winner.id}
+    (record,) = data["recent_records"]
+    assert (record["metric"], record["value"], record["previous_best"]) == (
+        "duration",
+        960,
+        900,
+    )
+    assert data["for_session_occurrence"] == {
+        winner.prescription[0]["workout_exercise_id"]: [record]
+    }
+
+    chart = await service.get_exercise_progress(
+        user.id,
+        exercise_id=walk.id,
+        range_key="custom",
+        start_date=datetime(2026, 3, 11).date(),
+        end_date=datetime(2026, 3, 12).date(),
+        program_id=workout.program_id,
+        workout_id=workout.id,
+    )
+    first, second = chart["points"]
+    assert first["session_id"] == tied.id and first["duration"] == 1800
+    assert first["records"] == []
+    assert second["duration"] == 1560 and second["records"] == [record]
+
+    later = await _finished_session(
+        db_session, user, workout, datetime(2026, 3, 13, 10), [(walk, 930, {})]
+    )
+    assert set((await service.get_personal_records(user.id))["by_session"]) == {
+        winner.id
+    }
+    await db_session.delete(winner)
+    await db_session.commit()
+    (replacement,) = (await service.get_personal_records(user.id))["recent_records"]
+    assert (replacement["session_id"], replacement["value"]) == (later.id, 930)
+    await db_session.delete(later)
+    await db_session.delete(baseline)
+    await db_session.commit()
+    assert (await service.get_personal_records(user.id))["recent_records"] == []
+
+
+@pytest.mark.parametrize(
+    ("activity", "distances", "milestones"),
+    [
+        (
+            ActivityType.RUNNING,
+            [1, 5, 10, 21.0975, 42.195],
+            ["1 km", "5 km", "10 km", "21.0975 km", "42.195 km"],
+        ),
+        (
+            ActivityType.CYCLING,
+            [5, 10, 20, 40],
+            ["5 km", "10 km", "20 km", "40 km"],
+        ),
+        (ActivityType.SWIMMING, [100, 400, 1000], ["100 m", "400 m", "1000 m"]),
+        (
+            ActivityType.ROWING,
+            [500, 1000, 2000, 5000],
+            ["500 m", "1000 m", "2000 m", "5000 m"],
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_distance_milestones_require_exact_individual_distances_and_lower_times(
+    db_session, user, workout_with_exercise, activity, distances, milestones
+):
+    exercise = Exercise(
+        name="Milestone effort",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=activity,
+    )
+    db_session.add(exercise)
+    await db_session.flush()
+    workout = workout_with_exercise["workout"]
+    for day, duration, offset, scale in (
+        (10, 1000, 0, 1),
+        (11, 1000, 0, 1),
+        (12, 400, 0.00001, 1),
+        (13, 300, 0, 0.5),
+        (14, 500, 0, 1),
+    ):
+        final = await _finished_session(
+            db_session,
+            user,
+            workout,
+            datetime(2026, 3, day, 10),
+            [
+                (exercise, duration, {"distance": distance * scale + offset})
+                for distance in (distances[:1] if scale == 0.5 else distances)
+                for _ in range(2 if scale == 0.5 else 1)
+            ],
+        )
+    data = await ProgressService(db_session).get_personal_records(user.id)
+    milestone_records = [
+        record
+        for records in data["by_session"].values()
+        for record in records
+        if record["label"].startswith("Fastest ") and record["metric"] != "pace"
+    ]
+    assert [record["label"] for record in milestone_records] == [
+        f"Fastest {milestone}" for milestone in milestones
+    ]
+    assert {record["session_id"] for record in milestone_records} == {final.id}
+    assert {
+        (record["value"], record["previous_best"], record["improvement"])
+        for record in milestone_records
+    } == {(500, 1000, 500)}
+
+
+@pytest.mark.asyncio
+async def test_cardio_records_keep_exercises_separate_and_use_snapshot_measurements(
+    db_session, user, workout_with_exercise
+):
+    run, treadmill, swim, row = [
+        Exercise(name=name, exercise_type=ExerciseType.CARDIO, activity_type=activity)
+        for name, activity in (
+            ("Outdoor run", ActivityType.RUNNING),
+            ("Treadmill run", ActivityType.TREADMILL),
+            ("Swim", ActivityType.SWIMMING),
+            ("Row", ActivityType.ROWING),
+        )
+    ]
+    db_session.add_all([run, treadmill, swim, row])
+    await db_session.flush()
+    workout = workout_with_exercise["workout"]
+    await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 10, 10),
+        [
+            (run, 1200, {"distance": 5}),
+            (swim, 150, {"distance": 100}),
+            (row, 120, {"power": 0, "heart_rate": 140, "calories": 100}),
+        ],
+    )
+    second = await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 11, 10),
+        [
+            (treadmill, 1000, {"distance": 5, "incline": 10}),
+            (swim, 120, {"distance": 0.1}),
+            (row, 120, {"power": 120, "heart_rate": 180, "calories": 200}),
+        ],
+    )
+    second.prescription = [
+        {**item, "measurement_units": {**item["measurement_units"], "distance": "km"}}
+        if item["exercise_id"] == swim.id
+        else item
+        for item in second.prescription
+    ]
+    swim.activity_type = ActivityType.CYCLING
+    await db_session.commit()
+    bike = Exercise(
+        name="Stationary bike",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=ActivityType.STATIONARY_CYCLING,
+    )
+    db_session.add(bike)
+    await db_session.flush()
+    await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 12, 10),
+        [(bike, 37, {"distance": 0.3, "resistance": 0})],
+    )
+    third = await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 13, 10),
+        [
+            (run, 1000, {"distance": 5}),
+            (treadmill, 1000, {"distance": 5, "incline": 20}),
+            (bike, 111, {"distance": 0.9, "resistance": 10}),
+        ],
+    )
+    service = ProgressService(db_session)
+    data = await service.get_personal_records(user.id)
+    second_records = data["by_session_exercise"][second.id]
+    assert set(second_records) == {swim.id, row.id}
+    assert {
+        (record["metric"], record["value"], record["previous_best"], record["unit"])
+        for record in second_records[swim.id]
+    } == {
+        ("pace", 120, 150, "s/100m"),
+        ("speed", 3, 2.4, "km/h"),
+        ("time_100", 120, 150, "s"),
+    }
+    (power,) = second_records[row.id]
+    assert (power["metric"], power["value"], power["previous_best"]) == (
+        "power",
+        120,
+        0,
+    )
+    third_records = data["by_session_exercise"][third.id]
+    assert set(third_records) == {run.id, bike.id}
+    assert {record["metric"] for record in third_records[run.id]} == {
+        "pace",
+        "speed",
+        "time_5000",
+    }
+    assert {record["metric"] for record in third_records[bike.id]} == {
+        "duration",
+        "distance",
+    }
