@@ -75,17 +75,14 @@ async def view_session(
         detail["cardio_timers"] = timer_snapshot(
             detail["ws"].cardio_timers, timer_now_ms()
         )
-    detail["personal_records"] = (
-        (
-            await ProgressService(db).get_personal_records(
-                current_user.id,
-                timezone_name=current_user.timezone,
-                session_id=session_id,
-            )
-        )["for_session"]
-        if detail["ws"].is_finished
-        else {}
-    )
+    else:
+        records = await ProgressService(db).get_personal_records(
+            current_user.id,
+            timezone_name=current_user.timezone,
+            session_id=session_id,
+        )
+        detail["personal_records"] = records["for_session"]
+        detail["cardio_records"] = records["for_session_occurrence"]
 
     return render(
         request,

@@ -29,8 +29,7 @@ WEIGHTED_MEASUREMENTS = {
 }
 
 
-async def cardio_exercise_history(db, user_id, exercise, timezone_name):
-    """Return recorded Exercise IDs and the selected Exercise's session efforts."""
+async def finished_cardio_sessions(db, user_id):
     statement = (
         select(WorkoutSession, Workout, Program)
         .join(Workout, Workout.id == WorkoutSession.workout_id)
@@ -42,10 +41,16 @@ async def cardio_exercise_history(db, user_id, exercise, timezone_name):
             WorkoutSession.cardio_results.any(),
         )
         .options(selectinload(WorkoutSession.cardio_results))
+        .order_by(WorkoutSession.finished_at, WorkoutSession.id)
     )
+    return await db.execute(statement)
+
+
+async def cardio_exercise_history(db, user_id, exercise, timezone_name):
+    """Return recorded Exercise IDs and the selected Exercise's session efforts."""
     exercise_ids = set()
     points = []
-    for session, workout, program in await db.execute(statement):
+    for session, workout, program in await finished_cardio_sessions(db, user_id):
         snapshots = cardio_occurrences(session)
         selected = []
         for result in session.cardio_results:
@@ -72,6 +77,7 @@ async def cardio_exercise_history(db, user_id, exercise, timezone_name):
                 **_aggregate_efforts(selected, exercise.activity_type),
                 "efforts": [
                     {
+                        "workout_exercise_id": result.workout_exercise_id,
                         "rows": cardio_result_rows(result, snapshot),
                         "notes": result.notes,
                     }

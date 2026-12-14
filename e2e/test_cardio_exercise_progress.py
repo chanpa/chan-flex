@@ -73,6 +73,30 @@ def cardio_history(browser_app):
                 )
             )
         finished.prescription = snapshots
+        baseline = WorkoutSession(
+            user_id=finished.user_id,
+            workout_id=finished.workout_id,
+            started_at=finished.started_at - timedelta(days=1),
+            finished_at=finished.finished_at - timedelta(days=1),
+            prescription=snapshots[:2],
+        )
+        db.add(baseline)
+        db.flush()
+        db.add_all(
+            [
+                CardioResult(
+                    session_id=baseline.id,
+                    workout_exercise_id=snapshot["workout_exercise_id"],
+                    duration_seconds=duration,
+                    measurements={"distance": distance},
+                    completed_at=baseline.finished_at,
+                )
+                for snapshot, duration, distance in (
+                    (snapshots[0], 150, 100),
+                    (snapshots[1], 500, 250),
+                )
+            ]
+        )
         session_id = finished.id
         db.commit()
     engine.dispose()
@@ -111,7 +135,7 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
             )
             await metric.select_option("distance")
             await expect(
-                page.get_by_role("link", name=re.compile(r"300 m.*efforts"))
+                page.get_by_role("link", name=re.compile(r"300 m\..*efforts"))
             ).to_be_visible()
             await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
             await metric.select_option("pace")
@@ -130,7 +154,7 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
             await expect(page).to_have_url(re.compile(f"workout_id={workout_id}"))
             await expect(metric).to_have_value("pace")
             point = page.get_by_role(
-                "link", name="2:40 min/100m. Inspect recorded efforts"
+                "link", name=re.compile(r"2:40 min\/100m\..*Inspect recorded efforts")
             )
             if mobile:
                 await point.tap()
@@ -143,10 +167,18 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
                 ).to_be_visible()
                 await point.press("Enter")
             await expect(page).to_have_url(re.compile(r"#efforts-"))
-            efforts = page.get_by_role("region", name="Recorded efforts")
-            await expect(efforts.get_by_text("Distance: 100 m")).to_be_in_viewport()
-            await expect(efforts.get_by_text("Distance: 200 m")).to_be_visible()
-            await expect(efforts.get_by_text("Distance: 1000 m")).to_have_count(0)
+            efforts = page.get_by_role("region", name="Recorded efforts").and_(
+                page.locator(f"#efforts-{cardio_history}")
+            )
+            await expect(
+                efforts.get_by_text("Distance: 100 m", exact=True)
+            ).to_be_in_viewport()
+            await expect(
+                efforts.get_by_text("Distance: 200 m", exact=True)
+            ).to_be_visible()
+            await expect(
+                efforts.get_by_text("Distance: 1000 m", exact=True)
+            ).to_have_count(0)
             await efforts.get_by_role("link", name="Open Finished Session").click()
             await expect(page).to_have_url(f"{base_url}/sessions/{cardio_history}")
 
@@ -156,5 +188,72 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
             await expect(
                 page.get_by_role("link", name="2:00 min/500m. Inspect recorded efforts")
             ).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280], ids=["mobile", "desktop"])
+async def test_cardio_milestone_across_exercise_overview_and_finished_session(
+    browser_app, cardio_history, width
+):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(
+                viewport={"width": width, "height": 844},
+                has_touch=width == 390,
+                is_mobile=width == 390,
+            )
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(f"{base_url}/progress/exercises")
+            await page.get_by_role("link", name="Pool Swim").click()
+            marker = page.get_by_role(
+                "link",
+                name=re.compile(r"8:00.*Fastest 100 m: 120 s.*previous best 150 s"),
+            )
+            await expect(marker.get_by_text("★")).to_be_visible(timeout=2000)
+            if width == 390:
+                await marker.tap()
+            else:
+                await marker.focus()
+                await marker.press("Enter")
+            await expect(page).to_have_url(re.compile(rf"#efforts-{cardio_history}$"))
+            efforts = page.get_by_role("region", name="Recorded efforts").filter(
+                has_text="Fastest 100 m: 120 s"
+            )
+            await expect(
+                efforts.get_by_text("Fastest 100 m: 120 s", exact=False)
+            ).to_be_visible()
+            await efforts.get_by_role("link", name="Open Finished Session").click()
+            badges = page.get_by_role(
+                "list", name="Personal records earned in this Finished Session"
+            )
+            await expect(badges).to_have_count(1)
+            await expect(badges).to_contain_text(
+                re.compile(
+                    r"Fastest 100 m:\s*120\s*s\s*\(\+30\s*s;\s*previous best\s*150\s*s"
+                )
+            )
+
+            await page.goto(f"{base_url}/progress")
+            achievement = (
+                page.get_by_role("list", name="Recent personal records")
+                .get_by_role("listitem")
+                .filter(has_text="Fastest 100 m record: 120 s")
+            )
+            await expect(achievement).to_contain_text("+30 s; previous best 150 s")
+            await expect(achievement.get_by_role("link")).to_have_attribute(
+                "href", f"/sessions/{cardio_history}"
+            )
         finally:
             await browser.close()

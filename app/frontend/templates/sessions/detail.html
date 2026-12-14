@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "sessions/_cardio.html" as cardio_ui %}
+{% import "progress/_record.html" as record_ui %}
 {% macro summary_stat(value, label) %}
     <div>
         <p class="display font-extrabold text-3xl sm:text-4xl">{{ value }}</p>
@@ -128,22 +129,17 @@
                                 <span class="tag text-faint">vs prior</span>
                             </div>
                         {% endif %}
-                        {% if we and personal_records.get(we.exercise.id) %}
+                        {% set records = cardio_records.get(group.workout_exercise_id) if cardio else personal_records.get(we.exercise.id) if we else [] %}
+                        {% if records %}
                             <ul
                                 class="mt-2 text-xs"
                                 aria-label="Personal records earned in this Finished Session"
                             >
-                                {% for record in personal_records[we.exercise.id] %}
+                                {% for record in records %}
                                     <li class="record-gold">
                                         <span aria-hidden="true">★</span>
-                                        Personal record · {{ record.label }}:
-                                        {{ '%g'|format(record.value) }}
-                                        {{ record.unit }}
-                                        (+{{ '%g'|format(record.improvement) }}
-                                        {{ record.unit }};
-                                        previous best
-                                        {{ '%g'|format(record.previous_best) }}
-                                        {{ record.unit }})
+                                        Personal record ·
+                                        {{ record_ui.summary(record) }}
                                     </li>
                                 {% endfor %}
                             </ul>

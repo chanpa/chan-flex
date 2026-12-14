@@ -1,3 +1,4 @@
+{% import "progress/_record.html" as record_ui %}
 <div id="progress-view">
     <section class="card-stack" aria-labelledby="exercise-progress-title">
         <div class="summary p-4 sm:p-6">
@@ -295,14 +296,27 @@
                                         {% if is_cardio %}
                                             {% if point.chart_x is defined %}
                                                 {% set point_label = point.date.strftime('%b %-d, %Y') ~ ': ' ~ point.metric_display %}
+                                                {% set point_records = point.records|selectattr('chart_metric', 'equalto', metric)|list %}
                                                 <g class="group/cardio-point">
                                                     <a
                                                         href="#efforts-{{ point.session_id }}"
                                                         tabindex="0"
-                                                        aria-label="{{ point_label }}. Inspect recorded efforts"
+                                                        aria-label="{{ point_label }}.{% for record in point_records %}
+                                                            Personal record for
+                                                            an individual
+                                                            effort:
+                                                            {{ record_ui.summary(record) }}.
+                                                        {% endfor %} Inspect recorded efforts"
                                                     >
                                                         <title>
                                                             {{ point_label }}
+                                                            {% for record in point_records %}
+                                                                · Personal
+                                                                record for an
+                                                                individual
+                                                                effort:
+                                                                {{ record_ui.summary(record) }}
+                                                            {% endfor %}
                                                         </title>
                                                         <circle
                                                             cx="{{ point.chart_x }}"
@@ -318,6 +332,16 @@
                                                             stroke="var(--bg-elevated)"
                                                             stroke-width="2"
                                                         />
+                                                        {% if point_records %}
+                                                            <text
+                                                                x="{{ point.chart_x + 8 }}"
+                                                                y="{{ point.chart_y - 7 }}"
+                                                                class="record-gold"
+                                                                font-size="16"
+                                                                aria-hidden="true"
+                                                                >★</text
+                                                            >
+                                                        {% endif %}
                                                     </a>
                                                     <text
                                                         x="{{ [96, [point.chart_x, 660]|min]|max }}"
@@ -463,6 +487,19 @@
                                                                         >{{ row.label }}:
                                                                         {{ row.display }}</span
                                                                     >
+                                                                {% endfor %}
+                                                                {% for record in point.records|selectattr('workout_exercise_id', 'equalto', effort.workout_exercise_id) %}
+                                                                    <span
+                                                                        class="block record-gold"
+                                                                    >
+                                                                        <span
+                                                                            aria-hidden="true"
+                                                                            >★</span
+                                                                        >
+                                                                        Personal
+                                                                        record ·
+                                                                        {{ record_ui.summary(record) }}
+                                                                    </span>
                                                                 {% endfor %}
                                                                 {% if effort.notes %}
                                                                     <span

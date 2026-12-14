@@ -1,0 +1,6 @@
+{% macro summary(record) -%}
+    {{ record.label }}:
+    {{ '%g'|format(record.value) }} {{ record.unit }}
+    (+{{ '%g'|format(record.improvement) }} {{ record.unit }}; previous best
+    {{ '%g'|format(record.previous_best) }} {{ record.unit }})
+{%- endmacro %}
