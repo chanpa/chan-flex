@@ -33,20 +33,66 @@
                 class="input-field"
             />
         </div>
-        <div class="w-full sm:w-44">
-            <label class="tag text-muted block mb-1.5">Muscle</label>
-            <select name="muscle" class="select-field">
-                <option value="">All muscles</option>
-                {% for m in muscle_groups %}
+        <div class="w-full sm:w-40">
+            <label class="tag text-muted block mb-1.5">Type</label>
+            <select name="type" class="select-field">
+                <option value="">All types</option>
+                {% for t in exercise_types %}
                     <option
-                        value="{{ m.value }}"
-                        {% if filters.muscle == m %}selected{% endif %}
+                        value="{{ t.value }}"
+                        {% if filters.type == t %}selected{% endif %}
                     >
-                        {{ m.value | replace("_", " ") | title }}
+                        {{ t.value | title }}
                     </option>
                 {% endfor %}
             </select>
         </div>
+        {% if not filters.type or filters.type.value != "cardio" %}
+            <div class="w-full sm:w-44">
+                <label class="tag text-muted block mb-1.5">Muscle</label>
+                <select name="muscle" class="select-field">
+                    <option value="">All muscles</option>
+                    {% for m in muscle_groups %}
+                        <option
+                            value="{{ m.value }}"
+                            {% if filters.muscle == m %}selected{% endif %}
+                        >
+                            {{ m.value | replace("_", " ") | title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="w-full sm:w-44">
+                <label class="tag text-muted block mb-1.5">Category</label>
+                <select name="category" class="select-field">
+                    <option value="">All categories</option>
+                    {% for c in categories %}
+                        <option
+                            value="{{ c.value }}"
+                            {% if filters.category == c %}selected{% endif %}
+                        >
+                            {{ c.value | title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        {% if not filters.type or filters.type.value != "strength" %}
+            <div class="w-full sm:w-44">
+                <label class="tag text-muted block mb-1.5">Activity</label>
+                <select name="activity_type" class="select-field">
+                    <option value="">All activities</option>
+                    {% for a in activity_types %}
+                        <option
+                            value="{{ a.value }}"
+                            {% if filters.activity_type == a %}selected{% endif %}
+                        >
+                            {{ activity_labels[a.value] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
         <div class="w-full sm:w-44">
             <label class="tag text-muted block mb-1.5">Equipment</label>
             <select name="equipment" class="select-field">
@@ -61,25 +107,11 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="w-full sm:w-44">
-            <label class="tag text-muted block mb-1.5">Category</label>
-            <select name="category" class="select-field">
-                <option value="">All categories</option>
-                {% for c in categories %}
-                    <option
-                        value="{{ c.value }}"
-                        {% if filters.category == c %}selected{% endif %}
-                    >
-                        {{ c.value | title }}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
         <div class="flex gap-3 sm:items-end">
             <button type="submit" class="btn-primary flex-1 sm:flex-none">
                 Filter
             </button>
-            {% if filters.search or filters.muscle or filters.equipment or filters.category %}
+            {% if filters.search or filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type %}
                 <a
                     href="/exercises"
                     class="btn-ghost flex-1 sm:flex-none text-center"
@@ -99,14 +131,27 @@
                     class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
                 >
                     <div class="flex gap-2 mb-3 sm:mb-4 flex-wrap">
-                        <span
-                            class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
-                            >{{ exercise.category.value }}</span
-                        >
-                        <span
-                            class="tag text-muted border border-theme px-2 py-0.5"
-                            >{{ exercise.equipment.value | replace("_", " ") }}</span
-                        >
+                        {% if exercise.exercise_type.value == "cardio" %}
+                            <span
+                                class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
+                                >cardio</span
+                            >
+                            <span
+                                class="tag text-muted border border-theme px-2 py-0.5"
+                                >{{ activity_labels[exercise.activity_type.value] if exercise.activity_type else "Activity not set" }}</span
+                            >
+                        {% else %}
+                            <span
+                                class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
+                                >{{ exercise.category.value if exercise.category else "strength" }}</span
+                            >
+                        {% endif %}
+                        {% if exercise.equipment %}
+                            <span
+                                class="tag text-muted border border-theme px-2 py-0.5"
+                                >{{ exercise.equipment.value | replace("_", " ") }}</span
+                            >
+                        {% endif %}
                     </div>
                     <h2
                         class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2 sm:mb-3"
@@ -142,7 +187,7 @@
             >
                 {% if has_prev %}
                     <a
-                        href="?offset={{ offset - limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}"
+                        href="?offset={{ offset - limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}"
                         class="btn-ghost"
                         >← Prev</a
                     >
@@ -155,7 +200,7 @@
                 >
                 {% if has_next %}
                     <a
-                        href="?offset={{ offset + limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}"
+                        href="?offset={{ offset + limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}"
                         class="btn-ghost"
                         >Next →</a
                     >

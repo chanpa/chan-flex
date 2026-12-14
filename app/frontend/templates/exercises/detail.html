@@ -14,13 +14,28 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
         <div class="lg:col-span-2">
             <div class="flex gap-2 mb-4 sm:mb-5 flex-wrap">
-                <span
-                    class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
-                    >{{ exercise.category.value }}</span
-                >
-                <span class="tag text-muted border border-theme px-2.5 py-1"
-                    >{{ exercise.equipment.value | replace("_", " ") }}</span
-                >
+                {% if exercise.exercise_type.value == "cardio" %}
+                    <span
+                        class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
+                        >cardio</span
+                    >
+                    <span class="tag text-muted border border-theme px-2.5 py-1"
+                        >{{ activity_label or "Activity not specified" }}</span
+                    >
+                    {% if exercise.equipment %}
+                        <span class="tag text-muted border border-theme px-2.5 py-1"
+                            >{{ exercise.equipment.value | replace("_", " ") }}</span
+                        >
+                    {% endif %}
+                {% else %}
+                    <span
+                        class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
+                        >{{ exercise.category.value if exercise.category else "strength" }}</span
+                    >
+                    <span class="tag text-muted border border-theme px-2.5 py-1"
+                        >{{ exercise.equipment.value | replace("_", " ") if exercise.equipment else "No equipment" }}</span
+                    >
+                {% endif %}
             </div>
             <h1
                 class="display font-extrabold text-4xl sm:text-7xl uppercase leading-none tracking-tight mb-4 sm:mb-6"
@@ -68,37 +83,63 @@
         </div>
 
         <div class="space-y-4 sm:space-y-6">
-            <div class="border border-theme bg-elevated p-4 sm:p-6">
-                <h2
-                    class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
-                >
-                    Muscles Worked
-                </h2>
-                <div class="exercise-muscle-anatomy">
-                    {% set show_anatomy_legend = false %}
-                    {% include "components/anatomy_map.html" %}
-                </div>
-                {% for role_val, label in [("primary","Primary"),("secondary","Secondary"),("tertiary","Tertiary")] %}
-                    {% set group = exercise.muscles | selectattr("role.value", "equalto", role_val) | list %}
-                    {% if group %}
-                        <div class="mb-4">
-                            <p
-                                class="tag mb-2 {{ 'accent-text' if role_val == 'primary' else 'text-muted' if role_val == 'secondary' else 'text-faint' }}"
-                            >
-                                {{ label }}
-                            </p>
-                            <div class="flex flex-wrap gap-1.5">
-                                {% for m in group %}
-                                    <span
-                                        class="tag border border-theme bg-elevated px-2.5 py-1"
-                                        >{{ m.muscle.value | replace("_", " ") | title }}</span
-                                    >
-                                {% endfor %}
-                            </div>
+            {% if exercise.exercise_type.value == "cardio" %}
+                <div class="border border-theme bg-elevated p-4 sm:p-6">
+                    <h2
+                        class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
+                    >
+                        Supported measurements
+                    </h2>
+                    {% if supported_measurements %}
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for measurement in supported_measurements %}
+                                <span
+                                    class="tag border border-theme bg-elevated px-2.5 py-1"
+                                    >{{ measurement }}</span
+                                >
+                            {% endfor %}
                         </div>
+                    {% else %}
+                        <p class="text-muted text-sm leading-relaxed">
+                            Not specified. This Exercise was classified as cardio
+                            before activity types were recorded, so its historical
+                            measurements stay unknown.
+                        </p>
                     {% endif %}
-                {% endfor %}
-            </div>
+                </div>
+            {% else %}
+                <div class="border border-theme bg-elevated p-4 sm:p-6">
+                    <h2
+                        class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
+                    >
+                        Muscles Worked
+                    </h2>
+                    <div class="exercise-muscle-anatomy">
+                        {% set show_anatomy_legend = false %}
+                        {% include "components/anatomy_map.html" %}
+                    </div>
+                    {% for role_val, label in [("primary","Primary"),("secondary","Secondary"),("tertiary","Tertiary")] %}
+                        {% set group = exercise.muscles | selectattr("role.value", "equalto", role_val) | list %}
+                        {% if group %}
+                            <div class="mb-4">
+                                <p
+                                    class="tag mb-2 {{ 'accent-text' if role_val == 'primary' else 'text-muted' if role_val == 'secondary' else 'text-faint' }}"
+                                >
+                                    {{ label }}
+                                </p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    {% for m in group %}
+                                        <span
+                                            class="tag border border-theme bg-elevated px-2.5 py-1"
+                                            >{{ m.muscle.value | replace("_", " ") | title }}</span
+                                        >
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
 
             <div class="border border-theme bg-elevated p-4 sm:p-6 space-y-3">
                 <h2
@@ -106,20 +147,37 @@
                 >
                     Details
                 </h2>
-                <div class="flex justify-between items-center">
-                    <span class="tag text-muted">Category</span>
-                    <span
-                        class="tag border border-theme bg-elevated px-2 py-0.5"
-                        >{{ exercise.category.value | title }}</span
-                    >
-                </div>
-                <div class="flex justify-between items-center">
-                    <span class="tag text-muted">Equipment</span>
-                    <span
-                        class="tag border border-theme bg-elevated px-2 py-0.5"
-                        >{{ exercise.equipment.value | replace("_", " ") | title }}</span
-                    >
-                </div>
+                {% if exercise.exercise_type.value == "cardio" %}
+                    <div class="flex justify-between items-center">
+                        <span class="tag text-muted">Activity type</span>
+                        <span
+                            class="tag border border-theme bg-elevated px-2 py-0.5"
+                            >{{ activity_label or "Not specified" }}</span
+                        >
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="tag text-muted">Equipment</span>
+                        <span
+                            class="tag border border-theme bg-elevated px-2 py-0.5"
+                            >{{ exercise.equipment.value | replace("_", " ") | title if exercise.equipment else "Not specified" }}</span
+                        >
+                    </div>
+                {% else %}
+                    <div class="flex justify-between items-center">
+                        <span class="tag text-muted">Category</span>
+                        <span
+                            class="tag border border-theme bg-elevated px-2 py-0.5"
+                            >{{ exercise.category.value | title if exercise.category else "Not specified" }}</span
+                        >
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="tag text-muted">Equipment</span>
+                        <span
+                            class="tag border border-theme bg-elevated px-2 py-0.5"
+                            >{{ exercise.equipment.value | replace("_", " ") | title if exercise.equipment else "Not specified" }}</span
+                        >
+                    </div>
+                {% endif %}
                 <div class="flex justify-between items-center">
                     <span class="tag text-muted">Source</span>
                     <span

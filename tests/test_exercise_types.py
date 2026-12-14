@@ -1,0 +1,467 @@
+import html
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import parse_qs
+
+import pytest
+
+from app.db.models import Exercise, ExerciseMuscle
+from app.db.models.exercise import (
+    ActivityType,
+    Equipment,
+    ExerciseCategory,
+    ExerciseType,
+    MuscleGroup,
+    MuscleRole,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+PREVIOUS_MIGRATION = "20261213_personal_timezone"
+
+
+def test_activity_type_rules_define_supported_measurements_and_units():
+    from app.services.activity_types import (
+        DistanceUnit,
+        Measurement,
+        RateUnit,
+        exercise_supported_measurements,
+        measurement_unit,
+        rules_for,
+        supported_measurements,
+    )
+
+    running = rules_for(ActivityType.RUNNING)
+    assert running.distance_unit is DistanceUnit.KILOMETRES
+    assert running.default_comparison == "Pace"
+    assert running.preferred_rate is RateUnit.PACE_PER_KM
+    assert supported_measurements(ActivityType.RUNNING) == (
+        Measurement.DURATION,
+        Measurement.DISTANCE,
+        Measurement.HEART_RATE,
+        Measurement.CALORIES,
+    )
+
+    treadmill = rules_for(ActivityType.TREADMILL)
+    assert treadmill.preferred_rate is RateUnit.PACE_PER_KM
+    assert Measurement.INCLINE in supported_measurements(ActivityType.TREADMILL)
+    assert measurement_unit(Measurement.DISTANCE, ActivityType.TREADMILL) == "km"
+
+    rowing = rules_for(ActivityType.ROWING)
+    assert rowing.distance_unit is DistanceUnit.METRES
+    assert rowing.preferred_rate is RateUnit.PACE_PER_500M
+    assert Measurement.POWER in supported_measurements(ActivityType.ROWING)
+    assert measurement_unit(Measurement.DISTANCE, ActivityType.ROWING) == "m"
+
+    assert supported_measurements(ActivityType.STAIR_CLIMBING) == (
+        Measurement.DURATION,
+        Measurement.FLOORS,
+        Measurement.HEART_RATE,
+        Measurement.CALORIES,
+    )
+    assert supported_measurements(ActivityType.JUMP_ROPE) == (
+        Measurement.DURATION,
+        Measurement.JUMPS,
+        Measurement.HEART_RATE,
+        Measurement.CALORIES,
+    )
+
+    other = supported_measurements(
+        ActivityType.OTHER, ["distance", "incline", "calories"]
+    )
+    assert other == (
+        Measurement.DURATION,
+        Measurement.DISTANCE,
+        Measurement.INCLINE,
+        Measurement.CALORIES,
+    )
+    assert measurement_unit(Measurement.DISTANCE, ActivityType.OTHER) == "km"
+    assert exercise_supported_measurements(
+        ActivityType.OTHER, ["distance", "calories"]
+    ) == (
+        Measurement.DURATION,
+        Measurement.DISTANCE,
+        Measurement.CALORIES,
+    )
+    assert exercise_supported_measurements(None, None) == ()
+
+    with pytest.raises(ValueError):
+        supported_measurements(ActivityType.OTHER, ["not-a-measurement"])
+
+
+def _run_alembic(database: Path, *args: str) -> None:
+    command = subprocess.run(
+        [sys.executable, "-m", "alembic", *args],
+        cwd=ROOT,
+        env={
+            **os.environ,
+            "DATABASE_URL": f"sqlite+aiosqlite:///{database}",
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert command.returncode == 0, command.stdout + command.stderr
+
+
+def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
+    database = tmp_path / "legacy.db"
+    _run_alembic(database, "upgrade", PREVIOUS_MIGRATION)
+
+    connection = sqlite3.connect(database)
+    connection.executescript(
+        """
+        INSERT INTO users (id, google_id, email, email_verified, name, created_at)
+        VALUES ('legacy-user', 'legacy-google', 'legacy@example.test', 1, 'Legacy', '2026-01-01 00:00:00');
+
+        INSERT INTO exercises (id, name, category, equipment, created_at)
+        VALUES
+            ('legacy-cardio', 'Legacy Cardio', 'CARDIO', 'OTHER', '2026-01-01 00:00:00'),
+            ('legacy-strength', 'Legacy Squat', 'STRENGTH', 'BARBELL', '2026-01-01 00:00:00');
+
+        INSERT INTO exercise_muscles (exercise_id, muscle, role)
+        VALUES
+            ('legacy-cardio', 'QUAD', 'PRIMARY'),
+            ('legacy-strength', 'QUAD', 'PRIMARY');
+
+        INSERT INTO programs (id, user_id, name, created_at, updated_at, is_archived)
+        VALUES ('legacy-program', 'legacy-user', 'Legacy Program', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0);
+
+        INSERT INTO workouts (id, program_id, name, day_number, is_archived)
+        VALUES ('legacy-workout', 'legacy-program', 'Legacy Workout', 1, 0);
+
+        INSERT INTO workout_exercises (id, workout_id, exercise_id, position, sets, reps, is_archived)
+        VALUES
+            ('legacy-we-cardio', 'legacy-workout', 'legacy-cardio', 1, 3, 10, 0),
+            ('legacy-we-strength', 'legacy-workout', 'legacy-strength', 2, 5, 5, 0);
+
+        INSERT INTO workout_sessions (id, user_id, workout_id, started_at, finished_at, notes)
+        VALUES ('legacy-session', 'legacy-user', 'legacy-workout', '2026-01-02 10:00:00', '2026-01-02 11:00:00', 'Old notes');
+
+        INSERT INTO session_sets (id, session_id, workout_exercise_id, set_number, completed, completed_at, weight_kg, reps_completed)
+        VALUES
+            ('legacy-set-cardio', 'legacy-session', 'legacy-we-cardio', 1, 1, '2026-01-02 10:10:00', 10.0, 12),
+            ('legacy-set-strength', 'legacy-session', 'legacy-we-strength', 1, 1, '2026-01-02 10:20:00', 100.0, 5);
+        """
+    )
+    connection.commit()
+    connection.close()
+
+    _run_alembic(database, "upgrade", "head")
+
+    connection = sqlite3.connect(database)
+    connection.row_factory = sqlite3.Row
+    exercises = {
+        row["id"]: dict(row)
+        for row in connection.execute("SELECT * FROM exercises").fetchall()
+    }
+    assert exercises["legacy-cardio"]["category"] == "CARDIO"
+    assert exercises["legacy-cardio"]["equipment"] == "OTHER"
+    assert exercises["legacy-cardio"]["exercise_type"] == "CARDIO"
+    assert exercises["legacy-cardio"]["activity_type"] is None
+    assert exercises["legacy-cardio"]["supported_measurements"] is None
+    assert exercises["legacy-strength"]["category"] == "STRENGTH"
+    assert exercises["legacy-strength"]["equipment"] == "BARBELL"
+    assert exercises["legacy-strength"]["exercise_type"] == "STRENGTH"
+    assert exercises["legacy-strength"]["activity_type"] is None
+
+    prescriptions = connection.execute(
+        "SELECT id, exercise_id, sets, reps FROM workout_exercises ORDER BY position"
+    ).fetchall()
+    assert [tuple(row) for row in prescriptions] == [
+        ("legacy-we-cardio", "legacy-cardio", 3, 10),
+        ("legacy-we-strength", "legacy-strength", 5, 5),
+    ]
+    sets = connection.execute(
+        "SELECT id, workout_exercise_id, weight_kg, reps_completed FROM session_sets ORDER BY id"
+    ).fetchall()
+    assert [tuple(row) for row in sets] == [
+        ("legacy-set-cardio", "legacy-we-cardio", 10.0, 12),
+        ("legacy-set-strength", "legacy-we-strength", 100.0, 5),
+    ]
+    muscles = connection.execute(
+        "SELECT exercise_id, muscle, role FROM exercise_muscles ORDER BY exercise_id"
+    ).fetchall()
+    assert [tuple(row) for row in muscles] == [
+        ("legacy-cardio", "QUAD", "PRIMARY"),
+        ("legacy-strength", "QUAD", "PRIMARY"),
+    ]
+    connection.close()
+
+
+async def test_cardio_exercise_requires_activity_type_and_accepts_optional_equipment(
+    client,
+):
+    missing_activity = await client.post(
+        "/exercises",
+        data={"name": "Cardio Without Activity", "exercise_type": "cardio"},
+    )
+    assert missing_activity.status_code == 422
+    assert "Select an activity type" in missing_activity.text
+
+    created = await client.post(
+        "/exercises",
+        data={
+            "name": "Treadmill Intervals",
+            "description": "A machine walk with changing incline.",
+            "exercise_type": "cardio",
+            "activity_type": "treadmill",
+            "equipment": "machine",
+            "instructions": "Start easy\nRaise the incline\nCool down",
+        },
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+
+    detail = await client.get(
+        "/exercises", params={"search": "Treadmill Intervals", "type": "cardio"}
+    )
+    assert detail.status_code == 200
+    exercise_link = re.search(r'href="/exercises/([0-9a-f-]{36})"', detail.text).group(
+        1
+    )
+    assert "Treadmill" in detail.text
+    assert "Muscles Worked" not in detail.text
+
+    page = await client.get(f"/exercises/{exercise_link}")
+    assert page.status_code == 200
+    assert "Activity type" in page.text
+    assert "Treadmill" in page.text
+    assert "Duration" in page.text
+    assert "Distance" in page.text
+    assert "Incline" in page.text
+    assert "Track personal progress" in page.text
+    assert "Muscles Worked" not in page.text
+    assert "exercise-muscle-anatomy" not in page.text
+
+
+async def test_strength_exercise_still_requires_category_equipment_and_primary_muscle(
+    client,
+):
+    missing_muscle = await client.post(
+        "/exercises",
+        data={
+            "name": "No Muscle Strength",
+            "exercise_type": "strength",
+            "category": "strength",
+            "equipment": "barbell",
+        },
+    )
+    assert missing_muscle.status_code == 422
+    assert "At least one muscle is required" in missing_muscle.text
+
+    missing_equipment = await client.post(
+        "/exercises",
+        data={
+            "name": "No Equipment Strength",
+            "exercise_type": "strength",
+            "category": "strength",
+            "muscles[0][muscle]": "quads",
+            "muscles[0][role]": "primary",
+        },
+    )
+    assert missing_equipment.status_code == 422
+    assert "Select a valid value" in missing_equipment.text
+
+
+async def test_other_cardio_exercise_stores_selected_supported_measurements(client):
+    created = await client.post(
+        "/exercises",
+        data={
+            "name": "Skierg Machine",
+            "exercise_type": "cardio",
+            "activity_type": "other",
+            "measurements": ["distance", "calories"],
+        },
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+
+    listing = await client.get(
+        "/exercises", params={"search": "Skierg Machine", "type": "cardio"}
+    )
+    exercise_id = re.search(r'href="/exercises/([0-9a-f-]{36})"', listing.text).group(1)
+    page = await client.get(f"/exercises/{exercise_id}")
+    assert page.status_code == 200
+    assert "Other" in page.text
+    assert "Distance (km)" in page.text
+    assert "Calories (kcal)" in page.text
+    assert "Duration (hh:mm:ss)" in page.text
+    assert "Incline" not in page.text
+
+
+async def test_catalog_type_and_activity_filters_combine_with_search_equipment_and_pagination(
+    client, db_session
+):
+    exercises = [
+        Exercise(
+            name=f"Filter Match Strength {index:02}",
+            exercise_type=ExerciseType.STRENGTH,
+            category=ExerciseCategory.STRENGTH,
+            equipment=Equipment.BARBELL,
+            muscles=[ExerciseMuscle(muscle=MuscleGroup.CHEST, role=MuscleRole.PRIMARY)],
+        )
+        for index in range(10)
+    ]
+    exercises.extend(
+        [
+            Exercise(
+                name="Filter Match Strength Dumbbell",
+                exercise_type=ExerciseType.STRENGTH,
+                category=ExerciseCategory.STRENGTH,
+                equipment=Equipment.DUMBBELL,
+                muscles=[
+                    ExerciseMuscle(muscle=MuscleGroup.CHEST, role=MuscleRole.PRIMARY)
+                ],
+            ),
+            Exercise(
+                name="Filter Match Strength Back",
+                exercise_type=ExerciseType.STRENGTH,
+                category=ExerciseCategory.STRENGTH,
+                equipment=Equipment.BARBELL,
+                muscles=[
+                    ExerciseMuscle(muscle=MuscleGroup.LATS, role=MuscleRole.PRIMARY)
+                ],
+            ),
+            Exercise(
+                name="Filter Match Cardio Walk 00",
+                exercise_type=ExerciseType.CARDIO,
+                activity_type=ActivityType.WALKING,
+                equipment=Equipment.MACHINE,
+            ),
+            Exercise(
+                name="Filter Match Cardio Walk 01",
+                exercise_type=ExerciseType.CARDIO,
+                activity_type=ActivityType.WALKING,
+                equipment=Equipment.MACHINE,
+            ),
+            Exercise(
+                name="Filter Match Treadmill",
+                exercise_type=ExerciseType.CARDIO,
+                activity_type=ActivityType.TREADMILL,
+                equipment=Equipment.MACHINE,
+            ),
+        ]
+    )
+    db_session.add_all(exercises)
+    await db_session.commit()
+
+    strength_page = await client.get(
+        "/exercises",
+        params={
+            "search": "Filter Match",
+            "type": "strength",
+            "muscle": "chest",
+            "equipment": "barbell",
+        },
+    )
+    assert strength_page.status_code == 200
+    text = " ".join(strength_page.text.split())
+    assert "1–9 of 10" in text
+    assert "Filter Match Strength 00" in strength_page.text
+    assert "Filter Match Cardio Walk 00" not in strength_page.text
+    assert 'name="activity_type"' not in strength_page.text
+    assert re.search(r'<option\s+value="strength"[^>]*selected', strength_page.text)
+    next_link = re.search(r'href="(\?offset=9[^"]*)"', strength_page.text)
+    assert next_link is not None
+    next_url = html.unescape(next_link.group(1))
+    assert parse_qs(next_url.split("?", 1)[1]) == {
+        "offset": ["9"],
+        "limit": ["9"],
+        "search": ["Filter Match"],
+        "type": ["strength"],
+        "muscle": ["chest"],
+        "equipment": ["barbell"],
+    }
+
+    second_page = await client.get("/exercises" + next_url)
+    second_text = " ".join(second_page.text.split())
+    assert "10–10 of 10" in second_text
+    assert "Filter Match Strength 09" in second_page.text
+    assert re.search(r'<option\s+value="strength"[^>]*selected', second_page.text)
+    assert re.search(r'<option\s+value="chest"[^>]*selected', second_page.text)
+    assert re.search(r'<option\s+value="barbell"[^>]*selected', second_page.text)
+
+    cardio_page = await client.get(
+        "/exercises",
+        params={"search": "Filter Match", "type": "cardio"},
+    )
+    assert "Filter Match Cardio Walk 00" in cardio_page.text
+    assert "Filter Match Treadmill" in cardio_page.text
+    assert "Filter Match Strength 00" not in cardio_page.text
+    assert 'name="muscle"' not in cardio_page.text
+    assert 'name="category"' not in cardio_page.text
+    assert 'name="activity_type"' in cardio_page.text
+
+    activity_page = await client.get(
+        "/exercises",
+        params={
+            "search": "Filter Match",
+            "type": "cardio",
+            "activity_type": "treadmill",
+        },
+    )
+    assert "Filter Match Treadmill" in activity_page.text
+    assert "Filter Match Cardio Walk 00" not in activity_page.text
+    assert re.search(r'<option\s+value="treadmill"[^>]*selected', activity_page.text)
+
+    cardio_equipment = await client.get(
+        "/exercises",
+        params={
+            "search": "Filter Match",
+            "type": "cardio",
+            "equipment": "machine",
+        },
+    )
+    assert "Filter Match Cardio Walk 00" in cardio_equipment.text
+    assert "Filter Match Treadmill" in cardio_equipment.text
+    assert "Filter Match Strength 00" not in cardio_equipment.text
+
+    paged_cardio = await client.get(
+        "/exercises",
+        params={
+            "search": "Filter Match",
+            "type": "cardio",
+            "activity_type": "walking",
+            "limit": "1",
+        },
+    )
+    cardio_next = re.search(r'href="(\?offset=1[^"]*)"', paged_cardio.text)
+    assert cardio_next is not None
+    cardio_next_url = html.unescape(cardio_next.group(1))
+    cardio_query = parse_qs(cardio_next_url.split("?", 1)[1])
+    assert cardio_query["type"] == ["cardio"]
+    assert cardio_query["activity_type"] == ["walking"]
+    paged_second = await client.get("/exercises" + cardio_next_url)
+    assert "Filter Match Cardio Walk 01" in paged_second.text
+    assert "Filter Match Cardio Walk 00" not in paged_second.text
+
+
+async def test_legacy_cardio_exercise_remains_readable_without_inventing_measurements(
+    client, db_session
+):
+    exercise = Exercise(
+        name="Legacy Cardio Machine",
+        exercise_type=ExerciseType.CARDIO,
+        category=ExerciseCategory.CARDIO,
+        equipment=Equipment.MACHINE,
+        muscles=[ExerciseMuscle(muscle=MuscleGroup.CHEST, role=MuscleRole.PRIMARY)],
+    )
+    db_session.add(exercise)
+    await db_session.commit()
+
+    listing = await client.get(
+        "/exercises", params={"search": "Legacy Cardio Machine", "type": "cardio"}
+    )
+    assert "Activity not set" in listing.text
+
+    page = await client.get(f"/exercises/{exercise.id}")
+    assert page.status_code == 200
+    assert "Activity not specified" in page.text
+    assert "historical measurements stay unknown" in " ".join(page.text.split())
+    assert "Track personal progress" in page.text
+    assert "Muscles Worked" not in page.text
+    assert "exercise-muscle-anatomy" not in page.text

@@ -80,15 +80,15 @@
             {% else %}
                 <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
                     <div>
-                        <p class="tag text-muted mb-1">Exercise progression · {{ exercise.equipment.value|replace('_', ' ')|title }}</p>
+                        <p class="tag text-muted mb-1">Exercise progression · {{ exercise.equipment.value|replace('_', ' ')|title if exercise.equipment else 'No equipment' }}</p>
                         <h2 id="exercise-progress-title" class="display text-2xl sm:text-3xl font-bold">{{ exercise.name }}</h2>
                     </div>
                     <p class="tag text-muted">{{ session_count }} qualifying {{ 'session' if session_count == 1 else 'sessions' }} · {{ start_date.strftime('%b %-d, %Y') if start_date else '' }}{% if end_date %}–{{ end_date.strftime('%b %-d, %Y') }}{% endif %}</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6" aria-label="Exercise summary">
-                    <div class="progress-stat"><span class="tag text-muted">{{ 'Best added weight' if exercise.equipment.value == 'bodyweight' else 'Best weight' }}</span><strong>{{ (best_weight|string + ' kg') if best_weight is not none else '—' }}</strong></div>
-                    <div class="progress-stat"><span class="tag text-muted">Best estimated 1RM</span><strong>{% if exercise.equipment.value == 'bodyweight' %}Not applicable{% else %}{{ (best_e1rm|round(1)|string + ' kg') if best_e1rm is not none else 'Not available' }}{% endif %}</strong></div>
+                    <div class="progress-stat"><span class="tag text-muted">{{ 'Best added weight' if exercise.equipment and exercise.equipment.value == 'bodyweight' else 'Best weight' }}</span><strong>{{ (best_weight|string + ' kg') if best_weight is not none else '—' }}</strong></div>
+                    <div class="progress-stat"><span class="tag text-muted">Best estimated 1RM</span><strong>{% if exercise.equipment and exercise.equipment.value == 'bodyweight' %}Not applicable{% else %}{{ (best_e1rm|round(1)|string + ' kg') if best_e1rm is not none else 'Not available' }}{% endif %}</strong></div>
                     <div class="progress-stat"><span class="tag text-muted">Qualifying sessions</span><strong>{{ session_count }}</strong></div>
                 </div>
 
@@ -137,7 +137,7 @@
                                         <td>
                                             <span class="block">Weight: {{ point.max_weight if point.max_weight is not none else '—' }} kg</span>
                                             <span class="block">Reps: {{ point.max_reps if point.max_reps is not none else '—' }}</span>
-                                            {% if exercise.equipment.value != 'bodyweight' %}<span class="block">Estimated 1RM: {{ (point.best_e1rm|round(1)|string + ' kg') if point.best_e1rm is not none else '—' }}</span>{% endif %}
+                                            {% if not (exercise.equipment and exercise.equipment.value == 'bodyweight') %}<span class="block">Estimated 1RM: {{ (point.best_e1rm|round(1)|string + ' kg') if point.best_e1rm is not none else '—' }}</span>{% endif %}
                                             <span class="block">Volume: {{ (point.volume|round(1)|string + ' kg') if point.volume is not none else '—' }}</span>
                                             {% for record in point.records %}
                                                 <span class="block record-gold"><span aria-hidden="true">★</span> {{ record.label }} record: {{ '%g'|format(record.value) }} {{ record.unit }} (+{{ '%g'|format(record.improvement) }} {{ record.unit }}; previous best {{ '%g'|format(record.previous_best) }} {{ record.unit }})</span>

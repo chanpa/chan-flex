@@ -20,6 +20,12 @@
         </h1>
     </div>
 
+    {% if errors %}
+        {% for field, message in errors.items() if field not in ['name', 'muscles'] %}
+            <p class="tag text-[var(--color-red-400)] mb-3">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+
     <form
         method="post"
         action="/exercises"
