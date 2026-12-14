@@ -60,11 +60,21 @@
                 <article class="summary p-4 sm:p-5" aria-label="{{ item.label }}">
                     <p class="tag text-muted">{{ item.label }}</p>
                     <p class="display text-2xl sm:text-3xl font-bold mt-1">
-                        {% if item.value is none %}Not available{% else %}{{ '%g'|format(item.value) }} <span class="text-base font-medium">{% if item.value == 1 and item.unit == 'sessions' %}session{% elif item.value == 1 and item.unit == 'records' %}record{% elif item.value == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}</span>{% endif %}
+                        {% if item.value is none %}
+                            Not available
+                        {% elif item.key == 'cardio_duration' %}
+                            {{ item.value|format_duration }}
+                        {% else %}
+                            {{ '%g'|format(item.value) }} <span class="text-base font-medium">{% if item.value == 1 and item.unit == 'sessions' %}session{% elif item.value == 1 and item.unit == 'records' %}record{% elif item.value == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}</span>
+                        {% endif %}
                     </p>
                     {% if comparisons_available and item.change is not none %}
                         <p class="text-sm text-muted mt-2">
-                            {% if item.change > 0 %}+{% endif %}{{ '%g'|format(item.change) }} {% if item.change|abs == 1 and item.unit == 'sessions' %}session{% elif item.change|abs == 1 and item.unit == 'records' %}record{% elif item.change|abs == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}
+                            {% if item.key == 'cardio_duration' %}
+                                {% if item.change > 0 %}+{% elif item.change < 0 %}−{% endif %}{{ item.change|abs|format_duration }}
+                            {% else %}
+                                {% if item.change > 0 %}+{% endif %}{{ '%g'|format(item.change) }} {% if item.change|abs == 1 and item.unit == 'sessions' %}session{% elif item.change|abs == 1 and item.unit == 'records' %}record{% elif item.change|abs == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}
+                            {% endif %}
                             {% if item.change_percent is not none %}({% if item.change_percent > 0 %}+{% endif %}{{ '%g'|format(item.change_percent) }}%){% endif %}
                             <span class="block text-xs text-faint">vs {{ comparison_start_date.strftime('%b %-d') }} – {{ comparison_end_date.strftime('%b %-d, %Y') }}</span>
                         </p>
@@ -153,7 +163,7 @@
                 <p class="tag text-muted mb-1">Training frequency</p>
                 <h2 id="frequency-title" class="display text-2xl sm:text-3xl font-bold">{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} sessions</h2>
             </div>
-            <p class="text-sm text-faint">Finished Sessions with at least one completed set</p>
+            <p class="text-sm text-faint">Finished Sessions with at least one completed set or cardio result</p>
         </div>
 
         {% if has_history %}
@@ -191,7 +201,7 @@
                 </table>
             </div>
         {% else %}
-            <p class="text-muted p-5 text-center">Finish a session with at least one logged set to start your progress history.</p>
+            <p class="text-muted p-5 text-center">Finish a session with at least one logged set or cardio result to start your progress history.</p>
         {% endif %}
     </div>
 

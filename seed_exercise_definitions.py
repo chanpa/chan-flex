@@ -1,6 +1,13 @@
 """Canonical Exercise definitions for the development catalog."""
 
-from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
+from app.db.models.exercise import (
+    ActivityType,
+    Equipment,
+    ExerciseCategory,
+    ExerciseType,
+    MuscleGroup,
+    MuscleRole,
+)
 
 
 CORE_EXERCISES = [
@@ -1078,11 +1085,170 @@ EXPANDED_EXERCISES = [
 ]
 
 
+CARDIO_EXERCISES = [
+    {
+        "name": "Outdoor Walking",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.WALKING,
+        "equipment": None,
+        "description": "A steady walk outdoors at a comfortable, conversational effort.",
+        "instructions": (
+            "Choose a route with a safe, continuous path.\n"
+            "Start at an easy pace and let your arms swing naturally.\n"
+            "Keep breathing comfortable and finish with a short cool-down."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Outdoor Running",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.RUNNING,
+        "equipment": None,
+        "description": "A continuous run outdoors, recorded by duration and distance.",
+        "instructions": (
+            "Begin with a few minutes of easy walking or jogging.\n"
+            "Settle into a sustainable pace and keep your stride relaxed.\n"
+            "Slow to a walk for the final few minutes."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Treadmill Walking",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.TREADMILL,
+        "equipment": Equipment.MACHINE,
+        "description": "A controlled walk on a treadmill, with optional incline.",
+        "instructions": (
+            "Set a comfortable walking speed before stepping on the belt.\n"
+            "Stand tall and keep a light hold on the rails only if needed.\n"
+            "Adjust incline gradually and walk easy for the final minute."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Treadmill Running",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.TREADMILL,
+        "equipment": Equipment.MACHINE,
+        "description": "A sustained run on a treadmill, with optional incline.",
+        "instructions": (
+            "Start with an easy walk and build to a running pace.\n"
+            "Run tall with a short, quiet stride and avoid gripping the rails.\n"
+            "Lower the speed gradually for a walking cool-down."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Cycling",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.CYCLING,
+        "equipment": Equipment.OTHER,
+        "description": "Riding a bicycle outdoors, recorded by duration and distance.",
+        "instructions": (
+            "Set the saddle so your knee stays slightly bent at the bottom of the stroke.\n"
+            "Pedal smoothly and keep a relaxed grip on the bars.\n"
+            "Ease off for the last few minutes before stopping."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Stationary Cycling",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.STATIONARY_CYCLING,
+        "equipment": Equipment.MACHINE,
+        "description": "A bike-machine effort with optional resistance and power readings.",
+        "instructions": (
+            "Adjust the saddle and handlebars before starting.\n"
+            "Warm up at an easy resistance, then settle into a steady cadence.\n"
+            "Reduce resistance for a short cool-down."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Rowing",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.ROWING,
+        "equipment": Equipment.MACHINE,
+        "description": "A rowing-machine effort measured in metres, with optional power.",
+        "instructions": (
+            "Start with the legs, then swing the torso and finish with the arms.\n"
+            "Reverse the order on the recovery and keep the stroke smooth.\n"
+            "Finish with several minutes of easy rowing."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Swimming",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.SWIMMING,
+        "equipment": None,
+        "description": "A swim recorded in metres, with optional average heart rate.",
+        "instructions": (
+            "Warm up with an easy length or two.\n"
+            "Swim at a sustainable effort and keep your breathing rhythmic.\n"
+            "Finish with an easy length to cool down."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Elliptical",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.ELLIPTICAL,
+        "equipment": Equipment.MACHINE,
+        "description": "A low-impact machine effort with optional resistance.",
+        "instructions": (
+            "Step on and begin with a gentle stride.\n"
+            "Stand tall and drive through the whole foot without leaning on the handles.\n"
+            "Lower the resistance for the final minute."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Stair Climbing",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.STAIR_CLIMBING,
+        "equipment": Equipment.MACHINE,
+        "description": "A stair-climber effort recorded by duration and floors climbed.",
+        "instructions": (
+            "Start at a slow step rate and stand upright.\n"
+            "Use the rails lightly for balance rather than support.\n"
+            "Slow down for the final minute before stepping off."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+    {
+        "name": "Jump Rope",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.JUMP_ROPE,
+        "equipment": Equipment.OTHER,
+        "description": "Skipping with a rope, recorded by duration and jumps.",
+        "instructions": (
+            "Hold the handles with relaxed elbows and keep the rope close to your sides.\n"
+            "Jump just high enough to clear the rope and land softly.\n"
+            "Take short rests as needed and finish with easy walking."
+        ),
+        "video_url": "",
+        "muscles": [],
+    },
+]
+
+
 CORE_NAMES = {exercise["name"] for exercise in CORE_EXERCISES}
 DEFAULT_EXERCISES = [
     *CORE_EXERCISES,
     *(exercise for exercise in PPL_EXERCISES if exercise["name"] not in CORE_NAMES),
     *EXPANDED_EXERCISES,
+    *CARDIO_EXERCISES,
 ]
 SELECTIONS = {
     "core": CORE_EXERCISES,

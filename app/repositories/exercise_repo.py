@@ -5,7 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.models import Exercise, ExerciseMuscle
-from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup
+from app.db.models.exercise import (
+    ActivityType,
+    Equipment,
+    ExerciseCategory,
+    ExerciseType,
+    MuscleGroup,
+)
 
 
 class ExerciseRepository:
@@ -21,6 +27,8 @@ class ExerciseRepository:
         muscle: MuscleGroup | None = None,
         equipment: Equipment | None = None,
         category: ExerciseCategory | None = None,
+        exercise_type: ExerciseType | None = None,
+        activity_type: ActivityType | None = None,
         search: str | None = None,
         offset: int = 0,
         limit: int = 20,
@@ -33,6 +41,10 @@ class ExerciseRepository:
             query = query.where(Exercise.equipment == equipment)
         if category:
             query = query.where(Exercise.category == category)
+        if exercise_type:
+            query = query.where(Exercise.exercise_type == exercise_type)
+        if activity_type:
+            query = query.where(Exercise.activity_type == activity_type)
         if search:
             query = query.where(Exercise.name.ilike(f"%{search}%"))
 

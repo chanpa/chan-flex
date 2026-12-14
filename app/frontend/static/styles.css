@@ -206,6 +206,12 @@
   }
 }
 @layer utilities {
+  .pointer-events-none {
+    pointer-events: none;
+  }
+  .invisible {
+    visibility: hidden;
+  }
   .visible {
     visibility: visible;
   }
@@ -250,8 +256,14 @@
       max-width: 96rem;
     }
   }
+  .m-auto {
+    margin: auto;
+  }
   .mx-auto {
     margin-inline: auto;
+  }
+  .my-3 {
+    margin-block: calc(var(--spacing) * 3);
   }
   .mt-0\.5 {
     margin-top: calc(var(--spacing) * 0.5);
@@ -391,6 +403,9 @@
   .w-48 {
     width: calc(var(--spacing) * 48);
   }
+  .w-\[min\(90\%\,28rem\)\] {
+    width: min(90%, 28rem);
+  }
   .w-full {
     width: 100%;
   }
@@ -447,6 +462,9 @@
   }
   .grid-cols-1 {
     grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -537,8 +555,14 @@
   .gap-x-2 {
     column-gap: calc(var(--spacing) * 2);
   }
+  .gap-x-5 {
+    column-gap: calc(var(--spacing) * 5);
+  }
   .gap-y-1 {
     row-gap: calc(var(--spacing) * 1);
+  }
+  .gap-y-2 {
+    row-gap: calc(var(--spacing) * 2);
   }
   .divide-y {
     :where(& > :not(:last-child)) {
@@ -813,11 +837,17 @@
   .text-\[var\(--color-red-500\)\] {
     color: var(--color-red-500);
   }
+  .text-red-400 {
+    color: var(--color-red-400);
+  }
   .normal-case {
     text-transform: none;
   }
   .uppercase {
     text-transform: uppercase;
+  }
+  .accent-\[var\(--accent\)\] {
+    accent-color: var(--accent);
   }
   .opacity-30 {
     opacity: 30%;
@@ -845,10 +875,22 @@
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
+  .group-focus-within\/cardio-point\:visible {
+    &:is(:where(.group\/cardio-point):focus-within *) {
+      visibility: visible;
+    }
+  }
   .group-hover\:\[color\:var\(--accent-hover\)\] {
     &:is(:where(.group):hover *) {
       @media (hover: hover) {
         color: var(--accent-hover);
+      }
+    }
+  }
+  .group-hover\/cardio-point\:visible {
+    &:is(:where(.group\/cardio-point):hover *) {
+      @media (hover: hover) {
+        visibility: visible;
       }
     }
   }
@@ -948,6 +990,11 @@
   .sm\:w-32 {
     @media (width >= 40rem) {
       width: calc(var(--spacing) * 32);
+    }
+  }
+  .sm\:w-40 {
+    @media (width >= 40rem) {
+      width: calc(var(--spacing) * 40);
     }
   }
   .sm\:w-44 {

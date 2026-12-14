@@ -14,10 +14,10 @@ from app.db.models import (
     ExerciseMuscle,
     Program,
     SessionSet,
+    User,
     Workout,
     WorkoutExercise,
     WorkoutSession,
-    User,
 )
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
 
@@ -94,6 +94,10 @@ async def test_exercise_create_validation_and_search(client, db_session, user):
             "name": "Test Squat",
             "equipment": Equipment.BARBELL.value,
             "category": ExerciseCategory.STRENGTH.value,
+            "exercise_type": "strength",
+            "activity_type": None,
+            "target_measurements": [],
+            "distance_unit": None,
         }
     ]
 

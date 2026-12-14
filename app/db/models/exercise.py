@@ -2,6 +2,7 @@ import enum
 from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     DateTime,
     Enum,
     ForeignKey,
@@ -12,6 +13,25 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, new_uuid
+
+
+class ExerciseType(enum.Enum):
+    STRENGTH = "strength"
+    CARDIO = "cardio"
+
+
+class ActivityType(enum.Enum):
+    WALKING = "walking"
+    RUNNING = "running"
+    TREADMILL = "treadmill"
+    CYCLING = "cycling"
+    STATIONARY_CYCLING = "stationary_cycling"
+    ROWING = "rowing"
+    SWIMMING = "swimming"
+    ELLIPTICAL = "elliptical"
+    STAIR_CLIMBING = "stair_climbing"
+    JUMP_ROPE = "jump_rope"
+    OTHER = "other"
 
 
 class MuscleRole(enum.Enum):
@@ -71,10 +91,22 @@ class Exercise(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     description: Mapped[str | None] = mapped_column(Text)
-    category: Mapped[ExerciseCategory] = mapped_column(
-        Enum(ExerciseCategory), nullable=False
+    exercise_type: Mapped[ExerciseType] = mapped_column(
+        Enum(ExerciseType),
+        nullable=False,
+        default=ExerciseType.STRENGTH,
+        server_default=ExerciseType.STRENGTH.name,
     )
-    equipment: Mapped[Equipment] = mapped_column(Enum(Equipment), nullable=False)
+    category: Mapped[ExerciseCategory | None] = mapped_column(
+        Enum(ExerciseCategory), nullable=True
+    )
+    equipment: Mapped[Equipment | None] = mapped_column(Enum(Equipment), nullable=True)
+    activity_type: Mapped[ActivityType | None] = mapped_column(
+        Enum(ActivityType), nullable=True
+    )
+    supported_measurements: Mapped[list[str] | None] = mapped_column(
+        JSON, nullable=True
+    )
     instructions: Mapped[str | None] = mapped_column(Text)
     video_url: Mapped[str | None] = mapped_column(String(500))
     created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
