@@ -151,6 +151,51 @@
         {% endif %}
     </div>
 
+    {% if not (archived_workouts or program.is_archived or program.following_paused or program.run_paused) and (workouts or program.schedule) %}
+        <details class="border border-theme p-4 mb-6">
+            <summary class="display font-bold cursor-pointer">
+                Weekly schedule
+            </summary>
+            <p class="text-muted my-4">
+                Choose your usual training days or leave them flexible. Only you
+                can see this schedule. You can always start a different Workout.
+            </p>
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/schedule"
+                class="grid gap-3"
+            >
+                {% for day in weekdays %}
+                    <label class="min-w-0"
+                        >{{ day }}
+                        <select class="select-field" name="{{ day }}">
+                            <option value="">Flexible</option>
+                            {% for workout in workouts %}
+                                <option
+                                    value="{{ workout.id }}"
+                                    {% if program.schedule and program.schedule.get(day) == workout.id %}selected{% endif %}
+                                >
+                                    {{ workout.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endfor %}
+                <button type="submit" class="btn-primary">Save schedule</button>
+            </form>
+            {% if program.schedule %}
+                <form
+                    method="post"
+                    action="/programs/{{ program.id }}/schedule"
+                >
+                    <button type="submit" class="btn-ghost mt-3">
+                        Clear schedule
+                    </button>
+                </form>
+            {% endif %}
+        </details>
+    {% endif %}
+
     <div class="flex items-center justify-between mb-4 sm:mb-6">
         <h2 class="display font-bold text-2xl sm:text-3xl uppercase">
             {{ "Archived Workouts" if archived_workouts else "Workouts" }}
