@@ -109,3 +109,7 @@ on the same image
 `sha256:dbe61d660f3840f129f0c368de30e2e3d60f3d1cca428e31ebb2f94d57751203`.
 Repeating the browser checks confirmed the saved 42.5 kg × 7 set and 400 kg
 Finished Session total. Physical host reboot remains unverified.
+
+## User story validation — inappropriate Community Program reports (#130)
+
+- **ACCESS-02, NAV-01:** `tests/test_community_reports.py::test_community_report_submission_retry_and_stale` checks blank rejection, successful submission, duplicate retry, preserved snapshot/time and stale revision rejection. Phone and desktop browser journey remains pending. Operator review uses the documented restricted server shell CLI; shell/database access is the authorization boundary.
