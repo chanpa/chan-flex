@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import re
@@ -100,6 +101,37 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
                 page, "Dumbbell Bench Press", alternative=True, sets=2, reps=8
             )
             await prescribe(page, "Goblet Squat", reps=6)
+            rows = page.locator("[data-workout-exercise-id]")
+            await page.get_by_role("button", name="Move down").click()
+            await expect(rows.first).to_contain_text("Goblet Squat")
+            await expect(rows.nth(1)).to_contain_text("Barbell Bench Press")
+            await expect(rows.last).to_contain_text("Dumbbell Bench Press")
+            up = page.get_by_role("button", name="Move up")
+            await expect(up).to_be_focused()
+
+            search = page.locator("#exercise-search")
+
+            moved = asyncio.Event()
+            await page.expose_function("focusMoved", moved.set)
+            await search.evaluate(
+                """input => document.addEventListener("submit", () => {
+                    setTimeout(() => {
+                        input.focus();
+                        window.focusMoved();
+                    }, 100);
+                }, {once: true})"""
+            )
+
+            async def delay_move(route):
+                await moved.wait()
+                await route.continue_()
+
+            await page.route("**/move/up", delay_move, times=1)
+            await up.click()
+            await expect(rows.first).to_contain_text("Barbell Bench Press")
+            await expect(rows.nth(1)).to_contain_text("Dumbbell Bench Press")
+            await expect(rows.last).to_contain_text("Goblet Squat")
+            await expect(search).to_be_focused()
             await prescribe(page, "Outdoor Walking", duration="00:10:00")
             await prescribe(
                 page, "Treadmill Walking", alternative=True, duration="00:10:00"
@@ -123,7 +155,7 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             await expect(page.get_by_text("or", exact=True)).to_have_count(3)
             await page.get_by_role("button", name="Follow Program").click()
             await page.get_by_role(
-                "link", name=re.compile("Press squat and move", re.I)
+                "link", name="Choose exercises for Press squat and move"
             ).click()
             await expect(page.get_by_label("Position 1")).to_be_visible()
             workout = page.url

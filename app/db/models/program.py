@@ -151,6 +151,14 @@ class Workout(Base):
         foreign_keys=lambda: [WorkoutExercise.workout_id],
     )
 
+    @property
+    def position_count(self) -> int:
+        return len({row.position for row in self.exercises})
+
+    @property
+    def has_alternatives(self) -> bool:
+        return self.position_count < len(self.exercises)
+
     def is_available_in(self, program: Program) -> bool:
         return not (program.is_archived or self.is_archived)
 

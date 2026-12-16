@@ -38,7 +38,7 @@
                 {% endif %}
             </div>
             <div class="flex flex-col gap-2 sm:gap-3 shrink-0 justify-between">
-                {% set position_count = workout.exercises | unique(attribute="position") | list | length %}
+                {% set position_count = workout.position_count %}
                 {% set total_sets = namespace(count=0) %}
                 {% for we in workout.exercises %}{% if we.sets %}{% set total_sets.count = total_sets.count + we.sets %}{% endif %}{% endfor %}
                 <div
@@ -49,7 +49,7 @@
                     </p>
                     <p class="tag text-faint text-xs">Exercises</p>
                 </div>
-                {% if total_sets.count and position_count == workout.exercises | length %}
+                {% if total_sets.count and not workout.has_alternatives %}
                     <div
                         class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
                     >
@@ -216,9 +216,11 @@
                                         {% if (direction == "up" and we.position != workout.exercises[0].position) or (direction == "down" and we.position != workout.exercises[-1].position) %}
                                             <form
                                                 method="post"
+                                                data-move
                                                 action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/move/{{ direction }}"
                                             >
                                                 <button
+                                                    id="move-{{ we.id }}-{{ direction }}"
                                                     type="submit"
                                                     class="btn-ghost text-xs"
                                                 >
@@ -561,6 +563,37 @@
         <script
             data-selected="{{ (add_form.selected_json if add_form and add_form.selected_json else none) | tojson | forceescape }}"
         >
+            // A move redirects to this Workout. Capture focus at navigation
+            // time so a person can tab away while the request is pending.
+            const focusKey = "move-focus:" + location.pathname;
+            document.addEventListener("submit", (event) => {
+                if (!event.target.matches("[data-move]")) return;
+                window.addEventListener(
+                    "pagehide",
+                    () => {
+                        sessionStorage.setItem(
+                            focusKey,
+                            document.activeElement.id,
+                        );
+                    },
+                    { once: true },
+                );
+            });
+            const focusId = sessionStorage.getItem(focusKey);
+            sessionStorage.removeItem(focusKey);
+            if (focusId) {
+                const control =
+                    document.getElementById(focusId) ||
+                    document.getElementById(
+                        focusId.replace(/-(up|down)$/, (_, direction) =>
+                            direction === "up" ? "-down" : "-up",
+                        ),
+                    );
+                window.addEventListener("DOMContentLoaded", () =>
+                    control?.focus(),
+                );
+            }
+
             let searchTimeout = null;
             let hideResultsTimeout = null;
             let latestSearch = 0;

@@ -386,7 +386,7 @@ def _active_session_groups(
         if row is None:
             return None
         reps = targets.get(row.id, {}).get("reps")
-        return reps if isinstance(reps, int) else row.reps
+        return reps if isinstance(reps, int) else None
 
     previous_sets = {
         (session_set.workout_exercise_id, session_set.set_number): session_set

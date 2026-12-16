@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Program, ProgramRun, Workout, WorkoutSession
+from app.db.models import Program, ProgramRun, Workout, WorkoutExercise, WorkoutSession
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
@@ -33,6 +33,13 @@ class InvalidWorkout(Exception):
 class InvalidWorkoutExercise(Exception):
     def __init__(self, message: str):
         super().__init__(message)
+
+
+def _find_anchor(rows: list[WorkoutExercise], anchor_id: str) -> WorkoutExercise:
+    for row in rows:
+        if row.id == anchor_id:
+            return row
+    raise PlanNotFound("Exercise not found in workout")
 
 
 class PlanMutations:
@@ -92,9 +99,7 @@ class PlanMutations:
         anchor_id = values.edit_id or values.alternative_to
         if anchor_id:
             rows = await repo.get_exercises(workout_id)
-            anchor = next((row for row in rows if row.id == anchor_id), None)
-            if anchor is None:
-                raise PlanNotFound("Exercise not found in workout")
+            anchor = _find_anchor(rows, anchor_id)
             position = anchor.position
             if values.edit_id:
                 if values.alternative_to:
@@ -141,9 +146,7 @@ class PlanMutations:
     ) -> None:
         await self._lock_editable_workout(user_id, program_id, workout_id)
         rows = await WorkoutRepository(self.db).get_exercises(workout_id)
-        anchor = next((row for row in rows if row.id == anchor_id), None)
-        if anchor is None:
-            raise PlanNotFound("Exercise not found in workout")
+        anchor = _find_anchor(rows, anchor_id)
         positions = list(dict.fromkeys(row.position for row in rows))
         current = anchor.position
         target = positions.index(current) + (-1 if up else 1)

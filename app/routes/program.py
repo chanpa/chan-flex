@@ -18,6 +18,7 @@ from app.db.models import (
 from app.db.models.saved_program import SavedProgram
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.repositories.session_repo import SessionRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
@@ -701,6 +702,9 @@ async def get_program(
             "program": program,
             "workouts": workouts,
             "archived_workouts": archived_workouts,
+            "active_session": await SessionRepository(db).get_active_for_user(
+                current_user.id
+            ),
         },
         current_user=current_user,
         active_page="programs",

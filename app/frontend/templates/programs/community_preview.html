@@ -73,7 +73,7 @@
                         {{ workout.name }}{% if workout.notes %}
                             <p>{{ workout.notes }}</p>
                         {% endif %}
-                        {% for item in workout.exercises %}
+                        {% for choices in published_positions(workout) %}
                             {% include "programs/_exercise_snapshot.html" %}
                         {% endfor %}
                     </li>
@@ -86,7 +86,7 @@
                         {{ workout.name }}{% if workout.notes %}
                             <p>{{ workout.notes }}</p>
                         {% endif %}
-                        {% for item in workout.exercises %}
+                        {% for choices in published_positions(workout) %}
                             {% include "programs/_exercise_snapshot.html" %}
                         {% endfor %}
                     </li>
@@ -136,7 +136,7 @@
                         {{ workout.notes }}
                     </p>
                 {% endif %}
-                {% for item in workout.exercises %}
+                {% for choices in published_positions(workout) %}
                     {% include "programs/_exercise_snapshot.html" %}
                 {% endfor %}
             </li>

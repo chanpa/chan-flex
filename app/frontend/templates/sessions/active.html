@@ -124,12 +124,12 @@
                             >
                         {% endif %}
                     </div>
-                    {% if we and not cardio %}
+                    {% if we and target and not cardio %}
                         <div class="text-right shrink-0">
                             <p class="display font-bold text-xl text-muted">
-                                {{ target.sets if target else we.sets }}
+                                {{ target.sets }}
                                 <span class="text-faint">×</span>
-                                {{ target.reps if target else we.reps }}
+                                {{ target.reps }}
                             </p>
                             <p class="tag text-faint text-xs">prescribed</p>
                         </div>

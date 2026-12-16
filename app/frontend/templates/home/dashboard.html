@@ -96,9 +96,10 @@
                                             >
                                         </div>
                                     </div>
-                                    {% if workout.exercises | groupby("position") | length < workout.exercises | length %}
+                                    {% if not active_sessions and workout.has_alternatives %}
                                         <a
-                                            class="btn-primary text-xs"
+                                            class="{{ 'btn-primary' if is_next else 'btn-ghost' }} text-xs"
+                                            aria-label="Choose exercises for {{ workout.name }}"
                                             href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
                                             >Choose exercises</a
                                         >

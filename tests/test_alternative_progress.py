@@ -8,8 +8,9 @@ from tests.html_helpers import compact_html
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("walking_duration, changes", [(600, 2), (1200, 1)])
 async def test_progress_tracks_performed_alternatives_across_plan_edits(
-    client, db_session, workout_with_exercise
+    client, db_session, workout_with_exercise, walking_duration, changes
 ):
     item = workout_with_exercise
     workout = item["workout"]
@@ -51,8 +52,10 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
         exercise_id=walk.id,
         position=2,
         option_index=1,
-        targets={"duration": 600},
+        targets={"duration": walking_duration},
     )
+    original.sets = 1
+    original.reps = 6
     db_session.add_all([seated, cycling, walking])
     await db_session.commit()
 
@@ -109,5 +112,7 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
         params={"workout_id": workout.id, "metric": "cardio_duration"},
     )
     assert progress.text.count("Exercises changed") == 2
+    assert "Rest instructions changed" not in progress.text
+    assert progress.text.count("Targets changed") == changes
     for duration in ["19:00", "9:00", "21:00"]:
         assert f"<td>{duration}</td>" in progress.text

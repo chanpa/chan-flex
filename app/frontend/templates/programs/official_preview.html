@@ -41,9 +41,9 @@
                     </p>
                 {% endif %}
                 <ol class="list-decimal pl-5 space-y-3">
-                    {% for position in workout.exercises %}
+                    {% for choices in published_positions(workout) %}
                         <li>
-                            {% for exercise in [position] + (position.alternatives | default([])) %}
+                            {% for exercise in choices %}
                                 {% if not loop.first %}
                                     <p class="text-muted">or</p>
                                 {% endif %}

@@ -358,6 +358,10 @@ async def test_active_session_detail_assembles_suggestions_per_exercise_and_set(
     active = WorkoutSession(
         user_id=user.id,
         workout_id=workout.id,
+        prescription=[
+            {"workout_exercise_id": first.id, "sets": 2, "reps": 8},
+            {"workout_exercise_id": second.id, "sets": 2, "reps": 7},
+        ],
         started_at=datetime(2026, 3, 3, 10),
     )
     db_session.add(active)

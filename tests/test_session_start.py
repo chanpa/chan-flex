@@ -275,7 +275,7 @@ async def test_start_confirms_one_prescription_for_each_position(
 
     for shortcut in ("/", f"/programs/{item['program'].id}"):
         page = await client.get(shortcut)
-        assert "Choose exercises" in page.text
+        assert 'aria-label="Choose exercises for Regression Workout"' in page.text
         assert path not in page.text
     detail = await client.get(path.removesuffix("/start"))
     assert detail.text.count('name="choice"') == 1
@@ -285,6 +285,8 @@ async def test_start_confirms_one_prescription_for_each_position(
     assert (await client.post(path)).status_code == 422
     started = await client.post(path, data={"choice": other.id})
     url = started.headers["location"]
+    for shortcut in ("/", f"/programs/{item['program'].id}"):
+        assert "Choose exercises" not in (await client.get(shortcut)).text
     assert (await client.post(path, data={"choice": first.id})).headers[
         "location"
     ] == url
@@ -302,3 +304,19 @@ async def test_start_confirms_one_prescription_for_each_position(
     assert (await client.post(f"{later_url}/finish")).status_code == 303
     assert "2 × 8" in compact_html((await client.get(later_url)).text)
     assert "3 × 12" in compact_html((await client.get(url)).text)
+
+
+@pytest.mark.asyncio
+async def test_legacy_session_never_suggests_current_plan_reps(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    started = await client.post(start_path(item["program"], item["workout"]))
+    url = started.headers["location"]
+    session = await db_session.get(WorkoutSession, url.split("/")[-1])
+    session.prescription = None
+    item["workout_exercise"].reps = 17
+    await db_session.commit()
+    page = await client.get(url)
+    assert 'data-suggestion="17"' not in page.text
+    assert "prescribed" not in page.text

@@ -45,12 +45,9 @@ async def _render_workout_detail(
     add_form: dict | None = None,
 ):
     muscle_colors = build_workout_muscle_colors(workout.exercises)
-    has_options = len({row.position for row in workout.exercises}) < len(
-        workout.exercises
-    )
-    needs_choice = has_options and not await SessionRepository(db).get_active_for_user(
-        current_user.id
-    )
+    needs_choice = workout.has_alternatives and not await SessionRepository(
+        db
+    ).get_active_for_user(current_user.id)
     history = WorkoutHistory(db)
     exercise_progress = await history.workout_progress(workout, current_user.id)
     cardio_progress = await history.workout_cardio_progress(

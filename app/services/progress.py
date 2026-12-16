@@ -1495,6 +1495,20 @@ def _prescription_changes(
     elif old_ids != new_ids:
         changes.append("Exercise order changed")
 
+    # When alternatives change, compare the instructions at each position.
+    # Pure reorders still compare instructions by Exercise.
+    if len(old) == len(new) and sorted(old_ids) != sorted(new_ids):
+        pairs = list(zip(old, new, strict=True))
+        if any(_position_targets_changed(before, after) for before, after in pairs):
+            changes.append("Targets changed")
+        if any(
+            before.get("rest_seconds") != after.get("rest_seconds")
+            for before, after in pairs
+            if before.get("sets") is not None and after.get("sets") is not None
+        ):
+            changes.append("Rest instructions changed")
+        return changes
+
     old_cardio = _cardio_prescription_targets(old)
     new_cardio = _cardio_prescription_targets(new)
     cardio_ids = old_cardio.keys() | new_cardio.keys()
@@ -1541,6 +1555,25 @@ def _prescription_changes(
     return changes
 
 
+def _cardio_target_signature(row):
+    targets = row.get("targets")
+    if not isinstance(targets, dict):
+        return None
+    units = row.get("measurement_units") or {}
+    return {name: (value, units.get(name)) for name, value in targets.items()}
+
+
+def _position_targets_changed(before, after):
+    old = _cardio_target_signature(before)
+    new = _cardio_target_signature(after)
+    if old is not None and new is not None:
+        return old != new
+    if old is not None or new is not None:
+        # Legacy strength-style cardio rows have no known cardio targets.
+        return before.get("exercise_id") != after.get("exercise_id")
+    return any(before.get(key) != after.get(key) for key in ("sets", "reps"))
+
+
 def _cardio_prescription_targets(rows):
     cardio_ids = {
         row["exercise_id"] for row in rows if isinstance(row.get("targets"), dict)
@@ -1549,13 +1582,7 @@ def _cardio_prescription_targets(rows):
     for row in rows:
         if row.get("exercise_id") not in cardio_ids:
             continue
-        targets = row.get("targets")
-        units = row.get("measurement_units") or {}
-        signature = (
-            {name: (value, units.get(name)) for name, value in targets.items()}
-            if isinstance(targets, dict)
-            else None
-        )
+        signature = _cardio_target_signature(row)
         by_exercise[row["exercise_id"]].append(
             (row.get("workout_exercise_id"), signature)
         )

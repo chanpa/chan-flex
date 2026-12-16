@@ -1,4 +1,4 @@
-{% for item in [item] + (item.alternatives | default([])) %}
+{% for item in choices %}
     {% if not loop.first %}<p class="text-muted">or</p>{% endif %}
     <p>
         {{ item.name }}{% if item.targets %}
