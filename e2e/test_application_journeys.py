@@ -2504,6 +2504,9 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 await page.goto(browser_app["base_url"] + "/programs/published")
                 await expect(page.get_by_text("Revision 1").first).to_be_visible()
                 listing_card = page.locator("article").filter(has_text=name)
+                await expect(
+                    listing_card.get_by_text("0 saves · 0 current followers")
+                ).to_be_visible()
                 listing_url = await listing_card.get_by_role(
                     "link", name="Preview public listing"
                 ).get_attribute("href")
