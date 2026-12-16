@@ -11,7 +11,10 @@ from app.official_program_templates_v1 import PROGRAMS
 from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
 
 revision = "20261216_curated_official_programs"
-down_revision = "20261216_chill_official_programs"
+down_revision = (
+    "20261216_chill_official_programs",
+    "20261216_community_reports",
+)
 branch_labels = None
 depends_on = None
 
