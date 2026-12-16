@@ -50,7 +50,7 @@ _Avoid_: Interested
 A personal **Program** someone currently trains with, either created by them or copied from the **Program Catalog**. A person can follow several different **Programs** at once.
 
 **Archived Program**:
-A personal **Program** someone has stopped following. It retains their edits and training history and can be restored.
+A personal **Program** set aside from training and editing. It retains edits and training history and can be restored. A person can stop following a Program they created and keep it available for editing without archiving it.
 
 **Training goal**:
 An outcome a **Program** aims to support. A **Program** can target several goals, such as strength and muscle growth.

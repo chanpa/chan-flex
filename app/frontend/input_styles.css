@@ -524,20 +524,20 @@ main:has(> .hero) {
 }
 
 @layer components {
-    .publication-goal {
+    .checkbox-option {
         @apply flex items-center gap-3 rounded-xl border px-3 py-3 text-sm font-medium cursor-pointer transition-colors;
         background: var(--bg-surface);
         border-color: var(--border);
     }
-    .publication-goal:hover {
+    .checkbox-option:hover {
         border-color: var(--accent-border);
     }
-    .publication-goal:has(:checked) {
+    .checkbox-option:has(:checked) {
         background: var(--accent-dim);
         border-color: var(--accent);
         color: var(--accent);
     }
-    .publication-goal input {
+    .checkbox-option input {
         @apply size-5 shrink-0 cursor-pointer;
         accent-color: var(--accent);
     }

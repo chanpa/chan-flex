@@ -25,12 +25,25 @@ class ProgramRepository:
     async def get_all_for_user(
         self, user_id: str, *, archived: bool = False
     ) -> list[Program]:
-        result = await self.session.execute(
-            self._base_query()
-            .where(Program.user_id == user_id, Program.is_archived.is_(archived))
-            .order_by(Program.created_at.desc())
+        query = self._base_query().where(
+            Program.user_id == user_id, Program.is_archived.is_(archived)
         )
-        return result.scalars().all()
+        if not archived:
+            query = query.where(Program.following_paused.is_(False))
+        return list(
+            await self.session.scalars(query.order_by(Program.created_at.desc()))
+        )
+
+    async def get_created_programs(self, user_id: str) -> list[Program]:
+        query = self._base_query().where(
+            Program.user_id == user_id,
+            Program.is_archived.is_(False),
+            Program.source_listing_id.is_(None),
+            Program.source_community_id.is_(None),
+        )
+        return list(
+            await self.session.scalars(query.order_by(Program.created_at.desc()))
+        )
 
     async def get_followed_copy(self, user_id: str, listing_id: str) -> str | None:
         return await self.session.scalar(

@@ -4,7 +4,15 @@
 
 {% block content %}
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-        / <a href="/programs/discover">Discover</a> / {{ listing.name }}
+        / <a href="/programs">Programs</a>
+        {% if from_published %}
+            / <a href="/programs/published">Published</a>
+        {% elif from_saved %}
+            / <a href="/programs/saved">Saved for later</a>
+        {% else %}
+            / <a href="/programs/discover{{ query_suffix }}">Discover</a>
+        {% endif %}
+        / {{ listing.name }}
     </nav>
     <header class="mt-4 mb-6 space-y-3 wrap-anywhere">
         <h1 class="display text-3xl sm:text-4xl font-bold">
@@ -91,7 +99,7 @@
     <div class="flex flex-wrap items-center gap-3 my-6">
         <form
             method="post"
-            action="/programs/discover/{{ listing.id }}/{{ 'unsave' if saved else 'save' }}"
+            action="/programs/discover/{{ listing.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
         >
             <button class="btn-ghost" type="submit">
                 {{ 'Remove from Saved' if saved else 'Save Program' }}

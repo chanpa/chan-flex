@@ -161,6 +161,9 @@ class SessionWrites:
                 "This workout is archived or belongs to an archived program."
             )
 
+        if program.following_paused:
+            raise WorkoutUnavailable("Follow this Program before starting a Workout.")
+
         active_sessions = await SessionRepository(self.db).get_active_for_user(user_id)
         for active_session in active_sessions:
             if active_session.workout_id == workout_id:

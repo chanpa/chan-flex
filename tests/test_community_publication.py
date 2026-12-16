@@ -42,6 +42,11 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert "Started Session" not in str(listing.snapshot)
     assert (await client.get("/programs/published")).status_code == 200
 
+    created = await client.get("/programs/mine")
+    assert program.name in created.text
+    assert ">Published</p>" in compact_html(created.text)
+    assert ">Unpublished</p>" not in compact_html(created.text)
+
     viewer = User(google_id="viewer", email="viewer@example.test", name="Private Name")
     db_session.add(viewer)
     await db_session.commit()

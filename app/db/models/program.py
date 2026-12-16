@@ -32,6 +32,10 @@ class Program(Base):
         Boolean, default=False, server_default=false()
     )
 
+    following_paused: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
+
     progression: Mapped[str | None] = mapped_column(Text)
     source_listing_id: Mapped[str | None] = mapped_column(
         ForeignKey("official_programs.id")
@@ -59,6 +63,10 @@ class Program(Base):
         primaryjoin=lambda: and_(Program.id == ProgramRun.program_id, open_run),
         viewonly=True,
     )
+
+    @property
+    def is_created(self) -> bool:
+        return self.source_listing_id is None and self.source_community_id is None
 
     @property
     def available_workouts(self) -> list["Workout"]:

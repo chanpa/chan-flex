@@ -1,20 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Saved Programs — ChanFlex{% endblock %}
 {% block content %}
-    <div class="top-container">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            /
-            <a href="/programs{{ '?archived=true' if archived else '' }}"
-                >{{ 'Archived Programs' if archived else 'Following' }}</a
-            >
-            / <span class="breadcrumb-active">Saved</span>
-        </nav>
-        <a
-            class="btn-ghost"
-            href="/programs/discover{{ '?archived=true' if archived else '' }}"
-            >Discover</a
-        >
-    </div>
+    {% set destination = 'Saved for later' %}
+    {% include "programs/_navigation.html" %}
 
     {% if listings %}
         {% include "programs/_catalog_cards.html" %}

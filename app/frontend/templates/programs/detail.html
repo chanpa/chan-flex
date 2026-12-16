@@ -2,7 +2,7 @@
 {% block title %}{{ program.name }} — ChanFlex{% endblock %}
 
 {% block content %}
-    <div class="top-container">
+    <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs">
             /
             <a href="/programs">Programs</a>
@@ -27,6 +27,19 @@
                 {% endif %}
             </button>
         </form>
+        {% if not program.is_archived and program.is_created %}
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/following/{{ 'start' if program.following_paused else 'stop' }}"
+            >
+                <button
+                    type="submit"
+                    class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+                >
+                    {{ 'Follow Program' if program.following_paused else 'Stop Following' }}
+                </button>
+            </form>
+        {% endif %}
         {% if not program.is_archived and not program.source_listing_id %}
             <a class="btn-ghost" href="/programs/{{ program.id }}/publish"
                 >Publish</a

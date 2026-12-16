@@ -2240,19 +2240,63 @@ async def test_official_program_discovery_from_programs(browser_app):
                         .get_by_role("link", name="Programs", exact=True)
                         .click()
                     )
+                    destinations = page.get_by_role(
+                        "navigation", name="Program destinations"
+                    )
+                    labels = [
+                        "Current",
+                        "My Programs",
+                        "Saved for later",
+                        "Archived Programs",
+                        "Published",
+                        "Discover",
+                    ]
+                    for label in labels:
+                        await destinations.get_by_role(
+                            "link", name=label, exact=True
+                        ).click()
+                        await page.reload()
+                        await expect(destinations.get_by_role("link")).to_have_text(
+                            [*labels, "New Program"]
+                        )
+                        await expect(
+                            destinations.locator('[aria-current="page"]')
+                        ).to_have_text(label)
+                        breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
+                        await expect(
+                            breadcrumb.get_by_role("link", name="Programs", exact=True)
+                        ).to_be_visible()
+                        await expect(
+                            breadcrumb.locator('[aria-current="page"]')
+                        ).to_have_text(label)
+                        breadcrumb_box = await breadcrumb.bounding_box()
+                        destinations_box = await destinations.bounding_box()
+                        assert breadcrumb_box is not None
+                        assert destinations_box is not None
+                        assert destinations_box["x"] == pytest.approx(
+                            breadcrumb_box["x"]
+                        )
+                        assert (
+                            destinations_box["y"]
+                            >= breadcrumb_box["y"] + breadcrumb_box["height"]
+                        )
+                    await page.go_back()
+                    await expect(
+                        destinations.locator('[aria-current="page"]')
+                    ).to_have_text("Published")
+                    await destinations.get_by_role(
+                        "link", name="Current", exact=True
+                    ).click()
+
                     if account == "existing":
                         await expect(
                             page.get_by_role("heading", name="Browser Test Program")
                         ).to_be_visible()
                         await page.get_by_role("link", name="Archived Programs").click()
-                        programs_label = "Archived Programs"
-                        programs_url = f"{base_url}/programs?archived=true"
                     else:
                         await expect(
                             page.get_by_text("No programs yet")
                         ).to_be_visible()
-                        programs_label = "Following"
-                        programs_url = f"{base_url}/programs"
 
                     discover = page.locator(".top-container").get_by_role(
                         "link", name="Discover", exact=True
@@ -2336,11 +2380,13 @@ async def test_official_program_discovery_from_programs(browser_app):
 
                     await (
                         page.get_by_role("navigation", name="Breadcrumb")
-                        .get_by_role("link", name=programs_label, exact=True)
+                        .get_by_role("link", name="Programs", exact=True)
                         .click()
                     )
-                    await expect(page).to_have_url(programs_url)
-                    await page.get_by_role("link", name="Saved", exact=True).click()
+                    await expect(page).to_have_url(f"{base_url}/programs")
+                    await page.get_by_role(
+                        "link", name="Saved for later", exact=True
+                    ).click()
                     await page.get_by_role("link", name="Upper / Lower").click()
                     await expect(
                         page.get_by_role("heading", level=1, name="Upper / Lower")
@@ -2349,13 +2395,15 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await expect(
                         page.get_by_role("button", name="Save Program")
                     ).to_be_visible()
-                    await page.get_by_role("link", name="Saved", exact=True).click()
+                    await page.get_by_role(
+                        "link", name="Saved for later", exact=True
+                    ).click()
                     await expect(
                         page.get_by_text("No saved Programs yet.")
                     ).to_be_visible()
                     await page.get_by_role("link", name="Discover", exact=True).click()
                     await expect(page.get_by_role("searchbox")).to_be_visible()
-                    await page.goto(programs_url)
+                    await page.goto(f"{base_url}/programs")
                     if account == "new":
                         await expect(
                             page.get_by_text("No programs yet")
@@ -2387,7 +2435,11 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                 await page.goto(base_url)
                 await page.get_by_role("link", name="Sign in with Google").click()
                 await page.goto(f"{base_url}/programs")
-                await expect(page.get_by_text("Following", exact=True)).to_be_visible()
+                await expect(
+                    page.get_by_role("navigation", name="Breadcrumb").get_by_text(
+                        "Current", exact=True
+                    )
+                ).to_be_visible()
                 await page.get_by_role("link", name="Discover", exact=True).click()
                 await (
                     page.get_by_role("link")
@@ -2551,8 +2603,20 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                     }"""
                 )
                 listing_url = await listing_card.get_by_role(
-                    "link", name="Preview public listing"
+                    "link", name="View public listing"
                 ).get_attribute("href")
+                await listing_card.get_by_role(
+                    "link", name="View public listing"
+                ).click()
+                await expect(
+                    page.get_by_role("heading", level=1, name=name)
+                ).to_be_visible()
+                published_crumb = page.get_by_role(
+                    "navigation", name="Breadcrumb"
+                ).get_by_role("link", name="Published", exact=True)
+                await published_crumb.click()
+                await listing_card.get_by_role("link", name="Preview update").click()
+                await published_crumb.click()
                 await listing_card.get_by_role("link", name="Preview update").click()
                 await expect(
                     page.get_by_role("heading", name="Preview Program update")
@@ -2569,8 +2633,8 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 await expect(page.get_by_text("Withdrawn").first).to_be_visible()
                 listing_card = page.locator("article").filter(has_text=name)
                 await expect(
-                    listing_card.get_by_role("link", name="Preview public listing")
-                ).to_have_attribute("href", listing_url)
+                    listing_card.get_by_role("link", name="View public listing")
+                ).to_have_count(0)
                 await listing_card.get_by_role(
                     "link", name="Republish or update"
                 ).click()
@@ -2580,6 +2644,9 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 await page.get_by_role("button", name="Confirm update").click()
                 await expect(page.get_by_text("Revision 3").first).to_be_visible()
                 await expect(page.get_by_text("Withdrawn")).to_have_count(0)
+                await expect(
+                    listing_card.get_by_role("link", name="View public listing")
+                ).to_have_attribute("href", listing_url)
                 await context.close()
         finally:
             await browser.close()

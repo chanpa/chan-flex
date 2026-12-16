@@ -126,17 +126,7 @@ class PlanMutations:
             plan = await self._get_workout(workout_id, program_id)
 
         if archived and not plan.is_archived:
-            active = (
-                select(WorkoutSession.id)
-                .join(WorkoutSession.workout)
-                .where(
-                    Workout.program_id == program_id,
-                    WorkoutSession.finished_at.is_(None),
-                )
-            )
-            if workout_id is not None:
-                active = active.where(Workout.id == workout_id)
-            if await self.db.scalar(select(exists(active))):
+            if await self._has_active_session(program_id, workout_id):
                 raise PlanHasActiveSession(
                     "Finish or abandon the Active Session before archiving this plan."
                 )
@@ -146,6 +136,46 @@ class PlanMutations:
 
         plan.is_archived = archived
         await self.db.commit()
+
+    async def set_following(
+        self, user_id: str, program_id: str, *, following: bool
+    ) -> None:
+        program = await self._lock_owned_program(user_id, program_id)
+        if program.is_archived or not program.is_created:
+            raise PlanUnavailable(
+                "Only an unarchived Program you created can change following here."
+            )
+        if program.following_paused == (not following):
+            await self.db.commit()
+            return
+
+        if following:
+            self.db.add(ProgramRun(program_id=program_id))
+        else:
+            if await self._has_active_session(program_id):
+                raise PlanHasActiveSession(
+                    "Finish or abandon the Active Session before stopping following."
+                )
+            run = await ProgramRepository(self.db).get_open_run(program_id)
+            if run is not None:
+                run.is_closed = True
+        program.following_paused = not following
+        await self.db.commit()
+
+    async def _has_active_session(
+        self, program_id: str, workout_id: str | None = None
+    ) -> bool:
+        active = (
+            select(WorkoutSession.id)
+            .join(WorkoutSession.workout)
+            .where(
+                Workout.program_id == program_id,
+                WorkoutSession.finished_at.is_(None),
+            )
+        )
+        if workout_id is not None:
+            active = active.where(Workout.id == workout_id)
+        return bool(await self.db.scalar(select(exists(active))))
 
     async def _set_program_run_state(
         self, user_id: str, program: Program, archived: bool
@@ -160,6 +190,9 @@ class PlanMutations:
             self.db
         ).get_followed_copy(user_id, program.source_listing_id):
             raise PlanUnavailable("You already follow another copy of this Program.")
+
+        if program.following_paused:
+            return
 
         has_closed_run = await self.db.scalar(
             select(

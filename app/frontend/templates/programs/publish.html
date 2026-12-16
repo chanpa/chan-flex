@@ -1,6 +1,17 @@
-{% extends "base.html" %}{% block title %}Preview publication — ChanFlex{% endblock %}{% block content %}
+{% extends "base.html" %}
+{% from "components/ui.html" import checkbox_option %}
+{% block title %}
+    {{ 'Preview Program update' if publication else 'Preview publication' }}
+    — ChanFlex
+{% endblock %}
+{% block content %}
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-        / <a href="/programs">Current</a> / Preview publication
+        / <a href="/programs">Programs</a>
+        {% if publication %}
+            / <a href="/programs/published">Published</a> / Preview update
+        {% else %}
+            / Preview publication
+        {% endif %}
     </nav>
     <h1 class="display text-3xl font-bold my-4">
         {{ 'Preview Program update' if publication else 'Preview shared snapshot' }}
@@ -62,15 +73,7 @@
                 class="grid grid-cols-1 min-[370px]:grid-cols-2 sm:grid-cols-3 gap-3"
             >
                 {% for key,label in goals.items() %}
-                    <label class="publication-goal">
-                        <input
-                            type="checkbox"
-                            name="goal"
-                            value="{{ key }}"
-                            {% if key in selected %}checked{% endif %}
-                        />
-                        {{ label }}
-                    </label>
+                    {{ checkbox_option('goal', key, label, key in selected) }}
                 {% endfor %}
             </div>
             {% if errors.goal %}<p role="alert">{{ errors.goal }}</p>{% endif %}

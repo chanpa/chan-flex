@@ -499,9 +499,6 @@
   .justify-center {
     justify-content: center;
   }
-  .justify-end {
-    justify-content: flex-end;
-  }
   .gap-1 {
     gap: calc(var(--spacing) * 1);
   }
@@ -2056,7 +2053,7 @@ main:has(> .hero) {
   }
 }
 @layer components {
-  .publication-goal {
+  .checkbox-option {
     display: flex;
     cursor: pointer;
     align-items: center;
@@ -2076,15 +2073,15 @@ main:has(> .hero) {
     background: var(--bg-surface);
     border-color: var(--border);
   }
-  .publication-goal:hover {
+  .checkbox-option:hover {
     border-color: var(--accent-border);
   }
-  .publication-goal:has(:checked) {
+  .checkbox-option:has(:checked) {
     background: var(--accent-dim);
     border-color: var(--accent);
     color: var(--accent);
   }
-  .publication-goal input {
+  .checkbox-option input {
     width: calc(var(--spacing) * 5);
     height: calc(var(--spacing) * 5);
     flex-shrink: 0;

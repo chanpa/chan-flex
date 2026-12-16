@@ -3,7 +3,6 @@ import os
 import re
 import subprocess
 import sys
-from html import unescape
 from pathlib import Path
 
 import pytest
@@ -331,7 +330,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         )
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261216_repair_community"
+            == "20261216_following_paused"
         )
 
 
@@ -398,13 +397,15 @@ async def test_discover_filters_published_programs(anonymous_client, seeded_prog
     await anonymous_client.get("/auth/login", follow_redirects=True)
 
     unfiltered = await anonymous_client.get("/programs/discover?archived=true")
+    canonical = await anonymous_client.get("/programs/discover")
+    assert unfiltered.text == canonical.text
     assert "Clear filters" not in unfiltered.text
     filtered = await anonymous_client.get(
         "/programs/discover?archived=true&search=body"
     )
-    assert 'href="/programs/discover?archived=true">Clear filters' in compact_html(
-        filtered.text
-    )
+    canonical_filtered = await anonymous_client.get("/programs/discover?search=body")
+    assert filtered.text == canonical_filtered.text
+    assert 'href="/programs/discover">Clear filters' in compact_html(filtered.text)
 
     async def listings(**filters):
         response = await anonymous_client.get("/programs/discover", params=filters)
@@ -516,17 +517,13 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
     assert (await client.get(saved)).text.count(
         f'href="{preview}?from_saved=true"'
     ) == 1
-    archived_saved = f"{saved}?archived=true"
     archived_programs = await client.get("/programs?archived=true")
-    assert f'href="{archived_saved}">Saved' in compact_html(archived_programs.text)
-    archived_view = await client.get(archived_saved)
-    assert 'href="/programs/discover?archived=true">Discover' in compact_html(
-        archived_view.text
-    )
-    archived_preview = f"{preview}?from_saved=true&archived=true"
-    assert f'href="{archived_preview}"' in unescape(compact_html(archived_view.text))
-    archived_detail = await client.get(archived_preview)
-    assert f'href="{archived_saved}">Saved' in compact_html(archived_detail.text)
+    assert 'href="/programs/saved"' in archived_programs.text
+    archived_view = await client.get(f"{saved}?archived=true")
+    assert 'href="/programs/discover"' in archived_view.text
+    assert f'href="{preview}?from_saved=true"' in archived_view.text
+    archived_detail = await client.get(f"{preview}?from_saved=true&archived=true")
+    assert f'href="{saved}">Saved for later' in compact_html(archived_detail.text)
     assert program_links(await client.get("/programs")) == owner_programs
 
     await client.post("/auth/logout")

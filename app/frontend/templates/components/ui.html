@@ -47,3 +47,15 @@
         {% endif %}
     </div>
 {% endmacro %}
+
+{% macro checkbox_option(name, value, label, checked=false) %}
+    <label class="checkbox-option">
+        <input
+            type="checkbox"
+            name="{{ name }}"
+            value="{{ value }}"
+            {% if checked %}checked{% endif %}
+        />
+        {{ label }}
+    </label>
+{% endmacro %}

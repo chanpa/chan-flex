@@ -1,3 +1,5 @@
+from typing import Literal
+from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, HTTPException, Request
 import hashlib
 import json
@@ -61,6 +63,34 @@ async def list_programs(
     )
 
 
+@router.get("/mine", response_class=HTMLResponse)
+async def created_programs(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    programs = await ProgramRepository(db).get_created_programs(current_user.id)
+    publications = await db.execute(
+        select(CommunityProgram.source_program_id, CommunityProgram.withdrawn).where(
+            CommunityProgram.author_id == current_user.id,
+            CommunityProgram.source_program_id.in_(
+                [program.id for program in programs]
+            ),
+        )
+    )
+    return render(
+        request,
+        "programs/list.html",
+        {
+            "programs": programs,
+            "created": True,
+            "publications": dict(publications.all()),
+        },
+        current_user=current_user,
+        active_page="programs",
+    )
+
+
 @router.get("/new", response_class=HTMLResponse)
 async def new_program_form(
     request: Request,
@@ -78,11 +108,9 @@ async def new_program_form(
 @router.get("/saved", response_class=HTMLResponse)
 async def saved_programs(
     request: Request,
-    archived: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    saved_listings = await SavedProgramRepository(db).listings(current_user.id)
     raw_listings = await SavedProgramRepository(db).listings(current_user.id)
     saved_listings = [
         CatalogListing.from_official(program)
@@ -106,8 +134,7 @@ async def saved_programs(
         {
             "listings": saved_listings,
             "unavailable": unavailable,
-            "archived": archived,
-            "query_suffix": "?from_saved=true" + ("&archived=true" if archived else ""),
+            "query_suffix": "?from_saved=true",
             "sources": {"official": "Official", "community": "Community"},
         },
         current_user=current_user,
@@ -118,7 +145,6 @@ async def saved_programs(
 @router.get("/discover", response_class=HTMLResponse)
 async def discover_programs(
     request: Request,
-    archived: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -161,8 +187,7 @@ async def discover_programs(
         "programs/discover.html",
         {
             "listings": [item for item in catalog if filters.matches(item)],
-            "archived": archived,
-            "query_suffix": f"?{request.query_params}" if request.query_params else "",
+            "query_suffix": catalog_query_suffix(request),
             "filters": filters,
             "filter_choices": filter_choices,
             "goals": GOALS,
@@ -180,8 +205,8 @@ async def discover_programs(
 async def preview_official_program(
     request: Request,
     listing_id: str,
-    archived: bool = False,
     from_saved: bool = False,
+    from_published: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -238,6 +263,10 @@ async def preview_official_program(
                 "snapshot": listing.snapshot,
                 "followed_copy": followed,
                 "comparison": comparison,
+                "from_saved": from_saved,
+                "from_published": from_published
+                and listing.author_id == current_user.id,
+                "query_suffix": catalog_query_suffix(request),
                 "saved": await SavedProgramRepository(db).contains(
                     current_user.id, listing_id
                 ),
@@ -260,13 +289,12 @@ async def preview_official_program(
             "listing": listing,
             "followed_copy": followed_copy,
             "archived_copies": archived_copies,
-            "archived": archived,
             "from_saved": from_saved,
             "saved": await SavedProgramRepository(db).contains(
                 current_user.id, listing_id
             ),
             "cardio_measurement_rows": cardio_measurement_rows,
-            "query_suffix": f"?{request.query_params}" if request.query_params else "",
+            "query_suffix": catalog_query_suffix(request),
         },
         current_user=current_user,
         active_page="programs",
@@ -311,12 +339,23 @@ async def require_official_listing(
     return listing
 
 
+def catalog_query_suffix(request: Request) -> str:
+    query = urlencode(
+        [
+            (key, value)
+            for key, value in request.query_params.multi_items()
+            if key != "archived"
+        ]
+    )
+    return f"?{query}" if query else ""
+
+
 def saved_program_redirect(request: Request, listing_id: str) -> RedirectResponse:
     preview_path = request.url_for(
         "preview_official_program", listing_id=listing_id
     ).path
     return RedirectResponse(
-        preview_path + (f"?{request.url.query}" if request.url.query else ""),
+        preview_path + catalog_query_suffix(request),
         status_code=303,
     )
 
@@ -666,6 +705,24 @@ async def get_program(
         current_user=current_user,
         active_page="programs",
     )
+
+
+@router.post("/{program_id}/following/{action}")
+async def change_program_following(
+    program_id: str,
+    action: Literal["start", "stop"],
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanMutations(db).set_following(
+            current_user.id, program_id, following=action == "start"
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (PlanUnavailable, PlanHasActiveSession) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
 
 
 @router.post("/{program_id}/delete", include_in_schema=False)

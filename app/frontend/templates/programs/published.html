@@ -1,11 +1,6 @@
 {% extends "base.html" %}{% block title %}Published — ChanFlex{% endblock %}{% block content %}
-    <div class="top-container">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/programs">Current</a> /
-            <span class="breadcrumb-active">Published</span>
-        </nav>
-        <a class="btn-ghost" href="/programs/new">New Program</a>
-    </div>
+    {% set destination = 'Published' %}
+    {% include "programs/_navigation.html" %}
     <h1 class="display text-3xl font-bold mb-6">Published programs</h1>
     <div class="card-stack">
         {% for listing in listings %}
@@ -55,12 +50,12 @@
                             >{{ 'Republish or update' if listing.withdrawn else 'Preview update' }}</a
                         >
                     {% endif %}
-                    <a
-                        class="btn-ghost text-center"
-                        href="/programs/discover/{{ listing.id }}"
-                        >Preview public listing</a
-                    >
                     {% if not listing.withdrawn %}
+                        <a
+                            class="btn-ghost text-center"
+                            href="/programs/discover/{{ listing.id }}?from_published=true"
+                            >View public listing</a
+                        >
                         <form
                             class="sm:ml-auto"
                             method="post"

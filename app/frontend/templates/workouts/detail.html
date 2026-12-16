@@ -63,7 +63,7 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
-            {% if available and workout.exercises %}
+            {% if available and workout.exercises and not program.following_paused %}
                 <form
                     method="post"
                     action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"

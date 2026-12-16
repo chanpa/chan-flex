@@ -3,16 +3,8 @@
 {% block content %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            /
-            <a href="/programs{{ '?archived=true' if archived else '' }}"
-                >{{ 'Archived Programs' if archived else 'Following' }}</a
-            >
-            {% if from_saved %}
-                /
-                <a
-                    href="/programs/saved{{ '?archived=true' if archived else '' }}"
-                    >Saved</a
-                >
+            / <a href="/programs">Programs</a> {% if from_saved %}
+                / <a href="/programs/saved">Saved for later</a>
             {% else %}
                 / <a href="/programs/discover{{ query_suffix }}">Discover</a>
             {% endif %}
