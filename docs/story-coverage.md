@@ -113,3 +113,7 @@ Finished Session total. Physical host reboot remains unverified.
 ## User story validation — inappropriate Community Program reports (#130)
 
 - **ACCESS-02, NAV-01:** `tests/test_community_reports.py::test_community_report_submission_retry_and_stale` checks blank rejection, successful submission, duplicate retry, preserved snapshot/time and stale revision rejection. Phone and desktop browser journey remains pending. Operator review uses the documented restricted server shell CLI; shell/database access is the authorization boundary.
+
+## User story validation — Community Program report browser journey (#130)
+
+- **ACCESS-02, NAV-01:** `e2e/test_community_reports.py::test_report_submission_confirmation_on_phone_and_desktop` seeds a published Community Program and a follower copy, then at 390px and 1280px opens the exact preview, submits a reason, sees the confirmation, reloads the still-published listing, and opens the retained personal copy. This verifies reporting neither withdraws the listing nor removes follower copies. No live operator review UI exists by design; see `docs/agents/community-report-review.md` for the server-shell CLI boundary.
