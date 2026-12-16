@@ -23,6 +23,13 @@ DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
 
 async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str:
     await lock_user_writes(db, user_id)
+    listing = await db.get(OfficialProgram, listing_id)
+    community = False
+    if listing is None:
+        listing = await db.get(CommunityProgram, listing_id)
+        community = listing is not None
+    if listing is None or (community and listing.withdrawn):
+        raise PlanNotFound("Program not found")
     existing = await ProgramRepository(db).get_followed_copy(user_id, listing_id)
     existing = existing or await ProgramRepository(db).get_followed_community_copy(
         user_id, listing_id
@@ -31,13 +38,6 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
         await db.commit()
         return existing
 
-    listing = await db.get(OfficialProgram, listing_id)
-    community = False
-    if listing is None:
-        listing = await db.get(CommunityProgram, listing_id)
-        community = listing is not None
-    if listing is None:
-        raise PlanNotFound("Program not found")
     snapshot = (
         listing.snapshot
         if community

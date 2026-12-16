@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityProgram, OfficialProgram, User
+from app.db.models import CommunityProgram, OfficialProgram, Program, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
@@ -182,6 +182,45 @@ async def preview_official_program(
             raise HTTPException(status_code=404, detail="Program not found")
         repo = ProgramRepository(db)
         followed = await repo.get_followed_community_copy(current_user.id, listing_id)
+        comparison = None
+        followed_program = await db.get(Program, followed) if followed else None
+        if followed_program and followed_program.source_revision != listing.revision:
+            old = next(
+                (
+                    row
+                    for row in listing.revisions
+                    if row.get("revision") == followed_program.source_revision
+                ),
+                None,
+            )
+            old = old or {
+                "revision": followed_program.source_revision,
+                "snapshot": {},
+                "name": "",
+                "description": "",
+                "goals": [],
+                "experience": "",
+                "weekly_frequency": [],
+                "duration_weeks": None,
+            }
+            comparison = {
+                "from_revision": followed_program.source_revision,
+                "to_revision": listing.revision,
+                "fields": [
+                    (label, old.get(key), getattr(listing, key))
+                    for key, label in (
+                        ("name", "Name"),
+                        ("description", "Description"),
+                        ("goals", "Goals"),
+                        ("experience", "Experience"),
+                        ("weekly_frequency", "Sessions per week"),
+                        ("duration_weeks", "Duration"),
+                    )
+                    if old.get(key) != getattr(listing, key)
+                ],
+                "old_workouts": old.get("snapshot", {}).get("workouts", []),
+                "new_workouts": listing.snapshot.get("workouts", []),
+            }
         return render(
             request,
             "programs/community_preview.html",
@@ -189,6 +228,7 @@ async def preview_official_program(
                 "listing": listing,
                 "snapshot": listing.snapshot,
                 "followed_copy": followed,
+                "comparison": comparison,
             },
             current_user=current_user,
             active_page="programs",
@@ -330,6 +370,12 @@ async def publish_preview(
     if not program or program.is_archived:
         raise HTTPException(status_code=404, detail="Program not found")
     snapshot = snapshot_program(program)
+    publication = await db.scalar(
+        select(CommunityProgram).where(
+            CommunityProgram.author_id == current_user.id,
+            CommunityProgram.source_program_id == program_id,
+        )
+    )
     preview_digest = hashlib.sha256(
         json.dumps(snapshot, sort_keys=True).encode()
     ).hexdigest()
@@ -339,6 +385,7 @@ async def publish_preview(
         {
             "program": program,
             "snapshot": snapshot,
+            "publication": publication,
             "preview_digest": preview_digest,
             "goals": GOALS,
             "experience": EXPERIENCE,
