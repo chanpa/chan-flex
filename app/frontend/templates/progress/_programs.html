@@ -45,7 +45,11 @@
                 <div class="flex flex-wrap gap-3 items-end">
                     <label class="field-label">
                         <span>Program</span>
-                        <select class="select-field" name="program_id">
+                        <select
+                            class="select-field"
+                            name="program_id"
+                            onchange="if (this.form.elements.run_id) this.form.elements.run_id.value = ''"
+                        >
                             <option value="">Choose a Program</option>
                             {% for item in programs %}
                                 <option
@@ -59,6 +63,23 @@
                             {% endfor %}
                         </select>
                     </label>
+                    {% if program %}
+                        <label class="field-label">
+                            <span>Run</span>
+                            <select class="select-field" name="run_id">
+                                <option value="">All Runs</option>
+                                {% for run in runs %}
+                                    <option
+                                        value="{{ run.id }}"
+                                        {% if run.id == run_id %}selected{% endif %}
+                                    >
+                                        Run {{ loop.index }} ·
+                                        {{ local_datetime(run.started_on, current_user.timezone).strftime('%b %-d, %Y') if run.started_on else 'Unstarted' }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endif %}
                     <label class="field-label">
                         <span>Date range</span>
                         <select class="select-field" name="range">
@@ -175,7 +196,7 @@
                         {% for point in points %}
                             {% set bar_height = 2 if point.value == 0 and point.session_count else ((point.value / max_value.value * 152) if point.value is not none and max_value.value else 0) %}
                             <a
-                                href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}"
+                                href="/progress/programs?program_id={{ program.id }}{% if run_id %}&amp;run_id={{ run_id }}{% endif %}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}"
                                 tabindex="0"
                                 aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions"
                             >
@@ -228,7 +249,7 @@
                                         <td>
                                             <a
                                                 class="progress-link"
-                                                href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}"
+                                                href="/progress/programs?program_id={{ program.id }}{% if run_id %}&amp;run_id={{ run_id }}{% endif %}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}"
                                                 >View sessions</a
                                             >
                                         </td>
