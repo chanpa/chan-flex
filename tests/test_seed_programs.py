@@ -237,19 +237,25 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
     seeded_programs,
 ):
     database_url, sessions = seeded_programs
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "20261216_official_programs"],
+        cwd=ROOT,
+        env={**os.environ, "DATABASE_URL": database_url},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert downgrade.returncode == 0, downgrade.stdout + downgrade.stderr
     async with sessions.begin() as session:
         # Simulate the table and one listing surviving an interrupted upgrade.
-        await session.execute(text("DROP TABLE saved_programs"))
         await session.execute(
             text("UPDATE alembic_version SET version_num = '20261216_program_runs'")
         )
         await session.execute(
             text("DELETE FROM official_programs WHERE id != 'full-body-ab'")
         )
-        surviving = await session.get(OfficialProgram, "full-body-ab")
-        original_workouts = surviving.workouts
-        await session.execute(
-            text("ALTER TABLE official_programs DROP COLUMN duration_weeks")
+        original_workouts = await session.scalar(
+            text("SELECT workouts FROM official_programs WHERE id = 'full-body-ab'")
         )
 
     result = subprocess.run(
@@ -269,11 +275,15 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
             "upper-lower",
             "push-pull-legs",
         }
-        surviving = await session.get(OfficialProgram, "full-body-ab")
-        assert surviving.workouts == original_workouts
+        assert (
+            await session.scalar(
+                text("SELECT workouts FROM official_programs WHERE id = 'full-body-ab'")
+            )
+            == original_workouts
+        )
         assert await session.scalar(
             text("SELECT version_num FROM alembic_version")
-        ) == ("20261216_saved_programs")
+        ) == ("20261216_follow_programs")
 
 
 async def test_official_preview_keeps_repeated_cardio_occurrences_and_notes(
@@ -462,3 +472,45 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
         assert response.headers["location"] == f"{preview}?from_saved=true"
     assert "No saved Programs yet" in (await client.get(saved)).text
     assert program_links(await client.get("/programs")) == owner_programs
+
+
+async def test_two_accounts_follow_and_edit_independently(
+    anonymous_client, seeded_programs, login_as
+):
+    _, sessions = seeded_programs
+    async with sessions.begin() as session:
+        first = User(google_id="follower-one", email="follower-one@example.test")
+        second = User(google_id="follower-two", email="follower-two@example.test")
+        session.add_all((first, second))
+
+    preview_url = "/programs/discover/full-body-ab"
+    login_as(anonymous_client, first.id)
+    followed = await anonymous_client.post(f"{preview_url}/follow")
+    assert followed.status_code == 303
+    first_copy = followed.headers["location"]
+    assert "Full Body A" in (await anonymous_client.get(first_copy)).text
+    assert "Already following" in (await anonymous_client.get(preview_url)).text
+    edit = await anonymous_client.post(
+        f"{first_copy}/workouts", data={"name": "Private additional training"}
+    )
+    assert edit.status_code == 303
+    assert (
+        "Private additional training" in (await anonymous_client.get(first_copy)).text
+    )
+
+    anonymous_client.cookies.clear()
+    login_as(anonymous_client, second.id)
+    followed = await anonymous_client.post(f"{preview_url}/follow")
+    assert followed.status_code == 303
+    second_copy = followed.headers["location"]
+    assert second_copy != first_copy
+    assert "Full Body A" in (await anonymous_client.get(second_copy)).text
+    assert (
+        "Private additional training"
+        not in (await anonymous_client.get(second_copy)).text
+    )
+    assert (
+        "Private additional training"
+        not in (await anonymous_client.get(preview_url)).text
+    )
+    assert (await anonymous_client.get(first_copy)).status_code == 404

@@ -14,6 +14,7 @@ from app.services.plan_mutations import (
     PlanHasActiveSession,
     PlanMutations,
     PlanNotFound,
+    PlanUnavailable,
 )
 from app.services.program_catalog import (
     EXPERIENCE,
@@ -21,6 +22,8 @@ from app.services.program_catalog import (
     CatalogFilters,
     CatalogListing,
 )
+
+from app.services.program_following import follow_program
 
 router = APIRouter(prefix="/programs", tags=["programs"])
 
@@ -148,11 +151,20 @@ async def preview_official_program(
     current_user: User = Depends(require_current_user),
 ):
     listing = await require_official_listing(db, listing_id)
+    programs = ProgramRepository(db)
+    followed_copy = await programs.get_followed_copy(current_user.id, listing_id)
+    archived_copies = (
+        await programs.get_archived_copies(current_user.id, listing_id)
+        if followed_copy is None
+        else []
+    )
     return render(
         request,
         "programs/official_preview.html",
         {
             "listing": listing,
+            "followed_copy": followed_copy,
+            "archived_copies": archived_copies,
             "archived": archived,
             "from_saved": from_saved,
             "saved": await SavedProgramRepository(db).contains(
@@ -209,6 +221,23 @@ def saved_program_redirect(request: Request, listing_id: str) -> RedirectRespons
         preview_path + (f"?{request.url.query}" if request.url.query else ""),
         status_code=303,
     )
+
+
+@router.post("/discover/{listing_id}/follow")
+async def follow_official_program(
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        program_id = await follow_program(db, current_user.id, listing_id)
+    except PlanNotFound as exc:
+        await db.rollback()
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
 
 
 @router.get("/{program_id}", response_class=HTMLResponse)
@@ -272,6 +301,9 @@ async def restore_program(
         )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
 
 

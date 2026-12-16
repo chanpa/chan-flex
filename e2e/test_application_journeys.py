@@ -2351,3 +2351,78 @@ async def test_official_program_discovery_from_programs(browser_app):
                 await context.close()
         finally:
             await browser.close()
+
+
+async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
+    browser_app,
+):
+    base_url = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            for width, name, workout in (
+                (390, "Full Body A/B", "Full Body A"),
+                (1280, "Upper / Lower", "Upper"),
+            ):
+                context = await browser.new_context(
+                    viewport={"width": width, "height": 800}
+                )
+                page = await context.new_page()
+                await page.goto(base_url)
+                await page.get_by_role("link", name="Sign in with Google").click()
+                await page.goto(f"{base_url}/programs")
+                await expect(page.get_by_text("Following", exact=True)).to_be_visible()
+                await page.get_by_role("link", name="Discover", exact=True).click()
+                await (
+                    page.get_by_role("link")
+                    .filter(has=page.get_by_role("heading", name=name, exact=True))
+                    .click()
+                )
+                preview = page.url
+                await page.get_by_role(
+                    "button", name="Follow Program", exact=True
+                ).click()
+                personal_copy = page.url
+                await expect(
+                    page.get_by_role("heading", level=1, name=name)
+                ).to_be_visible()
+                await page.get_by_role(
+                    "button", name="Stop Following", exact=True
+                ).click()
+                await page.goto(preview)
+                await expect(
+                    page.get_by_role("button", name="Start fresh", exact=True)
+                ).to_be_in_viewport()
+                await page.get_by_role(
+                    "button", name="Restore copy 1", exact=True
+                ).click()
+                await expect(page).to_have_url(personal_copy)
+
+                await page.goto(preview)
+                open_copy = page.get_by_role(
+                    "link", name="Already following · Open your Program"
+                )
+                await expect(open_copy).to_be_in_viewport()
+                assert await page.evaluate(
+                    "document.documentElement.scrollWidth <= window.innerWidth"
+                )
+                await open_copy.click()
+                await expect(page).to_have_url(personal_copy)
+                await (
+                    page.get_by_role("link")
+                    .filter(has=page.get_by_role("heading", name=workout, exact=True))
+                    .click()
+                )
+                await page.get_by_role("button", name="▶ Start", exact=True).click()
+                await expect(page).to_have_url(re.compile(r"/sessions/[a-f0-9-]+$"))
+                page.once("dialog", lambda dialog: dialog.accept())
+                finish = page.locator(
+                    "button[form='finish-form']"
+                    if width < 640
+                    else "#finish-form button[type='submit']"
+                )
+                await finish.click()
+                await expect(finish).to_have_count(0)
+                await context.close()
+        finally:
+            await browser.close()

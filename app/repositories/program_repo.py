@@ -30,6 +30,28 @@ class ProgramRepository:
         )
         return result.scalars().all()
 
+    async def get_followed_copy(self, user_id: str, listing_id: str) -> str | None:
+        return await self.session.scalar(
+            select(Program.id).where(
+                Program.user_id == user_id,
+                Program.source_listing_id == listing_id,
+                Program.is_archived.is_(False),
+            )
+        )
+
+    async def get_archived_copies(self, user_id: str, listing_id: str) -> list[Program]:
+        return list(
+            await self.session.scalars(
+                select(Program)
+                .where(
+                    Program.user_id == user_id,
+                    Program.source_listing_id == listing_id,
+                    Program.is_archived.is_(True),
+                )
+                .order_by(Program.created_at.desc(), Program.id)
+            )
+        )
+
     async def get_by_id(
         self, program_id: str, user_id: str, *, fresh: bool = False
     ) -> Program | None:

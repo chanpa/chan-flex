@@ -8,6 +8,7 @@ class OfficialProgram(Base):
     __tablename__ = "official_programs"
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     name: Mapped[str] = mapped_column(String)
     description: Mapped[str] = mapped_column(String)
     progression: Mapped[str] = mapped_column(String)

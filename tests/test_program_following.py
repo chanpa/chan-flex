@@ -1,0 +1,180 @@
+from re import findall
+
+import pytest
+from sqlalchemy import select
+
+from app.db.models import OfficialProgram, Program, ProgramRun, WorkoutSession
+
+
+@pytest.fixture
+def db_session(file_db_session):
+    return file_db_session
+
+
+@pytest.fixture
+async def listing(db_session):
+    listing = OfficialProgram(
+        id="mixed-plan",
+        name="Mixed Plan",
+        duration_weeks=6,
+        description="Build a base",
+        progression="Increase effort when ready.",
+        workouts=[
+            {
+                "name": "Intervals",
+                "notes": "Warm up first.",
+                "exercises": [
+                    {
+                        "name": "Dumbbell Bench Press",
+                        "sets": 1,
+                        "reps": 8,
+                        "rest_seconds": 75,
+                    },
+                    {
+                        "name": "Treadmill Walking",
+                        "targets": {"duration": 120, "distance": 0.3, "incline": 4},
+                        "measurement_units": {"distance": "km", "incline": "%"},
+                        "notes": "First interval",
+                    },
+                    {
+                        "name": "Treadmill Walking",
+                        "targets": {"duration": 60},
+                        "notes": "Second interval",
+                    },
+                ],
+            },
+            {"name": "Recovery", "notes": "Keep it easy.", "exercises": []},
+        ],
+    )
+    db_session.add(listing)
+    await db_session.commit()
+    return listing
+
+
+def follow_url(listing):
+    return f"/programs/discover/{listing.id}/follow"
+
+
+async def test_failed_follow_leaves_no_program_and_can_be_retried(
+    client, db_session, listing
+):
+    published = listing.workouts
+    listing.workouts = [
+        *published,
+        {"name": "Unavailable", "exercises": [{"name": "Missing Exercise"}]},
+    ]
+    await db_session.commit()
+    rejected = await client.post(follow_url(listing))
+    assert rejected.status_code == 409
+    assert "Missing Exercise" in rejected.text
+    assert "Mixed Plan" not in (await client.get("/programs")).text
+    assert (await db_session.scalars(select(Program))).all() == []
+    listing.workouts = published
+    await db_session.commit()
+    assert (await client.post(follow_url(listing))).status_code == 303
+
+
+async def test_concurrent_follow_opens_one_copy(client, listing, race_posts):
+    first, second = await race_posts(follow_url(listing), follow_url(listing))
+    assert first.status_code == second.status_code == 303
+    assert first.headers["location"] == second.headers["location"]
+    assert (await client.get("/programs")).text.count("Mixed Plan") == 1
+
+
+@pytest.mark.parametrize("restore_first", [False, True])
+async def test_follow_restore_race_keeps_archive(
+    client, listing, race_posts, restore_first
+):
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    restore = f"{copy}/restore"
+    follow = follow_url(listing)
+    if restore_first:
+        restored, followed = await race_posts(restore, follow)
+        assert restored.status_code == followed.status_code == 303
+        assert followed.headers["location"] == copy
+        assert "Mixed Plan" not in (await client.get("/programs?archived=true")).text
+    else:
+        followed, restored = await race_posts(follow, restore)
+        assert followed.status_code == 303
+        assert followed.headers["location"] != copy
+        assert restored.status_code == 409
+        assert "Mixed Plan" in (await client.get("/programs?archived=true")).text
+    assert (await client.get("/programs")).text.count("Mixed Plan") == 1
+
+
+async def test_followed_workout_and_runs_keep_prescription_and_history(
+    client, db_session, listing
+):
+
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    detail = await client.get(copy)
+    assert "6 weeks" in detail.text
+    assert "Increase effort when ready." in detail.text
+    assert detail.text.index("Intervals") < detail.text.index("Recovery")
+    workout, recovery = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)
+    plan = await client.get(workout)
+    for value in (
+        "Warm up first.",
+        "0.3 km",
+        "4%",
+        "75",
+        "First interval",
+        "Second interval",
+    ):
+        assert value in plan.text
+    assert plan.text.index("First interval") < plan.text.index("Second interval")
+    assert (await client.post(f"{recovery}/archive")).status_code == 303
+
+    start = await client.post(f"{workout}/start")
+    assert start.status_code == 303
+    history = start.headers["location"]
+    assert "First interval" in (await client.get(history)).text
+    assert (await client.post(f"{copy}/archive")).status_code == 409
+    assert (await client.post(f"{history}/finish")).status_code == 303
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    assert (await client.get(history)).status_code == 200
+    assert (await client.post(f"{copy}/restore")).status_code == 303
+    assert "Recovery" not in (await client.get(copy)).text
+    assert "Recovery" in (await client.get(f"{copy}?archived_workouts=true")).text
+
+    program_id = copy.rsplit("/", 1)[-1]
+    runs = list(
+        await db_session.scalars(
+            select(ProgramRun).where(ProgramRun.program_id == program_id)
+        )
+    )
+    historical = next(run for run in runs if run.is_closed)
+    current = next(run for run in runs if not run.is_closed)
+    assert historical.started_on is not None
+    assert current.started_on is None
+    session = await db_session.get(WorkoutSession, history.rsplit("/", 1)[-1])
+    assert session.program_run_id == historical.id
+    assert session.prescription[1]["measurement_units"]["distance"] == "km"
+    assert (
+        session.prescription[1]["workout_exercise_id"]
+        != session.prescription[2]["workout_exercise_id"]
+    )
+
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    listing.revision = 2
+    listing.progression = "Updated guidance."
+    await db_session.commit()
+    fresh = (await client.post(follow_url(listing))).headers["location"]
+    assert fresh != copy
+    assert "Updated guidance." in (await client.get(fresh)).text
+    assert "Increase effort when ready." in (await client.get(copy)).text
+    assert (await client.get(history)).status_code == 200
+    original = await db_session.get(Program, program_id)
+    replacement = await db_session.get(Program, fresh.rsplit("/", 1)[-1])
+    assert original.is_archived and original.source_revision == 1
+    assert replacement.source_revision == 2
+    assert replacement.source_listing_id == original.source_listing_id == listing.id
+
+    assert (await client.post(f"{fresh}/archive")).status_code == 303
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert f'action="{fresh}/restore"' in preview.text
+    assert f'action="{copy}/restore"' in preview.text
+    assert (await client.post(f"{fresh}/restore")).status_code == 303
+    assert (await client.post(f"{copy}/restore")).status_code == 409
+    assert (await client.get(history)).status_code == 200

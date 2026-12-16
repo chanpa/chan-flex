@@ -91,6 +91,7 @@ def _snapshot_occurrence(row: WorkoutExercise) -> dict[str, object]:
         "measurement_units": {
             item.value: measurement_unit(item, activity_type) for item in measurements
         }
+        | (row.measurement_units or {})
         or None,
         "targets": dict(row.targets) if row.targets is not None else None,
         "sets": row.sets,
@@ -175,7 +176,9 @@ class SessionWrites:
             raise WorkoutHasNoExercises("This workout has no exercises")
 
         run = await self.db.scalar(
-            select(ProgramRun).where(ProgramRun.program_id == program.id)
+            select(ProgramRun).where(
+                ProgramRun.program_id == program.id, ProgramRun.is_closed.is_(False)
+            )
         )
         if run is None:
             run = ProgramRun(program_id=program.id)
