@@ -34,6 +34,7 @@
                 hx-swap="outerHTML"
                 hx-push-url="true"
                 hx-trigger="change"
+                hx-on::config-request="if (!event.detail.parameters.run_id) delete event.detail.parameters.run_id"
             >
                 {% if return_to %}
                     <input
