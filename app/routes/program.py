@@ -3,9 +3,16 @@ import hashlib
 import json
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityProgram, OfficialProgram, Program, User
+from app.db.models import (
+    CommunityProgram,
+    CommunityReport,
+    OfficialProgram,
+    Program,
+    User,
+)
 from app.db.models.saved_program import SavedProgram
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
@@ -76,27 +83,28 @@ async def saved_programs(
     current_user: User = Depends(require_current_user),
 ):
     saved_listings = await SavedProgramRepository(db).listings(current_user.id)
-    official = [
+    raw_listings = await SavedProgramRepository(db).listings(current_user.id)
+    saved_listings = [
         CatalogListing.from_official(program)
-        for program in saved_listings
+        for program in raw_listings
         if isinstance(program, OfficialProgram)
     ]
     community = [
         community_listing(program)
-        for program in saved_listings
+        for program in raw_listings
         if isinstance(program, CommunityProgram) and not program.withdrawn
     ]
     unavailable = [
         program
-        for program in saved_listings
+        for program in raw_listings
         if isinstance(program, CommunityProgram) and program.withdrawn
     ]
-    official.extend(community)
+    saved_listings.extend(community)
     return render(
         request,
         "programs/saved.html",
         {
-            "listings": official,
+            "listings": saved_listings,
             "unavailable": unavailable,
             "archived": archived,
             "query_suffix": "?from_saved=true" + ("&archived=true" if archived else ""),
@@ -233,6 +241,7 @@ async def preview_official_program(
                 "saved": await SavedProgramRepository(db).contains(
                     current_user.id, listing_id
                 ),
+                "reported": request.query_params.get("reported") == "true",
             },
             current_user=current_user,
             active_page="programs",
@@ -327,6 +336,75 @@ async def follow_official_program(
         await db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
+
+
+@router.post("/discover/{listing_id}/report", response_class=HTMLResponse)
+async def report_community_program(
+    request: Request,
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    try:
+        revision = int(str(form.get("revision", "")))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid publication revision")
+    reason = str(form.get("reason", "")).strip()
+    if not reason:
+        raise HTTPException(status_code=400, detail="A reason is required")
+    listing = await db.get(CommunityProgram, listing_id)
+    if not listing or listing.withdrawn or listing.revision != revision:
+        href = (
+            f"/programs/discover/{listing_id}"
+            if listing and not listing.withdrawn
+            else "/programs/discover"
+        )
+        return HTMLResponse(
+            f'<main><h1>Publication unavailable</h1><p>This publication changed or was withdrawn. Return to Discover to choose an available Program.</p><a href="{href}">Return to Discover</a></main>',
+            status_code=409,
+        )
+    if listing.author_id == current_user.id:
+        raise HTTPException(
+            status_code=403, detail="Authors cannot report their own listing"
+        )
+    existing = await db.scalar(
+        select(CommunityReport).where(
+            CommunityReport.reporter_id == current_user.id,
+            CommunityReport.listing_id == listing_id,
+            CommunityReport.revision == revision,
+        )
+    )
+    if not existing:
+        db.add(
+            CommunityReport(
+                reporter_id=current_user.id,
+                listing_id=listing_id,
+                revision=revision,
+                reason=reason,
+                snapshot={
+                    "name": listing.name,
+                    "description": listing.description,
+                    "display_name": listing.display_name,
+                    "goals": listing.goals,
+                    "experience": listing.experience,
+                    "weekly_frequency": listing.weekly_frequency,
+                    "duration_weeks": listing.duration_weeks,
+                    "source_author": listing.source_author
+                    or ("Chan Flex" if listing.source_catalog_listing_id else None),
+                    "source_name": (listing.snapshot or {}).get("source_name"),
+                    "source_catalog_listing_id": listing.source_catalog_listing_id,
+                    "snapshot": listing.snapshot,
+                },
+            )
+        )
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()  # A concurrent retry already created this report.
+    return RedirectResponse(
+        f"/programs/discover/{listing_id}?reported=true", status_code=303
+    )
 
 
 @router.get("/published", response_class=HTMLResponse)

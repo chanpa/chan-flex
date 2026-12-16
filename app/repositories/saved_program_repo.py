@@ -11,16 +11,24 @@ class SavedProgramRepository:
         self.session = session
 
     async def listings(self, user_id: str):
-        ids = await self.session.scalars(
-            select(SavedProgram.listing_id).where(SavedProgram.user_id == user_id)
+        ids = list(
+            await self.session.scalars(
+                select(SavedProgram.listing_id).where(SavedProgram.user_id == user_id)
+            )
         )
-        results = []
-        for listing_id in ids:
-            listing = await self.session.get(OfficialProgram, listing_id)
-            if listing is None:
-                listing = await self.session.get(CommunityProgram, listing_id)
-            if listing is not None:
-                results.append(listing)
+        if not ids:
+            return []
+        official = list(
+            await self.session.scalars(
+                select(OfficialProgram).where(OfficialProgram.id.in_(ids))
+            )
+        )
+        community = list(
+            await self.session.scalars(
+                select(CommunityProgram).where(CommunityProgram.id.in_(ids))
+            )
+        )
+        results = [*official, *community]
         return sorted(results, key=lambda listing: listing.name.casefold())
 
     async def contains(self, user_id: str, listing_id: str) -> bool:

@@ -1,4 +1,8 @@
-{% extends "base.html" %}{% block title %}{{ listing.name }} — ChanFlex{% endblock %}{% block content %}
+{% extends "base.html" %}
+
+{% block title %}{{ listing.name }} — ChanFlex{% endblock %}
+
+{% block content %}
   <nav class="breadcrumbs" aria-label="Breadcrumb">
     / <a href="/programs/discover">Discover</a> / {{ listing.name }}
   </nav>
@@ -19,7 +23,8 @@
       Variation based on {{ listing.snapshot.source_name }} by
       {{ listing.source_author }}
     </p>
-  {% endif %}{% if comparison %}
+  {% endif %}
+  {% if comparison %}
     <section aria-label="Publication changes">
       <h2>Update available: revision {{ comparison.from_revision }} to {{ comparison.to_revision }}</h2>
       {% for label, before, after in comparison.fields %}
@@ -29,30 +34,19 @@
       <ol>
         {% for workout in comparison.old_workouts %}
           <li>
-            {{ workout.name }}{% if workout.notes %}
-              <p>{{ workout.notes }}</p>
-            {% endif %}{% for item in workout.exercises %}
-              <p>
-                {{ item.name }} — {{ item.sets }} sets × {{ item.reps }} reps ·
-                {{ item.rest_seconds }}s rest {{ item.notes }}
-              </p>
+            {{ workout.name }}{% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
+            {% for item in workout.exercises %}
+              {% include "programs/_exercise_snapshot.html" %}
             {% endfor %}
-          </li>
-        {% else %}
-          <li>None</li>
-        {% endfor %}
+      {% endfor %}
       </ol>
       <h3>Latest published Workouts</h3>
       <ol>
         {% for workout in comparison.new_workouts %}
           <li>
-            {{ workout.name }}{% if workout.notes %}
-              <p>{{ workout.notes }}</p>
-            {% endif %}{% for item in workout.exercises %}
-              <p>
-                {{ item.name }} — {{ item.sets }} sets × {{ item.reps }} reps ·
-                {{ item.rest_seconds }}s rest {{ item.notes }}
-              </p>
+            {{ workout.name }}{% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
+            {% for item in workout.exercises %}
+              {% include "programs/_exercise_snapshot.html" %}
             {% endfor %}
           </li>
         {% else %}
@@ -70,30 +64,33 @@
     </button>
   </form>
   {% if followed_copy %}
-    <a class="btn-primary" href="/programs/{{ followed_copy }}"
-      >Already following</a
-    >
+    <a class="btn-primary" href="/programs/{{ followed_copy }}">Already following</a>
   {% else %}
     <form method="post" action="/programs/discover/{{ listing.id }}/follow">
       <button class="btn-primary" type="submit">Follow Program</button>
     </form>
-  {% endif %}{% for workout in snapshot.workouts %}
+  {% endif %}
+  {% for workout in snapshot.workouts %}
     <section class="border border-theme p-4 my-3">
       <h2>{{ loop.index }}. {{ workout.name }}</h2>
       <p>{{ workout.notes }}</p>
       {% for item in workout.exercises %}
-        <p>
-          {{ item.name }}{% if item.targets %}{% for key, value in item.targets.items() %}
-            · {{ key }}
-            {{ value }}{% if item.measurement_units and item.measurement_units[key] %}{{ item.measurement_units[key] }}{% endif %}
-          {% endfor %}{% else %}{% if item.sets %}
-            — {{ item.sets }} sets × {{ item.reps }} reps
-          {% endif %}{% if item.rest_seconds is not none %}
-            · {{ item.rest_seconds }}s rest
-          {% endif %}{% endif %}
-          {{ item.notes }}
-        </p>
+        {% include "programs/_exercise_snapshot.html" %}
       {% endfor %}
     </section>
   {% endfor %}
+  {% if reported %}
+    <p role="status">Report submitted. Thank you.</p>
+  {% endif %}
+  <details class="mt-4">
+    <summary>Report inappropriate Program</summary>
+    <form method="post" action="/programs/discover/{{ listing.id }}/report">
+      <input type="hidden" name="revision" value="{{ listing.revision }}">
+      <label>
+        Reason
+        <textarea name="reason" required minlength="1" maxlength="2000"></textarea>
+      </label>
+      <button class="btn-ghost" type="submit">Submit report</button>
+    </form>
+  </details>
 {% endblock %}

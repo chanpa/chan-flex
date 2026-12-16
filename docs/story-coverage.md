@@ -109,3 +109,11 @@ on the same image
 `sha256:dbe61d660f3840f129f0c368de30e2e3d60f3d1cca428e31ebb2f94d57751203`.
 Repeating the browser checks confirmed the saved 42.5 kg × 7 set and 400 kg
 Finished Session total. Physical host reboot remains unverified.
+
+## User story validation — inappropriate Community Program reports (#130)
+
+- **ACCESS-02, NAV-01:** `tests/test_community_reports.py::test_community_report_submission_retry_and_stale` checks blank rejection, successful submission, duplicate retry, frozen metadata, and stale revision rejection; `test_withdrawn_report_submission_returns_discover_link` checks the withdrawn path; `test_signed_out_report_submission_is_rejected_without_creating_report` verifies anonymous rejection and no report row; `test_reports_have_no_author_or_ordinary_account_read_routes` checks author and ordinary-account guessed-path access; `test_operator_cli_reads_frozen_report_from_disposable_database` invokes the documented CLI against a disposable SQLite database and verifies the returned frozen revision context. `e2e/test_community_reports.py::test_report_submission_confirmation_on_phone_and_desktop` covers the reporting journey at phone and desktop widths. The documented restricted server-shell CLI is the sole review surface; authorization rests on shell/database access.
+
+## User story validation — Community Program report browser journey (#130)
+
+- **ACCESS-02, NAV-01:** `e2e/test_community_reports.py::test_report_submission_confirmation_on_phone_and_desktop` seeds a published Community Program and a follower copy, then at 390px and 1280px opens the exact preview, submits a reason, sees the confirmation, reloads the still-published listing, and opens the retained personal copy. This verifies reporting neither withdraws the listing nor removes follower copies. No live operator review UI exists by design; see `docs/agents/community-report-review.md` for the server-shell CLI boundary.

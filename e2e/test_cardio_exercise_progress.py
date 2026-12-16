@@ -235,6 +235,10 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
             ).to_be_visible()
             await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
             await page.get_by_label("Exercise chart metric").select_option("duration")
+            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
+            await expect(
+                page.get_by_role("group", name="Duration chart", exact=True)
+            ).to_be_visible()
             marker = page.get_by_role(
                 "link",
                 name=re.compile(r"8:00.*Fastest 100 m: 120 s.*previous best 150 s"),
