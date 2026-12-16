@@ -86,6 +86,8 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
                 await expect(
                     page.get_by_role("heading", name="Reported Browser Program")
                 ).to_be_visible()
+                assert await page.get_by_text("Unsafe advice").count() == 0
+                assert await page.get_by_text("Review reports").count() == 0
                 assert not listing.withdrawn
                 copy_response = await page.goto(
                     f"{browser_app['base_url']}/programs/{copy_id}"
