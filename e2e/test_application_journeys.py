@@ -1492,7 +1492,7 @@ async def test_removing_prescribed_exercise_keeps_order_and_session_history(
             await expect(prescription_links.nth(1)).to_have_text(
                 "Playwright Back Squat"
             )
-            bench_card = page.locator("div.bg-surface.border-theme").filter(
+            bench_card = page.locator("[data-workout-exercise-id]").filter(
                 has=page.get_by_role("link", name="Playwright Bench Press")
             )
             page.once("dialog", lambda dialog: dialog.accept())
