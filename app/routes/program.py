@@ -827,6 +827,7 @@ async def restore_program(
             review = await restart_review(db, program, ended_run)
             if choice == "adopt" and review and review["review"] == form.get("review"):
                 listing = review["listing"]
+                program.schedule = {}
                 for workout in program.workouts:
                     workout.is_archived = True
                 await apply_prescription(db, program, listing.snapshot, community=True)
@@ -896,6 +897,7 @@ async def save_schedule(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    await lock_user_writes(db, current_user.id)
     program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
     if not program or program.is_archived:
         raise HTTPException(status_code=404, detail="Program not found")
