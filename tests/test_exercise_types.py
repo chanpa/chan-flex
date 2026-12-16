@@ -187,6 +187,7 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
     connection.close()
 
     _run_alembic(database, "upgrade", "head")
+    _run_alembic(database, "upgrade", "head")
 
     connection = sqlite3.connect(database)
     connection.row_factory = sqlite3.Row
@@ -219,6 +220,18 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
         ("legacy-set-strength", "legacy-we-strength", 100.0, 5),
     ]
     assert connection.execute("SELECT COUNT(*) FROM cardio_results").fetchone()[0] == 0
+    run = connection.execute(
+        "SELECT id, program_id, started_on, provisional_started_at FROM program_runs"
+    ).fetchone()
+    assert tuple(run) == (
+        "legacy-program",
+        "legacy-program",
+        "2026-01-02 10:00:00",
+        None,
+    )
+    assert tuple(
+        connection.execute("SELECT id, program_run_id FROM workout_sessions").fetchone()
+    ) == ("legacy-session", "legacy-program")
     muscles = connection.execute(
         "SELECT exercise_id, muscle, role FROM exercise_muscles ORDER BY exercise_id"
     ).fetchall()

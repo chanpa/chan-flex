@@ -39,6 +39,9 @@ class WorkoutSession(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
+    program_run_id: Mapped[str | None] = mapped_column(
+        ForeignKey("program_runs.id"), nullable=True
+    )
     started_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
