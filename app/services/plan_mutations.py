@@ -213,12 +213,19 @@ class PlanMutations:
             datetime.now(UTC).replace(tzinfo=None), user.timezone, completed=completed
         )
 
+    @staticmethod
+    def _check_attempt(program: Program, expected_run: str | None) -> None:
+        run = program.current_run
+        if expected_run is not None and expected_run != (run.id if run else "new"):
+            raise PlanUnavailable("The current Run has changed.")
+
     async def set_archived(
         self,
         user_id: str,
         program_id: str,
         *,
         archived: bool,
+        expected_run: str | None = None,
         ended_run: str | None = None,
         workout_id: str | None = None,
     ) -> None:
@@ -234,6 +241,7 @@ class PlanMutations:
                 )
 
         if workout_id is None and archived != program.is_archived:
+            self._check_attempt(program, expected_run)
             if ended_run is not None:
                 last = await ProgramRepository(self.db).last_ended_run(program_id)
                 if last is None or last.id != ended_run:
@@ -268,7 +276,12 @@ class PlanMutations:
         await self.db.commit()
 
     async def set_following(
-        self, user_id: str, program_id: str, *, following: bool
+        self,
+        user_id: str,
+        program_id: str,
+        *,
+        following: bool,
+        expected_run: str | None = None,
     ) -> None:
         program = await self._lock_owned_program(user_id, program_id)
         if program.is_archived or not program.is_created:
@@ -279,6 +292,7 @@ class PlanMutations:
             await self.db.commit()
             return
 
+        self._check_attempt(program, expected_run)
         if following:
             self.db.add(ProgramRun(program_id=program_id))
         else:
