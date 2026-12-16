@@ -229,6 +229,9 @@ async def preview_official_program(
                 "snapshot": listing.snapshot,
                 "followed_copy": followed,
                 "comparison": comparison,
+                "saved": await SavedProgramRepository(db).contains(
+                    current_user.id, listing_id
+                ),
             },
             current_user=current_user,
             active_page="programs",
