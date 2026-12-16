@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
+import hashlib
+import json
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import OfficialProgram, User
+from app.db.models import CommunityProgram, OfficialProgram, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
@@ -24,6 +26,7 @@ from app.services.program_catalog import (
 )
 
 from app.services.program_following import follow_program
+from app.services.community_publication import community_listing, snapshot_program
 
 router = APIRouter(prefix="/programs", tags=["programs"])
 
@@ -94,7 +97,11 @@ async def discover_programs(
     current_user: User = Depends(require_current_user),
 ):
     official = await db.scalars(select(OfficialProgram).order_by(OfficialProgram.name))
+    community = await db.scalars(
+        select(CommunityProgram).order_by(CommunityProgram.name)
+    )
     catalog = [CatalogListing.from_official(program) for program in official]
+    catalog.extend(community_listing(program) for program in community)
     filters = CatalogFilters.from_query(request.query_params)
     sources = {"official": "Official", "community": "Community"}
     durations = sorted(
@@ -150,7 +157,15 @@ async def preview_official_program(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    listing = await require_official_listing(db, listing_id)
+    listing = await require_catalog_listing(db, listing_id)
+    if isinstance(listing, CommunityProgram):
+        return render(
+            request,
+            "programs/community_preview.html",
+            {"listing": listing, "snapshot": listing.snapshot},
+            current_user=current_user,
+            active_page="programs",
+        )
     programs = ProgramRepository(db)
     followed_copy = await programs.get_followed_copy(current_user.id, listing_id)
     archived_copies = (
@@ -185,7 +200,11 @@ async def save_program(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    await require_official_listing(db, listing_id)
+    listing = await require_catalog_listing(db, listing_id)
+    if isinstance(listing, CommunityProgram):
+        raise HTTPException(
+            status_code=501, detail="Community saving is not available yet"
+        )
     await SavedProgramRepository(db).save(current_user.id, listing_id)
     await db.commit()
     return saved_program_redirect(request, listing_id)
@@ -198,7 +217,7 @@ async def unsave_program(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    await require_official_listing(db, listing_id)
+    await require_catalog_listing(db, listing_id)
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
     return saved_program_redirect(request, listing_id)
@@ -238,6 +257,153 @@ async def follow_official_program(
         await db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
+
+
+@router.get("/published", response_class=HTMLResponse)
+async def published_programs(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    listings = await db.scalars(
+        select(CommunityProgram)
+        .where(CommunityProgram.author_id == current_user.id)
+        .order_by(CommunityProgram.name)
+    )
+    return render(
+        request,
+        "programs/published.html",
+        {"listings": list(listings)},
+        current_user=current_user,
+        active_page="programs",
+    )
+
+
+@router.get("/{program_id}/publish", response_class=HTMLResponse)
+async def publish_preview(
+    request: Request,
+    program_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
+    if not program or program.is_archived:
+        raise HTTPException(status_code=404, detail="Program not found")
+    snapshot = snapshot_program(program)
+    preview_digest = hashlib.sha256(
+        json.dumps(snapshot, sort_keys=True).encode()
+    ).hexdigest()
+    return render(
+        request,
+        "programs/publish.html",
+        {
+            "program": program,
+            "snapshot": snapshot,
+            "preview_digest": preview_digest,
+            "goals": GOALS,
+            "experience": EXPERIENCE,
+            "errors": {},
+            "form": {},
+        },
+        current_user=current_user,
+        active_page="programs",
+    )
+
+
+@router.post("/{program_id}/publish", response_class=HTMLResponse)
+async def publish_program(
+    request: Request,
+    program_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
+    if not program or program.is_archived:
+        raise HTTPException(status_code=404, detail="Program not found")
+    snapshot = snapshot_program(program)
+    digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+    if form.get("preview_digest") != digest:
+        raise HTTPException(
+            status_code=409,
+            detail="Program changed. Review a fresh preview before publishing.",
+        )
+    goals = [goal for goal in form.getlist("goal") if goal in GOALS]
+    experience = str(form.get("experience", ""))
+    display_name = str(form.get("display_name", "")).strip()
+    frequency_raw = str(form.get("weekly_frequency", ""))
+    errors = {}
+    if not display_name:
+        errors["display_name"] = "Choose a public display name"
+    if not goals:
+        errors["goal"] = "Choose at least one training goal"
+    if experience not in EXPERIENCE:
+        errors["experience"] = "Choose an experience level"
+    try:
+        frequency = int(frequency_raw)
+        if not 1 <= frequency <= 7:
+            raise ValueError
+    except ValueError:
+        frequency = 0
+        errors["weekly_frequency"] = "Choose 1 to 7 sessions per week"
+    if errors:
+        return render(
+            request,
+            "programs/publish.html",
+            {
+                "program": program,
+                "snapshot": snapshot_program(program),
+                "goals": GOALS,
+                "experience": EXPERIENCE,
+                "errors": errors,
+                "form": form,
+            },
+            current_user=current_user,
+            active_page="programs",
+            status_code=422,
+        )
+    publication = await db.scalar(
+        select(CommunityProgram).where(
+            CommunityProgram.author_id == current_user.id,
+            CommunityProgram.source_program_id == program_id,
+        )
+    )
+    if publication:
+        publication.revision += 1
+        publication.snapshot = snapshot
+        publication.name = program.name
+        publication.description = program.description or ""
+        publication.goals = goals
+        publication.experience = experience
+        publication.weekly_frequency = [frequency, frequency]
+        publication.duration_weeks = program.duration_weeks
+        publication.display_name = display_name
+    else:
+        publication = CommunityProgram(
+            author_id=current_user.id,
+            display_name=display_name,
+            source_program_id=program_id,
+            name=program.name,
+            description=program.description or "",
+            goals=goals,
+            experience=experience,
+            weekly_frequency=[frequency, frequency],
+            duration_weeks=program.duration_weeks,
+            snapshot=snapshot,
+        )
+        db.add(publication)
+    await db.commit()
+    return RedirectResponse("/programs/published", status_code=303)
+
+
+async def require_catalog_listing(db: AsyncSession, listing_id: str):
+    return (
+        await db.get(OfficialProgram, listing_id)
+        or await db.get(CommunityProgram, listing_id)
+        or (_ for _ in ()).throw(
+            HTTPException(status_code=404, detail="Program not found")
+        )
+    )
 
 
 @router.get("/{program_id}", response_class=HTMLResponse)

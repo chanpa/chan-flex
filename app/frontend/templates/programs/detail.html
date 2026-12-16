@@ -27,6 +27,7 @@
                 {% endif %}
             </button>
         </form>
+        {% if not program.is_archived and not program.source_listing_id %}<a class="btn-ghost" href="/programs/{{ program.id }}/publish">Publish</a>{% endif %}
     </div>
 
     <div class="flex items-start justify-between mb-6 sm:mb-10 gap-4">
