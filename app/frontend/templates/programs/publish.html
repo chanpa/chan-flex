@@ -1,6 +1,84 @@
 {% extends "base.html" %}{% block title %}Preview publication — ChanFlex{% endblock %}{% block content %}
-<nav class="breadcrumbs" aria-label="Breadcrumb">/ <a href="/programs">Current</a> / Preview publication</nav>
-<h1 class="display text-3xl font-bold my-4">{{ 'Preview Program update' if publication else 'Preview shared snapshot' }}</h1>{% if publication %}<p>Updating listing {{ publication.name }} from revision {{ publication.revision }}.</p>{% endif %}<p class="text-muted mb-4">This preview shows the public plan fields. Account details and training history are never included.</p>
-<h2 class="text-xl font-bold">{{ snapshot.name }}</h2><p>{{ snapshot.description }}</p><p>{{ snapshot.progression }}</p>
-{% for workout in snapshot.workouts %}<section class="border border-theme p-4 my-3"><h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3><p>{{ workout.notes }}</p>{% for item in workout.exercises %}<p>{{ item.name }}{% if item.targets %}{% for key, value in item.targets.items() %} · {{ key }} {{ value }}{% if item.measurement_units and item.measurement_units[key] %} {{ item.measurement_units[key] }}{% endif %}{% endfor %}{% else %}{% if item.sets %} — {{ item.sets }} sets × {{ item.reps }} reps{% endif %}{% if item.rest_seconds is not none %} · {{ item.rest_seconds }}s rest{% endif %}{% endif %} {{ item.notes }}</p>{% endfor %}</section>{% endfor %}
-<form method="post"><input type="hidden" name="preview_digest" value="{{ preview_digest }}"><label>Public display name<input class="input-field" name="display_name" value="{{ (form.get('display_name') if form else '') or (publication.display_name if publication else '') }}" required></label>{% if errors.display_name %}<p>{{ errors.display_name }}</p>{% endif %}<fieldset><legend>Training goals</legend>{% for key,label in goals.items() %}<label><input type="checkbox" name="goal" value="{{ key }}" {% if publication and key in publication.goals %}checked{% endif %}>{{ label }}</label>{% endfor %}</fieldset><label>Experience<select name="experience" class="select-field">{% for key,label in experience.items() %}<option value="{{ key }}" {% if publication and key == publication.experience %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label>Sessions per week<input type="number" min="1" max="7" name="weekly_frequency" value="{{ publication.weekly_frequency[0] if publication else '' }}" required></label><button class="btn-primary" type="submit">{{ 'Confirm update' if publication else 'Confirm publication' }}</button></form>{% endblock %}
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    / <a href="/programs">Current</a> / Preview publication
+  </nav>
+  <h1 class="display text-3xl font-bold my-4">
+    {{ 'Preview Program update' if publication else 'Preview shared snapshot' }}
+  </h1>
+  {% if publication %}
+    <p>
+      Updating listing {{ publication.name }} from revision
+      {{ publication.revision }}.
+    </p>
+  {% endif %}
+  <p class="text-muted mb-4">
+    This preview shows the public plan fields. Account details and training
+    history are never included.
+  </p>
+  <h2 class="text-xl font-bold">{{ snapshot.name }}</h2>
+  <p>{{ snapshot.description }}</p>
+  <p>{{ snapshot.progression }}</p>
+  {% for workout in snapshot.workouts %}
+    <section class="border border-theme p-4 my-3">
+      <h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3>
+      <p>{{ workout.notes }}</p>
+      {% for item in workout.exercises %}
+        <p>
+          {{ item.name }}{% if item.targets %}{% for key, value in item.targets.items() %}
+            · {{ key }}
+            {{ value }}{% if item.measurement_units and item.measurement_units[key] %}{{ item.measurement_units[key] }}{% endif %}
+          {% endfor %}{% else %}{% if item.sets %}
+            — {{ item.sets }} sets × {{ item.reps }} reps
+          {% endif %}{% if item.rest_seconds is not none %}
+            · {{ item.rest_seconds }}s rest
+          {% endif %}{% endif %}
+          {{ item.notes }}
+        </p>
+      {% endfor %}
+    </section>
+  {% endfor %}
+  <form method="post">
+    <input type="hidden" name="preview_digest" value="{{ preview_digest }}" /><label
+      >Public display name<input
+        class="input-field"
+        name="display_name"
+        value="{{ (form.get('display_name') if form else '') or (publication.display_name if publication else '') }}"
+        required /></label
+    >{% if errors.display_name %}<p>{{ errors.display_name }}</p>{% endif %}
+    <fieldset>
+      <legend>Training goals</legend>
+      {% for key,label in goals.items() %}
+        <label
+          ><input
+            type="checkbox"
+            name="goal"
+            value="{{ key }}"
+            {% if publication and key in publication.goals %}checked{% endif %}
+          />{{ label }}</label
+        >
+      {% endfor %}
+    </fieldset>
+    <label
+      >Experience<select name="experience" class="select-field">
+        {% for key,label in experience.items() %}
+          <option
+            value="{{ key }}"
+            {% if publication and key == publication.experience %}selected{% endif %}
+          >
+            {{ label }}
+          </option>
+        {% endfor %}
+      </select></label
+    ><label
+      >Sessions per week<input
+        type="number"
+        min="1"
+        max="7"
+        name="weekly_frequency"
+        value="{{ publication.weekly_frequency[0] if publication else '' }}"
+        required /></label
+    ><button class="btn-primary" type="submit">
+      {{ 'Confirm update' if publication else 'Confirm publication' }}
+    </button>
+  </form>
+{% endblock %}
