@@ -2899,6 +2899,46 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 await expect(
                     viewer_page.get_by_role("heading", name="My Personalized Copy")
                 ).to_be_visible()
+
+                async def choose(label):
+                    await viewer_page.get_by_role(
+                        "button", name=label, exact=True
+                    ).click()
+
+                await choose("Complete Run")
+                await choose("Run again")
+                await expect(
+                    viewer_page.get_by_text("Your private edits")
+                ).to_be_visible()
+                await expect(
+                    viewer_page.get_by_text(
+                        "Added: Name: My Personalized Copy", exact=True
+                    )
+                ).to_be_visible()
+                await expect(
+                    viewer_page.get_by_text("Version three notes", exact=False).first
+                ).to_be_visible()
+                await viewer_page.get_by_role("link", name="Cancel").click()
+                await choose("Run again")
+                await choose("Keep my plan")
+                await expect(
+                    viewer_page.get_by_role("heading", name="My Personalized Copy")
+                ).to_be_visible()
+                await choose("Stop Following")
+                await viewer_page.goto(f"{base_url}/programs/{copy_id}")
+                await choose("Restore Program")
+                await expect(
+                    viewer_page.get_by_text("Published changes since revision 1")
+                ).to_be_visible()
+                await choose("Confirm adoption")
+                await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
+                await expect(
+                    viewer_page.get_by_role("heading", name=name)
+                ).to_be_visible()
+                await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")
+                await expect(
+                    viewer_page.get_by_text("Update available", exact=False)
+                ).to_have_count(0)
                 await viewer_context.close()
                 await author_context.close()
         finally:
