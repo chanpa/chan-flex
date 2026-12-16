@@ -14,4 +14,17 @@
     {% else %}
         <p class="text-muted">No saved Programs yet.</p>
     {% endif %}
+    {% if unavailable %}
+        <h2 class="display text-xl font-bold mt-6">Unavailable</h2>
+        <ul class="divide-y divide-theme">
+            {% for listing in unavailable %}
+                <li class="flex items-center justify-between gap-4 py-4">
+                    <span><strong>{{ listing.name }}</strong> <span class="text-muted">by {{ listing.display_name }}</span></span>
+                    <form method="post" action="/programs/discover/{{ listing.id }}/unsave">
+                        <button class="btn-ghost" type="submit">Remove</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
 {% endblock %}

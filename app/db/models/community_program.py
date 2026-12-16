@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, JSON, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, new_uuid
@@ -21,5 +21,7 @@ class CommunityProgram(Base):
     duration_weeks: Mapped[int | None] = mapped_column(Integer)
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     snapshot: Mapped[dict] = mapped_column(JSON, nullable=False)
+    revisions: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    withdrawn: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     saves_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     followers_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

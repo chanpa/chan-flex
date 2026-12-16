@@ -113,3 +113,54 @@ async def test_community_follow_creates_one_independent_copy(
         select(Program).where(Program.source_community_id == listing_id)
     )
     assert len(list(copies)) == 1
+
+
+async def test_saved_community_listing_opens_latest_and_can_be_removed(
+    client, db_session, workout_with_exercise
+):
+    from app.db.models import SavedProgram
+    from sqlalchemy import select
+
+    program = workout_with_exercise["program"]
+    listing = CommunityProgram(
+        author_id=program.user_id,
+        display_name="Author",
+        source_program_id=program.id,
+        name="Saved community plan",
+        description="Snapshot description",
+        goals=["strength"],
+        experience="beginner",
+        weekly_frequency=[2, 3],
+        duration_weeks=4,
+        snapshot={
+            "name": "Saved community plan",
+            "description": "Snapshot description",
+            "progression": "",
+            "duration_weeks": 4,
+            "workouts": [],
+        },
+    )
+    db_session.add(listing)
+    await db_session.commit()
+
+    saved = await client.post(f"/programs/discover/{listing.id}/save")
+    assert saved.status_code == 303
+    page = await client.get("/programs/saved")
+    assert page.status_code == 200
+    assert "Saved community plan" in page.text
+    assert f"/programs/discover/{listing.id}" in page.text
+
+    listing.withdrawn = True
+    await db_session.commit()
+    unavailable = await client.get("/programs/saved")
+    assert unavailable.status_code == 200
+    assert "Unavailable" in unavailable.text
+    assert "Snapshot description" not in unavailable.text
+    removed = await client.post(f"/programs/discover/{listing.id}/unsave")
+    assert removed.status_code == 303
+    assert (
+        await db_session.scalar(
+            select(SavedProgram).where(SavedProgram.listing_id == listing.id)
+        )
+        is None
+    )
