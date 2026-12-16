@@ -37,7 +37,9 @@ from app.services.program_catalog import (
     CatalogFilters,
     CatalogListing,
 )
-from app.services.program_following import follow_program
+from app.services.program_following import apply_prescription, follow_program
+from app.services.restart_review import restart_review
+from app.services.user_writes import lock_user_writes
 from app.services.timezones import local_today
 
 router = APIRouter(prefix="/programs", tags=["programs"])
@@ -792,12 +794,44 @@ async def archive_program(
 
 @router.post("/{program_id}/restore", response_class=HTMLResponse)
 async def restore_program(
+    request: Request,
     program_id: str,
     ended_run: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
+        await lock_user_writes(db, current_user.id)
+        repo = ProgramRepository(db)
+        program = await repo.get_for_publication(program_id, current_user.id)
+        if program and program.is_archived and program.source_community_id:
+            last = await repo.last_ended_run(program_id)
+            if ended_run and (not last or last.id != ended_run):
+                raise PlanUnavailable("The archived Run has changed.")
+            ended_run = last.id if last else None
+            form = await request.form()
+            choice = form.get("choice")
+            review = await restart_review(db, program, ended_run)
+            if choice == "adopt" and review and review["review"] == form.get("review"):
+                listing = review["listing"]
+                for workout in program.workouts:
+                    workout.is_archived = True
+                await apply_prescription(db, program, listing.snapshot, community=True)
+                program.source_revision = listing.revision
+            elif choice != "keep" and (review or choice == "adopt"):
+                return render(
+                    request,
+                    "programs/restart.html",
+                    {
+                        "program": program,
+                        "ended_run": ended_run,
+                        "update": review,
+                        "stale": choice == "adopt",
+                    },
+                    current_user=current_user,
+                    active_page="programs",
+                    status_code=409 if choice == "adopt" else 200,
+                )
         await PlanMutations(db).set_archived(
             current_user.id, program_id, archived=False, ended_run=ended_run
         )

@@ -60,16 +60,25 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
     program = Program(
         id=new_uuid(),
         user_id=user_id,
-        name=snapshot["name"],
-        description=snapshot["description"],
-        duration_weeks=snapshot["duration_weeks"],
-        progression=snapshot.get("progression"),
-        rest_days=snapshot.get("rest_days"),
         source_listing_id=None if community else listing.id,
         source_community_id=listing.id if community else None,
         source_revision=listing.revision,
     )
     db.add(program)
+    await apply_prescription(db, program, snapshot, community=community)
+    program_id = program.id
+    await db.commit()
+    return program_id
+
+
+async def apply_prescription(
+    db: AsyncSession, program: Program, snapshot: dict, *, community: bool
+):
+    program.name = snapshot["name"]
+    program.description = snapshot["description"]
+    program.duration_weeks = snapshot["duration_weeks"]
+    program.progression = snapshot.get("progression")
+    program.rest_days = snapshot.get("rest_days")
     await db.flush()
     exercise_ids = await _resolve_exercise_ids(
         db, snapshot["workouts"], community=community
@@ -99,9 +108,6 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
             ],
         )
         db.add(program_workout)
-    program_id = program.id
-    await db.commit()
-    return program_id
 
 
 async def _resolve_exercise_ids(
