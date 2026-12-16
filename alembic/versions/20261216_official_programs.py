@@ -10,7 +10,7 @@ from alembic import op
 from app.official_program_templates_v1 import PROGRAMS
 
 revision = "20261216_official_programs"
-down_revision = "20261214_cardio_timers"
+down_revision = "20261216_program_runs"
 branch_labels = None
 depends_on = None
 

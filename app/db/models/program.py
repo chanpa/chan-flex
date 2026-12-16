@@ -42,10 +42,28 @@ class Program(Base):
     )
 
     user: Mapped["User"] = relationship()
+    current_run: Mapped["ProgramRun | None"] = relationship(
+        back_populates="program", uselist=False, cascade="all, delete-orphan"
+    )
 
     @property
     def available_workouts(self) -> list["Workout"]:
         return [workout for workout in self.workouts if workout.is_available_in(self)]
+
+
+class ProgramRun(Base):
+    __tablename__ = "program_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    program_id: Mapped[str] = mapped_column(
+        ForeignKey("programs.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    started_on: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    provisional_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True
+    )
+
+    program: Mapped[Program] = relationship(back_populates="current_run")
 
 
 class Workout(Base):

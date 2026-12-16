@@ -239,7 +239,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
     async with sessions.begin() as session:
         # Simulate the table and one listing surviving an interrupted upgrade.
         await session.execute(
-            text("UPDATE alembic_version SET version_num = '20261214_cardio_timers'")
+            text("UPDATE alembic_version SET version_num = '20261216_program_runs'")
         )
         await session.execute(
             text("DELETE FROM official_programs WHERE id != 'full-body-ab'")
