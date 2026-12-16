@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Discover Programs — ChanFlex{% endblock %}
+{% block content %}
+    <div class="top-container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            / <a href="/programs">Programs</a>
+            / <span class="breadcrumb-active">Discover</span>
+        </nav>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)]">
+        {% for listing in listings %}
+            <a href="/programs/discover/{{ listing.id }}" class="bg-[var(--bg)] hover:bg-surface transition-colors block p-4 sm:p-6">
+                <p class="mb-3 text-sm text-muted">
+                    <span class="tag accent-text border accent-border px-2 py-0.5">Official</span>
+                    <span class="ml-2">Chan Flex</span>
+                </p>
+                <h2 class="display font-bold text-xl sm:text-2xl uppercase leading-tight mb-2">{{ listing.name }}</h2>
+                <p class="text-muted text-sm leading-relaxed">{{ listing.description }}</p>
+            </a>
+        {% endfor %}
+    </div>
+{% endblock %}

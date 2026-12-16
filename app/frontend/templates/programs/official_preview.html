@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.name }} — ChanFlex{% endblock %}
+{% block content %}
+    <div class="top-container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            / <a href="/programs">Programs</a>
+            / <a href="/programs/discover">Discover</a>
+            / <span class="breadcrumb-active">Preview</span>
+        </nav>
+    </div>
+
+    <header class="mb-6 sm:mb-8">
+        <p class="mb-3 text-sm text-muted">
+            <span class="tag accent-text border accent-border px-2 py-0.5">Official</span>
+            <span class="ml-2">Chan Flex</span>
+        </p>
+        <h1 class="display font-bold text-3xl sm:text-4xl uppercase leading-tight mb-3">{{ listing.name }}</h1>
+        <p class="text-muted leading-relaxed">{{ listing.description }}</p>
+    </header>
+
+    <section class="mb-6 sm:mb-8">
+        <h2 class="display font-bold text-xl mb-2">Progression</h2>
+        <p class="text-muted whitespace-pre-line">{{ listing.progression }}</p>
+    </section>
+
+    <ol class="space-y-4" role="list" aria-label="Workout sequence">
+        {% for workout in listing.workouts %}
+            <li class="border border-subtle p-4 sm:p-6">
+                <h2 class="display font-bold text-xl sm:text-2xl mb-2">{{ loop.index }}. {{ workout.name }}</h2>
+                {% if workout.notes %}
+                    <p class="text-muted whitespace-pre-line mb-4">{{ workout.notes }}</p>
+                {% endif %}
+                <ol class="list-decimal pl-5 space-y-3">
+                    {% for exercise in workout.exercises %}
+                        <li>
+                            <h3 class="font-bold">{{ exercise.name }}</h3>
+                            {% if exercise.targets is defined and exercise.targets is not none %}
+                                <ul class="text-sm text-muted">
+                                    {% for row in cardio_measurement_rows(exercise.targets, exercise.measurement_units) %}
+                                        <li>{{ row.label }} · {{ row.display }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="text-sm text-muted">
+                                    {{ exercise.sets }} {{ 'set' if exercise.sets == 1 else 'sets' }} × {{ exercise.reps }} {{ 'rep' if exercise.reps == 1 else 'reps' }}
+                                    {% if exercise.rest_seconds is not none %}
+                                        · {{ exercise.rest_seconds }}s rest
+                                    {% endif %}
+                                </p>
+                            {% endif %}
+                            {% if exercise.notes %}
+                                <p class="text-muted whitespace-pre-line text-sm">{{ exercise.notes }}</p>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            </li>
+        {% endfor %}
+    </ol>
+{% endblock %}

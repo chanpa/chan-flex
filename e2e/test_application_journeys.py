@@ -2189,3 +2189,60 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             await expect(page.locator(".drag-handle")).to_have_count(0)
         finally:
             await browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_official_program_discovery_from_programs(browser_app, width):
+    base_url = browser_app["base_url"]
+    names = (
+        "Mentzer-Inspired Low Volume",
+        "Full Body A/B",
+        "Upper / Lower",
+        "Push / Pull / Legs",
+    )
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(
+                viewport={"width": width, "height": 800}
+            )
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(base_url)
+            if width < 640:
+                await page.get_by_role("button", name="Navigation menu").click()
+            await (
+                page.locator("header")
+                .get_by_role("link", name="Programs", exact=True)
+                .click()
+            )
+            await page.get_by_role("link", name="Discover", exact=True).click()
+            await expect(page.get_by_text("Official", exact=True)).to_have_count(4)
+
+            for name in names:
+                await (
+                    page.get_by_role("link")
+                    .filter(has=page.get_by_role("heading", name=name, exact=True))
+                    .click()
+                )
+                await expect(
+                    page.get_by_role("heading", level=1, name=name)
+                ).to_be_visible()
+                await expect(page.get_by_text("Chan Flex", exact=True)).to_be_visible()
+                await expect(
+                    page.get_by_role("list", name="Workout sequence")
+                ).to_be_visible()
+                assert await page.evaluate(
+                    "document.documentElement.scrollWidth <= window.innerWidth"
+                )
+                await page.get_by_role("link", name="Discover", exact=True).click()
+        finally:
+            await browser.close()

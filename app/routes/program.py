@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import User
+from app.db.models import OfficialProgram, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
 from app.schemas.program import parse_program_form
+from app.services.cardio_results import cardio_measurement_rows
 from app.services.plan_mutations import (
     PlanHasActiveSession,
     PlanMutations,
@@ -47,6 +49,41 @@ async def new_program_form(
         request,
         "programs/new.html",
         {},
+        current_user=current_user,
+        active_page="programs",
+    )
+
+
+@router.get("/discover", response_class=HTMLResponse)
+async def discover_programs(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    listings = await db.scalars(select(OfficialProgram).order_by(OfficialProgram.name))
+    return render(
+        request,
+        "programs/discover.html",
+        {"listings": listings.all()},
+        current_user=current_user,
+        active_page="programs",
+    )
+
+
+@router.get("/discover/{listing_id}", response_class=HTMLResponse)
+async def preview_official_program(
+    request: Request,
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    listing = await db.get(OfficialProgram, listing_id)
+    if listing is None:
+        raise HTTPException(status_code=404, detail="Official Program not found")
+    return render(
+        request,
+        "programs/official_preview.html",
+        {"listing": listing, "cardio_measurement_rows": cardio_measurement_rows},
         current_user=current_user,
         active_page="programs",
     )
