@@ -182,17 +182,19 @@
                                         <div
                                             class="flex flex-wrap items-center gap-2"
                                         >
-                                            <a
-                                                class="btn-ghost text-xs px-3 py-2"
-                                                href="?edit_id={{ we.id }}#exercise-editor"
-                                                >Edit</a
-                                            >
                                             {% if first_choice %}
                                                 <a
                                                     class="btn-ghost-accent text-xs px-3 py-2"
                                                     href="?alternative_to={{ we.id }}#exercise-editor"
                                                     >Add alternative</a
                                                 >
+                                            {% endif %}
+                                            <a
+                                                class="btn-ghost text-xs px-3 py-2"
+                                                href="?edit_id={{ we.id }}#exercise-editor"
+                                                >Edit</a
+                                            >
+                                            {% if first_choice %}
                                                 {% for direction in ("up", "down") %}
                                                     {% if (direction == "up" and we.position != workout.exercises[0].position) or (direction == "down" and we.position != workout.exercises[-1].position) %}
                                                         <form
