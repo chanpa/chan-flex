@@ -53,6 +53,46 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert "viewer@example.test" not in public.text
     assert "Shared prescription note" in public.text
 
+    program.name = "Updated private title"
+    program.description = "v2 description"
+    await db_session.commit()
+    update_preview = await client.get(f"/programs/{program.id}/publish")
+    assert "Preview Program update" in update_preview.text
+    digest = update_preview.text.split('name="preview_digest" value="')[1].split('"')[0]
+    updated = await client.post(
+        f"/programs/{program.id}/publish",
+        data={
+            "display_name": "Coach Jo",
+            "goal": ["strength"],
+            "experience": "intermediate",
+            "weekly_frequency": "3",
+            "preview_digest": digest,
+        },
+    )
+    assert updated.status_code == 303
+    await db_session.refresh(listing)
+    assert listing.id == public.url.path.rsplit("/", 1)[-1]
+    assert listing.revision == 2
+    assert len(listing.revisions) == 1
+    assert listing.revisions[0]["snapshot"]["name"] == "Regression Program"
+    assert listing.snapshot["name"] == "Updated private title"
+
+    stale = await client.get(f"/programs/{program.id}/publish")
+    stale_digest = stale.text.split('name="preview_digest" value="')[1].split('"')[0]
+    program.name = "Changed after preview"
+    await db_session.commit()
+    rejected = await client.post(
+        f"/programs/{program.id}/publish",
+        data={
+            "display_name": "Coach Jo",
+            "goal": ["strength"],
+            "experience": "intermediate",
+            "weekly_frequency": "3",
+            "preview_digest": stale_digest,
+        },
+    )
+    assert rejected.status_code == 409
+
 
 async def test_community_follow_creates_one_independent_copy(
     client, db_session, workout_with_exercise
@@ -113,3 +153,146 @@ async def test_community_follow_creates_one_independent_copy(
         select(Program).where(Program.source_community_id == listing_id)
     )
     assert len(list(copies)) == 1
+
+
+async def test_saved_community_listing_opens_latest_and_can_be_removed(
+    client, db_session, workout_with_exercise
+):
+    from app.db.models import SavedProgram
+    from sqlalchemy import select
+
+    program = workout_with_exercise["program"]
+    listing = CommunityProgram(
+        author_id=program.user_id,
+        display_name="Author",
+        source_program_id=program.id,
+        name="Saved community plan",
+        description="Snapshot description",
+        goals=["strength"],
+        experience="beginner",
+        weekly_frequency=[2, 3],
+        duration_weeks=4,
+        snapshot={
+            "name": "Saved community plan",
+            "description": "Snapshot description",
+            "progression": "",
+            "duration_weeks": 4,
+            "workouts": [],
+        },
+    )
+    db_session.add(listing)
+    await db_session.commit()
+
+    saved = await client.post(f"/programs/discover/{listing.id}/save")
+    assert saved.status_code == 303
+    page = await client.get("/programs/saved")
+    assert page.status_code == 200
+    assert "Saved community plan" in page.text
+    assert f"/programs/discover/{listing.id}" in page.text
+
+    listing.withdrawn = True
+    await db_session.commit()
+    unavailable = await client.get("/programs/saved")
+    assert unavailable.status_code == 200
+    assert "Unavailable" in unavailable.text
+    assert "Snapshot description" not in unavailable.text
+    removed = await client.post(f"/programs/discover/{listing.id}/unsave")
+    assert removed.status_code == 303
+    assert (
+        await db_session.scalar(
+            select(SavedProgram).where(SavedProgram.listing_id == listing.id)
+        )
+        is None
+    )
+
+
+async def test_followed_revision_comparison_survives_skipped_updates_and_withdrawal(
+    client, db_session, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    original = {
+        "name": "Published plan",
+        "description": "v1",
+        "progression": "",
+        "duration_weeks": 8,
+        "workouts": [{"name": "Day A", "day_number": 1, "notes": "", "exercises": []}],
+    }
+    listing = CommunityProgram(
+        author_id=program.user_id,
+        display_name="Author",
+        source_program_id=program.id,
+        name="Published plan",
+        description="v1",
+        goals=["strength"],
+        experience="beginner",
+        weekly_frequency=[2, 2],
+        duration_weeks=8,
+        snapshot=original,
+        revision=1,
+    )
+    db_session.add(listing)
+    await db_session.commit()
+    follow = await client.post(f"/programs/discover/{listing.id}/follow")
+    assert follow.status_code == 303
+    copy_id = follow.headers["location"].rsplit("/", 1)[-1]
+    copy = await db_session.get(
+        __import__("app.db.models", fromlist=["Program"]).Program, copy_id
+    )
+    copy.name = "My private name"
+    listing.revisions = [
+        {
+            "revision": 1,
+            "snapshot": original,
+            "name": "Published plan",
+            "description": "v1",
+            "goals": ["strength"],
+            "experience": "beginner",
+            "weekly_frequency": [2, 2],
+            "duration_weeks": 8,
+        },
+        {
+            "revision": 2,
+            "snapshot": {
+                **original,
+                "description": "v2",
+                "workouts": [
+                    {"name": "Day A", "day_number": 1, "notes": "", "exercises": []},
+                    {"name": "Day B", "day_number": 2, "notes": "", "exercises": []},
+                ],
+            },
+            "name": "Published plan",
+            "description": "v2",
+            "goals": ["strength"],
+            "experience": "beginner",
+            "weekly_frequency": [2, 2],
+            "duration_weeks": 8,
+        },
+    ]
+    listing.revision = 3
+    listing.snapshot = {
+        **original,
+        "description": "v3",
+        "workouts": [
+            {"name": "Day C", "day_number": 1, "notes": "new", "exercises": []}
+        ],
+    }
+    listing.description = "v3"
+    await db_session.commit()
+
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert preview.status_code == 200
+    assert "Update available" in preview.text
+    assert "revision 1 to 3" in preview.text
+    assert "Description" in preview.text
+    assert "Day A" in preview.text and "Day C" in preview.text
+    assert "My private name" not in preview.text
+
+    listing.withdrawn = True
+    await db_session.commit()
+    assert (await client.get("/programs/discover")).status_code == 200
+    assert listing.name not in (await client.get("/programs/discover")).text
+    assert (await client.get(f"/programs/discover/{listing.id}")).status_code == 404
+    assert (
+        await client.post(f"/programs/discover/{listing.id}/follow")
+    ).status_code == 404
+    assert (await client.get(f"/programs/{copy_id}")).status_code == 200

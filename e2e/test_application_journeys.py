@@ -15,6 +15,7 @@ from app.db.models import (
     Exercise,
     ExerciseMuscle,
     Program,
+    CommunityProgram,
     SessionSet,
     User,
     Workout,
@@ -2464,5 +2465,274 @@ async def test_publish_preview_journey_on_phone_and_desktop(browser_app):
                     page.get_by_text("By Browser Author · Revision 1").first
                 ).to_be_visible()
                 await context.close()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_update_withdraw_and_republish_community_listing_on_phone_and_desktop(
+    browser_app,
+):
+    """Exercise the author lifecycle at phone and desktop widths."""
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            for width in (390, 1280):
+                context = await browser.new_context(
+                    viewport={"width": width, "height": 844}
+                )
+                await context.add_cookies(
+                    [
+                        {
+                            "name": "session",
+                            "value": browser_app["session_cookie"],
+                            "url": browser_app["base_url"],
+                        }
+                    ]
+                )
+                page = await context.new_page()
+                await page.goto(browser_app["base_url"] + "/programs/new")
+                name = f"Lifecycle Listing {width}"
+                await page.get_by_label("Program Name").fill(name)
+                await page.get_by_role("button", name="Create Program").click()
+                await page.get_by_role("link", name="Publish").click()
+                await page.get_by_label("Public display name").fill("Lifecycle Author")
+                await page.get_by_label("Strength").check()
+                await page.get_by_label("Experience").select_option("beginner")
+                await page.get_by_label("Sessions per week").fill("3")
+                await page.get_by_role("button", name="Confirm publication").click()
+                await page.goto(browser_app["base_url"] + "/programs/published")
+                await expect(page.get_by_text("Revision 1").first).to_be_visible()
+                listing_card = page.locator("article").filter(has_text=name)
+                listing_url = await listing_card.get_by_role(
+                    "link", name="Preview public listing"
+                ).get_attribute("href")
+                await listing_card.get_by_role("link", name="Preview update").click()
+                await expect(
+                    page.get_by_role("heading", name="Preview Program update")
+                ).to_be_visible()
+                await page.get_by_label("Sessions per week").fill("4")
+                await page.get_by_role("button", name="Confirm update").click()
+                await expect(page.get_by_text("Revision 2").first).to_be_visible()
+                await (
+                    page.locator("article")
+                    .filter(has_text=name)
+                    .get_by_role("button", name="Withdraw")
+                    .click()
+                )
+                await expect(page.get_by_text("Withdrawn").first).to_be_visible()
+                listing_card = page.locator("article").filter(has_text=name)
+                await expect(
+                    listing_card.get_by_role("link", name="Preview public listing")
+                ).to_have_attribute("href", listing_url)
+                await listing_card.get_by_role(
+                    "link", name="Republish or update"
+                ).click()
+                await expect(
+                    page.get_by_role("heading", name="Preview Program update")
+                ).to_be_visible()
+                await page.get_by_role("button", name="Confirm update").click()
+                await expect(page.get_by_text("Revision 3").first).to_be_visible()
+                await expect(page.get_by_text("Withdrawn")).to_have_count(0)
+                await context.close()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
+    browser_app,
+):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        viewer = User(
+            google_id="community-revision-viewer",
+            email="community-revision-viewer@example.test",
+            email_verified=True,
+            name="Revision Viewer",
+        )
+        db.add(viewer)
+        db.commit()
+        viewer_id = viewer.id
+    engine.dispose()
+    viewer_cookie = (
+        TimestampSigner("playwright-test-secret")
+        .sign(base64.b64encode(json.dumps({"user_id": viewer_id}).encode()))
+        .decode()
+    )
+    base_url = browser_app["base_url"]
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            for width in (390, 1280):
+                author_context = await browser.new_context(
+                    viewport={"width": width, "height": 844}
+                )
+                await author_context.add_cookies(
+                    [
+                        {
+                            "name": "session",
+                            "value": browser_app["session_cookie"],
+                            "url": base_url,
+                        }
+                    ]
+                )
+                author_page = await author_context.new_page()
+                await author_page.goto(base_url + "/programs/new")
+                name = f"Revision Journey {width}"
+                await author_page.get_by_label("Program Name").fill(name)
+                await author_page.get_by_role("button", name="Create Program").click()
+                program_id = author_page.url.rstrip("/").split("/")[-1]
+                await author_page.get_by_role(
+                    "link", name=re.compile("Add.*Workout")
+                ).first.click()
+                await author_page.get_by_label("Workout Name").fill("Day One")
+                await author_page.get_by_label("Notes").fill("Version one notes")
+                await author_page.get_by_role("button", name="Create Workout").click()
+                await author_page.goto(f"{base_url}/programs/{program_id}")
+                await author_page.get_by_role("link", name="Publish").click()
+                await author_page.get_by_label("Public display name").fill(
+                    "Browser Author"
+                )
+                await author_page.get_by_label("Strength").check()
+                await author_page.get_by_label("Experience").select_option("beginner")
+                await author_page.get_by_label("Sessions per week").fill("3")
+                await author_page.get_by_role(
+                    "button", name="Confirm publication"
+                ).click()
+                await expect(
+                    author_page.get_by_text("By Browser Author · Revision 1").first
+                ).to_be_visible()
+
+                engine = create_engine(browser_app["database_url"])
+                with Session(engine) as db:
+                    listing = (
+                        db.query(CommunityProgram)
+                        .filter_by(source_program_id=program_id)
+                        .one()
+                    )
+                    listing_id = listing.id
+                engine.dispose()
+
+                viewer_context = await browser.new_context(
+                    viewport={"width": width, "height": 844}
+                )
+                await viewer_context.add_cookies(
+                    [
+                        {
+                            "name": "session",
+                            "value": viewer_cookie,
+                            "url": base_url,
+                        }
+                    ]
+                )
+                viewer_page = await viewer_context.new_page()
+                await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")
+                await viewer_page.get_by_role("button", name="Save Program").click()
+                await viewer_page.get_by_role("button", name="Follow Program").click()
+                copy_id = viewer_page.url.rstrip("/").split("/")[-1]
+
+                # The current plan UI has no edit control for a followed copy.
+                # Seed a private workout-note edit without touching its source revision.
+                engine = create_engine(browser_app["database_url"])
+                with Session(engine) as db:
+                    copy = db.get(Program, copy_id)
+                    copy.name = "My Personalized Copy"
+                    db.commit()
+                engine.dispose()
+
+                # Change the source Workout note between explicit publication previews.
+                engine = create_engine(browser_app["database_url"])
+                with Session(engine) as db:
+                    source = db.get(Program, program_id)
+                    source.workouts[0].notes = "Version two notes"
+                    db.commit()
+                engine.dispose()
+                await author_page.goto(base_url + "/programs/published")
+                await (
+                    author_page.locator("article")
+                    .filter(has_text=name)
+                    .get_by_role("link", name="Preview update")
+                    .click()
+                )
+                await expect(
+                    author_page.get_by_text("Version two notes")
+                ).to_be_visible()
+                await author_page.get_by_role("button", name="Confirm update").click()
+
+                # Skip revision two and publish revision three after another source edit.
+                engine = create_engine(browser_app["database_url"])
+                with Session(engine) as db:
+                    db.get(Program, program_id).workouts[
+                        0
+                    ].notes = "Version three notes"
+                    db.commit()
+                engine.dispose()
+                await author_page.goto(base_url + "/programs/published")
+                await (
+                    author_page.locator("article")
+                    .filter(has_text=name)
+                    .get_by_role("link", name="Preview update")
+                    .click()
+                )
+                await author_page.get_by_role("button", name="Confirm update").click()
+                await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")
+                await expect(
+                    viewer_page.get_by_role(
+                        "heading", name="Update available: revision 1 to 3"
+                    )
+                ).to_be_visible()
+                await expect(
+                    viewer_page.get_by_text("Version one notes").first
+                ).to_be_visible()
+                await expect(
+                    viewer_page.get_by_text("Version three notes").first
+                ).to_be_visible()
+
+                await author_page.goto(base_url + "/programs/published")
+                await (
+                    author_page.locator("article")
+                    .filter(has_text=name)
+                    .get_by_role("button", name="Withdraw")
+                    .click()
+                )
+                response = await viewer_page.goto(
+                    f"{base_url}/programs/discover/{listing_id}"
+                )
+                assert response is not None and response.status == 404
+                await viewer_page.goto(base_url + "/programs/saved")
+                await expect(
+                    viewer_page.get_by_role("heading", name="Unavailable")
+                ).to_be_visible()
+                await expect(
+                    viewer_page.get_by_text("Version three notes")
+                ).to_have_count(0)
+                await expect(
+                    viewer_page.get_by_role("button", name="Remove")
+                ).to_be_visible()
+                await viewer_page.goto(f"{base_url}/programs/{copy_id}")
+                await expect(
+                    viewer_page.get_by_role("heading", name="My Personalized Copy")
+                ).to_be_visible()
+
+                await author_page.goto(base_url + "/programs/published")
+                await author_page.get_by_role(
+                    "link", name="Republish or update"
+                ).click()
+                await author_page.get_by_role("button", name="Confirm update").click()
+                await viewer_page.goto(base_url + "/programs/saved")
+                await expect(viewer_page.get_by_text("Unavailable")).to_have_count(0)
+                await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")
+                await expect(viewer_page.get_by_text("Revision 4")).to_be_visible()
+                await expect(
+                    viewer_page.get_by_role("link", name="Already following")
+                ).to_be_visible()
+                await viewer_page.goto(f"{base_url}/programs/{copy_id}")
+                await expect(
+                    viewer_page.get_by_role("heading", name="My Personalized Copy")
+                ).to_be_visible()
+                await viewer_context.close()
+                await author_context.close()
         finally:
             await browser.close()
