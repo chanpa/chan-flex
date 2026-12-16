@@ -22,6 +22,7 @@ from app.db.models.exercise import (
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS_MIGRATION = "20261213_personal_timezone"
 EXERCISE_TYPE_MIGRATION = "20261214_exercise_types"
+PROGRAM_RUN_PARENT = "20261214_cardio_timers"
 
 
 @pytest.mark.parametrize(
@@ -143,20 +144,26 @@ def _run_alembic(database: Path, *args: str) -> None:
     assert command.returncode == 0, command.stdout + command.stderr
 
 
-def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
+def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
+    tmp_path,
+):
     database = tmp_path / "legacy.db"
-    _run_alembic(database, "upgrade", PREVIOUS_MIGRATION)
+    _run_alembic(database, "upgrade", PROGRAM_RUN_PARENT)
 
     connection = sqlite3.connect(database)
     connection.executescript(
         """
         INSERT INTO users (id, google_id, email, email_verified, name, created_at)
-        VALUES ('legacy-user', 'legacy-google', 'legacy@example.test', 1, 'Legacy', '2026-01-01 00:00:00');
+        VALUES
+            ('legacy-user', 'legacy-google', 'legacy@example.test', 1, 'Legacy', '2026-01-01 00:00:00'),
+            ('second-user', 'second-google', 'second@example.test', 1, 'Second', '2026-01-01 00:00:00');
 
         INSERT INTO exercises (id, name, category, equipment, created_at)
         VALUES
             ('legacy-cardio', 'Legacy Cardio', 'CARDIO', 'OTHER', '2026-01-01 00:00:00'),
             ('legacy-strength', 'Legacy Squat', 'STRENGTH', 'BARBELL', '2026-01-01 00:00:00');
+        UPDATE exercises SET exercise_type = 'CARDIO', activity_type = 'RUNNING'
+        WHERE id = 'legacy-cardio';
 
         INSERT INTO exercise_muscles (exercise_id, muscle, role)
         VALUES
@@ -164,29 +171,58 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
             ('legacy-strength', 'QUAD', 'PRIMARY');
 
         INSERT INTO programs (id, user_id, name, created_at, updated_at, is_archived)
-        VALUES ('legacy-program', 'legacy-user', 'Legacy Program', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0);
+        VALUES
+            ('legacy-program', 'legacy-user', 'Legacy Program', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0),
+            ('archived-program', 'second-user', 'Archived Program', '2026-01-01 00:00:00', '2026-01-01 00:00:00', 1);
 
         INSERT INTO workouts (id, program_id, name, day_number, is_archived)
-        VALUES ('legacy-workout', 'legacy-program', 'Legacy Workout', 1, 0);
+        VALUES
+            ('legacy-workout', 'legacy-program', 'Legacy Workout', 1, 0),
+            ('archived-workout', 'archived-program', 'Archived Workout', 1, 0);
 
         INSERT INTO workout_exercises (id, workout_id, exercise_id, position, sets, reps, is_archived)
         VALUES
             ('legacy-we-cardio', 'legacy-workout', 'legacy-cardio', 1, 3, 10, 0),
-            ('legacy-we-strength', 'legacy-workout', 'legacy-strength', 2, 5, 5, 0);
+            ('legacy-we-strength', 'legacy-workout', 'legacy-strength', 2, 5, 5, 0),
+            ('archived-we-strength', 'archived-workout', 'legacy-strength', 1, 4, 8, 0);
 
         INSERT INTO workout_sessions (id, user_id, workout_id, started_at, finished_at, notes)
-        VALUES ('legacy-session', 'legacy-user', 'legacy-workout', '2026-01-02 10:00:00', '2026-01-02 11:00:00', 'Old notes');
+        VALUES
+            ('legacy-session', 'legacy-user', 'legacy-workout', '2026-01-02 10:00:00', '2026-01-02 11:00:00', 'Old notes'),
+            ('archived-session', 'second-user', 'archived-workout', '2026-01-03 10:00:00', '2026-01-03 11:00:00', 'Archived notes');
 
         INSERT INTO session_sets (id, session_id, workout_exercise_id, set_number, completed, completed_at, weight_kg, reps_completed)
         VALUES
             ('legacy-set-cardio', 'legacy-session', 'legacy-we-cardio', 1, 1, '2026-01-02 10:10:00', 10.0, 12),
-            ('legacy-set-strength', 'legacy-session', 'legacy-we-strength', 1, 1, '2026-01-02 10:20:00', 100.0, 5);
+            ('legacy-set-strength', 'legacy-session', 'legacy-we-strength', 1, 1, '2026-01-02 10:20:00', 100.0, 5),
+            ('archived-set-strength', 'archived-session', 'archived-we-strength', 1, 1, '2026-01-03 10:20:00', 80.0, 8);
+
+        INSERT INTO cardio_results
+            (session_id, workout_exercise_id, duration_seconds, measurements, notes, completed_at)
+        VALUES
+            ('legacy-session', 'legacy-we-cardio', 1800, '{"distance": 5.2, "calories": 300}', 'Steady run', '2026-01-02 10:30:00');
         """
     )
     connection.commit()
-    _run_alembic(database, "upgrade", "head")
-    connection = sqlite3.connect(database)
     connection.row_factory = sqlite3.Row
+
+    def migration_snapshot():
+        return {
+            table: [tuple(row) for row in connection.execute(query).fetchall()]
+            for table, query in {
+                "programs": "SELECT id, user_id, is_archived FROM programs ORDER BY id",
+                "workouts": "SELECT id, program_id FROM workouts ORDER BY id",
+                "workout_exercises": "SELECT id, workout_id, exercise_id, position, sets, reps FROM workout_exercises ORDER BY id",
+                "sessions": "SELECT id, user_id, workout_id, started_at, finished_at, notes FROM workout_sessions ORDER BY id",
+                "sets": "SELECT id, session_id, workout_exercise_id, set_number, completed, completed_at, weight_kg, reps_completed FROM session_sets ORDER BY id",
+                "cardio": "SELECT session_id, workout_exercise_id, duration_seconds, measurements, notes, completed_at FROM cardio_results ORDER BY session_id, workout_exercise_id",
+            }.items()
+        }
+
+    before = migration_snapshot()
+    _run_alembic(database, "upgrade", "head")
+    after_first_upgrade = migration_snapshot()
+    assert after_first_upgrade == before
     exercises = {
         row["id"]: dict(row)
         for row in connection.execute("SELECT * FROM exercises").fetchall()
@@ -194,7 +230,7 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
     assert exercises["legacy-cardio"]["category"] == "CARDIO"
     assert exercises["legacy-cardio"]["equipment"] == "OTHER"
     assert exercises["legacy-cardio"]["exercise_type"] == "CARDIO"
-    assert exercises["legacy-cardio"]["activity_type"] is None
+    assert exercises["legacy-cardio"]["activity_type"] == "RUNNING"
     assert exercises["legacy-cardio"]["supported_measurements"] is None
     assert exercises["legacy-strength"]["category"] == "STRENGTH"
     assert exercises["legacy-strength"]["equipment"] == "BARBELL"
@@ -202,7 +238,7 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
     assert exercises["legacy-strength"]["activity_type"] is None
 
     prescriptions = connection.execute(
-        "SELECT id, exercise_id, sets, reps FROM workout_exercises ORDER BY position"
+        "SELECT id, exercise_id, sets, reps FROM workout_exercises WHERE workout_id = 'legacy-workout' ORDER BY position"
     ).fetchall()
     assert [tuple(row) for row in prescriptions] == [
         ("legacy-we-cardio", "legacy-cardio", 3, 10),
@@ -212,26 +248,51 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
         "SELECT id, workout_exercise_id, weight_kg, reps_completed FROM session_sets ORDER BY id"
     ).fetchall()
     assert [tuple(row) for row in sets] == [
+        ("archived-set-strength", "archived-we-strength", 80.0, 8),
         ("legacy-set-cardio", "legacy-we-cardio", 10.0, 12),
         ("legacy-set-strength", "legacy-we-strength", 100.0, 5),
     ]
-    assert connection.execute("SELECT COUNT(*) FROM cardio_results").fetchone()[0] == 0
-    run = connection.execute(
-        "SELECT id, program_id, started_on, provisional_started_at FROM program_runs"
-    ).fetchone()
-    assert tuple(run) == (
-        "legacy-program",
-        "legacy-program",
-        "2026-01-02 10:00:00",
-        None,
+    assert connection.execute(
+        "SELECT session_id, workout_exercise_id, duration_seconds, measurements, notes "
+        "FROM cardio_results"
+    ).fetchone()[:5] == (
+        "legacy-session",
+        "legacy-we-cardio",
+        1800,
+        '{"distance": 5.2, "calories": 300}',
+        "Steady run",
     )
-    assert tuple(
-        connection.execute("SELECT id, program_run_id FROM workout_sessions").fetchone()
-    ) == ("legacy-session", "legacy-program")
-    # Re-applying the upgrade to this unchanged populated fixture must not
-    # create additional Runs or detach its session.
+    runs = connection.execute(
+        "SELECT id, program_id, started_on, provisional_started_at FROM program_runs ORDER BY program_id"
+    ).fetchall()
+    assert [tuple(run) for run in runs] == [
+        ("archived-program", "archived-program", "2026-01-03 10:00:00", None),
+        ("legacy-program", "legacy-program", "2026-01-02 10:00:00", None),
+    ]
+    assert [
+        tuple(row)
+        for row in connection.execute(
+            "SELECT id, program_run_id FROM workout_sessions ORDER BY id"
+        )
+    ] == [
+        ("archived-session", "archived-program"),
+        ("legacy-session", "legacy-program"),
+    ]
+    run_snapshot = [
+        tuple(row)
+        for row in connection.execute(
+            "SELECT id, program_id, started_on, provisional_started_at FROM program_runs ORDER BY id"
+        )
+    ]
     _run_alembic(database, "upgrade", "head")
-    assert connection.execute("SELECT COUNT(*) FROM program_runs").fetchone()[0] == 1
+    assert migration_snapshot() == before
+    assert [
+        tuple(row)
+        for row in connection.execute(
+            "SELECT id, program_id, started_on, provisional_started_at FROM program_runs ORDER BY id"
+        )
+    ] == run_snapshot
+    assert connection.execute("SELECT COUNT(*) FROM program_runs").fetchone()[0] == 2
     assert (
         connection.execute(
             "SELECT COUNT(*) FROM workout_sessions WHERE program_run_id IS NULL"
