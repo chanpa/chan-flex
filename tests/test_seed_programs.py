@@ -101,8 +101,8 @@ async def test_local_sign_in_can_open_and_start_ordered_sample_workouts(
     upper_link = workout_links(mentzer)[0]
     upper = await anonymous_client.get(upper_link)
     assert upper.text.index("Dumbbell Bench Press") < upper.text.index("Lat Pulldown")
-    assert re.search(r">\s*1\s*</p>\s*<p[^>]*>sets</p>", upper.text)
-    assert re.search(r">\s*8\s*</p>\s*<p[^>]*>reps</p>", upper.text)
+    assert re.search(r">\s*1\s*</p>\s*<p[^>]*>\s*sets\s*</p>", upper.text)
+    assert re.search(r">\s*8\s*</p>\s*<p[^>]*>\s*reps\s*</p>", upper.text)
     assert "180s" in upper.text
     started = await anonymous_client.post(f"{upper_link}/start", follow_redirects=True)
     assert started.status_code == 200

@@ -225,21 +225,31 @@
     }
 }
 
-@media (width >= 40rem) {
-    .workout-muscle-map {
-        width: fit-content;
-        margin-inline: auto;
-    }
-    .workout-muscle-map .workout-muscle-map-content {
-        flex: none;
-        flex-direction: row;
-        align-items: center;
-        gap: 2rem;
-    }
-    .workout-muscle-map-legend {
-        flex-direction: column;
-        align-items: flex-start;
-    }
+.workout-muscle-map .workout-muscle-map-content {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2rem);
+}
+.workout-muscle-map .workout-muscle-map-legend {
+    flex-direction: column;
+    gap: .75rem;
+}
+.workout-muscle-map .workout-muscle-map-legend p { margin: 0; }
+.workout-muscle-map .workout-anatomy-map {
+    width: clamp(7rem, 14vw, 10rem);
+    min-width: 0;
+}
+.workout-choice-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-inline: 1.25rem;
+}
+.workout-choice-divider::before, .workout-choice-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
 }
 
 .exercise-search-wrapper {

@@ -360,7 +360,7 @@ async def test_prescribe_an_explicit_alternative(client, workout_with_exercise):
     assert (await client.post(f"{url}/exercises", data=data)).status_code == 303
     page = await client.get(url)
     assert [n for n, _ in prescription(page)] == [1, 1, 2]
-    assert ">or<" in page.text
+    assert re.search(r">\s*or\s*<", page.text)
 
 
 async def test_edit_alternative_validates_and_preserves_its_position(

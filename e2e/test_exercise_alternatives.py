@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.db.models import Exercise, Program, User, Workout
+from app.db.models.exercise import ExerciseMuscle
 from seed_exercise_definitions import DEFAULT_EXERCISES
 
 
@@ -31,6 +32,10 @@ def prepare_workout(database_url, name):
             if definition["name"] not in existing:
                 db.add(
                     Exercise(
+                        muscles=[
+                            ExerciseMuscle(muscle=muscle, role=role)
+                            for muscle, role in definition.get("muscles", [])
+                        ],
                         **{
                             key: definition.get(key)
                             for key in (
@@ -41,7 +46,7 @@ def prepare_workout(database_url, name):
                                 "category",
                             )
                             if key in definition
-                        }
+                        },
                     )
                 )
         db.commit()
@@ -158,6 +163,22 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
                 "link", name="Choose exercises for Press squat and move"
             ).click()
             await expect(page.get_by_label("Position 1")).to_be_visible()
+            positions = page.locator("[data-workout-position]")
+            await expect(positions).to_have_count(3)
+            await expect(
+                positions.first.locator("[data-workout-exercise-id]")
+            ).to_have_count(2)
+            await expect(positions.first.get_by_text("or", exact=True)).to_have_count(1)
+            await expect(positions.last.get_by_text("or", exact=True)).to_have_count(2)
+            anatomy = await page.locator(".workout-muscle-map").bounding_box()
+            choices = await page.get_by_label("Position 1").bounding_box()
+            start = await page.get_by_role("button", name="Start").bounding_box()
+            first = await positions.first.bounding_box()
+            assert anatomy["y"] + anatomy["height"] <= choices["y"]
+            assert start["y"] + start["height"] <= first["y"]
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
             workout = page.url
             press = page.get_by_label("Position 1")
             cardio = page.get_by_label("Position 3")
