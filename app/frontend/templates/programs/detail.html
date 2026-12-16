@@ -23,7 +23,7 @@
             >
             <form
                 method="post"
-                action="/programs/{{ program.id }}/{{ 'restore' if program.is_archived else 'archive' }}{% if outcome %}?ended_run={{ outcome.id }}{% endif %}"
+                action="/programs/{{ program.id }}/{{ 'restore' if program.is_archived else 'archive' }}{% if outcome %}?ended_run={{ outcome.id }}{% elif not program.is_archived %}?expected_run={{ run.id if run else 'new' }}{% endif %}"
                 class="shrink-0"
             >
                 <button
@@ -49,7 +49,7 @@
             {% if not program.is_archived and program.is_created %}
                 <form
                     method="post"
-                    action="/programs/{{ program.id }}/following/{{ 'start' if program.following_paused else 'stop' }}"
+                    action="/programs/{{ program.id }}/following/{{ 'start' if program.following_paused else 'stop' }}{% if not program.following_paused %}?expected_run={{ run.id if run else 'new' }}{% endif %}"
                 >
                     <button
                         type="submit"

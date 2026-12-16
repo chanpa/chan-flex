@@ -736,6 +736,9 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
 
     old = await current_workout()
     assert "Recommended rest days: 1" in (await client.get(copy)).text
+    old_id = old.rsplit("/", 1)[1]
+    scheduled = await client.post(f"{copy}/schedule", data={"Monday": old_id})
+    assert scheduled.status_code == 303
     history = (await client.post(f"{old}/start")).headers["location"]
     set_id = await db_session.scalar(
         select(SessionSet.id).where(SessionSet.session_id == history.split("/")[-1])
@@ -765,10 +768,22 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
     restore = f"{copy}/restore"
     review = await client.post(restore)
     token = compact_html(review.text).split('name="review" value="')[1].split('"')[0]
+    assert "Monday · First day" in review.text
+    from app.db.models import Program
+
+    # Simulate another writer changing only the schedule after review.
+    plan = await db_session.get(Program, copy.rsplit("/", 1)[1])
+    plan.schedule = {"Friday": old_id}
+    await db_session.commit()
+    stale = await client.post(restore, data={"choice": "adopt", "review": token})
+    assert stale.status_code == 409
+    assert "Friday · First day" in stale.text
+    token = compact_html(stale.text).split('name="review" value="')[1].split('"')[0]
     for _ in range(2):
         result = await client.post(restore, data={"choice": "adopt", "review": token})
         assert result.status_code == 303
         assert result.headers["location"] == copy
+    assert "Clear schedule" not in (await client.get(copy)).text
     assert "Next plan" in (await client.get(copy)).text
     assert "Recommended rest days: 3" in (await client.get(copy)).text
     assert "Update available" not in (await client.get(url)).text

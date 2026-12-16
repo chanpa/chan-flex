@@ -148,13 +148,15 @@ async def test_pause_guards_only_affected_training_and_keeps_rotation(
     session = (await client.post(f"{workout}/start")).headers["location"]
     assert (await client.post(f"{url}/run/pause")).status_code == 409
     await client.post(f"{session}/finish")
-    assert (await client.post(f"{url}/run/pause")).status_code == 303
+    pause = await client.post(f"{url}/run/pause", params={"return_to": url})
+    assert pause.headers["location"] == url
     assert (await client.post(f"{workout}/start")).status_code == 409
     assert f"{workout}/start" not in (await client.get(workout)).text
     assert f"{workout}/start" not in (await client.get(url)).text
     suggestion = f'aria-label="Start next workout: {second.name}"'
     assert suggestion not in (await client.get("/")).text
-    assert (await client.post(f"{url}/run/resume")).status_code == 303
+    resume = await client.post(f"{url}/run/resume", params={"return_to": "//evil.test"})
+    assert resume.headers["location"] == "/programs"
     assert suggestion in (await client.get("/")).text
     other = Program(user_id=program.user_id, name="Other")
     db_session.add(other)

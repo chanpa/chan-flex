@@ -23,7 +23,7 @@
         {% if run and run.started_on %}
             <form
                 method="post"
-                action="/programs/{{ program.id }}/run/{{ 'resume' if program.run_paused else 'pause' }}"
+                action="/programs/{{ program.id }}/run/{{ 'resume' if program.run_paused else 'pause' }}?return_to={{ request.url.path }}"
             >
                 <button class="btn-ghost" type="submit">
                     {{ 'Resume' if program.run_paused else 'Pause' }}

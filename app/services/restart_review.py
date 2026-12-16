@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import CommunityProgram, Program
 from app.db.models.official_program import published_positions
+from app.db.models.program import WEEKDAYS
 from app.services.cardio_targets import format_duration
 from app.services.community_publication import snapshot_program
 
@@ -73,11 +74,20 @@ async def restart_review(db: AsyncSession, program: Program, ended_run: str | No
         None,
     )
     personal = snapshot_program(program)
+    schedule = program.schedule or {}
+    names = {workout.id: workout.name for workout in program.workouts}
+    assignments = [
+        f"{day} · {names.get(schedule[day], 'Unavailable Workout')}"
+        for day in WEEKDAYS
+        if day in schedule
+    ]
     payload = [
         program.id,
         ended_run,
         program.source_revision,
         personal,
+        schedule,
+        assignments,
         listing.revision,
         listing.snapshot,
     ]
@@ -108,6 +118,7 @@ async def restart_review(db: AsyncSession, program: Program, ended_run: str | No
     latest = _lines(listing.snapshot)
     return {
         "listing": listing,
+        "assignments": assignments,
         "review": hashlib.sha256(
             json.dumps(payload, sort_keys=True).encode()
         ).hexdigest(),

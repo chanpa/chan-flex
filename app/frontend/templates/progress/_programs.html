@@ -1,3 +1,6 @@
+{% macro weekly_url(point) -%}
+    /progress/programs?program_id={{ program.id }}{% if run_id %}&amp;run_id={{ run_id }}{% endif %}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}{% if return_to %}&amp;return_to={{ return_to|urlencode }}{% endif %}
+{%- endmacro %}
 {% import "progress/_frequency_chart.html" as chart %}
 {% macro point_text(point, metric, unit) -%}
     {% if point.cardio_display %}
@@ -197,7 +200,7 @@
                         {% for point in points %}
                             {% set bar_height = 2 if point.value == 0 and point.session_count else ((point.value / max_value.value * 152) if point.value is not none and max_value.value else 0) %}
                             <a
-                                href="/progress/programs?program_id={{ program.id }}{% if run_id %}&amp;run_id={{ run_id }}{% endif %}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}"
+                                href="{{ weekly_url(point) }}"
                                 tabindex="0"
                                 aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions"
                             >
@@ -250,7 +253,7 @@
                                         <td>
                                             <a
                                                 class="progress-link"
-                                                href="/progress/programs?program_id={{ program.id }}{% if run_id %}&amp;run_id={{ run_id }}{% endif %}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}"
+                                                href="{{ weekly_url(point) }}"
                                                 >View sessions</a
                                             >
                                         </td>
