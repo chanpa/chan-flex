@@ -9,7 +9,10 @@ from sqlalchemy.orm import selectinload
 from app.db.models import (
     CardioResult,
     Exercise,
+    Program,
+    ProgramRun,
     SessionSet,
+    Workout,
     WorkoutExercise,
     WorkoutSession,
 )
@@ -163,6 +166,61 @@ class SessionRepository:
             .limit(limit)
         )
         return result.scalars().all()
+
+    async def get_followed_program_activity(self, user_id: str) -> dict[str, datetime]:
+        rows = await self.session.execute(
+            select(
+                Workout.program_id,
+                func.max(
+                    func.coalesce(WorkoutSession.finished_at, WorkoutSession.started_at)
+                ),
+            )
+            .select_from(WorkoutSession)
+            .join(Workout)
+            .join(Program)
+            .where(
+                WorkoutSession.user_id == user_id,
+                Program.user_id == user_id,
+                Program.is_archived.is_(False),
+            )
+            .group_by(Workout.program_id)
+        )
+        return {program_id: activity for program_id, activity in rows}
+
+    async def get_current_run_last_workouts(self, user_id: str) -> dict[str, str]:
+        finishes = (
+            select(
+                Workout.program_id,
+                WorkoutSession.workout_id,
+                func.row_number()
+                .over(
+                    partition_by=Workout.program_id,
+                    order_by=(
+                        WorkoutSession.finished_at.desc(),
+                        WorkoutSession.id.desc(),
+                    ),
+                )
+                .label("finish_rank"),
+            )
+            .select_from(WorkoutSession)
+            .join(Workout)
+            .join(Program)
+            .join(Program.current_run)
+            .where(
+                WorkoutSession.user_id == user_id,
+                WorkoutSession.finished_at.is_not(None),
+                Program.user_id == user_id,
+                Program.is_archived.is_(False),
+                ProgramRun.id == WorkoutSession.program_run_id,
+            )
+            .subquery()
+        )
+        rows = await self.session.execute(
+            select(finishes.c.program_id, finishes.c.workout_id).where(
+                finishes.c.finish_rank == 1
+            )
+        )
+        return {program_id: workout_id for program_id, workout_id in rows}
 
     async def get_active_for_user(self, user_id: str) -> list[WorkoutSession]:
         result = await self.session.scalars(

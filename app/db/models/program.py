@@ -40,7 +40,7 @@ class Program(Base):
 
     workouts: Mapped[list["Workout"]] = relationship(
         back_populates="program",
-        order_by="Workout.day_number",
+        order_by=lambda: (Workout.day_number.asc().nulls_last(), Workout.id),
         cascade="all, delete-orphan",
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())

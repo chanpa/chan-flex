@@ -1,9 +1,46 @@
+from dataclasses import dataclass
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models import Program, Workout
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+
+
+@dataclass(frozen=True)
+class FollowedProgram:
+    program: Program
+    workouts: list[tuple[int, Workout]]
+    next_workout_id: str | None
+
+
+def _followed_program(program: Program, last_workout_id: str | None) -> FollowedProgram:
+    sequence = program.workouts
+    trainable = [
+        (workout.day_number or position, workout)
+        for position, workout in enumerate(program.available_workouts, start=1)
+        if workout.exercises
+    ]
+    next_position = next(
+        (
+            index + 1
+            for index, workout in enumerate(sequence)
+            if workout.id == last_workout_id
+        ),
+        0,
+    )
+    trainable_ids = {workout.id for _, workout in trainable}
+    next_id = next(
+        (
+            workout.id
+            for workout in sequence[next_position:] + sequence[:next_position]
+            if workout.id in trainable_ids
+        ),
+        None,
+    )
+    return FollowedProgram(program, trainable, next_id)
 
 
 class DashboardService:
@@ -14,16 +51,28 @@ class DashboardService:
         self.sessions = SessionRepository(session)
 
     async def get_data(self, user_id: str) -> dict:
-        program_count = await self.programs.get_program_count(user_id)
-        recent_program = await self.programs.get_most_recent_program(user_id)
+        programs = await self.programs.get_all_for_user(user_id)
+        activity = await self.sessions.get_followed_program_activity(user_id)
+        last_workouts = await self.sessions.get_current_run_last_workouts(user_id)
+        programs.sort(key=lambda program: (program.name.casefold(), program.id))
+        programs.sort(
+            key=lambda program: (program.id in activity, activity.get(program.id)),
+            reverse=True,
+        )
+        followed_programs = [
+            _followed_program(program, last_workouts.get(program.id))
+            for program in programs
+        ]
+        active_sessions = await self.sessions.get_active_for_user(user_id)
         workout_count = await self.workouts.get_workout_count(user_id)
         exercise_count = await self.exercises.get_exercise_count()
         recent_sessions = await self.sessions.get_all_for_user(user_id, limit=3)
 
         return {
-            "program_count": program_count,
+            "program_count": len(programs),
             "workout_count": workout_count,
             "exercise_count": exercise_count,
-            "recent_program": recent_program,
+            "followed_programs": followed_programs,
+            "active_sessions": active_sessions,
             "recent_sessions": recent_sessions,
         }

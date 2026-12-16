@@ -160,7 +160,9 @@ async def test_dashboard_shortcuts_and_empty_state(browser_app):
             ).to_have_attribute("href", "/exercises")
             await expect(page.get_by_text("In Progress")).to_be_visible()
             await expect(page.get_by_text("Done")).to_have_count(2)
-            await page.get_by_role("button", name="▶ Start").click()
+            await page.get_by_role(
+                "button", name="Start next workout: Browser Test Workout"
+            ).click()
             await expect(page).to_have_url(
                 f"{base_url}/sessions/{browser_app['active_session_id']}"
             )
