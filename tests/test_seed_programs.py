@@ -328,9 +328,10 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
             )
             == original_workouts
         )
-        assert await session.scalar(
-            text("SELECT version_num FROM alembic_version")
-        ) == ("20261216_curated_official_programs")
+        assert (
+            await session.scalar(text("SELECT version_num FROM alembic_version"))
+            == "20261216_repair_community"
+        )
 
 
 async def test_official_preview_keeps_repeated_cardio_occurrences_and_notes(
@@ -588,3 +589,31 @@ async def test_two_accounts_follow_and_edit_independently(
         not in (await anonymous_client.get(preview_url)).text
     )
     assert (await anonymous_client.get(first_copy)).status_code == 404
+
+
+async def test_upgrade_from_curated_catalog_before_community_merge(seeded_programs):
+    database_url, sessions = seeded_programs
+    # Catalog downgrades retain listings. Recreate the original curated head
+    # with those listings present but without the community branch.
+    for action, target in (
+        ("downgrade", "20261216_follow_programs"),
+        ("stamp", "20261216_curated_official_programs"),
+        ("upgrade", "head"),
+    ):
+        subprocess.run(
+            [sys.executable, "-m", "alembic", action, target],
+            cwd=ROOT,
+            env={**os.environ, "DATABASE_URL": database_url},
+            check=True,
+            timeout=30,
+        )
+
+    async with sessions.begin() as session:
+        await session.execute(text("SELECT source_community_id FROM programs LIMIT 1"))
+        await session.execute(
+            text("SELECT revisions, withdrawn FROM community_programs")
+        )
+        await session.execute(text("SELECT 1 FROM community_reports"))
+        assert (
+            await session.scalar(text("SELECT count(*) FROM official_programs")) == 10
+        )

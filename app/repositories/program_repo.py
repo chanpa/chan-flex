@@ -10,12 +10,13 @@ class ProgramRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    def _base_query(self):
-        return select(Program).options(
-            selectinload(Program.workouts).selectinload(
-                Workout.exercises.and_(WorkoutExercise.is_archived.is_(False))
-            )
+    def _base_query(self, *, include_exercises: bool = False):
+        items = selectinload(Program.workouts).selectinload(
+            Workout.exercises.and_(WorkoutExercise.is_archived.is_(False))
         )
+        if include_exercises:
+            items = items.joinedload(WorkoutExercise.exercise)
+        return select(Program).options(items)
 
     @staticmethod
     def _ownership_filters(program_id: str, user_id: str):
@@ -72,6 +73,14 @@ class ProgramRepository:
             query = query.execution_options(populate_existing=True)
         result = await self.session.execute(query)
         return result.scalar_one_or_none()
+
+    async def get_for_publication(
+        self, program_id: str, user_id: str
+    ) -> Program | None:
+        query = self._base_query(include_exercises=True).where(
+            *self._ownership_filters(program_id, user_id)
+        )
+        return await self.session.scalar(query)
 
     async def get_owned_program(self, program_id: str, user_id: str) -> Program | None:
         result = await self.session.execute(

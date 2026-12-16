@@ -2470,11 +2470,26 @@ async def test_publish_preview_journey_on_phone_and_desktop(browser_app):
                 await expect(
                     page.get_by_role("heading", name="Preview shared snapshot")
                 ).to_be_visible()
-                await page.get_by_label("Public display name").fill("Browser Author")
+                await page.get_by_label("Public author name").fill("Browser Author")
+                frequency = page.get_by_label("Sessions per week")
+                assert await frequency.evaluate(
+                    """input => input.offsetWidth >= 120 &&
+                        parseFloat(getComputedStyle(input).borderWidth) > 0 &&
+                        document.documentElement.scrollWidth <= window.innerWidth"""
+                )
+                await page.get_by_label("Experience").select_option("intermediate")
+                await frequency.fill("3")
+                confirm = page.get_by_role("button", name="Confirm publication")
+                await confirm.click()
+                await expect(
+                    page.get_by_text("Choose at least one training goal")
+                ).to_be_visible()
+                await expect(frequency).to_have_value("3")
+                await expect(page.get_by_label("Experience")).to_have_value(
+                    "intermediate"
+                )
                 await page.get_by_label("Strength").check()
-                await page.get_by_label("Experience").select_option("beginner")
-                await page.get_by_label("Sessions per week").fill("3")
-                await page.get_by_role("button", name="Confirm publication").click()
+                await confirm.click()
                 await expect(
                     page.get_by_text("By Browser Author · Revision 1").first
                 ).to_be_visible()
@@ -2510,7 +2525,7 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 await page.get_by_label("Program Name").fill(name)
                 await page.get_by_role("button", name="Create Program").click()
                 await page.get_by_role("link", name="Publish").click()
-                await page.get_by_label("Public display name").fill("Lifecycle Author")
+                await page.get_by_label("Public author name").fill("Lifecycle Author")
                 await page.get_by_label("Strength").check()
                 await page.get_by_label("Experience").select_option("beginner")
                 await page.get_by_label("Sessions per week").fill("3")
@@ -2521,6 +2536,19 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 await expect(
                     listing_card.get_by_text("0 saves · 0 current followers")
                 ).to_be_visible()
+                await expect(
+                    listing_card.get_by_text("Published", exact=True)
+                ).to_be_visible()
+                assert await listing_card.evaluate(
+                    """card => {
+                        const [update, preview, withdraw] = Array.from(
+                            card.querySelectorAll('a, button'), el => el.getBoundingClientRect()
+                        );
+                        const separated = (a, b) => b.top >= a.bottom + 8 || b.left >= a.right + 8;
+                        return separated(update, preview) && separated(preview, withdraw)
+                            && document.documentElement.scrollWidth <= window.innerWidth;
+                    }"""
+                )
                 listing_url = await listing_card.get_by_role(
                     "link", name="Preview public listing"
                 ).get_attribute("href")
@@ -2609,7 +2637,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 await author_page.get_by_role("button", name="Create Workout").click()
                 await author_page.goto(f"{base_url}/programs/{program_id}")
                 await author_page.get_by_role("link", name="Publish").click()
-                await author_page.get_by_label("Public display name").fill(
+                await author_page.get_by_label("Public author name").fill(
                     "Browser Author"
                 )
                 await author_page.get_by_label("Strength").check()

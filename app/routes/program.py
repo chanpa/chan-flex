@@ -470,7 +470,9 @@ async def publish_preview(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
+    program = await ProgramRepository(db).get_for_publication(
+        program_id, current_user.id
+    )
     if not program or program.is_archived:
         raise HTTPException(status_code=404, detail="Program not found")
     snapshot = snapshot_program(program)
@@ -509,7 +511,9 @@ async def publish_program(
     current_user: User = Depends(require_current_user),
 ):
     form = await request.form()
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
+    program = await ProgramRepository(db).get_for_publication(
+        program_id, current_user.id
+    )
     if not program or program.is_archived:
         raise HTTPException(status_code=404, detail="Program not found")
     snapshot = snapshot_program(program)
@@ -538,7 +542,7 @@ async def publish_program(
     frequency_raw = str(form.get("weekly_frequency", ""))
     errors = {}
     if not display_name:
-        errors["display_name"] = "Choose a public display name"
+        errors["display_name"] = "Choose a public author name"
     if not goals:
         errors["goal"] = "Choose at least one training goal"
     if experience not in EXPERIENCE:
@@ -550,13 +554,21 @@ async def publish_program(
     except ValueError:
         frequency = 0
         errors["weekly_frequency"] = "Choose 1 to 7 sessions per week"
+    publication = await db.scalar(
+        select(CommunityProgram).where(
+            CommunityProgram.author_id == current_user.id,
+            CommunityProgram.source_program_id == program_id,
+        )
+    )
     if errors:
         return render(
             request,
             "programs/publish.html",
             {
                 "program": program,
-                "snapshot": snapshot_program(program),
+                "snapshot": snapshot,
+                "preview_digest": digest,
+                "publication": publication,
                 "goals": GOALS,
                 "experience": EXPERIENCE,
                 "errors": errors,
@@ -566,12 +578,6 @@ async def publish_program(
             active_page="programs",
             status_code=422,
         )
-    publication = await db.scalar(
-        select(CommunityProgram).where(
-            CommunityProgram.author_id == current_user.id,
-            CommunityProgram.source_program_id == program_id,
-        )
-    )
     if publication:
         publication.revisions = [
             *(publication.revisions or []),

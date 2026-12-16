@@ -73,7 +73,14 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
                     page.get_by_role("heading", name="Reported Browser Program")
                 ).to_be_visible()
                 await page.get_by_text("Report inappropriate Program").click()
-                await page.get_by_label("Reason").fill("Unsafe advice")
+                reason = page.get_by_label("Reason")
+                assert await reason.evaluate(
+                    """field => field.clientHeight >= 96 &&
+                        field.clientWidth >= field.form.clientWidth * 0.95 &&
+                        parseFloat(getComputedStyle(field).borderWidth) > 0 &&
+                        document.documentElement.scrollWidth <= window.innerWidth"""
+                )
+                await reason.fill("Unsafe advice")
                 await page.get_by_role("button", name="Submit report").click()
                 await expect(page.get_by_role("status")).to_contain_text(
                     "Report submitted"

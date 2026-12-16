@@ -522,3 +522,23 @@ main:has(> .hero) {
         margin-top: .2rem;
     }
 }
+
+@layer components {
+    .publication-goal {
+        @apply flex items-center gap-3 rounded-xl border px-3 py-3 text-sm font-medium cursor-pointer transition-colors;
+        background: var(--bg-surface);
+        border-color: var(--border);
+    }
+    .publication-goal:hover {
+        border-color: var(--accent-border);
+    }
+    .publication-goal:has(:checked) {
+        background: var(--accent-dim);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .publication-goal input {
+        @apply size-5 shrink-0 cursor-pointer;
+        accent-color: var(--accent);
+    }
+}

@@ -132,7 +132,7 @@ async def test_published_statistics_count_distinct_saves_and_current_copies(
 
     page = await client.get("/programs/published")
     assert page.status_code == 200
-    assert "2 saves · 1 current followers" in " ".join(page.text.split())
+    assert "2 saves · 1 current follower" in " ".join(page.text.split())
     assert first.email not in page.text
     assert second.email not in page.text
     assert "stats-first" not in page.text
@@ -205,7 +205,7 @@ async def test_published_counts_follow_save_stop_restore_lifecycle_and_listing_s
     login_as(client, source.user_id)
     page = await client.get("/programs/published")
     title = page.text.find("Lifecycle stats one")
-    assert "2 saves · 1 current followers" in " ".join(page.text.split()), page.text[
+    assert "2 saves · 1 current follower" in " ".join(page.text.split()), page.text[
         max(0, title - 80) : title + 500
     ]
     for private_value in (
@@ -226,7 +226,7 @@ async def test_published_counts_follow_save_stop_restore_lifecycle_and_listing_s
     client.cookies.clear()
     login_as(client, source.user_id)
     page = await client.get("/programs/published")
-    assert "1 saves · 1 current followers" in " ".join(page.text.split())
+    assert "1 save · 1 current follower" in " ".join(page.text.split())
 
     client.cookies.clear()
     login_as(client, follower_one.id)
@@ -235,7 +235,7 @@ async def test_published_counts_follow_save_stop_restore_lifecycle_and_listing_s
     client.cookies.clear()
     login_as(client, source.user_id)
     page = await client.get("/programs/published")
-    assert "1 saves · 0 current followers" in " ".join(page.text.split())
+    assert "1 save · 0 current followers" in " ".join(page.text.split())
 
     client.cookies.clear()
     login_as(client, follower_one.id)
@@ -244,7 +244,7 @@ async def test_published_counts_follow_save_stop_restore_lifecycle_and_listing_s
     client.cookies.clear()
     login_as(client, source.user_id)
     page = await client.get("/programs/published")
-    assert "1 saves · 1 current followers" in " ".join(page.text.split())
+    assert "1 save · 1 current follower" in " ".join(page.text.split())
     second_card = page.text.split("Lifecycle stats two", 1)[1]
     assert "0 saves · 0 current followers" in " ".join(second_card.split())
 
@@ -485,3 +485,16 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
         await client.post(f"/programs/discover/{listing.id}/follow")
     ).status_code == 404
     assert (await client.get(f"/programs/{copy_id}")).status_code == 200
+
+
+async def test_publish_preview_loads_uncached_exercises(
+    client, db_session, workout_with_exercise
+):
+    program_id = workout_with_exercise["program"].id
+    exercise_name = workout_with_exercise["exercise"].name
+    db_session.expunge_all()
+
+    preview = await client.get(f"/programs/{program_id}/publish")
+
+    assert preview.status_code == 200
+    assert exercise_name in preview.text
