@@ -36,12 +36,9 @@
           <li>
             {{ workout.name }}{% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
             {% for item in workout.exercises %}
-              <p>{{ item.name }}{% if item.targets %}{% for key, value in item.targets.items() %} · {{ key }} {{ value }}{% if item.measurement_units and item.measurement_units[key] %} {{ item.measurement_units[key] }}{% endif %}{% endfor %}{% else %}{% if item.sets %} — {{ item.sets }} sets × {{ item.reps }} reps{% endif %}{% if item.rest_seconds is not none %} · {{ item.rest_seconds }}s rest{% endif %}{% endif %} {{ item.notes }}</p>
+              {% include "programs/_exercise_snapshot.html" %}
             {% endfor %}
-          </li>
-        {% else %}
-          <li>None</li>
-        {% endfor %}
+      {% endfor %}
       </ol>
       <h3>Latest published Workouts</h3>
       <ol>
@@ -49,7 +46,7 @@
           <li>
             {{ workout.name }}{% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
             {% for item in workout.exercises %}
-              <p>{{ item.name }}{% if item.targets %}{% for key, value in item.targets.items() %} · {{ key }} {{ value }}{% if item.measurement_units and item.measurement_units[key] %} {{ item.measurement_units[key] }}{% endif %}{% endfor %}{% else %}{% if item.sets %} — {{ item.sets }} sets × {{ item.reps }} reps{% endif %}{% if item.rest_seconds is not none %} · {{ item.rest_seconds }}s rest{% endif %}{% endif %} {{ item.notes }}</p>
+              {% include "programs/_exercise_snapshot.html" %}
             {% endfor %}
           </li>
         {% else %}
@@ -78,17 +75,7 @@
       <h2>{{ loop.index }}. {{ workout.name }}</h2>
       <p>{{ workout.notes }}</p>
       {% for item in workout.exercises %}
-        <p>
-          {{ item.name }}{% if item.targets %}
-            {% for key, value in item.targets.items() %}
-              · {{ key }} {{ value }}{% if item.measurement_units and item.measurement_units[key] %} {{ item.measurement_units[key] }}{% endif %}
-            {% endfor %}
-          {% else %}
-            {% if item.sets %} — {{ item.sets }} sets × {{ item.reps }} reps{% endif %}
-            {% if item.rest_seconds is not none %} · {{ item.rest_seconds }}s rest{% endif %}
-          {% endif %}
-          {{ item.notes }}
-        </p>
+        {% include "programs/_exercise_snapshot.html" %}
       {% endfor %}
     </section>
   {% endfor %}
