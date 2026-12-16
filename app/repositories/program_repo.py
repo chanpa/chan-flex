@@ -16,7 +16,7 @@ class ProgramRepository:
         )
         if include_exercises:
             items = items.joinedload(WorkoutExercise.exercise)
-        return select(Program).options(items)
+        return select(Program).options(items, selectinload(Program.current_run))
 
     @staticmethod
     def _ownership_filters(program_id: str, user_id: str):
@@ -97,7 +97,9 @@ class ProgramRepository:
 
     async def get_owned_program(self, program_id: str, user_id: str) -> Program | None:
         result = await self.session.execute(
-            select(Program).where(*self._ownership_filters(program_id, user_id))
+            select(Program)
+            .options(selectinload(Program.current_run))
+            .where(*self._ownership_filters(program_id, user_id))
         )
         return result.scalar_one_or_none()
 

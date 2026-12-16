@@ -149,7 +149,9 @@ class SessionWrites:
 
     async def start(self, user_id: str, program_id: str, workout_id: str) -> str:
         await lock_user_writes(self.db, user_id)
-        program = await ProgramRepository(self.db).get_by_id(program_id, user_id)
+        program = await ProgramRepository(self.db).get_by_id(
+            program_id, user_id, fresh=True
+        )
         if not program:
             raise SessionWriteNotFound("Program not found")
 
@@ -163,6 +165,8 @@ class SessionWrites:
                 "This workout is archived or belongs to an archived program."
             )
 
+        if program.run_paused:
+            raise WorkoutUnavailable("Resume this Program before starting a Workout.")
         if program.following_paused:
             raise WorkoutUnavailable("Follow this Program before starting a Workout.")
 
@@ -180,10 +184,11 @@ class SessionWrites:
         if not exercises:
             raise WorkoutHasNoExercises("This workout has no exercises")
 
-        run = await ProgramRepository(self.db).get_open_run(program.id)
+        run = program.current_run
         if run is None:
             run = ProgramRun(program_id=program.id)
             self.db.add(run)
+            self.db.expire(program, ["current_run"])
             await self.db.flush()
         session = WorkoutSession(
             user_id=user_id, workout_id=workout_id, program_run_id=run.id

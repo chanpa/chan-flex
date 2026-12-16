@@ -1,4 +1,3 @@
-from tests.html_helpers import compact_html
 from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
@@ -6,6 +5,7 @@ import pytest
 from app.db.models import (
     CardioResult,
     Exercise,
+    ProgramRun,
     SessionSet,
     WorkoutExercise,
     WorkoutSession,
@@ -13,6 +13,7 @@ from app.db.models import (
 from app.db.models.exercise import ActivityType, ExerciseType
 from app.services.progress import ProgressService
 from app.services.timezones import local_datetime
+from tests.html_helpers import compact_html
 
 
 @pytest.fixture
@@ -618,14 +619,21 @@ async def test_daily_activity_drilldown_ignores_the_selected_frequency_range(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("paused", [False, True])
 async def test_current_streak_survives_an_empty_ongoing_week(
-    db_session, user, workout_with_exercise
+    db_session, user, workout_with_exercise, paused
 ):
     workout = workout_with_exercise["workout"]
     exercise_row = workout_with_exercise["workout_exercise"]
+    run = ProgramRun(program_id=workout.program_id, started_on=datetime(2026, 1, 5, 9))
+    if paused:
+        run.pause(date(2026, 1, 13))
+    db_session.add(run)
+    await db_session.flush()
     for finished_at in [datetime(2026, 1, 5, 10), datetime(2026, 1, 12, 10)]:
         session = WorkoutSession(
             user_id=user.id,
+            program_run_id=run.id,
             workout_id=workout.id,
             started_at=finished_at - timedelta(hours=1),
             finished_at=finished_at,

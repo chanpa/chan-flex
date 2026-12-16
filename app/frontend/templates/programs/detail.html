@@ -56,6 +56,7 @@
         </div>
     </div>
 
+    {% include "programs/_run.html" %}
     <div class="flex items-start justify-between mb-6 sm:mb-10 gap-4">
         <div class="min-w-0">
             {% if program.duration_weeks %}
@@ -146,7 +147,7 @@
     {% if workouts %}
         <div class="card-stack">
             {% for workout in workouts %}
-                {% set can_start = not program.is_archived and not program.following_paused and not workout.is_archived and workout.exercises %}
+                {% set can_start = not program.is_archived and not program.following_paused and not program.run_paused and not workout.is_archived and workout.exercises %}
                 <div
                     class="flex items-center gap-3 sm:gap-6 bg-surface px-4 sm:px-5"
                 >

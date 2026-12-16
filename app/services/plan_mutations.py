@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable
+from datetime import date
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -197,6 +198,30 @@ class PlanMutations:
             await self._set_program_run_state(user_id, program, archived)
 
         plan.is_archived = archived
+        await self.db.commit()
+
+    async def set_run_paused(
+        self, user_id: str, program_id: str, *, paused: bool, today: date
+    ) -> None:
+        program = await self._lock_owned_program(user_id, program_id)
+        run = program.current_run
+        if paused and await self._has_active_session(program_id):
+            raise PlanHasActiveSession(
+                "Finish or abandon the Active Session before pausing."
+            )
+        if (
+            program.is_archived
+            or program.following_paused
+            or not run
+            or not run.started_on
+        ):
+            raise PlanUnavailable(
+                "Only a started, followed Program can be paused or resumed."
+            )
+        if paused:
+            run.pause(today)
+        else:
+            run.resume(today)
         await self.db.commit()
 
     async def set_following(
