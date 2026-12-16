@@ -2905,6 +2905,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                         "button", name=label, exact=True
                     ).click()
 
+                await viewer_page.get_by_text("Weekly schedule", exact=True).click()
                 monday = viewer_page.locator('select[name="Monday"]')
                 selection = await monday.select_option(index=1)
                 await choose("Save schedule")
