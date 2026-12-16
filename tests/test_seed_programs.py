@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.db.models import OfficialProgram, User, Workout
@@ -229,6 +230,45 @@ async def test_official_previews_are_available_without_personal_copies(
     assert "1 set × 8 reps" in preview.text
     assert "180s rest" in preview.text
     assert "Warm up with progressively heavier sets" in preview.text
+
+
+async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
+    seeded_programs,
+):
+    database_url, sessions = seeded_programs
+    async with sessions.begin() as session:
+        # Simulate the table and one listing surviving an interrupted upgrade.
+        await session.execute(
+            text("UPDATE alembic_version SET version_num = '20261214_cardio_timers'")
+        )
+        await session.execute(
+            text("DELETE FROM official_programs WHERE id != 'full-body-ab'")
+        )
+        surviving = await session.get(OfficialProgram, "full-body-ab")
+        original_workouts = surviving.workouts
+
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=ROOT,
+        env={**os.environ, "DATABASE_URL": database_url},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    async with sessions() as session:
+        assert set(await session.scalars(select(OfficialProgram.id))) == {
+            "mentzer-inspired",
+            "full-body-ab",
+            "upper-lower",
+            "push-pull-legs",
+        }
+        surviving = await session.get(OfficialProgram, "full-body-ab")
+        assert surviving.workouts == original_workouts
+        assert await session.scalar(
+            text("SELECT version_num FROM alembic_version")
+        ) == ("20261216_official_programs")
 
 
 async def test_official_preview_keeps_repeated_cardio_occurrences_and_notes(

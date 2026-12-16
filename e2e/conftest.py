@@ -206,7 +206,6 @@ def browser_app(tmp_path_factory):
         )
 
     upgrade("head")
-    upgrade("head")
     db_engine.dispose()
 
     with socket.socket() as sock:

@@ -23,6 +23,7 @@ class ProgramTemplate:
     key: str
     name: str
     description: str
+    progression: str
     workouts: tuple[WorkoutTemplate, ...]
 
 
@@ -34,6 +35,8 @@ PROGRAMS = (
         "high effort and recovery. Alternate Upper and Lower about twice a week, "
         "with at least two rest days between sessions. After warm-up sets, perform "
         "one controlled work set per exercise and stop with about one clean rep left.",
+        "When you can complete the target reps with the same controlled form and "
+        "effort, add the smallest available amount of weight next time.",
         (
             WorkoutTemplate(
                 "Low Volume Upper",
@@ -75,6 +78,8 @@ PROGRAMS = (
         "Alternate A and B on two or three nonconsecutive days per week. "
         "Start with about two clean reps in reserve and add a small amount of "
         "weight when every prescribed set reaches its target with good form.",
+        "Add a small amount of weight once you reach the target reps on every set "
+        "with good form and about two reps in reserve.",
         (
             WorkoutTemplate(
                 "Full Body A",
@@ -115,6 +120,8 @@ PROGRAMS = (
         "Upper / Lower",
         "Repeat the Upper and Lower Workouts twice a week, with a rest day "
         "between each pair. Leave about two clean reps in reserve on each set.",
+        "Keep the same weight until you can complete every prescribed rep with "
+        "about two reps in reserve. Then increase by the smallest increment.",
         (
             WorkoutTemplate(
                 "Upper",
@@ -154,6 +161,8 @@ PROGRAMS = (
         "push-pull-legs",
         "Push / Pull / Legs",
         "Train Push, Pull and Legs once each per week, with rest days as needed. "
+        "Add weight in small increments once you reach all the prescribed reps "
+        "with about two clean reps in reserve.",
         "Add weight in small increments once you reach all the prescribed reps "
         "with about two clean reps in reserve.",
         (
@@ -209,22 +218,3 @@ PROGRAMS = (
         ),
     ),
 )
-
-PROGRESSION = {
-    "mentzer-inspired": (
-        "When you can complete the target reps with the same controlled form "
-        "and effort, add the smallest available amount of weight next time."
-    ),
-    "full-body-ab": (
-        "Add a small amount of weight once you reach the target reps on "
-        "every set with good form and about two reps in reserve."
-    ),
-    "upper-lower": (
-        "Keep the same weight until you can complete every prescribed rep "
-        "with about two reps in reserve. Then increase by the smallest increment."
-    ),
-    "push-pull-legs": (
-        "Add weight in small increments once you reach all the prescribed reps "
-        "with about two clean reps in reserve."
-    ),
-}

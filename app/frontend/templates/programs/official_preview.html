@@ -3,17 +3,14 @@
 {% block content %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/programs">Programs</a>
-            / <a href="/programs/discover">Discover</a>
+            / <a href="/programs{{ '?archived=true' if archived else '' }}">{{ 'Archived Programs' if archived else 'Programs' }}</a>
+            / <a href="/programs/discover{{ '?archived=true' if archived else '' }}">Discover</a>
             / <span class="breadcrumb-active">Preview</span>
         </nav>
     </div>
 
     <header class="mb-6 sm:mb-8">
-        <p class="mb-3 text-sm text-muted">
-            <span class="tag accent-text border accent-border px-2 py-0.5">Official</span>
-            <span class="ml-2">Chan Flex</span>
-        </p>
+        {% include "programs/_official_attribution.html" %}
         <h1 class="display font-bold text-3xl sm:text-4xl uppercase leading-tight mb-3">{{ listing.name }}</h1>
         <p class="text-muted leading-relaxed">{{ listing.description }}</p>
     </header>

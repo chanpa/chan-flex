@@ -57,6 +57,7 @@ async def new_program_form(
 @router.get("/discover", response_class=HTMLResponse)
 async def discover_programs(
     request: Request,
+    archived: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -64,7 +65,7 @@ async def discover_programs(
     return render(
         request,
         "programs/discover.html",
-        {"listings": listings.all()},
+        {"listings": listings.all(), "archived": archived},
         current_user=current_user,
         active_page="programs",
     )
@@ -74,6 +75,7 @@ async def discover_programs(
 async def preview_official_program(
     request: Request,
     listing_id: str,
+    archived: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -83,7 +85,11 @@ async def preview_official_program(
     return render(
         request,
         "programs/official_preview.html",
-        {"listing": listing, "cardio_measurement_rows": cardio_measurement_rows},
+        {
+            "listing": listing,
+            "archived": archived,
+            "cardio_measurement_rows": cardio_measurement_rows,
+        },
         current_user=current_user,
         active_page="programs",
     )
