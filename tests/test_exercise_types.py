@@ -184,11 +184,7 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
         """
     )
     connection.commit()
-    connection.close()
-
     _run_alembic(database, "upgrade", "head")
-    _run_alembic(database, "upgrade", "head")
-
     connection = sqlite3.connect(database)
     connection.row_factory = sqlite3.Row
     exercises = {
@@ -232,6 +228,16 @@ def test_migration_preserves_legacy_exercises_plans_and_strength_logs(tmp_path):
     assert tuple(
         connection.execute("SELECT id, program_run_id FROM workout_sessions").fetchone()
     ) == ("legacy-session", "legacy-program")
+    # Re-applying the upgrade to this unchanged populated fixture must not
+    # create additional Runs or detach its session.
+    _run_alembic(database, "upgrade", "head")
+    assert connection.execute("SELECT COUNT(*) FROM program_runs").fetchone()[0] == 1
+    assert (
+        connection.execute(
+            "SELECT COUNT(*) FROM workout_sessions WHERE program_run_id IS NULL"
+        ).fetchone()[0]
+        == 0
+    )
     muscles = connection.execute(
         "SELECT exercise_id, muscle, role FROM exercise_muscles ORDER BY exercise_id"
     ).fetchall()
