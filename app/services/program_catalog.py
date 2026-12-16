@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from starlette.datastructures import QueryParams
 
 from app.db.models import OfficialProgram
+from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
 
 GOALS = {
     "strength": "Strength",
@@ -26,32 +27,6 @@ OFFICIAL_TRAINING = {
     "push-pull-legs": (("muscle-growth",), "intermediate", (3, 3)),
 }
 
-# Equipment in the original published Exercise definitions. Older snapshots
-# carry Exercise names only, so resolve those against these frozen values.
-OFFICIAL_EQUIPMENT = {
-    "Barbell Bench Press": "barbell",
-    "Barbell Row": "barbell",
-    "Barbell Squat": "barbell",
-    "Bulgarian Split Squat": "dumbbell",
-    "Calf Raise": "machine",
-    "Dumbbell Bench Press": "dumbbell",
-    "Dumbbell Curl": "dumbbell",
-    "Dumbbell Shoulder Press": "dumbbell",
-    "Face Pull": "cable",
-    "Hack Squat": "machine",
-    "Hammer Curl": "dumbbell",
-    "Incline Dumbbell Press": "dumbbell",
-    "Lat Pulldown": "cable",
-    "Lateral Raise": "dumbbell",
-    "Leg Curl": "machine",
-    "Leg Press": "machine",
-    "Overhead Press": "barbell",
-    "Romanian Deadlift": "barbell",
-    "Seated Cable Row": "cable",
-    "Single Arm Dumbbell Row": "dumbbell",
-    "Tricep Pushdown": "cable",
-}
-
 
 @dataclass(frozen=True)
 class CatalogListing:
@@ -65,16 +40,21 @@ class CatalogListing:
     weekly_frequency: tuple[int, int] | None
     equipment: frozenset[str]
     duration_weeks: int | None
+    equipment_known: bool
 
     @classmethod
     def from_official(cls, program: OfficialProgram) -> "CatalogListing":
         goals, experience, frequency = OFFICIAL_TRAINING.get(
             program.id, ((), None, None)
         )
-        equipment = (
-            occurrence.get("equipment", OFFICIAL_EQUIPMENT.get(occurrence["name"]))
+        occurrences = [
+            occurrence
             for workout in program.workouts
             for occurrence in workout["exercises"]
+        ]
+        equipment = (
+            occurrence.get("equipment", PUBLISHED_EQUIPMENT.get(occurrence["name"]))
+            for occurrence in occurrences
         )
         return cls(
             id=program.id,
@@ -87,6 +67,10 @@ class CatalogListing:
             weekly_frequency=frequency,
             equipment=frozenset(item for item in equipment if item),
             duration_weeks=program.duration_weeks,
+            equipment_known=all(
+                "equipment" in occurrence or occurrence["name"] in PUBLISHED_EQUIPMENT
+                for occurrence in occurrences
+            ),
         )
 
     @property
@@ -124,6 +108,20 @@ class CatalogFilters:
             duration=query.get("duration", ""),
         )
 
+    @property
+    def active(self) -> bool:
+        return any(
+            (
+                self.search,
+                self.source,
+                self.goals,
+                self.experience,
+                self.frequency,
+                self.equipment,
+                self.duration,
+            )
+        )
+
     def matches(self, listing: CatalogListing) -> bool:
         fields = (listing.name, listing.description, listing.author or "")
         frequency = listing.weekly_frequency
@@ -137,6 +135,10 @@ class CatalogFilters:
                 or frequency is not None
                 and self.frequency in map(str, range(frequency[0], frequency[1] + 1))
             )
-            and (not self.equipment or listing.equipment <= self.equipment)
+            and (
+                not self.equipment
+                or listing.equipment_known
+                and listing.equipment <= self.equipment
+            )
             and (not self.duration or self.duration == listing.duration)
         )

@@ -8,6 +8,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 
 from alembic import op
 from app.official_program_templates_v1 import PROGRAMS
+from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
 
 revision = "20261216_official_programs"
 down_revision = "20261216_program_runs"
@@ -32,6 +33,10 @@ def upgrade() -> None:
         else postgresql.insert
     )
     for template in PROGRAMS:
+        workouts = [asdict(workout) for workout in template.workouts]
+        for workout in workouts:
+            for occurrence in workout["exercises"]:
+                occurrence["equipment"] = PUBLISHED_EQUIPMENT[occurrence["name"]]
         # Render the built-in JSON as a quoted literal so offline upgrades work
         # on both SQLite and PostgreSQL.
         op.execute(
@@ -41,9 +46,7 @@ def upgrade() -> None:
                 name=op.inline_literal(template.name),
                 description=op.inline_literal(template.description),
                 progression=op.inline_literal(template.progression),
-                workouts=op.inline_literal(
-                    json.dumps([asdict(workout) for workout in template.workouts])
-                ),
+                workouts=op.inline_literal(json.dumps(workouts)),
             )
             .on_conflict_do_nothing(index_elements=["id"])
         )

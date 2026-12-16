@@ -47,7 +47,9 @@
         </div>
         <div class="flex flex-wrap gap-3">
             <button type="submit" class="btn-primary">Apply filters</button>
-            <a class="btn-ghost" href="/programs/discover{{ '?archived=true' if archived else '' }}">Clear filters</a>
+            {% if filters.active %}
+                <a class="btn-ghost" href="/programs/discover{{ '?archived=true' if archived else '' }}">Clear filters</a>
+            {% endif %}
         </div>
     </form>
 
