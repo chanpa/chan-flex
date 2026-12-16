@@ -2,78 +2,96 @@
 {% block title %}Programs — ChanFlex{% endblock %}
 
 {% block content %}
-    {% set destination = 'My Programs' if created else 'Archived Programs' if archived else 'Current' %}
+    {% set destination = 'My Programs' if created else 'Past Programs' if archived else 'Current' %}
     {% include "programs/_navigation.html" %}
 
     {% if programs %}
-        <div
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
-        >
-            {% for program in programs %}
-                {% set workouts = program.workouts if archived else program.available_workouts %}
-                {% set total_exercises = namespace(count=0) %}
-                {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.position_count) %}{% endfor %}
-                <article class="bg-[var(--bg)]">
-                    <a
-                        href="/programs/{{ program.id }}"
-                        class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
-                    >
-                        {% if created %}
-                            <p class="tag text-muted mb-2">
-                                {% if program.id not in publications %}
-                                    Unpublished
-                                {% elif publications[program.id] %}
-                                    Withdrawn
-                                {% else %}
-                                    Published
-                                {% endif %}
-                            </p>
-                        {% endif %}
-                        {% if program.duration_weeks %}
-                            <div class="mb-3 sm:mb-4">
-                                <span
-                                    class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
-                                    >{{ program.duration_weeks }} weeks</span
-                                >
-                            </div>
-                        {% endif %}
-                        <h2
-                            class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2"
+        {% set groups = [('Programs I created', programs | selectattr('is_created') | list), ('Catalog copies', programs | rejectattr('is_created') | list)] if archived else [('', programs)] %}
+        {% for heading, items in groups if items %}
+            {% if heading %}
+                <h2 class="display font-bold text-xl mt-4 mb-2">
+                    {{ heading }}
+                </h2>
+            {% endif %}
+            <div
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
+            >
+                {% for program in items %}
+                    {% set workouts = program.workouts if archived else program.available_workouts %}
+                    {% set total_exercises = namespace(count=0) %}
+                    {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.position_count) %}{% endfor %}
+                    <article class="bg-[var(--bg)]">
+                        <a
+                            href="/programs/{{ program.id }}"
+                            class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
                         >
-                            {{ program.name }}
-                        </h2>
-                        {% if program.description %}
-                            <p
-                                class="text-muted text-sm leading-relaxed mb-3 sm:mb-4 line-clamp-2"
+                            {% if created %}
+                                <p class="tag text-muted mb-2">
+                                    {% if program.id not in publications %}
+                                        Unpublished
+                                    {% elif publications[program.id] %}
+                                        Withdrawn
+                                    {% else %}
+                                        Published
+                                    {% endif %}
+                                </p>
+                            {% endif %}
+                            {% if program.duration_weeks %}
+                                <div class="mb-3 sm:mb-4">
+                                    <span
+                                        class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
+                                        >{{ program.duration_weeks }}
+                                        weeks</span
+                                    >
+                                </div>
+                            {% endif %}
+                            <h2
+                                class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2"
                             >
-                                {{ program.description }}
-                            </p>
-                        {% endif %}
-                        <div
-                            class="flex gap-4 sm:gap-6 mt-4 pt-4 border-t border-subtle"
-                        >
-                            <div>
-                                <p
-                                    class="display font-bold text-xl sm:text-2xl"
-                                >
-                                    {{ workouts | length }}
+                                {{ program.name }}
+                            </h2>
+                            {% if archived %}
+                                <p class="tag text-muted mb-2">
+                                    {{ "Archived" if program.id not in outcomes else "Completed" if outcomes[program.id].completed else "Stopped early" }}
                                 </p>
-                                <p class="tag text-faint text-xs">Workouts</p>
-                            </div>
-                            <div>
+                            {% endif %}
+                            {% if program.description %}
                                 <p
-                                    class="display font-bold text-xl sm:text-2xl"
+                                    class="text-muted text-sm leading-relaxed mb-3 sm:mb-4 line-clamp-2"
                                 >
-                                    {{ total_exercises.count }}
+                                    {{ program.description }}
                                 </p>
-                                <p class="tag text-faint text-xs">Exercises</p>
+                            {% endif %}
+                            <div
+                                class="flex gap-4 sm:gap-6 mt-4 pt-4 border-t border-subtle"
+                            >
+                                <div>
+                                    <p
+                                        class="display font-bold text-xl sm:text-2xl"
+                                    >
+                                        {{ workouts | length }}
+                                    </p>
+                                    <p class="tag text-faint text-xs">
+                                        Workouts
+                                    </p>
+                                </div>
+                                <div>
+                                    <p
+                                        class="display font-bold text-xl sm:text-2xl"
+                                    >
+                                        {{ total_exercises.count }}
+                                    </p>
+                                    <p class="tag text-faint text-xs">
+                                        Exercises
+                                    </p>
+                                </div>
                             </div>
-                        </div>
-                    </a>
-                    {% include "programs/_run.html" %}
-                </article>
-            {% endfor %}
-        </div>
+                        </a>
+                        {% include "programs/_run.html" %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endfor %}
     {% else %}
         <div
             class="border border-theme p-10 sm:p-20 text-center"

@@ -59,6 +59,9 @@ async def list_programs(
         {
             "programs": programs,
             "archived": archived,
+            "outcomes": await ProgramRepository(db).latest_outcomes(current_user.id)
+            if archived
+            else {},
         },
         current_user=current_user,
         active_page="programs",
@@ -704,6 +707,10 @@ async def get_program(
             "program": program,
             "workouts": workouts,
             "archived_workouts": archived_workouts,
+            "outcome": await repo.last_ended_run(program.id)
+            if program.is_archived
+            else None,
+            "run": program.current_run,
         },
         current_user=current_user,
         active_page="programs",
@@ -749,6 +756,22 @@ async def change_program_following(
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
 
 
+@router.post("/{program_id}/complete/{run_id}")
+async def complete_program(
+    program_id: str,
+    run_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanMutations(db).complete_run(current_user.id, program_id, run_id)
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (PlanUnavailable, PlanHasActiveSession) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
+
+
 @router.post("/{program_id}/delete", include_in_schema=False)
 @router.post("/{program_id}/archive", response_class=HTMLResponse)
 async def archive_program(
@@ -768,12 +791,13 @@ async def archive_program(
 @router.post("/{program_id}/restore", response_class=HTMLResponse)
 async def restore_program(
     program_id: str,
+    ended_run: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
         await PlanMutations(db).set_archived(
-            current_user.id, program_id, archived=False
+            current_user.id, program_id, archived=False, ended_run=ended_run
         )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
