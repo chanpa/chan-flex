@@ -2,10 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 import hashlib
 import json
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import CommunityProgram, OfficialProgram, Program, User
+from app.db.models.saved_program import SavedProgram
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
@@ -334,15 +335,37 @@ async def published_programs(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    listings = await db.scalars(
-        select(CommunityProgram)
-        .where(CommunityProgram.author_id == current_user.id)
-        .order_by(CommunityProgram.name)
+    listings = list(
+        await db.scalars(
+            select(CommunityProgram)
+            .where(CommunityProgram.author_id == current_user.id)
+            .order_by(CommunityProgram.name)
+        )
     )
+    # Derive current totals from canonical bookmarks and followed copies so that
+    # retries and lifecycle changes cannot drift a stored counter.
+    for listing in listings:
+        listing.saves_count = (
+            await db.scalar(
+                select(func.count(func.distinct(SavedProgram.user_id))).where(
+                    SavedProgram.listing_id == listing.id
+                )
+            )
+            or 0
+        )
+        listing.followers_count = (
+            await db.scalar(
+                select(func.count(func.distinct(Program.user_id))).where(
+                    Program.source_community_id == listing.id,
+                    Program.is_archived.is_(False),
+                )
+            )
+            or 0
+        )
     return render(
         request,
         "programs/published.html",
-        {"listings": list(listings)},
+        {"listings": listings},
         current_user=current_user,
         active_page="programs",
     )
