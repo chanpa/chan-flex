@@ -165,8 +165,13 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             await expect(cardio).to_have_value("")
             await expect(press.locator("option")).to_have_count(3)
             await expect(cardio.locator("option")).to_have_count(4)
+            progress = page.get_by_role("link", name="View Workout Progress")
+            await expect(progress).to_be_visible()
+            await page.evaluate("document.fonts.ready")
+            initial_position = await progress.bounding_box()
             await press.select_option(index=2)
             await cardio.select_option(index=3)
+            assert await progress.bounding_box() == initial_position
             await page.get_by_role("button", name="Start").click()
             cards = page.locator("[data-exercise-card]")
             await expect(cards).to_have_count(3)

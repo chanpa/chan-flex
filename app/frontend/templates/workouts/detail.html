@@ -3,7 +3,7 @@
 {% block title %}{{ workout.name }} — {{ program.name }}{% endblock %}
 
 {% block content %}
-    <div class="top-container">
+    <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs">
             /
             <a href="/programs">Programs</a>
@@ -12,6 +12,11 @@
             /
             <span class="breadcrumb-active">{{ workout.name }}</span>
         </nav>
+        <a
+            class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+            href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}%2Fworkouts%2F{{ workout.id }}"
+            >View Workout Progress</a
+        >
     </div>
 
     <!-- Header -->
@@ -63,56 +68,60 @@
                 {% endif %}
             </div>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            {% if available and workout.exercises and not program.following_paused %}
-                <form
-                    method="post"
-                    action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                    class="min-w-0 max-w-full"
-                >
-                    {% for position, options in prescription_rows | groupby("workout_exercise.position") if needs_choice and options | length > 1 %}
-                        <label class="block mb-3">
-                            <span class="tag text-muted"
-                                >Position {{ position }}</span
-                            >
-                            <select
-                                class="select-field exercise-choice"
-                                name="choice"
-                                required
-                                aria-label="Position {{ position }}"
-                            >
-                                <option value="" selected disabled hidden>
-                                    Choose an exercise
+        {% set can_start = available and workout.exercises and not program.following_paused %}
+        {% if can_start %}
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                id="start-workout"
+                class="w-full min-w-0 sm:max-w-md"
+            >
+                {% for position, options in prescription_rows | groupby("workout_exercise.position") if needs_choice and options | length > 1 %}
+                    <label class="block mb-3">
+                        <span class="tag text-muted"
+                            >Position {{ position }}</span
+                        >
+                        <select
+                            class="select-field exercise-choice"
+                            name="choice"
+                            required
+                            aria-label="Position {{ position }}"
+                        >
+                            <option value="" selected disabled hidden>
+                                Choose an exercise
+                            </option>
+                            {% for row in options %}
+                                {% set choice = row.workout_exercise %}
+                                <option value="{{ choice.id }}">
+                                    {{ choice.exercise.name }} ·
+                                    {% if row.is_cardio %}
+                                        {{ row.targets | map(attribute="display") | join(" · ") }}
+                                    {% else %}
+                                        {{ choice.sets }}
+                                        × {{ choice.reps }}
+                                        {% if choice.rest_seconds %}
+                                            · {{ choice.rest_seconds }}s rest
+                                        {% endif %}
+                                    {% endif %}
+                                    {% if choice.notes %}
+                                        · {{ choice.notes }}
+                                    {% endif %}
                                 </option>
-                                {% for row in options %}
-                                    {% set choice = row.workout_exercise %}
-                                    <option value="{{ choice.id }}">
-                                        {{ choice.exercise.name }} ·
-                                        {% if row.is_cardio %}
-                                            {{ row.targets | map(attribute="display") | join(" · ") }}
-                                        {% else %}
-                                            {{ choice.sets }}
-                                            × {{ choice.reps }}
-                                            {% if choice.rest_seconds %}
-                                                · {{ choice.rest_seconds }}s
-                                                rest
-                                            {% endif %}
-                                        {% endif %}
-                                        {% if choice.notes %}
-                                            · {{ choice.notes }}
-                                        {% endif %}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </label>
-                    {% endfor %}
-                    <button
-                        type="submit"
-                        class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
-                    >
-                        ▶ Start
-                    </button>
-                </form>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endfor %}
+            </form>
+        {% endif %}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            {% if can_start %}
+                <button
+                    form="start-workout"
+                    type="submit"
+                    class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
+                >
+                    ▶ Start
+                </button>
             {% elif workout.is_archived %}
                 <span class="tag text-muted">Archived Workout</span>
             {% elif program.is_archived %}
@@ -120,11 +129,6 @@
             {% else %}
                 <div class="flex-1"></div>
             {% endif %}
-            <a
-                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
-                href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}%2Fworkouts%2F{{ workout.id }}"
-                >View Workout Progress</a
-            >
             <form
                 method="post"
                 action="/programs/{{ program.id }}/workouts/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
@@ -169,11 +173,60 @@
                             class="flex items-start justify-between gap-2 mb-2"
                         >
                             <div class="min-w-0">
-                                <a
-                                    href="/exercises/{{ we.exercise.id }}"
-                                    class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors block truncate"
-                                    >{{ we.exercise.name }}</a
+                                <div
+                                    class="flex flex-wrap items-center gap-x-4 gap-y-2"
                                 >
+                                    <a
+                                        href="/exercises/{{ we.exercise.id }}"
+                                        class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors break-words min-w-0"
+                                        >{{ we.exercise.name }}</a
+                                    >
+                                    {% if available and first_choice and workout.position_count > 1 %}
+                                        <div
+                                            class="inline-flex items-center gap-2"
+                                        >
+                                            {% for direction in ("up", "down") %}
+                                                {% if (direction == "up" and we.position != workout.exercises[0].position) or (direction == "down" and we.position != workout.exercises[-1].position) %}
+                                                    <form
+                                                        method="post"
+                                                        data-move
+                                                        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/move/{{ direction }}"
+                                                    >
+                                                        <button
+                                                            id="move-{{ we.id }}-{{ direction }}"
+                                                            type="submit"
+                                                            class="btn-ghost text-xs inline-flex items-center gap-1 px-3 py-2"
+                                                            title="Move {{ direction }}"
+                                                            aria-label="Move {{ direction }}"
+                                                        >
+                                                            <svg
+                                                                aria-hidden="true"
+                                                                width="16"
+                                                                height="16"
+                                                                viewBox="0 0 24 24"
+                                                                fill="none"
+                                                                stroke="currentColor"
+                                                                stroke-width="2"
+                                                                stroke-linecap="round"
+                                                                stroke-linejoin="round"
+                                                                {% if direction == "down" %}class="rotate-180"{% endif %}
+                                                            >
+                                                                <path
+                                                                    d="M12 20V4m-7 7 7-7 7 7"
+                                                                />
+                                                            </svg>
+                                                            <span
+                                                                class="hidden sm:inline"
+                                                                >Move
+                                                                {{ direction }}</span
+                                                            >
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
                                 {% if row.is_cardio %}
                                     <span class="tag text-muted text-xs"
                                         >{{ row.activity_label }}</span
@@ -203,34 +256,18 @@
                             {% endif %}
                         </div>
                         {% if available %}
-                            <div
-                                class="flex flex-wrap gap-3 mb-3 text-sm accent-text"
-                            >
-                                <a href="?edit_id={{ we.id }}#exercise-editor"
+                            <div class="flex flex-wrap items-center gap-2 mb-3">
+                                <a
+                                    class="btn-ghost text-xs py-2"
+                                    href="?edit_id={{ we.id }}#exercise-editor"
                                     >Edit</a
                                 >
                                 {% if first_choice %}
                                     <a
+                                        class="btn-ghost-accent text-xs py-2"
                                         href="?alternative_to={{ we.id }}#exercise-editor"
                                         >Add alternative</a
                                     >
-                                    {% for direction in ("up", "down") %}
-                                        {% if (direction == "up" and we.position != workout.exercises[0].position) or (direction == "down" and we.position != workout.exercises[-1].position) %}
-                                            <form
-                                                method="post"
-                                                data-move
-                                                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/move/{{ direction }}"
-                                            >
-                                                <button
-                                                    id="move-{{ we.id }}-{{ direction }}"
-                                                    type="submit"
-                                                    class="btn-ghost text-xs"
-                                                >
-                                                    Move {{ direction }}
-                                                </button>
-                                            </form>
-                                        {% endif %}
-                                    {% endfor %}
                                 {% endif %}
                             </div>
                         {% endif %}
@@ -383,16 +420,18 @@
     {% if available %}
         <!-- Add exercise -->
         <div id="exercise-editor" class="border border-theme p-4 sm:p-6">
-            <h2
-                class="display font-bold text-xl sm:text-2xl uppercase mb-4 sm:mb-5"
+            <div
+                class="flex flex-wrap items-center justify-between gap-4 mb-4 sm:mb-5"
             >
-                {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
+                <h2 class="display font-bold text-xl sm:text-2xl uppercase">
+                    {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
+                </h2>
                 {% if add_form %}
                     <a class="btn-ghost text-sm" href="{{ request.url.path }}"
                         >Cancel</a
                     >
                 {% endif %}
-            </h2>
+            </div>
             <div class="exercise-search-wrapper mb-3 sm:mb-4">
                 <input
                     type="text"
