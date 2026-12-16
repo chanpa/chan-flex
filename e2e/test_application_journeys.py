@@ -2199,6 +2199,12 @@ async def test_official_program_discovery_from_programs(browser_app):
         "Full Body A/B",
         "Upper / Lower",
         "Push / Pull / Legs",
+        "Everyday Strength",
+        "Walk and Build",
+        "Core and Balance",
+        "Beginner 5×5",
+        "Classic Body-Part Split",
+        "Power / Hypertrophy Upper / Lower",
     )
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
@@ -2254,7 +2260,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await discover.click()
                     await expect(
                         page.get_by_role("link").get_by_text("Official", exact=True)
-                    ).to_have_count(4)
+                    ).to_have_count(10)
 
                     for name in names:
                         await (
@@ -2287,7 +2293,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await page.get_by_role("button", name="Apply filters").click()
                     await expect(
                         page.get_by_role("link").get_by_text("Official", exact=True)
-                    ).to_have_count(1)
+                    ).to_have_count(2)
                     assert await page.evaluate(
                         "document.documentElement.scrollWidth <= window.innerWidth"
                     )
@@ -2306,7 +2312,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await expect(weekly_frequency).to_have_value("4")
                     await expect(
                         page.get_by_role("link").get_by_text("Official", exact=True)
-                    ).to_have_count(1)
+                    ).to_have_count(2)
                     await search.fill("no such program")
                     await page.get_by_role("button", name="Apply filters").click()
                     await expect(
