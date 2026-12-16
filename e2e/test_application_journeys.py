@@ -2495,12 +2495,9 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                 )
                 await open_copy.click()
                 await expect(page).to_have_url(personal_copy)
-                await (
-                    page.get_by_role("link")
-                    .filter(has=page.get_by_role("heading", name=workout, exact=True))
-                    .click()
-                )
-                await page.get_by_role("button", name="▶ Start", exact=True).click()
+                await page.get_by_role(
+                    "button", name=f"Start {workout}", exact=True
+                ).click()
                 await expect(page).to_have_url(re.compile(r"/sessions/[a-f0-9-]+$"))
                 page.once("dialog", lambda dialog: dialog.accept())
                 finish = page.locator(

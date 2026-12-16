@@ -125,7 +125,7 @@
             {{ "Archived Workouts" if archived_workouts else "Workouts" }}
         </h2>
         {% if not program.is_archived %}
-            <div class="flex gap-2">
+            <div class="flex gap-2 sm:pr-5">
                 {% if archived_workouts %}
                     <a class="btn-ghost" href="/programs/{{ program.id }}"
                         >Active Workouts</a
@@ -149,46 +149,75 @@
     {% if workouts %}
         <div class="card-stack">
             {% for workout in workouts %}
-                <a
-                    href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
-                    class="flex items-center justify-between bg-surface hover:bg-elevated transition-colors p-4 sm:p-5 group block"
+                {% set can_start = not program.is_archived and not program.following_paused and not workout.is_archived and workout.exercises %}
+                <div
+                    class="flex items-center gap-3 sm:gap-6 bg-surface px-4 sm:px-5"
                 >
-                    <div class="flex items-center gap-3 sm:gap-5 min-w-0">
-                        <span
-                            class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0"
-                            >{{ workout.day_number or loop.index }}</span
-                        >
-                        <div class="min-w-0">
-                            <h3
-                                class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate"
+                    <a
+                        href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                        class="flex items-center justify-between flex-1 min-w-0 hover:bg-elevated transition-colors py-4 sm:py-5 group"
+                    >
+                        <div class="flex items-center gap-3 sm:gap-5 min-w-0">
+                            <span
+                                class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0"
+                                >{{ workout.day_number or loop.index }}</span
                             >
-                                {{ workout.name }}
-                            </h3>
-                            {% if workout.notes %}
-                                <p
-                                    class="text-muted text-xs sm:text-sm mt-0.5 truncate"
+                            <div class="min-w-0">
+                                <h3
+                                    class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate"
                                 >
-                                    {{ workout.notes }}
+                                    {{ workout.name }}
+                                </h3>
+                                {% if workout.notes %}
+                                    <p
+                                        class="text-muted text-xs sm:text-sm mt-0.5 truncate"
+                                    >
+                                        {{ workout.notes }}
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div
+                            class="flex items-center gap-3 sm:gap-6 shrink-0 ml-3"
+                        >
+                            <div class="text-right hidden sm:block">
+                                <p class="display font-bold text-xl">
+                                    {{ workout.exercises | length }}
                                 </p>
+                                <p class="tag text-faint text-xs">exercises</p>
+                            </div>
+                            <span class="tag text-faint sm:hidden text-xs"
+                                >{{ workout.exercises | length }} ex</span
+                            >
+                            {% if not can_start %}
+                                <span
+                                    class="text-faint group-hover:accent-text transition-colors text-xl"
+                                    >→</span
+                                >
                             {% endif %}
                         </div>
-                    </div>
-                    <div class="flex items-center gap-3 sm:gap-6 shrink-0 ml-3">
-                        <div class="text-right hidden sm:block">
-                            <p class="display font-bold text-xl">
-                                {{ workout.exercises | length }}
-                            </p>
-                            <p class="tag text-faint text-xs">exercises</p>
-                        </div>
-                        <span class="tag text-faint sm:hidden text-xs"
-                            >{{ workout.exercises | length }} ex</span
+                    </a>
+                    {% if can_start %}
+                        <form
+                            method="post"
+                            action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                            class="shrink-0"
                         >
-                        <span
-                            class="text-faint group-hover:accent-text transition-colors text-xl"
-                            >→</span
-                        >
-                    </div>
-                </a>
+                            <button
+                                type="submit"
+                                class="btn-primary inline-flex items-center gap-2 py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
+                                aria-label="Start {{ workout.name }}"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    class="text-xs leading-none"
+                                    >▶</span
+                                >
+                                Start
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
             {% endfor %}
         </div>
     {% else %}
