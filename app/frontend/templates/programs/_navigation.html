@@ -1,31 +1,31 @@
-<div class="top-container flex-col gap-3">
+<div class="top-container">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
         / <a href="/programs">Programs</a> /
         <span class="breadcrumb-active" aria-current="page"
             >{{ destination }}</span
         >
     </nav>
-    <nav
-        class="flex flex-wrap items-center gap-2"
-        aria-label="Program destinations"
-    >
-        {%
-            for label, href in [
-                ('Current', '/programs'),
-                ('My Programs', '/programs/mine'),
-                ('Saved for later', '/programs/saved'),
-                ('Archived Programs', '/programs?archived=true'),
-                ('Published', '/programs/published'),
-                ('Discover', '/programs/discover'),
-            ]
-        %}
-            <a
-                href="{{ href }}"
-                class="{{ 'btn-ghost-accent' if destination == label else 'btn-ghost' }}"
-                {% if destination == label %}aria-current="page"{% endif %}
-                >{{ label }}</a
-            >
-        {% endfor %}
-        <a href="/programs/new" class="btn-primary">New Program</a>
-    </nav>
 </div>
+<nav
+    class="flex flex-wrap items-center gap-2 mb-6 sm:mb-8"
+    aria-label="Program destinations"
+>
+    {%
+        for label, href in [
+            ('Current', '/programs'),
+            ('My Programs', '/programs/mine'),
+            ('Saved for later', '/programs/saved'),
+            ('Archived Programs', '/programs?archived=true'),
+            ('Published', '/programs/published'),
+            ('Discover', '/programs/discover'),
+        ]
+    %}
+        <a
+            href="{{ href }}"
+            class="{{ 'btn-ghost-accent' if destination == label else 'btn-ghost' }}"
+            {% if destination == label %}aria-current="page"{% endif %}
+            >{{ label }}</a
+        >
+    {% endfor %}
+    <a href="/programs/new" class="btn-primary">New Program</a>
+</nav>

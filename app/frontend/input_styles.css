@@ -150,8 +150,10 @@
         transform: translateY(-1px);
     }
 
+    .btn-ghost, .btn-ghost-accent {
+        background: color-mix(in srgb, var(--bg-elevated) 45%, transparent);
+    }
     .btn-ghost {
-        background:   transparent;
         border:       1px solid var(--border);
         color:        var(--text-muted);
         @apply font-bold uppercase cursor-pointer transition-all duration-150;
@@ -165,7 +167,7 @@
         color: var(--text);
     }
     .btn-ghost-accent {
-        @apply font-bold uppercase bg-transparent cursor-pointer transition-all duration-150;
+        @apply font-bold uppercase cursor-pointer transition-all duration-150;
         font-family: 'Barlow', Arial, sans-serif;
         letter-spacing: 0.08em;
         padding: 0.575rem 1.25rem;

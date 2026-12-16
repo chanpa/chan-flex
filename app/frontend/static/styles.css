@@ -409,9 +409,6 @@
   .w-full {
     width: 100%;
   }
-  .w-px {
-    width: 1px;
-  }
   .max-w-2xl {
     max-width: var(--container-2xl);
   }
@@ -481,6 +478,9 @@
   .flex-wrap {
     flex-wrap: wrap;
   }
+  .items-baseline {
+    align-items: baseline;
+  }
   .items-center {
     align-items: center;
   }
@@ -498,6 +498,9 @@
   }
   .justify-center {
     justify-content: center;
+  }
+  .justify-end {
+    justify-content: flex-end;
   }
   .gap-1 {
     gap: calc(var(--spacing) * 1);
@@ -573,6 +576,9 @@
   }
   .gap-x-5 {
     column-gap: calc(var(--spacing) * 5);
+  }
+  .gap-x-6 {
+    column-gap: calc(var(--spacing) * 6);
   }
   .gap-y-1 {
     row-gap: calc(var(--spacing) * 1);
@@ -858,6 +864,9 @@
   }
   .text-\[var\(--color-red-500\)\] {
     color: var(--color-red-500);
+  }
+  .text-\[var\(--text\)\] {
+    color: var(--text);
   }
   .text-red-400 {
     color: var(--color-red-400);
@@ -1518,8 +1527,13 @@
     background: var(--accent-hover);
     transform: translateY(-1px);
   }
+  .btn-ghost, .btn-ghost-accent {
+    background: var(--bg-elevated);
+    @supports (color: color-mix(in lab, red, red)) {
+      background: color-mix(in srgb, var(--bg-elevated) 45%, transparent);
+    }
+  }
   .btn-ghost {
-    background: transparent;
     border: 1px solid var(--border);
     color: var(--text-muted);
     cursor: pointer;
@@ -1542,7 +1556,6 @@
   }
   .btn-ghost-accent {
     cursor: pointer;
-    background-color: transparent;
     --tw-font-weight: var(--font-weight-bold);
     font-weight: var(--font-weight-bold);
     text-transform: uppercase;

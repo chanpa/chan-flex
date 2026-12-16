@@ -9,7 +9,12 @@
             /
             <span class="breadcrumb-active">{{ program.name }}</span>
         </nav>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <a
+                class="btn-ghost text-[var(--text)] text-xs sm:text-sm px-3 sm:px-4"
+                href="/progress/programs?program_id={{ program.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}"
+                >View Program Progress</a
+            >
             <form
                 method="post"
                 action="/programs/{{ program.id }}/{{ 'restore' if program.is_archived else 'archive' }}"
@@ -17,7 +22,7 @@
             >
                 <button
                     type="submit"
-                    class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+                    class="btn-ghost text-[var(--text)] text-xs sm:text-sm px-3 sm:px-4"
                 >
                     {% if program.is_archived %}
                         Restore Program
@@ -28,6 +33,13 @@
                     {% endif %}
                 </button>
             </form>
+            {% if not program.is_archived and not program.source_listing_id %}
+                <a
+                    class="btn-ghost text-[var(--text)] text-xs sm:text-sm px-3 sm:px-4"
+                    href="/programs/{{ program.id }}/publish"
+                    >Publish</a
+                >
+            {% endif %}
             {% if not program.is_archived and program.is_created %}
                 <form
                     method="post"
@@ -35,16 +47,11 @@
                 >
                     <button
                         type="submit"
-                        class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+                        class="{{ 'btn-primary' if program.following_paused else 'btn-ghost text-[var(--text)]' }} text-xs sm:text-sm px-3 sm:px-4"
                     >
                         {{ 'Follow Program' if program.following_paused else 'Stop Following' }}
                     </button>
                 </form>
-            {% endif %}
-            {% if not program.is_archived and not program.source_listing_id %}
-                <a class="btn-ghost" href="/programs/{{ program.id }}/publish"
-                    >Publish</a
-                >
             {% endif %}
         </div>
     </div>
@@ -82,41 +89,31 @@
             </p>
         </section>
     {% endif %}
-    <div class="mb-6 sm:mb-8">
-        <a
-            class="btn-ghost inline-flex"
-            href="/progress/programs?program_id={{ program.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}"
-            >View Program Progress</a
-        >
-    </div>
-
     {% set total_exercises = namespace(count=0) %}
     {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}{% endfor %}
 
-    <div
-        class="flex gap-4 sm:gap-8 p-4 sm:p-6 border border-theme bg-elevated mb-6 sm:mb-10 overflow-x-auto"
-    >
-        <div class="shrink-0">
-            <p class="display font-extrabold text-3xl sm:text-4xl accent-text">
+    <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2 mb-6">
+        <p>
+            <strong
+                class="display font-extrabold text-3xl sm:text-4xl accent-text"
+            >
                 {{ workouts | length }}
-            </p>
-            <p class="tag text-muted">Workouts</p>
-        </div>
-        <div class="w-px bg-[var(--border)] shrink-0"></div>
-        <div class="shrink-0">
-            <p class="display font-extrabold text-3xl sm:text-4xl">
+            </strong>
+            <span class="tag text-muted">Workouts</span>
+        </p>
+        <p>
+            <strong class="display font-extrabold text-3xl sm:text-4xl">
                 {{ total_exercises.count }}
-            </p>
-            <p class="tag text-muted">Exercises</p>
-        </div>
+            </strong>
+            <span class="tag text-muted">Exercises</span>
+        </p>
         {% if program.duration_weeks %}
-            <div class="w-px bg-[var(--border)] shrink-0"></div>
-            <div class="shrink-0">
-                <p class="display font-extrabold text-3xl sm:text-4xl">
+            <p>
+                <strong class="display font-extrabold text-3xl sm:text-4xl">
                     {{ program.duration_weeks }}
-                </p>
-                <p class="tag text-muted">Weeks</p>
-            </div>
+                </strong>
+                <span class="tag text-muted">Weeks</span>
+            </p>
         {% endif %}
     </div>
 
