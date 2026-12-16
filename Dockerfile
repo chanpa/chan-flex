@@ -16,6 +16,7 @@ RUN --mount=from=ghcr.io/astral-sh/uv:0.13.15,source=/uv,target=/bin/uv uv sync 
 COPY --from=css /build/app ./app
 COPY alembic ./alembic
 COPY alembic.ini .
+COPY seed_exercise_definitions.py ./
 COPY scripts/backup_database.py ./scripts/
 USER 10001:10001
 EXPOSE 8001

@@ -2,7 +2,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Program, Workout, WorkoutExercise
+from app.db.models import Program, ProgramRun, Workout, WorkoutExercise
+from app.db.models.program import open_run
 
 
 class ProgramRepository:
@@ -30,6 +31,28 @@ class ProgramRepository:
         )
         return result.scalars().all()
 
+    async def get_followed_copy(self, user_id: str, listing_id: str) -> str | None:
+        return await self.session.scalar(
+            select(Program.id).where(
+                Program.user_id == user_id,
+                Program.source_listing_id == listing_id,
+                Program.is_archived.is_(False),
+            )
+        )
+
+    async def get_archived_copies(self, user_id: str, listing_id: str) -> list[Program]:
+        return list(
+            await self.session.scalars(
+                select(Program)
+                .where(
+                    Program.user_id == user_id,
+                    Program.source_listing_id == listing_id,
+                    Program.is_archived.is_(True),
+                )
+                .order_by(Program.created_at.desc(), Program.id)
+            )
+        )
+
     async def get_by_id(
         self, program_id: str, user_id: str, *, fresh: bool = False
     ) -> Program | None:
@@ -44,6 +67,11 @@ class ProgramRepository:
             select(Program).where(*self._ownership_filters(program_id, user_id))
         )
         return result.scalar_one_or_none()
+
+    async def get_open_run(self, program_id: str) -> ProgramRun | None:
+        return await self.session.scalar(
+            select(ProgramRun).where(ProgramRun.program_id == program_id, open_run)
+        )
 
     async def get_program_count(self, user_id: str) -> int:
         return await self.session.scalar(

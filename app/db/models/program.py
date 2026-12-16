@@ -5,6 +5,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -31,6 +32,12 @@ class Program(Base):
         Boolean, default=False, server_default=false()
     )
 
+    progression: Mapped[str | None] = mapped_column(Text)
+    source_listing_id: Mapped[str | None] = mapped_column(
+        ForeignKey("official_programs.id")
+    )
+    source_revision: Mapped[int | None] = mapped_column(Integer)
+
     workouts: Mapped[list["Workout"]] = relationship(
         back_populates="program",
         order_by="Workout.day_number",
@@ -42,8 +49,12 @@ class Program(Base):
     )
 
     user: Mapped["User"] = relationship()
+    runs: Mapped[list["ProgramRun"]] = relationship(
+        back_populates="program", cascade="all, delete-orphan"
+    )
     current_run: Mapped["ProgramRun | None"] = relationship(
-        back_populates="program", uselist=False, cascade="all, delete-orphan"
+        primaryjoin=lambda: and_(Program.id == ProgramRun.program_id, open_run),
+        viewonly=True,
     )
 
     @property
@@ -51,19 +62,46 @@ class Program(Base):
         return [workout for workout in self.workouts if workout.is_available_in(self)]
 
 
+followed_copy = and_(
+    Program.source_listing_id.is_not(None), Program.is_archived.is_(False)
+)
+Index(
+    "uq_programs_followed_listing",
+    Program.user_id,
+    Program.source_listing_id,
+    unique=True,
+    sqlite_where=followed_copy,
+    postgresql_where=followed_copy,
+)
+
+
 class ProgramRun(Base):
     __tablename__ = "program_runs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     program_id: Mapped[str] = mapped_column(
-        ForeignKey("programs.id", ondelete="CASCADE"), nullable=False, unique=True
+        ForeignKey("programs.id", ondelete="CASCADE"), nullable=False
     )
     started_on: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     provisional_started_at: Mapped[datetime | None] = mapped_column(
         DateTime, nullable=True
     )
 
-    program: Mapped[Program] = relationship(back_populates="current_run")
+    is_closed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
+
+    program: Mapped[Program] = relationship(back_populates="runs")
+
+
+open_run = ProgramRun.is_closed.is_(False)
+Index(
+    "uq_program_runs_open",
+    ProgramRun.program_id,
+    unique=True,
+    sqlite_where=open_run,
+    postgresql_where=open_run,
+)
 
 
 class Workout(Base):
@@ -106,6 +144,9 @@ class WorkoutExercise(Base):
     rest_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     targets: Mapped[dict[str, int | float] | None] = mapped_column(
         JSON(none_as_null=True), nullable=True
+    )
+    measurement_units: Mapped[dict[str, str] | None] = mapped_column(
+        JSON(none_as_null=True)
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

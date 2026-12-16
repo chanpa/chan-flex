@@ -3,7 +3,7 @@
 {% block content %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/programs{{ '?archived=true' if archived else '' }}">{{ 'Archived Programs' if archived else 'Programs' }}</a>
+            / <a href="/programs{{ '?archived=true' if archived else '' }}">{{ 'Archived Programs' if archived else 'Following' }}</a>
             {% if from_saved %}
                 / <a href="/programs/saved{{ '?archived=true' if archived else '' }}">Saved</a>
             {% else %}
@@ -21,6 +21,8 @@
             <button type="submit" class="btn-ghost">{{ 'Remove from Saved' if saved else 'Save Program' }}</button>
         </form>
     </header>
+
+    {% include "programs/_follow_actions.html" %}
 
     <section class="mb-6 sm:mb-8">
         <h2 class="display font-bold text-xl mb-2">Progression</h2>
@@ -40,7 +42,7 @@
                             <h3 class="font-bold">{{ exercise.name }}</h3>
                             {% if exercise.targets is defined and exercise.targets is not none %}
                                 <ul class="text-sm text-muted">
-                                    {% for row in cardio_measurement_rows(exercise.targets, exercise.measurement_units) %}
+                                    {% for row in cardio_measurement_rows(exercise.targets, exercise.measurement_units or {}) %}
                                         <li>{{ row.label }} · {{ row.display }}</li>
                                     {% endfor %}
                                 </ul>

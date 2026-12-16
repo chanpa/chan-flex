@@ -201,7 +201,9 @@ def format_measurement_value(
 
 
 def target_rows(
-    targets: dict[str, CardioValue] | None, activity_type
+    targets: dict[str, CardioValue] | None,
+    activity_type,
+    units: dict[str, str] | None = None,
 ) -> list[dict[str, str]]:
     rows = []
     values = targets or {}
@@ -215,7 +217,9 @@ def target_rows(
                 "display": format_measurement_value(
                     measurement,
                     values[measurement.value],
-                    measurement_unit(measurement, activity_type),
+                    (units or {}).get(
+                        measurement.value, measurement_unit(measurement, activity_type)
+                    ),
                 ),
             }
         )

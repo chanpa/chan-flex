@@ -57,7 +57,11 @@ def build_prescription_rows(
                     if exercise.activity_type is not None
                     else "Activity not specified"
                 ),
-                "targets": target_rows(workout_exercise.targets, exercise.activity_type)
+                "targets": target_rows(
+                    workout_exercise.targets,
+                    exercise.activity_type,
+                    workout_exercise.measurement_units,
+                )
                 if cardio
                 else [],
             }

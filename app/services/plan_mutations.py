@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Program, Workout, WorkoutSession
+from app.db.models import Program, ProgramRun, Workout, WorkoutSession
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
@@ -141,8 +141,39 @@ class PlanMutations:
                     "Finish or abandon the Active Session before archiving this plan."
                 )
 
+        if workout_id is None and archived != program.is_archived:
+            await self._set_program_run_state(user_id, program, archived)
+
         plan.is_archived = archived
         await self.db.commit()
+
+    async def _set_program_run_state(
+        self, user_id: str, program: Program, archived: bool
+    ) -> None:
+        if archived:
+            run = await ProgramRepository(self.db).get_open_run(program.id)
+            if run is not None and run.started_on is not None:
+                run.is_closed = True
+            return
+
+        if program.source_listing_id is not None and await ProgramRepository(
+            self.db
+        ).get_followed_copy(user_id, program.source_listing_id):
+            raise PlanUnavailable("You already follow another copy of this Program.")
+
+        has_closed_run = await self.db.scalar(
+            select(
+                exists().where(
+                    ProgramRun.program_id == program.id,
+                    ProgramRun.is_closed.is_(True),
+                )
+            )
+        )
+        if (
+            has_closed_run
+            and await ProgramRepository(self.db).get_open_run(program.id) is None
+        ):
+            self.db.add(ProgramRun(program_id=program.id))
 
     async def _lock_editable_workout(
         self, user_id: str, program_id: str, workout_id: str

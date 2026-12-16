@@ -64,6 +64,14 @@ def browser_app(tmp_path_factory):
             name="Playwright User",
             timezone="Europe/Helsinki",
         )
+        db.add(user)
+        db.commit()
+        user_id = user.id
+
+    upgrade("head")
+
+    with Session(db_engine) as db:
+        user = db.get(User, user_id)
         exercise = Exercise(
             name="Playwright Bench Press",
             category=ExerciseCategory.STRENGTH,
@@ -85,7 +93,7 @@ def browser_app(tmp_path_factory):
                 ("Outdoor Walk", ActivityType.WALKING),
             )
         ]
-        db.add_all([user, exercise, other_exercise, *walks])
+        db.add_all([exercise, other_exercise, *walks])
         db.flush()
 
         program = Program(user_id=user.id, name="Browser Test Program")
@@ -205,7 +213,6 @@ def browser_app(tmp_path_factory):
             if session_set.workout_exercise_id == workout_exercise.id
         )
 
-    upgrade("head")
     db_engine.dispose()
 
     with socket.socket() as sock:
