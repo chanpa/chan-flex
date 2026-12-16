@@ -96,6 +96,11 @@ Chromium system dependencies on the runner before invoking the same target.
 The browser tests create a temporary SQLite database and start a local test
 server; they do not use `chanflex.db` or call Google's OAuth service.
 
+For visual changes, open the rendered page at mobile and desktop widths before
+reporting the change. Compare it with the original and a sibling page that uses
+the same component. Check computed styles for changed fills or opacity and
+measure the gap when matching another page's spacing.
+
 ## Regression test patterns
 
 - **Custom HTTP handlers.** Exercise the factory-built app over HTTP. Check

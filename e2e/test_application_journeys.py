@@ -2233,6 +2233,18 @@ async def test_official_program_discovery_from_programs(browser_app):
 
                 for width in (390, 1280):
                     await page.set_viewport_size({"width": width, "height": 800})
+                    await page.goto(f"{base_url}/exercises")
+                    exercise_filter = page.locator("#filter-form")
+                    await expect(exercise_filter).to_be_visible()
+                    exercise_header_box = await page.locator(
+                        ".top-container", has=page.locator(".breadcrumbs")
+                    ).bounding_box()
+                    exercise_filter_box = await exercise_filter.bounding_box()
+                    assert exercise_header_box is not None
+                    assert exercise_filter_box is not None
+                    exercise_header_gap = exercise_filter_box["y"] - (
+                        exercise_header_box["y"] + exercise_header_box["height"]
+                    )
                     if width < 640:
                         await page.get_by_role("button", name="Navigation menu").click()
                     await (
@@ -2243,6 +2255,22 @@ async def test_official_program_discovery_from_programs(browser_app):
                     destinations = page.get_by_role(
                         "navigation", name="Program destinations"
                     )
+                    await expect(
+                        destinations.get_by_role("link", name="Current")
+                    ).to_be_visible()
+                    fills = await destinations.get_by_role("link").evaluate_all(
+                        """links => {
+                            const context = document.createElement('canvas').getContext('2d');
+                            return links.map(link => {
+                                context.clearRect(0, 0, 1, 1);
+                                context.fillStyle = getComputedStyle(link).backgroundColor;
+                                context.fillRect(0, 0, 1, 1);
+                                return context.getImageData(0, 0, 1, 1).data[3];
+                            });
+                        }"""
+                    )
+                    assert all(0 < alpha < 255 for alpha in fills[:-1]), fills
+                    assert fills[-1] == 255, fills
                     labels = [
                         "Current",
                         "My Programs",
@@ -2276,10 +2304,9 @@ async def test_official_program_discovery_from_programs(browser_app):
                         assert destinations_box["x"] == pytest.approx(
                             breadcrumb_box["x"]
                         )
-                        assert (
-                            destinations_box["y"]
-                            >= breadcrumb_box["y"] + breadcrumb_box["height"]
-                        )
+                        assert destinations_box["y"] - (
+                            breadcrumb_box["y"] + breadcrumb_box["height"]
+                        ) == pytest.approx(exercise_header_gap, abs=1)
                     await page.go_back()
                     await expect(
                         destinations.locator('[aria-current="page"]')
@@ -2298,7 +2325,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                             page.get_by_text("No programs yet")
                         ).to_be_visible()
 
-                    discover = page.locator(".top-container").get_by_role(
+                    discover = destinations.get_by_role(
                         "link", name="Discover", exact=True
                     )
                     await expect(discover).to_be_in_viewport()
