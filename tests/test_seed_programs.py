@@ -2,6 +2,7 @@ import os
 import re
 import subprocess
 import sys
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -427,6 +428,15 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
     assert (await client.get(saved)).text.count(
         f'href="{preview}?from_saved=true"'
     ) == 1
+    archived_saved = f"{saved}?archived=true"
+    archived_programs = await client.get("/programs?archived=true")
+    assert f'href="{archived_saved}">Saved' in archived_programs.text
+    archived_view = await client.get(archived_saved)
+    assert 'href="/programs/discover?archived=true">Discover' in archived_view.text
+    archived_preview = f"{preview}?from_saved=true&archived=true"
+    assert f'href="{archived_preview}"' in unescape(archived_view.text)
+    archived_detail = await client.get(archived_preview)
+    assert f'href="{archived_saved}">Saved' in archived_detail.text
     assert program_links(await client.get("/programs")) == owner_programs
 
     await client.post("/auth/logout")

@@ -11,7 +11,7 @@
         </nav>
         <div class="flex flex-wrap justify-end items-center gap-2">
             <a class="btn-ghost" href="/programs/discover{{ '?archived=true' if archived else '' }}">Discover</a>
-            <a class="btn-ghost" href="/programs/saved">Saved</a>
+            <a class="btn-ghost" href="/programs/saved{{ '?archived=true' if archived else '' }}">Saved</a>
             {% if archived %}
                 <a class="btn-ghost" href="/programs">Active Programs</a>
             {% else %}

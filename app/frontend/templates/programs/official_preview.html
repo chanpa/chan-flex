@@ -5,7 +5,7 @@
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             / <a href="/programs{{ '?archived=true' if archived else '' }}">{{ 'Archived Programs' if archived else 'Programs' }}</a>
             {% if from_saved %}
-                / <a href="/programs/saved">Saved</a>
+                / <a href="/programs/saved{{ '?archived=true' if archived else '' }}">Saved</a>
             {% else %}
                 / <a href="/programs/discover{{ query_suffix }}">Discover</a>
             {% endif %}
