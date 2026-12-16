@@ -3,12 +3,106 @@ import asyncio
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.db.models import Program, SessionSet, Workout, WorkoutExercise, WorkoutSession
+from app.db.models import (
+    Program,
+    ProgramRun,
+    SessionSet,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
 from app.dependencies import get_db
 
 
 def start_path(program, workout):
     return f"/programs/{program.id}/workouts/{workout.id}/start"
+
+
+@pytest.mark.asyncio
+async def test_new_session_belongs_to_a_provisional_program_run(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    response = await client.post(start_path(item["program"], item["workout"]))
+
+    assert response.status_code == 303
+    session = await db_session.get(
+        WorkoutSession, response.headers["location"].split("/")[-1]
+    )
+    run = await db_session.get(ProgramRun, session.program_run_id)
+    assert run.program_id == item["program"].id
+    assert run.started_on is None
+    assert run.provisional_started_at == session.started_at
+
+
+@pytest.mark.asyncio
+async def test_abandoning_first_attempt_resets_provisional_start(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    started = await client.post(start_path(item["program"], item["workout"]))
+    session_id = started.headers["location"].split("/")[-1]
+    session = await db_session.get(WorkoutSession, session_id)
+    run = await db_session.get(ProgramRun, session.program_run_id)
+    assert run.provisional_started_at == session.started_at
+
+    assert (await client.post(f"/sessions/{session_id}/abandon")).status_code == 303
+    await db_session.refresh(run)
+    assert run.started_on is None
+    assert run.provisional_started_at is None
+
+
+@pytest.mark.asyncio
+async def test_finish_retry_and_last_session_deletion_retain_established_run_date(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    started = await client.post(start_path(item["program"], item["workout"]))
+    session_url = started.headers["location"]
+    session = await db_session.get(WorkoutSession, session_url.split("/")[-1])
+    run = await db_session.get(ProgramRun, session.program_run_id)
+    began_at = session.started_at
+
+    assert (
+        await client.post(f"{session_url}/finish", data={"notes": "kept"})
+    ).status_code == 303
+    await db_session.refresh(run)
+    assert run.started_on == began_at
+    assert run.provisional_started_at is None
+    assert (
+        await client.post(f"{session_url}/finish", data={"notes": "retry"})
+    ).status_code == 303
+    assert (
+        await client.post(f"{session_url}/delete", data={"intent": "delete_finished"})
+    ).status_code == 303
+    await db_session.refresh(run)
+    assert run.started_on == began_at
+    assert await db_session.get(ProgramRun, run.id) is not None
+
+
+@pytest.mark.asyncio
+async def test_later_abandonment_preserves_established_start_date(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    first = await client.post(start_path(item["program"], item["workout"]))
+    first_url = first.headers["location"]
+    first_session = await db_session.get(WorkoutSession, first_url.split("/")[-1])
+    run = await db_session.get(ProgramRun, first_session.program_run_id)
+    established_start = first_session.started_at
+    assert (await client.post(f"{first_url}/finish")).status_code == 303
+
+    deleted = await client.post(
+        f"{first_url}/delete", data={"intent": "delete_finished"}
+    )
+    assert deleted.status_code == 303
+
+    second = await client.post(start_path(item["program"], item["workout"]))
+    second_url = second.headers["location"]
+    assert (await client.post(f"{second_url}/abandon")).status_code == 303
+    await db_session.refresh(run)
+    assert run.started_on == established_start
+    assert run.provisional_started_at is None
 
 
 @pytest.mark.asyncio
