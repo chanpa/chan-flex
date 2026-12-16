@@ -94,6 +94,44 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert rejected.status_code == 409
 
 
+async def test_published_statistics_count_distinct_saves_and_current_copies(
+    client, db_session, workout_with_exercise
+):
+    from app.db.models import Program, SavedProgram
+
+    source = workout_with_exercise["program"]
+    listing = CommunityProgram(
+        author_id=source.user_id,
+        display_name="Author name",
+        source_program_id=source.id,
+        name="Stats listing",
+        description="",
+        goals=["strength"],
+        experience="intermediate",
+        weekly_frequency=[2, 2],
+        snapshot={"workouts": []},
+    )
+    first = User(google_id="stats-first", email="stats-first@example.test")
+    second = User(google_id="stats-second", email="stats-second@example.test")
+    db_session.add_all([listing, first, second])
+    await db_session.flush()
+    db_session.add_all(
+        [
+            SavedProgram(user_id=first.id, listing_id=listing.id),
+            SavedProgram(user_id=second.id, listing_id=listing.id),
+            Program(user_id=first.id, name="Copy", source_community_id=listing.id),
+        ]
+    )
+    await db_session.commit()
+
+    page = await client.get("/programs/published")
+    assert page.status_code == 200
+    assert "2 saves · 1 current followers" in page.text
+    assert first.email not in page.text
+    assert second.email not in page.text
+    assert "stats-first" not in page.text
+
+
 async def test_community_follow_creates_one_independent_copy(
     client, db_session, workout_with_exercise
 ):
