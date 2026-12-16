@@ -37,6 +37,9 @@ class Program(Base):
         ForeignKey("official_programs.id")
     )
     source_revision: Mapped[int | None] = mapped_column(Integer)
+    source_community_id: Mapped[str | None] = mapped_column(
+        ForeignKey("community_programs.id")
+    )
 
     workouts: Mapped[list["Workout"]] = relationship(
         back_populates="program",
@@ -72,6 +75,18 @@ Index(
     unique=True,
     sqlite_where=followed_copy,
     postgresql_where=followed_copy,
+)
+Index(
+    "uq_programs_followed_community",
+    Program.user_id,
+    Program.source_community_id,
+    unique=True,
+    sqlite_where=and_(
+        Program.source_community_id.is_not(None), Program.is_archived.is_(False)
+    ),
+    postgresql_where=and_(
+        Program.source_community_id.is_not(None), Program.is_archived.is_(False)
+    ),
 )
 
 

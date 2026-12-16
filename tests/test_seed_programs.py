@@ -283,7 +283,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         )
         assert await session.scalar(
             text("SELECT version_num FROM alembic_version")
-        ) == ("20261216_follow_programs")
+        ) == ("20261216_community_programs")
 
 
 async def test_official_preview_keeps_repeated_cardio_occurrences_and_notes(
