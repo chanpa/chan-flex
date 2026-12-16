@@ -244,6 +244,13 @@ async def test_same_day_runs_share_a_local_week_until_filtered(
             **filters,
         )
 
+    origin = f"/programs/{program.id}"
+    page = await client.get(
+        f"/progress/programs?program_id={program.id}&range=all&return_to={origin}"
+    )
+    links = [line for line in page.text.splitlines() if "focus_start=" in line]
+    assert len(links) >= 2 and all(f"return_to={origin}" in link for link in links)
+
     combined = await progress()
     assert combined["points"][0]["start"] == monday
     assert combined["points"][0]["value"] == 250
