@@ -54,7 +54,7 @@ def browser_app(tmp_path_factory):
             timeout=30,
         )
 
-    upgrade("20261214_cardio_timers")
+    upgrade("20261216_program_runs")
 
     with Session(db_engine) as db:
         user = User(
