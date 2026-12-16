@@ -87,6 +87,10 @@ Run the Playwright browser tests with:
 make test-e2e
 ```
 
+Run focused integration tests under `tests/` and browser tests under `e2e/`
+in separate pytest invocations. Modules with the same filename in both suites
+can collide during collection.
+
 The first browser test run installs Playwright's Chromium build. CI installs
 Chromium system dependencies on the runner before invoking the same target.
 The browser tests create a temporary SQLite database and start a local test

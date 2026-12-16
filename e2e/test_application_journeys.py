@@ -2417,6 +2417,25 @@ async def test_official_program_discovery_from_programs(browser_app):
             await browser.close()
 
 
+async def assert_preview_actions_share_row(page, primary_action):
+    save = page.get_by_role("button", name="Save Program", exact=True)
+    await expect(save).to_be_visible()
+    await expect(primary_action).to_be_visible()
+    save_box = await save.bounding_box()
+    primary_box = await primary_action.bounding_box()
+    assert save_box is not None and primary_box is not None
+    assert save_box["x"] + save_box["width"] < primary_box["x"]
+    assert (
+        abs(
+            save_box["y"]
+            + save_box["height"] / 2
+            - primary_box["y"]
+            - primary_box["height"] / 2
+        )
+        <= 1
+    )
+
+
 async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
     browser_app,
 ):
@@ -2447,9 +2466,9 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                     .click()
                 )
                 preview = page.url
-                await page.get_by_role(
-                    "button", name="Follow Program", exact=True
-                ).click()
+                follow = page.get_by_role("button", name="Follow Program", exact=True)
+                await assert_preview_actions_share_row(page, follow)
+                await follow.click()
                 personal_copy = page.url
                 await expect(
                     page.get_by_role("heading", level=1, name=name)
@@ -2577,6 +2596,7 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 name = f"Lifecycle Listing {width}"
                 await page.get_by_label("Program Name").fill(name)
                 await page.get_by_role("button", name="Create Program").click()
+                program_url = page.url
                 await page.get_by_role("link", name="Publish").click()
                 await page.get_by_label("Public author name").fill("Lifecycle Author")
                 await page.get_by_label("Strength").check()
@@ -2614,7 +2634,17 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 published_crumb = page.get_by_role(
                     "navigation", name="Breadcrumb"
                 ).get_by_role("link", name="Published", exact=True)
-                await published_crumb.click()
+                open_original = page.get_by_role("link", name="Open your Program")
+                await assert_preview_actions_share_row(page, open_original)
+                await expect(
+                    page.get_by_role("button", name="Follow Program", exact=True)
+                ).to_have_count(0)
+                await open_original.click()
+                await expect(page).to_have_url(program_url)
+                await page.goto(browser_app["base_url"] + "/programs")
+                originals = page.get_by_role("heading", name=name, exact=True)
+                await expect(originals).to_have_count(1)
+                await page.goto(browser_app["base_url"] + "/programs/published")
                 await listing_card.get_by_role("link", name="Preview update").click()
                 await published_crumb.click()
                 await listing_card.get_by_role("link", name="Preview update").click()

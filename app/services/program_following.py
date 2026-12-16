@@ -30,6 +30,11 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
         community = listing is not None
     if listing is None or (community and listing.withdrawn):
         raise PlanNotFound("Program not found")
+    if isinstance(listing, CommunityProgram) and listing.author_id == user_id:
+        if listing.source_program_id is None:
+            raise PlanUnavailable("The original Program is unavailable.")
+        return listing.source_program_id
+
     existing = await ProgramRepository(db).get_followed_copy(user_id, listing_id)
     existing = existing or await ProgramRepository(db).get_followed_community_copy(
         user_id, listing_id

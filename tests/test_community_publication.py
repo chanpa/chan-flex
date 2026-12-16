@@ -34,6 +34,12 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert published.status_code == 303
     listing = await db_session.scalar(__import__("sqlalchemy").select(CommunityProgram))
     assert listing.display_name == "Coach Jo"
+    own_preview = await client.get(f"/programs/discover/{listing.id}")
+    assert "Open your Program" in own_preview.text
+    for _ in range(2):
+        own_follow = await client.post(f"/programs/discover/{listing.id}/follow")
+        assert own_follow.status_code == 303
+        assert own_follow.headers["location"] == f"/programs/{program.id}"
     assert listing.snapshot["workouts"][0]["notes"] == "Shared workout note"
     assert (
         listing.snapshot["workouts"][0]["exercises"][0]["notes"]
@@ -270,7 +276,7 @@ async def test_published_counts_follow_save_stop_restore_lifecycle_and_listing_s
 
 
 async def test_community_follow_creates_one_independent_copy(
-    client, db_session, workout_with_exercise
+    client, db_session, workout_with_exercise, login_as
 ):
     # Publication rows can be followed repeatedly without sharing editable plan rows.
     from app.db.models import CommunityProgram, Program
@@ -321,9 +327,16 @@ async def test_community_follow_creates_one_independent_copy(
     listing = await db_session.scalar(select(CommunityProgram))
     listing_id = listing.id
     await db_session.commit()
+    follower = User(google_id="follower", email="follower@example.test")
+    db_session.add(follower)
+    await db_session.commit()
+    login_as(client, follower.id)
     first = await client.post(f"/programs/discover/{listing_id}/follow")
     second = await client.post(f"/programs/discover/{listing_id}/follow")
     assert first.status_code == second.status_code == 303
+    detail = await client.get(first.headers["location"])
+    assert detail.status_code == 200
+    assert "Stop Following" in compact_html(detail.text)
     copies = await db_session.scalars(
         select(Program).where(Program.source_community_id == listing_id)
     )
@@ -382,7 +395,7 @@ async def test_saved_community_listing_opens_latest_and_can_be_removed(
 
 
 async def test_followed_revision_comparison_survives_skipped_updates_and_withdrawal(
-    client, db_session, workout_with_exercise
+    client, db_session, workout_with_exercise, login_as
 ):
     program = workout_with_exercise["program"]
     original = {
@@ -407,6 +420,10 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     )
     db_session.add(listing)
     await db_session.commit()
+    follower = User(google_id="follower", email="follower@example.test")
+    db_session.add(follower)
+    await db_session.commit()
+    login_as(client, follower.id)
     follow = await client.post(f"/programs/discover/{listing.id}/follow")
     assert follow.status_code == 303
     copy_id = follow.headers["location"].rsplit("/", 1)[-1]

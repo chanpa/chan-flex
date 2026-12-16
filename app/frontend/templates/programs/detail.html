@@ -9,42 +9,44 @@
             /
             <span class="breadcrumb-active">{{ program.name }}</span>
         </nav>
-        <form
-            method="post"
-            action="/programs/{{ program.id }}/{{ 'restore' if program.is_archived else 'archive' }}"
-            class="shrink-0"
-        >
-            <button
-                type="submit"
-                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
-            >
-                {% if program.is_archived %}
-                    Restore Program
-                {% elif program.source_listing_id %}
-                    Stop Following
-                {% else %}
-                    Archive Program
-                {% endif %}
-            </button>
-        </form>
-        {% if not program.is_archived and program.is_created %}
+        <div class="flex flex-wrap items-center gap-2">
             <form
                 method="post"
-                action="/programs/{{ program.id }}/following/{{ 'start' if program.following_paused else 'stop' }}"
+                action="/programs/{{ program.id }}/{{ 'restore' if program.is_archived else 'archive' }}"
+                class="shrink-0"
             >
                 <button
                     type="submit"
                     class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
                 >
-                    {{ 'Follow Program' if program.following_paused else 'Stop Following' }}
+                    {% if program.is_archived %}
+                        Restore Program
+                    {% elif not program.is_created %}
+                        Stop Following
+                    {% else %}
+                        Archive Program
+                    {% endif %}
                 </button>
             </form>
-        {% endif %}
-        {% if not program.is_archived and not program.source_listing_id %}
-            <a class="btn-ghost" href="/programs/{{ program.id }}/publish"
-                >Publish</a
-            >
-        {% endif %}
+            {% if not program.is_archived and program.is_created %}
+                <form
+                    method="post"
+                    action="/programs/{{ program.id }}/following/{{ 'start' if program.following_paused else 'stop' }}"
+                >
+                    <button
+                        type="submit"
+                        class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+                    >
+                        {{ 'Follow Program' if program.following_paused else 'Stop Following' }}
+                    </button>
+                </form>
+            {% endif %}
+            {% if not program.is_archived and not program.source_listing_id %}
+                <a class="btn-ghost" href="/programs/{{ program.id }}/publish"
+                    >Publish</a
+                >
+            {% endif %}
+        </div>
     </div>
 
     <div class="flex items-start justify-between mb-6 sm:mb-10 gap-4">
