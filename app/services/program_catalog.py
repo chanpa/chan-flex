@@ -25,6 +25,16 @@ OFFICIAL_TRAINING = {
     "full-body-ab": (("strength", "general-fitness"), "beginner", (2, 3)),
     "upper-lower": (("strength", "muscle-growth"), "intermediate", (4, 4)),
     "push-pull-legs": (("muscle-growth",), "intermediate", (3, 3)),
+    "everyday-strength": (("strength", "general-fitness"), "beginner", (2, 2)),
+    "walk-and-build": (("endurance", "general-fitness"), "beginner", (2, 2)),
+    "core-and-balance": (("general-fitness", "mobility"), "beginner", (2, 2)),
+    "beginner-5x5": (("strength",), "beginner", (3, 3)),
+    "classic-body-part-split": (("muscle-growth",), "beginner", (5, 5)),
+    "power-hypertrophy-upper-lower": (
+        ("strength", "muscle-growth"),
+        "intermediate",
+        (4, 4),
+    ),
 }
 
 

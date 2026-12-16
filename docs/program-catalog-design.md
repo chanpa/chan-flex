@@ -8,7 +8,7 @@ Agreed design for phased delivery. See [ADR 0005](adr/0005-copy-programs-when-fo
 
 Open **Following** by default. When empty, offer Discover and Create Program. **Saved** contains bookmarks, **Published** shows the author's publications and aggregate statistics, and **Archived** holds personal plans they stopped following.
 
-**Discover** includes Official and Community Programs. Make all four existing sample plans available as Official Programs to new and existing accounts without automatically following them. Label Official Programs with a badge.
+**Discover** includes Official and Community Programs. Make all ten sample plans available as Official Programs to new and existing accounts without automatically following them. Label Official Programs with a badge.
 
 Search by name, description or author. Filter by source, training goal, experience level, workouts per week, required equipment and duration. Derive equipment from the Exercises. At publication, authors supply missing details, choosing multiple goals if appropriate and one experience level.
 
@@ -65,7 +65,7 @@ Keep all personal Programs private. Treat unarchived Programs as followed and re
 
 ## Delivery and acceptance
 
-1. **Discover and follow.** Make the four Official Programs available to every signed-in account. Deliver Following, Discover, Saved and Archived, searchable previews and filters, personal copies, independent next suggestions and the dashboard. Preserve existing plans and establish Run history immediately.
+1. **Discover and follow.** Make the ten Official Programs available to every signed-in account. Deliver Following, Discover, Saved and Archived, searchable previews and filters, personal copies, independent next suggestions and the dashboard. Preserve existing plans and establish Run history immediately.
 2. **Community publishing.** Add Published, author display names, publication previews, explicit updates, withdrawal and republication, variation credits, aggregate statistics and reporting. Verify with separate author and follower accounts that unpublished edits and training data stay private.
 3. **Program Runs.** Expose week tracking, pause, resume, stop, completion, restart, adopting publication updates and per-Run progress. Verify that repeating a Program preserves earlier attempts.
 4. **Scheduling.** Add optional weekday schedules, rest recommendations and combined dashboard guidance. Verify that a missed day or early return never prevents training.

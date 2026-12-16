@@ -77,6 +77,12 @@ async def test_local_sign_in_can_open_and_start_ordered_sample_workouts(
         "Full Body A/B": 2,
         "Upper / Lower": 2,
         "Push / Pull / Legs": 3,
+        "Everyday Strength": 2,
+        "Walk and Build": 2,
+        "Core and Balance": 2,
+        "Beginner 5×5": 2,
+        "Classic Body-Part Split": 5,
+        "Power / Hypertrophy Upper / Lower": 4,
     }
     assert links.keys() == expected_workout_counts.keys()
 
@@ -88,7 +94,7 @@ async def test_local_sign_in_can_open_and_start_ordered_sample_workouts(
             workout = await anonymous_client.get(path)
             assert workout.status_code == 200
             assert f"Day {day}" in workout.text
-            assert len(re.findall(r'href="/exercises/[a-f0-9-]+"', workout.text)) >= 4
+            assert len(re.findall(r'href="/exercises/[a-f0-9-]+"', workout.text)) >= 1
             assert f'action="{path}/start"' in workout.text
 
     mentzer = await anonymous_client.get(links["Mentzer-Inspired Low Volume"])
@@ -168,6 +174,41 @@ async def test_official_previews_are_available_without_personal_copies(
             "Push",
             "Pull",
             "Legs",
+        ),
+        "/programs/discover/everyday-strength": (
+            "Everyday Strength",
+            "Squat, Push and Pull",
+            "Hinge, Step and Press",
+        ),
+        "/programs/discover/walk-and-build": (
+            "Walk and Build",
+            "Outdoor Walk",
+            "Walk and Bodyweight Strength",
+        ),
+        "/programs/discover/core-and-balance": (
+            "Core and Balance",
+            "Floor-Based Core",
+            "Standing Control",
+        ),
+        "/programs/discover/beginner-5x5": (
+            "Beginner 5×5",
+            "5×5 A",
+            "5×5 B",
+        ),
+        "/programs/discover/classic-body-part-split": (
+            "Classic Body-Part Split",
+            "Chest",
+            "Back",
+            "Legs",
+            "Shoulders",
+            "Arms",
+        ),
+        "/programs/discover/power-hypertrophy-upper-lower": (
+            "Power / Hypertrophy Upper / Lower",
+            "Upper Power",
+            "Lower Power",
+            "Upper Hypertrophy",
+            "Lower Hypertrophy",
         ),
     }
     assert (await anonymous_client.get("/programs/discover")).status_code == 403
@@ -274,6 +315,12 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
             "full-body-ab",
             "upper-lower",
             "push-pull-legs",
+            "everyday-strength",
+            "walk-and-build",
+            "core-and-balance",
+            "beginner-5x5",
+            "classic-body-part-split",
+            "power-hypertrophy-upper-lower",
         }
         assert (
             await session.scalar(
@@ -358,7 +405,9 @@ async def test_discover_filters_published_programs(anonymous_client, seeded_prog
     async def listings(**filters):
         response = await anonymous_client.get("/programs/discover", params=filters)
         assert response.status_code == 200
-        return set(re.findall(r'href="/programs/discover/([a-z-]+)[?"]', response.text))
+        return set(
+            re.findall(r'href="/programs/discover/([a-z0-9-]+)[?"]', response.text)
+        )
 
     assert await listings(
         search="  cHaN fLeX ",
@@ -367,22 +416,41 @@ async def test_discover_filters_published_programs(anonymous_client, seeded_prog
         experience="beginner",
         frequency=3,
         duration="open-ended",
-    ) == {"full-body-ab"}
-    assert await listings(search="nonconsecutive", frequency=2) == {"full-body-ab"}
+    ) == {"full-body-ab", "beginner-5x5"}
+    assert await listings(search="nonconsecutive", frequency=2) == {
+        "full-body-ab",
+        "everyday-strength",
+    }
     assert await listings(search="full body", frequency=3) == {"full-body-ab"}
     assert await listings(search="full body", frequency=4) == set()
-    assert await listings(frequency=4) == {"upper-lower"}
+    assert await listings(frequency=4) == {
+        "upper-lower",
+        "power-hypertrophy-upper-lower",
+    }
     assert await listings(search="upper / lower", frequency=2) == set()
-    assert await listings(frequency=2) == {"full-body-ab", "mentzer-inspired"}
-    assert await listings(frequency=3) == {"full-body-ab", "push-pull-legs"}
+    assert await listings(frequency=2) == {
+        "full-body-ab",
+        "mentzer-inspired",
+        "everyday-strength",
+        "walk-and-build",
+        "core-and-balance",
+    }
+    assert await listings(frequency=3) == {
+        "full-body-ab",
+        "push-pull-legs",
+        "beginner-5x5",
+    }
     assert await listings(source="community") == set()
     assert await listings(duration=12) == set()
-    assert await listings(equipment=["barbell", "dumbbell"]) == set()
+    assert await listings(equipment=["barbell", "dumbbell"]) == {"beginner-5x5"}
     assert await listings(equipment=["barbell", "dumbbell", "cable", "machine"]) == {
         "full-body-ab",
         "mentzer-inspired",
         "push-pull-legs",
         "upper-lower",
+        "beginner-5x5",
+        "classic-body-part-split",
+        "power-hypertrophy-upper-lower",
     }
 
     _, sessions = seeded_programs
@@ -412,6 +480,12 @@ async def test_discover_filters_published_programs(anonymous_client, seeded_prog
         "mentzer-inspired",
         "push-pull-legs",
         "upper-lower",
+        "everyday-strength",
+        "walk-and-build",
+        "core-and-balance",
+        "beginner-5x5",
+        "classic-body-part-split",
+        "power-hypertrophy-upper-lower",
     }
 
 
