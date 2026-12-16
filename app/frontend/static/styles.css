@@ -852,6 +852,9 @@
   .text-red-400 {
     color: var(--color-red-400);
   }
+  .capitalize {
+    text-transform: capitalize;
+  }
   .normal-case {
     text-transform: none;
   }

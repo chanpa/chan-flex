@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, String
+from sqlalchemy import JSON, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -11,4 +11,5 @@ class OfficialProgram(Base):
     name: Mapped[str] = mapped_column(String)
     description: Mapped[str] = mapped_column(String)
     progression: Mapped[str] = mapped_column(String)
+    duration_weeks: Mapped[int | None] = mapped_column(Integer)
     workouts: Mapped[list[dict]] = mapped_column(JSON)

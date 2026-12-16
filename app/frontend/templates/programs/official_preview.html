@@ -4,7 +4,7 @@
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             / <a href="/programs{{ '?archived=true' if archived else '' }}">{{ 'Archived Programs' if archived else 'Programs' }}</a>
-            / <a href="/programs/discover{{ '?archived=true' if archived else '' }}">Discover</a>
+            / <a href="/programs/discover{{ query_suffix }}">Discover</a>
             / <span class="breadcrumb-active">Preview</span>
         </nav>
     </div>

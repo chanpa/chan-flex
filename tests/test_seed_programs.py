@@ -246,6 +246,9 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         )
         surviving = await session.get(OfficialProgram, "full-body-ab")
         original_workouts = surviving.workouts
+        await session.execute(
+            text("ALTER TABLE official_programs DROP COLUMN duration_weeks")
+        )
 
     result = subprocess.run(
         [sys.executable, "-m", "alembic", "upgrade", "head"],
@@ -268,7 +271,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert surviving.workouts == original_workouts
         assert await session.scalar(
             text("SELECT version_num FROM alembic_version")
-        ) == ("20261216_official_programs")
+        ) == ("20261216_catalog_duration")
 
 
 async def test_official_preview_keeps_repeated_cardio_occurrences_and_notes(
@@ -323,3 +326,66 @@ async def test_official_preview_keeps_repeated_cardio_occurrences_and_notes(
         assert value in preview.text
     assert "Start Workout" not in preview.text
     assert "Last cardio result" not in preview.text
+
+
+async def test_discover_filters_published_programs(anonymous_client, seeded_programs):
+    await anonymous_client.get("/auth/login", follow_redirects=True)
+
+    async def listings(**filters):
+        response = await anonymous_client.get("/programs/discover", params=filters)
+        assert response.status_code == 200
+        return set(re.findall(r'href="/programs/discover/([a-z-]+)[?"]', response.text))
+
+    assert await listings(
+        search="  cHaN fLeX ",
+        source="official",
+        goal=["mobility", "strength"],
+        experience="beginner",
+        frequency=3,
+        duration="open-ended",
+    ) == {"full-body-ab"}
+    assert await listings(search="nonconsecutive", frequency=2) == {"full-body-ab"}
+    assert await listings(search="full body", frequency=3) == {"full-body-ab"}
+    assert await listings(search="full body", frequency=4) == set()
+    assert await listings(frequency=4) == {"upper-lower"}
+    assert await listings(search="upper / lower", frequency=2) == set()
+    assert await listings(frequency=2) == {"full-body-ab", "mentzer-inspired"}
+    assert await listings(frequency=3) == {"full-body-ab", "push-pull-legs"}
+    assert await listings(source="community") == set()
+    assert await listings(duration=12) == set()
+    assert await listings(equipment=["barbell", "dumbbell"]) == set()
+    assert await listings(equipment=["barbell", "dumbbell", "cable", "machine"]) == {
+        "full-body-ab",
+        "mentzer-inspired",
+        "push-pull-legs",
+        "upper-lower",
+    }
+
+    _, sessions = seeded_programs
+    async with sessions.begin() as session:
+        session.add(
+            OfficialProgram(
+                id="fixed-duration",
+                name="Fixed duration",
+                description="A published six-week plan.",
+                progression="Repeat the workout.",
+                duration_weeks=6,
+                workouts=[
+                    {
+                        "name": "Training",
+                        "exercises": [
+                            {"name": "Barbell Row", "equipment": "dumbbell"},
+                            {"name": "Barbell Row", "equipment": "dumbbell"},
+                        ],
+                    }
+                ],
+            )
+        )
+    assert await listings(duration=6, equipment="dumbbell") == {"fixed-duration"}
+    assert await listings(duration=6, equipment="barbell") == set()
+    assert await listings(duration="open-ended") == {
+        "full-body-ab",
+        "mentzer-inspired",
+        "push-pull-legs",
+        "upper-lower",
+    }
