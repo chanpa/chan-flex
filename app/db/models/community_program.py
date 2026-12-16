@@ -11,6 +11,8 @@ class CommunityProgram(Base):
     author_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     source_program_id: Mapped[str | None] = mapped_column(ForeignKey("programs.id"))
+    source_catalog_listing_id: Mapped[str | None] = mapped_column(String(36))
+    source_author: Mapped[str | None] = mapped_column(String(100))
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     goals: Mapped[list[str]] = mapped_column(JSON, nullable=False)

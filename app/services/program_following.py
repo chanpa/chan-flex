@@ -2,7 +2,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.base import new_uuid
-from app.db.models import Exercise, OfficialProgram, Program, Workout, WorkoutExercise
+from app.db.models import (
+    CommunityProgram,
+    Exercise,
+    OfficialProgram,
+    Program,
+    Workout,
+    WorkoutExercise,
+)
 from app.db.models.exercise import ExerciseType
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
@@ -17,33 +24,52 @@ DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
 async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str:
     await lock_user_writes(db, user_id)
     existing = await ProgramRepository(db).get_followed_copy(user_id, listing_id)
+    existing = existing or await ProgramRepository(db).get_followed_community_copy(
+        user_id, listing_id
+    )
     if existing is not None:
         await db.commit()
         return existing
 
     listing = await db.get(OfficialProgram, listing_id)
+    community = False
     if listing is None:
-        raise PlanNotFound("Official Program not found")
+        listing = await db.get(CommunityProgram, listing_id)
+        community = listing is not None
+    if listing is None:
+        raise PlanNotFound("Program not found")
+    snapshot = (
+        listing.snapshot
+        if community
+        else {
+            "name": listing.name,
+            "description": listing.description,
+            "progression": listing.progression,
+            "duration_weeks": listing.duration_weeks,
+            "workouts": listing.workouts,
+        }
+    )
 
     program = Program(
         id=new_uuid(),
         user_id=user_id,
-        name=listing.name,
-        description=listing.description,
-        duration_weeks=listing.duration_weeks,
-        progression=listing.progression,
-        source_listing_id=listing.id,
+        name=snapshot["name"],
+        description=snapshot["description"],
+        duration_weeks=snapshot["duration_weeks"],
+        progression=snapshot.get("progression"),
+        source_listing_id=None if community else listing.id,
+        source_community_id=listing.id if community else None,
         source_revision=listing.revision,
     )
     db.add(program)
     await db.flush()
-    exercise_ids = await _resolve_exercise_ids(db, listing.workouts)
-    for day, snapshot in enumerate(listing.workouts, 1):
+    exercise_ids = await _resolve_exercise_ids(db, snapshot["workouts"])
+    for day, workout_snapshot in enumerate(snapshot["workouts"], 1):
         program_workout = Workout(
             program_id=program.id,
-            name=snapshot["name"],
+            name=workout_snapshot["name"],
             day_number=day,
-            notes=snapshot.get("notes"),
+            notes=workout_snapshot.get("notes"),
             exercises=[
                 WorkoutExercise(
                     exercise_id=exercise_ids[row["name"]],
@@ -55,7 +81,7 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
                     targets=row.get("targets"),
                     measurement_units=row.get("measurement_units"),
                 )
-                for position, row in enumerate(snapshot["exercises"], 1)
+                for position, row in enumerate(workout_snapshot["exercises"], 1)
             ],
         )
         db.add(program_workout)

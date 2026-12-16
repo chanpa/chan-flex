@@ -159,10 +159,16 @@ async def preview_official_program(
 ):
     listing = await require_catalog_listing(db, listing_id)
     if isinstance(listing, CommunityProgram):
+        repo = ProgramRepository(db)
+        followed = await repo.get_followed_community_copy(current_user.id, listing_id)
         return render(
             request,
             "programs/community_preview.html",
-            {"listing": listing, "snapshot": listing.snapshot},
+            {
+                "listing": listing,
+                "snapshot": listing.snapshot,
+                "followed_copy": followed,
+            },
             current_user=current_user,
             active_page="programs",
         )
@@ -322,6 +328,19 @@ async def publish_program(
     if not program or program.is_archived:
         raise HTTPException(status_code=404, detail="Program not found")
     snapshot = snapshot_program(program)
+    source_id = program.source_listing_id or program.source_community_id
+    source_author = None
+    if program.source_listing_id:
+        source_author = "Chan Flex"
+    elif program.source_community_id:
+        source_publication = await db.get(CommunityProgram, program.source_community_id)
+        source_author = source_publication.display_name if source_publication else None
+        if source_publication:
+            snapshot["source_name"] = source_publication.name
+    if program.source_listing_id:
+        source_official = await db.get(OfficialProgram, program.source_listing_id)
+        if source_official:
+            snapshot["source_name"] = source_official.name
     digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
     if form.get("preview_digest") != digest:
         raise HTTPException(
@@ -378,6 +397,8 @@ async def publish_program(
         publication.weekly_frequency = [frequency, frequency]
         publication.duration_weeks = program.duration_weeks
         publication.display_name = display_name
+        publication.source_catalog_listing_id = source_id
+        publication.source_author = source_author
     else:
         publication = CommunityProgram(
             author_id=current_user.id,
@@ -390,6 +411,8 @@ async def publish_program(
             weekly_frequency=[frequency, frequency],
             duration_weeks=program.duration_weeks,
             snapshot=snapshot,
+            source_catalog_listing_id=source_id,
+            source_author=source_author,
         )
         db.add(publication)
     await db.commit()

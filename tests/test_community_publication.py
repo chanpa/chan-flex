@@ -52,3 +52,64 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert "Coach Jo" in public.text
     assert "viewer@example.test" not in public.text
     assert "Shared prescription note" in public.text
+
+
+async def test_community_follow_creates_one_independent_copy(
+    client, db_session, workout_with_exercise
+):
+    # Publication rows can be followed repeatedly without sharing editable plan rows.
+    from app.db.models import CommunityProgram, Program
+    from sqlalchemy import select
+
+    program = workout_with_exercise["program"]
+    db_session.add(
+        CommunityProgram(
+            author_id=program.user_id,
+            display_name="Author",
+            source_program_id=program.id,
+            name=program.name,
+            description="",
+            goals=["strength"],
+            experience="beginner",
+            weekly_frequency=[3, 3],
+            duration_weeks=None,
+            snapshot={
+                "name": program.name,
+                "description": "",
+                "progression": "",
+                "duration_weeks": None,
+                "workouts": [],
+            },
+        )
+    )
+    db_session.add(
+        CommunityProgram(
+            author_id=program.user_id,
+            display_name="Author",
+            source_program_id=program.id,
+            name=program.name,
+            description="",
+            goals=["strength"],
+            experience="beginner",
+            weekly_frequency=[3, 3],
+            duration_weeks=None,
+            snapshot={
+                "name": program.name,
+                "description": "",
+                "progression": "",
+                "duration_weeks": None,
+                "workouts": [],
+            },
+        )
+    )
+    await db_session.flush()
+    listing = await db_session.scalar(select(CommunityProgram))
+    listing_id = listing.id
+    await db_session.commit()
+    first = await client.post(f"/programs/discover/{listing_id}/follow")
+    second = await client.post(f"/programs/discover/{listing_id}/follow")
+    assert first.status_code == second.status_code == 303
+    copies = await db_session.scalars(
+        select(Program).where(Program.source_community_id == listing_id)
+    )
+    assert len(list(copies)) == 1

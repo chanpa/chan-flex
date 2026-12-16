@@ -2426,3 +2426,43 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                 await context.close()
         finally:
             await browser.close()
+
+
+async def test_publish_preview_journey_on_phone_and_desktop(browser_app):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            for width in (390, 1280):
+                context = await browser.new_context(
+                    viewport={"width": width, "height": 844}
+                )
+                await context.add_cookies(
+                    [
+                        {
+                            "name": "session",
+                            "value": browser_app["session_cookie"],
+                            "url": browser_app["base_url"],
+                        }
+                    ]
+                )
+                page = await context.new_page()
+                await page.goto(browser_app["base_url"] + "/programs/new")
+                await page.get_by_label("Program Name").fill(
+                    f"Community Journey {width}"
+                )
+                await page.get_by_role("button", name="Create Program").click()
+                await page.get_by_role("link", name="Publish").click()
+                await expect(
+                    page.get_by_role("heading", name="Preview shared snapshot")
+                ).to_be_visible()
+                await page.get_by_label("Public display name").fill("Browser Author")
+                await page.get_by_label("Strength").check()
+                await page.get_by_label("Experience").select_option("beginner")
+                await page.get_by_label("Sessions per week").fill("3")
+                await page.get_by_role("button", name="Confirm publication").click()
+                await expect(
+                    page.get_by_text("By Browser Author · Revision 1").first
+                ).to_be_visible()
+                await context.close()
+        finally:
+            await browser.close()
