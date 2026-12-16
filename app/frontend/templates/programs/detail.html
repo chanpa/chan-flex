@@ -115,6 +115,31 @@
             <button type="submit" class="btn-ghost">Complete Run</button>
         </form>
     {% endif %}
+    {% if not (archived_workouts or program.is_archived) %}
+        <details class="border border-theme p-4 mb-6">
+            <summary class="display font-bold cursor-pointer">
+                Recommended rest days: {{ program.rest_days or 0 }}
+            </summary>
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/rest"
+                class="grid gap-3"
+            >
+                <label
+                    >Full days off between sessions (optional)
+                    <input
+                        class="input-field"
+                        type="number"
+                        name="rest_days"
+                        min="0"
+                        max="999999"
+                        value="{{ program.rest_days if program.rest_days is not none else '' }}"
+                    />
+                </label>
+                <button class="btn-primary">Save rest days</button>
+            </form>
+        </details>
+    {% endif %}
     {% if program.progression %}
         <section class="mb-6 sm:mb-8">
             <h2 class="display font-bold text-xl mb-2">Progression</h2>

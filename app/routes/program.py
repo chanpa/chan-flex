@@ -864,3 +864,24 @@ async def save_schedule(
     program.schedule = schedule
     await db.commit()
     return RedirectResponse(f"/programs/{program_id}", status_code=303)
+
+
+@router.post("/{program_id}/rest")
+async def save_rest_days(
+    request: Request,
+    program_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
+    if not program or program.is_archived:
+        raise HTTPException(status_code=404, detail="Program not found")
+
+    value = (await request.form()).get("rest_days")
+    if value != "" and not (
+        isinstance(value, str) and value.isdecimal() and len(value) <= 6
+    ):
+        raise HTTPException(status_code=422, detail="Enter 0 to 999999 whole rest days")
+    program.rest_days = int(value) if value else None
+    await db.commit()
+    return RedirectResponse(f"/programs/{program_id}", status_code=303)

@@ -51,6 +51,7 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
             "name": listing.name,
             "description": listing.description,
             "progression": listing.progression,
+            "rest_days": listing.rest_days,
             "duration_weeks": listing.duration_weeks,
             "workouts": listing.workouts,
         }
@@ -63,6 +64,7 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
         description=snapshot["description"],
         duration_weeks=snapshot["duration_weeks"],
         progression=snapshot.get("progression"),
+        rest_days=snapshot.get("rest_days"),
         source_listing_id=None if community else listing.id,
         source_community_id=listing.id if community else None,
         source_revision=listing.revision,

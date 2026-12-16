@@ -11,6 +11,7 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     workout_exercise = workout_with_exercise["workout_exercise"]
     workout_exercise.notes = "Shared prescription note"
     program.progression = "Add weight when ready"
+    program.rest_days = 3
     await db_session.commit()
 
     preview = await client.get(f"/programs/{program.id}/publish")
@@ -64,6 +65,16 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert "Coach Jo" in public.text
     assert "viewer@example.test" not in public.text
     assert "Shared prescription note" in public.text
+    assert "Recommended rest days: 3" in public.text
+    followed = await anonymous_client.post(f"/programs/discover/{listing.id}/follow")
+    copy_url = followed.headers["location"]
+    assert "Recommended rest days: 3" in (await anonymous_client.get(copy_url)).text
+    await anonymous_client.post(copy_url + "/rest", data={"rest_days": "1"})
+    assert "Recommended rest days: 1" in (await anonymous_client.get(copy_url)).text
+    assert (
+        "Recommended rest days: 3"
+        in (await anonymous_client.get(f"/programs/discover/{listing.id}")).text
+    )
 
     program.name = "Updated private title"
     program.description = "v2 description"
