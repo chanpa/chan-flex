@@ -45,21 +45,28 @@ after the combined change merges to `main`. See [GitHub's linking rules](https:/
 
 ### Working with GitHub Stacks
 
-1. Use `gh stack init --base main <bottom-branch> <next-branch>` in
-   dependency order. Use the issue branch convention above, adding a short
-   step suffix when splitting one ticket. If native stacks are unavailable,
-   wait for the prerequisite to merge and use the independent workflow.
+1. Create a feature integration branch from `main` for the complete feature,
+   using the parent issue number and title. Use `gh stack init --base
+   <integration-branch> <bottom-branch> <next-branch>` in dependency order.
+   The stack root targets the integration branch, so each PR can merge there
+   one at a time and the completed feature remains on one branch for a later
+   PR to `main`. Name ticket branches from their canonical issues, adding a
+   short step suffix when splitting one ticket. If native stacks are
+   unavailable, wait for the prerequisite to merge and use the independent
+   workflow.
 2. Test each step against its immediate base. Before publishing, inspect
    `gh stack view` and confirm every included branch is in scope.
    `gh stack submit` publishes the whole stack. Verify each PR's base and
    incremental diff, then add its issue reference and validation evidence.
 3. After a prerequisite changes, use `gh stack sync` and `gh stack rebase`
    as needed. Retest affected steps and verify their diffs before resubmitting.
-4. [Merge bottom up](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-stacked-pull-requests)
-   when authorized. An upper PR includes unmerged steps below it. Reference
-   each ticket by number until its final step targets `main`, then add
-   `Closes #<number>`. Verify closure after landing. Keep the tracking
-   parent open until every child and parent validation is complete.
+4. Merge bottom up when authorized, then sync and retarget each next PR to the
+   integration branch. An upper PR includes unmerged steps below it. Once all
+   steps have merged, open or update a PR from the integration branch to
+   `main`. Put the ticket closing references on that final PR, since GitHub
+   only closes issues from PRs targeting the default branch. Verify ticket
+   closure after it lands. Keep the tracking parent open until every child
+   and parent validation is complete.
 
 ## Implement a spec
 
