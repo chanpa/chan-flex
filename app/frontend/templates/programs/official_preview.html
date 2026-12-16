@@ -4,7 +4,11 @@
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             / <a href="/programs{{ '?archived=true' if archived else '' }}">{{ 'Archived Programs' if archived else 'Programs' }}</a>
-            / <a href="/programs/discover{{ query_suffix }}">Discover</a>
+            {% if from_saved %}
+                / <a href="/programs/saved{{ '?archived=true' if archived else '' }}">Saved</a>
+            {% else %}
+                / <a href="/programs/discover{{ query_suffix }}">Discover</a>
+            {% endif %}
             / <span class="breadcrumb-active">Preview</span>
         </nav>
     </div>
@@ -13,6 +17,9 @@
         {% include "programs/_official_attribution.html" %}
         <h1 class="display font-bold text-3xl sm:text-4xl uppercase leading-tight mb-3">{{ listing.name }}</h1>
         <p class="text-muted leading-relaxed">{{ listing.description }}</p>
+        <form method="post" action="/programs/discover/{{ listing.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}" class="mt-4">
+            <button type="submit" class="btn-ghost">{{ 'Remove from Saved' if saved else 'Save Program' }}</button>
+        </form>
     </header>
 
     <section class="mb-6 sm:mb-8">

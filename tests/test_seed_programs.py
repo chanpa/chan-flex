@@ -2,6 +2,7 @@ import os
 import re
 import subprocess
 import sys
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -238,6 +239,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
     database_url, sessions = seeded_programs
     async with sessions.begin() as session:
         # Simulate the table and one listing surviving an interrupted upgrade.
+        await session.execute(text("DROP TABLE saved_programs"))
         await session.execute(
             text("UPDATE alembic_version SET version_num = '20261216_program_runs'")
         )
@@ -271,7 +273,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert surviving.workouts == original_workouts
         assert await session.scalar(
             text("SELECT version_num FROM alembic_version")
-        ) == ("20261216_catalog_duration")
+        ) == ("20261216_saved_programs")
 
 
 async def test_official_preview_keeps_repeated_cardio_occurrences_and_notes(
@@ -401,3 +403,62 @@ async def test_discover_filters_published_programs(anonymous_client, seeded_prog
         "push-pull-legs",
         "upper-lower",
     }
+
+
+async def test_saved_programs_are_private_and_independent_of_personal_programs(
+    anonymous_client, seeded_programs, login_as
+):
+    _, sessions = seeded_programs
+    async with sessions.begin() as session:
+        visitor = User(google_id="bookmark-visitor", email="bookmark@example.test")
+        session.add(visitor)
+    client = anonymous_client
+    preview = "/programs/discover/full-body-ab"
+    saved = "/programs/saved"
+    assert (await client.get(saved)).status_code == 403
+    assert (await client.post(f"{preview}/save")).status_code == 403
+
+    await client.get("/auth/login", follow_redirects=True)
+    owner_programs = program_links(await client.get("/programs"))
+    assert "No saved Programs yet" in (await client.get(saved)).text
+    for _ in range(2):
+        response = await client.post(f"{preview}/save?search=body&frequency=2")
+        assert response.status_code == 303
+        assert response.headers["location"] == f"{preview}?search=body&frequency=2"
+    assert (await client.get(saved)).text.count(
+        f'href="{preview}?from_saved=true"'
+    ) == 1
+    archived_saved = f"{saved}?archived=true"
+    archived_programs = await client.get("/programs?archived=true")
+    assert f'href="{archived_saved}">Saved' in archived_programs.text
+    archived_view = await client.get(archived_saved)
+    assert 'href="/programs/discover?archived=true">Discover' in archived_view.text
+    archived_preview = f"{preview}?from_saved=true&archived=true"
+    assert f'href="{archived_preview}"' in unescape(archived_view.text)
+    archived_detail = await client.get(archived_preview)
+    assert f'href="{archived_saved}">Saved' in archived_detail.text
+    assert program_links(await client.get("/programs")) == owner_programs
+
+    await client.post("/auth/logout")
+    assert (await client.get(saved)).status_code == 403
+    login_as(client, visitor.id)
+    assert "No saved Programs yet" in (await client.get(saved)).text
+    for _ in range(2):
+        assert (await client.post(f"{preview}/unsave")).status_code == 303
+    assert program_links(await client.get("/programs")) == {}
+
+    await client.post("/auth/logout")
+    client.cookies.clear()  # Remove the synthetic visitor cookie from login_as.
+    await client.get("/auth/login", follow_redirects=True)
+    assert f'href="{preview}?from_saved=true"' in (await client.get(saved)).text
+    async with sessions.begin() as session:
+        listing = await session.get(OfficialProgram, "full-body-ab")
+        listing.name = "Full Body A/B Updated"
+    current = await client.get(f"{preview}?from_saved=true")
+    assert "Full Body A/B Updated</h1>" in current.text
+    for _ in range(2):
+        response = await client.post(f"{preview}/unsave?from_saved=true")
+        assert response.status_code == 303
+        assert response.headers["location"] == f"{preview}?from_saved=true"
+    assert "No saved Programs yet" in (await client.get(saved)).text
+    assert program_links(await client.get("/programs")) == owner_programs
