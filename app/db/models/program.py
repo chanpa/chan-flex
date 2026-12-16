@@ -53,9 +53,7 @@ class Program(Base):
         back_populates="program", cascade="all, delete-orphan"
     )
     current_run: Mapped["ProgramRun | None"] = relationship(
-        primaryjoin=lambda: and_(
-            Program.id == ProgramRun.program_id, ProgramRun.is_closed.is_(False)
-        ),
+        primaryjoin=lambda: and_(Program.id == ProgramRun.program_id, open_run),
         viewonly=True,
     )
 

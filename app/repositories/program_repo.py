@@ -2,7 +2,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Program, Workout, WorkoutExercise
+from app.db.models import Program, ProgramRun, Workout, WorkoutExercise
+from app.db.models.program import open_run
 
 
 class ProgramRepository:
@@ -66,6 +67,11 @@ class ProgramRepository:
             select(Program).where(*self._ownership_filters(program_id, user_id))
         )
         return result.scalar_one_or_none()
+
+    async def get_open_run(self, program_id: str) -> ProgramRun | None:
+        return await self.session.scalar(
+            select(ProgramRun).where(ProgramRun.program_id == program_id, open_run)
+        )
 
     async def get_program_count(self, user_id: str) -> int:
         return await self.session.scalar(

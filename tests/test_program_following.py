@@ -74,6 +74,45 @@ async def test_failed_follow_leaves_no_program_and_can_be_retried(
     assert (await client.post(follow_url(listing))).status_code == 303
 
 
+@pytest.mark.parametrize("official_alias_taken", [False, True])
+async def test_follow_resolves_cardio_when_the_published_name_is_taken(
+    client, listing, official_alias_taken
+):
+    names = ["Treadmill Walking"]
+    if official_alias_taken:
+        names.append("Treadmill Walking (Official)")
+    for name in names:
+        collision = await client.post(
+            "/exercises",
+            data={
+                "name": name,
+                "exercise_type": "strength",
+                "category": "strength",
+                "equipment": "barbell",
+                "muscles[0][muscle]": "chest",
+                "muscles[0][role]": "primary",
+            },
+        )
+        assert collision.status_code == 303
+    followed = await client.post(follow_url(listing))
+    if official_alias_taken:
+        assert followed.status_code == 409
+        assert "Treadmill Walking" in followed.text
+        assert "Mixed Plan" not in (await client.get("/programs")).text
+        return
+    assert followed.status_code == 303
+    copy = followed.headers["location"]
+    detail = await client.get(copy)
+    workout, _ = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)
+    started = await client.post(f"{workout}/start")
+    assert started.status_code == 303
+    session_url = started.headers["location"]
+    active = await client.get(session_url)
+    assert active.text.count(f'data-cardio-url="{session_url}/cardio/') == 2
+    assert "0.3 km" in active.text
+    assert "4%" in active.text
+
+
 async def test_concurrent_follow_opens_one_copy(client, listing, race_posts):
     first, second = await race_posts(follow_url(listing), follow_url(listing))
     assert first.status_code == second.status_code == 303

@@ -175,11 +175,7 @@ class SessionWrites:
         if not exercises:
             raise WorkoutHasNoExercises("This workout has no exercises")
 
-        run = await self.db.scalar(
-            select(ProgramRun).where(
-                ProgramRun.program_id == program.id, ProgramRun.is_closed.is_(False)
-            )
-        )
+        run = await ProgramRepository(self.db).get_open_run(program.id)
         if run is None:
             run = ProgramRun(program_id=program.id)
             self.db.add(run)

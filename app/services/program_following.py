@@ -1,13 +1,15 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Exercise, OfficialProgram, Program, Workout, WorkoutExercise
 from app.db.base import new_uuid
+from app.db.models import Exercise, OfficialProgram, Program, Workout, WorkoutExercise
+from app.db.models.exercise import ExerciseType
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
-from seed_exercise_definitions import DEFAULT_EXERCISES
+from app.services.activity_types import exercise_supported_measurements
 from app.services.plan_mutations import PlanNotFound, PlanUnavailable
 from app.services.user_writes import lock_user_writes
+from seed_exercise_definitions import DEFAULT_EXERCISES
 
 DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
 
@@ -66,30 +68,71 @@ async def _resolve_exercise_ids(
     db: AsyncSession, workouts: list[dict]
 ) -> dict[str, str]:
     names = {row["name"] for workout in workouts for row in workout["exercises"]}
-    exercise_ids = dict(
-        (
-            await db.execute(
-                select(Exercise.name, Exercise.id).where(Exercise.name.in_(names))
+    candidates = {name: (name, f"{name} (Official)") for name in names}
+    found = await db.scalars(
+        select(Exercise).where(
+            Exercise.name.in_(
+                {candidate for options in candidates.values() for candidate in options}
             )
-        ).all()
+        )
     )
+    existing = {exercise.name: exercise for exercise in found}
+    exercise_ids = {}
     repository = ExerciseRepository(db)
-    for name in sorted(names - exercise_ids.keys()):
+    for name in sorted(names):
         definition = DEFAULT_EXERCISES_BY_NAME.get(name)
-        if definition is None:
+        if definition is not None:
+            for candidate in candidates[name]:
+                exercise_id = await _resolve_exercise(
+                    repository, definition, candidate, existing.get(candidate)
+                )
+                if exercise_id is not None:
+                    exercise_ids[name] = exercise_id
+                    break
+        if name not in exercise_ids:
             raise PlanUnavailable(f'The published Exercise "{name}" is unavailable.')
-        data = {
-            **definition,
-            "muscles": [
-                {"muscle": muscle, "role": role}
-                for muscle, role in definition["muscles"]
-            ],
-        }
-        exercise_id = await repository.create(data, user_id=None)
-        if exercise_id is None:
-            exercise_id = await db.scalar(
-                select(Exercise.id).where(Exercise.name == name)
-            )
-        assert exercise_id is not None
-        exercise_ids[name] = exercise_id
     return exercise_ids
+
+
+async def _resolve_exercise(
+    repository: ExerciseRepository,
+    definition: dict,
+    name: str,
+    existing: Exercise | None,
+) -> str | None:
+    if existing is None:
+        exercise_id = await repository.create(
+            {
+                **definition,
+                "name": name,
+                "muscles": [
+                    {"muscle": muscle, "role": role}
+                    for muscle, role in definition["muscles"]
+                ],
+            },
+            user_id=None,
+        )
+        if exercise_id is not None:
+            return exercise_id
+        existing = await repository.session.scalar(
+            select(Exercise).where(Exercise.name == name)
+        )
+
+    activity = definition.get("activity_type")
+    measurements = exercise_supported_measurements(
+        activity, definition.get("supported_measurements")
+    )
+    if (
+        existing is not None
+        and existing.created_by is None
+        and existing.exercise_type
+        == definition.get("exercise_type", ExerciseType.STRENGTH)
+        and existing.activity_type == activity
+        and existing.equipment == definition.get("equipment")
+        and exercise_supported_measurements(
+            existing.activity_type, existing.supported_measurements
+        )
+        == measurements
+    ):
+        return existing.id
+    return None

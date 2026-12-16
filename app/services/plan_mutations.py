@@ -151,11 +151,7 @@ class PlanMutations:
         self, user_id: str, program: Program, archived: bool
     ) -> None:
         if archived:
-            run = await self.db.scalar(
-                select(ProgramRun).where(
-                    ProgramRun.program_id == program.id, ProgramRun.is_closed.is_(False)
-                )
-            )
+            run = await ProgramRepository(self.db).get_open_run(program.id)
             if run is not None and run.started_on is not None:
                 run.is_closed = True
             return
@@ -173,15 +169,10 @@ class PlanMutations:
                 )
             )
         )
-        open_run = await self.db.scalar(
-            select(
-                exists().where(
-                    ProgramRun.program_id == program.id,
-                    ProgramRun.is_closed.is_(False),
-                )
-            )
-        )
-        if has_closed_run and not open_run:
+        if (
+            has_closed_run
+            and await ProgramRepository(self.db).get_open_run(program.id) is None
+        ):
             self.db.add(ProgramRun(program_id=program.id))
 
     async def _lock_editable_workout(
