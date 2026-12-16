@@ -3,7 +3,7 @@
 {% block title %}{{ workout.name }} — {{ program.name }}{% endblock %}
 
 {% block content %}
-    <div class="top-container">
+    <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs">
             /
             <a href="/programs">Programs</a>
@@ -12,286 +12,366 @@
             /
             <span class="breadcrumb-active">{{ workout.name }}</span>
         </nav>
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
+                class="shrink-0"
+            >
+                <button
+                    type="submit"
+                    class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+                >
+                    {{ "Restore Workout" if workout.is_archived else "Archive Workout" }}
+                </button>
+            </form>
+            <a
+                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+                href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}%2Fworkouts%2F{{ workout.id }}"
+                >View Workout Progress</a
+            >
+        </div>
     </div>
 
-    <!-- Header -->
-    <div class="mb-6 sm:mb-10">
-        <div class="flex items-stretch justify-between gap-4 mb-3">
+    <div class="mb-5 sm:mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-8">
             <div class="min-w-0 flex-1">
-                {% if workout.day_number %}
-                    <span
-                        class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1 inline-block mb-2 sm:mb-4"
-                        >Day {{ workout.day_number }}</span
-                    >
-                {% endif %}
+                <div class="flex flex-wrap items-center gap-3 mb-3">
+                    {% if workout.day_number %}
+                        <span
+                            class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
+                            >Day {{ workout.day_number }}</span
+                        >
+                    {% endif %}
+                    <p class="tag text-muted text-sm">
+                        {{ workout.position_count }}
+                        {{ "Exercise" if workout.position_count == 1 else "Exercises" }}
+                    </p>
+                    {% if not workout.has_alternatives %}
+                        {% set total_sets = workout.exercises | selectattr("sets") | sum(attribute="sets") %}
+                        {% if total_sets %}
+                            <p class="tag text-muted text-sm">
+                                · {{ total_sets }}
+                                {{ "Set" if total_sets == 1 else "Sets" }}
+                            </p>
+                        {% endif %}
+                    {% endif %}
+                </div>
                 <h1
                     class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none break-words"
                 >
                     {{ workout.name }}
                 </h1>
                 {% if workout.notes %}
-                    <p
-                        class="text-muted mt-2 text-sm sm:text-base flex-1 pl-3 sm:pl-4 border-l-2 border-subtle"
-                    >
+                    <p class="text-muted mt-3 text-sm sm:text-base break-words">
                         {{ workout.notes }}
                     </p>
                 {% endif %}
             </div>
-            <div class="flex flex-col gap-2 sm:gap-3 shrink-0 justify-between">
-                {% set total_sets = namespace(count=0) %}
-                {% for we in workout.exercises %}{% if we.sets %}{% set total_sets.count = total_sets.count + we.sets %}{% endif %}{% endfor %}
-                <div
-                    class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
-                >
-                    <p class="display font-extrabold text-2xl sm:text-3xl">
-                        {{ workout.exercises | length }}
-                    </p>
-                    <p class="tag text-faint text-xs">Exercises</p>
+            {% if has_muscles %}
+                <div class="workout-muscle-map border border-theme p-4 sm:px-6">
+                    {% include "components/anatomy_map.html" %}
                 </div>
-                {% if total_sets.count %}
-                    <div
-                        class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
-                    >
-                        <p
-                            class="display font-extrabold text-2xl sm:text-3xl accent-text"
-                        >
-                            {{ total_sets.count }}
-                        </p>
-                        <p class="tag text-faint text-xs">Sets</p>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            {% if available and workout.exercises and not program.following_paused %}
-                <form
-                    method="post"
-                    action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                    class="shrink-0"
-                >
-                    <button
-                        type="submit"
-                        class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
-                    >
-                        ▶ Start
-                    </button>
-                </form>
-            {% elif workout.is_archived %}
-                <span class="tag text-muted">Archived Workout</span>
-            {% elif program.is_archived %}
-                <span class="tag text-muted">Program archived</span>
-            {% else %}
-                <div class="flex-1"></div>
             {% endif %}
-            <a
-                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
-                href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}%2Fworkouts%2F{{ workout.id }}"
-                >View Workout Progress</a
-            >
+        </div>
+        {% set can_start = available and workout.exercises and not program.following_paused %}
+        {% if can_start %}
             <form
                 method="post"
-                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
-                class="shrink-0"
+                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                class="mt-5 sm:mt-6"
             >
-                <button type="submit" class="btn-ghost text-xs py-1.5 px-3">
-                    {{ "Restore Workout" if workout.is_archived else "Archive Workout" }}
+                <button
+                    type="submit"
+                    class="btn-primary min-h-11 w-full sm:w-auto sm:px-6"
+                >
+                    ▶ Start
                 </button>
             </form>
-        </div>
+        {% elif workout.is_archived %}
+            <span class="tag text-muted">Archived Workout</span>
+        {% elif program.is_archived %}
+            <span class="tag text-muted">Program archived</span>
+        {% endif %}
     </div>
-
-    <!-- Muscle map -->
-    {% if has_muscles %}
-        <div
-            class="workout-muscle-map border border-theme bg-elevated p-4 sm:p-6 mb-6 sm:mb-10 flex flex-col sm:flex-row gap-6 sm:gap-10 items-center"
-        >
-            {% include "components/anatomy_map.html" %}
-        </div>
-    {% endif %}
 
     <!-- Exercise list -->
     <div class="card-stack mb-6 sm:mb-10">
-        {% for row in prescription_rows %}
-            {% set we = row.workout_exercise %}
-            <div
-                class="bg-surface border border-theme"
-                data-workout-exercise-id="{{ we.id }}"
-                data-prescription-type="{{ 'cardio' if row.is_cardio else 'strength' }}"
+        {% for position, options in prescription_rows | groupby("workout_exercise.position") %}
+            <section
+                class="bg-surface border border-theme min-w-0"
+                data-workout-position="{{ position }}"
             >
-                <div class="flex items-start gap-3 sm:gap-5 p-4 sm:p-5">
-                    <span
-                        class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0 mt-0.5"
-                        >{{ we.position }}</span
-                    >
-                    <div class="flex-1 min-w-0">
-                        <div
-                            class="flex items-start justify-between gap-2 mb-2"
+                {% for row in options %}
+                    {% set we = row.workout_exercise %}
+                    {% set first_choice = loop.first %}
+                    {% if not first_choice %}
+                        <p
+                            class="workout-choice-divider tag accent-text text-xs"
                         >
-                            <div class="min-w-0">
-                                <a
-                                    href="/exercises/{{ we.exercise.id }}"
-                                    class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors block truncate"
-                                    >{{ we.exercise.name }}</a
-                                >
-                                {% if row.is_cardio %}
-                                    <span class="tag text-muted text-xs"
-                                        >{{ row.activity_label }}</span
-                                    >
-                                {% elif we.exercise.equipment %}
-                                    <span class="tag text-muted text-xs"
-                                        >{{ we.exercise.equipment.value | replace("_", " ") }}</span
-                                    >
-                                {% endif %}
-                            </div>
-                            {% if available %}
-                                <form
-                                    method="post"
-                                    action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
-                                    data-exercise-name="{{ we.exercise.name }}"
-                                    onsubmit="return confirm(`Remove ${this.dataset.exerciseName}?`)"
-                                    class="shrink-0"
-                                >
-                                    <button
-                                        type="submit"
-                                        aria-label="Remove {{ we.exercise.name }}"
-                                        class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
-                                    >
-                                        ×
-                                    </button>
-                                </form>
-                            {% endif %}
-                        </div>
-                        {% if not row.is_cardio %}
-                            <div class="flex gap-1.5 flex-wrap mb-3">
-                                {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
-                                    <span class="tag accent-text text-xs"
-                                        >{{ m.muscle.value | replace("_", " ") }}</span
-                                    >
-                                {% endif %}{% endfor %}
-                                {% for m in we.exercise.muscles %}{% if m.role.value == "secondary" %}
-                                    <span class="tag text-faint text-xs"
-                                        >{{ m.muscle.value | replace("_", " ") }}</span
-                                    >
-                                {% endif %}{% endfor %}
-                            </div>
-                        {% endif %}
-                        {% set progress = exercise_progress.get(we.id) %}
-                        {% if progress and not row.is_cardio %}
-                            <div
-                                class="flex items-center flex-wrap gap-2 mb-3 text-xs"
+                            or
+                        </p>
+                    {% endif %}
+                    <div
+                        data-workout-exercise-id="{{ we.id }}"
+                        data-prescription-type="{{ 'cardio' if row.is_cardio else 'strength' }}"
+                    >
+                        <div class="flex items-start gap-3 sm:gap-5 p-4 sm:p-5">
+                            <span
+                                class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0 mt-0.5 {% if not first_choice %}invisible{% endif %}"
+                                >{{ we.position }}</span
                             >
-                                <span class="tag text-faint"
-                                    >Last · {{ progress.date }}</span
+                            <div class="flex-1 min-w-0">
+                                <div
+                                    class="flex items-start justify-between gap-2 mb-2"
                                 >
-                                <span class="text-faint">·</span>
-                                <span
-                                    class="display font-bold text-xs text-muted"
-                                    >{{ progress.summary }}</span
-                                >
-                                {% if progress.comparison %}
-                                    {% for item in progress.comparison["items"] %}
+                                    <div class="min-w-0">
+                                        <div
+                                            class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-1"
+                                        >
+                                            <a
+                                                href="/exercises/{{ we.exercise.id }}"
+                                                class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors min-w-0 break-words"
+                                                >{{ we.exercise.name }}</a
+                                            >
+                                            {% if available %}
+                                                <div
+                                                    class="flex flex-wrap items-center gap-2"
+                                                >
+                                                    {% if first_choice %}
+                                                        <a
+                                                            class="btn-ghost-accent text-xs px-3 py-2"
+                                                            href="?alternative_to={{ we.id }}#exercise-editor"
+                                                            >Add alternative</a
+                                                        >
+                                                    {% endif %}
+                                                    <a
+                                                        class="btn-ghost text-xs px-3 py-2"
+                                                        href="?edit_id={{ we.id }}#exercise-editor"
+                                                        >Edit</a
+                                                    >
+                                                    {% if first_choice %}
+                                                        {% for direction in ("up", "down") %}
+                                                            {% if (direction == "up" and we.position != workout.exercises[0].position) or (direction == "down" and we.position != workout.exercises[-1].position) %}
+                                                                <form
+                                                                    method="post"
+                                                                    data-move
+                                                                    action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/move/{{ direction }}"
+                                                                >
+                                                                    <button
+                                                                        id="move-{{ we.id }}-{{ direction }}"
+                                                                        type="submit"
+                                                                        class="btn-ghost text-xs inline-flex items-center gap-1 px-3 py-2"
+                                                                        title="Move {{ direction }}"
+                                                                        aria-label="Move {{ direction }}"
+                                                                    >
+                                                                        <svg
+                                                                            aria-hidden="true"
+                                                                            width="16"
+                                                                            height="16"
+                                                                            viewBox="0 0 24 24"
+                                                                            fill="none"
+                                                                            stroke="currentColor"
+                                                                            stroke-width="2"
+                                                                            stroke-linecap="round"
+                                                                            stroke-linejoin="round"
+                                                                            {% if direction == "down" %}class="rotate-180"{% endif %}
+                                                                        >
+                                                                            <path
+                                                                                d="M12 20V4m-7 7 7-7 7 7"
+                                                                            />
+                                                                        </svg>
+                                                                        <span
+                                                                            class="hidden sm:inline"
+                                                                            >Move
+                                                                            {{ direction }}</span
+                                                                        >
+                                                                    </button>
+                                                                </form>
+                                                            {% endif %}
+                                                        {% endfor %}
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                        {% if row.is_cardio %}
+                                            <span class="tag text-muted text-xs"
+                                                >{{ row.activity_label }}</span
+                                            >
+                                        {% elif we.exercise.equipment %}
+                                            <span class="tag text-muted text-xs"
+                                                >{{ we.exercise.equipment.value | replace("_", " ") }}</span
+                                            >
+                                        {% endif %}
+                                    </div>
+                                    {% if available %}
+                                        <form
+                                            method="post"
+                                            action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
+                                            data-exercise-name="{{ we.exercise.name }}"
+                                            onsubmit="return confirm(`Remove ${this.dataset.exerciseName}?`)"
+                                            class="shrink-0"
+                                        >
+                                            <button
+                                                type="submit"
+                                                aria-label="Remove {{ we.exercise.name }}"
+                                                class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
+                                            >
+                                                ×
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                                {% if not row.is_cardio %}
+                                    <div class="flex gap-1.5 flex-wrap mb-3">
+                                        {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
+                                            <span
+                                                class="tag accent-text text-xs"
+                                                >{{ m.muscle.value | replace("_", " ") }}</span
+                                            >
+                                        {% endif %}{% endfor %}
+                                        {% for m in we.exercise.muscles %}{% if m.role.value == "secondary" %}
+                                            <span class="tag text-faint text-xs"
+                                                >{{ m.muscle.value | replace("_", " ") }}</span
+                                            >
+                                        {% endif %}{% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% set progress = exercise_progress.get(we.id) %}
+                                {% if progress and not row.is_cardio %}
+                                    <div
+                                        class="flex items-center flex-wrap gap-2 mb-3 text-xs"
+                                    >
+                                        <span class="tag text-faint"
+                                            >Last · {{ progress.date }}</span
+                                        >
                                         <span class="text-faint">·</span>
                                         <span
-                                            class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}"
-                                            >{{ item.label }}</span
+                                            class="display font-bold text-xs text-muted"
+                                            >{{ progress.summary }}</span
                                         >
-                                    {% endfor %}
-                                    <span class="tag text-faint">vs prior</span>
-                                {% endif %}
-                            </div>
-                        {% endif %}
-                        <div class="flex items-center gap-3 sm:gap-6 flex-wrap">
-                            {% if row.is_cardio %}
-                                {% for target in row.targets %}
-                                    <div
-                                        class="text-center"
-                                        data-cardio-target="{{ target.measurement }}"
-                                    >
-                                        <p
-                                            class="display font-bold text-xl sm:text-2xl"
-                                        >
-                                            {{ target.display }}
-                                        </p>
-                                        <p class="tag text-faint text-xs">
-                                            {{ target.label }}
-                                        </p>
-                                    </div>
-                                {% endfor %}
-                            {% else %}
-                                <div
-                                    class="text-center"
-                                    data-strength-target="sets"
-                                >
-                                    <p
-                                        class="display font-bold text-xl sm:text-2xl"
-                                    >
-                                        {{ we.sets }}
-                                    </p>
-                                    <p class="tag text-faint text-xs">sets</p>
-                                </div>
-                                <span
-                                    class="display font-bold text-sm text-faint"
-                                    >×</span
-                                >
-                                <div
-                                    class="text-center"
-                                    data-strength-target="reps"
-                                >
-                                    <p
-                                        class="display font-bold text-xl sm:text-2xl"
-                                    >
-                                        {{ we.reps }}
-                                    </p>
-                                    <p class="tag text-faint text-xs">reps</p>
-                                </div>
-                                {% if we.rest_seconds %}
-                                    <div
-                                        class="text-center"
-                                        data-strength-target="rest"
-                                    >
-                                        <p
-                                            class="display font-bold text-xl sm:text-2xl text-muted"
-                                        >
-                                            {{ we.rest_seconds }}s
-                                        </p>
-                                        <p class="tag text-faint text-xs">
-                                            rest
-                                        </p>
+                                        {% if progress.comparison %}
+                                            {% for item in progress.comparison["items"] %}
+                                                <span class="text-faint"
+                                                    >·</span
+                                                >
+                                                <span
+                                                    class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}"
+                                                    >{{ item.label }}</span
+                                                >
+                                            {% endfor %}
+                                            <span class="tag text-faint"
+                                                >vs prior</span
+                                            >
+                                        {% endif %}
                                     </div>
                                 {% endif %}
-                            {% endif %}
-                            {% if we.notes %}
-                                <p
-                                    class="tag text-faint text-xs border-l border-subtle pl-3 hidden sm:block"
+                                <div
+                                    class="flex items-center gap-3 sm:gap-6 flex-wrap"
                                 >
-                                    {{ we.notes }}
-                                </p>
-                            {% endif %}
-                        </div>
-                        {% if we.notes %}
-                            <p class="tag text-faint text-xs mt-2 sm:hidden">
-                                {{ we.notes }}
-                            </p>
-                        {% endif %}
-                        {% if row.is_cardio %}
-                            {% for attempt in cardio_progress.get(we.id, []) %}
-                                <section class="mt-3">
-                                    <h3 class="tag text-faint text-xs">
-                                        {{ 'Last cardio result' if loop.first else 'Prior cardio result' }}
-                                        · {{ attempt.date }}
-                                    </h3>
-                                    {{ measurements(attempt.rows) }}
-                                    {% if attempt.notes %}
-                                        <p class="text-sm">
-                                            {{ attempt.notes }}
+                                    {% if row.is_cardio %}
+                                        {% for target in row.targets %}
+                                            <div
+                                                class="text-center"
+                                                data-cardio-target="{{ target.measurement }}"
+                                            >
+                                                <p
+                                                    class="display font-bold text-xl sm:text-2xl"
+                                                >
+                                                    {{ target.display }}
+                                                </p>
+                                                <p
+                                                    class="tag text-faint text-xs"
+                                                >
+                                                    {{ target.label }}
+                                                </p>
+                                            </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div
+                                            class="text-center"
+                                            data-strength-target="sets"
+                                        >
+                                            <p
+                                                class="display font-bold text-xl sm:text-2xl"
+                                            >
+                                                {{ we.sets }}
+                                            </p>
+                                            <p class="tag text-faint text-xs">
+                                                sets
+                                            </p>
+                                        </div>
+                                        <span
+                                            class="display font-bold text-sm text-faint"
+                                            >×</span
+                                        >
+                                        <div
+                                            class="text-center"
+                                            data-strength-target="reps"
+                                        >
+                                            <p
+                                                class="display font-bold text-xl sm:text-2xl"
+                                            >
+                                                {{ we.reps }}
+                                            </p>
+                                            <p class="tag text-faint text-xs">
+                                                reps
+                                            </p>
+                                        </div>
+                                        {% if we.rest_seconds %}
+                                            <div
+                                                class="text-center"
+                                                data-strength-target="rest"
+                                            >
+                                                <p
+                                                    class="display font-bold text-xl sm:text-2xl text-muted"
+                                                >
+                                                    {{ we.rest_seconds }}s
+                                                </p>
+                                                <p
+                                                    class="tag text-faint text-xs"
+                                                >
+                                                    rest
+                                                </p>
+                                            </div>
+                                        {% endif %}
+                                    {% endif %}
+                                    {% if we.notes %}
+                                        <p
+                                            class="tag text-faint text-xs border-l border-subtle pl-3 hidden sm:block"
+                                        >
+                                            {{ we.notes }}
                                         </p>
                                     {% endif %}
-                                </section>
-                            {% endfor %}
-                        {% endif %}
+                                </div>
+                                {% if we.notes %}
+                                    <p
+                                        class="tag text-faint text-xs mt-2 sm:hidden"
+                                    >
+                                        {{ we.notes }}
+                                    </p>
+                                {% endif %}
+                                {% if row.is_cardio %}
+                                    {% for attempt in cardio_progress.get(we.id, []) %}
+                                        <section class="mt-3">
+                                            <h3 class="tag text-faint text-xs">
+                                                {{ 'Last cardio result' if loop.first else 'Prior cardio result' }}
+                                                · {{ attempt.date }}
+                                            </h3>
+                                            {{ measurements(attempt.rows) }}
+                                            {% if attempt.notes %}
+                                                <p class="text-sm">
+                                                    {{ attempt.notes }}
+                                                </p>
+                                            {% endif %}
+                                        </section>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
+                {% endfor %}
+            </section>
         {% else %}
             <div
                 class="border border-theme p-10 text-center"
@@ -309,12 +389,19 @@
 
     {% if available %}
         <!-- Add exercise -->
-        <div class="border border-theme p-4 sm:p-6">
-            <h2
-                class="display font-bold text-xl sm:text-2xl uppercase mb-4 sm:mb-5"
+        <div id="exercise-editor" class="border border-theme p-4 sm:p-6">
+            <div
+                class="flex flex-wrap items-center justify-between gap-4 mb-4 sm:mb-5"
             >
-                Add Exercise
-            </h2>
+                <h2 class="display font-bold text-xl sm:text-2xl uppercase">
+                    {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
+                </h2>
+                {% if add_form %}
+                    <a class="btn-ghost text-sm" href="{{ request.url.path }}"
+                        >Cancel</a
+                    >
+                {% endif %}
+            </div>
             <div class="exercise-search-wrapper mb-3 sm:mb-4">
                 <input
                     type="text"
@@ -343,6 +430,19 @@
                 id="add-exercise-form"
                 class="hidden"
             >
+                {% if add_form and add_form.edit_id %}
+                    <input
+                        type="hidden"
+                        name="edit_id"
+                        value="{{ add_form.edit_id }}"
+                    />
+                {% elif add_form and add_form.alternative_to %}
+                    <input
+                        type="hidden"
+                        name="alternative_to"
+                        value="{{ add_form.alternative_to }}"
+                    />
+                {% endif %}
                 <input
                     type="hidden"
                     name="exercise_id"
@@ -466,7 +566,7 @@
                     type="submit"
                     class="btn-primary w-full sm:w-auto py-3 px-8"
                 >
-                    Add to Workout
+                    {{ "Save changes" if add_form and add_form.edit_id else "Add to Workout" }}
                 </button>
             </form>
         </div>
@@ -474,6 +574,37 @@
         <script
             data-selected="{{ (add_form.selected_json if add_form and add_form.selected_json else none) | tojson | forceescape }}"
         >
+            // A move redirects to this Workout. Capture focus at navigation
+            // time so a person can tab away while the request is pending.
+            const focusKey = "move-focus:" + location.pathname;
+            document.addEventListener("submit", (event) => {
+                if (!event.target.matches("[data-move]")) return;
+                window.addEventListener(
+                    "pagehide",
+                    () => {
+                        sessionStorage.setItem(
+                            focusKey,
+                            document.activeElement.id,
+                        );
+                    },
+                    { once: true },
+                );
+            });
+            const focusId = sessionStorage.getItem(focusKey);
+            sessionStorage.removeItem(focusKey);
+            if (focusId) {
+                const control =
+                    document.getElementById(focusId) ||
+                    document.getElementById(
+                        focusId.replace(/-(up|down)$/, (_, direction) =>
+                            direction === "up" ? "-down" : "-up",
+                        ),
+                    );
+                window.addEventListener("DOMContentLoaded", () =>
+                    control?.focus(),
+                );
+            }
+
             let searchTimeout = null;
             let hideResultsTimeout = null;
             let latestSearch = 0;

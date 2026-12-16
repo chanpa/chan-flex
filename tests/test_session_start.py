@@ -12,6 +12,7 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.dependencies import get_db
+from tests.html_helpers import compact_html
 
 
 def start_path(program, workout):
@@ -220,14 +221,7 @@ def db_session(file_db_session):
     return file_db_session
 
 
-@pytest.mark.asyncio
-async def test_simultaneous_starts_create_at_most_one_active_session(
-    app, client, db_session, monkeypatch, user, workout_with_exercise
-):
-    first = workout_with_exercise
-    second_program, second_workout = await add_workout(
-        db_session, user.id, first["exercise"].id, "Second Workout"
-    )
+def concurrent_requests(db_session):
     sessions = async_sessionmaker(db_session.bind, expire_on_commit=False)
     requests_ready = asyncio.Barrier(2)
 
@@ -237,6 +231,49 @@ async def test_simultaneous_starts_create_at_most_one_active_session(
             await asyncio.wait_for(requests_ready.wait(), timeout=5)
             yield session
 
+    return concurrent_db
+
+
+@pytest.mark.asyncio
+async def test_simultaneous_choices_create_work_once(
+    app, client, db_session, monkeypatch, workout_with_exercise
+):
+    item = workout_with_exercise
+    other = WorkoutExercise(
+        workout_id=item["workout"].id,
+        exercise_id=item["exercise"].id,
+        position=1,
+        option_index=1,
+        sets=3,
+        reps=12,
+    )
+    db_session.add(other)
+    await db_session.commit()
+    started = await client.post(start_path(item["program"], item["workout"]))
+    url = started.headers["location"]
+    first = item["workout_exercise"]
+    with monkeypatch.context() as patch:
+        patch.setitem(app.dependency_overrides, get_db, concurrent_requests(db_session))
+        responses = await asyncio.gather(
+            client.post(f"{url}/choose", data={"option_id": first.id}),
+            client.post(f"{url}/choose", data={"option_id": other.id}),
+        )
+    assert sorted(response.status_code for response in responses) == [303, 409]
+    active = await client.get(url)
+    assert active.text.count("data-set-url=") == (
+        2 if responses[0].status_code == 303 else 3
+    )
+
+
+@pytest.mark.asyncio
+async def test_simultaneous_starts_create_at_most_one_active_session(
+    app, client, db_session, monkeypatch, user, workout_with_exercise
+):
+    first = workout_with_exercise
+    second_program, second_workout = await add_workout(
+        db_session, user.id, first["exercise"].id, "Second Workout"
+    )
+    concurrent_db = concurrent_requests(db_session)
     with monkeypatch.context() as patch:
         patch.setitem(app.dependency_overrides, get_db, concurrent_db)
         first_response, second_response = await asyncio.gather(
@@ -251,3 +288,79 @@ async def test_simultaneous_starts_create_at_most_one_active_session(
     assert f'href="{started.headers["location"]}"' in blocked.text
     history = await client.get("/sessions")
     assert history.text.count("In Progress") == 1
+
+
+@pytest.mark.asyncio
+async def test_choose_from_original_options_after_start_and_finish_without_choosing(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    path = start_path(item["program"], item["workout"])
+    first = item["workout_exercise"]
+    other = WorkoutExercise(
+        workout_id=item["workout"].id,
+        exercise_id=item["exercise"].id,
+        position=1,
+        option_index=1,
+        sets=3,
+        reps=12,
+        notes="Slow tempo",
+    )
+    db_session.add(other)
+    await db_session.commit()
+
+    started = await client.post(path)
+    assert started.status_code == 303
+    url = started.headers["location"]
+    assert "data-set-url=" not in (await client.get(url)).text
+    other.reps = 15
+    await db_session.commit()
+    remove = f"{path.removesuffix('/start')}/exercises/{other.id}/delete"
+    assert (await client.post(remove)).status_code == 303
+    assert (await client.post(path)).headers["location"] == url
+
+    async def choose(option_id):
+        return await client.post(f"{url}/choose", data={"option_id": option_id})
+
+    assert (await choose("unknown")).status_code == 409
+    assert (await choose(other.id)).status_code == 303
+    assert (await choose(first.id)).status_code == 409
+    assert (await choose(other.id)).status_code == 409
+    active = await client.get(url)
+    assert item["exercise"].name in active.text
+    assert "Slow tempo" in active.text
+    assert f'id="exercise-{other.id}"' in active.text
+    assert f'id="exercise-{first.id}"' not in active.text
+    assert (await client.post(f"{url}/finish")).status_code == 303
+    history = await client.get(url)
+    assert "3 × 12" in compact_html(history.text)
+    assert "2 × 8" not in compact_html(history.text)
+
+    other.is_archived = False
+    await db_session.commit()
+    later = await client.post(path)
+    later_url = later.headers["location"]
+    assert (await client.post(f"{later_url}/finish")).status_code == 303
+    assert (
+        await client.post(f"{later_url}/choose", data={"option_id": first.id})
+    ).status_code == 409
+    finished = await client.get(later_url)
+    assert "Regression Exercise" not in finished.text
+    assert "Skipped" not in finished.text
+    assert "3 × 12" in compact_html((await client.get(url)).text)
+
+
+@pytest.mark.asyncio
+async def test_legacy_session_never_suggests_current_plan_reps(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    started = await client.post(start_path(item["program"], item["workout"]))
+    url = started.headers["location"]
+    session = await db_session.get(WorkoutSession, url.split("/")[-1])
+    session.prescription = None
+    item["workout_exercise"].reps = 17
+    await db_session.commit()
+    page = await client.get(url)
+    assert 'data-suggestion="17"' not in page.text
+    assert "prescribed" not in page.text

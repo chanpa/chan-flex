@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import ValidationError
@@ -58,6 +58,22 @@ async def start_session(
             status_code=409,
         )
 
+    return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
+
+
+@router.post("/sessions/{session_id}/choose")
+async def choose_exercise(
+    session_id: str,
+    option_id: str = Form(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await SessionWrites(db).choose(current_user.id, session_id, option_id)
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
 
 

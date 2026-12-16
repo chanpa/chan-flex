@@ -33,7 +33,7 @@
         <section class="border border-theme p-5 my-4 space-y-2">
             <h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3>
             <p>{{ workout.notes }}</p>
-            {% for item in workout.exercises %}
+            {% for choices in published_positions(workout) %}
                 {% include "programs/_exercise_snapshot.html" %}
             {% endfor %}
         </section>

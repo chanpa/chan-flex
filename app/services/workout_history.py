@@ -63,6 +63,7 @@ class FinishedSessionTotals(TypedDict):
 
 
 class SessionDetail(TypedDict):
+    targets: dict[str, dict[str, object]]
     ws: WorkoutSession
     grouped: (
         list[SessionExerciseGroup[ActiveSessionSetRow]]
@@ -120,14 +121,22 @@ class WorkoutHistory:
             exclude_session_id=session.id,
             before_finished_at=session.finished_at,
         )
+        targets = {
+            str(row["workout_exercise_id"]): row
+            for row in session.prescription or []
+            if row.get("workout_exercise_id")
+        }
         grouped = (
             _finished_session_groups(session)
             if session.is_finished
-            else _active_session_groups(session, previous)
+            else _active_session_groups(session, previous, targets)
         )
         cardio = cardio_occurrences(session)
-        if cardio:
-            occurrences = await self.sessions.get_occurrences(list(cardio))
+        pending = {} if session.is_finished else (session.pending_choices or {})
+        if cardio or pending:
+            occurrences = (
+                await self.sessions.get_occurrences(list(cardio)) if cardio else {}
+            )
             groups_by_id = {group["workout_exercise_id"]: group for group in grouped}
             groups_by_id.update(
                 {
@@ -136,7 +145,7 @@ class WorkoutHistory:
                         "workout_exercise": occurrences.get(key),
                         "sets": [],
                     }
-                    for key in cardio
+                    for key in (*cardio, *pending)
                 }
             )
             grouped = [
@@ -154,6 +163,7 @@ class WorkoutHistory:
         }
         return {
             "ws": session,
+            "targets": targets,
             "grouped": grouped,
             "totals": _finished_session_totals(session)
             if session.is_finished
@@ -371,8 +381,16 @@ def _finished_session_groups(
 
 
 def _active_session_groups(
-    session: WorkoutSession, previous: WorkoutSession | None
+    session: WorkoutSession,
+    previous: WorkoutSession | None,
+    targets: dict[str, dict[str, object]],
 ) -> list[SessionExerciseGroup[ActiveSessionSetRow]]:
+    def prescribed_reps(row: WorkoutExercise | None) -> int | None:
+        if row is None:
+            return None
+        reps = targets.get(row.id, {}).get("reps")
+        return reps if isinstance(reps, int) else None
+
     previous_sets = {
         (session_set.workout_exercise_id, session_set.set_number): session_set
         for session_set in (previous.sets if previous else [])
@@ -411,11 +429,7 @@ def _active_session_groups(
                     "suggested_reps": (
                         old.reps_completed
                         if old is not None and old.reps_completed is not None
-                        else (
-                            group["workout_exercise"].reps
-                            if group["workout_exercise"] is not None
-                            else None
-                        )
+                        else prescribed_reps(group["workout_exercise"])
                     ),
                 }
                 for session_set in group["sets"]

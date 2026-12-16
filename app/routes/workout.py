@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +24,7 @@ from app.services.plan_mutations import (
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_views import (
     build_add_exercise_form,
+    build_edit_exercise_form,
     build_prescription_rows,
     build_workout_muscle_colors,
 )
@@ -114,7 +117,24 @@ async def get_workout(
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
 
-    return await _render_workout_detail(request, db, program, workout, current_user)
+    edit_id = request.query_params.get("edit_id")
+    alternative_to = request.query_params.get("alternative_to")
+    add_form = None
+    if edit_id or alternative_to:
+        anchor = next(
+            (row for row in workout.exercises if row.id == (edit_id or alternative_to)),
+            None,
+        )
+        if anchor is None:
+            raise HTTPException(status_code=404, detail="Exercise not found in workout")
+        add_form = (
+            build_edit_exercise_form(anchor)
+            if edit_id
+            else {"alternative_to": anchor.id, "values": {}}
+        )
+    return await _render_workout_detail(
+        request, db, program, workout, current_user, add_form=add_form
+    )
 
 
 @router.post("", response_class=HTMLResponse)
@@ -228,6 +248,32 @@ async def remove_exercise(
     except PlanUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    return RedirectResponse(
+        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+    )
+
+
+@router.post("/{workout_id}/exercises/{workout_exercise_id}/move/{direction}")
+async def move_position(
+    program_id: str,
+    workout_id: str,
+    workout_exercise_id: str,
+    direction: Literal["up", "down"],
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanMutations(db).move_position(
+            current_user.id,
+            program_id,
+            workout_id,
+            workout_exercise_id,
+            up=direction == "up",
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(
         url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
     )

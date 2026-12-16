@@ -41,35 +41,41 @@
                     </p>
                 {% endif %}
                 <ol class="list-decimal pl-5 space-y-3">
-                    {% for exercise in workout.exercises %}
+                    {% for choices in published_positions(workout) %}
                         <li>
-                            <h3 class="font-bold">{{ exercise.name }}</h3>
-                            {% if exercise.targets is defined and exercise.targets is not none %}
-                                <ul class="text-sm text-muted">
-                                    {% for row in cardio_measurement_rows(exercise.targets, exercise.measurement_units or {}) %}
-                                        <li>
-                                            {{ row.label }} · {{ row.display }}
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            {% else %}
-                                <p class="text-sm text-muted">
-                                    {{ exercise.sets }}
-                                    {{ 'set' if exercise.sets == 1 else 'sets' }}
-                                    × {{ exercise.reps }}
-                                    {{ 'rep' if exercise.reps == 1 else 'reps' }}
-                                    {% if exercise.rest_seconds is not none %}
-                                        · {{ exercise.rest_seconds }}s rest
-                                    {% endif %}
-                                </p>
-                            {% endif %}
-                            {% if exercise.notes %}
-                                <p
-                                    class="text-muted whitespace-pre-line text-sm"
-                                >
-                                    {{ exercise.notes }}
-                                </p>
-                            {% endif %}
+                            {% for exercise in choices %}
+                                {% if not loop.first %}
+                                    <p class="text-muted">or</p>
+                                {% endif %}
+                                <h3 class="font-bold">{{ exercise.name }}</h3>
+                                {% if exercise.targets is defined and exercise.targets is not none %}
+                                    <ul class="text-sm text-muted">
+                                        {% for row in cardio_measurement_rows(exercise.targets, exercise.measurement_units or {}) %}
+                                            <li>
+                                                {{ row.label }} ·
+                                                {{ row.display }}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <p class="text-sm text-muted">
+                                        {{ exercise.sets }}
+                                        {{ 'set' if exercise.sets == 1 else 'sets' }}
+                                        × {{ exercise.reps }}
+                                        {{ 'rep' if exercise.reps == 1 else 'reps' }}
+                                        {% if exercise.rest_seconds is not none %}
+                                            · {{ exercise.rest_seconds }}s rest
+                                        {% endif %}
+                                    </p>
+                                {% endif %}
+                                {% if exercise.notes %}
+                                    <p
+                                        class="text-muted whitespace-pre-line text-sm"
+                                    >
+                                        {{ exercise.notes }}
+                                    </p>
+                                {% endif %}
+                            {% endfor %}
                         </li>
                     {% endfor %}
                 </ol>

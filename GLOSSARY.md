@@ -95,6 +95,9 @@ The suggested **Workout** following the most recently completed **Workout** in t
 A reusable plan within a **Program** with an ordered list of **Workout Exercises**.
 _Avoid_: Session, workout session
 
+**Alternative group**:
+Two or more **Workout Exercises** explicitly prescribed at the same position. Each has its own targets and notes. The group moves together. Starting a **Workout Session** captures the options. Choosing one during training makes its prescription available to record.
+
 **Workout Exercise**:
 An **Exercise** prescribed at a particular position in a **Workout**, with training targets and optional notes. Strength targets include sets and reps, with optional rest time.
 

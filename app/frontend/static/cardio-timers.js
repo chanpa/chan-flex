@@ -2,12 +2,7 @@ const finishForm = document.getElementById("finish-form");
 const finishDialog = document.getElementById("finish-timer-dialog");
 const finishStatus = document.getElementById("finish-status");
 const dialogStatus = finishDialog.querySelector('[role="status"]');
-const timerCards = new Map(
-  Array.from(document.querySelectorAll("[data-cardio-timer]"), (controls) => {
-    const card = controls.closest("[data-exercise-card]");
-    return [card.dataset.exerciseId, { card, controls }];
-  }),
-);
+const timerCards = new Map();
 const actions = {
   ready: ["start"],
   running: ["pause", "stop"],
@@ -102,8 +97,15 @@ async function changeTimer(id, form, button, status) {
   }
 }
 
-for (const [id, { card, controls }] of timerCards) {
-  const form = card.querySelector("[data-cardio-url]");
+document.addEventListener("cardio-ready", (event) => {
+  const form = event.target;
+  const card = form.closest("[data-exercise-card]");
+  const controls = card.querySelector("[data-cardio-timer]");
+  if (!controls) return;
+  const id = card.dataset.exerciseId;
+  timerCards.set(id, { card, controls });
+  controls.hidden = false;
+  updateClocks();
   const status = controls.querySelector('[role="status"]');
   for (const button of controls.querySelectorAll("[data-timer-action]")) {
     button.addEventListener("click", () =>
@@ -115,7 +117,7 @@ for (const [id, { card, controls }] of timerCards) {
     timerCards.delete(id);
     delete timers[id];
   });
-}
+});
 
 function askAboutTimer(running, message = "") {
   reviewedTimer = running;
@@ -179,5 +181,7 @@ for (const button of finishDialog.querySelectorAll("[data-finish-timer]")) {
   );
 }
 
-showTimers(JSON.parse(finishDialog.dataset.cardioTimers));
+document.addEventListener("DOMContentLoaded", () => {
+  showTimers(JSON.parse(finishDialog.dataset.cardioTimers));
+});
 setInterval(updateClocks, 250);

@@ -1,3 +1,4 @@
+import re
 from tests.html_helpers import compact_html
 from datetime import datetime, timezone
 
@@ -186,7 +187,7 @@ async def test_shared_exercise_progress_shows_only_current_users_history(
     assert "No qualifying Shared Progress Shortcut Exercise sessions" in response.text
     assert "Private Training Plan" not in response.text
     assert "Private Training Day" not in response.text
-    assert "999" not in response.text
+    assert not re.search(r"\b999\b", response.text)
 
 
 @pytest.mark.asyncio

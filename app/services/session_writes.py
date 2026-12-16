@@ -1,5 +1,7 @@
 from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timezone
+from itertools import groupby
+from operator import itemgetter
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -186,25 +188,70 @@ class SessionWrites:
         session = WorkoutSession(
             user_id=user_id, workout_id=workout_id, program_run_id=run.id
         )
-        session.exercise_order = [exercise.id for exercise in exercises]
-        session.prescription = [_snapshot_occurrence(row) for row in exercises]
+        session.exercise_order = []
+        session.prescription = []
+        pending = {}
+        for _, group in groupby(exercises, key=lambda row: row.position):
+            options = list(group)
+            first = options[0]
+            session.exercise_order.append(first.id)
+            if len(options) == 1:
+                session.prescription.append(_snapshot_occurrence(first))
+            else:
+                pending[first.id] = [
+                    _snapshot_occurrence(row) | {"name": row.exercise.name}
+                    for row in options
+                ]
+        session.pending_choices = pending or None
         self.db.add(session)
         await self.db.flush()
         if run.started_on is None and run.provisional_started_at is None:
             run.provisional_started_at = session.started_at
-        for exercise in exercises:
-            for set_number in range(1, (exercise.sets or 0) + 1):
-                self.db.add(
-                    SessionSet(
-                        session_id=session.id,
-                        workout_exercise_id=exercise.id,
-                        set_number=set_number,
-                        completed=False,
-                    )
-                )
+        for occurrence in session.prescription:
+            self._add_sets(session.id, occurrence)
         session_id = session.id
         await self.db.commit()
         return session_id
+
+    def _add_sets(self, session_id: str, occurrence: dict[str, object]) -> None:
+        count = occurrence["sets"]
+        if isinstance(count, int):
+            self.db.add_all(
+                SessionSet(
+                    session_id=session_id,
+                    workout_exercise_id=occurrence["workout_exercise_id"],
+                    set_number=number,
+                    completed=False,
+                )
+                for number in range(1, count + 1)
+            )
+
+    async def choose(self, user_id: str, session_id: str, option_id: str) -> None:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        if session.is_finished:
+            raise SessionStateConflict("This session has already been finished.")
+        pending = dict(session.pending_choices or {})
+        for key, options in pending.items():
+            for option in options:
+                if option["workout_exercise_id"] != option_id:
+                    continue
+                occurrence = dict(option)
+                del occurrence["name"]
+                session.prescription = sorted(
+                    [*(session.prescription or []), occurrence],
+                    key=itemgetter("position"),
+                )
+                session.exercise_order = [
+                    option_id if item == key else item
+                    for item in session.exercise_order or []
+                ]
+                del pending[key]
+                session.pending_choices = pending or None
+                self._add_sets(session_id, occurrence)
+                await self.db.commit()
+                return
+        raise SessionStateConflict("This option is no longer available.")
 
     async def reorder_exercises(
         self, user_id: str, session_id: str, exercise_ids: list[str]
@@ -217,6 +264,7 @@ class SessionWrites:
         session_sets = session.sets
         occurrences = {item.workout_exercise_id for item in session_sets}
         occurrences.update(cardio_occurrences(session))
+        occurrences.update(session.pending_choices or {})
         if (
             len(exercise_ids) != len(occurrences)
             or len(set(exercise_ids)) != len(exercise_ids)
@@ -482,6 +530,13 @@ class SessionWrites:
             )
 
         session.cardio_timers = None
+        if session.pending_choices:
+            session.exercise_order = [
+                item
+                for item in session.exercise_order or []
+                if item not in session.pending_choices
+            ]
+            session.pending_choices = None
         session.notes = form.get("notes") or None
         session.finished_at = datetime.now(timezone.utc)
         if session.program_run_id:

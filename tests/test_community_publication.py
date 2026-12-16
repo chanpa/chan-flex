@@ -1,5 +1,5 @@
-from tests.html_helpers import compact_html
 from app.db.models import CommunityProgram, User
+from tests.html_helpers import compact_html
 
 
 async def test_publication_preview_is_snapshot_and_published_is_owner_only(
@@ -279,8 +279,9 @@ async def test_community_follow_creates_one_independent_copy(
     client, db_session, workout_with_exercise, login_as
 ):
     # Publication rows can be followed repeatedly without sharing editable plan rows.
-    from app.db.models import CommunityProgram, Program
     from sqlalchemy import select
+
+    from app.db.models import CommunityProgram, Program
 
     program = workout_with_exercise["program"]
     db_session.add(
@@ -346,8 +347,9 @@ async def test_community_follow_creates_one_independent_copy(
 async def test_saved_community_listing_opens_latest_and_can_be_removed(
     client, db_session, workout_with_exercise
 ):
-    from app.db.models import SavedProgram
     from sqlalchemy import select
+
+    from app.db.models import SavedProgram
 
     program = workout_with_exercise["program"]
     listing = CommunityProgram(
@@ -529,3 +531,120 @@ async def test_publish_preview_loads_uncached_exercises(
 
     assert preview.status_code == 200
     assert exercise_name in preview.text
+
+
+async def test_publication_preserves_choices_until_follower_starts_fresh(
+    client, anonymous_client, db_session, workout_with_exercise, login_as
+):
+    from re import findall
+
+    from sqlalchemy import select
+
+    from app.db.models import Exercise, WorkoutExercise
+    from app.db.models.exercise import Equipment, ExerciseCategory
+
+    program = workout_with_exercise["program"]
+    workout_with_exercise["exercise"].name = "Barbell Bench Press"
+    choice = WorkoutExercise(
+        workout_id=workout_with_exercise["workout"].id,
+        exercise=Exercise(
+            name="Custom dumbbell press",
+            category=ExerciseCategory.STRENGTH,
+            equipment=Equipment.DUMBBELL,
+        ),
+        position=1,
+        option_index=1,
+        sets=3,
+        reps=6,
+        notes="Original choice",
+    )
+    follower = User(google_id="choice-follower", email="choice@example.test")
+    db_session.add_all([choice, follower])
+    await db_session.commit()
+    publish = f"/programs/{program.id}/publish"
+
+    async def publish_revision():
+        preview = compact_html((await client.get(publish)).text)
+        assert ">or<" in preview
+        assert choice.notes in preview
+        result = await client.post(
+            publish,
+            data={
+                "display_name": "Coach",
+                "goal": ["strength"],
+                "experience": "intermediate",
+                "weekly_frequency": "3",
+                "preview_digest": preview.split('name="preview_digest" value="')[
+                    1
+                ].split('"')[0],
+            },
+        )
+        assert result.status_code == 303
+
+    await publish_revision()
+    listing = await db_session.scalar(select(CommunityProgram))
+    url = f"/programs/discover/{listing.id}"
+    login_as(anonymous_client, follower.id)
+    assert (
+        program.name
+        in (
+            await anonymous_client.get(
+                "/programs/discover?source=community&equipment=dumbbell"
+            )
+        ).text
+    )
+    assert "Original choice" in (await anonymous_client.get(url)).text
+
+    async def follow():
+        copy = (await anonymous_client.post(f"{url}/follow")).headers["location"]
+        detail = await anonymous_client.get(copy)
+        workout = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)[0]
+        return copy, workout
+
+    copy, original = await follow()
+    choice.notes = "Updated choice"
+    choice.reps = 10
+    await db_session.commit()
+    await publish_revision()
+    await db_session.refresh(listing)
+    changes = await anonymous_client.get(url)
+    assert "Original choice" in changes.text and "Updated choice" in changes.text
+    assert "Original choice" in (await anonymous_client.get(original)).text
+    assert (await anonymous_client.post(f"{copy}/archive")).status_code == 303
+    _, fresh = await follow()
+    updated = await anonymous_client.get(fresh)
+    assert "Updated choice" in updated.text
+    assert updated.text.count("workout-choice-divider") == 1
+    assert "Original choice" in (await anonymous_client.get(original)).text
+
+
+async def test_publication_preview_displays_cardio_alternative_units(
+    client, db_session, workout_with_exercise
+):
+    from app.db.models import Exercise
+    from app.db.models.exercise import ActivityType, ExerciseType
+
+    row = workout_with_exercise["workout_exercise"]
+    program = workout_with_exercise["program"]
+    ride = Exercise(
+        name="Bike",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=ActivityType.CYCLING,
+    )
+    db_session.add(ride)
+    await db_session.commit()
+    url = f"/programs/{program.id}"
+    added = await client.post(
+        f"{url}/workouts/{row.workout_id}/exercises",
+        data={
+            "alternative_to": row.id,
+            "exercise_id": ride.id,
+            "duration": "20:00",
+            "distance": 5,
+        },
+    )
+    assert added.status_code == 303
+    db_session.expire_all()
+    preview = compact_html((await client.get(f"{url}/publish")).text)
+    assert "duration 20:00" in preview
+    assert "distance 5 km" in preview

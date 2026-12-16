@@ -1,12 +1,21 @@
-<p>
-    {{ item.name }}{% if item.targets %}
-        {% for key, value in item.targets.items() %}
-            · {{ key }}
-            {{ value }}{% if item.measurement_units and item.measurement_units[key] %}{{ ' ' ~ item.measurement_units[key] }}{% endif %}
-        {% endfor %}
-    {% else %}
-        {% if item.sets %}— {{ item.sets }} sets × {{ item.reps }} reps{% endif %}
-        {% if item.rest_seconds is not none %}· {{ item.rest_seconds }}s rest{% endif %}
-    {% endif %}
-    {{ item.notes }}
-</p>
+{% for item in choices %}
+    {% if not loop.first %}<p class="text-muted">or</p>{% endif %}
+    <p>
+        {{ item.name }}{% if item.targets %}
+            {% for key, value in item.targets.items() %}
+                · {{ key }}
+                {% if key == "duration" %}
+                    {{ value | format_duration }}
+                {% else %}
+                    {{ "%g" | format(value) }}{% if item.measurement_units and item.measurement_units[key] %}{{ ' ' ~ item.measurement_units[key] }}{% endif %}
+                {% endif %}
+            {% endfor %}
+        {% else %}
+            {% if item.sets %}— {{ item.sets }} sets × {{ item.reps }} reps{% endif %}
+            {% if item.rest_seconds is not none %}
+                · {{ item.rest_seconds }}s rest
+            {% endif %}
+        {% endif %}
+        {{ item.notes }}
+    </p>
+{% endfor %}

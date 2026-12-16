@@ -14,3 +14,8 @@ class OfficialProgram(Base):
     progression: Mapped[str] = mapped_column(String)
     duration_weeks: Mapped[int | None] = mapped_column(Integer)
     workouts: Mapped[list[dict]] = mapped_column(JSON)
+
+
+def published_positions(workout: dict) -> list[list[dict]]:
+    """Each original snapshot row is the first choice at its position."""
+    return [[row, *row.get("alternatives", [])] for row in workout["exercises"]]

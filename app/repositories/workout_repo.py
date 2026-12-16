@@ -43,7 +43,7 @@ class WorkoutRepository:
                 WorkoutExercise.is_archived.is_(False),
             )
             .options(selectinload(WorkoutExercise.exercise))
-            .order_by(WorkoutExercise.position)
+            .order_by(WorkoutExercise.position, WorkoutExercise.option_index)
         )
         return result.scalars().all()
 
@@ -67,17 +67,18 @@ class WorkoutRepository:
         rest_seconds: int | None,
         notes: str | None,
         targets: dict[str, int | float] | None = None,
+        *,
+        position: int | None = None,
+        option_index: int = 0,
     ) -> WorkoutExercise:
-        last_position = await self.session.scalar(
-            select(func.max(WorkoutExercise.position)).where(
-                WorkoutExercise.workout_id == workout_id,
-                WorkoutExercise.is_archived.is_(False),
-            )
-        )
+        if position is None:
+            rows = await self.get_exercises(workout_id)
+            position = rows[-1].position + 1 if rows else 1
         we = WorkoutExercise(
             workout_id=workout_id,
             exercise_id=exercise_id,
-            position=1 if last_position is None else last_position + 1,
+            position=position,
+            option_index=option_index,
             sets=sets,
             reps=reps,
             rest_seconds=rest_seconds,
@@ -129,10 +130,11 @@ class WorkoutRepository:
         else:
             await self.session.delete(we)
         await self.session.flush()
-        for position, exercise in enumerate(
-            await self.get_exercises(workout_id), start=1
-        ):
-            exercise.position = position
+        positions = {}
+        for exercise in await self.get_exercises(workout_id):
+            exercise.position = positions.setdefault(
+                exercise.position, len(positions) + 1
+            )
         return True
 
     async def _referenced_by_session(
@@ -142,10 +144,17 @@ class WorkoutRepository:
             select(
                 WorkoutSession.exercise_order,
                 WorkoutSession.prescription,
+                WorkoutSession.pending_choices,
             ).where(WorkoutSession.workout_id == workout_id)
         )
-        for exercise_order, prescription in sessions.all():
+        for exercise_order, prescription, pending in sessions:
             if exercise_order and workout_exercise_id in exercise_order:
+                return True
+            if any(
+                option["workout_exercise_id"] == workout_exercise_id
+                for options in (pending or {}).values()
+                for option in options
+            ):
                 return True
             for row in prescription or []:
                 if str(row.get("workout_exercise_id", "")) == workout_exercise_id:

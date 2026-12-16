@@ -17,6 +17,8 @@ class WorkoutCreate(BaseModel):
 
 class WorkoutExerciseCreate(BaseModel):
     exercise_id: str
+    edit_id: str | None = None
+    alternative_to: str | None = None
     sets: int | None = None
     reps: int | None = None
     rest_seconds: int | None = None
@@ -48,6 +50,8 @@ class WorkoutExerciseCreate(BaseModel):
         notes = str(form.get("notes") or "").strip() or None
         return cls(
             exercise_id=exercise_id,
+            edit_id=form.get("edit_id") or None,
+            alternative_to=form.get("alternative_to") or None,
             sets=sets,
             reps=reps,
             rest_seconds=rest_seconds,

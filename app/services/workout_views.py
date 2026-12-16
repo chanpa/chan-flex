@@ -6,6 +6,7 @@ from app.services.activity_types import activity_type_label
 from app.services.cardio_targets import (
     TARGET_FIELDS,
     distance_unit,
+    format_duration,
     is_cardio_prescription,
     target_measurements,
     target_rows,
@@ -69,11 +70,28 @@ def build_prescription_rows(
     return rows
 
 
+def build_edit_exercise_form(row: WorkoutExercise):
+    values = dict(row.targets or {})
+    if "duration" in values:
+        values["duration"] = format_duration(values["duration"])
+    return build_add_exercise_form(
+        dict(
+            values,
+            edit_id=row.id,
+            sets=row.sets,
+            reps=row.reps,
+            rest_seconds=row.rest_seconds,
+            notes=row.notes,
+        ),
+        row.exercise,
+    )
+
+
 def build_add_exercise_form(form, selected_exercise: Exercise | None) -> dict | None:
     if form is None:
         return None
     values = {
-        name: str(form.get(name) or "")
+        name: str(form.get(name) if form.get(name) is not None else "")
         for name in ("sets", "reps", "rest_seconds", "notes", *TARGET_FIELDS)
     }
     cardio = (
@@ -87,6 +105,8 @@ def build_add_exercise_form(form, selected_exercise: Exercise | None) -> dict | 
     )
     return {
         "values": values,
+        "edit_id": form.get("edit_id"),
+        "alternative_to": form.get("alternative_to"),
         "selected_json": (
             {
                 "id": selected_exercise.id,

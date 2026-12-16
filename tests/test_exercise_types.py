@@ -226,6 +226,12 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
     _run_alembic(database, "upgrade", "head")
     after_first_upgrade = migration_snapshot()
     assert after_first_upgrade == before
+    assert (
+        connection.execute(
+            "SELECT id FROM workout_sessions WHERE pending_choices IS NOT NULL"
+        ).fetchall()
+        == []
+    )
     exercises = {
         row["id"]: dict(row)
         for row in connection.execute("SELECT * FROM exercises").fetchall()
@@ -633,3 +639,20 @@ async def test_legacy_cardio_exercise_remains_readable_without_inventing_measure
     assert "Track personal progress" in page.text
     assert "Muscles Worked" not in page.text
     assert "exercise-muscle-anatomy" not in page.text
+
+
+def test_upgrade_keeps_legacy_ties_as_separate_exercises(tmp_path):
+    database = tmp_path / "ties.db"
+    _run_alembic(database, "upgrade", "20261216_follow_programs")
+    with sqlite3.connect(database) as db:
+        db.executemany(
+            """INSERT INTO workout_exercises
+            (id, workout_id, exercise_id, position, sets, reps, is_archived)
+            VALUES (?, 'w', 'e', ?, 3, 10, 0)""",
+            [("a", 1), ("b", 1), ("c", 2)],
+        )
+    _run_alembic(database, "upgrade", "head")
+    with sqlite3.connect(database) as db:
+        assert db.execute(
+            "SELECT position FROM workout_exercises WHERE workout_id='w' ORDER BY id"
+        ).fetchall() == [(1,), (2,), (3,)]
