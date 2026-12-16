@@ -1,3 +1,4 @@
+from tests.html_helpers import compact_html
 from datetime import datetime, timezone
 
 import pytest
@@ -64,8 +65,8 @@ async def test_dashboard_activity_matches_progress_qualifying_local_dates(
     expected_title = f"{local_date.strftime('%A, %B %-d, %Y')}: 2 sessions"
 
     assert dashboard.status_code == progress.status_code == 200
-    assert expected_title in dashboard.text
-    assert expected_title in progress.text
+    assert expected_title in compact_html(dashboard.text)
+    assert expected_title in compact_html(progress.text)
     assert 'href="/progress?range=1y"' in dashboard.text
 
 

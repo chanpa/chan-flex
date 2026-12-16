@@ -62,11 +62,14 @@ watch: check-tailwind
 format: check-uv check-prettier
 	uv run ruff check --select I --fix
 	uv run ruff format
-	npx prettier --write **/*.html --tab-width 4
+	npx prettier --write "app/frontend/templates/**/*.html"
 
 # ── Checks ───────────────────────────────────────────────────────────────────
 
-.PHONY: check-css
+.PHONY: check-css check-html
+check-html: check-prettier
+	npx prettier --check "app/frontend/templates/**/*.html"
+
 check-css: check-node
 	@set -eu; output=$$(mktemp); trap 'rm -f "$$output"' EXIT; \
 		npx tailwindcss -i ./app/frontend/input_styles.css -o "$$output"; \
@@ -75,7 +78,7 @@ check-css: check-node
 
 test: check-uv check-node
 	npm ci
-	$(MAKE) check-css
+	$(MAKE) check-css check-html
 	uv sync --locked --all-groups
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .

@@ -2,6 +2,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from progress_helpers import select_exercise_metric
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -145,15 +146,12 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
             )
             assert len(markers) == 2
             assert line == markers
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
-            await metric.select_option("distance")
+            await select_exercise_metric(page, "distance", "Distance chart")
             await expect(
                 page.get_by_role("link", name=re.compile(r"300 m\..*efforts"))
             ).to_be_visible()
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
-            await metric.select_option("pace")
+            await select_exercise_metric(page, "pace", "Average pace chart")
             await expect(page).to_have_url(re.compile(r"metric=pace"))
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
             program_id = browser_app["program_id"]
             workout_id = browser_app["workout_id"]
             await page.get_by_role(
@@ -197,7 +195,7 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
 
             await page.goto(f"{base_url}/progress/exercises")
             await page.get_by_role("link", name="Indoor Row").click()
-            await metric.select_option("pace")
+            await select_exercise_metric(page, "pace", "Average pace chart")
             await expect(
                 page.get_by_role("link", name="2:00 min/500m. Inspect recorded efforts")
             ).to_be_visible()
@@ -233,12 +231,7 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
             await expect(
                 page.get_by_role("group", name="Average pace chart", exact=True)
             ).to_be_visible()
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
-            await page.get_by_label("Exercise chart metric").select_option("duration")
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
-            await expect(
-                page.get_by_role("group", name="Duration chart", exact=True)
-            ).to_be_visible()
+            await select_exercise_metric(page, "duration", "Duration chart")
             marker = page.get_by_role(
                 "link",
                 name=re.compile(r"8:00.*Fastest 100 m: 120 s.*previous best 150 s"),

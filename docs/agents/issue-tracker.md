@@ -43,6 +43,15 @@ default branch. A child PR targeting an integration branch cannot close its
 subticket; in that workflow, the parent PR closes the parent and all subtickets
 after the combined change merges to `main`. See [GitHub's linking rules](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue).
 
+### Delegated ticket work
+
+Record the original checkout’s branch, status, diffs and untracked file hashes
+before delegation. Give each worker its absolute worktree root, branch and
+immediate base. Verify the root and branch before editing, set the working
+directory for every command and use absolute patch paths inside the worktree.
+Compare the original checkout with the baseline before handoff. Preserve
+concurrent edits and report unexplained differences.
+
 ### Working with GitHub Stacks
 
 1. Create a feature integration branch from `main` for the complete feature,
@@ -57,7 +66,9 @@ after the combined change merges to `main`. See [GitHub's linking rules](https:/
 2. Test each step against its immediate base. Before publishing, inspect
    `gh stack view` and confirm every included branch is in scope.
    `gh stack submit` publishes the whole stack. Verify each PR's base and
-   incremental diff, then add its issue reference and validation evidence.
+   incremental diff. After submission, sync or retargeting, compare
+   `gh stack view` with the expected ticket order and recheck each open
+   PR’s base and diff. Check draft status separately. Then add its issue reference and validation evidence.
 3. After a prerequisite changes, use `gh stack sync` and `gh stack rebase`
    as needed. Retest affected steps and verify their diffs before resubmitting.
 4. Merge bottom up when authorized, then sync and retarget each next PR to the

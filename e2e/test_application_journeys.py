@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from progress_helpers import select_exercise_metric
 from itsdangerous import TimestampSigner
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine, select
@@ -304,7 +305,7 @@ async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
             await expect(page.get_by_label("Workout")).to_have_value(workout_id)
             await expect(page.get_by_role("table")).to_contain_text("62")
 
-            await page.get_by_label("Exercise chart metric").select_option("reps")
+            await select_exercise_metric(page, "reps", "Most reps chart")
             await expect(page).to_have_url(re.compile(r"metric=reps"))
             await expect(page.locator("#exercise-chart-title")).to_have_text(
                 "Most reps for Playwright Bench Press"

@@ -12,13 +12,22 @@ PATH or installed nvm versions. For interactive shell activation, review
 `.envrc` and run `direnv allow` if you use direnv.
 
 Pre-commit and CI both run `make test`. From a clean checkout, run it to
-reproduce the shared checks: install locked dependencies, check generated CSS,
+reproduce the shared checks: install locked dependencies, check generated CSS and Jinja formatting,
 run Ruff lint and formatting checks, run pytest, and import the app in a
 fresh production-only Python environment. Node and Python versions are
 selected from `.nvmrc` and `.python-version`. The shared checks use the exact uv
 version in `.tool-versions`. If your PATH doesn't provide that version,
 Make installs it under `.uv-bin/` for the checkout. For direct `uv` commands,
 use the version in `.tool-versions` on your shell's PATH.
+
+Before scheduling full suites, check `git config --get core.hooksPath` and
+the enabled hooks. Run focused checks while editing. Count successful hook
+runs for the same changes and run any missing suites explicitly. For CI
+failures, filter `gh run view RUN_ID --log-failed` to the failed assertion
+and nearby browser snapshot before expanding the log.
+
+Use `make check-html` to check templates. Run
+`npx prettier --write "app/frontend/templates/**/*.html"` to format them.
 
 The CSS check compares a temporary Tailwind build with the staged stylesheet.
 If they differ, run `make css` and stage the resulting CSS with the template changes.

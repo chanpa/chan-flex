@@ -1,3 +1,4 @@
+from tests.html_helpers import compact_html
 from app.db.models import CommunityProgram, User
 
 
@@ -25,9 +26,9 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
             "goal": ["strength", "muscle-growth"],
             "experience": "intermediate",
             "weekly_frequency": "3",
-            "preview_digest": preview.text.split('name="preview_digest" value="')[
-                1
-            ].split('"')[0],
+            "preview_digest": compact_html(preview.text)
+            .split('name="preview_digest" value="')[1]
+            .split('"')[0],
         },
     )
     assert published.status_code == 303
@@ -58,7 +59,11 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     await db_session.commit()
     update_preview = await client.get(f"/programs/{program.id}/publish")
     assert "Preview Program update" in update_preview.text
-    digest = update_preview.text.split('name="preview_digest" value="')[1].split('"')[0]
+    digest = (
+        compact_html(update_preview.text)
+        .split('name="preview_digest" value="')[1]
+        .split('"')[0]
+    )
     updated = await client.post(
         f"/programs/{program.id}/publish",
         data={
@@ -78,7 +83,9 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert listing.snapshot["name"] == "Updated private title"
 
     stale = await client.get(f"/programs/{program.id}/publish")
-    stale_digest = stale.text.split('name="preview_digest" value="')[1].split('"')[0]
+    stale_digest = (
+        compact_html(stale.text).split('name="preview_digest" value="')[1].split('"')[0]
+    )
     program.name = "Changed after preview"
     await db_session.commit()
     rejected = await client.post(
@@ -469,12 +476,14 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     preview = await client.get(f"/programs/discover/{listing.id}")
     assert preview.status_code == 200
     assert "Update available" in preview.text
-    assert "revision 1 to 3" in preview.text
-    assert "Description" in preview.text
-    assert "Day A" in preview.text and "Day C" in preview.text
-    assert "distance 5 km" in preview.text
-    assert "distance 10 mi" in preview.text
-    assert "My private name" not in preview.text
+    assert "revision 1 to 3" in compact_html(preview.text)
+    assert "Description" in compact_html(preview.text)
+    assert "Day A" in compact_html(preview.text) and "Day C" in compact_html(
+        preview.text
+    )
+    assert "distance 5 km" in compact_html(preview.text)
+    assert "distance 10 mi" in compact_html(preview.text)
+    assert "My private name" not in compact_html(preview.text)
 
     listing.withdrawn = True
     await db_session.commit()

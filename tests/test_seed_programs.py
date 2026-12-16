@@ -1,3 +1,4 @@
+from tests.html_helpers import compact_html
 import os
 import re
 import subprocess
@@ -252,26 +253,26 @@ async def test_official_previews_are_available_without_personal_copies(
         for path, (name, *workouts) in paths.items():
             preview = await anonymous_client.get(path)
             assert preview.status_code == 200
-            assert name in preview.text
-            assert "Chan Flex" in preview.text
-            assert "Progression" in preview.text
-            assert local_workout.notes not in preview.text
+            assert name in compact_html(preview.text)
+            assert "Chan Flex" in compact_html(preview.text)
+            assert "Progression" in compact_html(preview.text)
+            assert local_workout.notes not in compact_html(preview.text)
             assert [
-                preview.text.index(f"{i}. {label}</h2>")
+                compact_html(preview.text).index(f"{i}. {label}</h2>")
                 for i, label in enumerate(workouts, 1)
             ] == sorted(
-                preview.text.index(f"{i}. {label}</h2>")
+                compact_html(preview.text).index(f"{i}. {label}</h2>")
                 for i, label in enumerate(workouts, 1)
             )
             assert (await anonymous_client.post(path)).status_code == 405
 
     preview = await anonymous_client.get("/programs/discover/mentzer-inspired")
-    assert preview.text.index("Dumbbell Bench Press") < preview.text.index(
-        "Lat Pulldown"
-    )
-    assert "1 set × 8 reps" in preview.text
-    assert "180s rest" in preview.text
-    assert "Warm up with progressively heavier sets" in preview.text
+    assert compact_html(preview.text).index("Dumbbell Bench Press") < compact_html(
+        preview.text
+    ).index("Lat Pulldown")
+    assert "1 set × 8 reps" in compact_html(preview.text)
+    assert "180s rest" in compact_html(preview.text)
+    assert "Warm up with progressively heavier sets" in compact_html(preview.text)
 
 
 async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
@@ -401,7 +402,9 @@ async def test_discover_filters_published_programs(anonymous_client, seeded_prog
     filtered = await anonymous_client.get(
         "/programs/discover?archived=true&search=body"
     )
-    assert 'href="/programs/discover?archived=true">Clear filters' in filtered.text
+    assert 'href="/programs/discover?archived=true">Clear filters' in compact_html(
+        filtered.text
+    )
 
     async def listings(**filters):
         response = await anonymous_client.get("/programs/discover", params=filters)
@@ -515,13 +518,15 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
     ) == 1
     archived_saved = f"{saved}?archived=true"
     archived_programs = await client.get("/programs?archived=true")
-    assert f'href="{archived_saved}">Saved' in archived_programs.text
+    assert f'href="{archived_saved}">Saved' in compact_html(archived_programs.text)
     archived_view = await client.get(archived_saved)
-    assert 'href="/programs/discover?archived=true">Discover' in archived_view.text
+    assert 'href="/programs/discover?archived=true">Discover' in compact_html(
+        archived_view.text
+    )
     archived_preview = f"{preview}?from_saved=true&archived=true"
-    assert f'href="{archived_preview}"' in unescape(archived_view.text)
+    assert f'href="{archived_preview}"' in unescape(compact_html(archived_view.text))
     archived_detail = await client.get(archived_preview)
-    assert f'href="{archived_saved}">Saved' in archived_detail.text
+    assert f'href="{archived_saved}">Saved' in compact_html(archived_detail.text)
     assert program_links(await client.get("/programs")) == owner_programs
 
     await client.post("/auth/logout")
@@ -540,7 +545,7 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
         listing = await session.get(OfficialProgram, "full-body-ab")
         listing.name = "Full Body A/B Updated"
     current = await client.get(f"{preview}?from_saved=true")
-    assert "Full Body A/B Updated</h1>" in current.text
+    assert "Full Body A/B Updated</h1>" in compact_html(current.text)
     for _ in range(2):
         response = await client.post(f"{preview}/unsave?from_saved=true")
         assert response.status_code == 303

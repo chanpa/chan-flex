@@ -276,14 +276,14 @@
                                     {% endfor %}
                                     {% for segment in area_segments %}
                                         <polygon
-                                            points="{% for point in segment %}{{ point.x }},{{ point.y }} {% endfor %}"
+                                            points="{% for point in segment %}{{ point.x }},{{ point.y }}{{ ' ' }}{% endfor %}"
                                             fill="var(--progress-fill)"
                                         />
                                     {% endfor %}
                                     {% for segment in chart_segments %}
                                         {% if segment|length > 1 %}
                                             <polyline
-                                                points="{% for point in segment %}{{ point.x }},{{ point.y }} {% endfor %}"
+                                                points="{% for point in segment %}{{ point.x }},{{ point.y }}{{ ' ' }}{% endfor %}"
                                                 fill="none"
                                                 stroke="var(--progress-line)"
                                                 stroke-width="3"

@@ -3,16 +3,27 @@
 {% block content %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/programs{{ '?archived=true' if archived else '' }}">{{ 'Archived Programs' if archived else 'Following' }}</a>
+            /
+            <a href="/programs{{ '?archived=true' if archived else '' }}"
+                >{{ 'Archived Programs' if archived else 'Following' }}</a
+            >
             / <span class="breadcrumb-active">Discover</span>
         </nav>
     </div>
 
     <form method="get" action="/programs/discover" class="space-y-4 mb-6">
-        {% if archived %}<input type="hidden" name="archived" value="true">{% endif %}
+        {% if archived %}
+            <input type="hidden" name="archived" value="true" />
+        {% endif %}
         <label class="block">
             <span class="text-sm text-muted">Search Programs</span>
-            <input type="search" name="search" class="input-field" value="{{ filters.search }}" placeholder="Name, description or author">
+            <input
+                type="search"
+                name="search"
+                class="input-field"
+                value="{{ filters.search }}"
+                placeholder="Name, description or author"
+            />
         </label>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {% for name, label, options in filter_choices %}
@@ -21,7 +32,12 @@
                     <select class="select-field" name="{{ name }}">
                         <option value="">Any</option>
                         {% for value, text in options %}
-                            <option value="{{ value }}"{% if filters[name] == value %} selected{% endif %}>{{ text }}</option>
+                            <option
+                                value="{{ value }}"
+                                {% if filters[name] == value %}selected{% endif %}
+                            >
+                                {{ text }}
+                            </option>
                         {% endfor %}
                     </select>
                 </label>
@@ -32,15 +48,33 @@
                 <legend class="text-sm text-muted mb-2">Training goals</legend>
                 <div class="flex flex-wrap gap-3">
                     {% for value, label in goals.items() %}
-                        <label><input type="checkbox" name="goal" value="{{ value }}"{% if value in filters.goals %} checked{% endif %}> {{ label }}</label>
+                        <label
+                            ><input
+                                type="checkbox"
+                                name="goal"
+                                value="{{ value }}"
+                                {% if value in filters.goals %}checked{% endif %}
+                            />
+                            {{ label }}</label
+                        >
                     {% endfor %}
                 </div>
             </fieldset>
             <fieldset>
-                <legend class="text-sm text-muted mb-2">Available equipment</legend>
+                <legend class="text-sm text-muted mb-2">
+                    Available equipment
+                </legend>
                 <div class="flex flex-wrap gap-3">
                     {% for value in equipment_options %}
-                        <label><input type="checkbox" name="equipment" value="{{ value }}"{% if value in filters.equipment %} checked{% endif %}> {{ value | replace('_', ' ') | capitalize }}</label>
+                        <label
+                            ><input
+                                type="checkbox"
+                                name="equipment"
+                                value="{{ value }}"
+                                {% if value in filters.equipment %}checked{% endif %}
+                            />
+                            {{ value | replace('_', ' ') | capitalize }}</label
+                        >
                     {% endfor %}
                 </div>
             </fieldset>
@@ -48,7 +82,11 @@
         <div class="flex flex-wrap gap-3">
             <button type="submit" class="btn-primary">Apply filters</button>
             {% if filters.active %}
-                <a class="btn-ghost" href="/programs/discover{{ '?archived=true' if archived else '' }}">Clear filters</a>
+                <a
+                    class="btn-ghost"
+                    href="/programs/discover{{ '?archived=true' if archived else '' }}"
+                    >Clear filters</a
+                >
             {% endif %}
         </div>
     </form>

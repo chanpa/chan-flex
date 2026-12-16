@@ -10,8 +10,16 @@
             >
         </nav>
         <div class="flex flex-wrap justify-end items-center gap-2">
-            <a class="btn-ghost" href="/programs/discover{{ '?archived=true' if archived else '' }}">Discover</a>
-            <a class="btn-ghost" href="/programs/saved{{ '?archived=true' if archived else '' }}">Saved</a>
+            <a
+                class="btn-ghost"
+                href="/programs/discover{{ '?archived=true' if archived else '' }}"
+                >Discover</a
+            >
+            <a
+                class="btn-ghost"
+                href="/programs/saved{{ '?archived=true' if archived else '' }}"
+                >Saved</a
+            >
             {% if archived %}
                 <a class="btn-ghost" href="/programs">Following</a>
             {% else %}
@@ -96,8 +104,12 @@
                     Discover a Program to follow or create your own.
                 </p>
                 <div class="flex flex-wrap justify-center gap-2">
-                    <a href="/programs/discover" class="btn-ghost">Discover Programs</a>
-                    <a href="/programs/new" class="btn-primary">+ Create Program</a>
+                    <a href="/programs/discover" class="btn-ghost"
+                        >Discover Programs</a
+                    >
+                    <a href="/programs/new" class="btn-primary"
+                        >+ Create Program</a
+                    >
                 </div>
             {% endif %}
         </div>
