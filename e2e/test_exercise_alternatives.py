@@ -161,6 +161,8 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             workout = page.url
             press = page.get_by_label("Position 1")
             cardio = page.get_by_label("Position 3")
+            await expect(press).to_have_value("")
+            await expect(cardio).to_have_value("")
             await expect(press.locator("option")).to_have_count(3)
             await expect(cardio.locator("option")).to_have_count(4)
             await press.select_option(index=2)

@@ -76,12 +76,14 @@
                                 >Position {{ position }}</span
                             >
                             <select
-                                class="input-field"
+                                class="select-field exercise-choice"
                                 name="choice"
                                 required
                                 aria-label="Position {{ position }}"
                             >
-                                <option value="">Choose an exercise</option>
+                                <option value="" selected disabled hidden>
+                                    Choose an exercise
+                                </option>
                                 {% for row in options %}
                                     {% set choice = row.workout_exercise %}
                                     <option value="{{ choice.id }}">

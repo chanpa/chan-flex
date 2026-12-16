@@ -53,20 +53,26 @@
             method="post"
             action="/sessions/{{ ws.id }}/finish"
             id="finish-form"
+            class="flex flex-col items-end gap-3 sm:w-64 sm:shrink-0"
         >
+            <label
+                for="session-notes"
+                class="hidden sm:block w-full tag text-xs text-muted"
+                >Session notes</label
+            >
             <textarea
                 name="notes"
                 id="session-notes"
-                placeholder="Session notes..."
+                placeholder="How did it go?"
                 rows="2"
-                class="input-field text-sm mb-2 w-48 hidden sm:block"
+                class="input-field text-sm resize-y hidden sm:block"
             ></textarea>
             <button
                 type="submit"
                 {% if not cardio_cards %}
                     onclick="return confirm('Finish this workout?')"
                 {% endif %}
-                class="btn-primary w-full sm:w-auto mb-2"
+                class="btn-primary w-full sm:w-auto"
             >
                 Finish Workout
             </button>
