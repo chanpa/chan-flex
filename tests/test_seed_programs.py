@@ -330,7 +330,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         )
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261217_run_outcomes"
+            == "20261217_schedule"
         )
 
 

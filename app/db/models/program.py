@@ -22,6 +22,17 @@ from app.db.models.user import User
 from app.services.timezones import local_datetime
 
 
+WEEKDAYS = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
+
+
 class Program(Base):
     __tablename__ = "programs"
 
@@ -38,6 +49,7 @@ class Program(Base):
         Boolean, default=False, server_default=false()
     )
 
+    schedule: Mapped[dict[str, str] | None] = mapped_column(JSON)
     progression: Mapped[str | None] = mapped_column(Text)
     source_listing_id: Mapped[str | None] = mapped_column(
         ForeignKey("official_programs.id")
