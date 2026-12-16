@@ -2296,6 +2296,10 @@ async def test_official_program_discovery_from_programs(browser_app):
                             "heading", level=2
                         )
                     ).to_have_count(2)
+                    await page.get_by_role("button", name="Save Program").click()
+                    await expect(
+                        page.get_by_role("button", name="Remove from Saved")
+                    ).to_be_visible()
                     await page.get_by_role("link", name="Discover", exact=True).click()
                     await expect(search).to_have_value("cHaN fLeX")
                     await expect(weekly_frequency).to_have_value("4")
@@ -2320,6 +2324,22 @@ async def test_official_program_discovery_from_programs(browser_app):
                         .click()
                     )
                     await expect(page).to_have_url(programs_url)
+                    await page.get_by_role("link", name="Saved", exact=True).click()
+                    await page.get_by_role("link", name="Upper / Lower").click()
+                    await expect(
+                        page.get_by_role("heading", level=1, name="Upper / Lower")
+                    ).to_be_visible()
+                    await page.get_by_role("button", name="Remove from Saved").click()
+                    await expect(
+                        page.get_by_role("button", name="Save Program")
+                    ).to_be_visible()
+                    await page.get_by_role("link", name="Saved", exact=True).click()
+                    await expect(
+                        page.get_by_text("No saved Programs yet.")
+                    ).to_be_visible()
+                    await page.get_by_role("link", name="Discover", exact=True).click()
+                    await expect(page.get_by_role("searchbox")).to_be_visible()
+                    await page.goto(programs_url)
                     if account == "new":
                         await expect(
                             page.get_by_text("No programs yet")

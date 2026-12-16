@@ -56,17 +56,5 @@
     {% if not listings %}
         <p class="text-muted">No Programs match your filters.</p>
     {% endif %}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)]">
-        {% for listing in listings %}
-            <a href="/programs/discover/{{ listing.id }}{{ query_suffix }}" class="bg-[var(--bg)] hover:bg-surface transition-colors block p-4 sm:p-6">
-                <p class="mb-3 text-sm text-muted">
-                    <span class="tag accent-text border accent-border px-2 py-0.5">{{ sources[listing.source] }}</span>
-                    {% if listing.author %}<span class="ml-2">{{ listing.author }}</span>{% endif %}
-                </p>
-                <h2 class="display font-bold text-xl sm:text-2xl uppercase leading-tight mb-2">{{ listing.name }}</h2>
-                <p class="text-muted text-sm leading-relaxed">{{ listing.description }}</p>
-                {% if listing.frequency_label %}<p class="mt-2 text-sm text-muted">{{ listing.frequency_label }}</p>{% endif %}
-            </a>
-        {% endfor %}
-    </div>
+    {% include "programs/_catalog_cards.html" %}
 {% endblock %}

@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import OfficialProgram, User
+from app.db.models import OfficialProgram, SavedProgram, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
@@ -55,6 +57,31 @@ async def new_program_form(
         request,
         "programs/new.html",
         {},
+        current_user=current_user,
+        active_page="programs",
+    )
+
+
+@router.get("/saved", response_class=HTMLResponse)
+async def saved_programs(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    official = await db.scalars(
+        select(OfficialProgram)
+        .join(SavedProgram)
+        .where(SavedProgram.user_id == current_user.id)
+        .order_by(OfficialProgram.name)
+    )
+    return render(
+        request,
+        "programs/saved.html",
+        {
+            "listings": [CatalogListing.from_official(program) for program in official],
+            "query_suffix": "?from_saved=true",
+            "sources": {"official": "Official"},
+        },
         current_user=current_user,
         active_page="programs",
     )
@@ -120,6 +147,7 @@ async def preview_official_program(
     request: Request,
     listing_id: str,
     archived: bool = False,
+    from_saved: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -132,11 +160,50 @@ async def preview_official_program(
         {
             "listing": listing,
             "archived": archived,
+            "from_saved": from_saved,
+            "saved": await db.get(SavedProgram, (current_user.id, listing_id))
+            is not None,
             "cardio_measurement_rows": cardio_measurement_rows,
             "query_suffix": f"?{request.query_params}" if request.query_params else "",
         },
         current_user=current_user,
         active_page="programs",
+    )
+
+
+@router.post("/discover/{listing_id}/save")
+@router.post("/discover/{listing_id}/unsave")
+async def update_saved_program(
+    request: Request,
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    if await db.get(OfficialProgram, listing_id) is None:
+        raise HTTPException(status_code=404, detail="Official Program not found")
+    if request.url.path.endswith("/save"):
+        insert = (
+            sqlite_insert if db.get_bind().dialect.name == "sqlite" else postgres_insert
+        )
+        await db.execute(
+            insert(SavedProgram)
+            .values(user_id=current_user.id, listing_id=listing_id)
+            .on_conflict_do_nothing(index_elements=["user_id", "listing_id"])
+        )
+    else:
+        await db.execute(
+            delete(SavedProgram).where(
+                SavedProgram.user_id == current_user.id,
+                SavedProgram.listing_id == listing_id,
+            )
+        )
+    await db.commit()
+    preview_path = request.url_for(
+        "preview_official_program", listing_id=listing_id
+    ).path
+    return RedirectResponse(
+        preview_path + (f"?{request.url.query}" if request.url.query else ""),
+        status_code=303,
     )
 
 
