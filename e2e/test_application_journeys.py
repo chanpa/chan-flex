@@ -2243,7 +2243,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                         await expect(
                             page.get_by_text("No programs yet")
                         ).to_be_visible()
-                        programs_label = "Programs"
+                        programs_label = "Following"
                         programs_url = f"{base_url}/programs"
 
                     discover = page.locator(".top-container").get_by_role(
