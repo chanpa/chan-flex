@@ -86,7 +86,40 @@ class PlanMutations:
         except ValueError as exc:
             raise InvalidWorkoutExercise(str(exc)) from exc
 
-        await WorkoutRepository(self.db).add_exercise(
+        repo = WorkoutRepository(self.db)
+        position = None
+        option_index = 0
+        anchor_id = values.edit_id or values.alternative_to
+        if anchor_id:
+            rows = await repo.get_exercises(workout_id)
+            anchor = next((row for row in rows if row.id == anchor_id), None)
+            if anchor is None:
+                raise PlanNotFound("Exercise not found in workout")
+            position = anchor.position
+            if values.edit_id:
+                if values.alternative_to:
+                    raise InvalidWorkoutExercise(
+                        "Choose either edit or add alternative."
+                    )
+                if anchor.exercise_id == exercise.id:
+                    anchor.sets = prescription.sets
+                    anchor.reps = prescription.reps
+                    anchor.rest_seconds = prescription.rest_seconds
+                    anchor.targets = prescription.targets
+                    anchor.notes = values.notes
+                    await self.db.commit()
+                    return
+                # A replacement needs a new identity for historical results.
+                option_index = anchor.option_index
+                anchor.is_archived = True
+            else:
+                option_index = 1 + max(
+                    row.option_index for row in rows if row.position == position
+                )
+
+        await repo.add_exercise(
+            position=position,
+            option_index=option_index,
             workout_id=workout_id,
             exercise_id=values.exercise_id,
             sets=prescription.sets,
@@ -95,6 +128,32 @@ class PlanMutations:
             notes=values.notes,
             targets=prescription.targets,
         )
+        await self.db.commit()
+
+    async def move_position(
+        self,
+        user_id: str,
+        program_id: str,
+        workout_id: str,
+        anchor_id: str,
+        *,
+        up: bool,
+    ) -> None:
+        await self._lock_editable_workout(user_id, program_id, workout_id)
+        rows = await WorkoutRepository(self.db).get_exercises(workout_id)
+        anchor = next((row for row in rows if row.id == anchor_id), None)
+        if anchor is None:
+            raise PlanNotFound("Exercise not found in workout")
+        positions = list(dict.fromkeys(row.position for row in rows))
+        current = anchor.position
+        target = positions.index(current) + (-1 if up else 1)
+        if 0 <= target < len(positions):
+            other = positions[target]
+            for row in rows:
+                if row.position == current:
+                    row.position = other
+                elif row.position == other:
+                    row.position = current
         await self.db.commit()
 
     async def remove_exercise(

@@ -90,7 +90,7 @@
         </section>
     {% endif %}
     {% set total_exercises = namespace(count=0) %}
-    {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}{% endfor %}
+    {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.exercises | unique(attribute="position") | list | length) %}{% endfor %}
 
     <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2 mb-6">
         <p>
@@ -179,12 +179,13 @@
                         >
                             <div class="text-right hidden sm:block">
                                 <p class="display font-bold text-xl">
-                                    {{ workout.exercises | length }}
+                                    {{ workout.exercises | unique(attribute="position") | list | length }}
                                 </p>
                                 <p class="tag text-faint text-xs">exercises</p>
                             </div>
                             <span class="tag text-faint sm:hidden text-xs"
-                                >{{ workout.exercises | length }} ex</span
+                                >{{ workout.exercises | unique(attribute="position") | list | length }}
+                                ex</span
                             >
                             {% if not can_start %}
                                 <span
@@ -194,7 +195,13 @@
                             {% endif %}
                         </div>
                     </a>
-                    {% if can_start %}
+                    {% if can_start and workout.exercises | groupby("position") | length < workout.exercises | length %}
+                        <a
+                            class="btn-primary text-xs"
+                            href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                            >Choose exercises</a
+                        >
+                    {% elif can_start %}
                         <form
                             method="post"
                             action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"

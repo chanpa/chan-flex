@@ -12,6 +12,7 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.dependencies import get_db
+from tests.html_helpers import compact_html
 
 
 def start_path(program, workout):
@@ -251,3 +252,53 @@ async def test_simultaneous_starts_create_at_most_one_active_session(
     assert f'href="{started.headers["location"]}"' in blocked.text
     history = await client.get("/sessions")
     assert history.text.count("In Progress") == 1
+
+
+@pytest.mark.asyncio
+async def test_start_confirms_one_prescription_for_each_position(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    path = start_path(item["program"], item["workout"])
+    first = item["workout_exercise"]
+    other = WorkoutExercise(
+        workout_id=item["workout"].id,
+        exercise_id=item["exercise"].id,
+        position=1,
+        option_index=1,
+        sets=3,
+        reps=12,
+        notes="Slow tempo",
+    )
+    db_session.add(other)
+    await db_session.commit()
+
+    for shortcut in ("/", f"/programs/{item['program'].id}"):
+        page = await client.get(shortcut)
+        assert "Choose exercises" in page.text
+        assert path not in page.text
+    detail = await client.get(path.removesuffix("/start"))
+    assert detail.text.count('name="choice"') == 1
+    assert f'value="{other.id}"' in detail.text
+    for invalid in ([first.id, other.id], [other.id, other.id], ["unknown"]):
+        assert (await client.post(path, data={"choice": invalid})).status_code == 422
+    assert (await client.post(path)).status_code == 422
+    started = await client.post(path, data={"choice": other.id})
+    url = started.headers["location"]
+    assert (await client.post(path, data={"choice": first.id})).headers[
+        "location"
+    ] == url
+    active = await client.get(url)
+    assert "Slow tempo" in active.text
+    assert f'id="exercise-{other.id}"' in active.text
+    assert f'id="exercise-{first.id}"' not in active.text
+    assert (await client.post(f"{url}/finish")).status_code == 303
+    history = await client.get(url)
+    assert "3 × 12" in compact_html(history.text)
+    assert "2 × 8" not in compact_html(history.text)
+
+    later = await client.post(path, data={"choice": first.id})
+    later_url = later.headers["location"]
+    assert (await client.post(f"{later_url}/finish")).status_code == 303
+    assert "2 × 8" in compact_html((await client.get(later_url)).text)
+    assert "3 × 12" in compact_html((await client.get(url)).text)

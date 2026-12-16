@@ -38,17 +38,18 @@
                 {% endif %}
             </div>
             <div class="flex flex-col gap-2 sm:gap-3 shrink-0 justify-between">
+                {% set position_count = workout.exercises | unique(attribute="position") | list | length %}
                 {% set total_sets = namespace(count=0) %}
                 {% for we in workout.exercises %}{% if we.sets %}{% set total_sets.count = total_sets.count + we.sets %}{% endif %}{% endfor %}
                 <div
                     class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
                 >
                     <p class="display font-extrabold text-2xl sm:text-3xl">
-                        {{ workout.exercises | length }}
+                        {{ position_count }}
                     </p>
                     <p class="tag text-faint text-xs">Exercises</p>
                 </div>
-                {% if total_sets.count %}
+                {% if total_sets.count and position_count == workout.exercises | length %}
                     <div
                         class="text-right border border-theme px-3 sm:px-5 py-2 sm:py-3 flex-1 flex flex-col items-end justify-center"
                     >
@@ -67,8 +68,42 @@
                 <form
                     method="post"
                     action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                    class="shrink-0"
+                    class="min-w-0 max-w-full"
                 >
+                    {% for position, options in prescription_rows | groupby("workout_exercise.position") if needs_choice and options | length > 1 %}
+                        <label class="block mb-3">
+                            <span class="tag text-muted"
+                                >Position {{ position }}</span
+                            >
+                            <select
+                                class="input-field"
+                                name="choice"
+                                required
+                                aria-label="Position {{ position }}"
+                            >
+                                <option value="">Choose an exercise</option>
+                                {% for row in options %}
+                                    {% set choice = row.workout_exercise %}
+                                    <option value="{{ choice.id }}">
+                                        {{ choice.exercise.name }} ·
+                                        {% if row.is_cardio %}
+                                            {{ row.targets | map(attribute="display") | join(" · ") }}
+                                        {% else %}
+                                            {{ choice.sets }}
+                                            × {{ choice.reps }}
+                                            {% if choice.rest_seconds %}
+                                                · {{ choice.rest_seconds }}s
+                                                rest
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if choice.notes %}
+                                            · {{ choice.notes }}
+                                        {% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endfor %}
                     <button
                         type="submit"
                         class="btn-primary py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
@@ -113,6 +148,10 @@
     <div class="card-stack mb-6 sm:mb-10">
         {% for row in prescription_rows %}
             {% set we = row.workout_exercise %}
+            {% set first_choice = loop.changed(we.position) %}
+            {% if not first_choice %}
+                <p class="tag accent-text text-center">or</p>
+            {% endif %}
             <div
                 class="bg-surface border border-theme"
                 data-workout-exercise-id="{{ we.id }}"
@@ -161,6 +200,36 @@
                                 </form>
                             {% endif %}
                         </div>
+                        {% if available %}
+                            <div
+                                class="flex flex-wrap gap-3 mb-3 text-sm accent-text"
+                            >
+                                <a href="?edit_id={{ we.id }}#exercise-editor"
+                                    >Edit</a
+                                >
+                                {% if first_choice %}
+                                    <a
+                                        href="?alternative_to={{ we.id }}#exercise-editor"
+                                        >Add alternative</a
+                                    >
+                                    {% for direction in ("up", "down") %}
+                                        {% if (direction == "up" and we.position != workout.exercises[0].position) or (direction == "down" and we.position != workout.exercises[-1].position) %}
+                                            <form
+                                                method="post"
+                                                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/move/{{ direction }}"
+                                            >
+                                                <button
+                                                    type="submit"
+                                                    class="btn-ghost text-xs"
+                                                >
+                                                    Move {{ direction }}
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        {% endif %}
                         {% if not row.is_cardio %}
                             <div class="flex gap-1.5 flex-wrap mb-3">
                                 {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
@@ -309,11 +378,16 @@
 
     {% if available %}
         <!-- Add exercise -->
-        <div class="border border-theme p-4 sm:p-6">
+        <div id="exercise-editor" class="border border-theme p-4 sm:p-6">
             <h2
                 class="display font-bold text-xl sm:text-2xl uppercase mb-4 sm:mb-5"
             >
-                Add Exercise
+                {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
+                {% if add_form %}
+                    <a class="btn-ghost text-sm" href="{{ request.url.path }}"
+                        >Cancel</a
+                    >
+                {% endif %}
             </h2>
             <div class="exercise-search-wrapper mb-3 sm:mb-4">
                 <input
@@ -343,6 +417,19 @@
                 id="add-exercise-form"
                 class="hidden"
             >
+                {% if add_form and add_form.edit_id %}
+                    <input
+                        type="hidden"
+                        name="edit_id"
+                        value="{{ add_form.edit_id }}"
+                    />
+                {% elif add_form and add_form.alternative_to %}
+                    <input
+                        type="hidden"
+                        name="alternative_to"
+                        value="{{ add_form.alternative_to }}"
+                    />
+                {% endif %}
                 <input
                     type="hidden"
                     name="exercise_id"
@@ -466,7 +553,7 @@
                     type="submit"
                     class="btn-primary w-full sm:w-auto py-3 px-8"
                 >
-                    Add to Workout
+                    {{ "Save changes" if add_form and add_form.edit_id else "Add to Workout" }}
                 </button>
             </form>
         </div>

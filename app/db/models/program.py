@@ -142,7 +142,7 @@ class Workout(Base):
     program: Mapped[Program] = relationship(back_populates="workouts")
     exercises: Mapped[list["WorkoutExercise"]] = relationship(
         back_populates="workout",
-        order_by="WorkoutExercise.position",
+        order_by=lambda: (WorkoutExercise.position, WorkoutExercise.option_index),
         cascade="all, delete-orphan",
         primaryjoin=lambda: and_(
             Workout.id == WorkoutExercise.workout_id,
@@ -162,6 +162,7 @@ class WorkoutExercise(Base):
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
     exercise_id: Mapped[str] = mapped_column(ForeignKey("exercises.id"), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
+    option_index: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     sets: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=3)
     reps: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=10)
     rest_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)

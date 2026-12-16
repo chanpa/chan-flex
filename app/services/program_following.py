@@ -11,6 +11,7 @@ from app.db.models import (
     WorkoutExercise,
 )
 from app.db.models.exercise import ExerciseType
+from app.db.models.official_program import published_positions
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.services.activity_types import exercise_supported_measurements
@@ -68,7 +69,9 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
     )
     db.add(program)
     await db.flush()
-    exercise_ids = await _resolve_exercise_ids(db, snapshot["workouts"])
+    exercise_ids = await _resolve_exercise_ids(
+        db, snapshot["workouts"], community=community
+    )
     for day, workout_snapshot in enumerate(snapshot["workouts"], 1):
         program_workout = Workout(
             program_id=program.id,
@@ -79,6 +82,7 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
                 WorkoutExercise(
                     exercise_id=exercise_ids[row["name"]],
                     position=position,
+                    option_index=option_index,
                     sets=row.get("sets"),
                     reps=row.get("reps"),
                     rest_seconds=row.get("rest_seconds"),
@@ -86,7 +90,10 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
                     targets=row.get("targets"),
                     measurement_units=row.get("measurement_units"),
                 )
-                for position, row in enumerate(workout_snapshot["exercises"], 1)
+                for position, choices in enumerate(
+                    published_positions(workout_snapshot), 1
+                )
+                for option_index, row in enumerate(choices)
             ],
         )
         db.add(program_workout)
@@ -96,9 +103,14 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
 
 
 async def _resolve_exercise_ids(
-    db: AsyncSession, workouts: list[dict]
+    db: AsyncSession, workouts: list[dict], *, community: bool
 ) -> dict[str, str]:
-    names = {row["name"] for workout in workouts for row in workout["exercises"]}
+    names = {
+        row["name"]
+        for workout in workouts
+        for choices in published_positions(workout)
+        for row in choices
+    }
     candidates = {name: (name, f"{name} (Official)") for name in names}
     found = await db.scalars(
         select(Exercise).where(
@@ -111,6 +123,9 @@ async def _resolve_exercise_ids(
     exercise_ids = {}
     repository = ExerciseRepository(db)
     for name in sorted(names):
+        if community and name in existing:
+            exercise_ids[name] = existing[name].id
+            continue
         definition = DEFAULT_EXERCISES_BY_NAME.get(name)
         if definition is not None:
             for candidate in candidates[name]:

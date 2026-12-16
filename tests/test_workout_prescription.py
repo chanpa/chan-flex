@@ -349,3 +349,72 @@ class TestPrescriptionRace:
                     }
                 )
             assert saved_session.prescription == expected_prescription
+
+
+async def test_prescribe_an_explicit_alternative(client, workout_with_exercise):
+    row = workout_with_exercise["workout_exercise"]
+    url = f"/programs/{workout_with_exercise['program'].id}/workouts/{row.workout_id}"
+    data = {"exercise_id": row.exercise_id, "sets": 2, "reps": 8}
+    assert (await client.post(f"{url}/exercises", data=data)).status_code == 303
+    data["alternative_to"] = row.id
+    assert (await client.post(f"{url}/exercises", data=data)).status_code == 303
+    page = await client.get(url)
+    assert [n for n, _ in prescription(page)] == [1, 1, 2]
+    assert ">or<" in page.text
+
+
+async def test_edit_alternative_validates_and_preserves_its_position(
+    client, workout_with_exercise
+):
+    row = workout_with_exercise["workout_exercise"]
+    url = f"/programs/{workout_with_exercise['program'].id}/workouts/{row.workout_id}"
+    data = {
+        "exercise_id": row.exercise_id,
+        "sets": 2,
+        "reps": 8,
+        "alternative_to": row.id,
+    }
+    assert (await client.post(f"{url}/exercises", data=data)).status_code == 303
+    edit_url = f"{url}?edit_id={row.id}"
+    assert 'name="edit_id"' in (await client.get(edit_url)).text
+    data.pop("alternative_to")
+    data.update(edit_id=row.id, notes="Slow tempo", sets=0)
+    invalid = await client.post(f"{url}/exercises", data=data)
+    assert invalid.status_code == 422
+    assert 'name="edit_id"' in invalid.text
+    data["sets"] = 4
+    assert (await client.post(f"{url}/exercises", data=data)).status_code == 303
+    page = await client.get(url)
+    assert "Slow tempo" in page.text
+    assert [n for n, _ in prescription(page)] == [1, 1]
+
+
+async def test_move_and_remove_keep_positions_together(client, workout_with_exercise):
+    row = workout_with_exercise["workout_exercise"]
+    url = f"/programs/{workout_with_exercise['program'].id}/workouts/{row.workout_id}"
+    data = {"exercise_id": row.exercise_id}
+    for anchor in (None, row.id, row.id):
+        response = await client.post(
+            f"{url}/exercises", data=dict(data, alternative_to=anchor)
+        )
+        assert response.status_code == 303
+    assert (await client.get(f"{url}?alternative_to={row.id}")).status_code == 200
+    path = f"{url}/exercises/{row.id}"
+    assert (await client.post(f"{path}/move/down")).status_code == 303
+    assert [n for n, _ in prescription(await client.get(url))] == [1, 2, 2, 2]
+    assert (await client.post(f"{path}/delete")).status_code == 303
+    assert [n for n, _ in prescription(await client.get(url))] == [1, 2, 2]
+
+
+async def test_resume_from_detail_needs_no_new_choice(client, workout_with_exercise):
+    row = workout_with_exercise["workout_exercise"]
+    url = f"/programs/{workout_with_exercise['program'].id}/workouts/{row.workout_id}"
+    started = await client.post(f"{url}/start")
+    assert started.status_code == 303
+    data = {"exercise_id": row.exercise_id, "alternative_to": row.id}
+    assert (await client.post(f"{url}/exercises", data=data)).status_code == 303
+    detail = await client.get(url)
+    assert 'name="choice"' not in detail.text
+    assert (await client.post(f"{url}/start")).headers["location"] == started.headers[
+        "location"
+    ]

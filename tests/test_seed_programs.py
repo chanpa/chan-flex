@@ -1,4 +1,3 @@
-from tests.html_helpers import compact_html
 import os
 import re
 import subprocess
@@ -11,6 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.db.models import OfficialProgram, User, Workout
 from app.dependencies import get_db
+from tests.html_helpers import compact_html
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -330,7 +330,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         )
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261216_following_paused"
+            == "20261217_alternatives"
         )
 
 

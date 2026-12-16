@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import ValidationError
@@ -16,6 +16,7 @@ from app.services.session_writes import (
     ActiveSessionsExist,
     CardioResultEditConflict,
     CardioTimerConflict,
+    InvalidWorkoutChoice,
     SessionSetEditConflict,
     SessionStateConflict,
     SessionWriteNotFound,
@@ -35,18 +36,19 @@ async def start_session(
     request: Request,
     program_id: str,
     workout_id: str,
+    choice: list[str] = Form(default_factory=list),
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
     try:
         session_id = await SessionWrites(db).start(
-            current_user.id, program_id, workout_id
+            current_user.id, program_id, workout_id, choice
         )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except WorkoutUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except WorkoutHasNoExercises as exc:
+    except (WorkoutHasNoExercises, InvalidWorkoutChoice) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ActiveSessionsExist as exc:
         return render(

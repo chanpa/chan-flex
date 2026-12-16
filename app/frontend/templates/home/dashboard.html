@@ -96,19 +96,27 @@
                                             >
                                         </div>
                                     </div>
-                                    <form
-                                        method="post"
-                                        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                                        class="shrink-0"
-                                    >
-                                        <button
-                                            type="submit"
-                                            class="{{ 'btn-primary' if is_next else 'btn-ghost' }} text-xs"
-                                            aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
+                                    {% if workout.exercises | groupby("position") | length < workout.exercises | length %}
+                                        <a
+                                            class="btn-primary text-xs"
+                                            href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                                            >Choose exercises</a
                                         >
-                                            Start
-                                        </button>
-                                    </form>
+                                    {% else %}
+                                        <form
+                                            method="post"
+                                            action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                                            class="shrink-0"
+                                        >
+                                            <button
+                                                type="submit"
+                                                class="{{ 'btn-primary' if is_next else 'btn-ghost' }} text-xs"
+                                                aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
+                                            >
+                                                Start
+                                            </button>
+                                        </form>
+                                    {% endif %}
                                 </li>
                             {% endfor %}
                         </ul>

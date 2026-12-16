@@ -217,3 +217,43 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
     assert (await client.post(f"{fresh}/restore")).status_code == 303
     assert (await client.post(f"{copy}/restore")).status_code == 409
     assert (await client.get(history)).status_code == 200
+
+
+async def test_discover_matches_each_position_and_follow_keeps_options(
+    client, db_session, listing
+):
+    workout = listing.workouts[0]
+    press, walk, _ = workout["exercises"]
+    listing.workouts = [
+        {
+            **workout,
+            "exercises": [
+                {
+                    **press,
+                    "alternatives": [
+                        {
+                            **press,
+                            "name": "Barbell Bench Press",
+                            "sets": 3,
+                            "notes": "Slow press",
+                        }
+                    ],
+                },
+                walk,
+            ],
+        }
+    ]
+    await db_session.commit()
+    discover = "/programs/discover?equipment=barbell"
+    assert listing.name not in (await client.get(discover)).text
+    assert listing.name in (await client.get(discover + "&equipment=machine")).text
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert "Slow press" in preview.text
+    assert "3 sets × 8 reps" in " ".join(preview.text.split())
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    detail = await client.get(copy)
+    workout_url = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)[0]
+    copied = await client.get(workout_url)
+    assert "Slow press" in copied.text
+    assert "Position 1" in copied.text
+    assert "Position 2" not in copied.text

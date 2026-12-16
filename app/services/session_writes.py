@@ -1,5 +1,6 @@
 from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timezone
+from itertools import groupby
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,6 +63,30 @@ class CardioTimerConflict(SessionStateConflict):
     def __init__(self, message: str, timers: dict[str, CardioTimerState], now_ms: int):
         super().__init__(message)
         self.timers = timer_snapshot(timers, now_ms)
+
+
+class InvalidWorkoutChoice(Exception):
+    pass
+
+
+def _selected_exercises(
+    rows: list[WorkoutExercise], choices: list[str]
+) -> list[WorkoutExercise]:
+    remaining = set(choices)
+    selected = []
+    for _, group in groupby(rows, key=lambda row: row.position):
+        options = list(group)
+        if len(options) == 1:
+            selected.append(options[0])
+            continue
+        matches = [row for row in options if row.id in remaining]
+        if len(matches) != 1:
+            raise InvalidWorkoutChoice("Choose one exercise at each position.")
+        selected.append(matches[0])
+        remaining.remove(matches[0].id)
+    if remaining or len(set(choices)) != len(choices):
+        raise InvalidWorkoutChoice("Invalid exercise selection.")
+    return selected
 
 
 class WorkoutHasNoExercises(Exception):
@@ -145,7 +170,9 @@ class SessionWrites:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def start(self, user_id: str, program_id: str, workout_id: str) -> str:
+    async def start(
+        self, user_id: str, program_id: str, workout_id: str, choices: list[str]
+    ) -> str:
         await lock_user_writes(self.db, user_id)
         program = await ProgramRepository(self.db).get_by_id(program_id, user_id)
         if not program:
@@ -177,6 +204,8 @@ class SessionWrites:
         exercises = await workouts.get_exercises(workout_id)
         if not exercises:
             raise WorkoutHasNoExercises("This workout has no exercises")
+
+        exercises = _selected_exercises(exercises, choices)
 
         run = await ProgramRepository(self.db).get_open_run(program.id)
         if run is None:

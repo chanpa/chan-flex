@@ -84,6 +84,7 @@
     >
         {% for group in grouped %}
             {% set we = group.workout_exercise %}
+            {% set target = targets.get(group.workout_exercise_id) %}
             {% set cardio = cardio_cards.get(group.workout_exercise_id) %}
             <div
                 class="border border-theme"
@@ -126,14 +127,18 @@
                     {% if we and not cardio %}
                         <div class="text-right shrink-0">
                             <p class="display font-bold text-xl text-muted">
-                                {{ we.sets }}
-                                <span class="text-faint">×</span> {{ we.reps }}
+                                {{ target.sets if target else we.sets }}
+                                <span class="text-faint">×</span>
+                                {{ target.reps if target else we.reps }}
                             </p>
                             <p class="tag text-faint text-xs">prescribed</p>
                         </div>
                     {% endif %}
                 </div>
 
+                {% if target and target.notes and not cardio %}
+                    <p class="text-sm break-words mb-3">{{ target.notes }}</p>
+                {% endif %}
                 {% if cardio %}
                     {{ cardio_ui.active(cardio, ws.id, group.workout_exercise_id) }}
                 {% else %}

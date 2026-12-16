@@ -1,5 +1,34 @@
-from app.db.models import Program
-from app.services.program_catalog import CatalogListing
+from itertools import groupby
+
+from app.db.models import Program, WorkoutExercise
+from app.services.activity_types import Measurement, measurement_unit
+from app.services.program_catalog import CatalogListing, available_choices
+
+
+def snapshot_position(options: list[WorkoutExercise]) -> dict:
+    first, *alternatives = [
+        {
+            "name": item.exercise.name,
+            "sets": item.sets,
+            "reps": item.reps,
+            "rest_seconds": item.rest_seconds,
+            "targets": item.targets,
+            "measurement_units": {
+                key: measurement_unit(Measurement(key), item.exercise.activity_type)
+                for key in item.targets or {}
+            }
+            | (item.measurement_units or {})
+            or None,
+            "notes": item.notes or "",
+            "equipment": item.exercise.equipment.value
+            if item.exercise.equipment
+            else None,
+        }
+        for item in options
+    ]
+    if alternatives:
+        first["alternatives"] = alternatives
+    return first
 
 
 def snapshot_program(program: Program) -> dict:
@@ -14,19 +43,10 @@ def snapshot_program(program: Program) -> dict:
                 "day_number": workout.day_number,
                 "notes": workout.notes or "",
                 "exercises": [
-                    {
-                        "name": item.exercise.name,
-                        "sets": item.sets,
-                        "reps": item.reps,
-                        "rest_seconds": item.rest_seconds,
-                        "targets": item.targets,
-                        "measurement_units": item.measurement_units,
-                        "notes": item.notes or "",
-                        "equipment": item.exercise.equipment.value
-                        if item.exercise.equipment
-                        else None,
-                    }
-                    for item in workout.exercises
+                    snapshot_position(list(options))
+                    for _, options in groupby(
+                        workout.exercises, key=lambda row: row.position
+                    )
                 ],
             }
             for workout in program.available_workouts
@@ -44,16 +64,6 @@ def community_listing(publication):
         goals=tuple(publication.goals),
         experience=publication.experience,
         weekly_frequency=tuple(publication.weekly_frequency),
-        equipment=frozenset(
-            item["equipment"]
-            for workout in publication.snapshot["workouts"]
-            for item in workout["exercises"]
-            if item.get("equipment")
-        ),
         duration_weeks=publication.duration_weeks,
-        equipment_known=all(
-            item.get("equipment") is not None
-            for workout in publication.snapshot["workouts"]
-            for item in workout["exercises"]
-        ),
+        position_equipment=available_choices(publication.snapshot["workouts"]),
     )
