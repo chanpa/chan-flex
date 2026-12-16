@@ -109,7 +109,13 @@ async def test_published_statistics_count_distinct_saves_and_current_copies(
         goals=["strength"],
         experience="intermediate",
         weekly_frequency=[2, 2],
-        snapshot={"workouts": []},
+        snapshot={
+            "name": "Lifecycle stats one",
+            "description": "",
+            "progression": "",
+            "duration_weeks": None,
+            "workouts": [],
+        },
     )
     first = User(google_id="stats-first", email="stats-first@example.test")
     second = User(google_id="stats-second", email="stats-second@example.test")
@@ -126,10 +132,132 @@ async def test_published_statistics_count_distinct_saves_and_current_copies(
 
     page = await client.get("/programs/published")
     assert page.status_code == 200
-    assert "2 saves · 1 current followers" in page.text
+    assert "2 saves · 1 current followers" in page.text, page.text[
+        page.text.find("Lifecycle stats one") : page.text.find("Lifecycle stats one")
+        + 400
+    ]
     assert first.email not in page.text
     assert second.email not in page.text
     assert "stats-first" not in page.text
+
+
+async def test_published_counts_follow_save_stop_restore_lifecycle_and_listing_scope(
+    client, anonymous_client, db_session, workout_with_exercise, login_as
+):
+    source = workout_with_exercise["program"]
+    first_listing = CommunityProgram(
+        author_id=source.user_id,
+        display_name="Author name",
+        source_program_id=source.id,
+        name="Lifecycle stats one",
+        description="",
+        goals=["strength"],
+        experience="intermediate",
+        weekly_frequency=[2, 2],
+        snapshot={
+            "name": "Lifecycle stats one",
+            "description": "",
+            "progression": "",
+            "duration_weeks": None,
+            "workouts": [],
+        },
+    )
+    second_listing = CommunityProgram(
+        author_id=source.user_id,
+        display_name="Author name",
+        source_program_id=source.id,
+        name="Lifecycle stats two",
+        description="",
+        goals=["strength"],
+        experience="intermediate",
+        weekly_frequency=[2, 2],
+        snapshot={
+            "name": "Lifecycle stats two",
+            "description": "",
+            "progression": "",
+            "duration_weeks": None,
+            "workouts": [],
+        },
+    )
+    follower_one = User(google_id="matrix-one", email="matrix-one@example.test")
+    follower_two = User(google_id="matrix-two", email="matrix-two@example.test")
+    other_author = User(google_id="matrix-author", email="matrix-author@example.test")
+    db_session.add_all(
+        [first_listing, second_listing, follower_one, follower_two, other_author]
+    )
+    await db_session.commit()
+
+    client.cookies.clear()
+    login_as(client, follower_one.id)
+    assert (
+        await client.post(f"/programs/discover/{first_listing.id}/save")
+    ).status_code == 303
+    assert (
+        await client.post(f"/programs/discover/{first_listing.id}/save")
+    ).status_code == 303
+    first_follow = await client.post(f"/programs/discover/{first_listing.id}/follow")
+    assert first_follow.status_code == 303
+    copy_url = first_follow.headers["location"]
+    client.cookies.clear()
+    login_as(client, follower_two.id)
+    assert (
+        await client.post(f"/programs/discover/{first_listing.id}/save")
+    ).status_code == 303
+
+    client.cookies.clear()
+    login_as(client, source.user_id)
+    page = await client.get("/programs/published")
+    title = page.text.find("Lifecycle stats one")
+    assert "2 saves · 1 current followers" in page.text, page.text[
+        max(0, title - 80) : title + 500
+    ]
+    for private_value in (
+        follower_one.email,
+        follower_two.email,
+        follower_one.google_id,
+    ):
+        assert private_value not in page.text
+
+    client.cookies.clear()
+    login_as(client, follower_one.id)
+    assert (
+        await client.post(f"/programs/discover/{first_listing.id}/unsave")
+    ).status_code == 303
+    assert (
+        await client.post(f"/programs/discover/{first_listing.id}/unsave")
+    ).status_code == 303
+    client.cookies.clear()
+    login_as(client, source.user_id)
+    page = await client.get("/programs/published")
+    assert "1 saves · 1 current followers" in page.text
+
+    client.cookies.clear()
+    login_as(client, follower_one.id)
+    assert (await client.post(f"{copy_url}/archive")).status_code == 303
+    assert (await client.post(f"{copy_url}/archive")).status_code == 303
+    client.cookies.clear()
+    login_as(client, source.user_id)
+    page = await client.get("/programs/published")
+    assert "1 saves · 0 current followers" in page.text
+
+    client.cookies.clear()
+    login_as(client, follower_one.id)
+    assert (await client.post(f"{copy_url}/restore")).status_code == 303
+    assert (await client.post(f"{copy_url}/restore")).status_code == 303
+    client.cookies.clear()
+    login_as(client, source.user_id)
+    page = await client.get("/programs/published")
+    assert "1 saves · 1 current followers" in page.text
+    second_card = page.text.split("Lifecycle stats two", 1)[1]
+    assert "0 saves · 0 current followers" in second_card
+
+    anonymous_client.cookies.clear()
+    login_as(anonymous_client, other_author.id)
+    denied = await anonymous_client.get("/programs/published")
+    assert denied.status_code == 200
+    assert "Lifecycle stats one" not in denied.text
+    assert "1 saves" not in denied.text
+    assert "matrix-one" not in denied.text and "matrix-two" not in denied.text
 
 
 async def test_community_follow_creates_one_independent_copy(
