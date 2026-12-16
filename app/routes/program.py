@@ -14,6 +14,12 @@ from app.services.plan_mutations import (
     PlanMutations,
     PlanNotFound,
 )
+from app.services.program_catalog import (
+    EXPERIENCE,
+    GOALS,
+    CatalogFilters,
+    CatalogListing,
+)
 
 router = APIRouter(prefix="/programs", tags=["programs"])
 
@@ -61,11 +67,49 @@ async def discover_programs(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    listings = await db.scalars(select(OfficialProgram).order_by(OfficialProgram.name))
+    official = await db.scalars(select(OfficialProgram).order_by(OfficialProgram.name))
+    catalog = [CatalogListing.from_official(program) for program in official]
+    filters = CatalogFilters.from_query(request.query_params)
+    sources = {"official": "Official", "community": "Community"}
+    durations = sorted(
+        {item.duration_weeks for item in catalog if item.duration_weeks is not None}
+    )
+    filter_choices = (
+        (
+            "source",
+            "Source",
+            [
+                (key, label)
+                for key, label in sources.items()
+                if any(item.source == key for item in catalog)
+            ],
+        ),
+        ("experience", "Experience", EXPERIENCE.items()),
+        ("frequency", "Sessions per week", [(str(n), n) for n in range(1, 8)]),
+        (
+            "duration",
+            "Planned duration",
+            [
+                ("open-ended", "Open-ended"),
+                *((str(weeks), f"{weeks} weeks") for weeks in durations),
+            ],
+        ),
+    )
     return render(
         request,
         "programs/discover.html",
-        {"listings": listings.all(), "archived": archived},
+        {
+            "listings": [item for item in catalog if filters.matches(item)],
+            "archived": archived,
+            "query_suffix": f"?{request.query_params}" if request.query_params else "",
+            "filters": filters,
+            "filter_choices": filter_choices,
+            "goals": GOALS,
+            "equipment_options": sorted(
+                {equipment for item in catalog for equipment in item.equipment}
+            ),
+            "sources": sources,
+        },
         current_user=current_user,
         active_page="programs",
     )
@@ -89,6 +133,7 @@ async def preview_official_program(
             "listing": listing,
             "archived": archived,
             "cardio_measurement_rows": cardio_measurement_rows,
+            "query_suffix": f"?{request.query_params}" if request.query_params else "",
         },
         current_user=current_user,
         active_page="programs",

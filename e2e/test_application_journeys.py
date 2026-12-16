@@ -2252,7 +2252,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await expect(discover).to_be_in_viewport()
                     await discover.click()
                     await expect(
-                        page.get_by_text("Official", exact=True)
+                        page.get_by_role("link").get_by_text("Official", exact=True)
                     ).to_have_count(4)
 
                     for name in names:
@@ -2278,6 +2278,41 @@ async def test_official_program_discovery_from_programs(browser_app):
                         await page.get_by_role(
                             "link", name="Discover", exact=True
                         ).click()
+
+                    search = page.get_by_role("searchbox", name="Search Programs")
+                    weekly_frequency = page.get_by_label("Sessions per week")
+                    await search.fill("  cHaN fLeX  ")
+                    await weekly_frequency.select_option("4")
+                    await page.get_by_role("button", name="Apply filters").click()
+                    await expect(
+                        page.get_by_role("link").get_by_text("Official", exact=True)
+                    ).to_have_count(1)
+                    assert await page.evaluate(
+                        "document.documentElement.scrollWidth <= window.innerWidth"
+                    )
+                    await page.get_by_role("link", name="Upper / Lower").click()
+                    await expect(
+                        page.get_by_role("list", name="Workout sequence").get_by_role(
+                            "heading", level=2
+                        )
+                    ).to_have_count(2)
+                    await page.get_by_role("link", name="Discover", exact=True).click()
+                    await expect(search).to_have_value("cHaN fLeX")
+                    await expect(weekly_frequency).to_have_value("4")
+                    await expect(
+                        page.get_by_role("link").get_by_text("Official", exact=True)
+                    ).to_have_count(1)
+                    await search.fill("no such program")
+                    await page.get_by_role("button", name="Apply filters").click()
+                    await expect(
+                        page.get_by_text("No Programs match your filters.")
+                    ).to_be_visible()
+                    await page.get_by_role("link", name="Clear filters").click()
+                    await expect(search).to_have_value("")
+                    await expect(weekly_frequency).to_have_value("")
+                    await expect(
+                        page.get_by_role("link").get_by_text("Official", exact=True)
+                    ).to_have_count(4)
 
                     await (
                         page.get_by_role("navigation", name="Breadcrumb")
