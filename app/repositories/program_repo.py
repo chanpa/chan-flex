@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -72,22 +72,6 @@ class ProgramRepository:
         return await self.session.scalar(
             select(ProgramRun).where(ProgramRun.program_id == program_id, open_run)
         )
-
-    async def get_program_count(self, user_id: str) -> int:
-        return await self.session.scalar(
-            select(func.count(Program.id)).where(
-                Program.user_id == user_id, Program.is_archived.is_(False)
-            )
-        )
-
-    async def get_most_recent_program(self, user_id: str) -> Program | None:
-        result = await self.session.execute(
-            self._base_query()
-            .where(Program.user_id == user_id, Program.is_archived.is_(False))
-            .order_by(Program.updated_at.desc())
-            .limit(1)
-        )
-        return result.scalar_one_or_none()
 
     async def create(
         self,

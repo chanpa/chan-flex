@@ -11,6 +11,63 @@
         </h1>
     </div>
 
+    {% if active_sessions %}
+        <section class="summary p-4 sm:p-6 mb-8" aria-labelledby="dashboard-active-title">
+            <h2 id="dashboard-active-title" class="display text-xl sm:text-2xl font-bold mb-4">Active Session</h2>
+            <div class="card-stack">
+                {% for session in active_sessions %}
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="display font-bold break-words min-w-0">{{ session.workout.name }}</p>
+                        <a class="btn-primary shrink-0" href="/sessions/{{ session.id }}">Resume</a>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="mb-8 sm:mb-12" aria-labelledby="dashboard-followed-title">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <h2 id="dashboard-followed-title" class="display font-bold text-2xl sm:text-3xl uppercase">Followed Programs</h2>
+            <a class="btn-ghost shrink-0" href="/programs/discover">Discover</a>
+        </div>
+        <div class="card-stack">
+            {% for item in followed_programs %}
+                {% set program = item.program %}
+                <article class="border border-theme" aria-labelledby="dashboard-program-{{ program.id }}">
+                    <a href="/programs/{{ program.id }}" class="card-header p-4 sm:p-6 block border-b border-theme">
+                        <h3 id="dashboard-program-{{ program.id }}" class="display font-bold text-xl sm:text-2xl break-words">{{ program.name }}</h3>
+                    </a>
+                    {% if item.workouts %}
+                        <ul class="divide-y divide-[var(--border-subtle)]">
+                            {% for number, workout in item.workouts %}
+                                {% set is_next = workout.id == item.next_workout_id %}
+                                <li class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <span class="display font-extrabold text-xl text-faint shrink-0 w-6">{{ number }}</span>
+                                        <div class="min-w-0">
+                                            {% if is_next %}<p class="tag accent-text text-xs mb-1">Next Workout</p>{% endif %}
+                                            <a href="/programs/{{ program.id }}/workouts/{{ workout.id }}" class="display font-bold break-words hover:[color:var(--accent)]">{{ workout.name }}</a>
+                                        </div>
+                                    </div>
+                                    <form method="post" action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start" class="shrink-0">
+                                        <button type="submit" class="{{ 'btn-primary' if is_next else 'btn-ghost' }} text-xs" aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}">Start</button>
+                                    </form>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="p-4 sm:p-6">
+                            <p class="text-muted mb-3">No workouts ready to start</p>
+                            <a class="btn-ghost" href="/programs/{{ program.id }}">Manage Workouts</a>
+                        </div>
+                    {% endif %}
+                </article>
+            {% else %}
+                <p class="text-muted">No followed Programs yet</p>
+            {% endfor %}
+        </div>
+    </section>
+
     {% from "components/ui.html" import summary %}
     <div class="summary-grid grid-cols-3 stats mb-8 sm:mb-12">
         {{ summary('Program' if program_count == 1 else 'Programs', 'program', count=program_count) }}
@@ -40,91 +97,6 @@
         </a>
         <p class="text-xs text-faint mt-2">One square per local date. Session counts use the same finished-session records as Progress.</p>
     </section>
-
-    <!-- Recent program -->
-    {% if recent_program %}
-        <div class="mb-8 sm:mb-12">
-            <p class="tag text-muted mb-4">Continue where you left off</p>
-            <div class="border border-theme">
-                <a
-                    href="/programs/{{ recent_program.id }}"
-                    class="flex card-header items-center justify-between p-5 sm:p-8 transition-colors group block border-b border-theme"
-                >
-                    <div class="min-w-0">
-                        {% if recent_program.duration_weeks %}
-                            <span
-                                class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5 inline-block mb-2"
-                            >
-                                {{ recent_program.duration_weeks }} weeks
-                            </span>
-                        {% endif %}
-                        <h2
-                            class="display font-extrabold text-2xl sm:text-4xl uppercase group-hover:accent-text transition-colors truncate"
-                        >
-                            {{ recent_program.name }}
-                        </h2>
-                        {% if recent_program.description %}
-                            <p class="text-sm mt-1 line-clamp-1 text-muted">
-                                {{ recent_program.description }}
-                            </p>
-                        {% endif %}
-                    </div>
-                    <span
-                        class="text-faint text-2xl ml-4 shrink-0 group-hover:accent-text transition-colors"
-                        >→</span
-                    >
-                </a>
-
-                {% if recent_program.available_workouts %}
-                    <div class="divide-y divide-[var(--border-subtle)]">
-                        {% for workout in recent_program.available_workouts %}
-                            <div
-                                class="flex items-center justify-between px-5 sm:px-8 py-3 sm:py-4 hover:bg-elevated transition-colors"
-                            >
-                                <div
-                                    class="flex items-center gap-3 sm:gap-4 min-w-0"
-                                >
-                                    <span
-                                        class="display font-extrabold text-xl text-faint shrink-0 w-5"
-                                        >{{ workout.day_number or loop.index }}</span
-                                    >
-                                    <a
-                                        href="/programs/{{ recent_program.id }}/workouts/{{ workout.id }}"
-                                        class="display font-bold text-base sm:text-lg uppercase hover:[color:var(--accent)] transition-colors truncate"
-                                    >
-                                        {{ workout.name }}
-                                    </a>
-                                </div>
-                                <form
-                                    method="post"
-                                    action="/programs/{{ recent_program.id }}/workouts/{{ workout.id }}/start"
-                                    class="shrink-0 ml-3"
-                                >
-                                    <button
-                                        type="submit"
-                                        class="btn-primary text-xs sm:text-sm py-2 px-3 sm:px-5"
-                                    >
-                                        ▶ Start
-                                    </button>
-                                </form>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <div class="px-5 sm:px-8 py-6 text-center">
-                        <p class="tag text-faint text-xs mb-3">
-                            No workouts in this program yet
-                        </p>
-                        <a
-                            href="/programs/{{ recent_program.id }}/workouts/new"
-                            class="btn-ghost text-xs py-2 px-4"
-                            >+ Add Workout</a
-                        >
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-    {% endif %}
 
     <!-- Quick actions -->
     <div
