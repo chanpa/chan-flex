@@ -402,6 +402,16 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
         __import__("app.db.models", fromlist=["Program"]).Program, copy_id
     )
     copy.name = "My private name"
+    original["workouts"][0]["exercises"] = [
+        {
+            "name": "Run",
+            "targets": {"distance": 5},
+            "measurement_units": {"distance": "km"},
+            "sets": None,
+            "reps": None,
+            "rest_seconds": None,
+        }
+    ]
     listing.revisions = [
         {
             "revision": 1,
@@ -436,7 +446,21 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
         **original,
         "description": "v3",
         "workouts": [
-            {"name": "Day C", "day_number": 1, "notes": "new", "exercises": []}
+            {
+                "name": "Day C",
+                "day_number": 1,
+                "notes": "new",
+                "exercises": [
+                    {
+                        "name": "Run",
+                        "targets": {"distance": 10},
+                        "measurement_units": {"distance": "mi"},
+                        "sets": None,
+                        "reps": None,
+                        "rest_seconds": None,
+                    }
+                ],
+            }
         ],
     }
     listing.description = "v3"
@@ -448,6 +472,8 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     assert "revision 1 to 3" in preview.text
     assert "Description" in preview.text
     assert "Day A" in preview.text and "Day C" in preview.text
+    assert "distance 5 km" in preview.text
+    assert "distance 10 mi" in preview.text
     assert "My private name" not in preview.text
 
     listing.withdrawn = True

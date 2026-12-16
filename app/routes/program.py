@@ -83,27 +83,28 @@ async def saved_programs(
     current_user: User = Depends(require_current_user),
 ):
     saved_listings = await SavedProgramRepository(db).listings(current_user.id)
-    official = [
+    raw_listings = await SavedProgramRepository(db).listings(current_user.id)
+    saved_listings = [
         CatalogListing.from_official(program)
-        for program in saved_listings
+        for program in raw_listings
         if isinstance(program, OfficialProgram)
     ]
     community = [
         community_listing(program)
-        for program in saved_listings
+        for program in raw_listings
         if isinstance(program, CommunityProgram) and not program.withdrawn
     ]
     unavailable = [
         program
-        for program in saved_listings
+        for program in raw_listings
         if isinstance(program, CommunityProgram) and program.withdrawn
     ]
-    official.extend(community)
+    saved_listings.extend(community)
     return render(
         request,
         "programs/saved.html",
         {
-            "listings": official,
+            "listings": saved_listings,
             "unavailable": unavailable,
             "archived": archived,
             "query_suffix": "?from_saved=true" + ("&archived=true" if archived else ""),
@@ -354,9 +355,14 @@ async def report_community_program(
         raise HTTPException(status_code=400, detail="A reason is required")
     listing = await db.get(CommunityProgram, listing_id)
     if not listing or listing.withdrawn or listing.revision != revision:
-        raise HTTPException(
+        href = (
+            f"/programs/discover/{listing_id}"
+            if listing and not listing.withdrawn
+            else "/programs/discover"
+        )
+        return HTMLResponse(
+            f'<main><h1>Publication unavailable</h1><p>This publication changed or was withdrawn. Return to Discover to choose an available Program.</p><a href="{href}">Return to Discover</a></main>',
             status_code=409,
-            detail="This publication changed or is no longer available. Return to Discover and review it again.",
         )
     if listing.author_id == current_user.id:
         raise HTTPException(
@@ -380,6 +386,14 @@ async def report_community_program(
                     "name": listing.name,
                     "description": listing.description,
                     "display_name": listing.display_name,
+                    "goals": listing.goals,
+                    "experience": listing.experience,
+                    "weekly_frequency": listing.weekly_frequency,
+                    "duration_weeks": listing.duration_weeks,
+                    "source_author": listing.source_author
+                    or ("Chan Flex" if listing.source_catalog_listing_id else None),
+                    "source_name": (listing.snapshot or {}).get("source_name"),
+                    "source_catalog_listing_id": listing.source_catalog_listing_id,
                     "snapshot": listing.snapshot,
                 },
             )
