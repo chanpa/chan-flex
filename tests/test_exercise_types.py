@@ -189,18 +189,21 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
         INSERT INTO workout_sessions (id, user_id, workout_id, started_at, finished_at, notes)
         VALUES
             ('legacy-session', 'legacy-user', 'legacy-workout', '2026-01-02 10:00:00', '2026-01-02 11:00:00', 'Old notes'),
+            ('legacy-active-session', 'legacy-user', 'legacy-workout', '2026-01-04 10:00:00', NULL, 'In progress notes'),
             ('archived-session', 'second-user', 'archived-workout', '2026-01-03 10:00:00', '2026-01-03 11:00:00', 'Archived notes');
 
         INSERT INTO session_sets (id, session_id, workout_exercise_id, set_number, completed, completed_at, weight_kg, reps_completed)
         VALUES
             ('legacy-set-cardio', 'legacy-session', 'legacy-we-cardio', 1, 1, '2026-01-02 10:10:00', 10.0, 12),
             ('legacy-set-strength', 'legacy-session', 'legacy-we-strength', 1, 1, '2026-01-02 10:20:00', 100.0, 5),
+            ('legacy-active-set', 'legacy-active-session', 'legacy-we-strength', 1, 1, '2026-01-04 10:20:00', 90.0, 5),
             ('archived-set-strength', 'archived-session', 'archived-we-strength', 1, 1, '2026-01-03 10:20:00', 80.0, 8);
 
         INSERT INTO cardio_results
             (session_id, workout_exercise_id, duration_seconds, measurements, notes, completed_at)
         VALUES
-            ('legacy-session', 'legacy-we-cardio', 1800, '{"distance": 5.2, "calories": 300}', 'Steady run', '2026-01-02 10:30:00');
+            ('legacy-session', 'legacy-we-cardio', 1800, '{"distance": 5.2, "calories": 300}', 'Steady run', '2026-01-02 10:30:00'),
+            ('legacy-active-session', 'legacy-we-cardio', 900, '{"distance": 2.5}', 'Warm-up', '2026-01-04 10:30:00');
         """
     )
     connection.commit()
@@ -249,6 +252,7 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
     ).fetchall()
     assert [tuple(row) for row in sets] == [
         ("archived-set-strength", "archived-we-strength", 80.0, 8),
+        ("legacy-active-set", "legacy-we-strength", 90.0, 5),
         ("legacy-set-cardio", "legacy-we-cardio", 10.0, 12),
         ("legacy-set-strength", "legacy-we-strength", 100.0, 5),
     ]
@@ -276,8 +280,55 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
         )
     ] == [
         ("archived-session", "archived-program"),
+        ("legacy-active-session", "legacy-program"),
         ("legacy-session", "legacy-program"),
     ]
+    assert connection.execute(
+        "SELECT id, user_id, workout_id, started_at, finished_at, notes, program_run_id "
+        "FROM workout_sessions WHERE id = 'legacy-active-session'"
+    ).fetchone()[:] == (
+        "legacy-active-session",
+        "legacy-user",
+        "legacy-workout",
+        "2026-01-04 10:00:00",
+        None,
+        "In progress notes",
+        "legacy-program",
+    )
+    assert connection.execute(
+        "SELECT id, session_id, workout_exercise_id, set_number, completed, completed_at, weight_kg, reps_completed "
+        "FROM session_sets WHERE session_id = 'legacy-active-session'"
+    ).fetchone()[:] == (
+        "legacy-active-set",
+        "legacy-active-session",
+        "legacy-we-strength",
+        1,
+        1,
+        "2026-01-04 10:20:00",
+        90.0,
+        5,
+    )
+    assert connection.execute(
+        "SELECT session_id, workout_exercise_id, duration_seconds, measurements, notes, completed_at "
+        "FROM cardio_results WHERE session_id = 'legacy-active-session'"
+    ).fetchone()[:] == (
+        "legacy-active-session",
+        "legacy-we-cardio",
+        900,
+        '{"distance": 2.5}',
+        "Warm-up",
+        "2026-01-04 10:30:00",
+    )
+    assert connection.execute(
+        "SELECT id, user_id, workout_id, finished_at, notes FROM workout_sessions "
+        "WHERE id = 'legacy-session'"
+    ).fetchone()[:] == (
+        "legacy-session",
+        "legacy-user",
+        "legacy-workout",
+        "2026-01-02 11:00:00",
+        "Old notes",
+    )
     run_snapshot = [
         tuple(row)
         for row in connection.execute(
