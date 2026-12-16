@@ -140,6 +140,17 @@ def browser_app(tmp_path_factory):
             finished_at=current_finished_at,
         )
         active = WorkoutSession(
+            prescription=[
+                {
+                    "workout_exercise_id": row.id,
+                    "exercise_id": row.exercise_id,
+                    "position": row.position,
+                    "sets": row.sets,
+                    "reps": row.reps,
+                    "rest_seconds": row.rest_seconds,
+                }
+                for row in (workout_exercise, other_workout_exercise)
+            ],
             user_id=user.id,
             workout_id=workout.id,
             started_at=datetime.now(timezone.utc),
