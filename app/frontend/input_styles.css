@@ -206,7 +206,7 @@
 }
 .workout-muscle-map .workout-muscle-map-legend p { margin: 0; }
 .workout-muscle-map .workout-anatomy-map {
-    width: clamp(10rem, 20vw, 14rem);
+    width: clamp(10rem, 23vw, 18rem);
     min-width: 0;
 }
 @media (width < 40rem) {
