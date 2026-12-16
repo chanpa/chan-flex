@@ -2189,3 +2189,110 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             await expect(page.locator(".drag-handle")).to_have_count(0)
         finally:
             await browser.close()
+
+
+async def test_official_program_discovery_from_programs(browser_app):
+    base_url = browser_app["base_url"]
+    names = (
+        "Mentzer-Inspired Low Volume",
+        "Full Body A/B",
+        "Upper / Lower",
+        "Push / Pull / Legs",
+    )
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            for account in ("existing", "new"):
+                context = await browser.new_context()
+                page = await context.new_page()
+                if account == "existing":
+                    await context.add_cookies(
+                        [
+                            {
+                                "name": "session",
+                                "value": browser_app["session_cookie"],
+                                "url": base_url,
+                            }
+                        ]
+                    )
+                    await page.goto(base_url)
+                else:
+                    await page.goto(base_url)
+                    await page.get_by_role("link", name="Sign in with Google").click()
+                    await expect(
+                        page.get_by_role("heading", name="Local")
+                    ).to_be_visible()
+
+                for width in (390, 1280):
+                    await page.set_viewport_size({"width": width, "height": 800})
+                    if width < 640:
+                        await page.get_by_role("button", name="Navigation menu").click()
+                    await (
+                        page.locator("header")
+                        .get_by_role("link", name="Programs", exact=True)
+                        .click()
+                    )
+                    if account == "existing":
+                        await expect(
+                            page.get_by_role("heading", name="Browser Test Program")
+                        ).to_be_visible()
+                        await page.get_by_role("link", name="Archived Programs").click()
+                        programs_label = "Archived Programs"
+                        programs_url = f"{base_url}/programs?archived=true"
+                    else:
+                        await expect(
+                            page.get_by_text("No programs yet")
+                        ).to_be_visible()
+                        programs_label = "Programs"
+                        programs_url = f"{base_url}/programs"
+
+                    discover = page.locator(".top-container").get_by_role(
+                        "link", name="Discover", exact=True
+                    )
+                    await expect(discover).to_be_in_viewport()
+                    await discover.click()
+                    await expect(
+                        page.get_by_text("Official", exact=True)
+                    ).to_have_count(4)
+
+                    for name in names:
+                        await (
+                            page.get_by_role("link")
+                            .filter(
+                                has=page.get_by_role("heading", name=name, exact=True)
+                            )
+                            .click()
+                        )
+                        await expect(
+                            page.get_by_role("heading", level=1, name=name)
+                        ).to_be_visible()
+                        await expect(
+                            page.get_by_text("Chan Flex", exact=True)
+                        ).to_be_visible()
+                        await expect(
+                            page.get_by_role("list", name="Workout sequence")
+                        ).to_be_visible()
+                        assert await page.evaluate(
+                            "document.documentElement.scrollWidth <= window.innerWidth"
+                        )
+                        await page.get_by_role(
+                            "link", name="Discover", exact=True
+                        ).click()
+
+                    await (
+                        page.get_by_role("navigation", name="Breadcrumb")
+                        .get_by_role("link", name=programs_label, exact=True)
+                        .click()
+                    )
+                    await expect(page).to_have_url(programs_url)
+                    if account == "new":
+                        await expect(
+                            page.get_by_text("No programs yet")
+                        ).to_be_visible()
+                        response = await page.goto(
+                            f"{base_url}/programs/{browser_app['program_id']}"
+                        )
+                        assert response is not None and response.status == 404
+                await context.close()
+        finally:
+            await browser.close()

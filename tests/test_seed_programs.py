@@ -5,9 +5,10 @@ import sys
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.db.models import User
+from app.db.models import OfficialProgram, User, Workout
 from app.dependencies import get_db
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,3 +145,181 @@ async def test_reseeding_preserves_edited_workout_and_archived_program_for_owner
     assert program_links(await anonymous_client.get("/programs")) == {}
     assert (await anonymous_client.get(full_body_link)).status_code == 404
     assert (await anonymous_client.get(workout_link)).status_code == 404
+
+
+async def test_official_previews_are_available_without_personal_copies(
+    anonymous_client, seeded_programs, login_as
+):
+    paths = {
+        "/programs/discover/mentzer-inspired": (
+            "Mentzer-Inspired Low Volume",
+            "Low Volume Upper",
+            "Low Volume Lower",
+        ),
+        "/programs/discover/full-body-ab": (
+            "Full Body A/B",
+            "Full Body A",
+            "Full Body B",
+        ),
+        "/programs/discover/upper-lower": ("Upper / Lower", "Upper", "Lower"),
+        "/programs/discover/push-pull-legs": (
+            "Push / Pull / Legs",
+            "Push",
+            "Pull",
+            "Legs",
+        ),
+    }
+    assert (await anonymous_client.get("/programs/discover")).status_code == 403
+    for path in paths:
+        assert (await anonymous_client.get(path)).status_code == 403
+
+    database_url, sessions = seeded_programs
+    await anonymous_client.get("/auth/login", follow_redirects=True)
+    owner_programs = program_links(await anonymous_client.get("/programs"))
+    private_url = owner_programs["Mentzer-Inspired Low Volume"]
+    workout_url = workout_links(await anonymous_client.get(private_url))[0]
+    async with sessions.begin() as session:
+        local_workout = await session.get(Workout, workout_url.rsplit("/", 1)[-1])
+        local_workout.notes = "Private note that must stay with Local Developer"
+        visitor = User(google_id="new-account", email="new@example.test")
+        session.add(visitor)
+    rerun = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=ROOT,
+        env={**os.environ, "DATABASE_URL": database_url, "ENV": "production"},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert rerun.returncode == 0, rerun.stdout + rerun.stderr
+
+    assert local_workout.notes in (await anonymous_client.get(workout_url)).text
+    for account in ("Local Developer", "New Account"):
+        if account == "New Account":
+            login_as(anonymous_client, visitor.id)
+            assert program_links(await anonymous_client.get("/programs")) == {}
+            assert (await anonymous_client.get(private_url)).status_code == 404
+            assert (await anonymous_client.get(workout_url)).status_code == 404
+
+        listings = await anonymous_client.get("/programs/discover")
+        assert listings.status_code == 200
+        assert (
+            set(re.findall(r'href="(/programs/discover/[^"]+)"', listings.text))
+            == paths.keys()
+        )
+        for path, (name, *workouts) in paths.items():
+            preview = await anonymous_client.get(path)
+            assert preview.status_code == 200
+            assert name in preview.text
+            assert "Chan Flex" in preview.text
+            assert "Progression" in preview.text
+            assert local_workout.notes not in preview.text
+            assert [
+                preview.text.index(f"{i}. {label}</h2>")
+                for i, label in enumerate(workouts, 1)
+            ] == sorted(
+                preview.text.index(f"{i}. {label}</h2>")
+                for i, label in enumerate(workouts, 1)
+            )
+            assert (await anonymous_client.post(path)).status_code == 405
+
+    preview = await anonymous_client.get("/programs/discover/mentzer-inspired")
+    assert preview.text.index("Dumbbell Bench Press") < preview.text.index(
+        "Lat Pulldown"
+    )
+    assert "1 set × 8 reps" in preview.text
+    assert "180s rest" in preview.text
+    assert "Warm up with progressively heavier sets" in preview.text
+
+
+async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
+    seeded_programs,
+):
+    database_url, sessions = seeded_programs
+    async with sessions.begin() as session:
+        # Simulate the table and one listing surviving an interrupted upgrade.
+        await session.execute(
+            text("UPDATE alembic_version SET version_num = '20261216_program_runs'")
+        )
+        await session.execute(
+            text("DELETE FROM official_programs WHERE id != 'full-body-ab'")
+        )
+        surviving = await session.get(OfficialProgram, "full-body-ab")
+        original_workouts = surviving.workouts
+
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=ROOT,
+        env={**os.environ, "DATABASE_URL": database_url},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    async with sessions() as session:
+        assert set(await session.scalars(select(OfficialProgram.id))) == {
+            "mentzer-inspired",
+            "full-body-ab",
+            "upper-lower",
+            "push-pull-legs",
+        }
+        surviving = await session.get(OfficialProgram, "full-body-ab")
+        assert surviving.workouts == original_workouts
+        assert await session.scalar(
+            text("SELECT version_num FROM alembic_version")
+        ) == ("20261216_official_programs")
+
+
+async def test_official_preview_keeps_repeated_cardio_occurrences_and_notes(
+    anonymous_client, seeded_programs, login_as
+):
+    _, sessions = seeded_programs
+    async with sessions.begin() as session:
+        visitor = User(google_id="cardio-preview", email="cardio@example.test")
+        session.add(visitor)
+        session.add(
+            OfficialProgram(
+                id="mixed-preview",
+                name="Mixed Preview",
+                description="Mixed training",
+                progression="Keep the pace steady.",
+                workouts=[
+                    {
+                        "name": "Intervals",
+                        "notes": "Warm up before the first interval.",
+                        "exercises": [
+                            {
+                                "name": "Treadmill Walk",
+                                "targets": {
+                                    "duration": 120,
+                                    "distance": 0.3,
+                                    "incline": 4,
+                                },
+                                "measurement_units": {
+                                    "duration": "hh:mm:ss",
+                                    "distance": "km",
+                                    "incline": "%",
+                                },
+                                "notes": "First interval",
+                            },
+                            {
+                                "name": "Treadmill Walk",
+                                "targets": {"duration": 60},
+                                "measurement_units": {"duration": "hh:mm:ss"},
+                                "notes": "Second interval",
+                            },
+                        ],
+                    }
+                ],
+            )
+        )
+    login_as(anonymous_client, visitor.id)
+    preview = await anonymous_client.get("/programs/discover/mixed-preview")
+    assert preview.status_code == 200
+    assert preview.text.count("Treadmill Walk") == 2
+    assert preview.text.index("First interval") < preview.text.index("Second interval")
+    for value in ("2:00", "1:00", "0.3 km", "4%", "Warm up before the first interval."):
+        assert value in preview.text
+    assert "Start Workout" not in preview.text
+    assert "Last cardio result" not in preview.text

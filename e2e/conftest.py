@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.db.base import Base  # noqa: E402
 from app.db.models import (  # noqa: E402
     Exercise,
     Program,
@@ -44,7 +43,18 @@ def browser_app(tmp_path_factory):
     temp_dir = tmp_path_factory.mktemp("playwright")
     database_path = temp_dir / "playwright.db"
     db_engine = create_engine(f"sqlite:///{database_path}")
-    Base.metadata.create_all(db_engine)
+    database_url = f"sqlite+aiosqlite:///{database_path}"
+
+    def upgrade(revision):
+        subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", revision],
+            cwd=ROOT,
+            env={**os.environ, "DATABASE_URL": database_url},
+            check=True,
+            timeout=30,
+        )
+
+    upgrade("20261216_program_runs")
 
     with Session(db_engine) as db:
         user = User(
@@ -195,6 +205,7 @@ def browser_app(tmp_path_factory):
             if session_set.workout_exercise_id == workout_exercise.id
         )
 
+    upgrade("head")
     db_engine.dispose()
 
     with socket.socket() as sock:

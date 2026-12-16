@@ -3,13 +3,14 @@
 
 {% block content %}
     <div class="top-container">
-        <nav class="breadcrumbs">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
             <span class="breadcrumb-active"
                 >{{ 'Archived Programs' if archived else 'Programs' }}</span
             >
         </nav>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap justify-end items-center gap-2">
+            <a class="btn-ghost" href="/programs/discover{{ '?archived=true' if archived else '' }}">Discover</a>
             {% if archived %}
                 <a class="btn-ghost" href="/programs">Active Programs</a>
             {% else %}
