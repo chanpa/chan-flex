@@ -3,12 +3,36 @@ import asyncio
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.db.models import Program, SessionSet, Workout, WorkoutExercise, WorkoutSession
+from app.db.models import (
+    Program,
+    ProgramRun,
+    SessionSet,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
 from app.dependencies import get_db
 
 
 def start_path(program, workout):
     return f"/programs/{program.id}/workouts/{workout.id}/start"
+
+
+@pytest.mark.asyncio
+async def test_new_session_belongs_to_a_provisional_program_run(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    response = await client.post(start_path(item["program"], item["workout"]))
+
+    assert response.status_code == 303
+    session = await db_session.get(
+        WorkoutSession, response.headers["location"].split("/")[-1]
+    )
+    run = await db_session.get(ProgramRun, session.program_run_id)
+    assert run.program_id == item["program"].id
+    assert run.started_on is None
+    assert run.provisional_started_at == session.started_at
 
 
 @pytest.mark.asyncio
