@@ -2602,7 +2602,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                     "button", name="Confirm publication"
                 ).click()
                 await expect(
-                    author_page.get_by_text("By Browser Author · Revision 1")
+                    author_page.get_by_text("By Browser Author · Revision 1").first
                 ).to_be_visible()
 
                 engine = create_engine(browser_app["database_url"])
