@@ -79,45 +79,8 @@
             <form
                 method="post"
                 action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                class="flex flex-wrap items-end gap-4 mt-5 sm:mt-6"
+                class="mt-5 sm:mt-6"
             >
-                {% for position, options in prescription_rows | groupby("workout_exercise.position") if needs_choice and options | length > 1 %}
-                    <label
-                        class="grid gap-1.5 min-w-0 flex-1 basis-64 sm:max-w-md"
-                    >
-                        <span class="tag text-muted"
-                            >Position {{ position }}</span
-                        >
-                        <select
-                            class="select-field exercise-choice"
-                            name="choice"
-                            required
-                            aria-label="Position {{ position }}"
-                        >
-                            <option value="" selected disabled hidden>
-                                Choose an exercise
-                            </option>
-                            {% for row in options %}
-                                {% set choice = row.workout_exercise %}
-                                <option value="{{ choice.id }}">
-                                    {{ choice.exercise.name }} ·
-                                    {% if row.is_cardio %}
-                                        {{ row.targets | map(attribute="display") | join(" · ") }}
-                                    {% else %}
-                                        {{ choice.sets }}
-                                        × {{ choice.reps }}
-                                        {% if choice.rest_seconds %}
-                                            · {{ choice.rest_seconds }}s rest
-                                        {% endif %}
-                                    {% endif %}
-                                    {% if choice.notes %}
-                                        · {{ choice.notes }}
-                                    {% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                {% endfor %}
                 <button
                     type="submit"
                     class="btn-primary min-h-11 w-full sm:w-auto sm:px-6"

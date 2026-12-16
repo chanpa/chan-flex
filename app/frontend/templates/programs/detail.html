@@ -194,14 +194,7 @@
                             {% endif %}
                         </div>
                     </a>
-                    {% if can_start and not active_session and workout.has_alternatives %}
-                        <a
-                            class="btn-primary inline-flex items-center gap-2 py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
-                            aria-label="Choose exercises for {{ workout.name }}"
-                            href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
-                            >Choose exercises</a
-                        >
-                    {% elif can_start %}
+                    {% if can_start %}
                         <form
                             method="post"
                             action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"

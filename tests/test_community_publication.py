@@ -614,7 +614,7 @@ async def test_publication_preserves_choices_until_follower_starts_fresh(
     _, fresh = await follow()
     updated = await anonymous_client.get(fresh)
     assert "Updated choice" in updated.text
-    assert "Position 1" in updated.text
+    assert updated.text.count("workout-choice-divider") == 1
     assert "Original choice" in (await anonymous_client.get(original)).text
 
 

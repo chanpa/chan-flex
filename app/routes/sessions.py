@@ -16,7 +16,6 @@ from app.services.session_writes import (
     ActiveSessionsExist,
     CardioResultEditConflict,
     CardioTimerConflict,
-    InvalidWorkoutChoice,
     SessionSetEditConflict,
     SessionStateConflict,
     SessionWriteNotFound,
@@ -36,19 +35,18 @@ async def start_session(
     request: Request,
     program_id: str,
     workout_id: str,
-    choice: list[str] = Form(default_factory=list),
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
     try:
         session_id = await SessionWrites(db).start(
-            current_user.id, program_id, workout_id, choice
+            current_user.id, program_id, workout_id
         )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except WorkoutUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except (WorkoutHasNoExercises, InvalidWorkoutChoice) as exc:
+    except WorkoutHasNoExercises as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ActiveSessionsExist as exc:
         return render(
@@ -60,6 +58,22 @@ async def start_session(
             status_code=409,
         )
 
+    return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
+
+
+@router.post("/sessions/{session_id}/choose")
+async def choose_exercise(
+    session_id: str,
+    option_id: str = Form(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await SessionWrites(db).choose(current_user.id, session_id, option_id)
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
 
 

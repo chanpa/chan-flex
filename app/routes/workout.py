@@ -9,7 +9,6 @@ from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
-from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
 from app.services.activity_types import Measurement, measurement_display
@@ -45,9 +44,6 @@ async def _render_workout_detail(
     add_form: dict | None = None,
 ):
     muscle_colors = build_workout_muscle_colors(workout.exercises)
-    needs_choice = workout.has_alternatives and not await SessionRepository(
-        db
-    ).get_active_for_user(current_user.id)
     history = WorkoutHistory(db)
     exercise_progress = await history.workout_progress(workout, current_user.id)
     cardio_progress = await history.workout_cardio_progress(
@@ -62,7 +58,6 @@ async def _render_workout_detail(
             "available": workout.is_available_in(program),
             "muscle_colors": muscle_colors,
             "has_muscles": any(we.exercise.muscles for we in workout.exercises),
-            "needs_choice": needs_choice,
             "prescription_rows": build_prescription_rows(workout.exercises),
             "exercise_progress": exercise_progress,
             "cardio_progress": cardio_progress,

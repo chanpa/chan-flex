@@ -96,28 +96,19 @@
                                             >
                                         </div>
                                     </div>
-                                    {% if not active_sessions and workout.has_alternatives %}
-                                        <a
+                                    <form
+                                        method="post"
+                                        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                                        class="shrink-0"
+                                    >
+                                        <button
+                                            type="submit"
                                             class="{{ 'btn-primary' if is_next else 'btn-ghost' }} text-xs"
-                                            aria-label="Choose exercises for {{ workout.name }}"
-                                            href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
-                                            >Choose exercises</a
+                                            aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
                                         >
-                                    {% else %}
-                                        <form
-                                            method="post"
-                                            action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                                            class="shrink-0"
-                                        >
-                                            <button
-                                                type="submit"
-                                                class="{{ 'btn-primary' if is_next else 'btn-ghost' }} text-xs"
-                                                aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
-                                            >
-                                                Start
-                                            </button>
-                                        </form>
-                                    {% endif %}
+                                            Start
+                                        </button>
+                                    </form>
                                 </li>
                             {% endfor %}
                         </ul>

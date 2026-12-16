@@ -132,36 +132,6 @@
         font-family: 'Barlow', sans-serif;
         font-size: 0.95rem;
     }
-    .exercise-choice {
-        font-weight: 600;
-        max-width: 100%;
-    }
-    .exercise-choice:invalid { color: var(--text-muted); }
-    .exercise-choice option { font: inherit; }
-    @supports (appearance: base-select) {
-        .exercise-choice, .exercise-choice::picker(select) {
-            appearance: base-select;
-        }
-        .exercise-choice::picker(select) {
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
-            border-radius: .7rem;
-            padding: .25rem;
-            margin-block: .25rem;
-            max-width: calc(100vw - 2rem);
-        }
-        .exercise-choice::picker-icon { color: var(--accent); }
-        .exercise-choice option {
-            padding: .625rem .75rem;
-            border-radius: .5rem;
-            white-space: normal;
-            overflow-wrap: anywhere;
-        }
-        .exercise-choice option:is(:hover, :focus, :checked) {
-            background: var(--accent-dim);
-            color: var(--accent);
-        }
-    }
     .select-field:focus {
         border-color: var(--accent);
     }
@@ -236,8 +206,22 @@
 }
 .workout-muscle-map .workout-muscle-map-legend p { margin: 0; }
 .workout-muscle-map .workout-anatomy-map {
-    width: clamp(8.5rem, 17vw, 12rem);
+    width: clamp(10rem, 20vw, 14rem);
     min-width: 0;
+}
+@media (width < 40rem) {
+    .workout-muscle-map .workout-anatomy-map {
+        width: 13.125rem;
+    }
+}
+@media (width < 24rem) {
+    .workout-muscle-map .workout-muscle-map-content {
+        flex-direction: column-reverse;
+    }
+    .workout-muscle-map .workout-muscle-map-legend {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
 }
 .workout-choice-divider {
     display: flex;

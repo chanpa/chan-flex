@@ -159,10 +159,12 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             await page.get_by_role("link", name=re.compile(name)).click()
             await expect(page.get_by_text("or", exact=True)).to_have_count(3)
             await page.get_by_role("button", name="Follow Program").click()
+            await expect(
+                page.get_by_role("button", name="Start Press squat and move")
+            ).to_be_visible()
             await page.get_by_role(
-                "link", name="Choose exercises for Press squat and move"
+                "link", name=re.compile("Press squat and move")
             ).click()
-            await expect(page.get_by_label("Position 1")).to_be_visible()
             positions = page.locator("[data-workout-position]")
             await expect(positions).to_have_count(3)
             await expect(
@@ -171,34 +173,35 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             await expect(positions.first.get_by_text("or", exact=True)).to_have_count(1)
             await expect(positions.last.get_by_text("or", exact=True)).to_have_count(2)
             anatomy = await page.locator(".workout-muscle-map").bounding_box()
-            choices = await page.get_by_label("Position 1").bounding_box()
             start = await page.get_by_role("button", name="Start").bounding_box()
             first = await positions.first.bounding_box()
-            assert anatomy["y"] + anatomy["height"] <= choices["y"]
+            assert anatomy["y"] + anatomy["height"] <= start["y"]
             assert start["y"] + start["height"] <= first["y"]
             assert await page.evaluate(
                 "document.documentElement.scrollWidth <= innerWidth"
             )
             workout = page.url
-            press = page.get_by_label("Position 1")
-            cardio = page.get_by_label("Position 3")
-            await expect(press).to_have_value("")
-            await expect(cardio).to_have_value("")
-            await expect(press.locator("option")).to_have_count(3)
-            await expect(cardio.locator("option")).to_have_count(4)
-            progress = page.get_by_role("link", name="View Workout Progress")
-            await expect(progress).to_be_visible()
-            await page.evaluate("document.fonts.ready")
-            initial_position = await progress.bounding_box()
-            await press.select_option(index=2)
-            await cardio.select_option(index=3)
-            assert await progress.bounding_box() == initial_position
+            await expect(
+                page.get_by_role("link", name="View Workout Progress")
+            ).to_be_visible()
             await page.get_by_role("button", name="Start").click()
+            pending = page.locator("[data-pending-choice]")
+            await expect(pending).to_have_count(2)
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
             cards = page.locator("[data-exercise-card]")
-            await expect(cards).to_have_count(3)
-            await expect(cards.first).to_contain_text("Dumbbell Bench Press")
+            squat = cards.filter(has_text="Goblet Squat")
+            notes = squat.get_by_label("Notes / RPE for set 1")
+            await notes.fill("Warm up")
+            await squat.get_by_label("kg").fill("15")
+            await pending.get_by_role("button", name="Dumbbell Bench Press").press(
+                "Enter"
+            )
             await expect(cards.first.locator("[data-set-url]")).to_have_count(2)
-            await expect(cards.last).to_contain_text("20:00")
+            await expect(cards.first.get_by_label("kg").first).to_be_focused()
+            await expect(notes).to_have_value("Warm up")
+            await expect(squat.get_by_label("kg")).to_have_value("15")
             session = page.url
             await page.goto(workout)
             await page.get_by_role("button", name="Remove Cycling").click()
@@ -206,8 +209,24 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
                 page.get_by_role("button", name="Remove Cycling")
             ).to_have_count(0)
             await prescribe(page, "Cycling", alternative=True, duration="00:15:00")
-            await page.goto(session)
+            await page.get_by_role("button", name="Start").click()
+            await expect(page).to_have_url(session)
+            await expect(cards.first).to_contain_text("Dumbbell Bench Press")
+            await expect(pending).to_have_count(1)
+
+            async def focus_squat_during_choice(route):
+                await notes.focus()
+                await route.continue_()
+
+            await page.route("**/choose", focus_squat_during_choice, times=1)
+            await pending.get_by_role("button", name="Cycling").click()
+            await expect(pending).to_have_count(0)
+            await expect(notes).to_be_focused()
+            await expect(cards.last).to_contain_text("20:00")
             await expect(cards.last).to_contain_text("Cycling")
+            await expect(
+                cards.last.get_by_role("button", name="Start timer")
+            ).to_be_visible()
             first_set = cards.first.locator("[data-set-url]").first
             weight = "25" if width == 390 else "30"
             await first_set.get_by_label("kg").fill(weight)
@@ -225,9 +244,10 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
                 0
             )
             await page.goto(workout)
-            await press.select_option(index=1)
-            await cardio.select_option(index=1)
             await page.get_by_role("button", name="Start").click()
+            await pending.get_by_role("button", name="Barbell Bench Press").click()
+            await pending.get_by_role("button", name="Outdoor Walking").click()
+            await expect(pending).to_have_count(0)
             await expect(cards.first).to_contain_text("Barbell Bench Press")
             await expect(cards.last).to_contain_text("Outdoor Walking")
             await page.get_by_label("Duration").fill("00:10:00")

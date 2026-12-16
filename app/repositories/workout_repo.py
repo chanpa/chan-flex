@@ -144,10 +144,17 @@ class WorkoutRepository:
             select(
                 WorkoutSession.exercise_order,
                 WorkoutSession.prescription,
+                WorkoutSession.pending_choices,
             ).where(WorkoutSession.workout_id == workout_id)
         )
-        for exercise_order, prescription in sessions.all():
+        for exercise_order, prescription, pending in sessions:
             if exercise_order and workout_exercise_id in exercise_order:
+                return True
+            if any(
+                option["workout_exercise_id"] == workout_exercise_id
+                for options in (pending or {}).values()
+                for option in options
+            ):
                 return True
             for row in prescription or []:
                 if str(row.get("workout_exercise_id", "")) == workout_exercise_id:

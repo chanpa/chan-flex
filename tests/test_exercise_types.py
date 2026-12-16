@@ -226,6 +226,12 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
     _run_alembic(database, "upgrade", "head")
     after_first_upgrade = migration_snapshot()
     assert after_first_upgrade == before
+    assert (
+        connection.execute(
+            "SELECT id FROM workout_sessions WHERE pending_choices IS NOT NULL"
+        ).fetchall()
+        == []
+    )
     exercises = {
         row["id"]: dict(row)
         for row in connection.execute("SELECT * FROM exercises").fetchall()

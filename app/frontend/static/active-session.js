@@ -237,18 +237,59 @@ function markCompletedExercise(exercise) {
   }
 }
 
-for (const row of exerciseList.querySelectorAll(setRowSelector)) {
-  initializeSetRow(row);
+async function chooseExercise(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = form.querySelector("fieldset");
+  if (fields.hasAttribute("aria-disabled")) return;
+  const option = event.submitter.value;
+  const card = form.closest("[data-exercise-card]");
+  const status = form.querySelector('[role="status"]');
+  fields.setAttribute("aria-disabled", "true");
+  status.textContent = "";
+  try {
+    const response = await fetch(form.action, {
+      method: "POST",
+      body: new URLSearchParams({ option_id: option }),
+    });
+    if (!response.ok) throw new Error("Choice rejected");
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    const chosen = page.getElementById(`exercise-${option}`);
+    if (!chosen || chosen.querySelector("[data-pending-choice]"))
+      throw new Error("Missing chosen exercise");
+
+    // Keep unsaved inputs and timer controls on every other card intact.
+    lastSavedOrder = lastSavedOrder.map((id) =>
+      id === card.dataset.exerciseId ? option : id,
+    );
+    const keepFocus = form.contains(document.activeElement);
+    card.replaceWith(chosen);
+    initializeExercise(chosen);
+    if (keepFocus) chosen.querySelector("input:enabled")?.focus();
+  } catch {
+    fields.removeAttribute("aria-disabled");
+    status.textContent = "Could not load this exercise. Try again or refresh the session.";
+  }
 }
-for (const form of exerciseList.querySelectorAll(cardioFormSelector)) {
-  initializeCardioForm(form);
-}
-for (const exercise of exerciseList.querySelectorAll("[data-exercise-card]")) {
-  markCompletedExercise(exercise);
+
+function initializeExercise(card) {
+  const choice = card.querySelector("[data-pending-choice]");
+  if (choice) {
+    choice.addEventListener("submit", chooseExercise);
+    return;
+  }
+  for (const row of card.querySelectorAll(setRowSelector)) initializeSetRow(row);
+  const form = card.querySelector(cardioFormSelector);
+  if (form) {
+    initializeCardioForm(form);
+    form.dispatchEvent(new Event("cardio-ready", { bubbles: true }));
+  }
+  markCompletedExercise(card);
 }
 
 const exerciseCards = () =>
   Array.from(exerciseList.querySelectorAll("[data-exercise-card]"));
+exerciseCards().forEach(initializeExercise);
 exerciseCards()
   .filter((card) => card.hasAttribute("data-completed"))
   .forEach((card, index) => {

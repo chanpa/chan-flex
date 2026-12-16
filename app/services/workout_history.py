@@ -132,8 +132,11 @@ class WorkoutHistory:
             else _active_session_groups(session, previous, targets)
         )
         cardio = cardio_occurrences(session)
-        if cardio:
-            occurrences = await self.sessions.get_occurrences(list(cardio))
+        pending = {} if session.is_finished else (session.pending_choices or {})
+        if cardio or pending:
+            occurrences = (
+                await self.sessions.get_occurrences(list(cardio)) if cardio else {}
+            )
             groups_by_id = {group["workout_exercise_id"]: group for group in grouped}
             groups_by_id.update(
                 {
@@ -142,7 +145,7 @@ class WorkoutHistory:
                         "workout_exercise": occurrences.get(key),
                         "sets": [],
                     }
-                    for key in cardio
+                    for key in (*cardio, *pending)
                 }
             )
             grouped = [

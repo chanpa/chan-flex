@@ -60,11 +60,16 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     await db_session.commit()
 
     async def start(strength, cardio):
-        response = await client.post(
-            f"{path}/start", data={"choice": [strength.id, cardio.id]}
-        )
+        response = await client.post(f"{path}/start")
         assert response.status_code == 303
-        return response.headers["location"]
+        url = response.headers["location"]
+        pending = await client.get(url)
+        assert "data-set-url=" not in pending.text
+        assert "Seated press" in pending.text and "Walk" in pending.text
+        for option in (cardio, strength):
+            chosen = await client.post(f"{url}/choose", data={"option_id": option.id})
+            assert chosen.status_code == 303
+        return url
 
     async def finish(url, weight, cardio, seconds):
         page = await client.get(url)

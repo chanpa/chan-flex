@@ -255,5 +255,5 @@ async def test_discover_matches_each_position_and_follow_keeps_options(
     workout_url = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)[0]
     copied = await client.get(workout_url)
     assert "Slow press" in copied.text
-    assert "Position 1" in copied.text
-    assert "Position 2" not in copied.text
+    assert copied.text.count("data-workout-position=") == 2
+    assert copied.text.count("workout-choice-divider") == 1
