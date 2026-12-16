@@ -2297,7 +2297,15 @@ async def test_official_program_discovery_from_programs(browser_app):
                     assert await page.evaluate(
                         "document.documentElement.scrollWidth <= window.innerWidth"
                     )
-                    await page.get_by_role("link", name="Upper / Lower").click()
+                    await (
+                        page.get_by_role("link")
+                        .filter(
+                            has=page.get_by_role(
+                                "heading", name="Upper / Lower", exact=True
+                            )
+                        )
+                        .click()
+                    )
                     await expect(
                         page.get_by_role("list", name="Workout sequence").get_by_role(
                             "heading", level=2
@@ -2323,7 +2331,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await expect(weekly_frequency).to_have_value("")
                     await expect(
                         page.get_by_role("link").get_by_text("Official", exact=True)
-                    ).to_have_count(4)
+                    ).to_have_count(len(names))
 
                     await (
                         page.get_by_role("navigation", name="Breadcrumb")
