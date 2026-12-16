@@ -51,6 +51,7 @@ async def overview(
     q: str = "",
     exercise_id: str | None = None,
     program_id: str | None = None,
+    run_id: str | None = None,
     workout_id: str | None = None,
     metric: str | None = None,
     return_to: str | None = None,
@@ -68,6 +69,7 @@ async def overview(
         data = await ProgressService(db).get_program_progress(
             current_user.id,
             program_id=program_id,
+            run_id=run_id,
             range_key=range,
             start_date=start,
             end_date=end,
@@ -76,7 +78,7 @@ async def overview(
             focus_start=focus_start,
             focus_end=focus_end,
         )
-        if program_id is not None and data["program"] is None:
+        if (program_id or run_id) and data["program"] is None:
             raise HTTPException(status_code=404, detail="Program not found")
         template = (
             "progress/_programs.html"

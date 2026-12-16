@@ -5,7 +5,14 @@ from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from app.db.models import CardioResult, Exercise, WorkoutExercise, WorkoutSession
+from app.db.models import (
+    CardioResult,
+    Exercise,
+    Program,
+    ProgramRun,
+    WorkoutExercise,
+    WorkoutSession,
+)
 
 
 async def test_cardio_workout_and_program_progress_filters_and_drills_into_session(
@@ -28,6 +35,19 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         db.add(walk)
         db.flush()
         attempt = db.get(WorkoutSession, session_id)
+        program = db.get(Program, program_id)
+        program.is_archived = True
+        other = Program(user_id=program.user_id, name="Other Program")
+        earlier = ProgramRun(
+            program_id=program_id, started_on=attempt.started_at, is_closed=True
+        )
+        latest = ProgramRun(
+            program_id=program_id, started_on=attempt.started_at, is_closed=True
+        )
+        db.add_all([other, earlier, latest])
+        db.flush()
+        other_id, latest_id, earlier_id = other.id, latest.id, earlier.id
+        attempt.program_run_id = latest_id
         attempt.prescription = [
             {
                 "workout_exercise_id": walk.id,
@@ -57,62 +77,96 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
         try:
-            context = await browser.new_context(
-                viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
-            )
-            await context.add_cookies(
-                [
-                    {
-                        "name": "session",
-                        "value": browser_app["session_cookie"],
-                        "url": base_url,
-                    }
-                ]
-            )
-            page = await context.new_page()
-            await page.goto(
-                f"{base_url}/progress/workouts?workout_id={workout_id}&range=all"
-            )
-            await page.locator('select[name="metric"]').select_option("cardio_duration")
-            await expect(page).to_have_url(
-                re.compile(r"/progress/workouts\?.*metric=cardio_duration")
-            )
-            await expect(
-                page.get_by_role("cell", name="17:00", exact=True)
-            ).to_be_visible()
-            await expect(
-                page.get_by_role("cell", name="Unknown", exact=True)
-            ).to_be_visible()
-            await expect(
-                page.get_by_role("cell", name="60 min", exact=True).first
-            ).to_be_visible()
-            point = page.locator("svg a").filter(has_text="17:00")
-            await expect(point).to_have_count(1)
-            await point.click()
-            await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
-            await expect(page.get_by_text("1.25 km", exact=True).last).to_be_visible()
-
-            bounds = f"start={day.date()}&end={day.date()}"
-            await page.goto(
-                f"{base_url}/progress/programs?program_id={program_id}&range=custom&{bounds}"
-            )
-            await page.locator('select[name="metric"]').select_option("cardio_distance")
-            await expect(page).to_have_url(
-                re.compile(
-                    r"/progress/programs\?.*range=custom.*metric=cardio_distance"
+            for width in (390, 1280):
+                context = await browser.new_context(
+                    viewport={"width": width, "height": 844},
+                    has_touch=width == 390,
+                    is_mobile=width == 390,
                 )
-            )
-            await expect(
-                page.get_by_role("cell", name="1.25 km", exact=True)
-            ).to_be_visible()
-            await expect(page.get_by_role("row")).to_have_count(2)
-            await page.get_by_role(
-                "link", name=re.compile(r"Week of .*: 1\.25 km, 1 session")
-            ).click()
-            await expect(
-                page.get_by_role("heading", name=re.compile("Sessions ·"))
-            ).to_be_in_viewport()
-            await page.get_by_role("link", name="Browser Test Workout").click()
-            await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
+                await context.add_cookies(
+                    [
+                        {
+                            "name": "session",
+                            "value": browser_app["session_cookie"],
+                            "url": base_url,
+                        }
+                    ]
+                )
+                page = await context.new_page()
+                await page.goto(
+                    f"{base_url}/progress/workouts?workout_id={workout_id}&range=all"
+                )
+                await page.locator('select[name="metric"]').select_option(
+                    "cardio_duration"
+                )
+                await expect(page).to_have_url(
+                    re.compile(r"/progress/workouts\?.*metric=cardio_duration")
+                )
+                await expect(
+                    page.get_by_role("cell", name="17:00", exact=True)
+                ).to_be_visible()
+                await expect(
+                    page.get_by_role("cell", name="Unknown", exact=True)
+                ).to_be_visible()
+                await expect(
+                    page.get_by_role("cell", name="60 min", exact=True).first
+                ).to_be_visible()
+                point = page.locator("svg a").filter(has_text="17:00")
+                await expect(point).to_have_count(1)
+                await point.click()
+                await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
+                await expect(
+                    page.get_by_text("1.25 km", exact=True).last
+                ).to_be_visible()
+
+                bounds = f"start={day.date()}&end={day.date()}"
+                await page.goto(
+                    f"{base_url}/progress/programs?program_id={program_id}&range=custom&{bounds}"
+                )
+                runs = page.locator('select[name="run_id"]')
+                await expect(runs).to_have_value("")
+                labels = await runs.locator("option").all_text_contents()
+                assert len(set(labels)) == 3
+                await runs.select_option(earlier_id)
+                await expect(
+                    page.get_by_text("No qualifying Finished Sessions", exact=False)
+                ).to_be_visible()
+                await expect(
+                    page.locator("#progress-view.htmx-settling")
+                ).to_have_count(0)
+                await runs.select_option(latest_id)
+                await expect(page).to_have_url(re.compile(f"run_id={latest_id}"))
+                await expect(
+                    page.locator("#progress-view.htmx-settling")
+                ).to_have_count(0)
+                await page.locator('select[name="metric"]').select_option(
+                    "cardio_distance"
+                )
+                await expect(page).to_have_url(
+                    re.compile(
+                        r"/progress/programs\?.*range=custom.*metric=cardio_distance"
+                    )
+                )
+                await expect(
+                    page.get_by_role("cell", name="1.25 km", exact=True)
+                ).to_be_visible()
+                await expect(page.get_by_role("row")).to_have_count(2)
+                await expect(
+                    page.get_by_role("link", name="View sessions", exact=True)
+                ).to_have_attribute("href", re.compile(f"run_id={latest_id}"))
+                await page.get_by_role(
+                    "link", name=re.compile(r"Week of .*: 1\.25 km, 1 session")
+                ).click()
+                await expect(
+                    page.get_by_role("heading", name=re.compile("Sessions ·"))
+                ).to_be_in_viewport()
+                await expect(page).to_have_url(re.compile(f"run_id={latest_id}"))
+                await page.get_by_role("link", name="Browser Test Workout").click()
+                await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
+                await page.go_back()
+                await page.locator('select[name="program_id"]').select_option(other_id)
+                await expect(page).to_have_url(re.compile(f"program_id={other_id}"))
+                await expect(runs).to_have_value("")
+                await context.close()
         finally:
             await browser.close()

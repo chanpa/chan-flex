@@ -473,6 +473,7 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
         },
     ]
     listing.revision = 3
+    listing.weekly_frequency = [4, 4]
     listing.snapshot = {
         **original,
         "description": "v3",
@@ -509,8 +510,34 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     assert "distance 10 mi" in compact_html(preview.text)
     assert "My private name" not in compact_html(preview.text)
 
+    path = f"/programs/{copy_id}"
+    assert (await client.post(f"{path}/archive")).status_code == 303
+    restore = f"{path}/restore"
+    review = await client.post(restore)
+    assert review.status_code == 200
+    assert "Removed: Workout 1 · Day A" in review.text
+    assert "Added: Workout 1 · Day C" in review.text
+    assert "My private name" in review.text
+    assert "10 mi" in review.text
+    assert "Sessions per week" in review.text
+    assert "Cancel" in review.text
+    assert "Restore Program" in (await client.get(path)).text
+    token = compact_html(review.text).split('name="review" value="')[1].split('"')[0]
+    listing.revision = 4
+    await db_session.commit()
+    stale = await client.post(restore, data={"choice": "adopt", "review": token})
+    assert stale.status_code == 409
+    assert "Review revision 4" in compact_html(stale.text)
+    token = compact_html(stale.text).split('name="review" value="')[1].split('"')[0]
     listing.withdrawn = True
     await db_session.commit()
+    unavailable = await client.post(restore, data={"choice": "adopt", "review": token})
+    assert unavailable.status_code == 409
+    assert "Keep my plan" in unavailable.text
+    assert "Restore Program" in (await client.get(path)).text
+    kept = await client.post(restore, data={"choice": "keep"})
+    assert kept.headers["location"] == path
+    assert "My private name" in (await client.get(path)).text
     assert (await client.get("/programs/discover")).status_code == 200
     assert listing.name not in (await client.get("/programs/discover")).text
     assert (await client.get(f"/programs/discover/{listing.id}")).status_code == 404
@@ -648,3 +675,94 @@ async def test_publication_preview_displays_cardio_alternative_units(
     preview = compact_html((await client.get(f"{url}/publish")).text)
     assert "duration 20:00" in preview
     assert "distance 5 km" in preview
+
+
+async def test_adoption_retries_preserve_finished_session_and_old_workout(
+    client, db_session, workout_with_exercise, login_as
+):
+    from re import findall
+
+    from sqlalchemy import select
+    from app.db.models import SessionSet
+    from app.services.progress import ProgressService
+
+    name = workout_with_exercise["exercise"].name
+    first = {
+        "name": "Original",
+        "description": "Personal training",
+        "duration_weeks": 6,
+        "workouts": [
+            {
+                "name": "First day",
+                "exercises": [
+                    {"name": name, "sets": 3, "reps": 8, "notes": "Old prescription"}
+                ],
+            }
+        ],
+    }
+    listing = CommunityProgram(
+        author_id=workout_with_exercise["program"].user_id,
+        display_name="Coach",
+        name="Original",
+        description="Personal training",
+        goals=["strength"],
+        experience="beginner",
+        weekly_frequency=[2, 2],
+        snapshot=first,
+    )
+    viewer = User(google_id="viewer", email="viewer@example.test")
+    db_session.add_all([listing, viewer])
+    await db_session.commit()
+    login_as(client, viewer.id)
+    url = f"/programs/discover/{listing.id}"
+    copy = (await client.post(f"{url}/follow")).headers["location"]
+
+    async def current_workout():
+        return findall(
+            f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+        )[0]
+
+    old = await current_workout()
+    history = (await client.post(f"{old}/start")).headers["location"]
+    set_id = await db_session.scalar(
+        select(SessionSet.id).where(SessionSet.session_id == history.split("/")[-1])
+    )
+    logged = await client.post(
+        f"{history}/sets/{set_id}/log", data={"weight_kg": "40", "reps_completed": "8"}
+    )
+    assert logged.status_code == 200
+    assert (await client.post(f"{history}/finish")).status_code == 303
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    listing.revision = 2
+    listing.revisions = [{"revision": 1, "snapshot": first}]
+    listing.snapshot = {
+        **first,
+        "name": "Next plan",
+        "workouts": [
+            {
+                "name": "New day",
+                "exercises": [
+                    {"name": name, "sets": 4, "reps": 9, "notes": "New prescription"}
+                ],
+            }
+        ],
+    }
+    await db_session.commit()
+    restore = f"{copy}/restore"
+    review = await client.post(restore)
+    token = compact_html(review.text).split('name="review" value="')[1].split('"')[0]
+    for _ in range(2):
+        result = await client.post(restore, data={"choice": "adopt", "review": token})
+        assert result.status_code == 303
+        assert result.headers["location"] == copy
+    assert "Next plan" in (await client.get(copy)).text
+    assert "Update available" not in (await client.get(url)).text
+    assert "New prescription" in (await client.get(await current_workout())).text
+    assert "Old prescription" in (await client.get(old)).text
+    assert "First day" in (await client.get(history)).text
+    progress = await ProgressService(db_session).get_program_progress(
+        viewer.id, program_id=copy.rsplit("/", 1)[1], range_key="all", metric="volume"
+    )
+    assert progress["total_sessions"] == 1
+    assert len(progress["runs"]) == 2
+    assert progress["points"][0]["value"] == 320
