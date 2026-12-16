@@ -13,6 +13,15 @@
                     The plan changed. Review it again before confirming.
                 </p>
             {% endif %}
+            {% if update.assignments %}
+                <h3 class="font-bold">Adopting clears your private schedule</h3>
+                <ul>
+                    {% for assignment in update.assignments %}
+                        <li>{{ assignment }}</li>
+                    {% endfor %}
+                </ul>
+                <p>Keep your plan to retain these assignments.</p>
+            {% endif %}
             {% for title, lines in update.sections %}
                 <h3 class="font-bold">{{ title }}</h3>
                 <ul>
