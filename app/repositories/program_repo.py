@@ -72,18 +72,19 @@ class ProgramRepository:
             )
         )
 
+    @staticmethod
+    def _listing_filter(listing: OfficialProgram | CommunityProgram):
+        if isinstance(listing, CommunityProgram):
+            return Program.source_community_id == listing.id
+        return Program.source_listing_id == listing.id
+
     async def get_listing_copies(
         self, user_id: str, listing: OfficialProgram | CommunityProgram
     ) -> list[Program]:
-        source = (
-            Program.source_community_id
-            if isinstance(listing, CommunityProgram)
-            else Program.source_listing_id
-        )
         return list(
             await self.session.scalars(
                 select(Program)
-                .where(Program.user_id == user_id, source == listing.id)
+                .where(Program.user_id == user_id, self._listing_filter(listing))
                 .order_by(Program.created_at.desc(), Program.id)
             )
         )
@@ -98,11 +99,17 @@ class ProgramRepository:
         return result.scalar_one_or_none()
 
     async def get_for_publication(
-        self, program_id: str, user_id: str
+        self,
+        program_id: str,
+        user_id: str,
+        *,
+        from_listing: OfficialProgram | CommunityProgram | None = None,
     ) -> Program | None:
         query = self._base_query(include_exercises=True).where(
             *self._ownership_filters(program_id, user_id)
         )
+        if from_listing is not None:
+            query = query.where(self._listing_filter(from_listing))
         return await self.session.scalar(query)
 
     async def get_owned_program(self, program_id: str, user_id: str) -> Program | None:

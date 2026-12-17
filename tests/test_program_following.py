@@ -195,6 +195,47 @@ async def test_preview_starts_fresh_once_and_keeps_archives_and_history(
         assert "Intervals" in (await client.get(history)).text
 
 
+async def test_withdrawal_blocks_preview_confirmation_but_allows_personal_restore(
+    client, db_session, follower, community_listing
+):
+    def review_fields(response):
+        return dict(
+            findall(r'name="(listing_id|review)"\s+value="([^"]+)"', response.text)
+        )
+
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    restore = f"{copy}/restore"
+    community_listing.revision = 2
+    await db_session.commit()
+    review = await client.post(restore, data={"listing_id": community_listing.id})
+    assert review.status_code == 200
+    assert "Review revision 2" in review.text
+
+    community_listing.revision = 3
+    await db_session.commit()
+    stale = await client.post(
+        restore, data={**review_fields(review), "choice": "adopt"}
+    )
+    assert stale.status_code == 409
+    assert "Review revision 3" in stale.text
+    personal = await client.post(restore)
+    assert "Review revision 3" in personal.text
+
+    community_listing.withdrawn = True
+    await db_session.commit()
+    for choice in ("keep", "adopt"):
+        result = await client.post(
+            restore, data={**review_fields(stale), "choice": choice}
+        )
+        assert result.status_code == 404
+    assert copy in (await client.get("/programs?archived=true")).text
+    kept = await client.post(
+        restore, data={**review_fields(personal), "choice": "keep"}
+    )
+    assert kept.headers["location"] == copy
+
+
 async def test_preview_scopes_matching_listing_ids_by_source(
     client, db_session, follower, listing, community_listing
 ):

@@ -784,19 +784,17 @@ async def restore_program(
     try:
         await lock_user_writes(db, current_user.id)
         repo = ProgramRepository(db)
-        program = await repo.get_for_publication(program_id, current_user.id)
+        form = await request.form()
+        preview_listing = (
+            await require_catalog_listing(db, str(form["listing_id"]))
+            if "listing_id" in form
+            else None
+        )
+        program = await repo.get_for_publication(
+            program_id, current_user.id, from_listing=preview_listing
+        )
         if program is None:
             raise PlanNotFound("Program not found")
-        form = await request.form()
-        if "listing_id" in form:
-            listing = await require_catalog_listing(db, str(form["listing_id"]))
-            source_id = (
-                program.source_community_id
-                if isinstance(listing, CommunityProgram)
-                else program.source_listing_id
-            )
-            if source_id != listing.id:
-                raise PlanNotFound("Program not found")
         if program.is_archived and program.source_community_id:
             last = await repo.last_ended_run(program_id)
             if ended_run and (not last or last.id != ended_run):
@@ -818,6 +816,7 @@ async def restore_program(
                     {
                         "program": program,
                         "ended_run": ended_run,
+                        "preview_listing": preview_listing,
                         "update": review,
                         "stale": choice == "adopt",
                     },
