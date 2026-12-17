@@ -93,7 +93,7 @@ async def test_plans_can_be_archived_and_restored_from_planning(browser_app):
             await expect(
                 page.get_by_role("link", name="Archive Test Program")
             ).to_have_count(0)
-            await page.get_by_role("link", name="Archived Programs", exact=True).click()
+            await page.get_by_role("link", name="Past Programs", exact=True).click()
             await page.get_by_role("link", name="Archive Test Program").click()
             await page.get_by_role("button", name="Restore Program").click()
 
@@ -1585,7 +1585,7 @@ async def test_archive_conflict_and_independent_restore_preserve_history(browser
 
             await page.goto(program_url)
             await page.get_by_role("button", name="Archive Program").click()
-            await page.get_by_role("link", name="Archived Programs", exact=True).click()
+            await page.get_by_role("link", name="Past Programs", exact=True).click()
             await page.get_by_role("link", name="Browser Test Program").click()
             await page.get_by_role("button", name="Restore Program").click()
             await expect(
@@ -2275,7 +2275,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                         "Current",
                         "My Programs",
                         "Saved for later",
-                        "Archived Programs",
+                        "Past Programs",
                         "Published",
                         "Discover",
                     ]
@@ -2319,7 +2319,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                         await expect(
                             page.get_by_role("heading", name="Browser Test Program")
                         ).to_be_visible()
-                        await page.get_by_role("link", name="Archived Programs").click()
+                        await page.get_by_role("link", name="Past Programs").click()
                     else:
                         await expect(
                             page.get_by_text("No programs yet")

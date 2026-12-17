@@ -2,6 +2,12 @@
 {% block title %}{{ program.name }} — ChanFlex{% endblock %}
 
 {% block content %}
+    {% if not program.is_archived %}
+        <p class="text-muted text-sm mb-3">
+            Archiving stops training. Your edits and history stay here and you
+            can restore this plan anytime. Published listings stay available.
+        </p>
+    {% endif %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs">
             /
@@ -17,7 +23,7 @@
             >
             <form
                 method="post"
-                action="/programs/{{ program.id }}/{{ 'restore' if program.is_archived else 'archive' }}"
+                action="/programs/{{ program.id }}/{{ 'restore' if program.is_archived else 'archive' }}{% if outcome %}?ended_run={{ outcome.id }}{% endif %}"
                 class="shrink-0"
             >
                 <button
@@ -25,7 +31,7 @@
                     class="btn-ghost text-[var(--text)] text-xs sm:text-sm px-3 sm:px-4"
                 >
                     {% if program.is_archived %}
-                        Restore Program
+                        {{ "Run again" if outcome and outcome.completed else "Restore Program" }}
                     {% elif not program.is_created %}
                         Stop Following
                     {% else %}
@@ -82,6 +88,33 @@
             {% endif %}
         </div>
     </div>
+    {% if outcome and outcome.completed %}
+        <section class="mb-6">
+            <h2 class="display font-bold text-xl">Completed</h2>
+            <p>
+                Run again keeps your edits and starts fresh. Otherwise this plan
+                stays in Past Programs.
+            </p>
+            <a class="btn-ghost" href="/programs/discover"
+                >Find another Program</a
+            >
+            <a class="btn-ghost" href="/programs">Done</a>
+        </section>
+    {% elif not program.is_archived and not program.following_paused %}
+        <form
+            method="post"
+            class="mb-6"
+            action="/programs/{{ program.id }}/complete/{{ run.id if run else 'new' }}"
+        >
+            {% if run and run.started_on and program.duration_weeks and run.week(local_today(current_user.timezone),current_user.timezone) > program.duration_weeks %}
+                <p class="accent-text mb-2">
+                    Planned duration reached. Complete your Run or keep training
+                    as long as you like.
+                </p>
+            {% endif %}
+            <button type="submit" class="btn-ghost">Complete Run</button>
+        </form>
+    {% endif %}
     {% if program.progression %}
         <section class="mb-6 sm:mb-8">
             <h2 class="display font-bold text-xl mb-2">Progression</h2>

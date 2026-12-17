@@ -125,6 +125,9 @@ class ProgramRun(Base):
         )
         if start is None:
             return None
+        end = local_datetime(self.ended_at, timezone_name)
+        if end:
+            today = end.date()
         days = ((self.paused_on or today) - start.date()).days - (self.paused_days or 0)
         return 1 + max(days, 0) // 7
 
@@ -139,6 +142,20 @@ class ProgramRun(Base):
             )
             self.paused_on = None
 
+    def end(
+        self, when: datetime, timezone_name: str | None, *, completed: bool
+    ) -> None:
+        local_end = local_datetime(when, timezone_name)
+        assert local_end is not None
+        self.resume(local_end.date())
+        self.ended_at = when
+        self.is_closed = True
+        self.completed = completed
+
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime)
+    completed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
     is_closed: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()
     )

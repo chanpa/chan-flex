@@ -103,6 +103,29 @@ class ProgramRepository:
         )
         return result.scalar_one_or_none()
 
+    async def latest_outcomes(self, user_id: str) -> dict[str, ProgramRun]:
+        rows = await self.session.scalars(
+            select(ProgramRun)
+            .join(ProgramRun.program)
+            .where(
+                Program.user_id == user_id,
+                Program.is_archived.is_(True),
+                ProgramRun.ended_at.is_not(None),
+            )
+            .order_by(ProgramRun.ended_at)
+        )
+        return {run.program_id: run for run in rows}
+
+    async def last_ended_run(self, program_id: str) -> ProgramRun | None:
+        return await self.session.scalar(
+            select(ProgramRun)
+            .where(
+                ProgramRun.program_id == program_id, ProgramRun.ended_at.is_not(None)
+            )
+            .order_by(ProgramRun.ended_at.desc())
+            .limit(1)
+        )
+
     async def get_open_run(self, program_id: str) -> ProgramRun | None:
         return await self.session.scalar(
             select(ProgramRun).where(ProgramRun.program_id == program_id, open_run)
