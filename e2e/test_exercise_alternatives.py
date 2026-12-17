@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Exercise, Program, User, Workout
 from app.db.models.exercise import ExerciseMuscle
-from seed_exercise_definitions import DEFAULT_EXERCISES
+from app.exercise_catalog import DEFAULT_EXERCISES
 
 
 def prepare_workout(database_url, name):
@@ -33,8 +33,7 @@ def prepare_workout(database_url, name):
                 db.add(
                     Exercise(
                         muscles=[
-                            ExerciseMuscle(muscle=muscle, role=role)
-                            for muscle, role in definition.get("muscles", [])
+                            ExerciseMuscle(**muscle) for muscle in definition["muscles"]
                         ],
                         **{
                             key: definition.get(key)

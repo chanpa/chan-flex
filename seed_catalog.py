@@ -4,8 +4,8 @@ import argparse
 import asyncio
 
 from app.db import AsyncSessionLocal
+from app.exercise_catalog import SELECTIONS
 from app.repositories.exercise_repo import ExerciseRepository
-from seed_exercise_definitions import SELECTIONS
 
 
 async def seed(exercises):
@@ -13,12 +13,7 @@ async def seed(exercises):
     async with AsyncSessionLocal.begin() as session:
         repository = ExerciseRepository(session)
         for definition in exercises:
-            data = {**definition}
-            data["muscles"] = [
-                {"muscle": muscle, "role": role}
-                for muscle, role in definition["muscles"]
-            ]
-            if await repository.create(data, user_id=None) is not None:
+            if await repository.create(definition, user_id=None) is not None:
                 added += 1
 
     print(f"Done — {added} exercises added, {len(exercises) - added} skipped.")

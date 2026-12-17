@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.db.models import Program, User
+from app.db.models import OfficialProgram, Program, User
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.services.activity_types import exercise_supported_measurements
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,6 +52,47 @@ def exercise_fields(exercise):
         "muscles": sorted(
             [link.muscle.value, link.role.value] for link in exercise.muscles
         ),
+    }
+
+
+async def test_follow_creates_the_same_exercises_as_default_seeding(
+    tmp_path, file_db_session, client, db_session
+):
+    # Seed a separate database so Follow must create every Exercise itself.
+    assert seed(tmp_path, "default") == report(71, 0)
+    seeded, _ = await ExerciseRepository(file_db_session).get_all(limit=100)
+    listing = OfficialProgram(
+        id="all-defaults",
+        name="All defaults",
+        description="",
+        progression="",
+        workouts=[
+            {
+                "name": "All movements",
+                "exercises": [{"name": exercise.name} for exercise in seeded],
+            }
+        ],
+    )
+    db_session.add(listing)
+    await db_session.commit()
+    response = await client.post("/programs/discover/all-defaults/follow")
+    assert response.status_code == 303
+
+    def catalog_fields(exercise):
+        return {
+            **exercise_fields(exercise),
+            "exercise_type": exercise.exercise_type,
+            "activity_type": exercise.activity_type,
+            "measurements": exercise_supported_measurements(
+                exercise.activity_type, exercise.supported_measurements
+            ),
+            "created_by": exercise.created_by,
+        }
+
+    followed, total = await ExerciseRepository(db_session).get_all(limit=100)
+    assert total == 71
+    assert {row.name: catalog_fields(row) for row in followed} == {
+        row.name: catalog_fields(row) for row in seeded
     }
 
 
