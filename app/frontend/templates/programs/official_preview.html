@@ -53,11 +53,8 @@
                                 <h3 class="font-bold">{{ exercise.name }}</h3>
                                 {% if exercise.targets is defined and exercise.targets is not none %}
                                     <ul class="text-sm text-muted">
-                                        {% for row in cardio_measurement_rows(exercise.targets, exercise.measurement_units or {}) %}
-                                            <li>
-                                                {{ row.label }} ·
-                                                {{ row.display }}
-                                            </li>
+                                        {% for target in published_cardio_targets(exercise) %}
+                                            <li>{{ target }}</li>
                                         {% endfor %}
                                     </ul>
                                 {% else %}

@@ -7,11 +7,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import CommunityProgram, OfficialProgram, Program, WorkoutExercise
 from app.repositories.program_repo import ProgramRepository
-from app.services.activity_types import Measurement, measurement_unit
+from app.services.cardio_targets import target_units
 from app.services.community_revisions import capture_revision
 from app.services.plan_mutations import PlanNotFound, PlanUnavailable
 from app.services.program_catalog import ProgramCatalog
 from app.services.user_writes import lock_user_writes
+
+
+def _publication_units(item: WorkoutExercise) -> dict[str, str] | None:
+    if item.measurement_units is not None:
+        return item.measurement_units
+    if not item.targets:
+        return None
+    return target_units(item.exercise, item.targets)
 
 
 def snapshot_position(options: list[WorkoutExercise]) -> dict:
@@ -22,12 +30,7 @@ def snapshot_position(options: list[WorkoutExercise]) -> dict:
             "reps": item.reps,
             "rest_seconds": item.rest_seconds,
             "targets": item.targets,
-            "measurement_units": {
-                key: measurement_unit(Measurement(key), item.exercise.activity_type)
-                for key in item.targets or {}
-            }
-            | (item.measurement_units or {})
-            or None,
+            "measurement_units": _publication_units(item),
             "notes": item.notes or "",
             "equipment": item.exercise.equipment.value
             if item.exercise.equipment

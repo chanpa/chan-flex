@@ -2,14 +2,8 @@
     {% if not loop.first %}<p class="text-muted">or</p>{% endif %}
     <p>
         {{ item.name }}{% if item.targets %}
-            {% for key, value in item.targets.items() %}
-                · {{ key }}
-                {% if key == "duration" %}
-                    {{ value | format_duration }}
-                {% else %}
-                    {{ "%g" | format(value) }}{% if item.measurement_units and item.measurement_units[key] %}{{ ' ' ~ item.measurement_units[key] }}{% endif %}
-                {% endif %}
-            {% endfor %}
+            · {{ published_cardio_targets(item) | join(" · ") }}
+            {% if item.notes %}·{% endif %}
         {% else %}
             {% if item.sets %}— {{ item.sets }} sets × {{ item.reps }} reps{% endif %}
             {% if item.rest_seconds is not none %}

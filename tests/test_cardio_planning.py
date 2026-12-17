@@ -15,6 +15,7 @@ from app.db.models.exercise import (
     ExerciseCategory,
     ExerciseType,
 )
+from tests.html_helpers import compact_html
 
 
 def card(page, workout_exercise_id):
@@ -89,6 +90,12 @@ async def test_plan_cardio_occurrence_with_duration_distance_and_incline(
     assert "5 km" in cardio_card
     assert "12%" in cardio_card
     assert "Keep a steady pace" in cardio_card
+
+    preview = await client.get(f"/programs/{program.id}/publish")
+    assert (
+        "Planning Treadmill Walk · Duration 30:00 · Distance 5 km · Incline 12%"
+        " · Keep a steady pace" in compact_html(preview.text)
+    )
 
 
 def data_attrs(html, name):

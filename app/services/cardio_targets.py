@@ -5,6 +5,7 @@ Cardio target measurements and units come from the shared activity rules in
 prescriptions keep a mapping of measurement name to positive target value.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from math import isfinite
 
@@ -52,6 +53,13 @@ def is_cardio_prescription(workout_exercise) -> bool:
         workout_exercise.exercise.exercise_type is ExerciseType.CARDIO
         and workout_exercise.targets is not None
     )
+
+
+def target_units(exercise: Exercise, measurements: Iterable[str]) -> dict[str, str]:
+    return {
+        key: measurement_unit(Measurement(key), exercise.activity_type)
+        for key in measurements
+    }
 
 
 def target_measurements(exercise: Exercise) -> tuple[Measurement, ...]:

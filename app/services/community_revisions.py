@@ -5,8 +5,8 @@ from itertools import zip_longest
 
 from app.db.models import CommunityProgram
 from app.db.models.official_program import published_positions
-from app.services.cardio_targets import format_duration
 from app.services.program_catalog import EXPERIENCE, GOALS
+from app.services.workout_prescriptions import published_cardio_targets
 
 
 _PUBLICATION_FIELDS = {
@@ -155,12 +155,7 @@ def _prescription(row: dict) -> str:
         details.append(f"{row['sets']} sets × {row['reps']} reps")
     if row["rest_seconds"] is not None:
         details.append(f"{row['rest_seconds']}s rest")
-    for key, value in row["targets"].items():
-        if key == "duration":
-            details.append(f"duration {format_duration(value)}")
-        else:
-            unit = row["measurement_units"].get(key, "")
-            details.append(f"{key} {value} {unit}".strip())
+    details.extend(published_cardio_targets(row))
     if row["notes"]:
         details.append(row["notes"])
     return " · ".join(details)

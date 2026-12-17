@@ -1,4 +1,4 @@
-from re import findall
+from re import findall, sub
 
 import pytest
 from sqlalchemy import select
@@ -9,6 +9,7 @@ from app.db.models import (
     OfficialProgram,
     Program,
     User,
+    Workout,
     WorkoutExercise,
 )
 from app.dependencies import get_db
@@ -918,8 +919,8 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     assert "Day A" in compact_html(preview.text) and "Day C" in compact_html(
         preview.text
     )
-    assert "distance 5 km" in compact_html(preview.text)
-    assert "distance 10 mi" in compact_html(preview.text)
+    assert "Distance 5 km" in compact_html(preview.text)
+    assert "Distance 10 mi" in compact_html(preview.text)
     assert "My private name" not in compact_html(preview.text)
 
     path = f"/programs/{copy_id}"
@@ -1093,13 +1094,208 @@ async def test_publication_preview_displays_cardio_alternative_units(
             "exercise_id": ride.id,
             "duration": "20:00",
             "distance": 5,
+            "heart_rate": 140,
         },
     )
     assert added.status_code == 303
     db_session.expire_all()
     preview = compact_html((await client.get(f"{url}/publish")).text)
-    assert "duration 20:00" in preview
-    assert "distance 5 km" in preview
+    assert (
+        "Bike · Duration 20:00 · Distance 5 km · Average heart rate 140 bpm" in preview
+    )
+
+
+@pytest.mark.parametrize(
+    "original_distance, saved_units, expected_distance",
+    [
+        ({}, {"duration": "hh:mm:ss"}, "5 km"),
+        ({}, {"distance": "mi"}, "5 mi"),
+        ({"distance": 5}, {"distance": "mi"}, "5 mi"),
+        ({"distance": 5}, {}, "5"),
+    ],
+)
+async def test_editing_followed_walk_adds_only_new_target_units(
+    client,
+    anonymous_client,
+    login_as,
+    db_session,
+    original_distance,
+    saved_units,
+    expected_distance,
+):
+    walk = {
+        "name": "Outdoor Walking",
+        "targets": {"duration": 1200, **original_distance},
+        "measurement_units": saved_units,
+    }
+    official = OfficialProgram(
+        id="walk-and-build",
+        name="Walk and Build",
+        description="",
+        progression="",
+        workouts=[{"name": "Outdoor Walk", "exercises": [walk]}],
+    )
+    follower = User(google_id="walker", email="walker@example.test")
+    db_session.add_all([official, follower])
+    await db_session.commit()
+    login_as(anonymous_client, follower.id)
+    followed = await client.post("/programs/discover/walk-and-build/follow")
+    program = followed.headers["location"]
+    publish = f"{program}/publish"
+    data = publication_data_with_preview_digest((await client.get(publish)).text)
+    assert (await client.post(publish, data=data)).status_code == 303
+    listing = await db_session.scalar(select(CommunityProgram))
+    public = f"/programs/discover/{listing.id}"
+    copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
+
+    row = await db_session.scalar(
+        select(WorkoutExercise)
+        .join(WorkoutExercise.workout)
+        .where(Workout.program_id == program.rsplit("/", 1)[-1])
+    )
+    workout = f"{program}/workouts/{row.workout_id}"
+    edited = await client.post(
+        f"{workout}/exercises",
+        data={
+            "edit_id": row.id,
+            "exercise_id": row.exercise_id,
+            "duration": "20:00",
+            "distance": 5,
+            "heart_rate": 130,
+        },
+    )
+    assert edited.status_code == 303
+    if not original_distance:
+        assert expected_distance in (await client.get(workout)).text
+    await db_session.refresh(row)
+    assert row.measurement_units.get("duration") == saved_units.get("duration")
+    assert row.measurement_units["heart_rate"] == "bpm"
+    expected = (
+        f"Outdoor Walking · Duration 20:00 · Distance {expected_distance}"
+        " · Average heart rate 130 bpm"
+    )
+    confirmation = await client.get(publish)
+    assert expected in compact_html(confirmation.text)
+    data = publication_data_with_preview_digest(confirmation.text)
+    assert (await client.post(publish, data=data)).status_code == 303
+    preview = await anonymous_client.get(public)
+    assert expected in compact_html(preview.text)
+    assert (await anonymous_client.post(f"{copy}/archive")).status_code == 303
+    review = await anonymous_client.post(f"{copy}/restore")
+    _, added = publication_changes(preview.text, review.text)
+    assert added.endswith(expected)
+
+
+@pytest.mark.parametrize(
+    "swim_units, swim_target",
+    [
+        ({"distance": "m"}, "Distance 500 m"),
+        ({"duration": "hh:mm:ss"}, "Distance 500"),
+        ({}, "Distance 500"),
+        (None, "Distance 500"),
+    ],
+)
+async def test_cardio_choices_match_across_previews_and_follow(
+    client, anonymous_client, login_as, db_session, swim_units, swim_target
+):
+    from app.db.models import Exercise
+    from app.db.models.exercise import ActivityType
+
+    swim = {
+        "name": "Swimming",
+        "targets": {"distance": 500},
+        "notes": "Easy lengths",
+    }
+    if swim_units is not None:
+        swim["measurement_units"] = swim_units
+    walk = {
+        "name": "Treadmill Walking",
+        "targets": {"incline": 4.0, "distance": 5.0, "duration": 3723},
+        "measurement_units": {"distance": "km", "duration": "hh:mm:ss", "incline": "%"},
+        "notes": "Steady effort",
+        "alternatives": [swim],
+    }
+    ride = {
+        "name": "Cycling",
+        "targets": {"duration": 90},
+        "measurement_units": {"duration": "hh:mm:ss"},
+        "notes": "Cool down",
+    }
+    official = OfficialProgram(
+        id="intervals",
+        name="Intervals",
+        description="Cardio",
+        progression="",
+        workouts=[{"name": "Day A", "exercises": [walk, ride]}],
+    )
+    follower = User(google_id="swimmer", email="swimmer@example.test")
+    db_session.add_all([official, follower])
+    await db_session.commit()
+    login_as(anonymous_client, follower.id)
+    source = "/programs/discover/intervals"
+    author_copy = (await client.post(f"{source}/follow")).headers["location"]
+
+    # Neither the changed activity nor the sibling can supply a missing unit.
+    swimming = await db_session.scalar(
+        select(Exercise).where(Exercise.name == "Swimming")
+    )
+    swimming.activity_type = ActivityType.CYCLING
+    await db_session.commit()
+
+    def check_options(html):
+        assert swim_target in compact_html(html)
+        rendered = " ".join(sub(r"<[^>]*>|·", " ", html).split())
+        assert (
+            "Treadmill Walking Duration 1:02:03 Distance 5 km Incline 4% Steady effort"
+            in rendered
+        )
+        assert f"Swimming {swim_target} Easy lengths" in rendered
+        assert "Cycling Duration 1:30 Cool down" in rendered
+
+    check_options((await client.get(source)).text)
+    publish = f"{author_copy}/publish"
+    confirmation = await client.get(publish)
+    check_options(confirmation.text)
+    assert f"Swimming · {swim_target} · Easy lengths" in compact_html(confirmation.text)
+    data = publication_data_with_preview_digest(confirmation.text)
+    assert (await client.post(publish, data=data)).status_code == 303
+    listing = await db_session.scalar(select(CommunityProgram))
+    public = f"/programs/discover/{listing.id}"
+    check_options((await anonymous_client.get(public)).text)
+    copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
+
+    rows = (
+        await db_session.scalars(
+            select(WorkoutExercise)
+            .join(WorkoutExercise.workout)
+            .where(Workout.program_id == copy.rsplit("/", 1)[-1])
+            .order_by(WorkoutExercise.position, WorkoutExercise.option_index)
+        )
+    ).all()
+    assert [(row.position, row.option_index) for row in rows] == [
+        (1, 0),
+        (1, 1),
+        (2, 0),
+    ]
+    assert [(row.targets, row.measurement_units, row.notes) for row in rows] == [
+        (option["targets"], option.get("measurement_units", {}), option["notes"])
+        for option in (walk, swim, ride)
+    ]
+
+    # Removing the Workout puts all three prescriptions in the restart review.
+    workout = await db_session.scalar(
+        select(Workout).where(Workout.program_id == author_copy.rsplit("/", 1)[-1])
+    )
+    workout.is_archived = True
+    await db_session.commit()
+    data = publication_data_with_preview_digest((await client.get(publish)).text)
+    assert (await client.post(publish, data=data)).status_code == 303
+    preview = await anonymous_client.get(public)
+    assert (await anonymous_client.post(f"{copy}/archive")).status_code == 303
+    review = await anonymous_client.post(f"{copy}/restore")
+    changes = publication_changes(preview.text, review.text)
+    check_options(" ".join(changes))
+    assert any("1 alternative 1 · Swimming" in line for line in changes)
 
 
 async def test_adoption_retries_preserve_finished_session_and_old_workout(
@@ -1274,4 +1470,5 @@ async def test_cardio_alternative_comparison_ignores_target_order(
     assert added.startswith(
         "Added: Workout 1 · Regression Workout · 1 alternative 1 · Bike"
     )
-    assert "distance 5 km" in removed and "distance 6 km" in added
+    assert removed.endswith("Bike · Duration 20:00 · Distance 5 km")
+    assert added.endswith("Bike · Duration 20:00 · Distance 6 km")
