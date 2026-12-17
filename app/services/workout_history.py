@@ -1,5 +1,4 @@
 from collections.abc import Iterable
-from datetime import datetime
 from typing import TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +19,6 @@ from app.services.activity_types import (
 from app.services.cardio_results import (
     CardioOccurrence,
     cardio_measurement_rows,
-    cardio_occurrences,
     cardio_result_rows,
 )
 from app.services.cardio_targets import (
@@ -30,6 +28,12 @@ from app.services.cardio_targets import (
 )
 from app.services.cardio_totals import cardio_totals
 from app.services.timezones import local_datetime
+from app.services.workout_prescriptions import (
+    cardio_occurrences,
+    pending_choices,
+    performance_order,
+    prescribed_occurrences,
+)
 
 
 class SessionExerciseGroup[SetRow](TypedDict):
@@ -64,6 +68,7 @@ class FinishedSessionTotals(TypedDict):
 
 class SessionDetail(TypedDict):
     targets: dict[str, dict[str, object]]
+    pending: dict[str, list[dict[str, object]]]
     ws: WorkoutSession
     grouped: (
         list[SessionExerciseGroup[ActiveSessionSetRow]]
@@ -121,47 +126,32 @@ class WorkoutHistory:
             exclude_session_id=session.id,
             before_finished_at=session.finished_at,
         )
-        targets = {
-            str(row["workout_exercise_id"]): row
-            for row in session.prescription or []
-            if row.get("workout_exercise_id")
-        }
+        targets = prescribed_occurrences(session)
         grouped = (
             _finished_session_groups(session)
             if session.is_finished
             else _active_session_groups(session, previous, targets)
         )
-        cardio = cardio_occurrences(session)
-        pending = {} if session.is_finished else (session.pending_choices or {})
-        if cardio or pending:
-            occurrences = (
-                await self.sessions.get_occurrences(list(cardio)) if cardio else {}
-            )
-            groups_by_id = {group["workout_exercise_id"]: group for group in grouped}
-            groups_by_id.update(
+        pending = pending_choices(session)
+        cardio_cards = await self._cardio_cards(session)
+        occurrences = await self.sessions.get_occurrences(list(cardio_cards))
+        groups_by_id = {group["workout_exercise_id"]: group for group in grouped}
+        for key in (*cardio_cards, *pending):
+            groups_by_id.setdefault(
+                key,
                 {
-                    key: {
-                        "workout_exercise_id": key,
-                        "workout_exercise": occurrences.get(key),
-                        "sets": [],
-                    }
-                    for key in (*cardio, *pending)
-                }
+                    "workout_exercise_id": key,
+                    "workout_exercise": occurrences.get(key),
+                    "sets": [],
+                },
             )
-            grouped = [
-                groups_by_id[key]
-                for key in session.exercise_order or groups_by_id
-                if key in groups_by_id
-            ]
-        previous_cardio = (
-            {}
-            if session.is_finished
-            else await self.sessions.get_recent_cardio_results(user_id, list(cardio))
-        )
-        saved_cardio = {
-            result.workout_exercise_id: result for result in session.cardio_results
-        }
+        grouped = [
+            groups_by_id[key]
+            for key in performance_order(session)
+            if key in groups_by_id
+        ]
         return {
+            "pending": pending,
             "ws": session,
             "targets": targets,
             "grouped": grouped,
@@ -173,13 +163,33 @@ class WorkoutHistory:
                 for session_set in (previous.sets if previous else [])
             },
             "comparisons": _build_session_comparisons(session, previous),
-            "cardio_cards": {
-                key: _cardio_card(
-                    snapshot, saved_cardio.get(key), previous_cardio.get(key, [None])[0]
-                )
-                for key, snapshot in cardio.items()
-            },
+            "cardio_cards": cardio_cards,
         }
+
+    async def _cardio_cards(self, session: WorkoutSession) -> dict[str, dict]:
+        cardio = cardio_occurrences(session)
+        results = {
+            result.workout_exercise_id: result for result in session.cardio_results
+        }
+        previous = (
+            {}
+            if session.is_finished
+            else await self.sessions.get_recent_cardio_results(
+                session.user_id, list(cardio)
+            )
+        )
+        cards = {
+            key: _cardio_card(snapshot, results.get(key), previous.get(key, [None])[0])
+            for key, snapshot in cardio.items()
+        }
+        # A recorded effort without its prescription is still readable on resume.
+        for key, result in results.items():
+            if key not in cards:
+                cards[key] = {
+                    "result": result,
+                    "saved_rows": cardio_result_rows(result, None),
+                }
+        return cards
 
 
 def _historical_cardio_rows(result: CardioResult) -> list[dict[str, str]]:
@@ -396,16 +406,6 @@ def _active_session_groups(
         for session_set in (previous.sets if previous else [])
     }
     groups = _group_session_sets(session)
-    if session.exercise_order:
-        exercise_positions = {
-            exercise_id: position
-            for position, exercise_id in enumerate(session.exercise_order)
-        }
-        groups.sort(
-            key=lambda group: exercise_positions.get(
-                group["workout_exercise_id"], float("inf")
-            )
-        )
     return [
         {
             "workout_exercise_id": group["workout_exercise_id"],
@@ -446,7 +446,7 @@ def _recorded_value_display(value: int | float | None) -> str:
 def _group_session_sets(
     session: WorkoutSession,
 ) -> list[SessionExerciseGroup[SessionSet]]:
-    """Group sets by exercise, preserving workout order or completion order."""
+    """Group numbered sets by occurrence before applying performance order."""
     grouped_by_id: dict[str, SessionExerciseGroup[SessionSet]] = {}
     for session_set in session.sets:
         exercise_id = session_set.workout_exercise_id
@@ -458,31 +458,4 @@ def _group_session_sets(
             }
         grouped_by_id[exercise_id]["sets"].append(session_set)
 
-    groups = list(grouped_by_id.values())
-    if session.is_finished:
-        if session.exercise_order:
-            exercise_positions = {
-                exercise_id: position
-                for position, exercise_id in enumerate(session.exercise_order)
-            }
-            return sorted(
-                groups,
-                key=lambda group: exercise_positions.get(
-                    group["workout_exercise_id"], float("inf")
-                ),
-            )
-        return sorted(
-            groups,
-            key=lambda group: min(
-                (s.completed_at for s in group["sets"] if s.completed_at),
-                default=datetime.max,
-            ),
-        )
-    return sorted(
-        groups,
-        key=lambda group: (
-            group["workout_exercise"].position
-            if group["workout_exercise"] is not None
-            else float("inf")
-        ),
-    )
+    return list(grouped_by_id.values())

@@ -146,9 +146,11 @@
     </div>
 {% endmacro %}
 
-{% macro finished(cardio) %}
+{% macro read_only(cardio) %}
     <div class="p-4 space-y-4">
-        {{ targets(cardio) }}
+        {% if cardio.targets or cardio.target_notes %}
+            {{ targets(cardio) }}
+        {% endif %}
         {% if cardio.result %}
             <section>
                 <h3 class="tag text-muted mb-2">Recorded result</h3>

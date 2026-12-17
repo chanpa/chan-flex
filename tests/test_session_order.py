@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.db.models import Exercise, SessionSet, WorkoutExercise
 from app.db.models.exercise import Equipment, ExerciseCategory
+from tests.html_helpers import compact_html
 
 
 @pytest.mark.asyncio
@@ -185,3 +186,21 @@ async def test_stale_order_after_choice_preserves_saved_positions_and_targets(
         option.id,
         second.id,
     ]
+
+    chosen_sets = re.findall(r'data-set-url="([^"]+)"', resumed.text)[1:]
+    assert len(chosen_sets) == 3
+    for set_url in chosen_sets:
+        logged = await client.post(
+            f"{set_url}/log", data={"reps_completed": 11, "notes": "Chosen set"}
+        )
+        assert logged.status_code == 200
+    assert (await client.post(f"{url}/finish")).status_code == 303
+    assert (
+        await client.post(f"{plan}/exercises/{option.id}/delete")
+    ).status_code == 303
+    await db_session.refresh(option)
+    assert option.is_archived
+    history = compact_html((await client.get(url)).text)
+    assert history.index("1 × 6") < history.index("3 × 12")
+    assert "2 × 8" not in history
+    assert history.count("Chosen set") == 3
