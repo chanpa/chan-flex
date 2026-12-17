@@ -14,7 +14,7 @@
                 </h2>
             {% endif %}
             <div
-                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
+                class="program-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
             >
                 {% for program in items %}
                     {% set workouts = program.workouts if archived else program.available_workouts %}
@@ -23,7 +23,7 @@
                     <article class="bg-[var(--bg)]">
                         <a
                             href="/programs/{{ program.id }}"
-                            class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
+                            class="bg-[var(--bg)] hover:bg-surface transition-colors group flex flex-col p-4 sm:p-6"
                         >
                             {% if created %}
                                 <p class="tag text-muted mb-2">
@@ -35,15 +35,6 @@
                                         Published
                                     {% endif %}
                                 </p>
-                            {% endif %}
-                            {% if program.duration_weeks %}
-                                <div class="mb-3 sm:mb-4">
-                                    <span
-                                        class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
-                                        >{{ program.duration_weeks }}
-                                        weeks</span
-                                    >
-                                </div>
                             {% endif %}
                             <h2
                                 class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2"
@@ -63,31 +54,25 @@
                                 </p>
                             {% endif %}
                             <div
-                                class="flex gap-4 sm:gap-6 mt-4 pt-4 border-t border-subtle"
+                                class="flex gap-4 sm:gap-6 mt-auto pt-4 border-t border-subtle"
                             >
-                                <div>
-                                    <p
-                                        class="display font-bold text-xl sm:text-2xl"
-                                    >
-                                        {{ workouts | length }}
-                                    </p>
-                                    <p class="tag text-faint text-xs">
-                                        Workouts
-                                    </p>
-                                </div>
-                                <div>
-                                    <p
-                                        class="display font-bold text-xl sm:text-2xl"
-                                    >
-                                        {{ total_exercises.count }}
-                                    </p>
-                                    <p class="tag text-faint text-xs">
-                                        Exercises
-                                    </p>
-                                </div>
+                                {% for label, count in [('Workouts', workouts|length), ('Exercises', total_exercises.count), ('Week' if program.duration_weeks == 1 else 'Weeks', program.duration_weeks)] if count is not none %}
+                                    <div>
+                                        <p
+                                            class="display font-bold text-xl sm:text-2xl"
+                                        >
+                                            {{ count }}
+                                        </p>
+                                        <p class="tag text-faint text-xs">
+                                            {{ label }}
+                                        </p>
+                                    </div>
+                                {% endfor %}
                             </div>
                         </a>
-                        {% include "programs/_run.html" %}
+                        {% with first_workout = workouts|selectattr('exercises')|first %}
+                            {% include "programs/_run.html" %}
+                        {% endwith %}
                     </article>
                 {% endfor %}
             </div>

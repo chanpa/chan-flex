@@ -2024,6 +2024,8 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             await expect(completed_card.get_by_title("Drag to reorder")).to_have_count(
                 0
             )
+            await expect(cards.first).to_be_focused()
+            await expect(cards.first.get_by_role("link")).to_be_in_viewport()
             expected_order = [
                 workout_exercise_ids[1],
                 workout_exercise_ids[2],

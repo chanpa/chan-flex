@@ -197,7 +197,11 @@ async def test_pause_resume_current_programs(browser_app, width):
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
         owner = db.get(Program, browser_app["program_id"]).user_id
-        seed_program(db, owner, browser_app["exercise_id"], name, ("First", "Second"))
+        plan_id = seed_program(
+            db, owner, browser_app["exercise_id"], name, ("First", "Second")
+        )
+        db.get(Program, plan_id).duration_weeks = 10
+        db.commit()
     engine.dispose()
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
@@ -233,7 +237,25 @@ async def test_pause_resume_current_programs(browser_app, width):
                 suggestion = card.locator('button[aria-label^="Start next workout"]')
                 await page.goto(base)
                 await expect(card).to_contain_text("Ready to start")
-                await suggestion.click()
+                current = page.get_by_role("article").filter(
+                    has=page.get_by_role("heading", name=title, exact=True)
+                )
+                expected_start = await suggestion.locator("..").get_attribute("action")
+                await page.goto(base + "/programs")
+                if title == name:
+                    totals = current.locator("a .border-t")
+                    await expect(totals).to_have_text("2 Workouts 2 Exercises 10 Weeks")
+                    assert await totals.evaluate(
+                        "el => new Set([...el.children].map(c => c.offsetTop)).size === 1 && el.scrollWidth <= el.clientWidth"
+                    )
+                start = current.get_by_role("button", name="Start", exact=False)
+                await expect(start.locator("..")).to_have_attribute(
+                    "action", expected_start
+                )
+                ready_color = await current.locator(".ready-run").evaluate(
+                    "el => getComputedStyle(el).color"
+                )
+                await start.click()
                 page.once("dialog", lambda dialog: dialog.accept())
                 await (
                     page.locator("#finish-form")
@@ -243,12 +265,28 @@ async def test_pause_resume_current_programs(browser_app, width):
                 await page.goto(base)
                 next_label = await suggestion.get_attribute("aria-label")
                 await page.goto(base + "/programs")
-                current = page.get_by_role("article").filter(
-                    has=page.get_by_role("heading", name=title, exact=True)
-                )
                 await expect(current).to_contain_text("Week 1")
+                await expect(current.locator(".run-status .tag")).not_to_have_css(
+                    "color", ready_color
+                )
+                if width == 1280:
+                    aligned = await page.locator(".program-grid article").evaluate_all(
+                        """cards => {
+                            const rows = new Map();
+                            for (const card of cards) {
+                                const y = card.getBoundingClientRect().top;
+                                const lines = [...card.querySelectorAll("h2, .border-t")]
+                                    .map(el => el.getBoundingClientRect().top).join(",");
+                                if (rows.has(y) && rows.get(y) !== lines) return false;
+                                rows.set(y, lines);
+                            }
+                            return rows.size < cards.length;
+                        }"""
+                    )
+                    assert aligned
                 await current.get_by_role("button", name="Pause").click()
                 await expect(current).to_contain_text("Paused")
+                await expect(current).to_have_css("border-top-style", "dashed")
                 await expect(page.get_by_role("article").last).to_contain_text(title)
                 for suffix in ("/saved", "?archived=true"):
                     await page.goto(base + "/programs" + suffix)
@@ -262,6 +300,7 @@ async def test_pause_resume_current_programs(browser_app, width):
                     ).to_be_visible()
                 await page.goto(base)
                 await expect(card).to_contain_text("Paused")
+                await expect(card).to_have_css("border-top-style", "dashed")
                 await expect(suggestion).to_have_count(0)
                 await page.goto(base + "/programs")
                 await current.get_by_role("button", name="Resume").click()

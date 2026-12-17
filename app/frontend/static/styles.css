@@ -653,6 +653,10 @@
     border-left-style: var(--tw-border-style);
     border-left-width: 2px;
   }
+  .border-dashed {
+    --tw-border-style: dashed;
+    border-style: dashed;
+  }
   .border-\[color-mix\(in_srgb\,var\(--color-red-500\)_30\%\,transparent\)\] {
     border-color: color-mix(in srgb,oklch(63.7% 0.237 25.331) 30%,transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1849,6 +1853,46 @@ a:hover .frequency-bar, a:focus-visible .frequency-bar {
     @supports (color: color-mix(in lab, red, red)) {
       background: color-mix(in srgb, var(--bg-elevated) 92%, var(--accent));
     }
+  }
+  .program-grid > article {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    border: 1px solid transparent;
+  }
+  .run-status {
+    display: flex;
+  }
+  .program-grid .run-status {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .program-grid .ready-run {
+    color: var(--secondary);
+  }
+  .ready-run {
+    color: var(--accent);
+  }
+  .paused-run {
+    color: var(--text-muted);
+  }
+  .paused-run::before {
+    content: "";
+    display: inline-block;
+    width: .65em;
+    height: .85em;
+    border-inline: .22em solid currentColor;
+    margin-inline-end: .55em;
+  }
+  main article:has(.paused-run) {
+    border-width: 1px;
+    border-style: dashed;
+    border-color: var(--text-muted);
+    color: var(--text-muted);
+  }
+  article:has(.paused-run) > a:not(:hover) {
+    background: transparent;
   }
   .card-header {
     background: var(--bg-elevated);

@@ -1,4 +1,30 @@
+{% import "progress/_dates.html" as axis %}
 {% import "progress/_record.html" as record_ui %}
+{% macro marker(point, records) %}
+    <g
+        transform="translate({{ point.chart_x }} {{ point.chart_y }})"
+        aria-hidden="true"
+    >
+        <circle r="13" fill="transparent" />
+        {% if records %}
+            <polygon
+                class="record-gold"
+                points="0,-8 2.2,-3 7.6,-2.5 3.6,1.2 4.7,6.5 0,3.8 -4.7,6.5 -3.6,1.2 -7.6,-2.5 -2.2,-3"
+                stroke="var(--bg-elevated)"
+                stroke-width="2"
+                stroke-linejoin="round"
+                paint-order="stroke"
+            />
+        {% else %}
+            <circle
+                r="5"
+                fill="var(--progress-line)"
+                stroke="var(--bg-elevated)"
+                stroke-width="2"
+            />
+        {% endif %}
+    </g>
+{% endmacro %}
 <div id="progress-view">
     <section class="card-stack" aria-labelledby="exercise-progress-title">
         <div class="summary p-4 sm:p-6">
@@ -240,9 +266,9 @@
                                     aria-labelledby="exercise-chart-title exercise-chart-desc"
                                     preserveAspectRatio="none"
                                 >
+                                    {% set chart_title = metric_label ~ ' for ' ~ exercise.name %}
                                     <title id="exercise-chart-title">
-                                        {{ metric_label }} for
-                                        {{ exercise.name }}
+                                        {{- chart_title -}}
                                     </title>
                                     <desc id="exercise-chart-desc">
                                         Each point represents one Finished
@@ -308,7 +334,7 @@
                                                             {{ record_ui.summary(record) }}.
                                                         {% endfor %} Inspect recorded efforts"
                                                     >
-                                                        <title>
+                                                        {% set tooltip %}
                                                             {{ point_label }}
                                                             {% for record in point_records %}
                                                                 · Personal
@@ -317,31 +343,11 @@
                                                                 effort:
                                                                 {{ record_ui.summary(record) }}
                                                             {% endfor %}
+                                                        {% endset %}
+                                                        <title>
+                                                            {{- tooltip.split()|join(' ') -}}
                                                         </title>
-                                                        <circle
-                                                            cx="{{ point.chart_x }}"
-                                                            cy="{{ point.chart_y }}"
-                                                            r="13"
-                                                            fill="transparent"
-                                                        />
-                                                        <circle
-                                                            cx="{{ point.chart_x }}"
-                                                            cy="{{ point.chart_y }}"
-                                                            r="5"
-                                                            fill="var(--progress-line)"
-                                                            stroke="var(--bg-elevated)"
-                                                            stroke-width="2"
-                                                        />
-                                                        {% if point_records %}
-                                                            <text
-                                                                x="{{ point.chart_x + 8 }}"
-                                                                y="{{ point.chart_y - 7 }}"
-                                                                class="record-gold"
-                                                                font-size="16"
-                                                                aria-hidden="true"
-                                                                >★</text
-                                                            >
-                                                        {% endif %}
+                                                        {{ marker(point, point_records) }}
                                                     </a>
                                                     <text
                                                         x="{{ [96, [point.chart_x, 660]|min]|max }}"
@@ -360,6 +366,7 @@
                                             {% set value = point[{'weight': 'max_weight', 'reps': 'max_reps', 'e1rm': 'best_e1rm', 'volume': 'volume'}[metric]] %}
                                             {% set point_records = point.records|selectattr('metric', 'equalto', metric)|list %}
                                             {% if value is not none %}
+                                                {% set tooltip = point.date.strftime('%b %-d, %Y') ~ ': ' ~ value|round(1) ~ ' ' ~ metric_unit ~ (' · Personal record' if point_records else '') %}
                                                 <a
                                                     href="/sessions/{{ point.session_id }}"
                                                     tabindex="0"
@@ -373,44 +380,13 @@
                                                         {{ '%g'|format(point_records[0].previous_best) }}
                                                         {{ point_records[0].unit }}
                                                     {% endif %}. Open Finished Session"
-                                                    ><title>
-                                                        {{ point.date.strftime('%b %-d, %Y') }}:
-                                                        {{ value|round(1) }}
-                                                        {{ metric_unit }}{% if point_records %}
-                                                            · Personal record
-                                                        {% endif %}</title
-                                                    ><circle
-                                                        cx="{{ point.chart_x }}"
-                                                        cy="{{ point.chart_y }}"
-                                                        r="5"
-                                                        fill="var(--progress-line)"
-                                                        stroke="var(--bg-elevated)"
-                                                        stroke-width="2"
-                                                    />{% if point_records %}
-                                                        <text
-                                                            x="{{ point.chart_x + 8 }}"
-                                                            y="{{ point.chart_y - 7 }}"
-                                                            class="record-gold"
-                                                            font-size="16"
-                                                            aria-hidden="true"
-                                                            >★</text
-                                                        >
-                                                    {% endif %}</a
+                                                    ><title>{{ tooltip }}</title
+                                                    >{{ marker(point, point_records) }}</a
                                                 >
                                             {% endif %}
                                         {% endif %}
                                     {% endfor %}
-                                    {% for point in points %}
-                                        {% if loop.first or point.date.month != points[loop.index0 - 1].date.month %}
-                                            <text
-                                                x="{{ 58 + ((point.date - start_date).days / [(end_date - start_date).days, 1]|max) * 646 }}"
-                                                y="228"
-                                                text-anchor="middle"
-                                                class="chart-axis"
-                                                >{{ point.date.strftime('%b %Y') }}</text
-                                            >
-                                        {% endif %}
-                                    {% endfor %}
+                                    {{ axis.exercise_dates(points, start_date, end_date) }}
                                 </svg>
                             </div>
                         {% else %}
