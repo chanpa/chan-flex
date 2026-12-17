@@ -104,6 +104,16 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     history = await finish(first, 20, cycling, 1140)
     assert "1 × 6" in history and "Skipped" not in history
     assert "Regression Exercise" not in history
+
+    choices = await client.get("/progress/exercises")
+    assert choices.status_code == 200
+    for performed in (press, ride):
+        assert f"/progress/exercises?exercise_id={performed.id}&" in choices.text
+    for unchosen in (item["exercise"], walk):
+        search = await client.get("/progress/exercises", params={"q": unchosen.name})
+        assert search.status_code == 200
+        assert f"No Exercises match “{unchosen.name}”" in search.text
+
     second = await start(original, walking)
     other = await finish(second, 50, walking, 540)
     assert "Seated press" not in other
