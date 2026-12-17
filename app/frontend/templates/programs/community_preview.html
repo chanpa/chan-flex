@@ -21,9 +21,7 @@
         <p class="font-semibold">
             Community Program by {{ listing.display_name }}
         </p>
-        {% if snapshot.rest_days is defined and snapshot.rest_days is not none %}
-            <p>Recommended rest days: {{ snapshot.rest_days }}</p>
-        {% endif %}
+        {% include "programs/_snapshot_rest_days.html" %}
         {% if listing.description %}
             <p class="leading-relaxed whitespace-pre-line">
                 {{ listing.description }}
@@ -66,13 +64,9 @@
                 Update available: revision {{ comparison.from_revision }} to
                 {{ comparison.to_revision }}
             </h2>
-            <ul>
-                {% for line in comparison.lines %}
-                    <li>{{ line }}</li>
-                {% else %}
-                    <li>No changes</li>
-                {% endfor %}
-            </ul>
+            {% with lines = comparison.lines %}
+                {% include "programs/_revision_changes.html" %}
+            {% endwith %}
         </section>
     {% endif %}
     {% include "programs/_follow_actions.html" %}

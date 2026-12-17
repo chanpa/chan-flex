@@ -15,6 +15,7 @@ _PUBLICATION_FIELDS = {
     "experience": "Experience",
     "weekly_frequency": "Sessions per week",
 }
+_LISTING_PLAN_FIELDS = ("name", "description", "duration_weeks")
 _PLAN_FIELDS = {
     "name": "Name",
     "description": "Description",
@@ -30,9 +31,7 @@ def capture_revision(listing: CommunityProgram) -> dict:
         "revision": listing.revision,
         "snapshot": listing.snapshot,
         # Keep the original revision shape for readers of historical listings.
-        "name": listing.name,
-        "description": listing.description,
-        "duration_weeks": listing.duration_weeks,
+        **{key: getattr(listing, key) for key in _LISTING_PLAN_FIELDS},
         **{key: getattr(listing, key) for key in _PUBLICATION_FIELDS},
     }
 
@@ -79,11 +78,10 @@ def publication_changes(
         after = getattr(listing, key)
         if before != after:
             lines.append(f"{label}: {_display(key, before)} → {_display(key, after)}")
-    copied = prior.get("snapshot")
-    if copied is None:
-        lines.append(_UNAVAILABLE)
-    else:
-        lines.extend(plan_changes(copied, listing.snapshot))
+    # Older snapshots can omit details saved on the same revision.
+    copied = {key: prior[key] for key in _LISTING_PLAN_FIELDS if key in prior}
+    copied.update(prior.get("snapshot") or {})
+    lines.extend(plan_changes(copied, listing.snapshot))
     return PublicationChanges(revision, listing.revision, lines, copied)
 
 
@@ -91,7 +89,7 @@ def plan_changes(before: dict, after: dict) -> list[str]:
     lines = []
     for key, label in _PLAN_FIELDS.items():
         old, new = before.get(key), after.get(key)
-        if key not in before and new not in (None, ""):
+        if key not in before:
             lines.append(f"{label}: Earlier value unavailable")
         elif old != new:
             if old not in (None, ""):

@@ -767,6 +767,17 @@ async def test_weekday_assignments_are_private_to_each_copy(
     assert f'value="{first}"' not in (await client.get(copy)).text
 
 
+async def compare_update(client, listing, copy):
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert preview.status_code == 200
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    review = await client.post(f"{copy}/restore")
+    assert review.status_code == 200
+    private = review.text.split("Your private edits")[1]
+    edits, adoption = private.split("What adopting would change in your plan")
+    return publication_changes(preview.text, review.text), edits, adoption
+
+
 async def test_missing_revision_keeps_adoption_comparison_available(
     client, db_session, follower, community_listing
 ):
@@ -777,14 +788,8 @@ async def test_missing_revision_keeps_adoption_comparison_available(
     listing.snapshot = {**listing.snapshot, "name": listing.name}
     await db_session.commit()
 
-    preview = await client.get(f"/programs/discover/{listing.id}")
-    assert (await client.post(f"{copy}/archive")).status_code == 303
-    review = await client.post(f"{copy}/restore")
-    assert publication_changes(preview.text, review.text) == [
-        "Earlier revision unavailable"
-    ]
-    private = review.text.split("Your private edits")[1]
-    edits, adoption = private.split("What adopting would change in your plan")
+    changes, edits, adoption = await compare_update(client, listing, copy)
+    assert changes == ["Earlier revision unavailable"]
     assert "Earlier revision unavailable" in edits
     assert "Added:" not in edits
     assert "Removed: Name: Mixed Plan" in adoption
@@ -804,11 +809,77 @@ async def test_partial_revision_distinguishes_empty_workouts_from_missing_goals(
     listing.snapshot = {**latest, "rest_days": 0}
     listing.revision = 2
     await db_session.commit()
-    preview = await client.get(f"/programs/discover/{listing.id}")
-    assert (await client.post(f"{copy}/archive")).status_code == 303
-    review = await client.post(f"{copy}/restore")
-    changes = publication_changes(preview.text, review.text)
+    changes, _, _ = await compare_update(client, listing, copy)
     assert "Added: Workout 1 · Intervals" in changes
     assert "Training goals: Earlier value unavailable" in changes
     assert "Recommended rest days: Earlier value unavailable" in changes
     assert not any("Added: Recommended rest days" in line for line in changes)
+
+
+@pytest.mark.parametrize("with_snapshot", [True, False])
+async def test_partial_revision_uses_saved_plan_details(
+    client, db_session, follower, community_listing, with_snapshot
+):
+    listing = community_listing
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    prior = {
+        "revision": 1,
+        "name": "Mixed Plan",
+        "description": "Build a base",
+        "duration_weeks": 6,
+    }
+    if with_snapshot:
+        prior["snapshot"] = {"workouts": listing.snapshot["workouts"]}
+    listing.revisions = [prior]
+    listing.revision = 2
+    listing.name = "Next edition"
+    listing.description = ""
+    listing.duration_weeks = 8
+    listing.snapshot = {
+        **listing.snapshot,
+        "name": listing.name,
+        "description": "",
+        "duration_weeks": 8,
+    }
+    await db_session.commit()
+
+    changes, edits, _ = await compare_update(client, listing, copy)
+    assert "Removed: Name: Mixed Plan" in changes
+    assert "Added: Name: Next edition" in changes
+    assert "Removed: Description: Build a base" in changes
+    assert "Removed: Duration in weeks: 6" in changes
+    assert "Added: Duration in weeks: 8" in changes
+    assert ("Earlier Workout sequence unavailable" in changes) == (not with_snapshot)
+    assert "Name:" not in edits
+    assert "Description:" not in edits
+    assert "Duration in weeks:" not in edits
+    await db_session.refresh(listing)
+    assert listing.revisions == [prior]
+
+
+async def test_partial_revision_distinguishes_blank_and_missing_plan_values(
+    client, db_session, follower, community_listing
+):
+    listing = community_listing
+    listing.description = ""
+    listing.snapshot = {**listing.snapshot, "description": "", "progression": ""}
+    await db_session.commit()
+    copy = (await client.post(follow_url(listing))).headers["location"]
+
+    listing.revisions = [
+        {
+            "revision": 1,
+            "snapshot": listing.snapshot,
+            "description": "Older listing text",
+            "display_name": listing.display_name,
+            "goals": listing.goals,
+            "experience": listing.experience,
+            "weekly_frequency": listing.weekly_frequency,
+        }
+    ]
+    listing.snapshot = {**listing.snapshot, "rest_days": None}
+    listing.revision = 2
+    await db_session.commit()
+
+    changes, _, _ = await compare_update(client, listing, copy)
+    assert changes == ["Recommended rest days: Earlier value unavailable"]

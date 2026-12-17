@@ -2565,9 +2565,15 @@ async def test_publish_preview_journey_on_phone_and_desktop(browser_app):
                     f"Community Journey {width}"
                 )
                 await page.get_by_role("button", name="Create Program").click()
+                await page.get_by_text("Recommended rest days: 0").click()
+                await page.get_by_label("Full days off").fill("0")
+                await page.get_by_role("button", name="Save rest days").click()
                 await page.get_by_role("link", name="Publish").click()
                 await expect(
                     page.get_by_role("heading", name="Preview shared snapshot")
+                ).to_be_visible()
+                await expect(
+                    page.get_by_text("Recommended rest days: 0", exact=True)
                 ).to_be_visible()
                 await page.get_by_label("Public author name").fill("Browser Author")
                 frequency = page.get_by_label("Sessions per week")
