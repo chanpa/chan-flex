@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 from typing import Literal
 from urllib.parse import urlencode
 
@@ -36,7 +37,9 @@ from app.services.program_catalog import (
     CatalogFilters,
     CatalogListing,
 )
-from app.services.program_following import follow_program
+from app.services.program_following import apply_prescription, follow_program
+from app.services.restart_review import restart_review
+from app.services.user_writes import lock_user_writes
 from app.services.timezones import local_today
 
 router = APIRouter(prefix="/programs", tags=["programs"])
@@ -721,6 +724,7 @@ async def get_program(
 async def change_run_pause(
     program_id: str,
     action: Literal["pause", "resume"],
+    return_to: str = "/programs",
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -735,19 +739,27 @@ async def change_run_pause(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except (PlanUnavailable, PlanHasActiveSession) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return RedirectResponse(url="/programs", status_code=303)
+    if return_to not in {"/", "/programs", "/programs/mine"} and not re.fullmatch(
+        rf"/programs/{re.escape(program_id)}(/workouts/[A-Za-z0-9_-]+)?", return_to
+    ):
+        return_to = "/programs"
+    return RedirectResponse(url=return_to, status_code=303)
 
 
 @router.post("/{program_id}/following/{action}")
 async def change_program_following(
     program_id: str,
     action: Literal["start", "stop"],
+    expected_run: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
         await PlanMutations(db).set_following(
-            current_user.id, program_id, following=action == "start"
+            current_user.id,
+            program_id,
+            following=action == "start",
+            expected_run=expected_run,
         )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -776,26 +788,61 @@ async def complete_program(
 @router.post("/{program_id}/archive", response_class=HTMLResponse)
 async def archive_program(
     program_id: str,
+    expected_run: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanMutations(db).set_archived(current_user.id, program_id, archived=True)
+        await PlanMutations(db).set_archived(
+            current_user.id, program_id, archived=True, expected_run=expected_run
+        )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except PlanHasActiveSession as exc:
+    except (PlanUnavailable, PlanHasActiveSession) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(url="/programs", status_code=303)
 
 
 @router.post("/{program_id}/restore", response_class=HTMLResponse)
 async def restore_program(
+    request: Request,
     program_id: str,
     ended_run: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
+        await lock_user_writes(db, current_user.id)
+        repo = ProgramRepository(db)
+        program = await repo.get_for_publication(program_id, current_user.id)
+        if program and program.is_archived and program.source_community_id:
+            last = await repo.last_ended_run(program_id)
+            if ended_run and (not last or last.id != ended_run):
+                raise PlanUnavailable("The archived Run has changed.")
+            ended_run = last.id if last else None
+            form = await request.form()
+            choice = form.get("choice")
+            review = await restart_review(db, program, ended_run)
+            if choice == "adopt" and review and review["review"] == form.get("review"):
+                listing = review["listing"]
+                for workout in program.workouts:
+                    workout.is_archived = True
+                await apply_prescription(db, program, listing.snapshot, community=True)
+                program.source_revision = listing.revision
+            elif choice != "keep" and (review or choice == "adopt"):
+                return render(
+                    request,
+                    "programs/restart.html",
+                    {
+                        "program": program,
+                        "ended_run": ended_run,
+                        "update": review,
+                        "stale": choice == "adopt",
+                    },
+                    current_user=current_user,
+                    active_page="programs",
+                    status_code=409 if choice == "adopt" else 200,
+                )
         await PlanMutations(db).set_archived(
             current_user.id, program_id, archived=False, ended_run=ended_run
         )

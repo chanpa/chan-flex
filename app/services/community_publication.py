@@ -49,7 +49,8 @@ def snapshot_program(program: Program) -> dict:
                     )
                 ],
             }
-            for workout in program.available_workouts
+            for workout in program.workouts
+            if not workout.is_archived
         ],
     }
 

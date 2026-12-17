@@ -103,3 +103,18 @@ async def test_old_restart_cannot_restore_a_later_archive(
     await client.post(f"{path}/archive")
     assert (await client.post(restart)).status_code == 409
     assert "Stopped early" in (await client.get("/programs?archived=true")).text
+
+
+@pytest.mark.parametrize(
+    "action,restart", [("archive", "restore"), ("following/stop", "following/start")]
+)
+async def test_old_stop_cannot_end_next_run(
+    client, workout_with_exercise, action, restart
+):
+    path = f"/programs/{workout_with_exercise['program'].id}"
+    detail = (await client.get(path)).text
+    url = re.search(rf'action="({path}/{action}[^"]*)"', detail)[1]
+    assert (await client.post(url)).status_code == 303
+    assert (await client.post(f"{path}/{restart}")).status_code == 303
+    assert (await client.post(url)).status_code == 409
+    assert "Complete Run" in (await client.get(path)).text
