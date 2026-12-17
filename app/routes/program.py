@@ -5,14 +5,12 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import FormData
 
 from app.db.models.program import WEEKDAYS
 from app.db.models import (
     CommunityProgram,
-    CommunityReport,
     OfficialProgram,
     Program,
     User,
@@ -30,6 +28,7 @@ from app.services.community_publication import (
     PublicationPreview,
     community_listing,
 )
+from app.services.community_reports import has_report, submit_report
 from app.services.community_revisions import publication_changes
 from app.services.plan_mutations import (
     PlanHasActiveSession,
@@ -256,7 +255,8 @@ async def preview_catalog_program(
                 "snapshot": listing.snapshot,
                 "comparison": comparison,
                 "from_published": from_published and is_author,
-                "reported": request.query_params.get("reported") == "true",
+                "reported": request.query_params.get("reported") == "true"
+                and await has_report(db, current_user.id, listing_id, listing.revision),
             },
             current_user=current_user,
             active_page="programs",
@@ -376,40 +376,10 @@ async def report_community_program(
         raise HTTPException(
             status_code=403, detail="Authors cannot report their own listing"
         )
-    existing = await db.scalar(
-        select(CommunityReport).where(
-            CommunityReport.reporter_id == current_user.id,
-            CommunityReport.listing_id == listing_id,
-            CommunityReport.revision == revision,
+    if not await submit_report(db, current_user.id, listing, reason):
+        raise HTTPException(
+            status_code=503, detail="We couldn't save your report. Please try again."
         )
-    )
-    if not existing:
-        db.add(
-            CommunityReport(
-                reporter_id=current_user.id,
-                listing_id=listing_id,
-                revision=revision,
-                reason=reason,
-                snapshot={
-                    "name": listing.name,
-                    "description": listing.description,
-                    "display_name": listing.display_name,
-                    "goals": listing.goals,
-                    "experience": listing.experience,
-                    "weekly_frequency": listing.weekly_frequency,
-                    "duration_weeks": listing.duration_weeks,
-                    "source_author": listing.source_author
-                    or ("Chan Flex" if listing.source_catalog_listing_id else None),
-                    "source_name": (listing.snapshot or {}).get("source_name"),
-                    "source_catalog_listing_id": listing.source_catalog_listing_id,
-                    "snapshot": listing.snapshot,
-                },
-            )
-        )
-        try:
-            await db.commit()
-        except IntegrityError:
-            await db.rollback()  # A concurrent retry already created this report.
     return RedirectResponse(
         f"/programs/discover/{listing_id}?reported=true", status_code=303
     )
