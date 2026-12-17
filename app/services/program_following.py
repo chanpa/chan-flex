@@ -12,14 +12,12 @@ from app.db.models import (
 )
 from app.db.models.exercise import ExerciseType
 from app.db.models.official_program import published_positions
+from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.services.activity_types import exercise_supported_measurements
 from app.services.plan_mutations import PlanNotFound, PlanUnavailable
 from app.services.user_writes import lock_user_writes
-from seed_exercise_definitions import DEFAULT_EXERCISES
-
-DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
 
 
 async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str:
@@ -156,15 +154,7 @@ async def _resolve_exercise(
 ) -> str | None:
     if existing is None:
         exercise_id = await repository.create(
-            {
-                **definition,
-                "name": name,
-                "muscles": [
-                    {"muscle": muscle, "role": role}
-                    for muscle, role in definition["muscles"]
-                ],
-            },
-            user_id=None,
+            {**definition, "name": name}, user_id=None
         )
         if exercise_id is not None:
             return exercise_id

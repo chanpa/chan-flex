@@ -24,19 +24,32 @@ cp "$fixture" runtime.env
 docker compose run --rm app python -m app.runtime init
 docker compose up --wait --wait-timeout 60
 docker compose exec -T app python - <<'PY'
+import base64
+import json
 import os
-import httpx
 import sqlite3
 
+import httpx
+from itsdangerous import TimestampSigner
+
 assert os.getuid() != 0
+with sqlite3.connect("/data/chanflex.db") as db:
+    db.execute("INSERT INTO users (id,google_id,email) VALUES ('1','smoke','test@example.test')")
+    assert db.execute("SELECT id FROM exercises WHERE name = 'Barbell Squat'").fetchone() is None
+
 with httpx.Client(base_url="http://127.0.0.1:8001", headers={"Host":"flex.chanpalizer.com"}) as client:
     assert "/auth/login" in client.get("/").raise_for_status().text
     assert "accounts.google.com" in client.get("/auth/login").headers["location"]
     assert "tailwindcss" in client.get("/static/styles.css").raise_for_status().text
     for asset in ("recovery.webp", "gym.webp", "anton.ttf", "anton-license.txt"):
         assert client.get(f"/static/{asset}").raise_for_status().content, asset
-with sqlite3.connect("/data/chanflex.db") as db:
-    db.execute("INSERT INTO users (id,google_id,email) VALUES ('1','smoke','test@example.test')")
+
+    # Sign in the disposable account without contacting Google.
+    session = base64.b64encode(json.dumps({"user_id": "1"}).encode())
+    client.cookies.set("session", TimestampSigner(os.environ["SECRET_KEY"]).sign(session).decode())
+    followed = client.post("/programs/discover/full-body-ab/follow")
+    assert followed.status_code == 303, followed.text
+    assert "Full Body A/B" in client.get(followed.headers["location"]).raise_for_status().text
 PY
 docker compose up --force-recreate --pull never --wait --wait-timeout 60
 docker compose restart
@@ -45,4 +58,12 @@ docker compose exec -T app python - <<'PY'
 import sqlite3
 with sqlite3.connect("/data/chanflex.db") as db:
     assert db.execute("SELECT google_id FROM users").fetchall() == [("smoke",)]
+    assert db.execute("""
+        SELECT e.id FROM programs p
+        JOIN workouts w ON w.program_id = p.id
+        JOIN workout_exercises we ON we.workout_id = w.id
+        JOIN exercises e ON e.id = we.exercise_id
+        WHERE p.user_id = '1' AND p.source_listing_id = 'full-body-ab'
+          AND e.name = 'Barbell Squat' AND e.created_by IS NULL
+    """).fetchone() is not None
 PY
