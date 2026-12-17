@@ -19,6 +19,32 @@ async def add_workout(db, program, name, day, exercise=None):
 
 
 @pytest.mark.asyncio
+async def test_dashboard_bookmark_keeps_active_session_and_next_workout(
+    client, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    program = items["program"]
+    first = items["workout"]
+    await add_workout(db_session, program, "Workout B", 2, items["exercise"])
+    start = f"/programs/{program.id}/workouts/{first.id}/start"
+    finished = (await client.post(start)).headers["location"]
+    assert (await client.post(f"{finished}/finish")).status_code == 303
+    active = (await client.post(start)).headers["location"]
+
+    direct = await client.get("/")
+    bookmarked = await client.get("/u/dash", follow_redirects=True)
+
+    assert len(bookmarked.history) == 1
+    assert bookmarked.url == direct.url
+    for dashboard in (direct, bookmarked):
+        assert dashboard.status_code == 200
+        page = compact_html(dashboard.text)
+        resume = f'href="{active}">Resume</a>'
+        assert page.index(resume) < page.index("Followed Programs")
+        assert 'aria-label="Start next workout: Workout B"' in page
+
+
+@pytest.mark.asyncio
 async def test_dashboard_suggests_the_next_trainable_workout(
     client, db_session, workout_with_exercise
 ):

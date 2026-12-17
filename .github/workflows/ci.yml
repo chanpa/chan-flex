@@ -11,24 +11,74 @@ permissions:
 
 jobs:
   verify:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Look up main verification
+        id: main-verification
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          repo="repos/$GITHUB_REPOSITORY"
+          if ! runs=$(gh api --paginate --slurp \
+            "$repo/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$sha&status=success&per_page=100"); then
+            echo "Could not list successful main CI runs. Running the full suite."
+            exit 0
+          fi
+          if ! attempts=$(jq -r --arg sha "$sha" '
+            .[].workflow_runs[]
+            | select(.event == "push" and .head_branch == "main" and .head_sha == $sha
+                and .status == "completed" and .conclusion == "success")
+            | select((.id | type) == "number" and (.run_attempt | type) == "number")
+            | "\(.id)/attempts/\(.run_attempt)"
+          ' <<< "$runs"); then
+            echo "Unexpected CI runs response. Running the full suite."
+            exit 0
+          fi
+          while IFS= read -r attempt; do
+            [[ -n "$attempt" ]] || continue
+            if ! jobs=$(gh api --paginate --slurp "$repo/actions/runs/$attempt/jobs?per_page=100") ||
+              ! job_id=$(jq -r '
+                .[].jobs[]
+                | select(.name == "verify" and .status == "completed" and .conclusion == "success")
+                | .id | numbers
+              ' <<< "$jobs"); then
+              echo "Could not confirm the jobs for CI run $attempt. Running the full suite."
+              exit 0
+            fi
+            if [[ "$job_id" =~ ^[0-9]+$ ]]; then
+              run_id=${attempt%%/*}
+              echo "Reused [CI / verify]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id/job/$job_id) from main for \`$sha\`." >> "$GITHUB_STEP_SUMMARY"
+              echo "reused=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done <<< "$attempts"
+          echo "No completed successful main verification for $sha. Running the full suite."
       - name: Build and smoke-test the production image from a clean checkout
         run: |
           docker build -t chanflex:verify .
           scripts/smoke-docker.sh chanflex:verify
       - uses: astral-sh/setup-uv@v9.0.0
+        if: steps.main-verification.outputs.reused != 'true'
         with:
           version-file: .tool-versions
       - uses: actions/setup-node@v7
+        if: steps.main-verification.outputs.reused != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: make test
+        if: steps.main-verification.outputs.reused != 'true'
       - name: Install Chromium system dependencies
+        if: steps.main-verification.outputs.reused != 'true'
         run: uv run --locked --no-sync playwright install-deps chromium
       - run: make test-e2e
+        if: steps.main-verification.outputs.reused != 'true'
         id: browser
         env:
           PYTEST_ADDOPTS: --basetemp=${{ runner.temp }}/chan-flex-e2e

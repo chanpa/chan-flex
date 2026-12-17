@@ -32,9 +32,26 @@ async def test_landing_page_and_protected_routes(anonymous_client, client):
     assert "<title>403 — ChanFlex</title>" in protected.text
     assert "Login Required" in protected.text
 
-    dashboard = await client.get("/")
-    assert dashboard.status_code == 200
-    assert "Test User" in dashboard.text
+    for path in ("/", "/u/dash"):
+        dashboard = await client.get(path, follow_redirects=True)
+        assert dashboard.status_code == 200
+        assert "Test User" in dashboard.text
+        assert 'href="/programs/new"' in dashboard.text
+        assert 'href="/programs/discover"' in dashboard.text
+
+
+async def test_signed_out_dashboard_addresses_hide_training(
+    anonymous_client, workout_with_exercise
+):
+    landing = await anonymous_client.get("/")
+    protected = await anonymous_client.get("/u/dash")
+
+    assert landing.status_code == 200
+    assert protected.status_code == 403
+    assert "Login Required" in protected.text
+    for response in (landing, protected):
+        assert workout_with_exercise["program"].name not in response.text
+        assert workout_with_exercise["workout"].name not in response.text
 
 
 async def test_tampered_session_cookie_cannot_authenticate(client):
