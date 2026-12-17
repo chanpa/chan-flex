@@ -311,6 +311,7 @@ function initializeExerciseOrder() {
   const unfinished = (cards) => cards.filter((card) => !completed(card));
   const pending = [];
   let confirmed = unfinished(exerciseCards());
+  let dragging = false;
 
   function showOrder(order) {
     const focused = document.activeElement;
@@ -335,7 +336,8 @@ function initializeExerciseOrder() {
     if (!response.ok) throw new Error("Exercise order was rejected");
   }
 
-  async function queueMove() {
+  async function finishDrag() {
+    dragging = false;
     const order = unfinished(exerciseCards());
     showOrder(order);
     pending.push(order);
@@ -347,7 +349,8 @@ function initializeExerciseOrder() {
         confirmed = pending[0];
         status.textContent = "";
       } catch {
-        if (pending.length === 1) {
+        // Sortable previews the next move in the list before the drop.
+        if (pending.length === 1 && !dragging) {
           showOrder(confirmed);
           status.textContent =
             "Could not save Exercise order. The previous order was restored.";
@@ -362,7 +365,10 @@ function initializeExerciseOrder() {
     handle: ".drag-handle",
     animation: 150,
     ghostClass: "opacity-40",
-    onEnd: queueMove,
+    onStart() {
+      dragging = true;
+    },
+    onEnd: finishDrag,
   });
 }
 
