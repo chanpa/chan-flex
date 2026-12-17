@@ -1,4 +1,5 @@
 import asyncio
+import re
 
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -317,7 +318,11 @@ async def test_choose_from_original_options_after_start_and_finish_without_choos
     await db_session.commit()
     remove = f"{path.removesuffix('/start')}/exercises/{other.id}/delete"
     assert (await client.post(remove)).status_code == 303
+    await db_session.refresh(other)
+    assert other.is_archived
     assert (await client.post(path)).headers["location"] == url
+    pending = await client.get(url)
+    assert f'value="{other.id}"' in pending.text
 
     async def choose(option_id):
         return await client.post(f"{url}/choose", data={"option_id": option_id})
@@ -331,8 +336,16 @@ async def test_choose_from_original_options_after_start_and_finish_without_choos
     assert "Slow tempo" in active.text
     assert f'id="exercise-{other.id}"' in active.text
     assert f'id="exercise-{first.id}"' not in active.text
+    set_urls = re.findall(r'data-set-url="([^"]+)"', active.text)
+    assert len(set_urls) == 3
+    logged = await client.post(
+        f"{set_urls[0]}/log", data={"reps_completed": 10, "notes": "Chosen effort"}
+    )
+    assert logged.status_code == 200
     assert (await client.post(f"{url}/finish")).status_code == 303
     history = await client.get(url)
+    assert item["exercise"].name in history.text
+    assert "Chosen effort" in history.text
     assert "3 × 12" in compact_html(history.text)
     assert "2 × 8" not in compact_html(history.text)
 
@@ -364,3 +377,12 @@ async def test_legacy_session_never_suggests_current_plan_reps(
     page = await client.get(url)
     assert 'data-suggestion="17"' not in page.text
     assert "prescribed" not in page.text
+    plan = start_path(item["program"], item["workout"]).removesuffix("/start")
+    row = item["workout_exercise"]
+    assert (await client.post(f"{plan}/exercises/{row.id}/delete")).status_code == 303
+    assert (await client.post(f"{url}/finish")).status_code == 303
+    await db_session.refresh(session)
+    assert session.prescription is None
+    history = await client.get(url)
+    assert item["exercise"].name in history.text
+    assert "Target ·" not in history.text

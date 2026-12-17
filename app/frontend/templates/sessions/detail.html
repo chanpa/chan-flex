@@ -167,8 +167,9 @@
                     {% endif %}
                 </div>
                 {% if cardio %}
-                    {{ cardio_ui.finished(cardio) }}
-                {% else %}
+                    {{ cardio_ui.read_only(cardio) }}
+                {% endif %}
+                {% if group.sets %}
                     <div class="divide-y divide-[var(--border-subtle)]">
                         {% for s in group.sets %}
                             <div

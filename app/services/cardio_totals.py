@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 
 from app.db.models import WorkoutSession
-from app.services.cardio_results import cardio_occurrences
+from app.services.workout_prescriptions import cardio_occurrences
 
 
 def cardio_totals(sessions: Iterable[WorkoutSession]) -> dict[str, int | float]:

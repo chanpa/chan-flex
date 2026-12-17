@@ -1,8 +1,9 @@
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import load_only, selectinload
 
 from app.db.models import (
+    CardioResult,
     Exercise,
     Program,
     SessionSet,
@@ -10,6 +11,7 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
+from app.services.workout_prescriptions import references_occurrence
 
 
 class WorkoutRepository:
@@ -118,14 +120,7 @@ class WorkoutRepository:
         we = result.scalar_one_or_none()
         if not we:
             return False
-        session_set_count = await self.session.scalar(
-            select(func.count(SessionSet.id)).where(
-                SessionSet.workout_exercise_id == workout_exercise_id
-            )
-        )
-        if session_set_count or await self._referenced_by_session(
-            workout_exercise_id, workout_id
-        ):
+        if await self._referenced_by_session(workout_exercise_id, workout_id):
             we.is_archived = True
         else:
             await self.session.delete(we)
@@ -140,23 +135,28 @@ class WorkoutRepository:
     async def _referenced_by_session(
         self, workout_exercise_id: str, workout_id: str
     ) -> bool:
-        sessions = await self.session.execute(
+        recorded = await self.session.scalar(
             select(
-                WorkoutSession.exercise_order,
-                WorkoutSession.prescription,
-                WorkoutSession.pending_choices,
-            ).where(WorkoutSession.workout_id == workout_id)
+                exists().where(SessionSet.workout_exercise_id == workout_exercise_id)
+                | exists().where(
+                    CardioResult.workout_exercise_id == workout_exercise_id
+                )
+            )
         )
-        for exercise_order, prescription, pending in sessions:
-            if exercise_order and workout_exercise_id in exercise_order:
-                return True
-            if any(
-                option["workout_exercise_id"] == workout_exercise_id
-                for options in (pending or {}).values()
-                for option in options
-            ):
-                return True
-            for row in prescription or []:
-                if str(row.get("workout_exercise_id", "")) == workout_exercise_id:
-                    return True
-        return False
+        if recorded:
+            return True
+
+        sessions = await self.session.scalars(
+            select(WorkoutSession)
+            .where(WorkoutSession.workout_id == workout_id)
+            .options(
+                load_only(
+                    WorkoutSession.exercise_order,
+                    WorkoutSession.prescription,
+                    WorkoutSession.pending_choices,
+                )
+            )
+        )
+        return any(
+            references_occurrence(session, workout_exercise_id) for session in sessions
+        )
