@@ -21,7 +21,6 @@ from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
-from app.services.cardio_results import cardio_measurement_rows
 from app.services.community_publication import (
     CommunityPublications,
     PublicationDetails,
@@ -264,7 +263,7 @@ async def preview_catalog_program(
     return render(
         request,
         "programs/official_preview.html",
-        {**preview, "cardio_measurement_rows": cardio_measurement_rows},
+        preview,
         current_user=current_user,
         active_page="programs",
     )

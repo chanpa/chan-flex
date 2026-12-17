@@ -1,5 +1,23 @@
 from app.db.models import Workout, WorkoutExercise
 from app.db.models.official_program import published_positions
+from app.services.cardio_results import cardio_measurement_rows
+
+
+def published_cardio_targets(option: dict) -> list[str]:
+    """Only the current option's saved units can describe its targets."""
+    rows = cardio_measurement_rows(
+        option.get("targets") or {}, option.get("measurement_units") or {}
+    )
+    return [f"{row['label']} {row['display']}" for row in rows]
+
+
+def _copied_units(option: dict) -> dict[str, str] | None:
+    # None lets newly planned targets take their units from the Exercise at
+    # publication. An empty mapping preserves a published option's unknown units.
+    units = option.get("measurement_units")
+    if units is None and option.get("targets") is not None:
+        return {}
+    return units
 
 
 def prescribed_exercise_names(workouts: list[dict]) -> set[str]:
@@ -30,7 +48,7 @@ def build_workouts(
                     rest_seconds=row.get("rest_seconds"),
                     notes=row.get("notes"),
                     targets=row.get("targets"),
-                    measurement_units=row.get("measurement_units"),
+                    measurement_units=_copied_units(row),
                 )
                 for position, choices in enumerate(
                     published_positions(workout_snapshot), 1

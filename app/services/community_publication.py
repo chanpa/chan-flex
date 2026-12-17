@@ -15,6 +15,17 @@ from app.services.program_catalog import CatalogListing, available_choices
 from app.services.user_writes import lock_user_writes
 
 
+def _publication_units(item: WorkoutExercise) -> dict[str, str] | None:
+    if item.measurement_units is not None:
+        return item.measurement_units
+    if not item.targets:
+        return None
+    return {
+        key: measurement_unit(Measurement(key), item.exercise.activity_type)
+        for key in item.targets
+    }
+
+
 def snapshot_position(options: list[WorkoutExercise]) -> dict:
     first, *alternatives = [
         {
@@ -23,12 +34,7 @@ def snapshot_position(options: list[WorkoutExercise]) -> dict:
             "reps": item.reps,
             "rest_seconds": item.rest_seconds,
             "targets": item.targets,
-            "measurement_units": {
-                key: measurement_unit(Measurement(key), item.exercise.activity_type)
-                for key in item.targets or {}
-            }
-            | (item.measurement_units or {})
-            or None,
+            "measurement_units": _publication_units(item),
             "notes": item.notes or "",
             "equipment": item.exercise.equipment.value
             if item.exercise.equipment
