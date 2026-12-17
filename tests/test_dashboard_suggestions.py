@@ -189,3 +189,52 @@ async def test_provisional_week_on_open_and_planned_program(
     await client.post(f"{session}/delete", data={"intent": "delete_finished"})
     detail = compact_html((await client.get(url)).text)
     assert "Week 1 of 12" in detail and "provisional" not in detail
+
+
+@pytest.mark.asyncio
+async def test_schedule_recurs_on_local_weekdays_without_catch_up(
+    client, db_session, user, workout_with_exercise, monkeypatch
+):
+    items = workout_with_exercise
+    program = items["program"]
+    first = items["workout"]
+    second = await add_workout(db_session, program, "Workout B", 2, items["exercise"])
+    third = await add_workout(db_session, program, "Workout C", 3, items["exercise"])
+    user.timezone = "Europe/Helsinki"
+    await db_session.commit()
+    url = f"/programs/{program.id}"
+    assert "Scheduled today" not in (await client.get("/")).text
+    saved = await client.post(
+        f"{url}/schedule", data={"Monday": first.id, "Thursday": first.id}
+    )
+    assert saved.status_code == 303
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz):
+            return instant.astimezone(tz)
+
+    monkeypatch.setattr("app.services.timezones.datetime", Clock)
+    instant = datetime.fromisoformat("2026-12-13T23:00:00Z")
+    monday = (await client.get("/")).text
+    assert "Scheduled today" in monday
+    assert monday.count(f"{url}/workouts/{first.id}/start") == 1
+    assert f'aria-label="Start next workout: {first.name}"' in monday
+    instant = datetime.fromisoformat("2026-12-14T23:00:00Z")
+    assert "Scheduled today" not in (await client.get("/")).text
+    started = await client.post(f"{url}/workouts/{second.id}/start")
+    assert (
+        await client.post(started.headers["location"] + "/finish")
+    ).status_code == 303
+    instant = datetime.fromisoformat("2026-12-16T23:00:00Z")
+    thursday = (await client.get("/")).text
+    assert "Scheduled today" in thursday
+    assert f'aria-label="Start next workout: {third.name}"' in thursday
+    assert f"{url}/workouts/{first.id}/start" in thursday
+    assert (await client.post(f"{url}/run/pause")).status_code == 303
+    assert "Scheduled today" not in (await client.get("/")).text
+    assert "Weekly schedule" not in (await client.get(url)).text
+    assert (await client.post(f"{url}/run/resume")).status_code == 303
+    assert "Scheduled today" in (await client.get("/")).text
+    assert (await client.post(f"{url}/workouts/{first.id}/archive")).status_code == 303
+    assert "Scheduled today" not in (await client.get("/")).text
