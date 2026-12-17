@@ -5,7 +5,6 @@ from app.db.base import new_uuid
 from app.db.models import (
     CommunityProgram,
     Exercise,
-    OfficialProgram,
     Program,
 )
 from app.db.models.exercise import ExerciseType
@@ -13,21 +12,17 @@ from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.services.activity_types import exercise_supported_measurements
-from app.services.plan_mutations import PlanNotFound, PlanUnavailable
+from app.services.plan_mutations import PlanUnavailable
+from app.services.program_catalog import ProgramCatalog
 from app.services.user_writes import lock_user_writes
 from app.services.workout_prescriptions import build_workouts, prescribed_exercise_names
 
 
 async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str:
     await lock_user_writes(db, user_id)
-    listing = await db.get(OfficialProgram, listing_id)
-    community = False
-    if listing is None:
-        listing = await db.get(CommunityProgram, listing_id)
-        community = listing is not None
-    if listing is None or (community and listing.withdrawn):
-        raise PlanNotFound("Program not found")
-    if isinstance(listing, CommunityProgram) and listing.author_id == user_id:
+    listing = await ProgramCatalog(db).public_listing(listing_id, for_update=True)
+    community = isinstance(listing, CommunityProgram)
+    if community and listing.author_id == user_id:
         if listing.source_program_id is None:
             raise PlanUnavailable("The original Program is unavailable.")
         return listing.source_program_id

@@ -170,8 +170,13 @@ async def test_update_and_withdraw_require_current_review(
             await client.post(withdraw, data=await review_withdrawal())
         ).status_code == 303
     assert (await client.post(url, data=update)).status_code == 409
+    assert public not in (await anonymous_client.get("/programs/discover")).text
     assert (await anonymous_client.get(bookmark)).status_code == 404
-    assert "Unavailable" in (await anonymous_client.get("/programs/saved")).text
+    assert (await anonymous_client.post(f"{public}/follow")).status_code == 404
+    unavailable = await anonymous_client.get("/programs/saved")
+    assert "Unavailable" in unavailable.text
+    assert bookmark not in unavailable.text
+    assert snapshot["workouts"][0]["name"] not in unavailable.text
     assert snapshot["name"] in (await anonymous_client.get(copy)).text
 
     review = await client.get(url)
@@ -192,10 +197,14 @@ async def test_update_and_withdraw_require_current_review(
     assert (
         await anonymous_client.post(withdraw, data=await review_withdrawal())
     ).status_code == 404
-    assert bookmark in (await anonymous_client.get("/programs/saved")).text
+    assert public in (await anonymous_client.get("/programs/discover")).text
+    saved = await anonymous_client.get("/programs/saved")
+    assert bookmark in saved.text
+    assert "Unavailable" not in saved.text
     republished = await anonymous_client.get(bookmark)
     assert republished.status_code == 200
     assert "New plan" in republished.text
+    assert (await anonymous_client.post(f"{public}/follow")).headers["location"] == copy
     assert snapshot["name"] in (await anonymous_client.get(copy)).text
     listing = await reload_publication(db_session)
     assert listing.id == listing_id
@@ -689,6 +698,57 @@ async def test_community_follow_creates_one_independent_copy(
         select(Program).where(Program.source_community_id == listing_id)
     )
     assert len(list(copies)) == 1
+
+
+async def test_saved_orders_each_source_by_name_then_shows_unavailable(
+    client, db_session, user, login_as
+):
+    viewer = User(google_id="viewer", email="viewer@example.test")
+    db_session.add(viewer)
+    for name in ("Tempo", "balance"):
+        db_session.add(
+            OfficialProgram(
+                id=name.lower(), name=name, description="", progression="", workouts=[]
+            )
+        )
+    community = [
+        CommunityProgram(
+            id=name.lower(),
+            author_id=user.id,
+            display_name="Coach",
+            name=name,
+            description=f"{name} description",
+            goals=["strength"],
+            experience="beginner",
+            weekly_frequency=[2, 2],
+            snapshot={"workouts": []},
+        )
+        for name in ("Stride", "Core", "agility")
+    ]
+    db_session.add_all(community)
+    await db_session.commit()
+    login_as(client, viewer.id)
+    for key in ("stride", "tempo", "core", "balance", "agility"):
+        assert (await client.post(f"/programs/discover/{key}/save")).status_code == 303
+
+    def saved_links(html):
+        return findall(r'href="/programs/discover/([^?"]+)\?from_saved=true"', html)
+
+    saved = await client.get("/programs/saved")
+    assert saved_links(saved.text) == ["balance", "tempo", "agility", "core", "stride"]
+    async with AsyncSession(db_session.bind) as author:
+        withdrawn = await author.get(CommunityProgram, "agility")
+        withdrawn.withdrawn = True
+        await author.commit()
+
+    saved = await client.get("/programs/saved")
+    available, unavailable = saved.text.split("Unavailable")
+    assert saved_links(available) == ["balance", "tempo", "core", "stride"]
+    assert "agility description" not in saved.text
+    assert 'href="/programs/discover/agility' not in saved.text
+    assert ">agility<" in compact_html(unavailable)
+    assert "by Coach" in unavailable
+    assert 'action="/programs/discover/agility/unsave"' in unavailable
 
 
 async def test_saved_community_listing_opens_latest_and_can_be_removed(
