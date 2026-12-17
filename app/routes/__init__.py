@@ -30,7 +30,9 @@ async def root(
     if not current_user:
         return render(request, "home/landing.html", current_user=current_user)
 
-    dashboard_data = await DashboardService(db).get_data(current_user.id)
+    dashboard_data = await DashboardService(db).get_data(
+        current_user.id, current_user.timezone
+    )
     activity_data = await ProgressService(db).get_overview(
         current_user.id,
         range_key="1y",
