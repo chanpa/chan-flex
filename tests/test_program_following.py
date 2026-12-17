@@ -3,7 +3,7 @@ from re import findall
 import pytest
 from sqlalchemy import select
 
-from app.db.models import OfficialProgram, Program, ProgramRun, WorkoutSession
+from app.db.models import OfficialProgram, Program, ProgramRun, User, WorkoutSession
 
 
 @pytest.fixture
@@ -217,3 +217,87 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
     assert (await client.post(f"{fresh}/restore")).status_code == 303
     assert (await client.post(f"{copy}/restore")).status_code == 409
     assert (await client.get(history)).status_code == 200
+
+
+async def test_discover_matches_each_position_and_follow_keeps_options(
+    client, db_session, listing
+):
+    workout = listing.workouts[0]
+    press, walk, _ = workout["exercises"]
+    listing.workouts = [
+        {
+            **workout,
+            "exercises": [
+                {
+                    **press,
+                    "alternatives": [
+                        {
+                            **press,
+                            "name": "Barbell Bench Press",
+                            "sets": 3,
+                            "notes": "Slow press",
+                        }
+                    ],
+                },
+                walk,
+            ],
+        }
+    ]
+    await db_session.commit()
+    discover = "/programs/discover?equipment=barbell"
+    assert listing.name not in (await client.get(discover)).text
+    assert listing.name in (await client.get(discover + "&equipment=machine")).text
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert "Slow press" in preview.text
+    assert "3 sets × 8 reps" in " ".join(preview.text.split())
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    detail = await client.get(copy)
+    workout_url = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)[0]
+    copied = await client.get(workout_url)
+    assert "Slow press" in copied.text
+    assert copied.text.count("data-workout-position=") == 2
+    assert copied.text.count("workout-choice-divider") == 1
+
+
+async def test_weekday_assignments_are_private_to_each_copy(
+    client, db_session, listing, user, login_as, workout_with_exercise
+):
+    async def follow():
+        copy = (await client.post(follow_url(listing))).headers["location"]
+        detail = await client.get(copy)
+        first, second = findall(f'href="{copy}/workouts/([a-f0-9-]+)"', detail.text)
+        assert "Clear schedule" not in detail.text
+        return copy, first, second
+
+    copy, first, second = await follow()
+    url = f"{copy}/schedule"
+    other = workout_with_exercise["workout"]
+    assert (await client.post(url, data={"Monday": other.id})).status_code == 422
+    assert (await client.post(url, data={"Monday": second})).status_code == 303
+    assert (await client.post(url, data={"Monday": first})).status_code == 303
+    assert "Clear schedule" in (await client.get(copy)).text
+    person = User(
+        google_id="second",
+        name="Second",
+        email="second@example.test",
+        email_verified=True,
+    )
+    db_session.add(person)
+    await db_session.commit()
+    client.cookies.clear()
+    login_as(client, person.id)
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert preview.status_code == 200
+    assert first not in preview.text
+    assert "Weekly schedule" not in preview.text
+    fresh, _, _ = await follow()
+    assert (
+        await client.post(f"{fresh}/schedule", data={"Thursday": first})
+    ).status_code == 422
+    assert (await client.post(url)).status_code == 404
+    client.cookies.clear()
+    login_as(client, user.id)
+    assert "Clear schedule" in (await client.get(copy)).text
+    assert (await client.post(f"{copy}/workouts/{first}/archive")).status_code == 303
+    assert (await client.post(url, data={"Monday": first})).status_code == 422
+    assert f'value="{first}"' not in (await client.get(copy)).text

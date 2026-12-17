@@ -1,12 +1,15 @@
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Program, Workout
+from app.db.models.program import WEEKDAYS
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.services.timezones import local_datetime, local_today
 
 
 @dataclass(frozen=True)
@@ -14,9 +17,25 @@ class FollowedProgram:
     program: Program
     workouts: list[tuple[int, Workout]]
     next_workout_id: str | None
+    scheduled_workout_id: str | None = None
+    suggested_return: date | None = None
 
 
-def _followed_program(program: Program, last_workout_id: str | None) -> FollowedProgram:
+def _followed_program(
+    program: Program,
+    last_finish: tuple[str, datetime] | None,
+    today: date,
+    timezone_name: str | None,
+) -> FollowedProgram:
+    if program.run_paused:
+        return FollowedProgram(program, [], None)
+    last_workout_id, finished_at = last_finish or (None, None)
+    finished = local_datetime(finished_at, timezone_name)
+    suggested_return = None
+    if finished and program.rest_days:
+        earliest = finished.date() + timedelta(days=program.rest_days + 1)
+        if earliest > today:
+            suggested_return = earliest
     sequence = program.workouts
     trainable = [
         (workout.day_number or position, workout)
@@ -40,7 +59,13 @@ def _followed_program(program: Program, last_workout_id: str | None) -> Followed
         ),
         None,
     )
-    return FollowedProgram(program, trainable, next_id)
+    return FollowedProgram(
+        program,
+        trainable,
+        next_id,
+        (program.schedule or {}).get(WEEKDAYS[today.weekday()]),
+        suggested_return,
+    )
 
 
 class DashboardService:
@@ -50,7 +75,7 @@ class DashboardService:
         self.exercises = ExerciseRepository(session)
         self.sessions = SessionRepository(session)
 
-    async def get_data(self, user_id: str) -> dict:
+    async def get_data(self, user_id: str, timezone_name: str | None = None) -> dict:
         programs = await self.programs.get_all_for_user(user_id)
         activity = await self.sessions.get_followed_program_activity(user_id)
         last_workouts = await self.sessions.get_current_run_last_workouts(user_id)
@@ -59,8 +84,12 @@ class DashboardService:
             key=lambda program: (program.id in activity, activity.get(program.id)),
             reverse=True,
         )
+        programs.sort(key=lambda program: program.run_paused)
+        today = local_today(timezone_name)
         followed_programs = [
-            _followed_program(program, last_workouts.get(program.id))
+            _followed_program(
+                program, last_workouts.get(program.id), today, timezone_name
+            )
             for program in programs
         ]
         active_sessions = await self.sessions.get_active_for_user(user_id)

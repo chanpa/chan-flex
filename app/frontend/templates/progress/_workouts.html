@@ -1,5 +1,9 @@
+{% import "progress/_dates.html" as axis %}
 <div id="progress-view" class="card-stack">
-    <section class="summary p-4 sm:p-6" aria-labelledby="workout-progress-title">
+    <section
+        class="summary p-4 sm:p-6"
+        aria-labelledby="workout-progress-title"
+    >
         {% if workouts %}
             <form
                 id="workout-progress-filters"
@@ -12,14 +16,24 @@
                 hx-push-url="true"
                 hx-trigger="change"
             >
-                {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}" />{% endif %}
+                {% if return_to %}
+                    <input
+                        type="hidden"
+                        name="return_to"
+                        value="{{ return_to }}"
+                    />
+                {% endif %}
                 <div class="flex flex-wrap gap-3 items-end">
                     <label class="field-label">
                         <span>Workout</span>
                         <select class="select-field" name="workout_id">
                             {% for option in workouts %}
-                                <option value="{{ option.id }}" {% if workout and workout.id == option.id %}selected{% endif %}>
-                                    {{ option.program.name }} · {{ option.name }}{% if option.is_archived or option.program.is_archived %} (archived){% endif %}
+                                <option
+                                    value="{{ option.id }}"
+                                    {% if workout and workout.id == option.id %}selected{% endif %}
+                                >
+                                    {{ option.program.name }} ·
+                                    {{ option.name }}{% if option.is_archived or option.program.is_archived %}{{ ' (archived)' }}{% endif %}
                                 </option>
                             {% endfor %}
                         </select>
@@ -28,7 +42,12 @@
                         <span>Date range</span>
                         <select class="select-field" name="range">
                             {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
-                                <option value="{{ value }}" {% if range_key == value %}selected{% endif %}>{{ label }}</option>
+                                <option
+                                    value="{{ value }}"
+                                    {% if range_key == value %}selected{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
                             {% endfor %}
                         </select>
                     </label>
@@ -36,54 +55,147 @@
                         <span>Measure</span>
                         <select class="select-field" name="metric">
                             {% for value, label in metric_options.items() %}
-                                <option value="{{ value }}" {% if metric == value %}selected{% endif %}>{{ label }}</option>
+                                <option
+                                    value="{{ value }}"
+                                    {% if metric == value %}selected{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
                             {% endfor %}
                         </select>
                     </label>
                     {% if range_key == 'custom' %}
-                        <label class="field-label"><span>From</span><input class="input-field" type="date" name="start" value="{{ start_date.isoformat() }}" required /></label>
-                        <label class="field-label"><span>To</span><input class="input-field" type="date" name="end" value="{{ end_date.isoformat() }}" required /></label>
+                        <label class="field-label"
+                            ><span>From</span
+                            ><input
+                                class="input-field"
+                                type="date"
+                                name="start"
+                                value="{{ start_date.isoformat() }}"
+                                required
+                        /></label>
+                        <label class="field-label"
+                            ><span>To</span
+                            ><input
+                                class="input-field"
+                                type="date"
+                                name="end"
+                                value="{{ end_date.isoformat() }}"
+                                required
+                        /></label>
                     {% endif %}
                 </div>
             </form>
 
             <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
                 <div>
-                    <p class="tag text-muted mb-1">{{ workout.program.name }}{% if workout.is_archived or workout.program.is_archived %} · Archived{% endif %}</p>
-                    <h2 id="workout-progress-title" class="display text-2xl sm:text-3xl font-bold">{{ workout.name }}</h2>
+                    <p class="tag text-muted mb-1">
+                        {{ workout.program.name }}{% if workout.is_archived or workout.program.is_archived %}
+                            · Archived
+                        {% endif %}
+                    </p>
+                    <h2
+                        id="workout-progress-title"
+                        class="display text-2xl sm:text-3xl font-bold"
+                    >
+                        {{ workout.name }}
+                    </h2>
                 </div>
-                <p class="tag text-muted">{{ attempts|length }} qualifying {{ 'attempt' if attempts|length == 1 else 'attempts' }} · {{ timezone_name }}</p>
+                <p class="tag text-muted">
+                    {{ attempts|length }} qualifying
+                    {{ 'attempt' if attempts|length == 1 else 'attempts' }} ·
+                    {{ timezone_name }}
+                </p>
             </div>
 
             {% if not has_matches %}
-                <p class="text-muted p-5 text-center">No qualifying Finished Sessions for this Workout in the selected range. Try another range or finish a session with a completed set or cardio result.</p>
+                <p class="text-muted p-5 text-center">
+                    No qualifying Finished Sessions for this Workout in the
+                    selected range. Try another range or finish a session with a
+                    completed set or cardio result.
+                </p>
             {% elif not has_metric_values %}
-                <p class="text-muted p-3 text-center">No {{ metric_label|lower }} measurements are available in this range. Unknown values appear as gaps in the table.</p>
+                <p class="text-muted p-3 text-center">
+                    No {{ metric_label|lower }} measurements are available in
+                    this range. Unknown values appear as gaps in the table.
+                </p>
             {% endif %}
 
             {% if has_matches and has_metric_values %}
-                <div class="overflow-x-auto" role="group" aria-label="{{ metric_label }} by Workout attempt">
-                    <svg class="w-full min-w-[36rem]" viewBox="0 0 720 230" role="img" aria-labelledby="workout-chart-title workout-chart-description" preserveAspectRatio="none">
-                        <title id="workout-chart-title">{{ metric_label }} for {{ workout.name }}</title>
-                        <desc id="workout-chart-description">Each point represents one qualifying Finished Session. Select a point to open its details. Missing measurements appear as gaps.</desc>
+                <div
+                    class="overflow-x-auto"
+                    role="group"
+                    aria-label="{{ metric_label }} by Workout attempt"
+                >
+                    <svg
+                        class="w-full min-w-[36rem]"
+                        viewBox="0 0 720 230"
+                        role="img"
+                        aria-labelledby="workout-chart-title workout-chart-description"
+                        preserveAspectRatio="none"
+                    >
+                        <title id="workout-chart-title">
+                            {{- metric_label ~ ' for ' ~ workout.name -}}
+                        </title>
+                        <desc id="workout-chart-description">
+                            Each point represents one qualifying Finished
+                            Session. Select a point to open its details. Missing
+                            measurements appear as gaps.
+                        </desc>
                         {% for guide in [0, 1, 2, 3] %}
-                            <line x1="42" x2="710" y1="{{ 188 - guide * 46 }}" y2="{{ 188 - guide * 46 }}" stroke="var(--border-subtle)" stroke-width="1" />
-                            <text x="34" y="{{ 192 - guide * 46 }}" text-anchor="end" class="chart-axis">{{ chart_ticks[guide] }}</text>
+                            <line
+                                x1="42"
+                                x2="710"
+                                y1="{{ 188 - guide * 46 }}"
+                                y2="{{ 188 - guide * 46 }}"
+                                stroke="var(--border-subtle)"
+                                stroke-width="1"
+                            />
+                            <text
+                                x="34"
+                                y="{{ 192 - guide * 46 }}"
+                                text-anchor="end"
+                                class="chart-axis"
+                                >{{ chart_ticks[guide] }}</text
+                            >
                         {% endfor %}
                         {% for segment in chart_segments %}
                             {% if segment|length > 1 %}
-                                <polyline points="{% for point in segment %}{{ point.x }},{{ point.y }} {% endfor %}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                                <polyline
+                                    points="{% for point in segment %}{{ point.x }},{{ point.y }}{{ ' ' }}{% endfor %}"
+                                    fill="none"
+                                    stroke="var(--accent)"
+                                    stroke-width="3"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
                             {% endif %}
                         {% endfor %}
                         {% for attempt in attempts %}
                             {% if attempt.value is not none %}
-                                <a href="/sessions/{{ attempt.id }}" aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Open session details">
-                                    <title>{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}</title>
-                                    <circle cx="{{ attempt.x }}" cy="{{ attempt.y }}" r="7" fill="var(--accent)" stroke="var(--surface-card)" stroke-width="3" />
+                                <a
+                                    href="/sessions/{{ attempt.id }}"
+                                    aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Open session details"
+                                >
+                                    {% set tooltip %}
+                                        {{ attempt.local_date.strftime('%b %-d, %Y') }}:
+                                        {{ attempt.value_display }}
+                                    {% endset %}
+                                    <title>
+                                        {{- tooltip.split()|join(" ") -}}
+                                    </title>
+                                    <circle
+                                        cx="{{ attempt.x }}"
+                                        cy="{{ attempt.y }}"
+                                        r="7"
+                                        fill="var(--accent)"
+                                        stroke="var(--surface-card)"
+                                        stroke-width="3"
+                                    />
                                 </a>
                             {% endif %}
-                            <text x="{{ attempt.x }}" y="216" text-anchor="middle" class="chart-axis">{{ attempt.local_date.strftime('%b %-d') }}</text>
                         {% endfor %}
+                        {{ axis.workout_dates(attempts) }}
                     </svg>
                 </div>
             {% endif %}
@@ -91,34 +203,77 @@
             {% if has_matches %}
                 <div class="mt-5 overflow-x-auto">
                     <table class="progress-table w-full">
-                        <caption class="sr-only">{{ metric_label }} and details for each qualifying Workout attempt</caption>
+                        <caption class="sr-only">
+                            {{ metric_label }} and details for each qualifying
+                            Workout attempt
+                        </caption>
                         <thead>
                             <tr>
-                                <th scope="col">Finished</th><th scope="col">{{ metric_label }}</th>
-                                {% if metric != 'duration' %}<th scope="col">Elapsed time</th>{% endif %}
-                                {% if 'sets' in metric_options and metric != 'sets' %}<th scope="col">Completed sets</th>{% endif %}
-                                {% if 'reps' in metric_options and metric != 'reps' %}<th scope="col">Total reps</th>{% endif %}
-                                <th scope="col">Prescription</th><th scope="col">Session</th>
+                                <th scope="col">Finished</th>
+                                <th scope="col">{{ metric_label }}</th>
+                                {% if metric != 'duration' %}
+                                    <th scope="col">Elapsed time</th>
+                                {% endif %}
+                                {% if 'sets' in metric_options and metric != 'sets' %}
+                                    <th scope="col">Completed sets</th>
+                                {% endif %}
+                                {% if 'reps' in metric_options and metric != 'reps' %}
+                                    <th scope="col">Total reps</th>
+                                {% endif %}
+                                <th scope="col">Prescription</th>
+                                <th scope="col">Session</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for attempt in attempts|reverse %}
                                 <tr>
-                                    <th scope="row">{{ attempt.local_date.strftime('%b %-d, %Y') }}</th>
+                                    <th scope="row">
+                                        {{ attempt.local_date.strftime('%b %-d, %Y') }}
+                                    </th>
                                     <td>{{ attempt.value_display }}</td>
-                                    {% if metric != 'duration' %}<td>{{ attempt.duration_minutes }} min</td>{% endif %}
-                                    {% if 'sets' in metric_options and metric != 'sets' %}<td>{{ attempt.completed_sets }}</td>{% endif %}
-                                    {% if 'reps' in metric_options and metric != 'reps' %}<td>{{ attempt.total_reps if attempt.total_reps is not none else 'Unknown' }}</td>{% endif %}
+                                    {% if metric != 'duration' %}
+                                        <td>
+                                            {{ attempt.duration_minutes }} min
+                                        </td>
+                                    {% endif %}
+                                    {% if 'sets' in metric_options and metric != 'sets' %}
+                                        <td>{{ attempt.completed_sets }}</td>
+                                    {% endif %}
+                                    {% if 'reps' in metric_options and metric != 'reps' %}
+                                        <td>
+                                            {{ attempt.total_reps if attempt.total_reps is not none else 'Unknown' }}
+                                        </td>
+                                    {% endif %}
                                     <td>
                                         {% if attempt.prescription_change %}
-                                            <span class="tag text-muted" aria-label="Prescription changed since the previous qualifying attempt">Changed</span>
-                                            <span class="block text-sm">{{ attempt.change_summary|join('; ') }}</span>
-                                            <span class="block text-faint text-xs">Compared with the {{ attempt.previous_finished_date.strftime('%b %-d, %Y') }} attempt, even if outside this range.</span>
+                                            <span
+                                                class="tag text-muted"
+                                                aria-label="Prescription changed since the previous qualifying attempt"
+                                                >Changed</span
+                                            >
+                                            <span class="block text-sm"
+                                                >{{ attempt.change_summary|join('; ') }}</span
+                                            >
+                                            <span
+                                                class="block text-faint text-xs"
+                                                >Compared with the
+                                                {{ attempt.previous_finished_date.strftime('%b %-d, %Y') }}
+                                                attempt, even if outside this
+                                                range.</span
+                                            >
                                         {% else %}
-                                            <span class="text-faint">No known change</span>
+                                            <span class="text-faint"
+                                                >No known change</span
+                                            >
                                         {% endif %}
                                     </td>
-                                    <td><a class="progress-link" href="/sessions/{{ attempt.id }}">View session</a></td>
+                                    <td>
+                                        <a
+                                            class="progress-link"
+                                            href="/sessions/{{ attempt.id }}"
+                                            >View session</a
+                                        >
+                                    </td>
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -126,7 +281,10 @@
                 </div>
             {% endif %}
         {% else %}
-            <p class="text-muted p-5 text-center">Create a Workout and finish a session with a completed set or cardio result to compare attempts.</p>
+            <p class="text-muted p-5 text-center">
+                Create a Workout and finish a session with a completed set or
+                cardio result to compare attempts.
+            </p>
         {% endif %}
     </section>
 </div>

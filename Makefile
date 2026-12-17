@@ -62,11 +62,14 @@ watch: check-tailwind
 format: check-uv check-prettier
 	uv run ruff check --select I --fix
 	uv run ruff format
-	npx prettier --write **/*.html --tab-width 4
+	npx prettier --write "app/frontend/templates/**/*.html"
 
 # ── Checks ───────────────────────────────────────────────────────────────────
 
-.PHONY: check-css
+.PHONY: check-css check-html
+check-html: check-prettier
+	npx prettier --check "app/frontend/templates/**/*.html"
+
 check-css: check-node
 	@set -eu; output=$$(mktemp); trap 'rm -f "$$output"' EXIT; \
 		npx tailwindcss -i ./app/frontend/input_styles.css -o "$$output"; \
@@ -75,7 +78,7 @@ check-css: check-node
 
 test: check-uv check-node
 	npm ci
-	$(MAKE) check-css
+	$(MAKE) check-css check-html
 	uv sync --locked --all-groups
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
@@ -85,9 +88,39 @@ test: check-uv check-node
 		UV_PROJECT_ENVIRONMENT="$$prod_env" uv sync --locked --no-dev; \
 		SECRET_KEY=test-secret-key ADMIN_EMAIL=admin@example.test UV_PROJECT_ENVIRONMENT="$$prod_env" uv run --locked --no-dev python -c "from app.main import app; assert app"
 
-test-e2e: check-uv
+.PHONY: browser-deps test-ui
+browser-deps: check-uv check-node
+	@test -f node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2 || npm ci
 	uv sync --locked --all-groups
 	uv run --locked playwright install chromium
+
+# Focused runs share their selections with test-ui so the combined suite
+# starts pytest once and can reuse module-scoped browser fixtures.
+test-ui-screenshots_files := e2e/test_ui_regressions.py::test_ui_screenshots
+test-ui-sessions_files := e2e/test_ui_regressions.py::test_phone_keeps_next_set_reachable \
+	e2e/test_application_journeys.py::test_active_workout_logs_set_and_finishes_session \
+	e2e/test_application_journeys.py::test_active_session_completions_move_to_bottom_and_preserve_order
+test-ui-programs_files := e2e/test_dashboard_training.py e2e/test_run_journey.py
+test-ui-progress_files := e2e/test_progress_visuals.py e2e/test_cardio_exercise_progress.py
+
+ui_targets := test-ui-screenshots test-ui-sessions test-ui-programs test-ui-progress
+test-ui_files := $(foreach target,$(ui_targets),$($(target)_files))
+
+.PHONY: test-ui $(ui_targets)
+test-ui $(ui_targets): browser-deps
+	uv run --locked pytest -q $($@_files)
+
+test-python-programs_files := tests/test_program_following.py tests/test_program_weeks.py \
+	tests/test_run_outcomes.py tests/test_dashboard_suggestions.py tests/test_plan_archives.py
+test-python-sessions_files := tests/test_session_*.py tests/test_cardio_results.py tests/test_workout_history.py
+test-python-progress_files := tests/test_*progress.py tests/test_progress_shortcuts.py
+
+python_targets := test-python-programs test-python-sessions test-python-progress
+.PHONY: $(python_targets)
+$(python_targets): check-uv
+	uv run --locked pytest -q $($@_files)
+
+test-e2e: browser-deps
 	uv run --locked pytest e2e
 
 # ── Prod ──────────────────────────────────────────────────────────────────────

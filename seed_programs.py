@@ -9,6 +9,7 @@ from app import is_prod
 from app.auth.adapters import LocalAuthAdapter
 from app.db import AsyncSessionLocal
 from app.db.models import Exercise, Program, Workout, WorkoutExercise
+from app.db.models.official_program import recommended_rest_days
 from app.official_program_templates_v1 import PROGRAMS
 from app.repositories.user_repo import UserRepository
 from app.services.user_writes import lock_user_writes
@@ -26,9 +27,14 @@ async def main():
             owner = await users.upsert(identity)
         await lock_user_writes(session, owner.id)
 
-        existing_ids = set(
-            await session.scalars(select(Program.id).where(Program.user_id == owner.id))
+        existing_programs = await session.execute(
+            select(Program.id, Program.name).where(Program.user_id == owner.id)
         )
+        existing_ids = set()
+        existing_names = set()
+        for program_id, name in existing_programs:
+            existing_ids.add(program_id)
+            existing_names.add(name)
         pending = []
         for template in PROGRAMS:
             # A stable key survives edits to the Program name and keeps Programs
@@ -39,7 +45,9 @@ async def main():
                     f"https://github.com/chanpa/chan-flex/sample-program/{owner.id}/{template.key}",
                 )
             )
-            if program_id not in existing_ids:
+            # Legacy local samples predate stable keys. Keep an existing
+            # same-named Program instead of creating a duplicate for it.
+            if program_id not in existing_ids and template.name not in existing_names:
                 pending.append((program_id, template))
 
         names = {
@@ -67,6 +75,7 @@ async def main():
                     user_id=owner.id,
                     name=template.name,
                     description=template.description,
+                    rest_days=recommended_rest_days(template.key),
                     workouts=[
                         Workout(
                             name=workout.name,

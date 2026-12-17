@@ -5,6 +5,7 @@ import pytest
 from app.db.models import (
     CardioResult,
     Exercise,
+    ProgramRun,
     SessionSet,
     WorkoutExercise,
     WorkoutSession,
@@ -12,6 +13,7 @@ from app.db.models import (
 from app.db.models.exercise import ActivityType, ExerciseType
 from app.services.progress import ProgressService
 from app.services.timezones import local_datetime
+from tests.html_helpers import compact_html
 
 
 @pytest.fixture
@@ -326,18 +328,20 @@ async def test_progress_page_is_signed_in_and_keeps_filter_selection(client, app
 
     assert response.status_code == 200
     assert 'href="/progress"' in response.text
-    assert 'value="4w" selected' in response.text
-    assert 'value="monthly" selected' in response.text
-    assert "Finish a session with at least one logged set" in response.text
-    assert 'hx-push-url="true"' in response.text
-    assert 'hx-target="#progress-view"' in response.text
+    assert 'value="4w" selected' in compact_html(response.text)
+    assert 'value="monthly" selected' in compact_html(response.text)
+    assert "Finish a session with at least one logged set" in compact_html(
+        response.text
+    )
+    assert 'hx-push-url="true"' in compact_html(response.text)
+    assert 'hx-target="#progress-view"' in compact_html(response.text)
 
     partial = await client.get(
         "/progress?range=4w&bucket=monthly", headers={"HX-Request": "true"}
     )
     assert partial.status_code == 200
-    assert 'id="progress-view"' in partial.text
-    assert "<html" not in partial.text
+    assert 'id="progress-view"' in compact_html(partial.text)
+    assert "<html" not in compact_html(partial.text)
 
 
 @pytest.mark.asyncio
@@ -381,16 +385,19 @@ async def test_progress_charts_reveal_each_period_value_on_pointer_hover(
     local_date = local_datetime(finished_at, user.timezone).date()
     week_start = local_date - timedelta(days=local_date.weekday())
     assert (
-        f"<title>{week_start.strftime('%b %-d, %Y')}: 1 session</title>" in weekly.text
+        f"<title>{week_start.strftime('%b %-d, %Y')}: 1 session</title>"
+        in compact_html(weekly.text)
     )
-    assert f"<title>{local_date.strftime('%B %Y')}: 1 session</title>" in monthly.text
+    assert f"<title>{local_date.strftime('%B %Y')}: 1 session</title>" in compact_html(
+        monthly.text
+    )
     assert (
         f"<title>Week of {week_start.strftime('%b %-d, %Y')}: 1 session</title>"
-        in program.text
+        in compact_html(program.text)
     )
     assert (
         f"<title>{local_date.strftime('%b %-d, %Y')}: 250 kg</title>"
-        in workout_page.text
+        in compact_html(workout_page.text)
     )
 
 
@@ -612,14 +619,21 @@ async def test_daily_activity_drilldown_ignores_the_selected_frequency_range(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("paused", [False, True])
 async def test_current_streak_survives_an_empty_ongoing_week(
-    db_session, user, workout_with_exercise
+    db_session, user, workout_with_exercise, paused
 ):
     workout = workout_with_exercise["workout"]
     exercise_row = workout_with_exercise["workout_exercise"]
+    run = ProgramRun(program_id=workout.program_id, started_on=datetime(2026, 1, 5, 9))
+    if paused:
+        run.pause(date(2026, 1, 13))
+    db_session.add(run)
+    await db_session.flush()
     for finished_at in [datetime(2026, 1, 5, 10), datetime(2026, 1, 12, 10)]:
         session = WorkoutSession(
             user_id=user.id,
+            program_run_id=run.id,
             workout_id=workout.id,
             started_at=finished_at - timedelta(hours=1),
             finished_at=finished_at,

@@ -23,7 +23,8 @@
                         >{{ activity_label or "Activity not specified" }}</span
                     >
                     {% if exercise.equipment %}
-                        <span class="tag text-muted border border-theme px-2.5 py-1"
+                        <span
+                            class="tag text-muted border border-theme px-2.5 py-1"
                             >{{ exercise.equipment.value | replace("_", " ") }}</span
                         >
                     {% endif %}
@@ -42,7 +43,11 @@
             >
                 {{ exercise.name }}
             </h1>
-            <a class="btn-ghost inline-flex mb-5" href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fexercises%2F{{ exercise.id }}">Track personal progress</a>
+            <a
+                class="btn-ghost inline-flex mb-5"
+                href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fexercises%2F{{ exercise.id }}"
+                >Track personal progress</a
+            >
 
             {% if exercise.description %}
                 <p
@@ -101,9 +106,9 @@
                         </div>
                     {% else %}
                         <p class="text-muted text-sm leading-relaxed">
-                            Not specified. This Exercise was classified as cardio
-                            before activity types were recorded, so its historical
-                            measurements stay unknown.
+                            Not specified. This Exercise was classified as
+                            cardio before activity types were recorded, so its
+                            historical measurements stay unknown.
                         </p>
                     {% endif %}
                 </div>

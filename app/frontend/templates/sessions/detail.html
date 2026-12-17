@@ -109,6 +109,16 @@
                                 class="display font-bold text-lg sm:text-xl uppercase hover:[color:var(--accent)] transition-colors"
                                 >{{ we.exercise.name }}</a
                             >
+                            {% set target = targets.get(group.workout_exercise_id) %}
+                            {% if target and target.sets %}
+                                <p class="text-sm text-muted">
+                                    Target · {{ target.sets }} ×
+                                    {{ target.reps }}
+                                    {% if target.rest_seconds is not none %}
+                                        · {{ target.rest_seconds }}s rest
+                                    {% endif %}
+                                </p>
+                            {% endif %}
                         {% else %}
                             <span
                                 class="display font-bold text-lg sm:text-xl uppercase text-muted"

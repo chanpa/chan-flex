@@ -1,234 +1,522 @@
 {% import "progress/_frequency_chart.html" as chart %}
 <div id="progress-view">
-{% if recent_records %}
-    <section class="summary p-4 sm:p-6 mb-4" aria-labelledby="personal-records-title">
-        <p class="tag text-muted mb-1">Recent achievements</p>
-        <h2 id="personal-records-title" class="display text-xl sm:text-2xl font-bold mb-3">Recent personal records</h2>
-        <ul class="divide-y divide-[var(--border-subtle)]" aria-label="Recent personal records">
-            {% for record in recent_records %}
-                <li class="py-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span class="record-gold" aria-hidden="true">★</span>
-                    <a class="progress-link" href="/sessions/{{ record.session_id }}">{{ record.exercise_name }}</a>
-                    <span>{{ record.label }} record: {{ '%g'|format(record.value) }} {{ record.unit }}</span>
-                    <span class="text-muted">(+{{ '%g'|format(record.improvement) }} {{ record.unit }}; previous best {{ '%g'|format(record.previous_best) }} {{ record.unit }})</span>
-                    <time class="text-sm text-faint" datetime="{{ record.date.isoformat() }}">{{ record.date.strftime('%b %-d, %Y') }}</time>
-                </li>
-            {% endfor %}
-        </ul>
-    </section>
-{% endif %}
-<section class="card-stack" aria-labelledby="frequency-title">
-    <div class="summary p-4 sm:p-6">
-        <form
-            id="progress-filters"
-            class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5"
-            method="get"
-            action="/progress"
-            hx-get="/progress"
-            hx-target="#progress-view"
-            hx-swap="outerHTML"
-            hx-push-url="true"
-            hx-trigger="change"
+    {% if recent_records %}
+        <section
+            class="summary p-4 sm:p-6 mb-4"
+            aria-labelledby="personal-records-title"
         >
-            {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}" />{% endif %}
-            <div class="flex flex-wrap gap-3 items-end">
-                <label class="field-label">
-                    <span>Date range</span>
-                    <select class="select-field" name="range">
-                        {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
-                            <option value="{{ value }}" {% if range_key == value %}selected{% endif %}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
-                <label class="field-label">
-                    <span>Frequency</span>
-                    <select class="select-field" name="bucket">
-                        <option value="weekly" {% if bucket == 'weekly' %}selected{% endif %}>Weekly</option>
-                        <option value="monthly" {% if bucket == 'monthly' %}selected{% endif %}>Monthly</option>
-                    </select>
-                </label>
-                {% if range_key == 'custom' %}
-                    <label class="field-label"><span>From</span><input class="input-field" type="date" name="start" value="{{ start_date.isoformat() }}" required /></label>
-                    <label class="field-label"><span>To</span><input class="input-field" type="date" name="end" value="{{ end_date.isoformat() }}" required /></label>
-                {% endif %}
-            </div>
-            <p class="tag text-muted">{{ total_sessions }} qualifying {{ 'session' if total_sessions == 1 else 'sessions' }} · {{ timezone_name }}</p>
-        </form>
-
-        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-8" aria-label="Overview statistics">
-            {% for item in statistics %}
-                <article class="summary p-4 sm:p-5" aria-label="{{ item.label }}">
-                    <p class="tag text-muted">{{ item.label }}</p>
-                    <p class="display text-2xl sm:text-3xl font-bold mt-1">
-                        {% if item.value is none %}
-                            Not available
-                        {% elif item.key == 'cardio_duration' %}
-                            {{ item.value|format_duration }}
-                        {% else %}
-                            {{ '%g'|format(item.value) }} <span class="text-base font-medium">{% if item.value == 1 and item.unit == 'sessions' %}session{% elif item.value == 1 and item.unit == 'records' %}record{% elif item.value == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}</span>
-                        {% endif %}
-                    </p>
-                    {% if comparisons_available and item.change is not none %}
-                        <p class="text-sm text-muted mt-2">
-                            {% if item.key == 'cardio_duration' %}
-                                {% if item.change > 0 %}+{% elif item.change < 0 %}−{% endif %}{{ item.change|abs|format_duration }}
-                            {% else %}
-                                {% if item.change > 0 %}+{% endif %}{{ '%g'|format(item.change) }} {% if item.change|abs == 1 and item.unit == 'sessions' %}session{% elif item.change|abs == 1 and item.unit == 'records' %}record{% elif item.change|abs == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}
-                            {% endif %}
-                            {% if item.change_percent is not none %}({% if item.change_percent > 0 %}+{% endif %}{{ '%g'|format(item.change_percent) }}%){% endif %}
-                            <span class="block text-xs text-faint">vs {{ comparison_start_date.strftime('%b %-d') }} – {{ comparison_end_date.strftime('%b %-d, %Y') }}</span>
-                        </p>
-                    {% elif comparisons_available %}
-                        <p class="text-sm text-faint mt-2">Comparison unavailable</p>
-                    {% else %}
-                        <p class="text-sm text-faint mt-2">No period comparison</p>
-                    {% endif %}
-                </article>
-            {% endfor %}
+            <p class="tag text-muted mb-1">Recent achievements</p>
+            <h2
+                id="personal-records-title"
+                class="display text-xl sm:text-2xl font-bold mb-3"
+            >
+                Recent personal records
+            </h2>
+            <ul
+                class="divide-y divide-[var(--border-subtle)]"
+                aria-label="Recent personal records"
+            >
+                {% for record in recent_records %}
+                    <li
+                        class="py-3 flex flex-wrap items-center gap-x-2 gap-y-1"
+                    >
+                        <span class="record-gold" aria-hidden="true">★</span>
+                        <a
+                            class="progress-link"
+                            href="/sessions/{{ record.session_id }}"
+                            >{{ record.exercise_name }}</a
+                        >
+                        <span
+                            >{{ record.label }} record:
+                            {{ '%g'|format(record.value) }}
+                            {{ record.unit }}</span
+                        >
+                        <span class="text-muted"
+                            >(+{{ '%g'|format(record.improvement) }}
+                            {{ record.unit }};
+                            previous best
+                            {{ '%g'|format(record.previous_best) }}
+                            {{ record.unit }})</span
+                        >
+                        <time
+                            class="text-sm text-faint"
+                            datetime="{{ record.date.isoformat() }}"
+                            >{{ record.date.strftime('%b %-d, %Y') }}</time
+                        >
+                    </li>
+                {% endfor %}
+            </ul>
         </section>
+    {% endif %}
+    <section class="card-stack" aria-labelledby="frequency-title">
+        <div class="summary p-4 sm:p-6">
+            <form
+                id="progress-filters"
+                class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5"
+                method="get"
+                action="/progress"
+                hx-get="/progress"
+                hx-target="#progress-view"
+                hx-swap="outerHTML"
+                hx-push-url="true"
+                hx-trigger="change"
+            >
+                {% if return_to %}
+                    <input
+                        type="hidden"
+                        name="return_to"
+                        value="{{ return_to }}"
+                    />
+                {% endif %}
+                <div class="flex flex-wrap gap-3 items-end">
+                    <label class="field-label">
+                        <span>Date range</span>
+                        <select class="select-field" name="range">
+                            {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
+                                <option
+                                    value="{{ value }}"
+                                    {% if range_key == value %}selected{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="field-label">
+                        <span>Frequency</span>
+                        <select class="select-field" name="bucket">
+                            <option
+                                value="weekly"
+                                {% if bucket == 'weekly' %}selected{% endif %}
+                            >
+                                Weekly
+                            </option>
+                            <option
+                                value="monthly"
+                                {% if bucket == 'monthly' %}selected{% endif %}
+                            >
+                                Monthly
+                            </option>
+                        </select>
+                    </label>
+                    {% if range_key == 'custom' %}
+                        <label class="field-label"
+                            ><span>From</span
+                            ><input
+                                class="input-field"
+                                type="date"
+                                name="start"
+                                value="{{ start_date.isoformat() }}"
+                                required
+                        /></label>
+                        <label class="field-label"
+                            ><span>To</span
+                            ><input
+                                class="input-field"
+                                type="date"
+                                name="end"
+                                value="{{ end_date.isoformat() }}"
+                                required
+                        /></label>
+                    {% endif %}
+                </div>
+                <p class="tag text-muted">
+                    {{ total_sessions }} qualifying
+                    {{ 'session' if total_sessions == 1 else 'sessions' }} ·
+                    {{ timezone_name }}
+                </p>
+            </form>
 
-        <section class="mb-8" aria-labelledby="activity-title">
+            <section
+                class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-8"
+                aria-label="Overview statistics"
+            >
+                {% for item in statistics %}
+                    <article
+                        class="summary p-4 sm:p-5"
+                        aria-label="{{ item.label }}"
+                    >
+                        <p class="tag text-muted">{{ item.label }}</p>
+                        <p class="display text-2xl sm:text-3xl font-bold mt-1">
+                            {% if item.value is none %}
+                                Not available
+                            {% elif item.key == 'cardio_duration' %}
+                                {{ item.value|format_duration }}
+                            {% else %}
+                                {{ '%g'|format(item.value) }}
+                                <span class="text-base font-medium"
+                                    >{% if item.value == 1 and item.unit == 'sessions' %}session{% elif item.value == 1 and item.unit == 'records' %}record{% elif item.value == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}</span
+                                >
+                            {% endif %}
+                        </p>
+                        {% if comparisons_available and item.change is not none %}
+                            <p class="text-sm text-muted mt-2">
+                                {% if item.key == 'cardio_duration' %}
+                                    {% if item.change > 0 %}+{% elif item.change < 0 %}−{% endif %}{{ item.change|abs|format_duration }}
+                                {% else %}
+                                    {% if item.change > 0 %}+{% endif %}{{ '%g'|format(item.change) }}
+                                    {% if item.change|abs == 1 and item.unit == 'sessions' %}session{% elif item.change|abs == 1 and item.unit == 'records' %}record{% elif item.change|abs == 1 and item.unit == 'minutes' %}minute{% else %}{{ item.unit }}{% endif %}
+                                {% endif %}
+                                {% if item.change_percent is not none %}({% if item.change_percent > 0 %}+{% endif %}{{ '%g'|format(item.change_percent) }}%){% endif %}
+                                <span class="block text-xs text-faint"
+                                    >vs
+                                    {{ comparison_start_date.strftime('%b %-d') }}
+                                    –
+                                    {{ comparison_end_date.strftime('%b %-d, %Y') }}</span
+                                >
+                            </p>
+                        {% elif comparisons_available %}
+                            <p class="text-sm text-faint mt-2">
+                                Comparison unavailable
+                            </p>
+                        {% else %}
+                            <p class="text-sm text-faint mt-2">
+                                No period comparison
+                            </p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </section>
+
+            <section class="mb-8" aria-labelledby="activity-title">
+                <div
+                    class="flex flex-wrap items-end justify-between gap-3 mb-4"
+                >
+                    <div>
+                        <p class="tag text-muted mb-1">Training consistency</p>
+                        <h2
+                            id="activity-title"
+                            class="display text-2xl sm:text-3xl font-bold"
+                        >
+                            Daily activity · past year
+                        </h2>
+                    </div>
+                    <p class="text-sm text-faint">
+                        {{ activity_start.strftime('%b %-d, %Y') }} –
+                        {{ activity_end.strftime('%b %-d, %Y') }} ·
+                        {{ timezone_name }}
+                    </p>
+                </div>
+
+                <div
+                    class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5"
+                    aria-label="Training streak summaries"
+                >
+                    <div class="rounded-xl border border-theme p-4">
+                        <p class="tag text-muted">Average sessions per week</p>
+                        <p class="display text-2xl font-bold">
+                            {{ '%.1f'|format(average_sessions_per_week) }}
+                        </p>
+                        <p class="text-xs text-faint">Past year</p>
+                    </div>
+                    <div class="rounded-xl border border-theme p-4">
+                        <p class="tag text-muted">Current streak</p>
+                        <p class="display text-2xl font-bold">
+                            {{ current_streak }}
+                            {{ 'week' if current_streak == 1 else 'weeks' }}
+                        </p>
+                        <p class="text-xs text-faint">
+                            Consecutive training weeks
+                        </p>
+                    </div>
+                    <div class="rounded-xl border border-theme p-4">
+                        <p class="tag text-muted">Longest streak</p>
+                        <p class="display text-2xl font-bold">
+                            {{ longest_streak }}
+                            {{ 'week' if longest_streak == 1 else 'weeks' }}
+                        </p>
+                        <p class="text-xs text-faint">
+                            Consecutive training weeks
+                        </p>
+                    </div>
+                </div>
+
+                <div
+                    class="overflow-x-auto"
+                    role="group"
+                    aria-label="Daily training activity for the past year"
+                >
+                    <svg
+                        class="activity-calendar w-full min-w-[52rem]"
+                        viewBox="0 0 {{ 32 + activity_weeks * 14 }} 132"
+                        role="group"
+                        aria-labelledby="activity-chart-title activity-chart-description"
+                        preserveAspectRatio="xMinYMin meet"
+                    >
+                        <title id="activity-chart-title">
+                            {{- 'Daily training activity' -}}
+                        </title>
+                        <desc id="activity-chart-description">
+                            Each square is a local date. Darker green means more
+                            qualifying Finished Sessions. Select a date to view
+                            its sessions.
+                        </desc>
+                        {% for month in month_labels %}
+                            <text
+                                x="{{ 28 + month.week_index * 14 }}"
+                                y="13"
+                                class="chart-axis"
+                                >{{ month.label }}</text
+                            >
+                        {% endfor %}
+                        {% for label in [('Mon', 0), ('Wed', 2), ('Fri', 4)] %}
+                            <text
+                                x="22"
+                                y="{{ 32 + label[1] * 14 }}"
+                                text-anchor="end"
+                                class="chart-axis"
+                                >{{ label[0] }}</text
+                            >
+                        {% endfor %}
+                        {% for item in activity_days %}
+                            {% set day_label = item.date.strftime('%A, %B %-d, %Y') ~ ': ' ~ item.count ~ (' session' if item.count == 1 else ' sessions') %}
+                            <a
+                                class="activity-date-link"
+                                href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}"
+                                tabindex="0"
+                                aria-label="{{ day_label }}. View sessions"
+                            >
+                                <title>{{ day_label }}</title>
+                                <rect
+                                    x="{{ 28 + item.week_index * 14 }}"
+                                    y="{{ 24 + item.weekday_index * 14 }}"
+                                    width="10"
+                                    height="10"
+                                    rx="2"
+                                    class="activity-day activity-level-{{ item.level }}"
+                                />
+                            </a>
+                        {% endfor %}
+                    </svg>
+                </div>
+                <div
+                    class="flex flex-wrap items-center justify-between gap-3 mt-3"
+                >
+                    <p class="text-sm text-faint">
+                        Daily qualifying sessions. Multiple sessions on one date
+                        count separately.
+                    </p>
+                    <div
+                        class="flex items-center gap-2 text-xs text-muted"
+                        aria-label="Activity intensity scale: 0, 1, 2, 3 or more sessions"
+                    >
+                        <span>Sessions per day:</span>
+                        <span>0</span
+                        ><span
+                            class="activity-legend activity-level-0"
+                            aria-hidden="true"
+                        ></span>
+                        <span>1</span
+                        ><span
+                            class="activity-legend activity-level-1"
+                            aria-hidden="true"
+                        ></span>
+                        <span>2</span
+                        ><span
+                            class="activity-legend activity-level-2"
+                            aria-hidden="true"
+                        ></span>
+                        <span>3+</span
+                        ><span
+                            class="activity-legend activity-level-3"
+                            aria-hidden="true"
+                        ></span>
+                    </div>
+                </div>
+                <details class="mt-4">
+                    <summary class="progress-link cursor-pointer">
+                        Daily activity table
+                    </summary>
+                    <div class="mt-3 max-h-80 overflow-auto">
+                        <table class="progress-table w-full">
+                            <caption class="sr-only">
+                                Daily qualifying sessions during the past year
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Sessions</th>
+                                    <th scope="col">Details</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in activity_days|reverse %}
+                                    {% if item.count > 0 %}
+                                        <tr>
+                                            <th scope="row">
+                                                {{ item.date.strftime('%A, %B %-d, %Y') }}
+                                            </th>
+                                            <td>{{ item.count }}</td>
+                                            <td>
+                                                <a
+                                                    class="progress-link"
+                                                    href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}"
+                                                    >View sessions</a
+                                                >
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
             <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
                 <div>
-                    <p class="tag text-muted mb-1">Training consistency</p>
-                    <h2 id="activity-title" class="display text-2xl sm:text-3xl font-bold">Daily activity · past year</h2>
+                    <p class="tag text-muted mb-1">Training frequency</p>
+                    <h2
+                        id="frequency-title"
+                        class="display text-2xl sm:text-3xl font-bold"
+                    >
+                        {{ 'Weekly' if bucket == 'weekly' else 'Monthly' }}
+                        sessions
+                    </h2>
                 </div>
-                <p class="text-sm text-faint">{{ activity_start.strftime('%b %-d, %Y') }} – {{ activity_end.strftime('%b %-d, %Y') }} · {{ timezone_name }}</p>
+                <p class="text-sm text-faint">
+                    Finished Sessions with at least one completed set or cardio
+                    result
+                </p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5" aria-label="Training streak summaries">
-                <div class="rounded-xl border border-theme p-4">
-                    <p class="tag text-muted">Average sessions per week</p>
-                    <p class="display text-2xl font-bold">{{ '%.1f'|format(average_sessions_per_week) }}</p>
-                    <p class="text-xs text-faint">Past year</p>
+            {% if has_history %}
+                {% if not has_matches %}
+                    <p class="text-muted p-3 text-center">
+                        No qualifying sessions in this range. Choose another
+                        date range to see your training.
+                    </p>
+                {% endif %}
+                {% set max_count = buckets|map(attribute='count')|max %}
+                <div
+                    class="overflow-x-auto"
+                    role="group"
+                    aria-label="{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} training frequency chart"
+                >
+                    <svg
+                        class="frequency-chart w-full min-w-[36rem]"
+                        viewBox="0 0 720 240"
+                        role="group"
+                        aria-labelledby="frequency-chart-title frequency-chart-description"
+                        preserveAspectRatio="none"
+                    >
+                        <title id="frequency-chart-title">
+                            {{- 'Weekly training frequency' if bucket == 'weekly' else 'Monthly training frequency' -}}
+                        </title>
+                        <desc id="frequency-chart-description">
+                            Each bar shows qualifying sessions. Select a bar to
+                            see its sessions.
+                        </desc>
+                        {{ chart.guides(max_count) }}
+                        {% for item in buckets %}
+                            {% set bar_height = (item.count / max_count * 152) if max_count else 0 %}
+                            <a
+                                href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}"
+                                tabindex="0"
+                                aria-label="{{ item.start.strftime('%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions"
+                            >
+                                {% set tooltip %}
+                                    {{ item.start.strftime('%B %Y' if bucket == 'monthly' else '%b %-d, %Y') }}:
+                                    {{ item.count }}
+                                    {{ 'session' if item.count == 1 else 'sessions' }}
+                                {% endset %}
+                                <title>{{- tooltip.split()|join(" ") -}}</title>
+                                {{ chart.bar(loop.index0, buckets|length, bar_height, item.start, bucket == 'monthly') }}
+                            </a>
+                        {% endfor %}
+                    </svg>
                 </div>
-                <div class="rounded-xl border border-theme p-4">
-                    <p class="tag text-muted">Current streak</p>
-                    <p class="display text-2xl font-bold">{{ current_streak }} {{ 'week' if current_streak == 1 else 'weeks' }}</p>
-                    <p class="text-xs text-faint">Consecutive training weeks</p>
-                </div>
-                <div class="rounded-xl border border-theme p-4">
-                    <p class="tag text-muted">Longest streak</p>
-                    <p class="display text-2xl font-bold">{{ longest_streak }} {{ 'week' if longest_streak == 1 else 'weeks' }}</p>
-                    <p class="text-xs text-faint">Consecutive training weeks</p>
-                </div>
-            </div>
-
-            <div class="overflow-x-auto" role="group" aria-label="Daily training activity for the past year">
-                <svg class="activity-calendar w-full min-w-[52rem]" viewBox="0 0 {{ 32 + activity_weeks * 14 }} 132" role="group" aria-labelledby="activity-chart-title activity-chart-description" preserveAspectRatio="xMinYMin meet">
-                    <title id="activity-chart-title">Daily training activity</title>
-                    <desc id="activity-chart-description">Each square is a local date. Darker green means more qualifying Finished Sessions. Select a date to view its sessions.</desc>
-                    {% for month in month_labels %}
-                        <text x="{{ 28 + month.week_index * 14 }}" y="13" class="chart-axis">{{ month.label }}</text>
-                    {% endfor %}
-                    {% for label in [('Mon', 0), ('Wed', 2), ('Fri', 4)] %}
-                        <text x="22" y="{{ 32 + label[1] * 14 }}" text-anchor="end" class="chart-axis">{{ label[0] }}</text>
-                    {% endfor %}
-                    {% for item in activity_days %}
-                        <a class="activity-date-link" href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}" tabindex="0" aria-label="{{ item.date.strftime('%A, %B %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions">
-                            <title>{{ item.date.strftime('%A, %B %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}</title>
-                            <rect x="{{ 28 + item.week_index * 14 }}" y="{{ 24 + item.weekday_index * 14 }}" width="10" height="10" rx="2" class="activity-day activity-level-{{ item.level }}" />
-                        </a>
-                    {% endfor %}
-                </svg>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
-                <p class="text-sm text-faint">Daily qualifying sessions. Multiple sessions on one date count separately.</p>
-                <div class="flex items-center gap-2 text-xs text-muted" aria-label="Activity intensity scale: 0, 1, 2, 3 or more sessions">
-                    <span>Sessions per day:</span>
-                    <span>0</span><span class="activity-legend activity-level-0" aria-hidden="true"></span>
-                    <span>1</span><span class="activity-legend activity-level-1" aria-hidden="true"></span>
-                    <span>2</span><span class="activity-legend activity-level-2" aria-hidden="true"></span>
-                    <span>3+</span><span class="activity-legend activity-level-3" aria-hidden="true"></span>
-                </div>
-            </div>
-            <details class="mt-4">
-                <summary class="progress-link cursor-pointer">Daily activity table</summary>
-                <div class="mt-3 max-h-80 overflow-auto">
+                <div class="mt-5 overflow-x-auto">
                     <table class="progress-table w-full">
-                        <caption class="sr-only">Daily qualifying sessions during the past year</caption>
-                        <thead><tr><th scope="col">Date</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
+                        <caption class="sr-only">
+                            Training sessions by
+                            {{ bucket[:-2] if bucket == 'weekly' else 'month' }}
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">
+                                    {{ 'Week starting Monday' if bucket == 'weekly' else 'Month' }}
+                                </th>
+                                <th scope="col">Sessions</th>
+                                <th scope="col">Details</th>
+                            </tr>
+                        </thead>
                         <tbody>
-                            {% for item in activity_days|reverse %}
-                                {% if item.count > 0 %}<tr><th scope="row">{{ item.date.strftime('%A, %B %-d, %Y') }}</th><td>{{ item.count }}</td><td><a class="progress-link" href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}">View sessions</a></td></tr>{% endif %}
+                            {% for item in buckets %}
+                                {% if item.count > 0 %}
+                                    <tr>
+                                        <th scope="row">
+                                            {{ item.start.strftime('%b %-d, %Y') if bucket == 'weekly' else item.start.strftime('%B %Y') }}
+                                        </th>
+                                        <td>{{ item.count }}</td>
+                                        <td>
+                                            <a
+                                                class="progress-link"
+                                                href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}"
+                                                >View sessions</a
+                                            >
+                                        </td>
+                                    </tr>
+                                {% endif %}
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
-            </details>
-        </section>
-
-        <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-            <div>
-                <p class="tag text-muted mb-1">Training frequency</p>
-                <h2 id="frequency-title" class="display text-2xl sm:text-3xl font-bold">{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} sessions</h2>
-            </div>
-            <p class="text-sm text-faint">Finished Sessions with at least one completed set or cardio result</p>
-        </div>
-
-        {% if has_history %}
-            {% if not has_matches %}
-                <p class="text-muted p-3 text-center">No qualifying sessions in this range. Choose another date range to see your training.</p>
-            {% endif %}
-            {% set max_count = buckets|map(attribute='count')|max %}
-            <div class="overflow-x-auto" role="group" aria-label="{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} training frequency chart">
-                <svg class="frequency-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="group" aria-labelledby="frequency-chart-title frequency-chart-description" preserveAspectRatio="none">
-                    <title id="frequency-chart-title">{{ 'Weekly' if bucket == 'weekly' else 'Monthly' }} training frequency</title>
-                    <desc id="frequency-chart-description">Each bar shows qualifying sessions. Select a bar to see its sessions.</desc>
-                    {{ chart.guides(max_count) }}
-                    {% for item in buckets %}
-                        {% set bar_height = (item.count / max_count * 152) if max_count else 0 %}
-                        <a href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}" tabindex="0" aria-label="{{ item.start.strftime('%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions">
-                            <title>{{ item.start.strftime('%B %Y' if bucket == 'monthly' else '%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}</title>
-                            {{ chart.bar(loop.index0, buckets|length, bar_height, item.start, bucket == 'monthly') }}
-                        </a>
-                    {% endfor %}
-                </svg>
-            </div>
-            <div class="mt-5 overflow-x-auto">
-                <table class="progress-table w-full">
-                    <caption class="sr-only">Training sessions by {{ bucket[:-2] if bucket == 'weekly' else 'month' }}</caption>
-                    <thead><tr><th scope="col">{{ 'Week starting Monday' if bucket == 'weekly' else 'Month' }}</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
-                    <tbody>
-                        {% for item in buckets %}
-                            {% if item.count > 0 %}<tr>
-                                <th scope="row">{{ item.start.strftime('%b %-d, %Y') if bucket == 'weekly' else item.start.strftime('%B %Y') }}</th>
-                                <td>{{ item.count }}</td>
-                                <td><a class="progress-link" href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}">View sessions</a></td>
-                            </tr>{% endif %}
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% else %}
-            <p class="text-muted p-5 text-center">Finish a session with at least one logged set or cardio result to start your progress history.</p>
-        {% endif %}
-    </div>
-
-    {% if focus_start and focus_end %}
-        <div id="focused-sessions" class="summary p-4 sm:p-6 scroll-mt-24" aria-live="polite">
-            <h2 class="display text-xl font-bold mb-3">
-                {% if focus_start == focus_end %}
-                    Sessions on {{ focus_start.strftime('%b %-d, %Y') }}
-                {% else %}
-                    Sessions · {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}
-                {% endif %}
-            </h2>
-            {% if focus_sessions %}
-                <ul class="divide-y divide-[var(--border-subtle)]">
-                    {% for session in focus_sessions %}
-                        <li class="py-3 flex items-center justify-between gap-4"><a class="progress-link" href="/sessions/{{ session.id }}">{{ session.workout.name }}</a><time class="text-faint text-sm">{{ focus_session_dates[session.id].strftime('%b %-d, %Y') }}</time></li>
-                    {% endfor %}
-                </ul>
             {% else %}
-                <p class="text-muted">No qualifying sessions in this period.</p>
+                <p class="text-muted p-5 text-center">
+                    Finish a session with at least one logged set or cardio
+                    result to start your progress history.
+                </p>
             {% endif %}
         </div>
-        <script>
-            window.addEventListener("load", () => {
-                document.getElementById("focused-sessions")?.scrollIntoView({ block: "start" });
-            }, { once: true });
-        </script>
-    {% endif %}
-</section>
+
+        {% if focus_start and focus_end %}
+            <div
+                id="focused-sessions"
+                class="summary p-4 sm:p-6 scroll-mt-24"
+                aria-live="polite"
+            >
+                <h2 class="display text-xl font-bold mb-3">
+                    {% if focus_start == focus_end %}
+                        Sessions on {{ focus_start.strftime('%b %-d, %Y') }}
+                    {% else %}
+                        Sessions ·
+                        {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}
+                    {% endif %}
+                </h2>
+                {% if focus_sessions %}
+                    <ul class="divide-y divide-[var(--border-subtle)]">
+                        {% for session in focus_sessions %}
+                            <li
+                                class="py-3 flex items-center justify-between gap-4"
+                            >
+                                <a
+                                    class="progress-link"
+                                    href="/sessions/{{ session.id }}"
+                                    >{{ session.workout.name }}</a
+                                ><time class="text-faint text-sm"
+                                    >{{ focus_session_dates[session.id].strftime('%b %-d, %Y') }}</time
+                                >
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">
+                        No qualifying sessions in this period.
+                    </p>
+                {% endif %}
+            </div>
+            <script>
+                window.addEventListener(
+                    "load",
+                    () => {
+                        document
+                            .getElementById("focused-sessions")
+                            ?.scrollIntoView({ block: "start" });
+                    },
+                    { once: true },
+                );
+            </script>
+        {% endif %}
+    </section>
 </div>

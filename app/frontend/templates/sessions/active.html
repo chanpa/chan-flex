@@ -3,6 +3,8 @@
 {% block title %}{{ ws.workout.name }} — In Progress{% endblock %}
 
 {% block content %}
+    {% set pending = ws.pending_choices or {} %}
+    {% set use_timers = cardio_cards or pending %}
     <div class="top-container">
         <nav class="breadcrumbs">
             /
@@ -53,24 +55,30 @@
             method="post"
             action="/sessions/{{ ws.id }}/finish"
             id="finish-form"
+            class="flex flex-col items-end gap-3 sm:w-64 sm:shrink-0"
         >
+            <label
+                for="session-notes"
+                class="hidden sm:block w-full tag text-xs text-muted"
+                >Session notes</label
+            >
             <textarea
                 name="notes"
                 id="session-notes"
-                placeholder="Session notes..."
+                placeholder="How did it go?"
                 rows="2"
-                class="input-field text-sm mb-2 w-48 hidden sm:block"
+                class="input-field text-sm resize-y hidden sm:block"
             ></textarea>
             <button
                 type="submit"
-                {% if not cardio_cards %}
+                {% if not use_timers %}
                     onclick="return confirm('Finish this workout?')"
                 {% endif %}
-                class="btn-primary w-full sm:w-auto mb-2"
+                class="btn-primary w-full sm:w-auto"
             >
                 Finish Workout
             </button>
-            {% if cardio_cards %}
+            {% if use_timers %}
                 <p id="finish-status" class="text-sm" role="status"></p>
             {% endif %}
         </form>
@@ -83,7 +91,9 @@
         data-order-url="/sessions/{{ ws.id }}/order"
     >
         {% for group in grouped %}
+            {% set choices = pending.get(group.workout_exercise_id) %}
             {% set we = group.workout_exercise %}
+            {% set target = targets.get(group.workout_exercise_id) %}
             {% set cardio = cardio_cards.get(group.workout_exercise_id) %}
             <div
                 class="border border-theme"
@@ -92,9 +102,13 @@
                 data-exercise-id="{{ group.workout_exercise_id }}"
             >
                 <div
-                    class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle card-header"
+                    class="flex items-center justify-between p-4 sm:p-5 card-header {% if choices %}
+                        rounded-[inherit]
+                    {% else %}
+                        border-b border-subtle
+                    {% endif %}"
                 >
-                    {% if we %}
+                    {% if we or choices %}
                         <div
                             class="drag-handle cursor-grab text-faint hover:[color:var(--accent)] transition-colors shrink-0 px-1"
                             title="Drag to reorder"
@@ -102,41 +116,75 @@
                             <i class="fa-solid fa-grip-vertical"></i>
                         </div>
                     {% endif %}
-                    <div>
-                        {% if we %}
-                            <a
-                                href="/exercises/{{ we.exercise.id }}"
-                                class="display font-bold text-xl sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors"
-                                >{{ we.exercise.name }}</a
-                            >
-                            <div class="flex gap-2 mt-1 flex-wrap">
-                                {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
-                                    <span class="tag accent-text text-xs"
-                                        >{{ m.muscle.value | replace("_", " ") }}</span
-                                    >
-                                {% endif %}{% endfor %}
-                            </div>
-                        {% else %}
-                            <span
-                                class="display font-bold text-xl sm:text-2xl uppercase text-muted"
-                                >Removed exercise</span
-                            >
-                        {% endif %}
-                    </div>
-                    {% if we and not cardio %}
+                    {% if choices %}
+                        <form
+                            data-pending-choice
+                            method="post"
+                            action="/sessions/{{ ws.id }}/choose"
+                            class="flex-1 min-w-0 ml-3"
+                        >
+                            <fieldset class="min-w-0">
+                                <legend class="tag text-muted mb-2">
+                                    Choose an exercise
+                                </legend>
+                                <div
+                                    class="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
+                                >
+                                    {% for option in choices %}
+                                        <button
+                                            class="btn-ghost-accent min-w-0 wrap-anywhere min-h-11"
+                                            type="submit"
+                                            name="option_id"
+                                            value="{{ option.workout_exercise_id }}"
+                                        >
+                                            {{ option.name }}
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </fieldset>
+                            <p role="status" class="text-sm"></p>
+                        </form>
+                    {% else %}
+                        <div>
+                            {% if we %}
+                                <a
+                                    href="/exercises/{{ we.exercise.id }}"
+                                    class="display font-bold text-xl sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors"
+                                    >{{ we.exercise.name }}</a
+                                >
+                                <div class="flex gap-2 mt-1 flex-wrap">
+                                    {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
+                                        <span class="tag accent-text text-xs"
+                                            >{{ m.muscle.value | replace("_", " ") }}</span
+                                        >
+                                    {% endif %}{% endfor %}
+                                </div>
+                            {% else %}
+                                <span
+                                    class="display font-bold text-xl sm:text-2xl uppercase text-muted"
+                                    >Removed exercise</span
+                                >
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    {% if we and target and not cardio %}
                         <div class="text-right shrink-0">
                             <p class="display font-bold text-xl text-muted">
-                                {{ we.sets }}
-                                <span class="text-faint">×</span> {{ we.reps }}
+                                {{ target.sets }}
+                                <span class="text-faint">×</span>
+                                {{ target.reps }}
                             </p>
                             <p class="tag text-faint text-xs">prescribed</p>
                         </div>
                     {% endif %}
                 </div>
 
+                {% if target and target.notes and not cardio %}
+                    <p class="text-sm break-words mb-3">{{ target.notes }}</p>
+                {% endif %}
                 {% if cardio %}
                     {{ cardio_ui.active(cardio, ws.id, group.workout_exercise_id) }}
-                {% else %}
+                {% elif not choices %}
                     <div class="divide-y divide-[var(--border-subtle)]">
                         {% for row in group.sets %}
                             {% set s = row.set %}
@@ -245,7 +293,7 @@
         <button
             type="submit"
             form="finish-form"
-            {% if not cardio_cards %}
+            {% if not use_timers %}
                 onclick="return confirm('Finish this workout?')"
             {% endif %}
             class="btn-primary w-full py-4 text-lg text-center"
@@ -254,7 +302,7 @@
         </button>
     </div>
 
-    {% if cardio_cards %}
+    {% if use_timers %}
         <dialog
             id="finish-timer-dialog"
             aria-labelledby="finish-timer-title"

@@ -50,7 +50,7 @@ _Avoid_: Interested
 A personal **Program** someone currently trains with, either created by them or copied from the **Program Catalog**. A person can follow several different **Programs** at once.
 
 **Archived Program**:
-A personal **Program** someone has stopped following. It retains their edits and training history and can be restored.
+A personal **Program** set aside from training and editing. It retains edits and training history and can be restored. A person can stop following a Program they created and keep it available for editing without archiving it.
 
 **Training goal**:
 An outcome a **Program** aims to support. A **Program** can target several goals, such as strength and muscle growth.
@@ -94,6 +94,9 @@ The suggested **Workout** following the most recently completed **Workout** in t
 **Workout**:
 A reusable plan within a **Program** with an ordered list of **Workout Exercises**.
 _Avoid_: Session, workout session
+
+**Alternative group**:
+Two or more **Workout Exercises** explicitly prescribed at the same position. Each has its own targets and notes. The group moves together. Starting a **Workout Session** captures the options. Choosing one during training makes its prescription available to record.
 
 **Workout Exercise**:
 An **Exercise** prescribed at a particular position in a **Workout**, with training targets and optional notes. Strength targets include sets and reps, with optional rest time.

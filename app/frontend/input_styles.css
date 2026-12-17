@@ -150,8 +150,10 @@
         transform: translateY(-1px);
     }
 
+    .btn-ghost, .btn-ghost-accent {
+        background: color-mix(in srgb, var(--bg-elevated) 45%, transparent);
+    }
     .btn-ghost {
-        background:   transparent;
         border:       1px solid var(--border);
         color:        var(--text-muted);
         @apply font-bold uppercase cursor-pointer transition-all duration-150;
@@ -165,7 +167,7 @@
         color: var(--text);
     }
     .btn-ghost-accent {
-        @apply font-bold uppercase bg-transparent cursor-pointer transition-all duration-150;
+        @apply font-bold uppercase cursor-pointer transition-all duration-150;
         font-family: 'Barlow', Arial, sans-serif;
         letter-spacing: 0.08em;
         padding: 0.575rem 1.25rem;
@@ -193,21 +195,45 @@
     }
 }
 
-@media (width >= 40rem) {
-    .workout-muscle-map {
-        width: fit-content;
-        margin-inline: auto;
+.workout-muscle-map .workout-muscle-map-content {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2rem);
+}
+.workout-muscle-map .workout-muscle-map-legend {
+    flex-direction: column;
+    gap: .75rem;
+}
+.workout-muscle-map .workout-muscle-map-legend p { margin: 0; }
+.workout-muscle-map .workout-anatomy-map {
+    width: clamp(10rem, 23vw, 18rem);
+    min-width: 0;
+}
+@media (width < 40rem) {
+    .workout-muscle-map .workout-anatomy-map {
+        width: 13.125rem;
     }
+}
+@media (width < 24rem) {
     .workout-muscle-map .workout-muscle-map-content {
-        flex: none;
+        flex-direction: column-reverse;
+    }
+    .workout-muscle-map .workout-muscle-map-legend {
         flex-direction: row;
-        align-items: center;
-        gap: 2rem;
+        flex-wrap: wrap;
     }
-    .workout-muscle-map-legend {
-        flex-direction: column;
-        align-items: flex-start;
-    }
+}
+.workout-choice-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-inline: 1.25rem;
+}
+.workout-choice-divider::before, .workout-choice-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
 }
 
 .exercise-search-wrapper {
@@ -297,7 +323,48 @@
     }
     .card-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     a.card-header:hover { background: color-mix(in srgb, var(--bg-elevated) 92%, var(--accent)); }
+    .program-grid > article {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+        border: 1px solid transparent;
+    }
+    .run-status { display: flex; }
+    .dashboard-program-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .25rem .75rem;
+    }
+    .dashboard-program-header .run-status { display: contents; }
+    .dashboard-program-header .run-status > div { grid-column: 1; }
+    .dashboard-program-header form { grid-area: 1 / 2 / 3 / 3; align-self: center; }
+    .program-run-controls .run-status { display: contents; }
+    .program-run-controls .run-status > div { margin-inline-end: auto; }
+    .program-grid .run-status {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .program-grid .ready-run { color: var(--secondary); }
+    .ready-run { color: var(--accent); }
+    .paused-run { color: var(--text-muted); }
+    .paused-run::before {
+        content: "";
+        display: inline-block;
+        width: .65em;
+        height: .85em;
+        border-inline: .22em solid currentColor;
+        margin-inline-end: .55em;
+    }
+    main article:has(.paused-run) {
+        border-width: 1px;
+        border-style: dashed;
+        border-color: var(--text-muted);
+        color: var(--text-muted);
+    }
+    article:has(.paused-run) > a:not(:hover) { background: transparent; }
     .card-header { background: var(--bg-elevated); border-start-start-radius: inherit; border-start-end-radius: inherit; }
+    .dashboard-program-header:only-child { border-radius: inherit; }
     .border-theme:not(.grid) > .bg-surface:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
     .summary-grid {
         display: grid;
@@ -520,5 +587,25 @@ main:has(> .hero) {
     }
     .account-menu-panel form {
         margin-top: .2rem;
+    }
+}
+
+@layer components {
+    .checkbox-option {
+        @apply flex items-center gap-3 rounded-xl border px-3 py-3 text-sm font-medium cursor-pointer transition-colors;
+        background: var(--bg-surface);
+        border-color: var(--border);
+    }
+    .checkbox-option:hover {
+        border-color: var(--accent-border);
+    }
+    .checkbox-option:has(:checked) {
+        background: var(--accent-dim);
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .checkbox-option input {
+        @apply size-5 shrink-0 cursor-pointer;
+        accent-color: var(--accent);
     }
 }

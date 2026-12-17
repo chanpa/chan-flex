@@ -2,6 +2,13 @@ import pytest
 from playwright.async_api import async_playwright, expect
 
 
+async def assert_svg_tooltips(page):
+    titles = await page.locator("svg title").all_text_contents()
+    assert titles, page.url
+    for title in titles:
+        assert title and title == " ".join(title.split()), (page.url, title)
+
+
 @pytest.mark.parametrize("width", [390, 1280])
 @pytest.mark.parametrize("theme", ["light", "dark"])
 async def test_progress_visuals(browser_app, width, theme, tmp_path):
@@ -34,9 +41,13 @@ async def test_progress_visuals(browser_app, width, theme, tmp_path):
                     else route.abort()
                 ),
             )
+            await page.goto(base)
+            titles = await page.locator(".activity-day title").all_text_contents()
+            await assert_svg_tooltips(page)
             for label, path in views.items():
                 separator = "&" if path else "?"
                 await page.goto(f"{base}/progress{path}{separator}range=1y")
+                await assert_svg_tooltips(page)
                 tabs = page.get_by_role("navigation", name="Progress views")
                 await expect(tabs.locator('[aria-current="page"]')).to_have_text(label)
                 # Compare the same strip across pages, masking only selected styling.
@@ -51,6 +62,12 @@ async def test_progress_visuals(browser_app, width, theme, tmp_path):
                     """,
                 )
                 if label == "Overview":
+                    assert (
+                        await page.locator(
+                            ".activity-date-link title"
+                        ).all_text_contents()
+                        == titles
+                    )
                     baseline = image
                     colors = await page.locator(".activity-legend").evaluate_all(
                         "els => els.map(el => getComputedStyle(el).backgroundColor)"
@@ -75,9 +92,69 @@ async def test_progress_visuals(browser_app, width, theme, tmp_path):
                     for left, right in zip(boxes, boxes[1:]):
                         assert left["right"] < right["left"]
                 if label == "Exercises":
+                    star = page.locator("svg a:has(polygon.record-gold)").first
+                    await expect(star.locator("polygon.record-gold")).to_be_visible()
+                    await expect(star.locator('circle[r="5"]')).to_have_count(0)
+                    tooltip = await star.locator("title").text_content()
+                    assert (
+                        tooltip == " ".join(tooltip.split())
+                        and "Personal record" in tooltip
+                    )
                     gold = "rgb(250, 204, 21)" if theme == "dark" else "rgb(161, 98, 7)"
                     await expect(page.locator("svg .record-gold").first).to_have_css(
                         "fill", gold
                     )
+        finally:
+            await browser.close()
+
+
+async def test_clustered_chart_dates():
+    from datetime import date, timedelta
+    from pathlib import Path
+
+    from jinja2 import Environment, FileSystemLoader
+
+    frontend = Path(__file__).resolve().parents[1] / "app/frontend"
+    env = Environment(loader=FileSystemLoader(frontend / "templates/progress"))
+    axis = env.get_template("_dates.html").module
+    frequency = env.get_template("_frequency_chart.html").module
+    end = date(2026, 12, 17)
+    points = [{"date": end - timedelta(days=i)} for i in (180, 19, 17, 16, 0)]
+    attempts = [
+        {"x": 48 + i * 8, "local_date": end - timedelta(days=(78 - i) // 2)}
+        for i in range(79)
+    ]
+    charts = [
+        (axis.exercise_dates(points, end - timedelta(days=365), end), "Dec 2026"),
+        (axis.workout_dates(attempts), "Dec 17"),
+        (
+            "".join(
+                frequency.bar(i, 55, 10, end - timedelta(days=54 - i))
+                for i in range(55)
+            ),
+            "Dec 17",
+        ),
+    ]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page()
+            await page.set_content(
+                "".join(
+                    f'<svg viewBox="0 0 720 240" width="720">{svg}</svg>'
+                    for svg, _ in charts
+                )
+            )
+            await page.add_style_tag(path=frontend / "static/styles.css")
+            for i, (_, latest) in enumerate(charts):
+                labels = page.locator("svg").nth(i).locator("text")
+                assert latest in await labels.all_text_contents()
+                boxes = await labels.evaluate_all(
+                    "els => els.map(el => el.getBBox()).sort((a,b) => a.x-b.x).map(b => [b.x,b.x+b.width])"
+                )
+                assert len(boxes) >= 2
+                assert boxes[-1][1] <= 720
+                for left, right in zip(boxes, boxes[1:]):
+                    assert left[1] < right[0]
         finally:
             await browser.close()

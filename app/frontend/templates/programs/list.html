@@ -2,85 +2,81 @@
 {% block title %}Programs — ChanFlex{% endblock %}
 
 {% block content %}
-    <div class="top-container">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            /
-            <span class="breadcrumb-active"
-                >{{ 'Archived Programs' if archived else 'Following' }}</span
-            >
-        </nav>
-        <div class="flex flex-wrap justify-end items-center gap-2">
-            <a class="btn-ghost" href="/programs/discover{{ '?archived=true' if archived else '' }}">Discover</a>
-            <a class="btn-ghost" href="/programs/saved{{ '?archived=true' if archived else '' }}">Saved</a>
-            {% if archived %}
-                <a class="btn-ghost" href="/programs">Following</a>
-            {% else %}
-                <a class="btn-ghost" href="/programs?archived=true"
-                    >Archived Programs</a
-                >
-                <a
-                    href="/programs/new"
-                    class="btn-primary flex items-center gap-2 text-sm sm:text-base px-3 sm:px-6"
-                >
-                    <span class="text-lg leading-none">+</span>
-                    <span class="hidden sm:inline">New Program</span
-                    ><span class="sm:hidden">New</span>
-                </a>
-            {% endif %}
-        </div>
-    </div>
+    {% set destination = 'My Programs' if created else 'Past Programs' if archived else 'Current' %}
+    {% include "programs/_navigation.html" %}
 
     {% if programs %}
-        <div
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
-        >
-            {% for program in programs %}
-                {% set workouts = program.workouts if archived else program.available_workouts %}
-                {% set total_exercises = namespace(count=0) %}
-                {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.exercises | length) %}{% endfor %}
-                <a
-                    href="/programs/{{ program.id }}"
-                    class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
-                >
-                    {% if program.duration_weeks %}
-                        <div class="mb-3 sm:mb-4">
-                            <span
-                                class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
-                                >{{ program.duration_weeks }} weeks</span
-                            >
-                        </div>
-                    {% endif %}
-                    <h2
-                        class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2"
-                    >
-                        {{ program.name }}
-                    </h2>
-                    {% if program.description %}
-                        <p
-                            class="text-muted text-sm leading-relaxed mb-3 sm:mb-4 line-clamp-2"
+        {% set groups = [('Programs I created', programs | selectattr('is_created') | list), ('Catalog copies', programs | rejectattr('is_created') | list)] if archived else [('', programs)] %}
+        {% for heading, items in groups if items %}
+            {% if heading %}
+                <h2 class="display font-bold text-xl mt-4 mb-2">
+                    {{ heading }}
+                </h2>
+            {% endif %}
+            <div
+                class="program-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
+            >
+                {% for program in items %}
+                    {% set workouts = program.workouts if archived else program.available_workouts %}
+                    {% set total_exercises = namespace(count=0) %}
+                    {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.position_count) %}{% endfor %}
+                    <article class="bg-[var(--bg)]">
+                        <a
+                            href="/programs/{{ program.id }}"
+                            class="bg-[var(--bg)] hover:bg-surface transition-colors group flex flex-col p-4 sm:p-6"
                         >
-                            {{ program.description }}
-                        </p>
-                    {% endif %}
-                    <div
-                        class="flex gap-4 sm:gap-6 mt-4 pt-4 border-t border-subtle"
-                    >
-                        <div>
-                            <p class="display font-bold text-xl sm:text-2xl">
-                                {{ workouts | length }}
-                            </p>
-                            <p class="tag text-faint text-xs">Workouts</p>
-                        </div>
-                        <div>
-                            <p class="display font-bold text-xl sm:text-2xl">
-                                {{ total_exercises.count }}
-                            </p>
-                            <p class="tag text-faint text-xs">Exercises</p>
-                        </div>
-                    </div>
-                </a>
-            {% endfor %}
-        </div>
+                            {% if created %}
+                                <p class="tag text-muted mb-2">
+                                    {% if program.id not in publications %}
+                                        Unpublished
+                                    {% elif publications[program.id] %}
+                                        Withdrawn
+                                    {% else %}
+                                        Published
+                                    {% endif %}
+                                </p>
+                            {% endif %}
+                            <h2
+                                class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2"
+                            >
+                                {{ program.name }}
+                            </h2>
+                            {% if archived %}
+                                <p class="tag text-muted mb-2">
+                                    {{ "Archived" if program.id not in outcomes else "Completed" if outcomes[program.id].completed else "Stopped early" }}
+                                </p>
+                            {% endif %}
+                            {% if program.description %}
+                                <p
+                                    class="text-muted text-sm leading-relaxed mb-3 sm:mb-4 line-clamp-2"
+                                >
+                                    {{ program.description }}
+                                </p>
+                            {% endif %}
+                            <div
+                                class="flex gap-4 sm:gap-6 mt-auto pt-4 border-t border-subtle"
+                            >
+                                {% for label, count in [('Workouts', workouts|length), ('Exercises', total_exercises.count), ('Week' if program.duration_weeks == 1 else 'Weeks', program.duration_weeks)] if count is not none %}
+                                    <div>
+                                        <p
+                                            class="display font-bold text-xl sm:text-2xl"
+                                        >
+                                            {{ count }}
+                                        </p>
+                                        <p class="tag text-faint text-xs">
+                                            {{ label }}
+                                        </p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </a>
+                        {% with first_workout = workouts|selectattr('exercises')|first %}
+                            {% include "programs/_run.html" %}
+                        {% endwith %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% endfor %}
     {% else %}
         <div
             class="border border-theme p-10 sm:p-20 text-center"
@@ -89,15 +85,19 @@
             <p
                 class="display font-bold text-3xl sm:text-4xl uppercase text-faint mb-3"
             >
-                {{ "No archived programs" if archived else "No programs yet" }}
+                {{ "No created Programs yet" if created else "No archived programs" if archived else "No programs yet" }}
             </p>
-            {% if not archived %}
+            {% if not archived and not created %}
                 <p class="text-faint mb-6 sm:mb-8 text-sm">
                     Discover a Program to follow or create your own.
                 </p>
                 <div class="flex flex-wrap justify-center gap-2">
-                    <a href="/programs/discover" class="btn-ghost">Discover Programs</a>
-                    <a href="/programs/new" class="btn-primary">+ Create Program</a>
+                    <a href="/programs/discover" class="btn-ghost"
+                        >Discover Programs</a
+                    >
+                    <a href="/programs/new" class="btn-primary"
+                        >+ Create Program</a
+                    >
                 </div>
             {% endif %}
         </div>

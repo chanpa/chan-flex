@@ -1,3 +1,4 @@
+from tests.html_helpers import compact_html
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -336,10 +337,12 @@ async def test_workout_progress_route_lists_archived_plans_and_preserves_filters
 
     assert response.status_code == 200
     assert "Progress views" in response.text
-    assert "Regression Program · Regression Workout (archived)" in response.text
-    assert 'value="4w" selected' in response.text
-    assert 'value="sets" selected' in response.text
-    assert "No qualifying Finished Sessions" in response.text
+    assert "Regression Program · Regression Workout (archived)" in compact_html(
+        response.text
+    )
+    assert 'value="4w" selected' in compact_html(response.text)
+    assert 'value="sets" selected' in compact_html(response.text)
+    assert "No qualifying Finished Sessions" in compact_html(response.text)
 
 
 @pytest.mark.asyncio

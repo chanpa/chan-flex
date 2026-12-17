@@ -276,7 +276,8 @@
                                 class="select-field flex-1 text-sm"
                             >
                                 {% for m in muscle_groups %}
-                                    <option value="{{ m.value }}"
+                                    <option
+                                        value="{{ m.value }}"
                                         {% if row and row.muscle == m %}selected{% endif %}
                                     >
                                         {{ m.value | replace("_", " ") | title }}
@@ -288,7 +289,8 @@
                                 class="select-field w-28 text-sm"
                             >
                                 {% for r in muscle_roles %}
-                                    <option value="{{ r.value }}"
+                                    <option
+                                        value="{{ r.value }}"
                                         {% if row and row.role == r %}selected{% endif %}
                                     >
                                         {{ r.value | title }}
@@ -354,31 +356,41 @@
         </div>
     </form>
 
-    <script>
+    <script
+        data-muscles='{{ muscle_groups | map(attribute="value") | list | tojson }}'
+        data-roles='{{ muscle_roles | map(attribute="value") | list | tojson }}'
+    >
         const exerciseTypeSelect = document.getElementById("exercise_type");
         const activityTypeSelect = document.getElementById("activity_type");
 
         function syncExerciseControls() {
             const type = exerciseTypeSelect.value;
-            document.querySelectorAll("[data-strength-only]").forEach((element) => {
-                element.hidden = type !== "strength";
-            });
-            document.querySelectorAll("[data-cardio-only]").forEach((element) => {
-                element.hidden = type !== "cardio";
-            });
-            const isOther = type === "cardio" && activityTypeSelect.value === "other";
+            document
+                .querySelectorAll("[data-strength-only]")
+                .forEach((element) => {
+                    element.hidden = type !== "strength";
+                });
+            document
+                .querySelectorAll("[data-cardio-only]")
+                .forEach((element) => {
+                    element.hidden = type !== "cardio";
+                });
+            const isOther =
+                type === "cardio" && activityTypeSelect.value === "other";
             document.querySelector("[data-other-only]").hidden = !isOther;
-            document.querySelectorAll('input[name="measurements"]').forEach((input) => {
-                input.disabled = !isOther;
-            });
+            document
+                .querySelectorAll('input[name="measurements"]')
+                .forEach((input) => {
+                    input.disabled = !isOther;
+                });
         }
 
         exerciseTypeSelect.addEventListener("change", syncExerciseControls);
         activityTypeSelect.addEventListener("change", syncExerciseControls);
         syncExerciseControls();
 
-        const muscles = {{ muscle_groups | map(attribute="value") | list | tojson }};
-        const roles   = {{ muscle_roles  | map(attribute="value") | list | tojson }};
+        const muscles = JSON.parse(document.currentScript.dataset.muscles);
+        const roles = JSON.parse(document.currentScript.dataset.roles);
         function buildOptions(values) {
             return values
                 .map(

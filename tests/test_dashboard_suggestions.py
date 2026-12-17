@@ -3,6 +3,7 @@ from datetime import datetime
 import pytest
 
 from app.db.models import Program, ProgramRun, Workout, WorkoutExercise, WorkoutSession
+from tests.html_helpers import compact_html
 
 
 async def add_workout(db, program, name, day, exercise=None):
@@ -133,3 +134,167 @@ async def test_dashboard_orders_by_session_activity_and_finish_order(
         for item in (program.id, other.id, "untrained-a", "untrained-b", "untrained-z")
     ]
     assert cards == sorted(cards)
+
+
+@pytest.mark.asyncio
+async def test_pause_guards_only_affected_training_and_keeps_rotation(
+    client, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    program = items["program"]
+    second = await add_workout(db_session, program, "Next B", 2, items["exercise"])
+    url = f"/programs/{program.id}"
+    workout = f"{url}/workouts/{items['workout'].id}"
+    session = (await client.post(f"{workout}/start")).headers["location"]
+    assert (await client.post(f"{url}/run/pause")).status_code == 409
+    await client.post(f"{session}/finish")
+    pause = await client.post(f"{url}/run/pause", params={"return_to": url})
+    assert pause.headers["location"] == url
+    assert (await client.post(f"{workout}/start")).status_code == 409
+    assert f"{workout}/start" not in (await client.get(workout)).text
+    assert f"{workout}/start" not in (await client.get(url)).text
+    suggestion = f'aria-label="Start next workout: {second.name}"'
+    assert suggestion not in (await client.get("/")).text
+    resume = await client.post(f"{url}/run/resume", params={"return_to": "//evil.test"})
+    assert resume.headers["location"] == "/programs"
+    assert suggestion in (await client.get("/")).text
+    other = Program(user_id=program.user_id, name="Other")
+    db_session.add(other)
+    await db_session.flush()
+    extra = await add_workout(db_session, other, "Extra", 1, items["exercise"])
+    assert (
+        await client.post(f"/programs/{other.id}/workouts/{extra.id}/start")
+    ).status_code == 303
+    assert (await client.post(f"{url}/run/pause")).status_code == 303
+
+
+@pytest.mark.asyncio
+async def test_provisional_week_on_open_and_planned_program(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    program = item["program"]
+    url = f"/programs/{program.id}"
+    start = f"{url}/workouts/{item['workout'].id}/start"
+    assert "Ready to start" in compact_html((await client.get(url)).text)
+    attempt = (await client.post(start)).headers["location"]
+    assert "Week 1 (provisional)" in compact_html((await client.get(url)).text)
+    await client.post(f"{attempt}/abandon")
+    assert "Ready to start" in compact_html((await client.get(url)).text)
+    program.duration_weeks = 12
+    await db_session.commit()
+    session = (await client.post(start)).headers["location"]
+    assert "Week 1 of 12 (provisional)" in compact_html((await client.get(url)).text)
+    await client.post(f"{session}/finish")
+    await client.post(f"{session}/delete", data={"intent": "delete_finished"})
+    detail = compact_html((await client.get(url)).text)
+    assert "Week 1 of 12" in detail and "provisional" not in detail
+
+
+@pytest.mark.asyncio
+async def test_schedule_recurs_on_local_weekdays_without_catch_up(
+    client, db_session, user, workout_with_exercise, monkeypatch
+):
+    items = workout_with_exercise
+    program = items["program"]
+    first = items["workout"]
+    second = await add_workout(db_session, program, "Workout B", 2, items["exercise"])
+    third = await add_workout(db_session, program, "Workout C", 3, items["exercise"])
+    user.timezone = "Europe/Helsinki"
+    await db_session.commit()
+    url = f"/programs/{program.id}"
+    assert "Scheduled today" not in (await client.get("/")).text
+    saved = await client.post(
+        f"{url}/schedule", data={"Monday": first.id, "Thursday": first.id}
+    )
+    assert saved.status_code == 303
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz):
+            return instant.astimezone(tz)
+
+    monkeypatch.setattr("app.services.timezones.datetime", Clock)
+    instant = datetime.fromisoformat("2026-12-13T23:00:00Z")
+    monday = (await client.get("/")).text
+    assert "Scheduled today" in monday
+    assert monday.count(f"{url}/workouts/{first.id}/start") == 1
+    assert f'aria-label="Start next workout: {first.name}"' in monday
+    instant = datetime.fromisoformat("2026-12-14T23:00:00Z")
+    assert "Scheduled today" not in (await client.get("/")).text
+    started = await client.post(f"{url}/workouts/{second.id}/start")
+    assert (
+        await client.post(started.headers["location"] + "/finish")
+    ).status_code == 303
+    instant = datetime.fromisoformat("2026-12-16T23:00:00Z")
+    thursday = (await client.get("/")).text
+    assert "Scheduled today" in thursday
+    assert f'aria-label="Start next workout: {third.name}"' in thursday
+    assert f"{url}/workouts/{first.id}/start" in thursday
+    assert (await client.post(f"{url}/run/pause")).status_code == 303
+    assert "Scheduled today" not in (await client.get("/")).text
+    assert "Weekly schedule" not in (await client.get(url)).text
+    assert (await client.post(f"{url}/run/resume")).status_code == 303
+    assert "Scheduled today" in (await client.get("/")).text
+    assert (await client.post(f"{url}/workouts/{first.id}/archive")).status_code == 303
+    assert "Scheduled today" not in (await client.get("/")).text
+
+
+@pytest.mark.asyncio
+async def test_personal_rest_days(client, workout_with_exercise):
+    url = f"/programs/{workout_with_exercise['program'].id}"
+    for value in ("-1", "1.5", "abc", "2", "0", ""):
+        result = await client.post(f"{url}/rest", data={"rest_days": value})
+        assert result.status_code == (303 if value in ("2", "0", "") else 422)
+        if value == "2":
+            assert "Recommended rest days: 2" in (await client.get(url)).text
+
+
+@pytest.mark.asyncio
+async def test_rest_counts_full_local_days_in_this_run(
+    client, db_session, user, workout_with_exercise, monkeypatch
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    program.schedule = {"Wednesday": workout.id}
+    program.rest_days = 2
+    user.timezone = "Europe/Helsinki"
+    run = ProgramRun(program_id=program.id, started_on=datetime(2026, 12, 13, 22))
+    db_session.add(run)
+    await db_session.flush()
+    db_session.add(
+        WorkoutSession(
+            user_id=user.id,
+            program_run_id=run.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 12, 13, 22),
+            finished_at=datetime(2026, 12, 13, 23),
+        )
+    )
+    await db_session.commit()
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz):
+            return instant.astimezone(tz)
+
+    monkeypatch.setattr("app.services.timezones.datetime", Clock)
+    instant = datetime.fromisoformat("2026-12-16T21:59:00Z")
+    advice = "Thursday, 17 Dec 2026"
+    dashboard = (await client.get("/")).text
+    assert advice in dashboard
+    assert "Scheduled today" in dashboard
+    url = f"/programs/{program.id}"
+    start = f"{url}/workouts/{workout.id}/start"
+    assert dashboard.count(start) == 1
+    early = await client.post(start)
+    assert (
+        await client.post(early.headers["location"] + "/abandon")
+    ).status_code == 303
+    assert advice in (await client.get("/")).text
+    instant = datetime.fromisoformat("2026-12-16T22:00:00Z")
+    assert advice not in (await client.get("/")).text
+    instant = datetime.fromisoformat("2026-12-16T21:59:00Z")
+    assert (await client.post(url + "/archive")).status_code == 303
+    assert (await client.post(url + "/restore")).status_code == 303
+    assert advice not in (await client.get("/")).text

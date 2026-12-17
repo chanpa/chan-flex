@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% block title %}Published — ChanFlex{% endblock %}{% block content %}
+    {% set destination = 'Published' %}
+    {% include "programs/_navigation.html" %}
+    <h1 class="display text-3xl font-bold mb-6">Published programs</h1>
+    <div class="card-stack">
+        {% for listing in listings %}
+            <article
+                class="border border-theme p-5 sm:p-6 space-y-4 wrap-anywhere"
+            >
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <h2 class="display text-2xl font-bold">
+                            {{ listing.name }}
+                        </h2>
+                        <p class="text-sm text-muted">
+                            By {{ listing.display_name }} · Revision
+                            {{ listing.revision }}
+                        </p>
+                    </div>
+                    {% if listing.withdrawn %}
+                        <span
+                            class="rounded-full border border-subtle text-muted text-sm font-semibold px-3 py-1"
+                            >Withdrawn</span
+                        >
+                    {% else %}
+                        <span
+                            class="rounded-full bg-[var(--accent-dim)] accent-text text-sm font-semibold px-3 py-1"
+                            >Published</span
+                        >
+                    {% endif %}
+                </div>
+                {% if listing.description %}
+                    <p class="leading-relaxed whitespace-pre-line">
+                        {{ listing.description }}
+                    </p>
+                {% endif %}
+                <p class="text-sm font-semibold">
+                    {{ listing.saves_count }}
+                    {{ 'save' if listing.saves_count == 1 else 'saves' }}
+                    · {{ listing.followers_count }} current
+                    {{ 'follower' if listing.followers_count == 1 else 'followers' }}
+                </p>
+                <div
+                    class="border-t border-theme pt-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3"
+                >
+                    {% if listing.source_program_id %}
+                        <a
+                            class="btn-primary text-center"
+                            href="/programs/{{ listing.source_program_id }}/publish"
+                            >{{ 'Republish or update' if listing.withdrawn else 'Preview update' }}</a
+                        >
+                    {% endif %}
+                    {% if not listing.withdrawn %}
+                        <a
+                            class="btn-ghost text-center"
+                            href="/programs/discover/{{ listing.id }}?from_published=true"
+                            >View public listing</a
+                        >
+                        <form
+                            class="sm:ml-auto"
+                            method="post"
+                            action="/programs/published/{{ listing.id }}/withdraw"
+                        >
+                            <button class="btn-ghost w-full" type="submit">
+                                Withdraw
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </article>
+        {% else %}
+            <p class="border border-theme p-6 text-muted">
+                No published Programs yet.
+            </p>
+        {% endfor %}
+    </div>
+{% endblock %}

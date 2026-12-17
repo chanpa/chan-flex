@@ -2,6 +2,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from progress_helpers import select_exercise_metric
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -138,22 +139,20 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
             line, markers = await chart.evaluate(
                 """chart => [
                     Array.from(chart.querySelector("polyline").points, point => [point.x, point.y]),
-                    Array.from(chart.querySelectorAll('circle[r="5"]'), marker => [
-                        marker.cx.baseVal.value, marker.cy.baseVal.value,
-                    ]),
+                    Array.from(chart.querySelectorAll('a > g[transform]'), marker => {
+                        const {e, f} = marker.transform.baseVal.getItem(0).matrix;
+                        return [e, f];
+                    }),
                 ]"""
             )
             assert len(markers) == 2
             assert line == markers
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
-            await metric.select_option("distance")
+            await select_exercise_metric(page, "distance", "Distance chart")
             await expect(
                 page.get_by_role("link", name=re.compile(r"300 m\..*efforts"))
             ).to_be_visible()
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
-            await metric.select_option("pace")
+            await select_exercise_metric(page, "pace", "Average pace chart")
             await expect(page).to_have_url(re.compile(r"metric=pace"))
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
             program_id = browser_app["program_id"]
             workout_id = browser_app["workout_id"]
             await page.get_by_role(
@@ -197,7 +196,7 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
 
             await page.goto(f"{base_url}/progress/exercises")
             await page.get_by_role("link", name="Indoor Row").click()
-            await metric.select_option("pace")
+            await select_exercise_metric(page, "pace", "Average pace chart")
             await expect(
                 page.get_by_role("link", name="2:00 min/500m. Inspect recorded efforts")
             ).to_be_visible()
@@ -233,13 +232,15 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
             await expect(
                 page.get_by_role("group", name="Average pace chart", exact=True)
             ).to_be_visible()
-            await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
-            await page.get_by_label("Exercise chart metric").select_option("duration")
+            await select_exercise_metric(page, "duration", "Duration chart")
             marker = page.get_by_role(
                 "link",
                 name=re.compile(r"8:00.*Fastest 100 m: 120 s.*previous best 150 s"),
             )
-            await expect(marker.get_by_text("★")).to_be_visible(timeout=2000)
+            await expect(marker.locator("polygon.record-gold")).to_be_visible()
+            await expect(marker.locator('circle[r="5"]')).to_have_count(0)
+            tooltip = await marker.locator("title").text_content()
+            assert tooltip == " ".join(tooltip.split()) and "Personal record" in tooltip
             if width == 390:
                 await marker.tap()
             else:

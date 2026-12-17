@@ -1,12 +1,28 @@
+{% macro weekly_url(point) -%}
+    /progress/programs?program_id={{ program.id }}{% if run_id %}&amp;run_id={{ run_id }}{% endif %}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}{% if return_to %}&amp;return_to={{ return_to|urlencode }}{% endif %}
+{%- endmacro %}
 {% import "progress/_frequency_chart.html" as chart %}
 {% macro point_text(point, metric, unit) -%}
-    {% if point.cardio_display %}{{ point.cardio_display }}
-    {% elif metric == 'time' %}{{ '%.1f'|format(point.value) if point.value is not none else 'Unknown' }} {{ unit }}
-    {% elif point.value is none %}Unknown
-    {% elif metric == 'volume' %}{{ '%.2f'|format(point.value) }} {{ unit }}
-    {% elif metric == 'sessions' %}{{ point.value|int }} {{ 'session' if point.value == 1 else 'sessions' }}
-    {% elif metric == 'sets' %}{{ point.value|int }} {{ 'set' if point.value == 1 else 'sets' }}
-    {% else %}{{ point.value|int }} {{ unit }}{% endif %}
+    {% if point.cardio_display %}
+        {{ point.cardio_display }}
+    {% elif metric == 'time' %}
+        {{ '%.1f'|format(point.value) if point.value is not none else 'Unknown' }}
+        {{ unit }}
+    {% elif point.value is none %}
+        Unknown
+    {% elif metric == 'volume' %}
+        {{ '%.2f'|format(point.value) }}
+        {{ unit }}
+    {% elif metric == 'sessions' %}
+        {{ point.value|int }}
+        {{ 'session' if point.value == 1 else 'sessions' }}
+    {% elif metric == 'sets' %}
+        {{ point.value|int }}
+        {{ 'set' if point.value == 1 else 'sets' }}
+    {% else %}
+        {{ point.value|int }}
+        {{ unit }}
+    {% endif %}
 {%- endmacro %}
 <div id="progress-view">
     <section class="card-stack" aria-labelledby="program-progress-title">
@@ -21,23 +37,63 @@
                 hx-swap="outerHTML"
                 hx-push-url="true"
                 hx-trigger="change"
+                hx-on::config-request="if (!event.detail.parameters.run_id) delete event.detail.parameters.run_id"
             >
-                {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}" />{% endif %}
+                {% if return_to %}
+                    <input
+                        type="hidden"
+                        name="return_to"
+                        value="{{ return_to }}"
+                    />
+                {% endif %}
                 <div class="flex flex-wrap gap-3 items-end">
                     <label class="field-label">
                         <span>Program</span>
-                        <select class="select-field" name="program_id">
+                        <select
+                            class="select-field"
+                            name="program_id"
+                            onchange="if (this.form.elements.run_id) this.form.elements.run_id.value = ''"
+                        >
                             <option value="">Choose a Program</option>
                             {% for item in programs %}
-                                <option value="{{ item.id }}" {% if program and program.id == item.id %}selected{% endif %}>{{ item.name }}{% if item.is_archived %} · Archived{% endif %}</option>
+                                <option
+                                    value="{{ item.id }}"
+                                    {% if program and program.id == item.id %}selected{% endif %}
+                                >
+                                    {{ item.name }}{% if item.is_archived %}
+                                        · Archived
+                                    {% endif %}
+                                </option>
                             {% endfor %}
                         </select>
                     </label>
+                    {% if program %}
+                        <label class="field-label">
+                            <span>Run</span>
+                            <select class="select-field" name="run_id">
+                                <option value="">All Runs</option>
+                                {% for run in runs %}
+                                    <option
+                                        value="{{ run.id }}"
+                                        {% if run.id == run_id %}selected{% endif %}
+                                    >
+                                        Run {{ loop.index }} ·
+                                        {{ local_datetime(run.started_on, current_user.timezone).strftime('%b %-d, %Y') if run.started_on else 'Unstarted' }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endif %}
                     <label class="field-label">
                         <span>Date range</span>
                         <select class="select-field" name="range">
                             {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
-                                <option value="{{ value }}" {% if range_key == value %}selected{% endif %}>{{ label }}</option>
+                                <option
+                                    value="{{ value }}"
+                                    {% if range_key == value %}selected{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
                             {% endfor %}
                         </select>
                     </label>
@@ -45,67 +101,164 @@
                         <span>Measure</span>
                         <select class="select-field" name="metric">
                             {% for value, label in metric_options.items() %}
-                                <option value="{{ value }}" {% if metric == value %}selected{% endif %}>{{ label }}</option>
+                                <option
+                                    value="{{ value }}"
+                                    {% if metric == value %}selected{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
                             {% endfor %}
                         </select>
                     </label>
                     {% if range_key == 'custom' %}
-                        <label class="field-label"><span>From</span><input class="input-field" type="date" name="start" value="{{ start_date.isoformat() }}" required /></label>
-                        <label class="field-label"><span>To</span><input class="input-field" type="date" name="end" value="{{ end_date.isoformat() }}" required /></label>
+                        <label class="field-label"
+                            ><span>From</span
+                            ><input
+                                class="input-field"
+                                type="date"
+                                name="start"
+                                value="{{ start_date.isoformat() }}"
+                                required
+                        /></label>
+                        <label class="field-label"
+                            ><span>To</span
+                            ><input
+                                class="input-field"
+                                type="date"
+                                name="end"
+                                value="{{ end_date.isoformat() }}"
+                                required
+                        /></label>
                     {% endif %}
                 </div>
                 {% if program %}
-                    <p class="tag text-muted">{{ total_sessions }} qualifying {{ 'session' if total_sessions == 1 else 'sessions' }} · {{ 'Archived Program' if program.is_archived else 'Active Program' }}</p>
+                    <p class="tag text-muted">
+                        {{ total_sessions }} qualifying
+                        {{ 'session' if total_sessions == 1 else 'sessions' }} ·
+                        {{ 'Archived Program' if program.is_archived else 'Active Program' }}
+                    </p>
                 {% endif %}
             </form>
 
             <div class="mb-4">
                 <p class="tag text-muted mb-1">Program progression</p>
-                <h2 id="program-progress-title" class="display text-2xl sm:text-3xl font-bold">{{ program.name if program else 'Weekly training' }}</h2>
-                {% if program %}<p class="text-sm text-faint mt-1">Weekly {{ {'sessions': 'qualifying sessions', 'volume': 'training volume'}.get(metric, metric_label|lower) }} · local Monday weeks</p>{% endif %}
+                <h2
+                    id="program-progress-title"
+                    class="display text-2xl sm:text-3xl font-bold"
+                >
+                    {{ program.name if program else 'Weekly training' }}
+                </h2>
+                {% if program %}
+                    <p class="text-sm text-faint mt-1">
+                        Weekly
+                        {{ {'sessions': 'qualifying sessions', 'volume': 'training volume'}.get(metric, metric_label|lower) }}
+                        · local Monday weeks
+                    </p>
+                {% endif %}
             </div>
 
             {% if not programs %}
-                <p class="text-muted p-5 text-center">Create a Program to review its weekly training history.</p>
+                <p class="text-muted p-5 text-center">
+                    Create a Program to review its weekly training history.
+                </p>
             {% elif not program %}
-                <p class="text-muted p-5 text-center">Choose a Program to see its weekly workload. Archived Programs remain available.</p>
+                <p class="text-muted p-5 text-center">
+                    Choose a Program to see its weekly workload. Archived
+                    Programs remain available.
+                </p>
             {% elif not has_matches %}
-                <p class="text-muted p-5 text-center">No qualifying Finished Sessions for this Program in the selected dates.</p>
+                <p class="text-muted p-5 text-center">
+                    No qualifying Finished Sessions for this Program in the
+                    selected dates.
+                </p>
             {% else %}
                 {% set max_value = namespace(value=0) %}
                 {% for point in points %}{% if point.value is not none and point.value > max_value.value %}{% set max_value.value = point.value %}{% endif %}{% endfor %}
-                <div class="overflow-x-auto" role="group" aria-label="Weekly Program progression chart">
-                    <svg class="frequency-chart w-full min-w-[36rem]" viewBox="0 0 720 240" role="group" aria-labelledby="program-chart-title program-chart-description" preserveAspectRatio="none">
-                        <title id="program-chart-title">Weekly {{ metric_label|lower }} for {{ program.name }}</title>
-                        <desc id="program-chart-description">Each bar shows {{ metric_label|lower }} for a Monday through Sunday local week. Weeks without a value appear as gaps. Select a week to inspect its Finished Sessions.</desc>
+                <div
+                    class="overflow-x-auto"
+                    role="group"
+                    aria-label="Weekly Program progression chart"
+                >
+                    <svg
+                        class="frequency-chart w-full min-w-[36rem]"
+                        viewBox="0 0 720 240"
+                        role="group"
+                        aria-labelledby="program-chart-title program-chart-description"
+                        preserveAspectRatio="none"
+                    >
+                        <title id="program-chart-title">
+                            {{- 'Weekly ' ~ metric_label|lower ~ ' for ' ~ program.name -}}
+                        </title>
+                        <desc id="program-chart-description">
+                            Each bar shows {{ metric_label|lower }} for a Monday
+                            through Sunday local week. Weeks without a value
+                            appear as gaps. Select a week to inspect its
+                            Finished Sessions.
+                        </desc>
                         {{ chart.guides(max_value.value, fractional=metric.startswith('cardio_')) }}
                         {% for point in points %}
                             {% set bar_height = 2 if point.value == 0 and point.session_count else ((point.value / max_value.value * 152) if point.value is not none and max_value.value else 0) %}
-                            <a href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}" tabindex="0" aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions">
-                                <title>Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}</title>
+                            <a
+                                href="{{ weekly_url(point) }}"
+                                tabindex="0"
+                                aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions"
+                            >
+                                {% set tooltip %}
+                                    Week of
+                                    {{ point.start.strftime('%b %-d, %Y') }}:
+                                    {{ point_text(point, metric, unit)|trim }}
+                                {% endset %}
+                                <title>{{- tooltip.split()|join(" ") -}}</title>
                                 {{ chart.bar(loop.index0, points|length, bar_height if point.value is not none else none, point.start) }}
                             </a>
                         {% endfor %}
                     </svg>
                 </div>
                 {% if metric.startswith('cardio_') %}
-                    <p class="text-sm text-faint mt-3">Weeks without this measurement appear as gaps. Zero is retained when it was recorded.</p>
+                    <p class="text-sm text-faint mt-3">
+                        Weeks without this measurement appear as gaps. Zero is
+                        retained when it was recorded.
+                    </p>
                 {% else %}
-                    <p class="text-sm text-faint mt-3">{{ 'Volume is unknown when no completed set has both weight and reps recorded. Zero is retained when it was recorded.' if metric == 'volume' else 'Inactive weeks remain visible as zero.' }}</p>
+                    <p class="text-sm text-faint mt-3">
+                        {{ 'Volume is unknown when no completed set has both weight and reps recorded. Zero is retained when it was recorded.' if metric == 'volume' else 'Inactive weeks remain visible as zero.' }}
+                    </p>
                 {% endif %}
 
                 <div class="mt-5 overflow-x-auto">
                     <table class="progress-table w-full">
-                        <caption class="sr-only">Weekly {{ metric_label|lower }} for {{ program.name }}</caption>
-                        <thead><tr><th scope="col">Week starting Monday</th><th scope="col">{{ metric_label }}</th><th scope="col">Sessions</th><th scope="col">Details</th></tr></thead>
+                        <caption class="sr-only">
+                            Weekly {{ metric_label|lower }} for
+                            {{ program.name }}
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Week starting Monday</th>
+                                <th scope="col">{{ metric_label }}</th>
+                                <th scope="col">Sessions</th>
+                                <th scope="col">Details</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             {% for point in points %}
-                                {% if point.session_count > 0 %}<tr>
-                                    <th scope="row">{{ point.start.strftime('%b %-d, %Y') }}</th>
-                                    <td>{{ point_text(point, metric, unit) }}</td>
-                                    <td>{{ point.session_count }}</td>
-                                    <td><a class="progress-link" href="/progress/programs?program_id={{ program.id }}&amp;range={{ range_key }}&amp;metric={{ metric }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ point.start.isoformat() }}&amp;focus_end={{ point.end.isoformat() }}">View sessions</a></td>
-                                </tr>{% endif %}
+                                {% if point.session_count > 0 %}
+                                    <tr>
+                                        <th scope="row">
+                                            {{ point.start.strftime('%b %-d, %Y') }}
+                                        </th>
+                                        <td>
+                                            {{ point_text(point, metric, unit) }}
+                                        </td>
+                                        <td>{{ point.session_count }}</td>
+                                        <td>
+                                            <a
+                                                class="progress-link"
+                                                href="{{ weekly_url(point) }}"
+                                                >View sessions</a
+                                            >
+                                        </td>
+                                    </tr>
+                                {% endif %}
                             {% endfor %}
                         </tbody>
                     </table>
@@ -114,22 +267,47 @@
         </div>
 
         {% if focus_start and focus_end and program %}
-            <div id="focused-sessions" class="summary p-4 sm:p-6 scroll-mt-24" aria-live="polite">
-                <h2 class="display text-xl font-bold mb-3">Sessions · {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}</h2>
+            <div
+                id="focused-sessions"
+                class="summary p-4 sm:p-6 scroll-mt-24"
+                aria-live="polite"
+            >
+                <h2 class="display text-xl font-bold mb-3">
+                    Sessions ·
+                    {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}
+                </h2>
                 {% if focus_sessions %}
                     <ul class="divide-y divide-[var(--border-subtle)]">
                         {% for session in focus_sessions %}
-                            <li class="py-3 flex items-center justify-between gap-4"><a class="progress-link" href="/sessions/{{ session.id }}">{{ session.workout.name }}</a><time class="text-faint text-sm">{{ focus_session_dates[session.id].strftime('%b %-d, %Y') }}</time></li>
+                            <li
+                                class="py-3 flex items-center justify-between gap-4"
+                            >
+                                <a
+                                    class="progress-link"
+                                    href="/sessions/{{ session.id }}"
+                                    >{{ session.workout.name }}</a
+                                ><time class="text-faint text-sm"
+                                    >{{ focus_session_dates[session.id].strftime('%b %-d, %Y') }}</time
+                                >
+                            </li>
                         {% endfor %}
                     </ul>
                 {% else %}
-                    <p class="text-muted">No qualifying sessions in this week.</p>
+                    <p class="text-muted">
+                        No qualifying sessions in this week.
+                    </p>
                 {% endif %}
             </div>
             <script>
-                window.addEventListener("load", () => {
-                    document.getElementById("focused-sessions")?.scrollIntoView({ block: "start" });
-                }, { once: true });
+                window.addEventListener(
+                    "load",
+                    () => {
+                        document
+                            .getElementById("focused-sessions")
+                            ?.scrollIntoView({ block: "start" });
+                    },
+                    { once: true },
+                );
             </script>
         {% endif %}
     </section>

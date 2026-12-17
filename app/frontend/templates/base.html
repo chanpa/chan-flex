@@ -19,7 +19,9 @@
         <link rel="icon" type="image/png" href="/static/favicon.png?v=2" />
         <link rel="apple-touch-icon" href="/static/favicon.png?v=2" />
     </head>
-    <body class="text-theme min-h-screen{% if current_user %} training{% endif %}">
+    <body
+        class="text-theme min-h-screen {% if current_user %}training{% endif %}"
+    >
         <header
             class="border-b border-subtle sticky top-0 z-50 bg-translucent backdrop-blur-sm"
         >
@@ -30,7 +32,14 @@
                     href="/"
                     class="display font-extrabold text-xl sm:text-2xl brand shrink-0"
                 >
-                    <img src="/static/favicon.svg?v=2" width="32" height="32" alt="" /><span class="accent-text">Chan<span class="text-theme">Flex</span></span>
+                    <img
+                        src="/static/favicon.svg?v=2"
+                        width="32"
+                        height="32"
+                        alt=""
+                    /><span class="accent-text"
+                        >Chan<span class="text-theme">Flex</span></span
+                    >
                 </a>
 
                 <!-- Desktop nav -->
@@ -41,25 +50,76 @@
                 <div class="flex items-center gap-2 sm:gap-3">
                     {% if current_user %}
                         <details class="account-menu">
-                            <summary class="account-menu-trigger" aria-label="Account menu for {{ current_user.name }}">
-                                <span class="account-menu-name">{{ current_user.name }}</span>
-                                <svg aria-hidden="true" class="account-menu-chevron" width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <summary
+                                class="account-menu-trigger"
+                                aria-label="Account menu for {{ current_user.name }}"
+                            >
+                                <span class="account-menu-name"
+                                    >{{ current_user.name }}</span
+                                >
+                                <svg
+                                    aria-hidden="true"
+                                    class="account-menu-chevron"
+                                    width="14"
+                                    height="14"
+                                    viewBox="0 0 20 20"
+                                    fill="none"
+                                >
+                                    <path
+                                        d="m5 7.5 5 5 5-5"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+                                </svg>
                             </summary>
                             <div class="account-menu-panel">
-                                <a class="account-menu-item" href="/settings">Settings</a>
-                                <button type="button" onclick="toggleTheme()" id="theme-toggle" class="account-menu-item">Switch to light mode</button>
+                                <a class="account-menu-item" href="/settings"
+                                    >Settings</a
+                                >
+                                <button
+                                    type="button"
+                                    onclick="toggleTheme()"
+                                    id="theme-toggle"
+                                    class="account-menu-item"
+                                >
+                                    Switch to light mode
+                                </button>
                                 <form method="post" action="/auth/logout">
-                                    <button class="account-menu-item account-menu-logout">Log out</button>
+                                    <button
+                                        class="account-menu-item account-menu-logout"
+                                    >
+                                        Log out
+                                    </button>
                                 </form>
                             </div>
                         </details>
                     {% else %}
-                        <a href="/auth/login" class="btn-primary text-sm py-2 px-4">Sign In</a>
+                        <a
+                            href="/auth/login"
+                            class="btn-primary text-sm py-2 px-4"
+                            >Sign In</a
+                        >
                     {% endif %}
 
-                    <button aria-label="Navigation menu" onclick="toggleMobileMenu()" class="sm:hidden text-muted bg-transparent border-0 cursor-pointer p-1 transition-colors">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    <button
+                        aria-label="Navigation menu"
+                        onclick="toggleMobileMenu()"
+                        class="sm:hidden text-muted bg-transparent border-0 cursor-pointer p-1 transition-colors"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"
+                            />
                         </svg>
                     </button>
                 </div>
@@ -93,9 +153,11 @@
             }
             function updateThemeAction() {
                 const button = document.getElementById("theme-toggle");
-                if (button) button.textContent = document.documentElement.classList.contains("light")
-                    ? "Switch to dark mode"
-                    : "Switch to light mode";
+                if (button)
+                    button.textContent =
+                        document.documentElement.classList.contains("light")
+                            ? "Switch to dark mode"
+                            : "Switch to light mode";
             }
             function toggleMobileMenu() {
                 document

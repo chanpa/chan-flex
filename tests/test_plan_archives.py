@@ -4,7 +4,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.db.models import Program, SessionSet, Workout, WorkoutExercise, WorkoutSession
+from app.db.models import (
+    Program,
+    ProgramRun,
+    SessionSet,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
 
 
 async def test_workout_archive_keeps_finished_session_readable(
@@ -87,6 +94,46 @@ async def test_program_restore_keeps_independent_workout_archive(
     assert (await client.post(f"{independent_path}/restore")).status_code == 303
     assert independent.name in (await client.get(program_path)).text
     assert (await client.post(f"{independent_path}/start")).status_code == 303
+
+
+async def test_created_program_can_stop_following_without_archiving(
+    client, db_session, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    program_path = f"/programs/{program.id}"
+    start_workout = f"{program_path}/workouts/{workout.id}/start"
+    stop_following = f"{program_path}/following/stop"
+    follow_again = f"{program_path}/following/start"
+
+    started = await client.post(start_workout)
+    assert started.status_code == 303
+    session_path = started.headers["location"]
+    assert (await client.post(stop_following)).status_code == 409
+    assert (await client.post(f"{session_path}/finish")).status_code == 303
+    for _ in range(2):
+        assert (await client.post(stop_following)).status_code == 303
+
+    assert program.name not in (await client.get("/programs")).text
+    assert program.name not in (await client.get("/programs?archived=true")).text
+    created = await client.get("/programs/mine")
+    assert program.name in created.text
+    assert "Unpublished" in created.text
+    assert (await client.get(session_path)).status_code == 200
+    assert (await client.post(start_workout)).status_code == 409
+    assert (
+        await client.post(f"{program_path}/workouts", data={"name": "Still editable"})
+    ).status_code == 303
+
+    for _ in range(2):
+        assert (await client.post(follow_again)).status_code == 303
+    assert program.name in (await client.get("/programs")).text
+    runs = list(
+        await db_session.scalars(
+            select(ProgramRun).where(ProgramRun.program_id == program.id)
+        )
+    )
+    assert sorted(run.is_closed for run in runs) == [False, True]
 
 
 @pytest.fixture

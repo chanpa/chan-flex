@@ -12,13 +12,22 @@ PATH or installed nvm versions. For interactive shell activation, review
 `.envrc` and run `direnv allow` if you use direnv.
 
 Pre-commit and CI both run `make test`. From a clean checkout, run it to
-reproduce the shared checks: install locked dependencies, check generated CSS,
+reproduce the shared checks: install locked dependencies, check generated CSS and Jinja formatting,
 run Ruff lint and formatting checks, run pytest, and import the app in a
 fresh production-only Python environment. Node and Python versions are
 selected from `.nvmrc` and `.python-version`. The shared checks use the exact uv
 version in `.tool-versions`. If your PATH doesn't provide that version,
 Make installs it under `.uv-bin/` for the checkout. For direct `uv` commands,
 use the version in `.tool-versions` on your shell's PATH.
+
+Before scheduling full suites, check `git config --get core.hooksPath` and
+the enabled hooks. Run focused checks while editing. Count successful hook
+runs for the same changes and run any missing suites explicitly. For CI
+failures, filter `gh run view RUN_ID --log-failed` to the failed assertion
+and nearby browser snapshot before expanding the log.
+
+Use `make check-html` to check templates. Run
+`npx prettier --write "app/frontend/templates/**/*.html"` to format them.
 
 The CSS check compares a temporary Tailwind build with the staged stylesheet.
 If they differ, run `make css` and stage the resulting CSS with the template changes.
@@ -29,6 +38,41 @@ For a CI run, use `sh scripts/watch-ci.sh RUN_ID`. It prints a compact
 status and selected failure lines. The Progress visual checks compare the
 tab strip with Overview in the same browser, then check rendered chart
 geometry and colors. Pytest keeps the tab images in its temporary directory.
+
+## Focused checks
+
+Choose a column to run just the browser journeys or the Python unit and ASGI
+tests for one area. The selections cover common changes within each area.
+
+| Area | Browser | Python |
+| --- | --- | --- |
+| Program cards, following and Runs | `make test-ui-programs` | `make test-python-programs` |
+| Session logging, retries and exercise order | `make test-ui-sessions` | `make test-python-sessions` |
+| Progress charts, metrics and records | `make test-ui-progress` | `make test-python-progress` |
+| Program and chart screenshot comparisons | `make test-ui-screenshots` | — |
+
+Combine targets with `make test-python-sessions test-ui-sessions`. To narrow
+a run further, use pytest's built-in options, for example
+`PYTEST_ADDOPTS="-k dark" make test-ui-screenshots`.
+
+## UI regression checks
+
+Run `make test-ui` for the Program, Session and Progress browser checks.
+The full `make test-e2e` suite includes them. Both targets install Chromium
+and fetch the pinned Barlow font through npm when missing.
+
+`e2e/test_ui_regressions.py` compares the Program grid and a crowded record
+chart against `e2e/screenshots/` at 390 and 1280 pixels in light and dark
+themes. The chart uses a fixed date range spanning six consecutive workouts
+at the right edge. The phone test taps Complete and checks that the next
+action is visible and unobstructed before any further interaction.
+
+On failure, inspect the actual PNG in pytest's temporary directory alongside
+the baseline. Equal-sized mismatches also produce a diff image. A comparison
+fails if the dimensions change or more than 0.1% of pixels differ by 32 or
+more in any RGB channel. For intentional changes, regenerate on Linux with
+`UPDATE_UI_SCREENSHOTS=1 make test-ui-screenshots`, inspect every changed image, then
+run `make test-ui-screenshots` again with updates disabled. Stage only reviewed PNGs.
 
 Start the app for local development and manual testing with:
 
@@ -78,10 +122,19 @@ Run the Playwright browser tests with:
 make test-e2e
 ```
 
+Run focused integration tests under `tests/` and browser tests under `e2e/`
+in separate pytest invocations. Modules with the same filename in both suites
+can collide during collection.
+
 The first browser test run installs Playwright's Chromium build. CI installs
 Chromium system dependencies on the runner before invoking the same target.
 The browser tests create a temporary SQLite database and start a local test
 server; they do not use `chanflex.db` or call Google's OAuth service.
+
+For visual changes, open the rendered page at mobile and desktop widths before
+reporting the change. Compare it with the original and a sibling page that uses
+the same component. Check computed styles for changed fills or opacity and
+measure the gap when matching another page's spacing.
 
 ## Regression test patterns
 

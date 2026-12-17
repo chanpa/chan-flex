@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 import pytest
 from app.db.models import (
     Program,
+    ProgramRun,
     SessionSet,
     User,
     Workout,
@@ -178,7 +179,11 @@ async def test_program_progress_rejects_another_persons_program(
     db_session.add(another_user)
     await db_session.flush()
     private_program = Program(user_id=another_user.id, name="Private plan")
-    db_session.add(private_program)
+    own = Program(user_id=user.id, name="Own")
+    sibling = Program(user_id=user.id, name="Sibling")
+    private_run = ProgramRun(program=private_program)
+    sibling_run = ProgramRun(program=sibling)
+    db_session.add_all([own, private_run, sibling_run])
     await db_session.commit()
 
     response = await client.get(
@@ -186,3 +191,80 @@ async def test_program_progress_rejects_another_persons_program(
     )
 
     assert response.status_code == 404
+    for program, run in [
+        (private_program, private_run),
+        (own, private_run),
+        (own, sibling_run),
+    ]:
+        response = await client.get(
+            f"/progress/programs?program_id={program.id}&run_id={run.id}"
+        )
+        assert response.status_code == 404
+        assert "Private plan" not in response.text
+
+
+@pytest.mark.asyncio
+async def test_same_day_runs_share_a_local_week_until_filtered(
+    client, db_session, user, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    program.is_archived = True
+    sessions = []
+    for hour, weight in [(22, 20), (23, 30)]:
+        finished = datetime(2026, 3, 8, hour, 55)
+        run = ProgramRun(
+            program_id=program.id,
+            started_on=finished - timedelta(minutes=45),
+            is_closed=True,
+        )
+        db_session.add(run)
+        attempt = await _finished_session(
+            db_session,
+            user.id,
+            workout_with_exercise["workout"],
+            workout_with_exercise["workout_exercise"].id,
+            finished,
+            [(True, weight, 5), (False, 99, 2)],
+        )
+        attempt.program_run_id = run.id
+        sessions.append(attempt)
+    await db_session.commit()
+    monday = date(2026, 3, 9)
+
+    async def progress(**filters):
+        return await ProgressService(db_session).get_program_progress(
+            user.id,
+            program_id=program.id,
+            range_key="all",
+            metric="volume",
+            timezone_name="Europe/Helsinki",
+            today=monday,
+            focus_start=monday,
+            focus_end=monday,
+            **filters,
+        )
+
+    origin = f"/programs/{program.id}"
+    page = await client.get(
+        f"/progress/programs?program_id={program.id}&range=all&return_to={origin}"
+    )
+    links = [line for line in page.text.splitlines() if "focus_start=" in line]
+    assert len(links) >= 2 and all(f"return_to={origin}" in link for link in links)
+
+    combined = await progress()
+    assert combined["points"][0]["start"] == monday
+    assert combined["points"][0]["value"] == 250
+    for attempt, volume in zip(sessions, [100, 150], strict=True):
+        selected = await progress(run_id=attempt.program_run_id)
+        assert selected["points"][0]["value"] == volume
+        assert selected["focus_sessions"] == [attempt]
+
+    first = sessions[0]
+    deleted = await client.post(
+        f"/sessions/{first.id}/delete", data={"intent": "delete_finished"}
+    )
+    assert deleted.status_code == 303
+    empty = await progress(run_id=first.program_run_id)
+    assert empty["total_sessions"] == 0
+    assert empty["runs"][0].started_on == datetime(2026, 3, 8, 22, 10)
+    assert (await progress())["points"][0]["value"] == 150

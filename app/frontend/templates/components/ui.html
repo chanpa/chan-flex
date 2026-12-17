@@ -1,26 +1,61 @@
 {% macro navigation(active, mobile=false) %}
-    <nav class="{{ 'flex flex-col p-3' if mobile else 'hidden sm:flex items-center gap-1' }}">
+    <nav
+        class="{{ 'flex flex-col p-3' if mobile else 'hidden sm:flex items-center gap-1' }}"
+    >
         {% for page in ['exercises', 'programs', 'sessions', 'progress'] %}
-            <a href="/{{ page }}" class="nav-link" {% if active == page %}aria-current="page"{% endif %}>{{ page|capitalize }}</a>
+            <a
+                href="/{{ page }}"
+                class="nav-link"
+                {% if active == page %}aria-current="page"{% endif %}
+                >{{ page|capitalize }}</a
+            >
         {% endfor %}
     </nav>
 {% endmacro %}
 
 {% macro summary(label, icon, description='', count=none) %}
     <div class="summary">
-        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="{{ {
-                'program': 'M3 5H21V21H3Z M7 3V7 M17 3V7 M3 10H21 M8 15H11 M14 15H16',
-                'workout': 'M2 10V14 M5 6V18 M8 8V16 M8 12H16 M16 8V16 M19 6V18 M22 10V14',
-                'exercise': 'M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17'
-            }[icon] }}"/>
+        <svg
+            aria-hidden="true"
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+        >
+            <path
+                d="{{
+                    {
+                        'program': 'M3 5H21V21H3Z M7 3V7 M17 3V7 M3 10H21 M8 15H11 M14 15H16',
+                        'workout': 'M2 10V14 M5 6V18 M8 8V16 M8 12H16 M16 8V16 M19 6V18 M22 10V14',
+                        'exercise': 'M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17'
+                    }[icon]
+                }}"
+            />
         </svg>
         {% if count is not none %}
-            <p class="display font-bold block text-4xl sm:text-5xl">{{ count }}</p>
+            <p class="display font-bold block text-4xl sm:text-5xl">
+                {{ count }}
+            </p>
             <span class="text-muted">{{ label }}</span>
         {% else %}
             <h2 class="text-xl font-bold mb-1">{{ label }}</h2>
             <p class="text-muted">{{ description }}</p>
         {% endif %}
     </div>
+{% endmacro %}
+
+{% macro checkbox_option(name, value, label, checked=false) %}
+    <label class="checkbox-option">
+        <input
+            type="checkbox"
+            name="{{ name }}"
+            value="{{ value }}"
+            {% if checked %}checked{% endif %}
+        />
+        {{ label }}
+    </label>
 {% endmacro %}

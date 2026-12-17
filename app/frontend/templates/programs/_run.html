@@ -1,0 +1,56 @@
+{% if not program.is_archived and not program.following_paused %}
+    {% set run = program.current_run %}
+    {% set week = run.week(local_today(current_user.timezone), current_user.timezone) if run else none %}
+    <div
+        class="run-status flex-wrap items-center justify-between gap-3 p-4 border-t border-subtle"
+    >
+        <div class="min-w-0">
+            <p
+                class="tag {{ 'paused-run' if program.run_paused else 'ready-run' if not week else 'accent-text' }}"
+            >
+                {% if not week %}
+                    Ready to start
+                {% else %}
+                    {{ 'Paused' if program.run_paused else 'In progress' }}
+                    · Week
+                    {{ week }}{{ ' of ' ~ program.duration_weeks if program.duration_weeks else '' }}{{ ' (provisional)' if not run.started_on else '' }}
+                {% endif %}
+            </p>
+            {% if week and (not compact_header or not run.started_on) %}
+                <p class="text-muted text-sm">
+                    {{ 'Pausing keeps your place.' if run.started_on else 'Finish or abandon your session before pausing.' }}
+                </p>
+            {% elif first_workout is defined and first_workout %}
+                <p
+                    class="text-muted text-sm truncate"
+                    title="{{ first_workout.name }}"
+                >
+                    {{ first_workout.name }}
+                </p>
+            {% endif %}
+        </div>
+        {% if not week and first_workout is defined and first_workout %}
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/workouts/{{ first_workout.id }}/start"
+            >
+                <button
+                    class="btn-primary"
+                    type="submit"
+                    aria-label="Start {{ first_workout.name }}"
+                >
+                    Start
+                </button>
+            </form>
+        {% elif run and run.started_on %}
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/run/{{ 'resume' if program.run_paused else 'pause' }}?return_to={{ request.url.path }}"
+            >
+                <button class="btn-ghost" type="submit">
+                    {{ 'Resume' if program.run_paused else 'Pause' }}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+{% endif %}

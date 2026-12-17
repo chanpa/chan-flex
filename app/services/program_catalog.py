@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from starlette.datastructures import QueryParams
 
 from app.db.models import OfficialProgram
+from app.db.models.official_program import published_positions
 from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
 
 GOALS = {
@@ -25,7 +26,29 @@ OFFICIAL_TRAINING = {
     "full-body-ab": (("strength", "general-fitness"), "beginner", (2, 3)),
     "upper-lower": (("strength", "muscle-growth"), "intermediate", (4, 4)),
     "push-pull-legs": (("muscle-growth",), "intermediate", (3, 3)),
+    "everyday-strength": (("strength", "general-fitness"), "beginner", (2, 2)),
+    "walk-and-build": (("endurance", "general-fitness"), "beginner", (2, 2)),
+    "core-and-balance": (("general-fitness", "mobility"), "beginner", (2, 2)),
+    "beginner-5x5": (("strength",), "beginner", (3, 3)),
+    "classic-body-part-split": (("muscle-growth",), "beginner", (5, 5)),
+    "power-hypertrophy-upper-lower": (
+        ("strength", "muscle-growth"),
+        "intermediate",
+        (4, 4),
+    ),
 }
+
+
+def available_choices(workouts: list[dict]) -> tuple[frozenset[str | None], ...]:
+    return tuple(
+        frozenset(
+            row.get("equipment", PUBLISHED_EQUIPMENT.get(row["name"]))
+            for row in choices
+            if "equipment" in row or row["name"] in PUBLISHED_EQUIPMENT
+        )
+        for workout in workouts
+        for choices in published_positions(workout)
+    )
 
 
 @dataclass(frozen=True)
@@ -38,23 +61,13 @@ class CatalogListing:
     goals: tuple[str, ...]
     experience: str | None
     weekly_frequency: tuple[int, int] | None
-    equipment: frozenset[str]
     duration_weeks: int | None
-    equipment_known: bool
+    position_equipment: tuple[frozenset[str | None], ...]
 
     @classmethod
     def from_official(cls, program: OfficialProgram) -> "CatalogListing":
         goals, experience, frequency = OFFICIAL_TRAINING.get(
             program.id, ((), None, None)
-        )
-        occurrences = [
-            occurrence
-            for workout in program.workouts
-            for occurrence in workout["exercises"]
-        ]
-        equipment = (
-            occurrence.get("equipment", PUBLISHED_EQUIPMENT.get(occurrence["name"]))
-            for occurrence in occurrences
         )
         return cls(
             id=program.id,
@@ -65,12 +78,14 @@ class CatalogListing:
             goals=goals,
             experience=experience,
             weekly_frequency=frequency,
-            equipment=frozenset(item for item in equipment if item),
             duration_weeks=program.duration_weeks,
-            equipment_known=all(
-                "equipment" in occurrence or occurrence["name"] in PUBLISHED_EQUIPMENT
-                for occurrence in occurrences
-            ),
+            position_equipment=available_choices(program.workouts),
+        )
+
+    @property
+    def equipment(self) -> frozenset[str]:
+        return frozenset(
+            item for choices in self.position_equipment for item in choices if item
         )
 
     @property
@@ -137,8 +152,10 @@ class CatalogFilters:
             )
             and (
                 not self.equipment
-                or listing.equipment_known
-                and listing.equipment <= self.equipment
+                or all(
+                    None in choices or not self.equipment.isdisjoint(choices)
+                    for choices in listing.position_equipment
+                )
             )
             and (not self.duration or self.duration == listing.duration)
         )

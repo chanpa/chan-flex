@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -18,6 +19,18 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, new_uuid
 from app.db.models.exercise import Exercise
 from app.db.models.user import User
+from app.services.timezones import local_datetime
+
+
+WEEKDAYS = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
 
 
 class Program(Base):
@@ -32,11 +45,20 @@ class Program(Base):
         Boolean, default=False, server_default=false()
     )
 
+    following_paused: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
+
+    schedule: Mapped[dict[str, str] | None] = mapped_column(JSON)
+    rest_days: Mapped[int | None] = mapped_column(Integer)
     progression: Mapped[str | None] = mapped_column(Text)
     source_listing_id: Mapped[str | None] = mapped_column(
         ForeignKey("official_programs.id")
     )
     source_revision: Mapped[int | None] = mapped_column(Integer)
+    source_community_id: Mapped[str | None] = mapped_column(
+        ForeignKey("community_programs.id")
+    )
 
     workouts: Mapped[list["Workout"]] = relationship(
         back_populates="program",
@@ -58,6 +80,14 @@ class Program(Base):
     )
 
     @property
+    def run_paused(self) -> bool:
+        return self.current_run is not None and self.current_run.paused_on is not None
+
+    @property
+    def is_created(self) -> bool:
+        return self.source_listing_id is None and self.source_community_id is None
+
+    @property
     def available_workouts(self) -> list["Workout"]:
         return [workout for workout in self.workouts if workout.is_available_in(self)]
 
@@ -73,6 +103,18 @@ Index(
     sqlite_where=followed_copy,
     postgresql_where=followed_copy,
 )
+Index(
+    "uq_programs_followed_community",
+    Program.user_id,
+    Program.source_community_id,
+    unique=True,
+    sqlite_where=and_(
+        Program.source_community_id.is_not(None), Program.is_archived.is_(False)
+    ),
+    postgresql_where=and_(
+        Program.source_community_id.is_not(None), Program.is_archived.is_(False)
+    ),
+)
 
 
 class ProgramRun(Base):
@@ -87,6 +129,46 @@ class ProgramRun(Base):
         DateTime, nullable=True
     )
 
+    paused_on: Mapped[date | None] = mapped_column(Date)
+    paused_days: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+    def week(self, today: date, timezone_name: str | None) -> int | None:
+        start = local_datetime(
+            self.started_on or self.provisional_started_at, timezone_name
+        )
+        if start is None:
+            return None
+        end = local_datetime(self.ended_at, timezone_name)
+        if end:
+            today = end.date()
+        days = ((self.paused_on or today) - start.date()).days - (self.paused_days or 0)
+        return 1 + max(days, 0) // 7
+
+    def pause(self, today: date) -> None:
+        if self.paused_on is None:
+            self.paused_on = today
+
+    def resume(self, today: date) -> None:
+        if self.paused_on is not None:
+            self.paused_days = (self.paused_days or 0) + max(
+                0, (today - self.paused_on).days
+            )
+            self.paused_on = None
+
+    def end(
+        self, when: datetime, timezone_name: str | None, *, completed: bool
+    ) -> None:
+        local_end = local_datetime(when, timezone_name)
+        assert local_end is not None
+        self.resume(local_end.date())
+        self.ended_at = when
+        self.is_closed = True
+        self.completed = completed
+
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime)
+    completed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
     is_closed: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()
     )
@@ -119,7 +201,7 @@ class Workout(Base):
     program: Mapped[Program] = relationship(back_populates="workouts")
     exercises: Mapped[list["WorkoutExercise"]] = relationship(
         back_populates="workout",
-        order_by="WorkoutExercise.position",
+        order_by=lambda: (WorkoutExercise.position, WorkoutExercise.option_index),
         cascade="all, delete-orphan",
         primaryjoin=lambda: and_(
             Workout.id == WorkoutExercise.workout_id,
@@ -127,6 +209,14 @@ class Workout(Base):
         ),
         foreign_keys=lambda: [WorkoutExercise.workout_id],
     )
+
+    @property
+    def position_count(self) -> int:
+        return len({row.position for row in self.exercises})
+
+    @property
+    def has_alternatives(self) -> bool:
+        return self.position_count < len(self.exercises)
 
     def is_available_in(self, program: Program) -> bool:
         return not (program.is_archived or self.is_archived)
@@ -139,6 +229,7 @@ class WorkoutExercise(Base):
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
     exercise_id: Mapped[str] = mapped_column(ForeignKey("exercises.id"), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
+    option_index: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     sets: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=3)
     reps: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=10)
     rest_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)

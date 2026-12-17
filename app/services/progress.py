@@ -11,6 +11,7 @@ from sqlalchemy.orm import selectinload
 from app.db.models import (
     Exercise,
     Program,
+    ProgramRun,
     SessionSet,
     Workout,
     WorkoutExercise,
@@ -550,6 +551,7 @@ class ProgressService:
         user_id: str,
         *,
         program_id: str | None = None,
+        run_id: str | None = None,
         range_key: str = "3m",
         start_date: date | None = None,
         end_date: date | None = None,
@@ -580,6 +582,22 @@ class ProgressService:
             (program for program in programs if program.id == program_id), None
         )
 
+        runs = []
+        if selected_program is not None:
+            runs = list(
+                await self.session.scalars(
+                    select(ProgramRun)
+                    .where(ProgramRun.program_id == selected_program.id)
+                    .order_by(
+                        ProgramRun.is_closed.desc(),
+                        ProgramRun.ended_at.asc().nulls_first(),
+                        ProgramRun.started_on,
+                        ProgramRun.id,
+                    )
+                )
+            )
+        if run_id and not any(run.id == run_id for run in runs):
+            selected_program = None
         if selected_program is None:
             if metric in PLAN_CARDIO_METRICS:
                 metric = "sessions"
@@ -610,7 +628,7 @@ class ProgressService:
                 "focus_session_dates": {},
             }
 
-        result = await self.session.scalars(
+        statement = (
             select(WorkoutSession)
             .options(
                 selectinload(WorkoutSession.workout),
@@ -630,7 +648,9 @@ class ProgressService:
                 ),
             )
         )
-        sessions = list(result)
+        if run_id:
+            statement = statement.where(WorkoutSession.program_run_id == run_id)
+        sessions = list(await self.session.scalars(statement))
         dated = [
             (session, _local_date(session.finished_at, zone_name))
             for session in sessions
@@ -749,6 +769,8 @@ class ProgressService:
         return {
             "programs": programs,
             "program": selected_program,
+            "runs": runs,
+            "run_id": run_id,
             "range_key": range_key,
             "start_date": start,
             "end_date": end,
@@ -1495,6 +1517,20 @@ def _prescription_changes(
     elif old_ids != new_ids:
         changes.append("Exercise order changed")
 
+    # When alternatives change, compare the instructions at each position.
+    # Pure reorders still compare instructions by Exercise.
+    if len(old) == len(new) and sorted(old_ids) != sorted(new_ids):
+        pairs = list(zip(old, new, strict=True))
+        if any(_position_targets_changed(before, after) for before, after in pairs):
+            changes.append("Targets changed")
+        if any(
+            before.get("rest_seconds") != after.get("rest_seconds")
+            for before, after in pairs
+            if before.get("sets") is not None and after.get("sets") is not None
+        ):
+            changes.append("Rest instructions changed")
+        return changes
+
     old_cardio = _cardio_prescription_targets(old)
     new_cardio = _cardio_prescription_targets(new)
     cardio_ids = old_cardio.keys() | new_cardio.keys()
@@ -1541,6 +1577,25 @@ def _prescription_changes(
     return changes
 
 
+def _cardio_target_signature(row):
+    targets = row.get("targets")
+    if not isinstance(targets, dict):
+        return None
+    units = row.get("measurement_units") or {}
+    return {name: (value, units.get(name)) for name, value in targets.items()}
+
+
+def _position_targets_changed(before, after):
+    old = _cardio_target_signature(before)
+    new = _cardio_target_signature(after)
+    if old is not None and new is not None:
+        return old != new
+    if old is not None or new is not None:
+        # Legacy strength-style cardio rows have no known cardio targets.
+        return before.get("exercise_id") != after.get("exercise_id")
+    return any(before.get(key) != after.get(key) for key in ("sets", "reps"))
+
+
 def _cardio_prescription_targets(rows):
     cardio_ids = {
         row["exercise_id"] for row in rows if isinstance(row.get("targets"), dict)
@@ -1549,13 +1604,7 @@ def _cardio_prescription_targets(rows):
     for row in rows:
         if row.get("exercise_id") not in cardio_ids:
             continue
-        targets = row.get("targets")
-        units = row.get("measurement_units") or {}
-        signature = (
-            {name: (value, units.get(name)) for name, value in targets.items()}
-            if isinstance(targets, dict)
-            else None
-        )
+        signature = _cardio_target_signature(row)
         by_exercise[row["exercise_id"]].append(
             (row.get("workout_exercise_id"), signature)
         )
