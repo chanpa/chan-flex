@@ -1,12 +1,17 @@
 from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
+from freezegun import freeze_time
+from sqlalchemy import event
 
 from app.db.models import (
     CardioResult,
     Exercise,
+    Program,
     ProgramRun,
     SessionSet,
+    User,
+    Workout,
     WorkoutExercise,
     WorkoutSession,
 )
@@ -89,6 +94,107 @@ async def cardio_training(db_session, user, workout_with_exercise):
     return sessions
 
 
+async def test_dashboard_leaves_old_sets_and_cardio_results_unloaded(
+    anonymous_client, login_as, db_session, user, cardio_training
+):
+    old_mixed = cardio_training[2]
+    # Keep the old mixed session off the recent sessions card.
+    for day in (1, 2, 3):
+        db_session.add(
+            WorkoutSession(
+                user_id=user.id,
+                workout_id=old_mixed.workout_id,
+                started_at=datetime(2028, 1, day, 9),
+                finished_at=datetime(2028, 1, day, 10),
+            )
+        )
+    await db_session.commit()
+    db_session.expunge_all()
+    loaded = []
+
+    @event.listens_for(db_session.sync_session, "loaded_as_persistent")
+    def observe_details(session, row):
+        if (
+            isinstance(row, (SessionSet, CardioResult))
+            and row.session_id == old_mixed.id
+        ):
+            loaded.append(type(row).__name__)
+
+    with freeze_time("2028-01-04", real_asyncio=True):
+        login_as(anonymous_client, user.id)
+        dashboard = await anonymous_client.get("/")
+    assert dashboard.status_code == 200
+    assert "Tuesday, January 4, 2028: 0 sessions" in dashboard.text
+    assert loaded == []
+
+
+async def test_calendar_reads_only_qualifying_finishes_in_the_local_year(
+    db_session, user, workout_with_exercise, cardio_training
+):
+    exercise = workout_with_exercise["workout_exercise"]
+    other = User(google_id="another", email="another@example.test")
+    other_exercise = WorkoutExercise(
+        exercise_id=exercise.exercise_id,
+        position=1,
+        workout=Workout(name="Other", program=Program(name="Other", user=other)),
+    )
+    db_session.add(other_exercise)
+    await db_session.flush()
+
+    # Helsinki starts the first date at UTC+2 and ends the last date at UTC+3.
+    first = datetime(2025, 3, 29, 22)
+    end = datetime(2026, 3, 29, 21)
+    tick = timedelta(microseconds=1)
+    for finish, owner, occurrence, completed in (
+        (first - tick, user, exercise, True),
+        (first, user, exercise, True),
+        (end - tick, user, exercise, True),
+        (end, user, exercise, True),
+        (datetime(2026, 3, 9, 12), user, exercise, False),
+        (datetime(2026, 3, 9, 13), other, other_exercise, True),
+    ):
+        db_session.add(
+            WorkoutSession(
+                user_id=owner.id,
+                workout_id=occurrence.workout_id,
+                started_at=finish - timedelta(minutes=10),
+                finished_at=finish,
+                sets=[
+                    SessionSet(
+                        workout_exercise_id=occurrence.id,
+                        set_number=1,
+                        completed=completed,
+                    )
+                ],
+            )
+        )
+    await db_session.commit()
+    service = ProgressService(db_session)
+    options = dict(today=date(2026, 3, 29), timezone_name="Europe/Helsinki")
+    overview = await service.get_overview(user.id, **options)
+    rows = []
+
+    @event.listens_for(db_session.sync_session, "do_orm_execute")
+    def capture_calendar_rows(state):
+        result = state.invoke_statement().freeze()
+        rows.extend(result())
+        return result()
+
+    calendar = await service.get_activity_calendar(user.id, **options)
+    assert sorted(rows) == [
+        (first,),
+        (datetime(2026, 3, 8, 20),),
+        (datetime(2026, 3, 8, 23, 30),),
+        (datetime(2026, 3, 9, 10),),
+        (end - tick,),
+    ]
+    assert calendar["activity_days"] == overview["activity_days"]
+    days = {day["date"]: day["count"] for day in calendar["activity_days"]}
+    assert days[date(2025, 3, 30)] == days[date(2026, 3, 29)] == 1
+    assert days[date(2026, 3, 8)] == 1
+    assert days[date(2026, 3, 9)] == 2
+
+
 async def test_cardio_sessions_count_once_on_local_finish_dates_and_disappear_on_delete(
     db_session, user, cardio_training
 ):
@@ -115,6 +221,13 @@ async def test_cardio_sessions_count_once_on_local_finish_dates_and_disappear_on
 
     utc = await service.get_overview(user.id, timezone_name="UTC", **filters)
     assert utc["total_sessions"] == 1
+    calendar = await service.get_activity_calendar(
+        user.id, timezone_name="UTC", today=filters["today"]
+    )
+    assert calendar["activity_days"] == utc["activity_days"]
+    counts = {day["date"]: day["count"] for day in calendar["activity_days"]}
+    assert counts[date(2026, 3, 8)] == 2
+    assert counts[date(2026, 3, 9)] == 1
 
     await db_session.delete(cardio_training[0])
     await db_session.delete(cardio_training[1])
