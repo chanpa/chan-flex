@@ -187,8 +187,7 @@
                         preserveAspectRatio="none"
                     >
                         <title id="program-chart-title">
-                            Weekly {{ metric_label|lower }} for
-                            {{ program.name }}
+                            {{- 'Weekly ' ~ metric_label|lower ~ ' for ' ~ program.name -}}
                         </title>
                         <desc id="program-chart-description">
                             Each bar shows {{ metric_label|lower }} for a Monday
@@ -204,11 +203,12 @@
                                 tabindex="0"
                                 aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions"
                             >
-                                <title>
+                                {% set tooltip %}
                                     Week of
                                     {{ point.start.strftime('%b %-d, %Y') }}:
                                     {{ point_text(point, metric, unit)|trim }}
-                                </title>
+                                {% endset %}
+                                <title>{{- tooltip.split()|join(" ") -}}</title>
                                 {{ chart.bar(loop.index0, points|length, bar_height if point.value is not none else none, point.start) }}
                             </a>
                         {% endfor %}

@@ -135,7 +135,7 @@
                         preserveAspectRatio="none"
                     >
                         <title id="workout-chart-title">
-                            {{ metric_label }} for {{ workout.name }}
+                            {{- metric_label ~ ' for ' ~ workout.name -}}
                         </title>
                         <desc id="workout-chart-description">
                             Each point represents one qualifying Finished
@@ -177,9 +177,12 @@
                                     href="/sessions/{{ attempt.id }}"
                                     aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Open session details"
                                 >
-                                    <title>
+                                    {% set tooltip %}
                                         {{ attempt.local_date.strftime('%b %-d, %Y') }}:
                                         {{ attempt.value_display }}
+                                    {% endset %}
+                                    <title>
+                                        {{- tooltip.split()|join(" ") -}}
                                     </title>
                                     <circle
                                         cx="{{ attempt.x }}"

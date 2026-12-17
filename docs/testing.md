@@ -39,6 +39,41 @@ status and selected failure lines. The Progress visual checks compare the
 tab strip with Overview in the same browser, then check rendered chart
 geometry and colors. Pytest keeps the tab images in its temporary directory.
 
+## Focused checks
+
+Choose a column to run just the browser journeys or the Python unit and ASGI
+tests for one area. The selections cover common changes within each area.
+
+| Area | Browser | Python |
+| --- | --- | --- |
+| Program cards, following and Runs | `make test-ui-programs` | `make test-python-programs` |
+| Session logging, retries and exercise order | `make test-ui-sessions` | `make test-python-sessions` |
+| Progress charts, metrics and records | `make test-ui-progress` | `make test-python-progress` |
+| Program and chart screenshot comparisons | `make test-ui-screenshots` | — |
+
+Combine targets with `make test-python-sessions test-ui-sessions`. To narrow
+a run further, use pytest's built-in options, for example
+`PYTEST_ADDOPTS="-k dark" make test-ui-screenshots`.
+
+## UI regression checks
+
+Run `make test-ui` for the Program, Session and Progress browser checks.
+The full `make test-e2e` suite includes them. Both targets install Chromium
+and fetch the pinned Barlow font through npm when missing.
+
+`e2e/test_ui_regressions.py` compares the Program grid and a crowded record
+chart against `e2e/screenshots/` at 390 and 1280 pixels in light and dark
+themes. The chart uses a fixed date range spanning six consecutive workouts
+at the right edge. The phone test taps Complete and checks that the next
+action is visible and unobstructed before any further interaction.
+
+On failure, inspect the actual PNG in pytest's temporary directory alongside
+the baseline. Equal-sized mismatches also produce a diff image. A comparison
+fails if the dimensions change or more than 0.1% of pixels differ by 32 or
+more in any RGB channel. For intentional changes, regenerate on Linux with
+`UPDATE_UI_SCREENSHOTS=1 make test-ui-screenshots`, inspect every changed image, then
+run `make test-ui-screenshots` again with updates disabled. Stage only reviewed PNGs.
+
 Start the app for local development and manual testing with:
 
 ```sh

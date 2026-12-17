@@ -2,6 +2,13 @@ import pytest
 from playwright.async_api import async_playwright, expect
 
 
+async def assert_svg_tooltips(page):
+    titles = await page.locator("svg title").all_text_contents()
+    assert titles, page.url
+    for title in titles:
+        assert title and title == " ".join(title.split()), (page.url, title)
+
+
 @pytest.mark.parametrize("width", [390, 1280])
 @pytest.mark.parametrize("theme", ["light", "dark"])
 async def test_progress_visuals(browser_app, width, theme, tmp_path):
@@ -36,10 +43,11 @@ async def test_progress_visuals(browser_app, width, theme, tmp_path):
             )
             await page.goto(base)
             titles = await page.locator(".activity-day title").all_text_contents()
-            assert titles and all(t == " ".join(t.split()) for t in titles)
+            await assert_svg_tooltips(page)
             for label, path in views.items():
                 separator = "&" if path else "?"
                 await page.goto(f"{base}/progress{path}{separator}range=1y")
+                await assert_svg_tooltips(page)
                 tabs = page.get_by_role("navigation", name="Progress views")
                 await expect(tabs.locator('[aria-current="page"]')).to_have_text(label)
                 # Compare the same strip across pages, masking only selected styling.

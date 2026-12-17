@@ -107,6 +107,19 @@ concurrent edits and report unexplained differences.
    separate `Closes #<number>` line for the parent and every subticket in that
    parent PR.
 
+## Keep concurrent work separate
+
+Before editing, compare `git status -sb` and the current branch's issue with
+the requested change. For unrelated work, use a separate worktree so existing
+edits stay with their issue. Choose the base using the dependency rules above.
+
+```sh
+git worktree add -b "$branch" "../chan-flex-$issue" "$base"
+```
+
+Check the branch and `git diff --cached --stat` before committing. Keep
+each commit scoped to the issue being validated.
+
 ## Publish a batch of sub-issues
 
 1. Save each approved issue body to its own file. Create issues in dependency
