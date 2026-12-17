@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from datetime import UTC, date, datetime
 
 from sqlalchemy import exists, select
@@ -12,6 +12,7 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
+from app.db.models.program import WEEKDAYS
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
@@ -29,6 +30,10 @@ class PlanUnavailable(Exception):
 
 
 class PlanHasActiveSession(Exception):
+    pass
+
+
+class InvalidProgramSetting(Exception):
     pass
 
 
@@ -53,6 +58,33 @@ def _find_anchor(rows: list[WorkoutExercise], anchor_id: str) -> WorkoutExercise
 class PlanMutations:
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    async def set_schedule(
+        self, user_id: str, program_id: str, assignments: Iterable[tuple[str, object]]
+    ) -> None:
+        program = await self._lock_program_for_settings(user_id, program_id)
+        available = {workout.id for workout in program.available_workouts}
+        schedule = {}
+        for day, workout_id in assignments:
+            if (
+                day not in WEEKDAYS
+                or not isinstance(workout_id, str)
+                or (workout_id and workout_id not in available)
+            ):
+                raise InvalidProgramSetting("Invalid weekday or Workout")
+            if workout_id:
+                schedule[day] = workout_id
+        program.schedule = schedule
+        await self.db.commit()
+
+    async def set_rest_days(self, user_id: str, program_id: str, value: object) -> None:
+        program = await self._lock_program_for_settings(user_id, program_id)
+        if not isinstance(value, str) or (
+            value and (not value.isdecimal() or len(value) > 6)
+        ):
+            raise InvalidProgramSetting("Enter 0 to 999999 whole rest days")
+        program.rest_days = int(value) if value else None
+        await self.db.commit()
 
     async def create_workout(
         self,
@@ -325,6 +357,14 @@ class PlanMutations:
         workout = await self._get_workout(workout_id, program_id)
         if not workout.is_available_in(program):
             raise PlanUnavailable("Restore the plan before editing it.")
+
+    async def _lock_program_for_settings(
+        self, user_id: str, program_id: str
+    ) -> Program:
+        program = await self._lock_owned_program(user_id, program_id)
+        if program.is_archived:
+            raise PlanNotFound("Program not found")
+        return program
 
     async def _lock_owned_program(self, user_id: str, program_id: str) -> Program:
         await lock_user_writes(self.db, user_id)

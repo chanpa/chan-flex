@@ -30,6 +30,7 @@ from app.services.community_publication import (
 from app.services.community_reports import has_report, submit_report
 from app.services.community_revisions import publication_changes
 from app.services.plan_mutations import (
+    InvalidProgramSetting,
     PlanHasActiveSession,
     PlanMutations,
     PlanNotFound,
@@ -43,7 +44,6 @@ from app.services.program_catalog import (
 )
 from app.services.program_following import follow_program
 from app.services.program_restart import ProgramRestart
-from app.services.user_writes import lock_user_writes
 from app.services.timezones import local_today
 
 router = APIRouter(prefix="/programs", tags=["programs"])
@@ -724,21 +724,15 @@ async def save_schedule(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    await lock_user_writes(db, current_user.id)
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
-    if not program or program.is_archived:
-        raise HTTPException(status_code=404, detail="Program not found")
-
     form = await request.form()
-    available = {workout.id for workout in program.available_workouts}
-    schedule = {}
-    for day, workout_id in form.multi_items():
-        if day not in WEEKDAYS or (workout_id and workout_id not in available):
-            raise HTTPException(status_code=422, detail="Invalid weekday or Workout")
-        if workout_id:
-            schedule[day] = workout_id
-    program.schedule = schedule
-    await db.commit()
+    try:
+        await PlanMutations(db).set_schedule(
+            current_user.id, program_id, form.multi_items()
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except InvalidProgramSetting as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return RedirectResponse(f"/programs/{program_id}", status_code=303)
 
 
@@ -749,15 +743,11 @@ async def save_rest_days(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
-    if not program or program.is_archived:
-        raise HTTPException(status_code=404, detail="Program not found")
-
     value = (await request.form()).get("rest_days")
-    if value != "" and not (
-        isinstance(value, str) and value.isdecimal() and len(value) <= 6
-    ):
-        raise HTTPException(status_code=422, detail="Enter 0 to 999999 whole rest days")
-    program.rest_days = int(value) if value else None
-    await db.commit()
+    try:
+        await PlanMutations(db).set_rest_days(current_user.id, program_id, value)
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except InvalidProgramSetting as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return RedirectResponse(f"/programs/{program_id}", status_code=303)
