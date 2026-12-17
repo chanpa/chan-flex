@@ -7,17 +7,15 @@ from app.db.models import (
     Exercise,
     OfficialProgram,
     Program,
-    Workout,
-    WorkoutExercise,
 )
 from app.db.models.exercise import ExerciseType
-from app.db.models.official_program import published_positions
 from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.services.activity_types import exercise_supported_measurements
 from app.services.plan_mutations import PlanNotFound, PlanUnavailable
 from app.services.user_writes import lock_user_writes
+from app.services.workout_prescriptions import build_workouts, prescribed_exercise_names
 
 
 async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str:
@@ -81,42 +79,13 @@ async def apply_prescription(
     exercise_ids = await _resolve_exercise_ids(
         db, snapshot["workouts"], community=community
     )
-    for day, workout_snapshot in enumerate(snapshot["workouts"], 1):
-        program_workout = Workout(
-            program_id=program.id,
-            name=workout_snapshot["name"],
-            day_number=day,
-            notes=workout_snapshot.get("notes"),
-            exercises=[
-                WorkoutExercise(
-                    exercise_id=exercise_ids[row["name"]],
-                    position=position,
-                    option_index=option_index,
-                    sets=row.get("sets"),
-                    reps=row.get("reps"),
-                    rest_seconds=row.get("rest_seconds"),
-                    notes=row.get("notes"),
-                    targets=row.get("targets"),
-                    measurement_units=row.get("measurement_units"),
-                )
-                for position, choices in enumerate(
-                    published_positions(workout_snapshot), 1
-                )
-                for option_index, row in enumerate(choices)
-            ],
-        )
-        db.add(program_workout)
+    db.add_all(build_workouts(program.id, snapshot["workouts"], exercise_ids))
 
 
 async def _resolve_exercise_ids(
     db: AsyncSession, workouts: list[dict], *, community: bool
 ) -> dict[str, str]:
-    names = {
-        row["name"]
-        for workout in workouts
-        for choices in published_positions(workout)
-        for row in choices
-    }
+    names = prescribed_exercise_names(workouts)
     candidates = {name: (name, f"{name} (Official)") for name in names}
     found = await db.scalars(
         select(Exercise).where(
