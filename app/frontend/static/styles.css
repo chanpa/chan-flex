@@ -641,10 +641,6 @@
     border-style: var(--tw-border-style);
     border-width: 0px;
   }
-  .border-y {
-    border-block-style: var(--tw-border-style);
-    border-block-width: 1px;
-  }
   .border-t {
     border-top-style: var(--tw-border-style);
     border-top-width: 1px;
@@ -974,6 +970,13 @@
     &:hover {
       @media (hover: hover) {
         color: var(--color-red-400);
+      }
+    }
+  }
+  .hover\:underline {
+    &:hover {
+      @media (hover: hover) {
+        text-decoration-line: underline;
       }
     }
   }
@@ -1874,6 +1877,21 @@ a:hover .frequency-bar, a:focus-visible .frequency-bar {
   }
   .run-status {
     display: flex;
+  }
+  .dashboard-program-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .25rem .75rem;
+  }
+  .dashboard-program-header .run-status {
+    display: contents;
+  }
+  .dashboard-program-header .run-status > div {
+    grid-column: 1;
+  }
+  .dashboard-program-header form {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
   }
   .program-grid .run-status {
     display: grid;

@@ -331,6 +331,14 @@
         border: 1px solid transparent;
     }
     .run-status { display: flex; }
+    .dashboard-program-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .25rem .75rem;
+    }
+    .dashboard-program-header .run-status { display: contents; }
+    .dashboard-program-header .run-status > div { grid-column: 1; }
+    .dashboard-program-header form { grid-area: 1 / 2 / 3 / 3; align-self: center; }
     .program-grid .run-status {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;

@@ -16,7 +16,7 @@
                     {{ week }}{{ ' of ' ~ program.duration_weeks if program.duration_weeks else '' }}{{ ' (provisional)' if not run.started_on else '' }}
                 {% endif %}
             </p>
-            {% if week %}
+            {% if week and (not compact_header or not run.started_on) %}
                 <p class="text-muted text-sm">
                     {{ 'Pausing keeps your place.' if run.started_on else 'Finish or abandon your session before pausing.' }}
                 </p>

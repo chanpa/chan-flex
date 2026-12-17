@@ -56,22 +56,28 @@
                     class="border border-theme {{ 'border-dashed' if program.run_paused else '' }}"
                     aria-labelledby="dashboard-program-{{ program.id }}"
                 >
-                    <a
-                        href="/programs/{{ program.id }}"
-                        class="card-header p-4 sm:p-6 block border-b border-theme"
+                    <header
+                        class="card-header dashboard-program-header px-4 sm:px-6 py-4"
                     >
-                        <h3
-                            id="dashboard-program-{{ program.id }}"
-                            class="display font-bold text-xl sm:text-2xl break-words"
+                        <a
+                            href="/programs/{{ program.id }}"
+                            class="hover:underline"
                         >
-                            {{ program.name }}
-                        </h3>
-                    </a>
-                    {% include "programs/_run.html" %}
+                            <h3
+                                id="dashboard-program-{{ program.id }}"
+                                class="display font-bold text-xl sm:text-2xl break-words"
+                            >
+                                {{ program.name }}
+                            </h3>
+                        </a>
+                        {% with compact_header=true %}
+                            {% include "programs/_run.html" %}
+                        {% endwith %}
+                    </header>
                     {% if item.workouts %}
                         {% if item.suggested_return %}
                             <div
-                                class="flex items-center gap-3 px-4 sm:px-6 py-3 bg-elevated border-y border-subtle"
+                                class="flex items-center gap-3 px-4 sm:px-6 pb-4 bg-elevated"
                             >
                                 <time
                                     datetime="{{ item.suggested_return.isoformat() }}"

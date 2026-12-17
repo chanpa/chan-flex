@@ -231,6 +231,10 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
                 await expect(card).to_contain_text(target.strftime("Rest until %A"))
                 await expect(card).to_contain_text("You can start early.")
 
+            header = main.locator("header")
+            await expect(header.get_by_role("link", name=name)).to_be_visible()
+            await expect(header).to_contain_text("In progress")
+            await expect(header.get_by_role("button", name="Pause")).to_be_visible()
             await expect_rest(main, 2)
             await expect_rest(other, 1)
             await expect(day_a).to_contain_text("Scheduled today")
