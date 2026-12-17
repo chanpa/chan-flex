@@ -88,9 +88,18 @@ test: check-uv check-node
 		UV_PROJECT_ENVIRONMENT="$$prod_env" uv sync --locked --no-dev; \
 		SECRET_KEY=test-secret-key ADMIN_EMAIL=admin@example.test UV_PROJECT_ENVIRONMENT="$$prod_env" uv run --locked --no-dev python -c "from app.main import app; assert app"
 
-test-e2e: check-uv
+.PHONY: browser-deps test-ui
+browser-deps: check-uv check-node
+	@test -f node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2 || npm ci
 	uv sync --locked --all-groups
 	uv run --locked playwright install chromium
+
+test-ui: browser-deps
+	uv run --locked pytest -q e2e/test_ui_regressions.py e2e/test_progress_visuals.py \
+		e2e/test_dashboard_training.py e2e/test_run_journey.py e2e/test_cardio_exercise_progress.py \
+		e2e/test_application_journeys.py::test_active_session_completions_move_to_bottom_and_preserve_order
+
+test-e2e: browser-deps
 	uv run --locked pytest e2e
 
 # ── Prod ──────────────────────────────────────────────────────────────────────

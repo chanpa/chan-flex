@@ -39,6 +39,25 @@ status and selected failure lines. The Progress visual checks compare the
 tab strip with Overview in the same browser, then check rendered chart
 geometry and colors. Pytest keeps the tab images in its temporary directory.
 
+## UI regression checks
+
+Run `make test-ui` for the Program, Session and Progress browser checks.
+The full `make test-e2e` suite includes them. Both targets install Chromium
+and fetch the pinned Barlow font through npm when missing.
+
+`e2e/test_ui_regressions.py` compares the Program grid and a crowded record
+chart against `e2e/screenshots/` at 390 and 1280 pixels in light and dark
+themes. The chart uses a fixed date range spanning six consecutive workouts
+at the right edge. The phone test taps Complete and checks that the next
+action is visible and unobstructed before any further interaction.
+
+On failure, inspect the actual PNG in pytest's temporary directory alongside
+the baseline. Equal-sized mismatches also produce a diff image. A comparison
+fails if the dimensions change or more than 0.1% of pixels differ by 32 or
+more in any RGB channel. For intentional changes, regenerate on Linux with
+`UPDATE_UI_SCREENSHOTS=1 make test-ui`, inspect every changed image, then
+run `make test-ui` again with updates disabled. Stage only reviewed PNGs.
+
 Start the app for local development and manual testing with:
 
 ```sh

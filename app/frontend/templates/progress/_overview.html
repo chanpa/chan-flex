@@ -244,7 +244,7 @@
                         preserveAspectRatio="xMinYMin meet"
                     >
                         <title id="activity-chart-title">
-                            Daily training activity
+                            {{- 'Daily training activity' -}}
                         </title>
                         <desc id="activity-chart-description">
                             Each square is a local date. Darker green means more
@@ -401,8 +401,7 @@
                         preserveAspectRatio="none"
                     >
                         <title id="frequency-chart-title">
-                            {{ 'Weekly' if bucket == 'weekly' else 'Monthly' }}
-                            training frequency
+                            {{- 'Weekly training frequency' if bucket == 'weekly' else 'Monthly training frequency' -}}
                         </title>
                         <desc id="frequency-chart-description">
                             Each bar shows qualifying sessions. Select a bar to
@@ -416,11 +415,12 @@
                                 tabindex="0"
                                 aria-label="{{ item.start.strftime('%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions"
                             >
-                                <title>
+                                {% set tooltip %}
                                     {{ item.start.strftime('%B %Y' if bucket == 'monthly' else '%b %-d, %Y') }}:
                                     {{ item.count }}
                                     {{ 'session' if item.count == 1 else 'sessions' }}
-                                </title>
+                                {% endset %}
+                                <title>{{- tooltip.split()|join(" ") -}}</title>
                                 {{ chart.bar(loop.index0, buckets|length, bar_height, item.start, bucket == 'monthly') }}
                             </a>
                         {% endfor %}
