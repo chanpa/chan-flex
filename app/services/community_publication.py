@@ -3,7 +3,6 @@ import json
 from dataclasses import dataclass
 from itertools import groupby
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import CommunityProgram, OfficialProgram, Program, WorkoutExercise
@@ -11,7 +10,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.services.activity_types import Measurement, measurement_unit
 from app.services.community_revisions import capture_revision
 from app.services.plan_mutations import PlanNotFound, PlanUnavailable
-from app.services.program_catalog import CatalogListing, available_choices
+from app.services.program_catalog import ProgramCatalog
 from app.services.user_writes import lock_user_writes
 
 
@@ -114,12 +113,7 @@ class CommunityPublications:
         )
         if not program or program.is_archived:
             raise PlanNotFound("Program not found")
-        listing = await self.db.scalar(
-            select(CommunityProgram).where(
-                CommunityProgram.author_id == self.author_id,
-                CommunityProgram.source_program_id == program_id,
-            )
-        )
+        listing = await ProgramCatalog(self.db).publication(self.author_id, program_id)
         snapshot = snapshot_program(program)
         if program.source_listing_id:
             official = await self.db.get(OfficialProgram, program.source_listing_id)
@@ -174,18 +168,3 @@ class CommunityPublications:
         listing.source_author = preview.source_author
         listing.withdrawn = False
         await self.db.commit()
-
-
-def community_listing(publication):
-    return CatalogListing(
-        id=publication.id,
-        name=publication.name,
-        description=publication.description,
-        source="community",
-        author=publication.display_name,
-        goals=tuple(publication.goals),
-        experience=publication.experience,
-        weekly_frequency=tuple(publication.weekly_frequency),
-        duration_weeks=publication.duration_weeks,
-        position_equipment=available_choices(publication.snapshot["workouts"]),
-    )

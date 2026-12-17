@@ -395,6 +395,57 @@ async def test_restart_review_cannot_apply_to_a_later_run(
     assert "Review revision 2" in stale.text
 
 
+async def test_missing_listing_rejects_preview_and_catalog_actions(client):
+    preview = "/programs/discover/missing"
+    assert (await client.get(preview)).status_code == 404
+    for action in ("save", "unsave", "follow"):
+        assert (await client.post(f"{preview}/{action}")).status_code == 404
+
+
+async def withdraw_after_preview(client, observer, community_listing):
+    preview = f"/programs/discover/{community_listing.id}"
+    assert (await client.get(preview)).status_code == 200
+    async with AsyncSession(observer) as author:
+        listing = await author.get(CommunityProgram, community_listing.id)
+        listing.withdrawn = True
+        await author.commit()
+    return preview
+
+
+@pytest.mark.parametrize("action", ["preview", "save", "follow"])
+async def test_public_actions_recheck_withdrawal_after_preview(
+    client, observer, follower, community_listing, action
+):
+    preview = await withdraw_after_preview(client, observer, community_listing)
+    blocked = (
+        await client.get(preview)
+        if action == "preview"
+        else await client.post(f"{preview}/{action}")
+    )
+    assert blocked.status_code == 404
+    assert "Intervals" not in blocked.text
+    assert preview not in (await client.get("/programs/discover")).text
+    assert "Mixed Plan" not in (await client.get("/programs/saved")).text
+    assert "Mixed Plan" not in (await client.get("/programs/published")).text
+    assert "Mixed Plan" not in (await client.get("/programs")).text
+
+
+@pytest.mark.parametrize("management", ["published", "publish"])
+async def test_author_can_review_a_withdrawn_listing(
+    client, observer, community_listing, management
+):
+    preview = await withdraw_after_preview(client, observer, community_listing)
+    publish = f"/programs/{community_listing.source_program_id}/publish"
+    if management == "published":
+        published = await client.get("/programs/published")
+        assert "Withdrawn" in published.text
+        assert "Review and republish" in published.text
+        assert publish in published.text
+        assert preview not in published.text
+    else:
+        assert "Republish Program" in (await client.get(publish)).text
+
+
 async def test_withdrawal_blocks_preview_confirmation_but_allows_personal_restore(
     client, db_session, observer, follower, community_listing
 ):
