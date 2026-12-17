@@ -26,7 +26,6 @@ from app.services.community_publication import (
     CommunityPublications,
     PublicationDetails,
     PublicationPreview,
-    community_listing,
 )
 from app.services.community_reports import has_report, submit_report
 from app.services.plan_mutations import (
@@ -39,7 +38,7 @@ from app.services.program_catalog import (
     EXPERIENCE,
     GOALS,
     CatalogFilters,
-    CatalogListing,
+    ProgramCatalog,
 )
 from app.services.program_following import follow_program
 from app.services.program_restart import ProgramRestart
@@ -83,13 +82,8 @@ async def created_programs(
 ):
     programs = await ProgramRepository(db).get_created_programs(current_user.id)
     programs.sort(key=lambda program: program.run_paused)
-    publications = await db.execute(
-        select(CommunityProgram.source_program_id, CommunityProgram.withdrawn).where(
-            CommunityProgram.author_id == current_user.id,
-            CommunityProgram.source_program_id.in_(
-                [program.id for program in programs]
-            ),
-        )
+    publications = await ProgramCatalog(db).publication_statuses(
+        current_user.id, [program.id for program in programs]
     )
     return render(
         request,
@@ -97,7 +91,7 @@ async def created_programs(
         {
             "programs": programs,
             "created": True,
-            "publications": dict(publications.all()),
+            "publications": publications,
         },
         current_user=current_user,
         active_page="programs",
@@ -124,23 +118,7 @@ async def saved_programs(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    raw_listings = await SavedProgramRepository(db).listings(current_user.id)
-    saved_listings = [
-        CatalogListing.from_official(program)
-        for program in raw_listings
-        if isinstance(program, OfficialProgram)
-    ]
-    community = [
-        community_listing(program)
-        for program in raw_listings
-        if isinstance(program, CommunityProgram) and not program.withdrawn
-    ]
-    unavailable = [
-        program
-        for program in raw_listings
-        if isinstance(program, CommunityProgram) and program.withdrawn
-    ]
-    saved_listings.extend(community)
+    saved_listings, unavailable = await ProgramCatalog(db).saved(current_user.id)
     return render(
         request,
         "programs/saved.html",
@@ -161,14 +139,7 @@ async def discover_programs(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    official = await db.scalars(select(OfficialProgram).order_by(OfficialProgram.name))
-    community = await db.scalars(
-        select(CommunityProgram)
-        .where(CommunityProgram.withdrawn.is_(False))
-        .order_by(CommunityProgram.name)
-    )
-    catalog = [CatalogListing.from_official(program) for program in official]
-    catalog.extend(community_listing(program) for program in community)
+    catalog = await ProgramCatalog(db).discover()
     filters = CatalogFilters.from_query(request.query_params)
     sources = {"official": "Official", "community": "Community"}
     durations = sorted(
@@ -324,22 +295,20 @@ async def unsave_program(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    if not await db.get(OfficialProgram, listing_id) and not await db.get(
-        CommunityProgram, listing_id
-    ):
+    if not await ProgramCatalog(db).bookmark_target_exists(listing_id):
         raise HTTPException(status_code=404, detail="Program not found")
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
     return saved_program_redirect(request, listing_id)
 
 
-async def require_official_listing(
+async def require_catalog_listing(
     db: AsyncSession, listing_id: str
-) -> OfficialProgram:
-    listing = await db.get(OfficialProgram, listing_id)
-    if listing is None:
-        raise HTTPException(status_code=404, detail="Official Program not found")
-    return listing
+) -> OfficialProgram | CommunityProgram:
+    try:
+        return await ProgramCatalog(db).public_listing(listing_id)
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 def catalog_query_suffix(request: Request) -> str:
@@ -395,13 +364,9 @@ async def report_community_program(
     reason = str(form.get("reason", "")).strip()
     if not reason:
         raise HTTPException(status_code=400, detail="A reason is required")
-    listing = await db.get(CommunityProgram, listing_id)
-    if not listing or listing.withdrawn or listing.revision != revision:
-        href = (
-            f"/programs/discover/{listing_id}"
-            if listing and not listing.withdrawn
-            else "/programs/discover"
-        )
+    listing = await ProgramCatalog(db).public_community(listing_id)
+    if not listing or listing.revision != revision:
+        href = f"/programs/discover/{listing_id}" if listing else "/programs/discover"
         return HTMLResponse(
             f'<main><h1>Publication unavailable</h1><p>This publication changed or was withdrawn. Return to Discover to choose an available Program.</p><a href="{href}">Return to Discover</a></main>',
             status_code=409,
@@ -425,13 +390,7 @@ async def published_programs(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    listings = list(
-        await db.scalars(
-            select(CommunityProgram)
-            .where(CommunityProgram.author_id == current_user.id)
-            .order_by(CommunityProgram.name)
-        )
-    )
+    listings = await ProgramCatalog(db).by_author(current_user.id)
     # Derive current totals from canonical bookmarks and followed copies so that
     # retries and lifecycle changes cannot drift a stored counter.
     for listing in listings:
@@ -595,16 +554,6 @@ async def publish_program(
     return render_publication_preview(
         request, current_user, preview, form=form, errors=errors
     )
-
-
-async def require_catalog_listing(db: AsyncSession, listing_id: str):
-    official = await db.get(OfficialProgram, listing_id)
-    if official:
-        return official
-    community = await db.get(CommunityProgram, listing_id)
-    if community and not community.withdrawn:
-        return community
-    raise (HTTPException(status_code=404, detail="Program not found"))
 
 
 @router.get("/{program_id}", response_class=HTMLResponse)

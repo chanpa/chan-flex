@@ -1,10 +1,14 @@
 from dataclasses import dataclass
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import QueryParams
 
-from app.db.models import OfficialProgram
+from app.db.models import CommunityProgram, OfficialProgram
 from app.db.models.official_program import published_positions
 from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
+from app.repositories.saved_program_repo import SavedProgramRepository
+from app.services.plan_mutations import PlanNotFound
 
 GOALS = {
     "strength": "Strength",
@@ -82,6 +86,21 @@ class CatalogListing:
             position_equipment=available_choices(program.workouts),
         )
 
+    @classmethod
+    def from_community(cls, program: CommunityProgram) -> "CatalogListing":
+        return cls(
+            id=program.id,
+            name=program.name,
+            description=program.description,
+            source="community",
+            author=program.display_name,
+            goals=tuple(program.goals),
+            experience=program.experience,
+            weekly_frequency=tuple(program.weekly_frequency),
+            duration_weeks=program.duration_weeks,
+            position_equipment=available_choices(program.snapshot["workouts"]),
+        )
+
     @property
     def equipment(self) -> frozenset[str]:
         return frozenset(
@@ -99,6 +118,116 @@ class CatalogListing:
         low, high = self.weekly_frequency
         count = str(low) if low == high else f"{low}–{high}"
         return f"{count} sessions per week"
+
+
+@dataclass(frozen=True)
+class UnavailableBookmark:
+    id: str
+    name: str
+    display_name: str
+
+
+# A publication can change on another connection after a preview was opened.
+_OFFICIAL = select(OfficialProgram).execution_options(populate_existing=True)
+_COMMUNITY = select(CommunityProgram).execution_options(populate_existing=True)
+_PUBLIC_COMMUNITY = CommunityProgram.withdrawn.is_(False)
+
+
+class ProgramCatalog:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def public_listing(
+        self, listing_id: str, *, for_update: bool = False
+    ) -> OfficialProgram | CommunityProgram:
+        official = await self.db.scalar(
+            _OFFICIAL.where(OfficialProgram.id == listing_id)
+        )
+        if official is not None:
+            return official
+        community = await self.public_community(listing_id, for_update=for_update)
+        if community is None:
+            raise PlanNotFound("Program not found")
+        return community
+
+    async def public_community(
+        self, listing_id: str, *, for_update: bool = False
+    ) -> CommunityProgram | None:
+        query = _COMMUNITY.where(CommunityProgram.id == listing_id, _PUBLIC_COMMUNITY)
+        if for_update:
+            query = query.with_for_update()
+        return await self.db.scalar(query)
+
+    async def saved(
+        self, user_id: str
+    ) -> tuple[list[CatalogListing], list[UnavailableBookmark]]:
+        ids = await SavedProgramRepository(self.db).listing_ids(user_id)
+        if not ids:
+            return [], []
+        official = await self.db.scalars(_OFFICIAL.where(OfficialProgram.id.in_(ids)))
+        community = await self.db.execute(
+            _COMMUNITY.add_columns(_PUBLIC_COMMUNITY).where(
+                CommunityProgram.id.in_(ids)
+            )
+        )
+        listings = [CatalogListing.from_official(row) for row in official]
+        listings.sort(key=lambda listing: listing.name.casefold())
+        unavailable = []
+        for row, public in sorted(community, key=lambda pair: pair[0].name.casefold()):
+            if public:
+                listings.append(CatalogListing.from_community(row))
+            else:
+                unavailable.append(
+                    UnavailableBookmark(row.id, row.name, row.display_name)
+                )
+        return listings, unavailable
+
+    async def bookmark_target_exists(self, listing_id: str) -> bool:
+        official = _OFFICIAL.where(OfficialProgram.id == listing_id)
+        community = _COMMUNITY.where(CommunityProgram.id == listing_id)
+        return await self.db.scalar(select(official.exists() | community.exists()))
+
+    async def publication(
+        self, author_id: str, program_id: str
+    ) -> CommunityProgram | None:
+        return await self.db.scalar(
+            _COMMUNITY.where(
+                CommunityProgram.author_id == author_id,
+                CommunityProgram.source_program_id == program_id,
+            )
+        )
+
+    async def by_author(self, author_id: str) -> list[CommunityProgram]:
+        return list(
+            await self.db.scalars(
+                _COMMUNITY.where(CommunityProgram.author_id == author_id).order_by(
+                    CommunityProgram.name
+                )
+            )
+        )
+
+    async def publication_statuses(
+        self, author_id: str, program_ids: list[str]
+    ) -> dict[str, bool]:
+        statuses = await self.db.execute(
+            select(
+                CommunityProgram.source_program_id, CommunityProgram.withdrawn
+            ).where(
+                CommunityProgram.author_id == author_id,
+                CommunityProgram.source_program_id.in_(program_ids),
+            )
+        )
+        return dict(statuses.all())
+
+    async def discover(self) -> list[CatalogListing]:
+        official = await self.db.scalars(_OFFICIAL.order_by(OfficialProgram.name))
+        community = await self.db.scalars(
+            _COMMUNITY.where(_PUBLIC_COMMUNITY).order_by(CommunityProgram.name)
+        )
+        return [
+            *(CatalogListing.from_official(row) for row in official),
+            *(CatalogListing.from_community(row) for row in community),
+        ]
 
 
 @dataclass(frozen=True)

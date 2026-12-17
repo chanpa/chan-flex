@@ -1,28 +1,14 @@
 from dataclasses import dataclass
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityProgram, OfficialProgram, Program, ProgramRun
+from app.db.models import CommunityProgram, Program, ProgramRun
 from app.repositories.program_repo import ProgramRepository
 from app.services.plan_mutations import PlanNotFound, PlanUnavailable
+from app.services.program_catalog import ProgramCatalog
 from app.services.program_following import apply_prescription
 from app.services.restart_review import restart_review
 from app.services.user_writes import lock_user_writes
-
-
-async def _visible_community(
-    db: AsyncSession, listing_id: str
-) -> CommunityProgram | None:
-    return await db.scalar(
-        select(CommunityProgram)
-        .where(
-            CommunityProgram.id == listing_id,
-            CommunityProgram.withdrawn.is_(False),
-        )
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
 
 
 async def _check_followed_copy(repo: ProgramRepository, program: Program) -> None:
@@ -68,15 +54,10 @@ class ProgramRestart:
 
     async def _restart(self, db: AsyncSession, user_id: str) -> RestartReview | None:
         repo = ProgramRepository(db)
+        catalog = ProgramCatalog(db)
         preview = None
         if self.listing_id is not None:
-            preview = await db.get(
-                OfficialProgram, self.listing_id, populate_existing=True
-            )
-            if preview is None:
-                preview = await _visible_community(db, self.listing_id)
-            if preview is None:
-                raise PlanNotFound("Program not found")
+            preview = await catalog.public_listing(self.listing_id, for_update=True)
 
         program = await repo.get_for_publication(
             self.program_id, user_id, from_listing=preview
@@ -94,7 +75,9 @@ class ProgramRestart:
         if self.choice != "keep":
             listing = preview if isinstance(preview, CommunityProgram) else None
             if program.source_community_id and listing is None:
-                listing = await _visible_community(db, program.source_community_id)
+                listing = await catalog.public_community(
+                    program.source_community_id, for_update=True
+                )
             review = await self._review_or_adopt(db, program, ended_run, listing)
             if review:
                 return review
