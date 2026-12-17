@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import CommunityProgram, CommunityReport
@@ -47,4 +47,7 @@ async def submit_report(
     except IntegrityError:
         await db.rollback()
         return await has_report(db, reporter_id, listing_id, revision)
+    except OperationalError:
+        await db.rollback()
+        return False
     return True

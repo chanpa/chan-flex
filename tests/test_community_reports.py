@@ -82,6 +82,25 @@ async def test_failed_report_needs_an_exact_match_to_confirm(
     assert len((await db_session.scalars(select(CommunityReport.id))).all()) == 2
 
 
+async def test_report_can_be_retried_after_write_lock(client, db_session, listing):
+    url = f"/programs/discover/{listing.id}/report"
+    data = {"revision": 1, "reason": "Unsafe"}
+    await db_session.execute(text("PRAGMA busy_timeout = 0"))
+    async with db_session.bind.connect() as writer:
+        await writer.exec_driver_sql("BEGIN IMMEDIATE")
+        failed = await client.post(url, data=data, follow_redirects=True)
+        assert failed.status_code == 503
+        assert "Please try again" in failed.text
+        assert "Report submitted" not in failed.text
+        assert await db_session.scalar(select(CommunityReport.id)) is None
+
+    retry = await client.post(url, data=data, follow_redirects=True)
+    assert "Report submitted" in retry.text
+    assert (await db_session.scalars(select(CommunityReport.reason))).all() == [
+        "Unsafe"
+    ]
+
+
 @pytest.mark.asyncio
 async def test_community_report_submission_retry_and_stale(client, db_session, listing):
     url = f"/programs/discover/{listing.id}/report"
