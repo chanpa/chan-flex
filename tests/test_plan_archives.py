@@ -263,6 +263,39 @@ async def test_restore_keeps_settings_saved_before_archive(
 
 
 @pytest.mark.parametrize("plan", ["program", "workout"])
+async def test_archive_conflict_and_failed_commit_keep_run_open(
+    client, workout_with_exercise, request_database, fail_commit, lose_redirect, plan
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{program.id}"
+    day = f"{url}/workouts/{workout.id}"
+    archive = f"{url if plan == 'program' else day}/archive"
+    active = (await client.post(f"{day}/start")).headers["location"]
+
+    async def check_state(archived):
+        async with request_database() as reader:
+            saved = await reader.get(Program, program.id)
+            saved_day = await reader.get(Workout, workout.id)
+            [run] = await reader.scalars(select(ProgramRun))
+            assert saved.is_archived == (archived and plan == "program")
+            assert saved_day.is_archived == (archived and plan == "workout")
+            assert run.is_closed == saved.is_archived
+
+    conflict = await client.post(archive)
+    assert conflict.status_code == 409 and "Finish or abandon" in conflict.text
+    await check_state(False)
+    assert (await client.post(f"{active}/finish")).status_code == 303
+    with fail_commit():
+        await client.post(archive)
+    await check_state(False)
+    await lose_redirect(client, "POST", archive)
+    await check_state(True)
+    assert (await client.post(archive)).status_code == 303
+    assert workout.name in (await client.get(active)).text
+
+
+@pytest.mark.parametrize("plan", ["program", "workout"])
 @pytest.mark.parametrize("first_operation", ["start", "archive"])
 async def test_start_and_archive_respect_commit_order(
     client, db_session, workout_with_exercise, race_posts, plan, first_operation

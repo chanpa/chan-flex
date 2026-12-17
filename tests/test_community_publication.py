@@ -59,6 +59,57 @@ async def reload_publication(db_session):
         await engine.dispose()
 
 
+async def test_publication_changes_rollback_and_retry(
+    client,
+    db_session,
+    workout_with_exercise,
+    request_database,
+    fail_commit,
+    lose_redirect,
+):
+    program = workout_with_exercise["program"]
+    url = f"/programs/{program.id}/publish"
+    initial = publication_data_with_preview_digest((await client.get(url)).text)
+    with fail_commit():
+        await client.post(url, data=initial)
+    async with request_database() as reader:
+        assert await reader.scalar(select(CommunityProgram)) is None
+    assert (await client.post(url, data=initial)).status_code == 303
+    original = await reload_publication(db_session)
+
+    program.name = "Revised plan"
+    await db_session.commit()
+    update = publication_data_with_preview_digest((await client.get(url)).text)
+    with fail_commit():
+        await client.post(url, data=update)
+    unchanged = await reload_publication(db_session)
+    assert unchanged.snapshot == original.snapshot
+    assert unchanged.revision == 1 and unchanged.revisions == []
+    await lose_redirect(client, "POST", url, data=update)
+    assert (await client.post(url, data=update)).status_code == 409
+    revised = await reload_publication(db_session)
+    assert revised.revision == 2 and revised.snapshot["name"] == "Revised plan"
+    [prior] = revised.revisions
+    assert prior["snapshot"] == original.snapshot
+
+    withdraw = f"/programs/published/{original.id}/withdraw"
+    with fail_commit():
+        await client.post(withdraw, data={"revision": "2"})
+    assert not (await reload_publication(db_session)).withdrawn
+    await lose_redirect(client, "POST", withdraw, data={"revision": "2"})
+    assert (await reload_publication(db_session)).withdrawn
+    republish = publication_data_with_preview_digest((await client.get(url)).text)
+    with fail_commit():
+        await client.post(url, data=republish)
+    withdrawn = await reload_publication(db_session)
+    assert withdrawn.withdrawn and withdrawn.revision == 2
+    assert withdrawn.revisions == revised.revisions
+    assert (await client.post(url, data=republish)).status_code == 303
+    live = await reload_publication(db_session)
+    assert live.id == original.id and not live.withdrawn and live.revision == 3
+    assert [row["revision"] for row in live.revisions] == [1, 2]
+
+
 @pytest.mark.parametrize("first,second", [(2, 5), (5, 2)])
 async def test_concurrent_metadata_updates_keep_reviewed_revision(
     client, db_session, published_program, race_posts, first, second
@@ -469,7 +520,7 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
 
 
 async def test_published_statistics_count_distinct_saves_and_current_copies(
-    client, db_session, workout_with_exercise
+    client, db_session, workout_with_exercise, fail_commit
 ):
     from app.db.models import Program, SavedProgram
 
@@ -504,9 +555,15 @@ async def test_published_statistics_count_distinct_saves_and_current_copies(
     )
     await db_session.commit()
 
+    with fail_commit():
+        await client.get("/programs/published")
+    unchanged = await reload_publication(db_session)
+    assert (unchanged.saves_count, unchanged.followers_count) == (0, 0)
     page = await client.get("/programs/published")
     assert page.status_code == 200
     assert "2 saves · 1 current follower" in " ".join(page.text.split())
+    saved = await reload_publication(db_session)
+    assert (saved.saves_count, saved.followers_count) == (2, 1)
     assert first.email not in page.text
     assert second.email not in page.text
     assert "stats-first" not in page.text
@@ -752,7 +809,12 @@ async def test_saved_orders_each_source_by_name_then_shows_unavailable(
 
 
 async def test_saved_community_listing_opens_latest_and_can_be_removed(
-    client, db_session, workout_with_exercise
+    client,
+    db_session,
+    workout_with_exercise,
+    request_database,
+    fail_commit,
+    lose_redirect,
 ):
     from sqlalchemy import select
 
@@ -780,8 +842,18 @@ async def test_saved_community_listing_opens_latest_and_can_be_removed(
     db_session.add(listing)
     await db_session.commit()
 
-    saved = await client.post(f"/programs/discover/{listing.id}/save")
-    assert saved.status_code == 303
+    async def bookmarks():
+        async with request_database() as reader:
+            return list(await reader.scalars(select(SavedProgram.listing_id)))
+
+    save = f"/programs/discover/{listing.id}/save"
+    with fail_commit():
+        await client.post(save)
+    assert await bookmarks() == []
+    await lose_redirect(client, "POST", save)
+    assert await bookmarks() == [listing.id]
+    assert (await client.post(save)).status_code == 303
+    assert await bookmarks() == [listing.id]
     page = await client.get("/programs/saved")
     assert page.status_code == 200
     assert "Saved community plan" in page.text
@@ -793,14 +865,14 @@ async def test_saved_community_listing_opens_latest_and_can_be_removed(
     assert unavailable.status_code == 200
     assert "Unavailable" in unavailable.text
     assert "Snapshot description" not in unavailable.text
-    removed = await client.post(f"/programs/discover/{listing.id}/unsave")
-    assert removed.status_code == 303
-    assert (
-        await db_session.scalar(
-            select(SavedProgram).where(SavedProgram.listing_id == listing.id)
-        )
-        is None
-    )
+    unsave = f"/programs/discover/{listing.id}/unsave"
+    with fail_commit():
+        await client.post(unsave)
+    assert await bookmarks() == [listing.id]
+    await lose_redirect(client, "POST", unsave)
+    assert await bookmarks() == []
+    assert (await client.post(unsave)).status_code == 303
+    assert await bookmarks() == []
 
 
 async def test_followed_revision_comparison_survives_skipped_updates_and_withdrawal(
