@@ -424,6 +424,9 @@ async def test_pause_resume_current_programs(browser_app, width):
                 await page.goto(base)
                 await expect(card).to_contain_text("Paused")
                 await expect(card).to_have_css("border-top-style", "dashed")
+                for side in ("left", "right"):
+                    corner = f"border-bottom-{side}-radius"
+                    await expect(card.locator("header")).to_have_css(corner, "16px")
                 await expect(suggestion).to_have_count(0)
                 await page.goto(base + "/programs")
                 await current.get_by_role("button", name="Resume").click()

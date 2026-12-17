@@ -109,8 +109,8 @@ async def ui_page(visual_history):
             await route.abort()
 
     async with async_playwright() as playwright:
-        # Avoid host-specific glyph hinting in screenshot comparisons.
-        browser = await playwright.chromium.launch(args=["--font-render-hinting=none"])
+        # Use grayscale text even when the host enables RGB subpixel rendering.
+        browser = await playwright.chromium.launch(args=["--disable-lcd-text"])
         try:
             page = await browser.new_page(
                 base_url=base, has_touch=True, viewport={"width": 390, "height": 844}

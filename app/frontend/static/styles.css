@@ -1934,6 +1934,9 @@ a:hover .frequency-bar, a:focus-visible .frequency-bar {
     border-start-start-radius: inherit;
     border-start-end-radius: inherit;
   }
+  .dashboard-program-header:only-child {
+    border-radius: inherit;
+  }
   .border-theme:not(.grid) > .bg-surface:last-child {
     border-end-start-radius: inherit;
     border-end-end-radius: inherit;

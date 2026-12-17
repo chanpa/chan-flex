@@ -364,6 +364,7 @@
     }
     article:has(.paused-run) > a:not(:hover) { background: transparent; }
     .card-header { background: var(--bg-elevated); border-start-start-radius: inherit; border-start-end-radius: inherit; }
+    .dashboard-program-header:only-child { border-radius: inherit; }
     .border-theme:not(.grid) > .bg-surface:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
     .summary-grid {
         display: grid;
