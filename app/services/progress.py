@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import calendar
-from collections import defaultdict
-from datetime import date, datetime, timedelta, timezone
+from collections import Counter, defaultdict
+from collections.abc import Iterable
+from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -27,9 +28,15 @@ from app.services.cardio_exercise_progress import (
 from app.services.cardio_records import cardio_records
 from app.services.cardio_targets import format_duration
 from app.services.cardio_totals import cardio_totals
-from app.services.timezones import DEFAULT_TIMEZONE, local_datetime
+from app.services.timezones import (
+    DEFAULT_TIMEZONE,
+    get_timezone,
+    local_datetime,
+    local_today,
+)
 
 RANGES = {"4w", "3m", "6m", "1y", "all", "custom"}
+ACTIVITY_DAYS = 365
 PLAN_CARDIO_METRICS = {
     "cardio_duration": "Cardio duration",
     "cardio_distance": "Cardio distance",
@@ -106,9 +113,96 @@ def _resolve_date_range(
     return (end, start) if end < start else (start, end)
 
 
+def _qualifying_finish(user_id: str):
+    return and_(
+        WorkoutSession.user_id == user_id,
+        WorkoutSession.finished_at.is_not(None),
+        or_(
+            WorkoutSession.sets.any(SessionSet.completed.is_(True)),
+            WorkoutSession.cardio_results.any(),
+        ),
+    )
+
+
+def _activity_start(today: date) -> date:
+    return today - timedelta(days=ACTIVITY_DAYS - 1)
+
+
+def _local_midnight_utc(day: date, zone_name: str) -> datetime:
+    midnight = datetime.combine(day, time.min, tzinfo=get_timezone(zone_name))
+    return midnight.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def _activity_calendar(finish_dates: Iterable[date], today: date) -> dict:
+    activity_start = _activity_start(today)
+    activity_counts = Counter(
+        day for day in finish_dates if activity_start <= day <= today
+    )
+    grid_start = activity_start - timedelta(days=activity_start.weekday())
+    grid_end = today + timedelta(days=6 - today.weekday())
+    activity_weeks = (grid_end - grid_start).days // 7 + 1
+    activity_days = []
+    month_labels = []
+    prior_month: tuple[int, int] | None = None
+    for offset in range(ACTIVITY_DAYS):
+        day = activity_start + timedelta(days=offset)
+        count = activity_counts[day]
+        week_index = (day - grid_start).days // 7
+        activity_days.append(
+            {
+                "date": day,
+                "count": count,
+                "week_index": week_index,
+                "weekday_index": day.weekday(),
+                "level": min(count, 3),
+            }
+        )
+        month = (day.year, day.month)
+        if month != prior_month:
+            month_labels.append(
+                {
+                    "week_index": week_index,
+                    "label": day.strftime("%b"),
+                }
+            )
+            prior_month = month
+    return {
+        "activity_start": activity_start,
+        "activity_end": today,
+        "activity_days": activity_days,
+        "activity_weeks": activity_weeks,
+        "month_labels": month_labels,
+    }
+
+
 class ProgressService:
     def __init__(self, session: AsyncSession):
         self.session = session
+
+    async def get_activity_calendar(
+        self,
+        user_id: str,
+        *,
+        timezone_name: str | None = None,
+        today: date | None = None,
+    ) -> dict:
+        zone_name = timezone_name or DEFAULT_TIMEZONE
+        today = today or local_today(zone_name)
+        start = _local_midnight_utc(_activity_start(today), zone_name)
+        end = _local_midnight_utc(today + timedelta(days=1), zone_name)
+        finishes = await self.session.scalars(
+            select(WorkoutSession.finished_at).where(
+                WorkoutSession.finished_at >= start,
+                WorkoutSession.finished_at < end,
+                _qualifying_finish(user_id),
+            )
+        )
+        return {
+            "timezone_name": zone_name,
+            **_activity_calendar(
+                (_local_date(finish, zone_name) for finish in finishes), today
+            ),
+        }
 
     async def get_overview(
         self,
@@ -124,9 +218,7 @@ class ProgressService:
         focus_end: date | None = None,
     ) -> dict:
         zone_name = timezone_name or DEFAULT_TIMEZONE
-        local_now = local_datetime(datetime.now(timezone.utc), zone_name)
-        assert local_now is not None
-        today = today or local_now.date()
+        today = today or local_today(zone_name)
         if range_key not in RANGES:
             range_key = "3m"
         if bucket not in {"weekly", "monthly"}:
@@ -139,30 +231,17 @@ class ProgressService:
                 selectinload(WorkoutSession.sets),
                 selectinload(WorkoutSession.cardio_results),
             )
-            .where(
-                WorkoutSession.user_id == user_id,
-                WorkoutSession.finished_at.is_not(None),
-                or_(
-                    WorkoutSession.sets.any(SessionSet.completed.is_(True)),
-                    WorkoutSession.cardio_results.any(),
-                ),
-            )
+            .where(_qualifying_finish(user_id))
         )
         sessions = list(result)
         dated = [
             (session, _local_date(session.finished_at, zone_name))
             for session in sessions
         ]
-        activity_start = today - timedelta(days=364)
-        activity_counts = {
-            activity_start + timedelta(days=offset): 0 for offset in range(365)
+        activity = _activity_calendar((finished for _, finished in dated), today)
+        active_weeks = {
+            finished - timedelta(days=finished.weekday()) for _, finished in dated
         }
-        active_weeks: set[date] = set()
-        for _, finished in dated:
-            week_start = finished - timedelta(days=finished.weekday())
-            active_weeks.add(week_start)
-            if finished in activity_counts:
-                activity_counts[finished] += 1
 
         longest_streak = 0
         current_run = 0
@@ -186,41 +265,6 @@ class ProgressService:
         while streak_anchor and streak_anchor in active_weeks:
             current_streak += 1
             streak_anchor -= timedelta(days=7)
-
-        grid_start = activity_start - timedelta(days=activity_start.weekday())
-        grid_end = today + timedelta(days=6 - today.weekday())
-        activity_weeks = (grid_end - grid_start).days // 7 + 1
-        activity_days = []
-        month_labels = []
-        prior_month: tuple[int, int] | None = None
-        for offset in range(365):
-            day = activity_start + timedelta(days=offset)
-            count = activity_counts[day]
-            week_index = (day - grid_start).days // 7
-            activity_days.append(
-                {
-                    "date": day,
-                    "count": count,
-                    "week_index": week_index,
-                    "weekday_index": day.weekday(),
-                    "level": min(count, 3),
-                }
-            )
-            month = (day.year, day.month)
-            if month != prior_month:
-                month_labels.append(
-                    {
-                        "week_index": week_index,
-                        "label": day.strftime("%b"),
-                    }
-                )
-                prior_month = month
-        activity_week_starts = {
-            day - timedelta(days=day.weekday()) for day in activity_counts
-        }
-        average_sessions_per_week = round(
-            sum(activity_counts.values()) / len(activity_week_starts), 1
-        )
 
         record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
 
@@ -383,12 +427,12 @@ class ProgressService:
             "focus_end": focus_end,
             "focus_sessions": focus_sessions,
             "focus_session_dates": focus_session_dates,
-            "activity_start": activity_start,
-            "activity_end": today,
-            "activity_days": activity_days,
-            "activity_weeks": activity_weeks,
-            "month_labels": month_labels,
-            "average_sessions_per_week": average_sessions_per_week,
+            **activity,
+            "average_sessions_per_week": round(
+                sum(day["count"] for day in activity["activity_days"])
+                / activity["activity_weeks"],
+                1,
+            ),
             "current_streak": current_streak,
             "longest_streak": longest_streak,
             "recent_records": record_data["recent_records"],

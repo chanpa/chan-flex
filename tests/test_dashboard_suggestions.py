@@ -1,8 +1,16 @@
 from datetime import datetime
 
 import pytest
+from freezegun import freeze_time
 
-from app.db.models import Program, ProgramRun, Workout, WorkoutExercise, WorkoutSession
+from app.db.models import (
+    Program,
+    ProgramRun,
+    SessionSet,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
 from tests.html_helpers import compact_html
 
 
@@ -108,6 +116,52 @@ async def test_dashboard_skips_archives_and_resets_the_suggestion_on_restore(
     dashboard = await client.get("/")
     assert f'aria-label="Start next workout: {first.name}"' in dashboard.text
     assert (await client.get(session_url)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_restart_keeps_yesterdays_activity_but_resets_next_workout(
+    anonymous_client, login_as, db_session, user, workout_with_exercise
+):
+    items = workout_with_exercise
+    program = items["program"]
+    first = items["workout"]
+    second = await add_workout(db_session, program, "Workout B", 2, items["exercise"])
+    untrained = Program(user_id=user.id, name="Aardvark")
+    run = ProgramRun(program_id=program.id, started_on=datetime(2026, 3, 8, 22))
+    db_session.add_all([run, untrained])
+    await db_session.flush()
+    db_session.add(
+        WorkoutSession(
+            user_id=user.id,
+            program_run_id=run.id,
+            workout_id=first.id,
+            started_at=run.started_on,
+            finished_at=datetime(2026, 3, 8, 23),
+            sets=[
+                SessionSet(
+                    workout_exercise_id=items["workout_exercise"].id,
+                    set_number=1,
+                    completed=True,
+                )
+            ],
+        )
+    )
+    await db_session.commit()
+    url = f"/programs/{program.id}"
+    with freeze_time("2026-03-10 10:00", real_asyncio=True):
+        login_as(anonymous_client, user.id)
+        before = await anonymous_client.get("/")
+        assert f'aria-label="Start next workout: {second.name}"' in before.text
+        assert (
+            await anonymous_client.post(f"{url}/complete/{run.id}")
+        ).status_code == 303
+        assert (await anonymous_client.post(f"{url}/restore")).status_code == 303
+        dashboard = (await anonymous_client.get("/")).text
+    assert "<title>Monday, March 9, 2026: 1 session</title>" in dashboard
+    assert f'aria-label="Start next workout: {first.name}"' in dashboard
+    assert dashboard.index(f"dashboard-program-{program.id}") < dashboard.index(
+        f"dashboard-program-{untrained.id}"
+    )
 
 
 @pytest.mark.asyncio
