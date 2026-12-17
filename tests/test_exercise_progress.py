@@ -102,6 +102,109 @@ async def test_exercise_progress_combines_repeated_occurrences_per_session(
 
 
 @pytest.mark.asyncio
+async def test_epley_tie_with_a_single_does_not_earn_a_record(
+    db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    occurrence = workout_with_exercise["workout_exercise"]
+    for day, weight, reps in ((1, 110, 1), (2, 100, 3), (3, 120, 11)):
+        await _session(
+            db_session,
+            user,
+            workout,
+            datetime(2026, 3, day, 10),
+            [(occurrence, True, weight, reps)],
+        )
+    await db_session.commit()
+
+    progress = ProgressService(db_session)
+    chart = await progress.get_exercise_progress(
+        user.id, exercise_id=occurrence.exercise_id, range_key="all", metric="e1rm"
+    )
+    assert [point["best_e1rm"] for point in chart["points"]] == [110, 110, None]
+    assert all(
+        record["metric"] != "e1rm"
+        for point in chart["points"]
+        for record in point["records"]
+    )
+    overview = await progress.get_overview(user.id, range_key="all")
+    assert all(record["metric"] != "e1rm" for record in overview["recent_records"])
+
+
+@pytest.mark.asyncio
+async def test_repeated_exercise_records_agree_with_overview_after_deleting_baseline(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    first = workout_with_exercise["workout_exercise"]
+    repeated = WorkoutExercise(
+        workout_id=workout.id, exercise_id=first.exercise_id, position=2
+    )
+    earlier = WorkoutExercise(
+        workout=Workout(
+            name="Earlier day", program=Program(name="Earlier plan", user_id=user.id)
+        ),
+        exercise_id=first.exercise_id,
+        position=1,
+    )
+    db_session.add_all([earlier, repeated])
+    await db_session.flush()
+    baseline = await _session(
+        db_session,
+        user,
+        earlier.workout,
+        datetime(2026, 2, 1, 10),
+        [(earlier, True, 100, 1)],
+    )
+    performance = await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 10, 10),
+        [(first, True, 110, 1), (first, False, 200, 8), (repeated, True, 90, 10)],
+    )
+    await db_session.commit()
+    day = performance.finished_at.date()
+    dates = dict(range_key="custom", start_date=day, end_date=day)
+    progress = ProgressService(db_session)
+    values = {"weight": 110, "reps": 10, "e1rm": 120, "volume": 1010}
+
+    async def check_views(expected_records):
+        overview = await progress.get_overview(user.id, **dates)
+        assert {
+            record["metric"]: record["value"] for record in overview["recent_records"]
+        } == expected_records
+        for metric, key in (
+            ("weight", "max_weight"),
+            ("reps", "max_reps"),
+            ("e1rm", "best_e1rm"),
+            ("volume", "volume"),
+        ):
+            chart = await progress.get_exercise_progress(
+                user.id,
+                exercise_id=first.exercise_id,
+                program_id=workout.program_id,
+                workout_id=workout.id,
+                metric=metric,
+                **dates,
+            )
+            (point,) = chart["points"]
+            assert chart["metric"] == metric
+            assert point[key] == values[metric]
+            assert point["session_id"] == performance.id
+            assert {
+                record["metric"]: record["value"] for record in point["records"]
+            } == expected_records
+
+    await check_views(values)
+    deleted = await client.post(
+        f"/sessions/{baseline.id}/delete", data={"intent": "delete_finished"}
+    )
+    assert deleted.status_code == 303
+    await check_views({})
+
+
+@pytest.mark.asyncio
 async def test_history_search_excludes_later_additions_until_performed_and_finished(
     client, db_session, user, workout_with_exercise
 ):
@@ -201,6 +304,7 @@ async def test_exercise_progress_keeps_zero_distinct_from_missing_and_filters_ow
     assert result["points"][1]["volume"] is None
     assert result["best_weight"] == 0
     assert result["best_e1rm"] is None
+    assert [record["metric"] for record in result["points"][1]["records"]] == ["reps"]
 
 
 @pytest.mark.asyncio
@@ -255,10 +359,12 @@ async def test_bodyweight_exercise_has_reps_without_estimated_one_rep_max(
     assert result["best_weight"] == 12
     assert result["best_e1rm"] is None
     assert result["points"][0]["volume"] == 80
-    assert {item["metric"] for item in result["points"][1]["records"]} == {
-        "weight",
-        "reps",
-        "volume",
+    assert {
+        item["label"]: item["value"] for item in result["points"][1]["records"]
+    } == {
+        "Added weight": 12,
+        "Reps": 9,
+        "Training volume": 108,
     }
 
 
@@ -393,7 +499,7 @@ async def test_missing_metric_does_not_establish_a_record_baseline(
         user,
         workout,
         datetime(2026, 3, 2, 10),
-        [(occurrence, True, 50, 8)],
+        [(occurrence, True, 0, 8)],
     )
     improved = await _session(
         db_session,
@@ -423,10 +529,9 @@ async def test_missing_metric_does_not_establish_a_record_baseline(
         if point["session_id"] == improved.id
     )
     assert baseline_records == []
-    assert {item["metric"] for item in improved_records} == {
-        "weight",
-        "e1rm",
-        "volume",
+    assert {item["metric"]: item["previous_best"] for item in improved_records} == {
+        "weight": 0,
+        "volume": 0,
     }
 
 
