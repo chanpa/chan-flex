@@ -9,7 +9,9 @@ Stop at any error or mismatch and follow the rollback section below.
 
 1. Follow [Docker prerequisites and configuration](docker.md) through writing
    `runtime.env` only. Pull the verified image by digest before the outage.
-   Copy [check_cutover.py](../scripts/check_cutover.py) beside Compose.
+   Copy [check_cutover.py](../scripts/check_cutover.py) beside Compose. For
+   SQLite, defer the ownership change on `data` and `backups` until after
+   transfer and copy [stage_sqlite.py](../scripts/stage_sqlite.py) there too.
    Keep the same Google client, secret, callback, admin address and session
    secret from the running service. Check the registered HTTPS callback and
    the proxy's original Host header and loopback upstream on port 8001.
@@ -23,6 +25,11 @@ Stop at any error or mismatch and follow the rollback section below.
 3. Sign in and record the account email, Active Session URL, logged weights
    and reps, and a Finished Session URL, details and total kg. Keep these
    private. Confirm the old database contains the corresponding IDs.
+4. For SQLite run `python3 stage_sqlite.py preflight .` from the private
+   installation directory **before blocking traffic**. Use Python with
+   SQLite support. Stop if `recovery.db`, `data/chanflex.db` or
+   `backups/.expected-users` is present. Keep the existing files intact and
+   choose a fresh destination.
 
 ## Freeze writes and copy
 
@@ -47,17 +54,18 @@ Use new destinations each time and retain the recovery file separately.
 
 ### SQLite
 
-Set OLD_DB to the verified absolute path. Use the SQLite CLI backup API to
-include committed WAL data. A plain copy of the main file can miss writes.
-Use `sqlite+aiosqlite:////data/chanflex.db` in runtime.env.
+Set OLD_DB to the verified absolute path. Use the SQLite backup API through
+the same staging script as server setup to include committed WAL data.
+Use `sqlite+aiosqlite:////data/chanflex.db` in runtime.env. The script reports
+each completed step and refuses to overwrite a file that appeared after
+preflight. Keep the separate recovery copy even if a later step fails.
 
 ```sh
 set -eu
 test -s "$OLD_DB"
-test ! -e recovery.db
-sqlite3 -readonly "$OLD_DB" '.backup recovery.db'
-test "$(sqlite3 -readonly recovery.db 'PRAGMA integrity_check')" = ok
-docker compose run --rm -T app sh -ec 'test ! -e /data/chanflex.db && cat > /data/chanflex.db' < recovery.db
+python3 stage_sqlite.py transfer . "$OLD_DB"
+docker run --rm --user 0 -v "$PWD/data:/data" -v "$PWD/backups:/backups" "$image" \
+    chown -R 10001:10001 /data /backups
 ```
 
 ### PostgreSQL
@@ -80,8 +88,9 @@ pg_restore --exit-on-error --single-transaction --no-owner --no-acl -d service=c
 
 Supply email, sessions and sets from the frozen source. Repeat the check
 for each expected account before and after migration. A schema check alone
-cannot identify the correct training history. The first successful check
-records the database's account IDs in `backups/.expected-users`. Preserve
+cannot identify the correct training history. SQLite staging records the
+verified recovery copy's account IDs in `backups/.expected-users`. For
+PostgreSQL the first successful check records those IDs. Preserve
 this private file separately from the database, including during restores.
 Migration, startup and readiness reject a missing marker or missing recorded
 accounts. This safeguard cannot detect loss of individual sessions.
@@ -116,7 +125,7 @@ authoritative database. Never overwrite newer records. If no changes need
 preserving, confirm the old unit still targets the frozen source. Restore
 its original boot setting and run `sudo systemctl start chanflex.service`.
 Repeat health, sign-in and both session checks before restoring traffic.
-Start any later attempt from a fresh final copy.
+Start any later attempt in a new directory with a fresh final copy.
 
 ## Disposable rehearsal
 
@@ -125,7 +134,10 @@ a locally built app image, run `scripts/rehearse-cutover.sh chanflex:test`
 from the repository root. Separate source and candidate databases use the
 same image to simulate the old and new processes. The rehearsal rejects an
 empty schema and missing destination, resumes the stopped source, restores
-a fresh copy and checks the migrated app. It checks the production Host and
+a fresh copy and checks the migrated app. For SQLite a competing marker
+interrupts transfer after backup. The rehearsal checks that retry preserves
+the marker and the recovery checksum before staging a clean copy.
+It checks the production Host and
 OAuth redirect, then uses a disposable signed session to verify 42.5 kg × 7
 and a Finished Session of 50 kg × 8 totaling 400 kg. Actual proxy TLS,
 Google authentication and systemd remain host checks.

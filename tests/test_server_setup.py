@@ -1,6 +1,11 @@
+import json
 import os
+import sqlite3
 import subprocess
+from contextlib import closing
 from pathlib import Path
+
+import pytest
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -9,6 +14,175 @@ REPO = Path(__file__).resolve().parents[1]
 def executable(path: Path, contents: str) -> None:
     path.write_text(contents)
     path.chmod(0o755)
+
+
+@pytest.fixture
+def migration(tmp_path: Path):
+    source = tmp_path / "old.db"
+    with closing(sqlite3.connect(source)) as db:
+        db.executescript("""
+            CREATE TABLE alembic_version(version_num TEXT);
+            INSERT INTO alembic_version VALUES ('old');
+            CREATE TABLE users(id TEXT);
+            INSERT INTO users VALUES ('second'), ('first');
+        """)
+    install = tmp_path / "install"
+    (install / "data").mkdir(parents=True)
+    (install / "backups").mkdir()
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    executable(
+        fakebin / "sudo",
+        """#!/bin/sh
+echo "$@" >> "$LOG"
+if [ "$2" = disable ] && [ -n "$COMPETING" ]; then
+    printf late > "$CHANFLEX_INSTALL_DIR/$COMPETING"
+fi
+if [ "$2" = show ]; then echo "$STATE"; fi
+""",
+    )
+    executable(fakebin / "docker", '#!/bin/sh\necho "docker $*" >> "$LOG"\n')
+    executable(fakebin / "curl", "#!/bin/sh\nexit 0\n")
+    log = tmp_path / "commands"
+    log.touch()
+
+    def run(*, competing="", state="inactive", choice=2):
+        return subprocess.run(
+            ["bash", REPO / "scripts/server-setup.sh"],
+            input=f"{choice}\n{source}\n\nghcr.io/example/app@sha256:{'a' * 64}\n"
+            "test@example.test\nclient\nsecret\ngoogle-secret\ny\n",
+            text=True,
+            capture_output=True,
+            env=os.environ
+            | {
+                "PATH": f"{fakebin}:{os.environ['PATH']}",
+                "CHANFLEX_INSTALL_DIR": str(install),
+                "LOG": str(log),
+                "COMPETING": competing,
+                "STATE": state,
+            },
+        )
+
+    return install, log, run
+
+
+def test_clean_install_still_refuses_existing_database(migration):
+    install, log, run = migration
+    database = install / "data/chanflex.db"
+    database.write_bytes(b"existing")
+
+    result = run(choice=1)
+
+    assert result.returncode != 0 and "already exists" in result.stderr
+    assert database.read_bytes() == b"existing"
+    assert not log.read_text()
+
+
+def test_no_accounts_blocks_publication_and_startup(migration, tmp_path):
+    install, log, run = migration
+    with closing(sqlite3.connect(tmp_path / "old.db")) as source:
+        source.execute("DELETE FROM users")
+        source.commit()
+
+    result = run()
+
+    assert result.returncode != 0 and "No existing user accounts" in result.stderr
+    assert not (install / "recovery.db").exists()
+    assert not (install / "data/chanflex.db").exists()
+    assert not (install / "backups/.expected-users").exists()
+    assert "docker compose" not in log.read_text()
+
+
+@pytest.mark.parametrize(
+    "occupied", ["data/chanflex.db", "backups/.expected-users", "recovery.db"]
+)
+def test_occupied_destination_refused_before_shutdown(migration, occupied):
+    install, log, run = migration
+    path = install / occupied
+    path.write_bytes(b"existing")
+
+    result = run()
+
+    assert "systemctl" not in log.read_text()
+    assert result.returncode != 0 and path.name in result.stderr
+    assert path.read_bytes() == b"existing"
+
+
+@pytest.mark.parametrize("competing", ["data/chanflex.db", "backups/.expected-users"])
+def test_interrupted_transfer_preserves_competing_file_and_recovery(
+    migration, competing
+):
+    install, log, run = migration
+    result = run(competing=competing)
+
+    assert result.returncode != 0
+    assert "Recovery copy verified" in result.stdout
+    assert "Account marker installed" not in result.stdout
+    assert competing in result.stderr
+    assert (install / competing).read_bytes() == b"late"
+    recovery = install / "recovery.db"
+    with closing(sqlite3.connect(recovery)) as db:
+        assert db.execute("SELECT id FROM users ORDER BY id").fetchall() == [
+            ("first",),
+            ("second",),
+        ]
+    saved = recovery.read_bytes()
+
+    retry = run()
+
+    assert retry.returncode != 0 and "recovery.db already exists" in retry.stderr
+    assert recovery.read_bytes() == saved
+    assert (install / competing).read_bytes() == b"late"
+    assert log.read_text().count("systemctl disable --now") == 1
+    assert "docker compose" not in log.read_text()
+
+
+def test_still_active_service_blocks_copy_and_docker_start(migration):
+    install, log, run = migration
+    result = run(state="active")
+
+    assert result.returncode != 0 and "chanflex.service" in result.stderr
+    assert "docker compose" not in log.read_text()
+    assert not (install / "recovery.db").exists()
+
+
+def test_late_recovery_copy_blocks_staging(migration):
+    install, log, run = migration
+    result = run(competing="recovery.db")
+
+    assert result.returncode != 0 and "recovery.db" in result.stderr
+    assert "Recovery copy verified" not in result.stdout
+    assert (install / "recovery.db").read_bytes() == b"late"
+    assert not (install / "data/chanflex.db").exists()
+    assert not (install / "backups/.expected-users").exists()
+    assert "docker compose" not in log.read_text()
+
+
+def test_migration_stages_committed_accounts_and_independent_recovery(
+    migration, tmp_path
+):
+    install, log, run = migration
+    with closing(sqlite3.connect(tmp_path / "old.db")) as source:
+        source.execute("PRAGMA journal_mode=WAL")
+        source.execute("INSERT INTO users VALUES ('third')")
+        source.commit()
+        result = run()
+
+    assert result.returncode == 0, result.stderr
+    assert "Account marker installed" in result.stdout
+    assert "app.runtime migrate" in log.read_text()
+    assert "docker compose up" in log.read_text()
+    expected = ["first", "second", "third"]
+    marker = install / "backups/.expected-users"
+    assert json.loads(marker.read_text()) == expected
+    assert marker.stat().st_mode & 0o777 == 0o600
+    candidate, recovery = install / "data/chanflex.db", install / "recovery.db"
+    assert not candidate.samefile(recovery)
+    for path in (candidate, recovery):
+        with closing(sqlite3.connect(path)) as db:
+            assert [
+                row[0] for row in db.execute("SELECT id FROM users ORDER BY id")
+            ] == expected
 
 
 def test_enable_updates_sets_up_private_install_and_cron(tmp_path: Path) -> None:
