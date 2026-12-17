@@ -2,9 +2,6 @@ import hashlib
 import json
 from difflib import ndiff
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.db.models import CommunityProgram, Program
 from app.db.models.official_program import published_positions
 from app.db.models.program import WEEKDAYS
@@ -53,16 +50,9 @@ def _changes(before: list[str], after: list[str]) -> list[str]:
     ]
 
 
-async def restart_review(db: AsyncSession, program: Program, ended_run: str | None):
-    listing = await db.scalar(
-        select(CommunityProgram)
-        .where(
-            CommunityProgram.id == program.source_community_id,
-            CommunityProgram.withdrawn.is_(False),
-        )
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+def restart_review(
+    program: Program, ended_run: str | None, listing: CommunityProgram | None
+) -> dict | None:
     if not listing or listing.revision == program.source_revision:
         return None
     prior = next(
@@ -117,7 +107,8 @@ async def restart_review(db: AsyncSession, program: Program, ended_run: str | No
     current = _lines(personal)
     latest = _lines(listing.snapshot)
     return {
-        "listing": listing,
+        "revision": listing.revision,
+        "display_name": listing.display_name,
         "assignments": assignments,
         "review": hashlib.sha256(
             json.dumps(payload, sort_keys=True).encode()

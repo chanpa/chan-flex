@@ -288,7 +288,7 @@ async def archive_workout(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanMutations(db).set_archived(
+        await PlanMutations(db).set_workout_archived(
             current_user.id, program_id, workout_id=workout_id, archived=True
         )
     except PlanNotFound as exc:
@@ -306,7 +306,7 @@ async def restore_workout(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanMutations(db).set_archived(
+        await PlanMutations(db).set_workout_archived(
             current_user.id, program_id, workout_id=workout_id, archived=False
         )
     except PlanNotFound as exc:
