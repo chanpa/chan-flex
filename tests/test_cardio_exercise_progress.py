@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 
 import pytest
@@ -68,8 +69,42 @@ async def _finished_session(db, user, workout, finished_at, efforts):
 
 
 @pytest.mark.asyncio
+async def test_completed_strength_set_does_not_add_skipped_cardio_to_search(
+    client, db_session, workout_with_exercise
+):
+    run = Exercise(
+        name="Outdoor run",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=ActivityType.RUNNING,
+    )
+    db_session.add(run)
+    await db_session.commit()
+    workout = workout_with_exercise["workout"]
+    path = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    added = await client.post(
+        f"{path}/exercises", data={"exercise_id": run.id, "distance": 5}
+    )
+    assert added.status_code == 303
+    started = await client.post(f"{path}/start")
+    session_url = started.headers["location"]
+    active = await client.get(session_url)
+    assert run.name in active.text
+    set_url = re.search(r'data-set-url="([^"]+)"', active.text)[1]
+    logged = await client.post(
+        f"{set_url}/log", data={"weight_kg": 30, "reps_completed": 8}
+    )
+    assert logged.status_code == 200
+    assert (await client.post(f"{session_url}/finish")).status_code == 303
+
+    choices = await client.get("/progress/exercises")
+    assert choices.status_code == 200
+    assert workout_with_exercise["exercise"].name in choices.text
+    assert run.name not in choices.text
+
+
+@pytest.mark.asyncio
 async def test_two_walks_make_one_duration_point_for_the_selected_exercise(
-    db_session, user, workout_with_exercise
+    client, db_session, user, workout_with_exercise
 ):
     walk, other_walk = [
         Exercise(
@@ -101,6 +136,11 @@ async def test_two_walks_make_one_duration_point_for_the_selected_exercise(
         "Treadmill walk",
         "Hill walk",
     }
+
+    search = await client.get("/progress/exercises", params={"q": "walk"})
+    assert search.status_code == 200
+    for exercise in (walk, other_walk):
+        assert search.text.count(f"/progress/exercises?exercise_id={exercise.id}&") == 1
 
 
 @pytest.mark.asyncio

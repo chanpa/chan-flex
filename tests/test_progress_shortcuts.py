@@ -207,14 +207,24 @@ async def test_shared_exercise_progress_shows_only_current_users_history(
     await db_session.commit()
 
     response = await client.get(
-        f"/progress?tab=exercises&exercise_id={exercise.id}&range=all"
+        "/progress/exercises",
+        params={
+            "exercise_id": exercise.id,
+            "range": "all",
+            "return_to": f"/exercises/{exercise.id}",
+        },
     )
 
     assert response.status_code == 200
+    assert "Back to Exercise" in response.text
     assert "No qualifying Shared Progress Shortcut Exercise sessions" in response.text
     assert "Private Training Plan" not in response.text
     assert "Private Training Day" not in response.text
     assert not re.search(r"\b999\b", response.text)
+
+    choices = await client.get("/progress/exercises", params={"q": "Shared"})
+    assert choices.status_code == 200
+    assert "No Exercises match “Shared”" in choices.text
 
 
 @pytest.mark.asyncio

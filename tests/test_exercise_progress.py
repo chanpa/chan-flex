@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 
 import pytest
@@ -41,7 +42,7 @@ async def _session(db_session, user, workout, finished_at, rows):
 
 @pytest.mark.asyncio
 async def test_exercise_progress_combines_repeated_occurrences_per_session(
-    db_session, user, workout_with_exercise
+    client, db_session, user, workout_with_exercise
 ):
     exercise = workout_with_exercise["exercise"]
     workout = workout_with_exercise["workout"]
@@ -94,6 +95,60 @@ async def test_exercise_progress_combines_repeated_occurrences_per_session(
     assert [
         (item["weight_kg"], item["reps"]) for item in result["points"][0]["sets"]
     ] == [(100, 1), (200, 11), (120, 2), (80, 5), (90, 10)]
+
+    search = await client.get("/progress/exercises", params={"q": "Regression"})
+    assert search.status_code == 200
+    assert search.text.count(f"/progress/exercises?exercise_id={exercise.id}&") == 1
+
+
+@pytest.mark.asyncio
+async def test_history_search_excludes_later_additions_until_performed_and_finished(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    await _session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 10, 10),
+        [(workout_with_exercise["workout_exercise"], True, 50, 5)],
+    )
+    later = Exercise(
+        name="Later press",
+        category=ExerciseCategory.STRENGTH,
+        equipment=Equipment.BARBELL,
+    )
+    db_session.add(later)
+    await db_session.commit()
+    path = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    added = await client.post(
+        f"{path}/exercises", data={"exercise_id": later.id, "sets": 1, "reps": 5}
+    )
+    assert added.status_code == 303
+    assert later.name in (await client.get(path)).text
+
+    async def search():
+        response = await client.get("/progress/exercises", params={"q": "Later"})
+        assert response.status_code == 200
+        return response.text
+
+    assert "No Exercises match “Later”" in await search()
+    started = await client.post(f"{path}/start")
+    session_url = started.headers["location"]
+    assert (await client.post(f"{session_url}/finish")).status_code == 303
+    assert "No Exercises match “Later”" in await search()
+
+    started = await client.post(f"{path}/start")
+    session_url = started.headers["location"]
+    session = await client.get(session_url)
+    for set_url in re.findall(r'data-set-url="([^"]+)"', session.text):
+        logged = await client.post(
+            f"{set_url}/log", data={"weight_kg": 30, "reps_completed": 5}
+        )
+        assert logged.status_code == 200
+    assert "No Exercises match “Later”" in await search()
+    assert (await client.post(f"{session_url}/finish")).status_code == 303
+    assert f"/progress/exercises?exercise_id={later.id}&" in await search()
 
 
 @pytest.mark.asyncio
