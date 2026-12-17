@@ -10,6 +10,17 @@ TAB_PATHS = {
     "programs": "/progress/programs",
 }
 
+# These routes take precedence over the corresponding detail routes.
+RESERVED_PATHS = {
+    "/exercises/new",
+    "/exercises/search",
+    "/programs/discover",
+    "/programs/mine",
+    "/programs/new",
+    "/programs/published",
+    "/programs/saved",
+}
+
 
 def resolve_tab(path: str, legacy_tab: str) -> str:
     if path == TAB_PATHS["overview"] and legacy_tab in TAB_PATHS:
@@ -18,7 +29,7 @@ def resolve_tab(path: str, legacy_tab: str) -> str:
 
 
 def _return_link(value: str | None) -> tuple[str | None, str | None]:
-    if not value:
+    if not value or value in RESERVED_PATHS or value.endswith("/workouts/new"):
         return None, None
     routes = (
         (r"/exercises/[A-Za-z0-9_-]+", "Back to Exercise"),

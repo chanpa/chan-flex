@@ -1,7 +1,5 @@
 import re
 from datetime import datetime, timezone
-from html import unescape
-from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -16,7 +14,7 @@ from app.db.models import (
 )
 from app.db.models.exercise import Equipment, ExerciseCategory
 from app.services.timezones import local_datetime
-from tests.html_helpers import compact_html
+from tests.html_helpers import compact_html, link_query
 
 
 @pytest.fixture
@@ -91,7 +89,7 @@ async def test_overview_day_links_keep_custom_range_and_frequency(
     for headers in [{}, {"HX-Request": "true"}]:
         response = await client.get("/progress", params=filters, headers=headers)
         links = re.findall(r'href="(/progress\?[^"]*focus_start=[^"]*)"', response.text)
-        destinations = [parse_qs(urlsplit(unescape(link)).query) for link in links]
+        destinations = [link_query(link) for link in links]
         expected = {key: [value] for key, value in filters.items()}
         assert (
             destinations.count(dict(expected, focus_start=[day], focus_end=[day])) == 2
@@ -239,9 +237,17 @@ async def test_shared_exercise_progress_shows_only_current_users_history(
         "/programs/plan\n",
         "/programs/plan/workouts/",
         "/programs/plan/../another",
+        "/exercises/search",
+        "/exercises/new",
+        "/programs/new",
+        "/programs/mine",
+        "/programs/saved",
+        "/programs/discover",
+        "/programs/published",
+        "/programs/plan/workouts/new",
     ],
 )
-async def test_progress_rejects_external_and_malformed_return_urls(client, origin):
+async def test_progress_ignores_return_urls_outside_detail_pages(client, origin):
     response = await client.get("/progress", params={"return_to": origin})
 
     assert response.status_code == 200
@@ -277,7 +283,7 @@ async def test_progress_legacy_and_canonical_tabs_preserve_only_origin_on_switch
         links = re.findall(r'href="(/progress[^"]*)"', header)
         assert len(links) == 5
         for link in links:
-            assert parse_qs(urlsplit(unescape(link)).query) == {"return_to": [origin]}
+            assert link_query(link) == {"return_to": [origin]}
 
 
 async def test_return_links_do_not_grant_access_to_another_accounts_plan(

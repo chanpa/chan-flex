@@ -1,7 +1,5 @@
 import re
 from datetime import date, datetime, timedelta
-from html import unescape
-from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from app.db.models import (
@@ -14,6 +12,7 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.services.progress import ProgressService
+from tests.html_helpers import link_query
 
 
 async def _finished_session(
@@ -263,9 +262,7 @@ async def test_same_day_runs_share_a_local_week_until_filtered(
     assert len(links) == 2
     expected = dict(filters, focus_start="2026-03-09", focus_end="2026-03-15")
     for link in links:
-        assert parse_qs(urlsplit(unescape(link)).query) == {
-            key: [value] for key, value in expected.items()
-        }
+        assert link_query(link) == {key: [value] for key, value in expected.items()}
 
     combined = await progress()
     assert combined["points"][0]["start"] == monday
