@@ -28,8 +28,10 @@ Stop at any error or mismatch and follow the rollback section below.
 4. For SQLite run `python3 stage_sqlite.py preflight .` from the private
    installation directory **before blocking traffic**. Use Python with
    SQLite support. Stop if `recovery.db`, `data/chanflex.db` or
-   `backups/.expected-users` is present. Keep the existing files intact and
-   choose a fresh destination.
+   `backups/.expected-users` is present. Also stop if either database has
+   a `-wal`, `-shm` or `-journal` file beside it, even if the database itself
+   is missing. SQLite can apply a previous installation's changes or remove
+   its journal on open. Keep all files intact and choose a fresh destination.
 
 ## Freeze writes and copy
 
@@ -58,7 +60,9 @@ Set OLD_DB to the verified absolute path. Use the SQLite backup API through
 the same staging script as server setup to include committed WAL data.
 Use `sqlite+aiosqlite:////data/chanflex.db` in runtime.env. The script reports
 each completed step and refuses to overwrite a file that appeared after
-preflight. Keep the separate recovery copy even if a later step fails.
+preflight. It checks both databases for sidecar files again during transfer.
+Keep the destination private and free of other writers through startup.
+Keep the separate recovery copy even if a later step fails.
 
 ```sh
 set -eu

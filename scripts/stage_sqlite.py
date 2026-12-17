@@ -19,6 +19,12 @@ def preflight(paths):
         raise SystemExit(f"{path} already exists. Keep it and use a fresh destination.")
 
 
+def sidecars(*databases):
+    for database in databases:
+        for suffix in ("-wal", "-shm", "-journal"):
+            yield database.with_name(database.name + suffix)
+
+
 def verified_backup(source, snapshot):
     uri = source.absolute().as_uri() + "?mode=ro"
     with (
@@ -45,14 +51,18 @@ def transfer(source, recovery, database, marker):
         snapshot = Path(temp) / "snapshot.db"
         accounts = verified_backup(source, snapshot)
         # Publish only a complete backup, without replacing an earlier one.
+        preflight(sidecars(recovery))
         os.link(snapshot, recovery)
         print(f"Recovery copy verified at {recovery}", flush=True)
+        preflight(sidecars(database))
         with snapshot.open("rb") as copy, database.open("xb") as target:
             shutil.copyfileobj(copy, target)
     print(f"Database staged at {database}", flush=True)
     with marker.open("x") as file:
         json.dump(accounts, file)
     print(f"Account marker installed at {marker}", flush=True)
+    # SQLite could replay or delete a foreign journal that appeared while copying.
+    preflight(sidecars(recovery, database))
 
 
 def main():
@@ -69,6 +79,7 @@ def main():
     try:
         if args.step == "preflight":
             preflight((recovery, database, marker))
+            preflight(sidecars(recovery, database))
         elif args.source is None:
             parser.error("transfer requires a source database")
         else:

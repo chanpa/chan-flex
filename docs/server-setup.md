@@ -8,7 +8,8 @@ offers three choices:
    GHCR image digest and Google settings, writes protected runtime files,
    initializes the database and checks health. Use only on an empty install.
 2. **Migrate existing SQLite install** asks for the old database path and
-   checks for an existing recovery copy, database or account marker before
+   checks for an existing recovery copy, database, account marker or SQLite
+   sidecar files (`-wal`, `-shm`, `-journal`) for either copy before
    stopping the named systemd service (default `chanflex.service`). Once the
    service is inactive, setup verifies a separate recovery copy, stages the
    database and records the verified accounts. It reports each completed step

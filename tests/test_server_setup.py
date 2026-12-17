@@ -2,13 +2,27 @@ import json
 import os
 import sqlite3
 import subprocess
+from collections.abc import Callable
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
 
 REPO = Path(__file__).resolve().parents[1]
+SQLITE_SUFFIXES = ("", "-wal", "-shm", "-journal")
+RECOVERY_FILES = [f"recovery.db{suffix}" for suffix in SQLITE_SUFFIXES]
+CANDIDATE_FILES = [f"data/chanflex.db{suffix}" for suffix in SQLITE_SUFFIXES]
+MARKER = "backups/.expected-users"
+
+
+@dataclass(frozen=True)
+class Migration:
+    source: Path
+    install: Path
+    log: Path
+    run: Callable[..., subprocess.CompletedProcess[str]]
 
 
 def executable(path: Path, contents: str) -> None:
@@ -17,7 +31,7 @@ def executable(path: Path, contents: str) -> None:
 
 
 @pytest.fixture
-def migration(tmp_path: Path):
+def migration(tmp_path: Path) -> Migration:
     source = tmp_path / "old.db"
     with closing(sqlite3.connect(source)) as db:
         db.executescript("""
@@ -63,64 +77,65 @@ if [ "$2" = show ]; then echo "$STATE"; fi
             },
         )
 
-    return install, log, run
+    return Migration(source=source, install=install, log=log, run=run)
 
 
 def test_clean_install_still_refuses_existing_database(migration):
-    install, log, run = migration
-    database = install / "data/chanflex.db"
+    database = migration.install / "data/chanflex.db"
     database.write_bytes(b"existing")
 
-    result = run(choice=1)
+    result = migration.run(choice=1)
 
     assert result.returncode != 0 and "already exists" in result.stderr
     assert database.read_bytes() == b"existing"
-    assert not log.read_text()
+    assert not migration.log.read_text()
 
 
-def test_no_accounts_blocks_publication_and_startup(migration, tmp_path):
-    install, log, run = migration
-    with closing(sqlite3.connect(tmp_path / "old.db")) as source:
+def test_no_accounts_blocks_publication_and_startup(migration):
+    with closing(sqlite3.connect(migration.source)) as source:
         source.execute("DELETE FROM users")
         source.commit()
 
-    result = run()
+    result = migration.run()
 
     assert result.returncode != 0 and "No existing user accounts" in result.stderr
-    assert not (install / "recovery.db").exists()
-    assert not (install / "data/chanflex.db").exists()
-    assert not (install / "backups/.expected-users").exists()
-    assert "docker compose" not in log.read_text()
+    assert not (migration.install / "recovery.db").exists()
+    assert not (migration.install / "data/chanflex.db").exists()
+    assert not (migration.install / MARKER).exists()
+    assert "docker compose" not in migration.log.read_text()
 
 
 @pytest.mark.parametrize(
-    "occupied", ["data/chanflex.db", "backups/.expected-users", "recovery.db"]
+    "occupied",
+    [*CANDIDATE_FILES, *RECOVERY_FILES, MARKER],
 )
 def test_occupied_destination_refused_before_shutdown(migration, occupied):
-    install, log, run = migration
-    path = install / occupied
+    path = migration.install / occupied
     path.write_bytes(b"existing")
 
-    result = run()
+    result = migration.run()
 
-    assert "systemctl" not in log.read_text()
+    assert "systemctl" not in migration.log.read_text()
+    assert "docker compose" not in migration.log.read_text()
     assert result.returncode != 0 and path.name in result.stderr
     assert path.read_bytes() == b"existing"
 
 
-@pytest.mark.parametrize("competing", ["data/chanflex.db", "backups/.expected-users"])
+@pytest.mark.parametrize(
+    "competing",
+    [*CANDIDATE_FILES, MARKER],
+)
 def test_interrupted_transfer_preserves_competing_file_and_recovery(
     migration, competing
 ):
-    install, log, run = migration
-    result = run(competing=competing)
+    result = migration.run(competing=competing)
 
     assert result.returncode != 0
     assert "Recovery copy verified" in result.stdout
     assert "Account marker installed" not in result.stdout
     assert competing in result.stderr
-    assert (install / competing).read_bytes() == b"late"
-    recovery = install / "recovery.db"
+    assert (migration.install / competing).read_bytes() == b"late"
+    recovery = migration.install / "recovery.db"
     with closing(sqlite3.connect(recovery)) as db:
         assert db.execute("SELECT id FROM users ORDER BY id").fetchall() == [
             ("first",),
@@ -128,55 +143,54 @@ def test_interrupted_transfer_preserves_competing_file_and_recovery(
         ]
     saved = recovery.read_bytes()
 
-    retry = run()
+    retry = migration.run()
 
     assert retry.returncode != 0 and "recovery.db already exists" in retry.stderr
     assert recovery.read_bytes() == saved
-    assert (install / competing).read_bytes() == b"late"
-    assert log.read_text().count("systemctl disable --now") == 1
-    assert "docker compose" not in log.read_text()
+    assert (migration.install / competing).read_bytes() == b"late"
+    assert migration.log.read_text().count("systemctl disable --now") == 1
+    assert "docker compose" not in migration.log.read_text()
 
 
 def test_still_active_service_blocks_copy_and_docker_start(migration):
-    install, log, run = migration
-    result = run(state="active")
+    result = migration.run(state="active")
 
     assert result.returncode != 0 and "chanflex.service" in result.stderr
-    assert "docker compose" not in log.read_text()
-    assert not (install / "recovery.db").exists()
+    assert "docker compose" not in migration.log.read_text()
+    assert not (migration.install / "recovery.db").exists()
 
 
-def test_late_recovery_copy_blocks_staging(migration):
-    install, log, run = migration
-    result = run(competing="recovery.db")
+@pytest.mark.parametrize("competing", RECOVERY_FILES)
+def test_late_recovery_files_block_staging(migration, competing):
+    result = migration.run(competing=competing)
 
-    assert result.returncode != 0 and "recovery.db" in result.stderr
+    assert result.returncode != 0 and competing in result.stderr
     assert "Recovery copy verified" not in result.stdout
-    assert (install / "recovery.db").read_bytes() == b"late"
-    assert not (install / "data/chanflex.db").exists()
-    assert not (install / "backups/.expected-users").exists()
-    assert "docker compose" not in log.read_text()
+    assert (migration.install / competing).read_bytes() == b"late"
+    assert not (migration.install / "data/chanflex.db").exists()
+    assert not (migration.install / MARKER).exists()
+    assert "docker compose" not in migration.log.read_text()
 
 
-def test_migration_stages_committed_accounts_and_independent_recovery(
-    migration, tmp_path
-):
-    install, log, run = migration
-    with closing(sqlite3.connect(tmp_path / "old.db")) as source:
+def test_migration_stages_committed_accounts_and_independent_recovery(migration):
+    with closing(sqlite3.connect(migration.source)) as source:
         source.execute("PRAGMA journal_mode=WAL")
         source.execute("INSERT INTO users VALUES ('third')")
         source.commit()
-        result = run()
+        result = migration.run()
 
     assert result.returncode == 0, result.stderr
     assert "Account marker installed" in result.stdout
-    assert "app.runtime migrate" in log.read_text()
-    assert "docker compose up" in log.read_text()
+    assert "app.runtime migrate" in migration.log.read_text()
+    assert "docker compose up" in migration.log.read_text()
     expected = ["first", "second", "third"]
-    marker = install / "backups/.expected-users"
+    marker = migration.install / MARKER
     assert json.loads(marker.read_text()) == expected
     assert marker.stat().st_mode & 0o777 == 0o600
-    candidate, recovery = install / "data/chanflex.db", install / "recovery.db"
+    candidate, recovery = (
+        migration.install / "data/chanflex.db",
+        migration.install / "recovery.db",
+    )
     assert not candidate.samefile(recovery)
     for path in (candidate, recovery):
         with closing(sqlite3.connect(path)) as db:
