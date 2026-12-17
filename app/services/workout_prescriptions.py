@@ -125,8 +125,8 @@ def capture_prescription(
 def prescribed_occurrences(session: WorkoutSession) -> dict[str, Occurrence]:
     """Starting facts by Workout Exercise ID, independent of performance order."""
     return {
-        str(row["workout_exercise_id"]): row
-        for row in session.prescription or ()
+        str(row["workout_exercise_id"]): {"position": index, **row}
+        for index, row in enumerate(session.prescription or (), 1)
         if row.get("workout_exercise_id")
     }
 
@@ -136,7 +136,7 @@ def cardio_occurrences(session: WorkoutSession) -> dict[str, CardioOccurrence]:
     return {
         occurrence_id: CardioOccurrence(
             exercise_id=row["exercise_id"],
-            position=row.get("position", index),
+            position=row["position"],
             activity_type=ActivityType(row["activity_type"])
             if row.get("activity_type")
             else None,
@@ -145,9 +145,7 @@ def cardio_occurrences(session: WorkoutSession) -> dict[str, CardioOccurrence]:
             targets=row["targets"],
             notes=row.get("notes"),
         )
-        for index, (occurrence_id, row) in enumerate(
-            prescribed_occurrences(session).items()
-        )
+        for occurrence_id, row in prescribed_occurrences(session).items()
         if row.get("exercise_type") == "cardio" and isinstance(row.get("targets"), dict)
     }
 
@@ -174,18 +172,13 @@ def references_occurrence(session: WorkoutSession, occurrence_id: str) -> bool:
 
 
 def performance_order(session: WorkoutSession) -> list[str]:
-    """Use saved order first. Older sessions may have only positions or sets."""
+    """Use saved order first, then captured positions and recorded work."""
     positions = {
-        key: row.get("position", index)
-        for index, (key, row) in enumerate(prescribed_occurrences(session).items(), 1)
+        key: row["position"] for key, row in prescribed_occurrences(session).items()
     }
     for key, option in _pending_options(session):
         positions[key] = option["position"]
-    recorded = (
-        (*session.sets, *session.cardio_results)
-        if session.is_finished
-        else session.sets
-    )
+    recorded = (*session.sets, *session.cardio_results)
     for item in recorded:
         positions.setdefault(item.workout_exercise_id, float("inf"))
 

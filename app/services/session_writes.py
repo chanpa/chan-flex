@@ -193,8 +193,10 @@ class SessionWrites:
         if session.is_finished:
             raise SessionStateConflict("Finished Sessions cannot be reordered.")
 
-        session_sets = session.sets
-        occurrences = {item.workout_exercise_id for item in session_sets}
+        occurrences = {
+            item.workout_exercise_id
+            for item in (*session.sets, *session.cardio_results)
+        }
         occurrences.update(cardio_occurrences(session))
         occurrences.update(pending_choices(session))
         if (

@@ -417,10 +417,8 @@ async def test_active_session_detail_assembles_suggestions_per_exercise_and_set(
     assert rows[(second.id, 2)]["suggested_reps"] == 7
 
 
-@pytest.mark.parametrize("partial_order", [False, True])
-async def test_recorded_cardio_survives_removal_without_a_prescription(
-    client, db_session, user, workout_with_exercise, partial_order
-):
+@pytest.fixture
+async def legacy_run(db_session, workout_with_exercise):
     workout = workout_with_exercise["workout"]
     run = WorkoutExercise(
         workout_id=workout.id,
@@ -436,6 +434,83 @@ async def test_recorded_cardio_survives_removal_without_a_prescription(
         measurement_units={"distance": "km"},
     )
     db_session.add(run)
+    await db_session.flush()
+    return run
+
+
+@pytest.mark.parametrize("saved_order", [False, True])
+async def test_resume_and_reorder_keep_recorded_cardio_without_a_prescription(
+    client, db_session, user, workout_with_exercise, legacy_run, saved_order
+):
+    workout = workout_with_exercise["workout"]
+    first = workout_with_exercise["workout_exercise"]
+    second = WorkoutExercise(
+        workout_id=workout.id, exercise_id=first.exercise_id, position=3, sets=1, reps=8
+    )
+    db_session.add(second)
+    await db_session.flush()
+    session = await record_session(
+        db_session,
+        workout,
+        user,
+        start=1,
+        finish=None,
+        sets=[(first.id, False, None, None), (second.id, False, None, None)],
+    )
+    occurrence_id = legacy_run.id
+    if saved_order:
+        session.exercise_order = [first.id, second.id, occurrence_id]
+    db_session.add(
+        CardioResult(
+            session_id=session.id,
+            workout_exercise_id=occurrence_id,
+            duration_seconds=900,
+            measurements={"distance": 2.5},
+            notes="Warm-up",
+            completed_at=datetime(2026, 3, 1, 10, 30),
+        )
+    )
+    await db_session.commit()
+    path = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    removed = await client.post(f"{path}/exercises/{occurrence_id}/delete")
+    assert removed.status_code == 303
+    url = f"/sessions/{session.id}"
+    resumed = await client.get(url)
+    assert resumed.status_code == 200
+    cards = re.findall(r'data-exercise-id="([^"]+)"', resumed.text)
+    assert cards[-1] == occurrence_id
+    assert set(cards[:-1]) == {first.id, second.id}
+    assert "Legacy Run" in resumed.text
+    assert "Warm-up" in resumed.text
+    assert "15:00" in resumed.text
+    assert "<dd>2.5</dd>" in resumed.text
+    assert "8 km" not in resumed.text
+    assert "data-cardio-url" not in resumed.text
+
+    moved = await client.post(f"{url}/order", json={"exercise_ids": cards[::-1]})
+    assert moved.status_code == 409
+    order = [cards[1], cards[0], occurrence_id]
+    saved = await client.post(f"{url}/order", json={"exercise_ids": order})
+    assert saved.status_code == 200
+    reloaded = await client.get(url)
+    assert re.findall(r'data-exercise-id="([^"]+)"', reloaded.text) == order
+    assert (await client.post(f"{url}/finish")).status_code == 303
+    await db_session.refresh(session)
+    assert session.prescription is None
+    assert session.exercise_order == order
+    assert session.is_finished
+    history = await client.get(url)
+    assert history.status_code == 200
+    assert "Warm-up" in history.text
+    assert "15:00" in history.text
+    assert "<dd>2.5</dd>" in history.text
+
+
+@pytest.mark.parametrize("partial_order", [False, True])
+async def test_recorded_cardio_survives_removal_without_a_prescription(
+    client, db_session, user, workout_with_exercise, legacy_run, partial_order
+):
+    workout = workout_with_exercise["workout"]
     strength_id = workout_with_exercise["workout_exercise"].id
     session = await record_session(
         db_session, workout, user, start=1, finish=1, sets=[(strength_id, True, 40, 4)]
@@ -445,7 +520,7 @@ async def test_recorded_cardio_survives_removal_without_a_prescription(
     db_session.add(
         CardioResult(
             session_id=session.id,
-            workout_exercise_id=run.id,
+            workout_exercise_id=legacy_run.id,
             duration_seconds=720,
             measurements={"distance": 2},
             notes="Early effort",
@@ -453,7 +528,7 @@ async def test_recorded_cardio_survives_removal_without_a_prescription(
         )
     )
     await db_session.commit()
-    occurrence_id = run.id
+    occurrence_id = legacy_run.id
     url = f"/programs/{workout.program_id}/workouts/{workout.id}"
     assert (
         await client.post(f"{url}/exercises/{occurrence_id}/delete")

@@ -146,7 +146,7 @@
     </div>
 {% endmacro %}
 
-{% macro finished(cardio) %}
+{% macro read_only(cardio) %}
     <div class="p-4 space-y-4">
         {% if cardio.targets or cardio.target_notes %}
             {{ targets(cardio) }}

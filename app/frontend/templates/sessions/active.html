@@ -181,9 +181,12 @@
                 {% if target and target.notes and not cardio %}
                     <p class="text-sm break-words mb-3">{{ target.notes }}</p>
                 {% endif %}
-                {% if cardio %}
+                {% if cardio and cardio.fields is defined %}
                     {{ cardio_ui.active(cardio, ws.id, group.workout_exercise_id) }}
-                {% elif not choices %}
+                {% elif cardio %}
+                    {{ cardio_ui.read_only(cardio) }}
+                {% endif %}
+                {% if group.sets %}
                     <div class="divide-y divide-[var(--border-subtle)]">
                         {% for row in group.sets %}
                             {% set s = row.set %}

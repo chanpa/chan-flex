@@ -182,14 +182,13 @@ class WorkoutHistory:
             key: _cardio_card(snapshot, results.get(key), previous.get(key, [None])[0])
             for key, snapshot in cardio.items()
         }
-        if session.is_finished:
-            # Show recorded facts even when the original targets and units are unknown.
-            for key, result in results.items():
-                if key not in cards:
-                    cards[key] = {
-                        "result": result,
-                        "saved_rows": cardio_result_rows(result, None),
-                    }
+        # A recorded effort without its prescription is still readable on resume.
+        for key, result in results.items():
+            if key not in cards:
+                cards[key] = {
+                    "result": result,
+                    "saved_rows": cardio_result_rows(result, None),
+                }
         return cards
 
 

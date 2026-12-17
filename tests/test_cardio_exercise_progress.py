@@ -144,6 +144,43 @@ async def test_two_walks_make_one_duration_point_for_the_selected_exercise(
 
 
 @pytest.mark.asyncio
+async def test_repeated_efforts_keep_prescription_order_with_a_missing_position(
+    db_session, user, workout_with_exercise
+):
+    walk = Exercise(
+        name="Repeated walk",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=ActivityType.WALKING,
+    )
+    db_session.add(walk)
+    await db_session.flush()
+    session = await _finished_session(
+        db_session,
+        user,
+        workout_with_exercise["workout"],
+        datetime(2026, 3, 10, 10),
+        [(walk, 600, {}), (walk, 900, {})],
+    )
+    # The shorter walk was performed first but prescribed second.
+    await db_session.refresh(session, ["cardio_results"])
+    session.cardio_results.sort(key=lambda result: result.duration_seconds)
+    second, first = map(dict, session.prescription)
+    first["position"] = 1
+    del second["position"]
+    session.prescription = [first, second]
+    await db_session.commit()
+
+    result = await ProgressService(db_session).get_exercise_progress(
+        user.id, exercise_id=walk.id, range_key="all"
+    )
+    efforts = result["points"][0]["efforts"]
+    assert [effort["workout_exercise_id"] for effort in efforts] == [
+        first["workout_exercise_id"],
+        second["workout_exercise_id"],
+    ]
+
+
+@pytest.mark.asyncio
 async def test_cardio_chart_uses_paired_rates_weighted_values_and_missing_gaps(
     db_session, user, workout_with_exercise
 ):
