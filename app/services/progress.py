@@ -826,6 +826,7 @@ class ProgressService:
             select(
                 SessionSet, WorkoutSession, WorkoutExercise, Exercise, Workout, Program
             )
+            .select_from(SessionSet)
             .join(WorkoutSession, WorkoutSession.id == SessionSet.session_id)
             .join(
                 WorkoutExercise,
@@ -843,24 +844,7 @@ class ProgressService:
             )
         )
 
-        exercise_query = (
-            select(Exercise)
-            .join(WorkoutExercise, WorkoutExercise.exercise_id == Exercise.id)
-            .join(Workout, Workout.id == WorkoutExercise.workout_id)
-            .join(Program, Program.id == Workout.program_id)
-            .join(WorkoutSession, WorkoutSession.workout_id == Workout.id)
-            .join(
-                SessionSet,
-                SessionSet.session_id == WorkoutSession.id,
-            )
-            .where(
-                WorkoutSession.user_id == user_id,
-                Program.user_id == user_id,
-                WorkoutSession.finished_at.is_not(None),
-                SessionSet.completed.is_(True),
-                WorkoutExercise.workout_id == Workout.id,
-            )
-        )
+        exercise_query = base_rows.with_only_columns(Exercise)
         if query.strip():
             exercise_query = exercise_query.where(
                 Exercise.name.ilike(f"%{query.strip()}%")
