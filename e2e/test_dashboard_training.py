@@ -204,6 +204,69 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
                 main.get_by_role("button", name="Start next workout: Day A")
             ).to_be_visible()
 
+            for card, label, days_off, assignment in (
+                (main, name, 2, "Day A"),
+                (other, other_name, 1, "Other A"),
+            ):
+                await card.get_by_role("link", name=label).click()
+                await page.get_by_text("Recommended rest days: 0").click()
+                await page.get_by_label("Full days off").fill(str(days_off))
+                await page.get_by_role("button", name="Save rest days").click()
+                await page.get_by_text("Weekly schedule", exact=True).click()
+                for day in await days.all():
+                    await day.select_option(label=assignment)
+                await page.get_by_role("button", name="Save schedule").click()
+                await expect(schedule).to_be_visible()
+                await dashboard()
+
+            await expect(main).to_contain_text("2 full days off")
+            await expect(other).to_contain_text("1 full day off")
+            await expect(day_a).to_contain_text("Scheduled today")
+            await expect(day_a.get_by_role("button")).to_have_count(1)
+            await expect(
+                other.get_by_role("listitem").filter(has_text="Other A")
+            ).to_contain_text("Scheduled today")
+            await day_a.get_by_role("button").click()
+            await expect(page.get_by_role("heading", name="Day A")).to_be_visible()
+            await dashboard()
+            await expect(active).to_contain_text("Day A")
+            assert (await active.bounding_box())["y"] < (await programs.bounding_box())[
+                "y"
+            ]
+            await other.get_by_role("button", name="Start Other A").click()
+            await expect(
+                page.get_by_role("heading", name="Resume an Active Session")
+            ).to_be_visible()
+            await page.get_by_role("link", name="Resume Day A").click()
+            page.once("dialog", lambda dialog: dialog.accept())
+            await page.get_by_role("button", name="Abandon").click()
+            await expect(page).to_have_url(f"{base_url}/sessions")
+            await dashboard()
+            await expect(main).to_contain_text("2 full days off")
+
+            program_url = f"{base_url}/programs/{program_id}"
+            await page.goto(program_url)
+            await page.get_by_role("button", name="Pause", exact=True).click()
+            await dashboard()
+            await expect(main).to_contain_text("Paused")
+            await expect(main).not_to_contain_text("Suggested return")
+            await expect(main).not_to_contain_text("Scheduled today")
+            await expect(main.get_by_role("button", name="Start")).to_have_count(0)
+            await expect(other).to_contain_text("1 full day off")
+            await page.goto(program_url)
+            await page.get_by_role("button", name="Resume", exact=True).click()
+            await dashboard()
+            await expect(main).to_contain_text("2 full days off")
+            for action in ("archive", "restore"):
+                response = await context.request.post(
+                    f"{program_url}/{action}", max_redirects=0
+                )
+                assert response.status == 303
+            await dashboard()
+            await expect(main).not_to_contain_text("Suggested return")
+            await expect(day_a).to_contain_text("Next Workout")
+            await expect(other).to_contain_text("1 full day off")
+
             for completed_program in (program_id, other_program_id):
                 response = await context.request.post(
                     f"{base_url}/programs/{completed_program}/archive", max_redirects=0

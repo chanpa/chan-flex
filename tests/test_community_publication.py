@@ -11,6 +11,7 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     workout_exercise = workout_with_exercise["workout_exercise"]
     workout_exercise.notes = "Shared prescription note"
     program.progression = "Add weight when ready"
+    program.rest_days = 3
     await db_session.commit()
 
     preview = await client.get(f"/programs/{program.id}/publish")
@@ -64,6 +65,16 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert "Coach Jo" in public.text
     assert "viewer@example.test" not in public.text
     assert "Shared prescription note" in public.text
+    assert "Recommended rest days: 3" in public.text
+    followed = await anonymous_client.post(f"/programs/discover/{listing.id}/follow")
+    copy_url = followed.headers["location"]
+    assert "Recommended rest days: 3" in (await anonymous_client.get(copy_url)).text
+    await anonymous_client.post(copy_url + "/rest", data={"rest_days": "1"})
+    assert "Recommended rest days: 1" in (await anonymous_client.get(copy_url)).text
+    assert (
+        "Recommended rest days: 3"
+        in (await anonymous_client.get(f"/programs/discover/{listing.id}")).text
+    )
 
     program.name = "Updated private title"
     program.description = "v2 description"
@@ -691,6 +702,7 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
         "name": "Original",
         "description": "Personal training",
         "duration_weeks": 6,
+        "rest_days": 1,
         "workouts": [
             {
                 "name": "First day",
@@ -723,6 +735,7 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
         )[0]
 
     old = await current_workout()
+    assert "Recommended rest days: 1" in (await client.get(copy)).text
     old_id = old.rsplit("/", 1)[1]
     scheduled = await client.post(f"{copy}/schedule", data={"Monday": old_id})
     assert scheduled.status_code == 303
@@ -741,6 +754,7 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
     listing.snapshot = {
         **first,
         "name": "Next plan",
+        "rest_days": 3,
         "workouts": [
             {
                 "name": "New day",
@@ -771,6 +785,7 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
         assert result.headers["location"] == copy
     assert "Clear schedule" not in (await client.get(copy)).text
     assert "Next plan" in (await client.get(copy)).text
+    assert "Recommended rest days: 3" in (await client.get(copy)).text
     assert "Update available" not in (await client.get(url)).text
     assert "New prescription" in (await client.get(await current_workout())).text
     assert "Old prescription" in (await client.get(old)).text
