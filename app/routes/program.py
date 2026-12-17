@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.program import WEEKDAYS
 from app.db.models import (
     CommunityProgram,
     CommunityReport,
@@ -714,6 +715,7 @@ async def get_program(
             if program.is_archived
             else None,
             "run": program.current_run,
+            "weekdays": WEEKDAYS,
         },
         current_user=current_user,
         active_page="programs",
@@ -825,6 +827,7 @@ async def restore_program(
             review = await restart_review(db, program, ended_run)
             if choice == "adopt" and review and review["review"] == form.get("review"):
                 listing = review["listing"]
+                program.schedule = {}
                 for workout in program.workouts:
                     workout.is_archived = True
                 await apply_prescription(db, program, listing.snapshot, community=True)
@@ -885,3 +888,28 @@ async def create_program(
     await db.commit()
 
     return RedirectResponse(url=f"/programs/{program.id}", status_code=303)
+
+
+@router.post("/{program_id}/schedule")
+async def save_schedule(
+    request: Request,
+    program_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    await lock_user_writes(db, current_user.id)
+    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
+    if not program or program.is_archived:
+        raise HTTPException(status_code=404, detail="Program not found")
+
+    form = await request.form()
+    available = {workout.id for workout in program.available_workouts}
+    schedule = {}
+    for day, workout_id in form.multi_items():
+        if day not in WEEKDAYS or (workout_id and workout_id not in available):
+            raise HTTPException(status_code=422, detail="Invalid weekday or Workout")
+        if workout_id:
+            schedule[day] = workout_id
+    program.schedule = schedule
+    await db.commit()
+    return RedirectResponse(f"/programs/{program_id}", status_code=303)

@@ -2905,8 +2905,15 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                         "button", name=label, exact=True
                     ).click()
 
+                await viewer_page.get_by_text("Weekly schedule", exact=True).click()
+                monday = viewer_page.locator('select[name="Monday"]')
+                selection = await monday.select_option(index=1)
+                await choose("Save schedule")
                 await choose("Complete Run")
                 await choose("Run again")
+                await expect(
+                    viewer_page.get_by_text("Adopting clears your private schedule")
+                ).to_be_visible()
                 await expect(
                     viewer_page.get_by_text("Your private edits")
                 ).to_be_visible()
@@ -2920,7 +2927,11 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 ).to_be_visible()
                 await viewer_page.get_by_role("link", name="Cancel").click()
                 await choose("Run again")
+                await expect(
+                    viewer_page.get_by_text("Adopting clears your private schedule")
+                ).to_be_visible()
                 await choose("Keep my plan")
+                await expect(monday).to_have_value(selection[0])
                 await expect(
                     viewer_page.get_by_role("heading", name="My Personalized Copy")
                 ).to_be_visible()
@@ -2931,6 +2942,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                     viewer_page.get_by_text("Published changes since revision 1")
                 ).to_be_visible()
                 await choose("Confirm adoption")
+                await expect(monday).to_have_value("")
                 await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
                 await expect(
                     viewer_page.get_by_role("heading", name=name)
