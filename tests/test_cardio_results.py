@@ -294,6 +294,53 @@ async def test_cardio_timer_reopens_and_excludes_paused_time(
     ] == {"duration": 21}
 
 
+async def test_switching_timers_rejects_a_delayed_stop_and_excludes_paused_time(
+    client, cardio_session, monkeypatch
+):
+    _, session, first, second = cardio_session
+    clock = 1_800_000_000_000
+    monkeypatch.setattr("app.services.cardio_timers.time_ns", lambda: clock * 1_000_000)
+    first_id, second_id = (path.rsplit("/", 1)[-1] for path in (first, second))
+    start = {"action": "start", "revision": 0}
+    started = await client.post(f"{first}/timer", json=start)
+    original = started.json()["timers"][first_id]["revision"]
+    clock += 2_500
+    switched = await client.post(f"{second}/timer", json=start)
+    paused = switched.json()["timers"][first_id]
+    assert paused == {"state": "paused", "revision": original + 1, "elapsed_ms": 2500}
+
+    clock += 8_000
+    delayed = await client.post(
+        f"{first}/timer", json={"action": "stop", "revision": original}
+    )
+    assert delayed.status_code == 409
+    current = delayed.json()["timers"]
+    assert current[first_id] == paused
+    assert current[second_id]["state"] == "running"
+    assert current[second_id]["elapsed_ms"] == 8000
+
+    resumed = await client.post(
+        f"{first}/timer",
+        json={"action": "resume", "revision": current[first_id]["revision"]},
+    )
+    assert resumed.status_code == 200
+    timers = resumed.json()["timers"]
+    assert timers[second_id]["state"] == "paused"
+    assert timers[second_id]["elapsed_ms"] == 8000
+    clock += 1_500
+    choice = {"timer_choice": "record", "timer_occurrence": first_id}
+    finish = f"{session}/finish"
+    stale = await client.post(finish, data={**choice, "timer_revision": original})
+    assert stale.status_code == 409
+    choice["timer_revision"] = timers[first_id]["revision"]
+    assert (await client.post(finish, data=choice)).status_code == 303
+    recorded = await client.post(f"{first}/log", data={"duration": "99"})
+    assert recorded.json()["measurements"] == {"duration": 4}
+    assert (
+        await client.post(f"{second}/log", data={"duration": "99"})
+    ).status_code == 404
+
+
 async def test_concurrent_timer_starts_and_delayed_retry_leave_one_running(
     client, cardio_session, race_posts, monkeypatch
 ):
@@ -318,6 +365,77 @@ async def test_concurrent_timer_starts_and_delayed_retry_leave_one_running(
     assert timers[second_id]["state"] == "running"
     assert timers[second_id]["elapsed_ms"] == 8_000
     assert (await client.post(f"{session}/finish")).status_code == 409
+
+
+async def test_manual_completion_clears_only_its_timer_and_invalidates_finish(
+    client, cardio_session
+):
+    _, session, first, second = cardio_session
+    first_id, second_id = (path.rsplit("/", 1)[-1] for path in (first, second))
+    start = {"action": "start", "revision": 0}
+    assert (await client.post(f"{first}/timer", json=start)).status_code == 200
+    switched = await client.post(f"{second}/timer", json=start)
+    timers = switched.json()["timers"]
+    reviewed = {
+        "timer_choice": "record",
+        "timer_occurrence": second_id,
+        "timer_revision": timers[second_id]["revision"],
+    }
+
+    manual = await client.post(f"{second}/log", data={"duration": "30"})
+    assert manual.status_code == 200
+    stale = await client.post(
+        f"{session}/finish", data=reviewed, headers={"Accept": "application/json"}
+    )
+    assert stale.status_code == 409
+    assert stale.json()["timers"] == {first_id: timers[first_id]}
+    assert (await client.post(f"{session}/finish")).status_code == 303
+    finished = (await client.get(session)).text
+    assert finished.count("Recorded result") == 1
+    assert "Skipped" in finished
+    retry = await client.post(f"{second}/log", data={"duration": "99"})
+    assert retry.json()["measurements"] == {"duration": 30}
+
+
+async def test_record_and_finish_requires_one_second_and_preserves_the_result_on_retry(
+    client, cardio_session, monkeypatch
+):
+    _, session, first, _ = cardio_session
+    clock = 1_800_000_000_000
+    monkeypatch.setattr("app.services.cardio_timers.time_ns", lambda: clock * 1_000_000)
+    occurrence = first.rsplit("/", 1)[-1]
+    started = await client.post(
+        f"{first}/timer", json={"action": "start", "revision": 0}
+    )
+    choice = {
+        "timer_choice": "record",
+        "timer_occurrence": occurrence,
+        "timer_revision": started.json()["timers"][occurrence]["revision"],
+        "notes": "One second",
+    }
+    finish = f"{session}/finish"
+    clock += 999
+    early = await client.post(
+        finish, data=choice, headers={"Accept": "application/json"}
+    )
+    assert early.status_code == 409
+    assert "at least one second" in early.json()["detail"]
+    timer = early.json()["timers"][occurrence]
+    assert timer["state"] == "running"
+    assert timer["elapsed_ms"] == 999
+    active = (await client.get(session)).text
+    assert "Finish Workout" in active
+    assert "data-completed" not in active
+
+    clock += 1
+    assert (await client.post(finish, data=choice)).status_code == 303
+    clock += 90_000
+    assert (await client.post(finish, data=choice)).status_code == 303
+    finished = (await client.get(session)).text
+    assert "One second" in finished
+    assert finished.count("Recorded result") == 1
+    saved = await client.post(f"{first}/log", data={"duration": "99"})
+    assert saved.json()["measurements"] == {"duration": 1}
 
 
 @pytest.mark.parametrize("choice", ["record", "discard"])
