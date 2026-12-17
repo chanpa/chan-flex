@@ -303,6 +303,22 @@ async def test_discover_matches_each_position_and_follow_keeps_options(
     assert copied.text.count("data-workout-position=") == 2
     assert copied.text.count("workout-choice-divider") == 1
 
+    started = await client.post(f"{workout_url}/start")
+    assert started.status_code == 303
+    session_id = started.headers["location"].rsplit("/", 1)[-1]
+    session = await db_session.get(WorkoutSession, session_id)
+    (options,) = session.pending_choices.values()
+    assert [
+        (row["position"], row["name"], row["sets"], row["notes"]) for row in options
+    ] == [
+        (1, "Dumbbell Bench Press", 1, None),
+        (1, "Barbell Bench Press", 3, "Slow press"),
+    ]
+    (interval,) = session.prescription
+    assert interval["position"] == 2
+    assert interval["targets"] == {"duration": 120, "distance": 0.3, "incline": 4}
+    assert interval["measurement_units"]["distance"] == "km"
+
 
 async def test_weekday_assignments_are_private_to_each_copy(
     client, db_session, listing, user, login_as, workout_with_exercise
