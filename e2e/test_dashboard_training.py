@@ -1,9 +1,12 @@
+from datetime import timedelta
+
 import pytest
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.db.models import Program, Workout, WorkoutExercise
+from app.services.timezones import local_today
 
 
 def seed_program(db, owner_id, exercise_id, name, sequence):
@@ -219,8 +222,17 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
                 await expect(schedule).to_be_visible()
                 await dashboard()
 
-            await expect(main).to_contain_text("2 full days off")
-            await expect(other).to_contain_text("1 full day off")
+            async def expect_rest(card, days_off):
+                target = local_today("Europe/Helsinki") + timedelta(days=days_off + 1)
+                calendar = card.locator("time[datetime]")
+                await expect(calendar).to_have_attribute("datetime", target.isoformat())
+                await expect(calendar).to_contain_text(target.strftime("%b"))
+                await expect(calendar).to_contain_text(str(target.day))
+                await expect(card).to_contain_text(target.strftime("Rest until %A"))
+                await expect(card).to_contain_text("You can start early.")
+
+            await expect_rest(main, 2)
+            await expect_rest(other, 1)
             await expect(day_a).to_contain_text("Scheduled today")
             await expect(day_a.get_by_role("button")).to_have_count(1)
             await expect(
@@ -242,30 +254,30 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
             await page.get_by_role("button", name="Abandon").click()
             await expect(page).to_have_url(f"{base_url}/sessions")
             await dashboard()
-            await expect(main).to_contain_text("2 full days off")
+            await expect_rest(main, 2)
 
             program_url = f"{base_url}/programs/{program_id}"
             await page.goto(program_url)
             await page.get_by_role("button", name="Pause", exact=True).click()
             await dashboard()
             await expect(main).to_contain_text("Paused")
-            await expect(main).not_to_contain_text("Suggested return")
+            await expect(main).not_to_contain_text("Rest until")
             await expect(main).not_to_contain_text("Scheduled today")
             await expect(main.get_by_role("button", name="Start")).to_have_count(0)
-            await expect(other).to_contain_text("1 full day off")
+            await expect_rest(other, 1)
             await page.goto(program_url)
             await page.get_by_role("button", name="Resume", exact=True).click()
             await dashboard()
-            await expect(main).to_contain_text("2 full days off")
+            await expect_rest(main, 2)
             for action in ("archive", "restore"):
                 response = await context.request.post(
                     f"{program_url}/{action}", max_redirects=0
                 )
                 assert response.status == 303
             await dashboard()
-            await expect(main).not_to_contain_text("Suggested return")
+            await expect(main).not_to_contain_text("Rest until")
             await expect(day_a).to_contain_text("Next Workout")
-            await expect(other).to_contain_text("1 full day off")
+            await expect_rest(other, 1)
 
             for completed_program in (program_id, other_program_id):
                 response = await context.request.post(

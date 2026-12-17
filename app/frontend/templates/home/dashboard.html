@@ -70,13 +70,33 @@
                     {% include "programs/_run.html" %}
                     {% if item.workouts %}
                         {% if item.suggested_return %}
-                            <p class="p-4 sm:p-6 text-muted">
-                                Suggested return:
-                                {{ item.suggested_return.strftime("%A, %d %b %Y") }}
-                                after {{ program.rest_days }} full
-                                {{ "day" if program.rest_days == 1 else "days" }}
-                                off. You can start early.
-                            </p>
+                            <div
+                                class="flex items-center gap-3 px-4 sm:px-6 py-3 bg-elevated border-y border-subtle"
+                            >
+                                <time
+                                    datetime="{{ item.suggested_return.isoformat() }}"
+                                    title="{{ item.suggested_return.strftime("%A, %d %b %Y") }}"
+                                    class="shrink-0 rounded-lg bg-surface border border-theme text-center px-3 py-1"
+                                >
+                                    <span
+                                        class="block tag text-xs text-[var(--secondary)]"
+                                        >{{ item.suggested_return.strftime("%b") }}</span
+                                    >
+                                    <span
+                                        class="block display font-bold text-xl leading-tight"
+                                        >{{ item.suggested_return.day }}</span
+                                    >
+                                </time>
+                                <div>
+                                    <p class="font-bold">
+                                        Rest until
+                                        {{ item.suggested_return.strftime("%A") }}
+                                    </p>
+                                    <p class="text-sm text-muted">
+                                        You can start early.
+                                    </p>
+                                </div>
+                            </div>
                         {% endif %}
                         <ul class="divide-y divide-[var(--border-subtle)]">
                             {% for number, workout in item.workouts %}
