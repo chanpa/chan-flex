@@ -33,7 +33,7 @@
                     {% endif %}
                 </button>
             </form>
-            {% if not program.is_archived and not program.source_listing_id %}
+            {% if not program.is_archived %}
                 <a
                     class="btn-ghost text-[var(--text)] text-xs sm:text-sm px-3 sm:px-4"
                     href="/programs/{{ program.id }}/publish"

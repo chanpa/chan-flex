@@ -13,15 +13,17 @@ from app.db.models import (
 from tests.html_helpers import compact_html
 
 
-def publication_form(html):
+def preview_digest(html):
+    return compact_html(html).split('name="preview_digest" value="')[1].split('"')[0]
+
+
+def publication_data_with_preview_digest(html):
     return {
         "display_name": "Coach Jo",
         "goal": ["strength", "muscle-growth"],
         "experience": "intermediate",
         "weekly_frequency": "3",
-        "preview_digest": compact_html(html)
-        .split('name="preview_digest" value="')[1]
-        .split('"')[0],
+        "preview_digest": preview_digest(html),
     }
 
 
@@ -61,10 +63,17 @@ async def test_publish_followed_variation(
     copy.name = "My variation"
     await db_session.commit()
 
-    url = f"{copy_url}/publish"
+    detail = await client.get(copy_url)
+    assert detail.status_code == 200
+    [url] = findall(
+        r'<a [^>]*href="([^"]+)"[^>]*>Publish</a>', compact_html(detail.text)
+    )
+    assert url == f"{copy_url}/publish"
     preview = await client.get(url)
     assert preview.status_code == 200
-    result = await client.post(url, data=publication_form(preview.text))
+    result = await client.post(
+        url, data=publication_data_with_preview_digest(preview.text)
+    )
     assert result.status_code == 303
     credit = f"Variation based on Foundation by {author}"
     assert credit in compact_html(preview.text)
@@ -83,7 +92,9 @@ async def test_publish_followed_variation(
     assert "Warm up first" in update.text
     copy.workouts[0].notes = "Stretch afterwards"
     await db_session.commit()
-    stale = await client.post(url, data=publication_form(update.text))
+    stale = await client.post(
+        url, data=publication_data_with_preview_digest(update.text)
+    )
     assert stale.status_code == 409
     await db_session.refresh(listing)
     assert listing.revision == 1
@@ -91,7 +102,10 @@ async def test_publish_followed_variation(
     assert listing.snapshot["workouts"][0]["notes"] == "Warm up first"
 
     fresh = await client.get(url)
-    form = {**publication_form(fresh.text), "display_name": "Coach Taylor"}
+    form = {
+        **publication_data_with_preview_digest(fresh.text),
+        "display_name": "Coach Taylor",
+    }
     invalid = await client.post(url, data={**form, "weekly_frequency": "8"})
     assert invalid.status_code == 422
     redisplayed = compact_html(invalid.text)
@@ -102,9 +116,11 @@ async def test_publish_followed_variation(
     assert 'value="intermediate" selected' in redisplayed
     assert 'value="strength" checked' in redisplayed
     assert 'value="muscle-growth" checked' in redisplayed
-    retry = {**publication_form(redisplayed), "display_name": "Coach Taylor"}
-    assert retry == form
-    corrected = await client.post(url, data=retry)
+    redisplayed_digest = preview_digest(redisplayed)
+    assert redisplayed_digest == form["preview_digest"]
+    corrected = await client.post(
+        url, data={**form, "preview_digest": redisplayed_digest}
+    )
     assert corrected.status_code == 303
     await db_session.refresh(listing)
     assert listing.revision == 2
@@ -132,7 +148,7 @@ async def test_publication_excludes_personal_selections_and_training(
     url = f"{program}/publish"
     preview = await client.get(url)
     assert "Slow tempo" in preview.text
-    form = publication_form(preview.text)
+    form = publication_data_with_preview_digest(preview.text)
     assert (await client.post(url, data=form)).status_code == 303
     listing = await db_session.scalar(select(CommunityProgram))
     before_training = listing.snapshot
@@ -153,7 +169,7 @@ async def test_publication_excludes_personal_selections_and_training(
     update = await client.get(url)
     assert "Private set note" not in update.text
     assert "Slow tempo" in update.text
-    assert publication_form(update.text) == form
+    assert preview_digest(update.text) == form["preview_digest"]
     assert (await client.post(url, data=form)).status_code == 303
     await db_session.refresh(listing)
     assert listing.revision == 2
@@ -181,7 +197,7 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
 
     published = await client.post(
         f"/programs/{program.id}/publish",
-        data=publication_form(preview.text),
+        data=publication_data_with_preview_digest(preview.text),
     )
     assert published.status_code == 303
     listing = await db_session.scalar(select(CommunityProgram))
@@ -237,7 +253,10 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert "Preview Program update" in update_preview.text
     updated = await client.post(
         f"/programs/{program.id}/publish",
-        data={**publication_form(update_preview.text), "goal": ["strength"]},
+        data={
+            **publication_data_with_preview_digest(update_preview.text),
+            "goal": ["strength"],
+        },
     )
     assert updated.status_code == 303
     await db_session.refresh(listing)
@@ -252,7 +271,7 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     await db_session.commit()
     rejected = await client.post(
         f"/programs/{program.id}/publish",
-        data={**publication_form(stale.text), "goal": ["strength"]},
+        data={**publication_data_with_preview_digest(stale.text), "goal": ["strength"]},
     )
     assert rejected.status_code == 409
     await db_session.refresh(listing)
