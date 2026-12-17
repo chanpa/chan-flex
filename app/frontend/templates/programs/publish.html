@@ -26,7 +26,14 @@
         This preview shows the public plan fields. Account details and training
         history are never included.
     </p>
+    {% set snapshot = preview.snapshot %}
     <h2 class="text-xl font-bold">{{ snapshot.name }}</h2>
+    {% if preview.source_id %}
+        <p>
+            Variation based on {{ snapshot.source_name }} by
+            {{ preview.source_author }}
+        </p>
+    {% endif %}
     <p>{{ snapshot.description }}</p>
     <p>{{ snapshot.progression }}</p>
     {% if snapshot.rest_days %}
@@ -45,7 +52,7 @@
         <input
             type="hidden"
             name="preview_digest"
-            value="{{ preview_digest }}"
+            value="{{ preview.digest }}"
         />
         <h2 class="display text-xl font-bold">Publication details</h2>
         <div>
