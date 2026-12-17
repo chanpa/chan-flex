@@ -14,7 +14,7 @@ from app.db.models.exercise import ExerciseMuscle
 from app.exercise_catalog import DEFAULT_EXERCISES
 
 
-def prepare_workout(database_url, name):
+def prepare_workout(database_url, name, *, personal=False):
     engine = create_engine(database_url)
     with Session(engine) as db:
         author = db.query(User).filter_by(email="playwright@example.test").one()
@@ -24,9 +24,11 @@ def prepare_workout(database_url, name):
             email_verified=True,
             name="Follower",
         )
-        program = Program(user_id=author.id, name=name)
+        db.add(follower)
+        db.flush()
+        program = Program(user_id=follower.id if personal else author.id, name=name)
         workout = Workout(program=program, name="Press squat and move", day_number=1)
-        db.add_all([follower, workout])
+        db.add(workout)
         existing = {row.name for row in db.query(Exercise)}
         for definition in DEFAULT_EXERCISES:
             if definition["name"] not in existing:
@@ -263,6 +265,124 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             await expect(page.locator("body")).to_contain_text("Dumbbell Bench Press")
             await expect(page.locator("body")).to_contain_text(
                 f"Best weight{weight}.0 kg"
+            )
+        finally:
+            await browser.close()
+
+
+async def drag_first_past_third(cards):
+    target = cards.nth(2)
+    box = await target.bounding_box()
+    await cards.first.get_by_title("Drag to reorder").drag_to(
+        target,
+        target_position={"x": box["width"] / 2, "y": box["height"] - 4},
+    )
+
+
+@pytest.mark.parametrize("scenario", ["save", "reject", "choose"])
+async def test_active_session_saves_rapid_moves_in_order(browser_app, scenario):
+    base = browser_app["base_url"]
+    program, workout, cookie = prepare_workout(
+        browser_app["database_url"], f"Rapid moves {scenario}", personal=True
+    )
+    plan = f"{base}/programs/{program}/workouts/{workout}"
+    press, choice = "Barbell Bench Press", "Dumbbell Bench Press"
+    squat, row, done = "Goblet Squat", "Barbell Row", "Deadlift"
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(
+                viewport={"width": 1280, "height": 1800}
+            )
+            page = await context.new_page()
+            page.set_default_timeout(5000)
+            await page.context.add_cookies(
+                [{"name": "session", "value": cookie, "url": base}]
+            )
+            await page.goto(plan)
+            await prescribe(page, press)
+            await prescribe(page, choice, alternative=True, reps=8)
+            for name in (squat, row, done):
+                await prescribe(page, name)
+            await page.get_by_role("button", name="Start").click()
+            cards = page.locator("[data-exercise-card]")
+            await cards.last.get_by_role("button", name="Complete set 1").click()
+            await expect(cards.last).to_have_attribute("data-completed", "")
+            notes = cards.filter(has_text=squat).get_by_label("Notes / RPE for set 1")
+            await notes.fill("Warm up")
+            orders = asyncio.Queue()
+            await page.route("**/order", orders.put_nowait)
+            await drag_first_past_third(cards)
+            first = await asyncio.wait_for(orders.get(), 5)
+            response = await first.fetch()
+            assert response.status == 200
+            await expect(cards).to_contain_text([squat, row, press, done])
+
+            async def accept_first():
+                async with page.expect_response("**/order"):
+                    await first.fulfill(response=response)
+
+            async def choose_press():
+                await page.get_by_role("button", name=choice).click()
+                await expect(cards.get_by_role("link", name=choice)).to_have_count(1)
+
+            if scenario == "choose":
+                await choose_press()
+                await accept_first()
+            await expect(cards.first).to_have_css("transform", "none")
+            await drag_first_past_third(cards)
+            await expect(cards).to_contain_text([row, choice, squat, done])
+            if scenario != "choose":
+                if scenario == "save":
+                    await choose_press()
+                assert orders.empty()
+                await accept_first()
+
+            second = await asyncio.wait_for(orders.get(), 5)
+            await notes.focus()
+            if scenario == "save":
+                async with page.expect_response("**/order") as saved_order:
+                    await second.continue_()
+                assert (await saved_order.value).status == 200
+                final = [row, choice, squat, done]
+            else:
+                await second.fulfill(status=409)
+                await expect(page.locator("#exercise-order-status")).to_contain_text(
+                    "restored"
+                )
+                final = [squat, row, choice, done]
+
+            await expect(notes).to_have_value("Warm up")
+            await expect(notes).to_be_focused()
+            fresh = await context.new_page()
+            await fresh.goto(page.url)
+            for view in (page, fresh):
+                saved = view.locator("[data-exercise-card]")
+                await expect(saved).to_have_count(4)
+                await expect(saved).to_contain_text(final)
+                await expect(saved.last).to_have_attribute("data-completed", "")
+                await expect(saved.last.get_by_title("Drag to reorder")).to_have_count(
+                    0
+                )
+                if scenario != "reject":
+                    await expect(saved.get_by_role("link", name=choice)).to_have_count(
+                        1
+                    )
+                    await expect(saved.locator("[data-pending-choice]")).to_have_count(
+                        0
+                    )
+                else:
+                    await expect(saved.get_by_role("button", name=press)).to_have_count(
+                        1
+                    )
+                    await expect(
+                        saved.get_by_role("button", name=choice)
+                    ).to_have_count(1)
+            await page.reload()
+            await expect(cards).to_contain_text(final)
+            await fresh.goto(plan)
+            await expect(fresh.locator("[data-workout-exercise-id]")).to_contain_text(
+                [press, choice, squat, row, done]
             )
         finally:
             await browser.close()

@@ -268,14 +268,13 @@ async function chooseExercise(event) {
     if (!chosen || chosen.querySelector("[data-pending-choice]"))
       throw new Error("Missing chosen exercise");
 
-    // Keep unsaved inputs and timer controls on every other card intact.
-    lastSavedOrder = lastSavedOrder.map((id) =>
-      id === card.dataset.exerciseId ? option : id,
-    );
+    // Each order tracks the card for this position, even across a choice.
     const keepFocus = form.contains(document.activeElement);
-    card.replaceWith(chosen);
-    initializeExercise(chosen);
-    if (keepFocus) chosen.querySelector("input:enabled")?.focus();
+    card.id = chosen.id;
+    card.dataset.exerciseId = option;
+    card.replaceChildren(...chosen.childNodes);
+    initializeExercise(card);
+    if (keepFocus) card.querySelector("input:enabled")?.focus();
   } catch {
     fields.removeAttribute("aria-disabled");
     status.textContent = "Could not load this exercise. Try again or refresh the session.";
@@ -305,51 +304,66 @@ exerciseCards()
   .forEach((card, index) => {
     card.dataset.completionIndex = index;
   });
-let lastSavedOrder = exerciseCards().map((card) => card.dataset.exerciseId);
 
-function restoreOrder(order) {
-  const cardsById = new Map(
-    exerciseCards()
-      .filter((card) => !card.hasAttribute("data-completed"))
-      .map((card) => [card.dataset.exerciseId, card]),
-  );
-  const firstCompleted = exerciseList.querySelector(
-    "[data-exercise-card][data-completed]",
-  );
-  for (const exerciseId of order) {
-    const card = cardsById.get(exerciseId);
-    if (card) exerciseList.insertBefore(card, firstCompleted);
-  }
-}
-
-async function saveExerciseOrder() {
-  const exerciseIds = exerciseCards().map((card) => card.dataset.exerciseId);
+function initializeExerciseOrder() {
   const status = document.getElementById("exercise-order-status");
-  try {
+  const completed = (card) => card.hasAttribute("data-completed");
+  const unfinished = (cards) => cards.filter((card) => !completed(card));
+  const pending = [];
+  let confirmed = unfinished(exerciseCards());
+
+  function showOrder(order) {
+    const focused = document.activeElement;
+    unfinished(order).forEach((card, index) => {
+      const current = exerciseList.children[index];
+      if (current !== card) exerciseList.insertBefore(card, current);
+    });
+    if (exerciseList.contains(focused) && document.activeElement !== focused)
+      focused.focus({ preventScroll: true });
+  }
+
+  async function save(order) {
+    // Choices and completions can change while this move waits its turn.
+    const cards = [...unfinished(order), ...exerciseCards().filter(completed)];
     const response = await fetch(exerciseList.dataset.orderUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ exercise_ids: exerciseIds }),
+      body: JSON.stringify({
+        exercise_ids: cards.map((card) => card.dataset.exerciseId),
+      }),
     });
     if (!response.ok) throw new Error("Exercise order was rejected");
-    lastSavedOrder = exerciseIds;
-    if (status) status.textContent = "";
-  } catch {
-    restoreOrder(lastSavedOrder);
-    if (status) {
-      status.textContent =
-        "Could not save Exercise order. The previous order was restored.";
+  }
+
+  async function queueMove() {
+    const order = unfinished(exerciseCards());
+    showOrder(order);
+    pending.push(order);
+    if (pending.length > 1) return;
+
+    while (pending.length) {
+      try {
+        await save(pending[0]);
+        confirmed = pending[0];
+        status.textContent = "";
+      } catch {
+        if (pending.length === 1) {
+          showOrder(confirmed);
+          status.textContent =
+            "Could not save Exercise order. The previous order was restored.";
+        }
+      }
+      pending.shift();
     }
   }
+
+  window.Sortable?.create(exerciseList, {
+    draggable: "[data-exercise-card]:not([data-completed])",
+    handle: ".drag-handle",
+    animation: 150,
+    ghostClass: "opacity-40",
+    onEnd: queueMove,
+  });
 }
 
-window.Sortable?.create(exerciseList, {
-  draggable: "[data-exercise-card]:not([data-completed])",
-  handle: ".drag-handle",
-  animation: 150,
-  ghostClass: "opacity-40",
-  onEnd: () => {
-    restoreOrder(exerciseCards().map((card) => card.dataset.exerciseId));
-    void saveExerciseOrder();
-  },
-});
+initializeExerciseOrder();
