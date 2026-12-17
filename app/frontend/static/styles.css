@@ -1264,9 +1264,9 @@
       padding-block: calc(var(--spacing) * 20);
     }
   }
-  .sm\:pr-5 {
+  .sm\:pt-8 {
     @media (width >= 40rem) {
-      padding-right: calc(var(--spacing) * 5);
+      padding-top: calc(var(--spacing) * 8);
     }
   }
   .sm\:pl-5 {

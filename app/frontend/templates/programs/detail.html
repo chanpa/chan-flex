@@ -227,12 +227,14 @@
         </div>
     {% endif %}
 
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6">
+    <div
+        class="flex flex-wrap items-center justify-between gap-3 mt-6 sm:mt-8 border-t border-theme pt-6 sm:pt-8 mb-4 sm:mb-6"
+    >
         <h2 class="display font-bold text-2xl sm:text-3xl uppercase">
             {{ "Archived Workouts" if archived_workouts else "Workouts" }}
         </h2>
         {% if not program.is_archived %}
-            <div class="flex gap-2 sm:pr-5">
+            <div class="flex gap-2">
                 {% if archived_workouts %}
                     <a class="btn-ghost" href="/programs/{{ program.id }}"
                         >Active Workouts</a
