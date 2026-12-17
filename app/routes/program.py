@@ -23,7 +23,11 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
 from app.services.cardio_results import cardio_measurement_rows
-from app.services.community_publication import community_listing, publication_preview
+from app.services.community_publication import (
+    CommunityPublications,
+    PublicationDetails,
+    community_listing,
+)
 from app.services.plan_mutations import (
     PlanHasActiveSession,
     PlanMutations,
@@ -487,15 +491,20 @@ async def published_programs(
 
 @router.post("/published/{listing_id}/withdraw")
 async def withdraw_publication(
+    request: Request,
     listing_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    listing = await db.get(CommunityProgram, listing_id)
-    if listing is None or listing.author_id != current_user.id:
-        raise HTTPException(status_code=404, detail="Program not found")
-    listing.withdrawn = True
-    await db.commit()
+    form = await request.form()
+    try:
+        await CommunityPublications(db, current_user.id).withdraw(
+            listing_id, str(form.get("revision", ""))
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse("/programs/published", status_code=303)
 
 
@@ -506,25 +515,16 @@ async def publish_preview(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    program = await ProgramRepository(db).get_for_publication(
-        program_id, current_user.id
-    )
-    if not program or program.is_archived:
-        raise HTTPException(status_code=404, detail="Program not found")
-    preview = await publication_preview(db, program)
-    publication = await db.scalar(
-        select(CommunityProgram).where(
-            CommunityProgram.author_id == current_user.id,
-            CommunityProgram.source_program_id == program_id,
-        )
-    )
+    try:
+        preview = await CommunityPublications(db, current_user.id).preview(program_id)
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     return render(
         request,
         "programs/publish.html",
         {
-            "program": program,
             "preview": preview,
-            "publication": publication,
+            "publication": preview.listing,
             "goals": GOALS,
             "experience": EXPERIENCE,
             "errors": {},
@@ -543,17 +543,6 @@ async def publish_program(
     current_user: User = Depends(require_current_user),
 ):
     form = await request.form()
-    program = await ProgramRepository(db).get_for_publication(
-        program_id, current_user.id
-    )
-    if not program or program.is_archived:
-        raise HTTPException(status_code=404, detail="Program not found")
-    preview = await publication_preview(db, program)
-    if form.get("preview_digest") != preview.digest:
-        raise HTTPException(
-            status_code=409,
-            detail="Program changed. Review a fresh preview before publishing.",
-        )
     goals = [goal for goal in form.getlist("goal") if goal in GOALS]
     experience = str(form.get("experience", ""))
     display_name = str(form.get("display_name", "")).strip()
@@ -572,74 +561,33 @@ async def publish_program(
     except ValueError:
         frequency = 0
         errors["weekly_frequency"] = "Choose 1 to 7 sessions per week"
-    publication = await db.scalar(
-        select(CommunityProgram).where(
-            CommunityProgram.author_id == current_user.id,
-            CommunityProgram.source_program_id == program_id,
-        )
+    publications = CommunityPublications(db, current_user.id)
+    digest = str(form.get("preview_digest", ""))
+    try:
+        if not errors:
+            details = PublicationDetails(display_name, goals, experience, frequency)
+            await publications.confirm(program_id, digest, details)
+            return RedirectResponse("/programs/published", status_code=303)
+        preview = await publications.reviewed_preview(program_id, digest)
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return render(
+        request,
+        "programs/publish.html",
+        {
+            "preview": preview,
+            "publication": preview.listing,
+            "goals": GOALS,
+            "experience": EXPERIENCE,
+            "errors": errors,
+            "form": form,
+        },
+        current_user=current_user,
+        active_page="programs",
+        status_code=422,
     )
-    if errors:
-        return render(
-            request,
-            "programs/publish.html",
-            {
-                "program": program,
-                "preview": preview,
-                "publication": publication,
-                "goals": GOALS,
-                "experience": EXPERIENCE,
-                "errors": errors,
-                "form": form,
-            },
-            current_user=current_user,
-            active_page="programs",
-            status_code=422,
-        )
-    if publication:
-        publication.revisions = [
-            *(publication.revisions or []),
-            {
-                "revision": publication.revision,
-                "snapshot": publication.snapshot,
-                "name": publication.name,
-                "description": publication.description,
-                "goals": publication.goals,
-                "experience": publication.experience,
-                "weekly_frequency": publication.weekly_frequency,
-                "duration_weeks": publication.duration_weeks,
-            },
-        ]
-        publication.revision += 1
-        publication.snapshot = preview.snapshot
-        publication.name = program.name
-        publication.description = program.description or ""
-        publication.goals = goals
-        publication.experience = experience
-        publication.weekly_frequency = [frequency, frequency]
-        publication.duration_weeks = program.duration_weeks
-        publication.display_name = display_name
-        publication.source_catalog_listing_id = preview.source_id
-        publication.source_author = preview.source_author
-        publication.withdrawn = False
-    else:
-        publication = CommunityProgram(
-            author_id=current_user.id,
-            display_name=display_name,
-            source_program_id=program_id,
-            name=program.name,
-            description=program.description or "",
-            goals=goals,
-            experience=experience,
-            weekly_frequency=[frequency, frequency],
-            duration_weeks=program.duration_weeks,
-            snapshot=preview.snapshot,
-            revisions=[],
-            source_catalog_listing_id=preview.source_id,
-            source_author=preview.source_author,
-        )
-        db.add(publication)
-    await db.commit()
-    return RedirectResponse("/programs/published", status_code=303)
 
 
 async def require_catalog_listing(db: AsyncSession, listing_id: str):

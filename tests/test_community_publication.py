@@ -2,6 +2,7 @@ from re import findall
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.db.models import (
     CommunityProgram,
@@ -10,6 +11,7 @@ from app.db.models import (
     User,
     WorkoutExercise,
 )
+from app.dependencies import get_db
 from tests.html_helpers import compact_html
 
 
@@ -25,6 +27,167 @@ def publication_data_with_preview_digest(html):
         "weekly_frequency": "3",
         "preview_digest": preview_digest(html),
     }
+
+
+@pytest.fixture
+def db_session(file_db_session):
+    return file_db_session
+
+
+@pytest.fixture
+async def published_program(app, client, db_session, workout_with_exercise):
+    async def request_db():
+        async with AsyncSession(db_session.bind, expire_on_commit=False) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = request_db
+    program = workout_with_exercise["program"]
+    url = f"/programs/{program.id}/publish"
+    form = publication_data_with_preview_digest((await client.get(url)).text)
+    assert (await client.post(url, data=form)).status_code == 303
+    listing = await db_session.scalar(select(CommunityProgram))
+    return url, listing.id, listing.snapshot
+
+
+async def reload_publication(db_session):
+    engine = create_async_engine(db_session.bind.url)
+    try:
+        async with AsyncSession(engine) as reader:
+            return (await reader.scalars(select(CommunityProgram))).one()
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.parametrize("first,second", [(2, 5), (5, 2)])
+async def test_concurrent_metadata_updates_keep_reviewed_revision(
+    client, db_session, published_program, race_posts, first, second
+):
+    url, listing_id, snapshot = published_program
+
+    async def preview(frequency):
+        data = publication_data_with_preview_digest((await client.get(url)).text)
+        data.update(display_name=f"Coach {frequency}", weekly_frequency=str(frequency))
+        return data
+
+    winner, other = await preview(first), await preview(second)
+    accepted, stale = await race_posts(url, url, first_data=winner, second_data=other)
+    assert accepted.status_code == 303
+    assert stale.status_code == 409
+    assert "Review a fresh preview" in stale.text
+    published = compact_html((await client.get("/programs/published")).text)
+    assert f"By Coach {first} · Revision 2" in published
+    assert f"Coach {second}" not in published
+    listing = await reload_publication(db_session)
+    assert listing.id == listing_id
+    assert not listing.withdrawn
+    assert listing.revision == 2
+    assert listing.snapshot == snapshot
+    assert listing.weekly_frequency == [first, first]
+    [original] = listing.revisions
+    assert original["revision"] == 1
+    assert original["snapshot"] == snapshot
+    assert original["weekly_frequency"] == [3, 3]
+
+    assert (await client.post(url, data=other)).status_code == 409
+    assert (await client.post(url, data=await preview(second))).status_code == 303
+    listing = await reload_publication(db_session)
+    assert listing.id == listing_id
+    assert listing.revision == 3
+    assert listing.weekly_frequency == [second, second]
+    assert [row["revision"] for row in listing.revisions] == [1, 2]
+    assert listing.revisions[1]["snapshot"] == snapshot
+    assert listing.revisions[1]["display_name"] == f"Coach {first}"
+    assert listing.revisions[1]["weekly_frequency"] == [first, first]
+
+
+@pytest.mark.parametrize("withdraw_first", [False, True])
+async def test_update_and_withdraw_require_current_review(
+    client,
+    anonymous_client,
+    login_as,
+    db_session,
+    published_program,
+    workout_with_exercise,
+    race_posts,
+    withdraw_first,
+):
+    url, listing_id, snapshot = published_program
+    withdraw = f"/programs/published/{listing_id}/withdraw"
+    public = f"/programs/discover/{listing_id}"
+    viewer = User(google_id="viewer", email="viewer@example.test")
+    db_session.add(viewer)
+    await db_session.commit()
+    login_as(anonymous_client, viewer.id)
+    assert (await anonymous_client.post(f"{public}/save")).status_code == 303
+    saved = await anonymous_client.get("/programs/saved")
+    [bookmark] = findall(r'href="(/programs/discover/[^"]+)"', saved.text)
+    copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
+
+    workout_with_exercise["program"].name = "New plan"
+    await db_session.commit()
+    update = publication_data_with_preview_digest((await client.get(url)).text)
+
+    async def review_withdrawal():
+        published = compact_html((await client.get("/programs/published")).text)
+        [revision] = findall(r'name="revision" value="(\d+)"', published)
+        return {"revision": revision}
+
+    withdrawal = await review_withdrawal()
+    if withdraw_first:
+        accepted, stale = await race_posts(
+            withdraw, url, first_data=withdrawal, second_data=update
+        )
+    else:
+        accepted, stale = await race_posts(
+            url, withdraw, first_data=update, second_data=withdrawal
+        )
+    assert accepted.status_code == 303
+    assert stale.status_code == 409
+    card = compact_html((await client.get("/programs/published")).text)
+    listing = await reload_publication(db_session)
+    assert listing.id == listing_id
+    assert listing.withdrawn is withdraw_first
+    if withdraw_first:
+        assert "Withdrawn" in card and "Revision 1" in card
+        assert listing.revision == 1
+        assert listing.revisions == []
+        assert listing.snapshot == snapshot
+    else:
+        assert "Withdrawn" not in card and "Revision 2" in card
+        assert listing.revision == 2
+        assert listing.snapshot["name"] == "New plan"
+        [original] = listing.revisions
+        assert original["revision"] == 1
+        assert original["snapshot"] == snapshot
+
+    if not withdraw_first:
+        assert "New plan" in (await anonymous_client.get(bookmark)).text
+        assert (
+            await client.post(withdraw, data=await review_withdrawal())
+        ).status_code == 303
+    assert (await client.post(url, data=update)).status_code == 409
+    assert (await anonymous_client.get(bookmark)).status_code == 404
+    assert "Unavailable" in (await anonymous_client.get("/programs/saved")).text
+    assert snapshot["name"] in (await anonymous_client.get(copy)).text
+
+    fresh = publication_data_with_preview_digest((await client.get(url)).text)
+    assert (await anonymous_client.post(url, data=fresh)).status_code == 404
+    assert (await client.post(url, data=fresh)).status_code == 303
+    assert (
+        await anonymous_client.post(withdraw, data=await review_withdrawal())
+    ).status_code == 404
+    assert bookmark in (await anonymous_client.get("/programs/saved")).text
+    republished = await anonymous_client.get(bookmark)
+    assert republished.status_code == 200
+    assert "New plan" in republished.text
+    assert snapshot["name"] in (await anonymous_client.get(copy)).text
+    listing = await reload_publication(db_session)
+    assert listing.id == listing_id
+    assert not listing.withdrawn
+    assert listing.revision == (2 if withdraw_first else 3)
+    expected = [1] if withdraw_first else [1, 2]
+    assert [row["revision"] for row in listing.revisions] == expected
+    assert listing.revisions[0]["snapshot"] == snapshot
 
 
 @pytest.mark.parametrize(
@@ -152,6 +315,7 @@ async def test_publication_excludes_personal_selections_and_training(
     assert (await client.post(url, data=form)).status_code == 303
     listing = await db_session.scalar(select(CommunityProgram))
     before_training = listing.snapshot
+    form = publication_data_with_preview_digest((await client.get(url)).text)
 
     start = await client.post(f"{program}/workouts/{workout.id}/start")
     session = start.headers["location"]

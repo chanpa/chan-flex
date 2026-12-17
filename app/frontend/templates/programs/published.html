@@ -61,6 +61,11 @@
                             method="post"
                             action="/programs/published/{{ listing.id }}/withdraw"
                         >
+                            <input
+                                type="hidden"
+                                name="revision"
+                                value="{{ listing.revision }}"
+                            />
                             <button class="btn-ghost w-full" type="submit">
                                 Withdraw
                             </button>
