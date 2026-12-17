@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -11,6 +12,7 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.services.progress import ProgressService
+from tests.html_helpers import link_query
 
 
 async def _finished_session(
@@ -244,12 +246,23 @@ async def test_same_day_runs_share_a_local_week_until_filtered(
             **filters,
         )
 
-    origin = f"/programs/{program.id}"
-    page = await client.get(
-        f"/progress/programs?program_id={program.id}&range=all&return_to={origin}"
+    filters = {
+        "program_id": program.id,
+        "run_id": sessions[0].program_run_id,
+        "range": "custom",
+        "start": "2026-03-09",
+        "end": "2026-03-15",
+        "metric": "volume",
+        "return_to": f"/programs/{program.id}",
+    }
+    page = await client.get("/progress", params=dict(filters, tab="programs"))
+    links = re.findall(
+        r'href="(/progress/programs\?[^"]*focus_start=[^"]*)"', page.text
     )
-    links = [line for line in page.text.splitlines() if "focus_start=" in line]
-    assert len(links) >= 2 and all(f"return_to={origin}" in link for link in links)
+    assert len(links) == 2
+    expected = dict(filters, focus_start="2026-03-09", focus_end="2026-03-15")
+    for link in links:
+        assert link_query(link) == {key: [value] for key, value in expected.items()}
 
     combined = await progress()
     assert combined["points"][0]["start"] == monday
