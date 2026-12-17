@@ -5,12 +5,13 @@ from itsdangerous import TimestampSigner
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from app.db.models import CommunityProgram, Program, User
+from app.db.models import CommunityProgram, CommunityReport, Program, User
 
 
 @pytest.mark.asyncio
 async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
-    with Session(create_engine(browser_app["database_url"])) as db:
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
         author = db.query(User).filter_by(email="playwright@example.test").one()
         reporter = User(
             google_id="report-viewer",
@@ -48,7 +49,7 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
         try:
-            for width in (390, 1280):
+            for width, concern in ((390, "Unsafe advice"), (1280, "New reason")):
                 page = await browser.new_page(viewport={"width": width, "height": 844})
                 await page.context.add_cookies(
                     [
@@ -80,8 +81,25 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
                         parseFloat(getComputedStyle(field).borderWidth) > 0 &&
                         document.documentElement.scrollWidth <= window.innerWidth"""
                 )
-                await reason.fill("Unsafe advice")
-                await page.get_by_role("button", name="Submit report").click()
+                submit = page.get_by_role("button", name="Submit report")
+                if width == 390:
+                    with engine.begin() as connection:
+                        connection.exec_driver_sql(
+                            """CREATE TRIGGER reject_report BEFORE INSERT ON community_reports
+                            BEGIN SELECT RAISE(ABORT, 'Report storage failure'); END"""
+                        )
+                    await reason.fill(concern)
+                    await submit.click()
+                    await expect(page.get_by_text("Please try again")).to_be_visible()
+                    await expect(page.get_by_text("Report submitted")).to_have_count(0)
+                    with engine.begin() as connection:
+                        connection.exec_driver_sql("DROP TRIGGER reject_report")
+                    await page.get_by_role("link", name="Go Back").click()
+                    await page.wait_for_url(f"**/programs/discover/{listing_id}")
+                    if not await reason.is_visible():
+                        await page.get_by_text("Report inappropriate Program").click()
+                await reason.fill(concern)
+                await submit.click()
                 await expect(page.get_by_role("status")).to_contain_text(
                     "Report submitted"
                 )
@@ -94,6 +112,7 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
                     page.get_by_role("heading", name="Reported Browser Program")
                 ).to_be_visible()
                 assert await page.get_by_text("Unsafe advice").count() == 0
+                assert await page.get_by_text("New reason").count() == 0
                 assert await page.get_by_text("Review reports").count() == 0
                 assert not listing.withdrawn
                 copy_response = await page.goto(
@@ -106,3 +125,7 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
                 await page.close()
         finally:
             await browser.close()
+
+    with Session(engine) as db:
+        report = db.query(CommunityReport).filter_by(listing_id=listing_id).one()
+        assert report.reason == "Unsafe advice"
