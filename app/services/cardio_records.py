@@ -5,8 +5,9 @@ from sqlalchemy import select
 from app.db.models import Exercise
 from app.services.activity_types import pace_interval
 from app.services.cardio_exercise_progress import finished_cardio_sessions
-from app.services.cardio_results import cardio_occurrences, cardio_rates
+from app.services.cardio_results import cardio_rates
 from app.services.timezones import local_datetime
+from app.services.workout_prescriptions import cardio_occurrences
 
 MILESTONE_METRES = {
     "running": (1000, 5000, 10000, Fraction("21097.5"), 42195),

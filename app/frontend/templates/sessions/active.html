@@ -3,7 +3,6 @@
 {% block title %}{{ ws.workout.name }} — In Progress{% endblock %}
 
 {% block content %}
-    {% set pending = ws.pending_choices or {} %}
     {% set use_timers = cardio_cards or pending %}
     <div class="top-container">
         <nav class="breadcrumbs">

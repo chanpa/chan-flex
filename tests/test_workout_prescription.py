@@ -12,7 +12,12 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
-from app.db.models.exercise import Equipment, ExerciseCategory
+from app.db.models.exercise import (
+    ActivityType,
+    Equipment,
+    ExerciseCategory,
+    ExerciseType,
+)
 from app.dependencies import get_db
 
 
@@ -33,6 +38,7 @@ async def test_append_and_remove_keep_active_prescription_order(
     program = workout_with_exercise["program"]
     workout = workout_with_exercise["workout"]
     original = workout_with_exercise["workout_exercise"]
+    original_id = original.id
     original.position = 4
     second = Exercise(
         name="Second Movement",
@@ -65,6 +71,10 @@ async def test_append_and_remove_keep_active_prescription_order(
     ]
 
     assert (await client.post(delete_url)).status_code == 303
+    assert (
+        await db_session.get(WorkoutExercise, original_id, populate_existing=True)
+        is None
+    )
     db_session.expire_all()
     page = await client.get(workout_url)
     assert prescription(page) == [(1, "Second Movement"), (2, "Third Movement")]
@@ -103,6 +113,53 @@ async def test_prescription_edits_respect_workout_and_owner(
     db_session.expire_all()
     assert prescription(await client.get(workout_url)) == [(1, "Regression Exercise")]
     assert prescription(await client.get(sibling_url)) == []
+
+
+async def test_missing_session_order_keeps_captured_positions_through_reorder_and_removal(
+    client, db_session, workout_with_exercise
+):
+    strength = workout_with_exercise["workout_exercise"]
+    workout = workout_with_exercise["workout"]
+    strength.position = 2
+    walk = WorkoutExercise(
+        workout_id=workout.id,
+        exercise=Exercise(
+            name="Outdoor Walk",
+            exercise_type=ExerciseType.CARDIO,
+            activity_type=ActivityType.WALKING,
+        ),
+        position=1,
+        sets=None,
+        reps=None,
+        targets={"duration": 600},
+    )
+    db_session.add(walk)
+    await db_session.commit()
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    started = await client.post(f"{url}/start")
+    session_url = started.headers["location"]
+    session = await db_session.get(WorkoutSession, session_url.rsplit("/", 1)[-1])
+    original = session.prescription
+    session.exercise_order = None
+    await db_session.commit()
+    assert (await client.post(f"{url}/exercises/{walk.id}/delete")).status_code == 303
+    await db_session.refresh(walk)
+    assert walk.is_archived
+    assert prescription(await client.get(url)) == [(1, "Regression Exercise")]
+    active = await client.get(session_url)
+    assert re.findall(r'data-exercise-id="([^"]+)"', active.text) == [
+        walk.id,
+        strength.id,
+    ]
+    order = [strength.id, walk.id]
+    reordered = await client.post(f"{session_url}/order", json={"exercise_ids": order})
+    assert reordered.status_code == 200
+    resumed = await client.get(session_url)
+    assert re.findall(r'data-exercise-id="([^"]+)"', resumed.text) == order
+    assert "10:00" in resumed.text
+    await db_session.refresh(session)
+    assert session.prescription == original
+    assert session.exercise_order == order
 
 
 async def test_started_session_keeps_original_workout_prescription(

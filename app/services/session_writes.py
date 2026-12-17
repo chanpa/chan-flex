@@ -1,7 +1,5 @@
 from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timezone
-from itertools import groupby
-from operator import itemgetter
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,7 +8,6 @@ from app.db.models import (
     CardioResult,
     ProgramRun,
     SessionSet,
-    WorkoutExercise,
     WorkoutSession,
 )
 from app.db.models.session import CardioTimerState
@@ -18,14 +15,8 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.session import CardioTimerChange, SessionSetLog
-from app.services.activity_types import (
-    Measurement,
-    exercise_supported_measurements,
-    measurement_unit,
-)
 from app.services.cardio_results import (
     CardioOccurrence,
-    cardio_occurrences,
     parse_cardio_actuals,
 )
 from app.services.cardio_timers import (
@@ -35,6 +26,14 @@ from app.services.cardio_timers import (
     timer_snapshot,
 )
 from app.services.user_writes import lock_user_writes
+from app.services.workout_prescriptions import (
+    capture_prescription,
+    cardio_occurrences,
+    choose_occurrence,
+    discard_pending_choices,
+    pending_choices,
+    performance_order,
+)
 
 
 class SessionWriteNotFound(Exception):
@@ -75,48 +74,8 @@ class ActiveSessionsExist(Exception):
         self.sessions = sessions
 
 
-def _snapshot_occurrence(row: WorkoutExercise) -> dict[str, object]:
-    exercise = row.exercise
-    activity_type = exercise.activity_type
-    measurements = exercise_supported_measurements(
-        activity_type, exercise.supported_measurements
-    )
-    if not measurements and row.targets is not None:
-        measurements = (Measurement.DURATION,)
-    return {
-        "workout_exercise_id": row.id,
-        "exercise_id": row.exercise_id,
-        "position": row.position,
-        "exercise_type": exercise.exercise_type.value,
-        "activity_type": activity_type.value if activity_type is not None else None,
-        "supported_measurements": [item.value for item in measurements] or None,
-        "measurement_units": {
-            item.value: measurement_unit(item, activity_type) for item in measurements
-        }
-        | (row.measurement_units or {})
-        or None,
-        "targets": dict(row.targets) if row.targets is not None else None,
-        "sets": row.sets,
-        "reps": row.reps,
-        "rest_seconds": row.rest_seconds,
-        "notes": row.notes,
-    }
-
-
-def _session_exercise_order(
-    session: WorkoutSession, session_sets: list[SessionSet]
-) -> list[str]:
-    if session.exercise_order:
-        return list(session.exercise_order)
-    positions = {
-        session_set.workout_exercise_id: session_set.workout_exercise.position
-        for session_set in session_sets
-    }
-    return sorted(positions, key=positions.__getitem__)
-
-
 def _move_completed_to_end(session: WorkoutSession, occurrence_id: str) -> None:
-    current_order = _session_exercise_order(session, session.sets)
+    current_order = performance_order(session)
     session.exercise_order = [
         item for item in current_order if item != occurrence_id
     ] + [occurrence_id]
@@ -127,9 +86,7 @@ def _completed_exercise_order(session: WorkoutSession) -> list[str]:
     unfinished = {item.workout_exercise_id for item in sets if not item.completed}
     completed = {item.workout_exercise_id for item in sets} - unfinished
     completed.update(result.workout_exercise_id for result in session.cardio_results)
-    return [
-        item for item in _session_exercise_order(session, sets) if item in completed
-    ]
+    return [item for item in performance_order(session) if item in completed]
 
 
 def _completion_index(session: WorkoutSession, occurrence_id: str) -> int | None:
@@ -193,21 +150,7 @@ class SessionWrites:
         session = WorkoutSession(
             user_id=user_id, workout_id=workout_id, program_run_id=run.id
         )
-        session.exercise_order = []
-        session.prescription = []
-        pending = {}
-        for _, group in groupby(exercises, key=lambda row: row.position):
-            options = list(group)
-            first = options[0]
-            session.exercise_order.append(first.id)
-            if len(options) == 1:
-                session.prescription.append(_snapshot_occurrence(first))
-            else:
-                pending[first.id] = [
-                    _snapshot_occurrence(row) | {"name": row.exercise.name}
-                    for row in options
-                ]
-        session.pending_choices = pending or None
+        capture_prescription(session, exercises)
         self.db.add(session)
         await self.db.flush()
         if run.started_on is None and run.provisional_started_at is None:
@@ -236,27 +179,11 @@ class SessionWrites:
         session = await self._owned_session(user_id, session_id)
         if session.is_finished:
             raise SessionStateConflict("This session has already been finished.")
-        pending = dict(session.pending_choices or {})
-        for key, options in pending.items():
-            for option in options:
-                if option["workout_exercise_id"] != option_id:
-                    continue
-                occurrence = dict(option)
-                del occurrence["name"]
-                session.prescription = sorted(
-                    [*(session.prescription or []), occurrence],
-                    key=itemgetter("position"),
-                )
-                session.exercise_order = [
-                    option_id if item == key else item
-                    for item in session.exercise_order or []
-                ]
-                del pending[key]
-                session.pending_choices = pending or None
-                self._add_sets(session_id, occurrence)
-                await self.db.commit()
-                return
-        raise SessionStateConflict("This option is no longer available.")
+        occurrence = choose_occurrence(session, option_id)
+        if occurrence is None:
+            raise SessionStateConflict("This option is no longer available.")
+        self._add_sets(session_id, occurrence)
+        await self.db.commit()
 
     async def reorder_exercises(
         self, user_id: str, session_id: str, exercise_ids: list[str]
@@ -269,7 +196,7 @@ class SessionWrites:
         session_sets = session.sets
         occurrences = {item.workout_exercise_id for item in session_sets}
         occurrences.update(cardio_occurrences(session))
-        occurrences.update(session.pending_choices or {})
+        occurrences.update(pending_choices(session))
         if (
             len(exercise_ids) != len(occurrences)
             or len(set(exercise_ids)) != len(exercise_ids)
@@ -277,7 +204,7 @@ class SessionWrites:
         ):
             raise ValueError("Order must contain each Session Exercise exactly once.")
 
-        current_order = _session_exercise_order(session, session_sets)
+        current_order = performance_order(session)
         completed_order = _completed_exercise_order(session)
         completed_ids = set(completed_order)
         unfinished_order = [
@@ -535,13 +462,7 @@ class SessionWrites:
             )
 
         session.cardio_timers = None
-        if session.pending_choices:
-            session.exercise_order = [
-                item
-                for item in session.exercise_order or []
-                if item not in session.pending_choices
-            ]
-            session.pending_choices = None
+        discard_pending_choices(session)
         session.notes = form.get("notes") or None
         session.finished_at = datetime.now(timezone.utc)
         if session.program_run_id:

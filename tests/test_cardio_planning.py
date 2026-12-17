@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import select
 
 from app.db.models import (
+    CardioResult,
     Exercise,
     SessionSet,
     WorkoutExercise,
@@ -250,6 +251,33 @@ async def test_legacy_cardio_plan_keeps_sets_without_inventing_targets(
     active = await client.get(start.headers["location"])
     assert "Legacy Cardio" in active.text
     assert "data-cardio-url" not in active.text
+
+    session_url = start.headers["location"]
+    rejected = await client.post(
+        f"{session_url}/cardio/{row.id}/log", data={"duration": "90"}
+    )
+    assert rejected.status_code == 404
+    set_id = await db_session.scalar(
+        select(SessionSet.id).where(
+            SessionSet.session_id == saved.id,
+            SessionSet.workout_exercise_id == row.id,
+            SessionSet.set_number == 1,
+        )
+    )
+    logged = await client.post(
+        f"{session_url}/sets/{set_id}/log",
+        data={"reps_completed": 7, "notes": "Legacy effort"},
+    )
+    assert logged.status_code == 200
+    assert (await client.post(f"{session_url}/finish")).status_code == 303
+    assert (await client.post(f"{url}/exercises/{row.id}/delete")).status_code == 303
+    await db_session.refresh(saved)
+    history = await client.get(session_url)
+    assert "Legacy Cardio" in history.text
+    assert "Legacy effort" in history.text
+    assert "30s rest" in history.text
+    assert "Recorded result" not in history.text
+    assert await db_session.scalar(select(CardioResult)) is None
 
 
 async def test_progress_compares_original_cardio_targets(

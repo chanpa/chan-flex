@@ -14,12 +14,12 @@ from app.services.activity_types import (
     pace_interval,
 )
 from app.services.cardio_results import (
-    cardio_occurrences,
     cardio_rates,
     cardio_result_rows,
 )
 from app.services.cardio_targets import format_duration, format_measurement_value
 from app.services.timezones import local_datetime
+from app.services.workout_prescriptions import cardio_occurrences
 
 WEIGHTED_MEASUREMENTS = {
     Measurement.HEART_RATE,

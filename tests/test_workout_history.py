@@ -3,7 +3,17 @@ from datetime import datetime
 
 import pytest
 from sqlalchemy import event
-from app.db.models import SessionSet, User, Workout, WorkoutExercise, WorkoutSession
+
+from app.db.models import (
+    CardioResult,
+    Exercise,
+    SessionSet,
+    User,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
+from app.db.models.exercise import ActivityType, ExerciseType
 from app.services.workout_history import WorkoutHistory
 
 
@@ -405,6 +415,63 @@ async def test_active_session_detail_assembles_suggestions_per_exercise_and_set(
     assert rows[(second.id, 1)]["suggested_reps"] == 9
     assert rows[(second.id, 2)]["suggested_weight"] is None
     assert rows[(second.id, 2)]["suggested_reps"] == 7
+
+
+@pytest.mark.parametrize("partial_order", [False, True])
+async def test_recorded_cardio_survives_removal_without_a_prescription(
+    client, db_session, user, workout_with_exercise, partial_order
+):
+    workout = workout_with_exercise["workout"]
+    run = WorkoutExercise(
+        workout_id=workout.id,
+        exercise=Exercise(
+            name="Legacy Run",
+            exercise_type=ExerciseType.CARDIO,
+            activity_type=ActivityType.RUNNING,
+        ),
+        position=2,
+        sets=None,
+        reps=None,
+        targets={"distance": 8},
+        measurement_units={"distance": "km"},
+    )
+    db_session.add(run)
+    strength_id = workout_with_exercise["workout_exercise"].id
+    session = await record_session(
+        db_session, workout, user, start=1, finish=1, sets=[(strength_id, True, 40, 4)]
+    )
+    order = [strength_id] if partial_order else None
+    session.exercise_order = order
+    db_session.add(
+        CardioResult(
+            session_id=session.id,
+            workout_exercise_id=run.id,
+            duration_seconds=720,
+            measurements={"distance": 2},
+            notes="Early effort",
+            completed_at=session.finished_at,
+        )
+    )
+    await db_session.commit()
+    occurrence_id = run.id
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    assert (
+        await client.post(f"{url}/exercises/{occurrence_id}/delete")
+    ).status_code == 303
+    retained = await db_session.get(
+        WorkoutExercise, occurrence_id, populate_existing=True
+    )
+    assert retained is not None and retained.is_archived
+    history = await client.get(f"/sessions/{session.id}")
+    assert history.status_code == 200
+    assert "Legacy Run" in history.text
+    assert "Early effort" in history.text
+    assert "12:00" in history.text
+    assert "8 km" not in history.text
+    assert "2 km" not in history.text
+    await db_session.refresh(session)
+    assert session.prescription is None
+    assert session.exercise_order == order
 
 
 async def test_history_keeps_bodyweight_and_removed_exercises_in_their_views(

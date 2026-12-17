@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 from math import isfinite
 from typing import TypedDict
 
-from app.db.models import CardioResult, WorkoutSession
+from app.db.models import CardioResult
 from app.db.models.exercise import ActivityType
 from app.services.activity_types import (
     MEASUREMENT_ORDER,
@@ -35,25 +35,6 @@ class CardioOccurrence:
     units: dict[str, str]
     targets: dict[str, CardioValue]
     notes: str | None
-
-
-def cardio_occurrences(session: WorkoutSession) -> dict[str, CardioOccurrence]:
-    """Only snapshots with cardio targets represent manually recordable efforts."""
-    return {
-        row["workout_exercise_id"]: CardioOccurrence(
-            exercise_id=row["exercise_id"],
-            position=row.get("position", index),
-            activity_type=ActivityType(row["activity_type"])
-            if row.get("activity_type")
-            else None,
-            supported_measurements=tuple(row.get("supported_measurements") or ()),
-            units=row.get("measurement_units") or {},
-            targets=row["targets"],
-            notes=row.get("notes"),
-        )
-        for index, row in enumerate(session.prescription or [])
-        if row.get("exercise_type") == "cardio" and isinstance(row.get("targets"), dict)
-    }
 
 
 def parse_cardio_actuals(
