@@ -1,0 +1,189 @@
+from collections import defaultdict
+from decimal import Decimal
+from itertools import groupby
+from operator import attrgetter
+
+from sqlalchemy import select
+
+from app.db.models import (
+    Exercise,
+    Program,
+    SessionSet,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
+from app.db.models.exercise import Equipment
+from app.services.timezones import local_datetime
+
+STRENGTH_VALUE_KEYS = {
+    "weight": "max_weight",
+    "reps": "max_reps",
+    "e1rm": "best_e1rm",
+    "volume": "volume",
+}
+RECORD_LABELS = {
+    "weight": "Weight",
+    "reps": "Reps",
+    "e1rm": "Estimated 1RM",
+    "volume": "Training volume",
+}
+
+
+def completed_set_query(user_id: str):
+    return (
+        select(
+            SessionSet.session_id,
+            WorkoutSession.finished_at,
+            Exercise.id.label("exercise_id"),
+            Exercise.name.label("exercise_name"),
+            Exercise.equipment,
+            SessionSet.weight_kg,
+            SessionSet.reps_completed.label("reps"),
+        )
+        .select_from(SessionSet)
+        .join(WorkoutSession, WorkoutSession.id == SessionSet.session_id)
+        .join(WorkoutExercise, WorkoutExercise.id == SessionSet.workout_exercise_id)
+        .join(Exercise, Exercise.id == WorkoutExercise.exercise_id)
+        .join(Workout, Workout.id == WorkoutSession.workout_id)
+        .join(Program, Program.id == Workout.program_id)
+        .where(
+            WorkoutSession.user_id == user_id,
+            Program.user_id == user_id,
+            WorkoutSession.finished_at.is_not(None),
+            SessionSet.completed.is_(True),
+            WorkoutExercise.workout_id == Workout.id,
+        )
+    )
+
+
+def _strength_metrics(sets):
+    # Compare like performances without turning decimal ties into records.
+    paired = [
+        (Decimal(str(row.weight_kg)), row.reps)
+        for row in sets
+        if row.weight_kg is not None and row.reps is not None
+    ]
+    estimates = []
+    if sets[0].equipment != Equipment.BODYWEIGHT:
+        for weight, reps in paired:
+            if weight <= 0:
+                continue
+            if reps == 1:
+                estimates.append(weight)
+            elif 2 <= reps <= 10:
+                estimates.append(weight * (30 + reps) / 30)
+    return {
+        "max_weight": max(
+            (row.weight_kg for row in sets if row.weight_kg is not None), default=None
+        ),
+        "max_reps": max(
+            (row.reps for row in sets if row.reps is not None), default=None
+        ),
+        "best_e1rm": float(max(estimates)) if estimates else None,
+        "volume": float(sum(weight * reps for weight, reps in paired))
+        if paired
+        else None,
+    }
+
+
+def _records(point, previous):
+    for metric, key in STRENGTH_VALUE_KEYS.items():
+        value = point[key]
+        if value is None:
+            continue
+        best = previous.setdefault(metric, value)
+        if value <= best:
+            continue
+        previous[metric] = value
+        label = RECORD_LABELS[metric]
+        if metric == "weight" and point["equipment"] == Equipment.BODYWEIGHT:
+            label = "Added weight"
+        yield {
+            "session_id": point["session_id"],
+            "finished_at": point["finished_at"],
+            "exercise_id": point["exercise_id"],
+            "exercise_name": point["exercise_name"],
+            "date": point["date"],
+            "metric": metric,
+            "label": label,
+            "unit": "reps" if metric == "reps" else "kg",
+            "value": value,
+            "previous_best": best,
+            "improvement": value - best,
+        }
+
+
+def _performances(rows, timezone_name):
+    """Group completed sets by session and Exercise before applying display filters."""
+    previous = defaultdict(dict)
+    for _, group in groupby(rows, attrgetter("session_id", "exercise_id")):
+        sets = list(group)
+        first = sets[0]
+        point = {
+            "session_id": first.session_id,
+            "finished_at": first.finished_at,
+            "date": local_datetime(first.finished_at, timezone_name).date(),
+            "exercise_id": first.exercise_id,
+            "exercise_name": first.exercise_name,
+            "equipment": first.equipment,
+            **_strength_metrics(sets),
+        }
+        point["records"] = list(_records(point, previous[first.exercise_id]))
+        yield point, sets
+
+
+def _chronological_sets(user_id):
+    return completed_set_query(user_id).order_by(
+        WorkoutSession.finished_at, SessionSet.session_id, Exercise.id
+    )
+
+
+async def strength_records(db, user_id, timezone_name):
+    rows = await db.execute(_chronological_sets(user_id))
+    return [
+        record
+        for point, _ in _performances(rows, timezone_name)
+        for record in point["records"]
+    ]
+
+
+async def strength_exercise_history(db, user_id, exercise_id, timezone_name):
+    rows = await db.execute(
+        _chronological_sets(user_id)
+        .where(Exercise.id == exercise_id)
+        .add_columns(
+            Workout.id.label("workout_id"),
+            Workout.name.label("workout_name"),
+            Program.id.label("program_id"),
+            Program.name.label("program_name"),
+            SessionSet.workout_exercise_id,
+            WorkoutExercise.position,
+            SessionSet.set_number,
+            SessionSet.notes,
+        )
+        .order_by(WorkoutExercise.position, SessionSet.set_number)
+    )
+    points = []
+    for point, sets in _performances(rows, timezone_name):
+        first = sets[0]
+        point.update(
+            workout_id=first.workout_id,
+            workout_name=first.workout_name,
+            program_id=first.program_id,
+            program_name=first.program_name,
+            sets=[
+                {
+                    "workout_exercise_id": row.workout_exercise_id,
+                    "position": row.position,
+                    "set_number": row.set_number,
+                    "weight_kg": row.weight_kg,
+                    "reps": row.reps,
+                    "notes": row.notes,
+                }
+                for row in sets
+            ],
+        )
+        point["records"].sort(key=lambda record: record["metric"])
+        points.append(point)
+    return points

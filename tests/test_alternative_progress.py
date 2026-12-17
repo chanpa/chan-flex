@@ -122,6 +122,14 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     assert "1 × 11" in improved
     assert "previous best" in improved and "20 kg" in improved
     assert "1 × 6" in compact_html((await client.get(first)).text)
+    press_chart = await client.get(
+        "/progress/exercises", params={"exercise_id": press.id, "range": "all"}
+    )
+    chart = compact_html(press_chart.text)
+    assert "Weight record: 25 kg" in chart
+    assert "Training volume record: 150 kg" in chart
+    assert first in chart and third in chart
+    assert second not in chart
     progress = await client.get(
         "/progress/workouts",
         params={"workout_id": workout.id, "metric": "cardio_duration"},
