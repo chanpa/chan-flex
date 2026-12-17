@@ -238,3 +238,63 @@ async def test_schedule_recurs_on_local_weekdays_without_catch_up(
     assert "Scheduled today" in (await client.get("/")).text
     assert (await client.post(f"{url}/workouts/{first.id}/archive")).status_code == 303
     assert "Scheduled today" not in (await client.get("/")).text
+
+
+@pytest.mark.asyncio
+async def test_personal_rest_days(client, workout_with_exercise):
+    url = f"/programs/{workout_with_exercise['program'].id}"
+    for value in ("-1", "1.5", "abc", "2", "0", ""):
+        result = await client.post(f"{url}/rest", data={"rest_days": value})
+        assert result.status_code == (303 if value in ("2", "0", "") else 422)
+        if value == "2":
+            assert "Recommended rest days: 2" in (await client.get(url)).text
+
+
+@pytest.mark.asyncio
+async def test_rest_counts_full_local_days_in_this_run(
+    client, db_session, user, workout_with_exercise, monkeypatch
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    program.schedule = {"Wednesday": workout.id}
+    program.rest_days = 2
+    user.timezone = "Europe/Helsinki"
+    run = ProgramRun(program_id=program.id, started_on=datetime(2026, 12, 13, 22))
+    db_session.add(run)
+    await db_session.flush()
+    db_session.add(
+        WorkoutSession(
+            user_id=user.id,
+            program_run_id=run.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 12, 13, 22),
+            finished_at=datetime(2026, 12, 13, 23),
+        )
+    )
+    await db_session.commit()
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz):
+            return instant.astimezone(tz)
+
+    monkeypatch.setattr("app.services.timezones.datetime", Clock)
+    instant = datetime.fromisoformat("2026-12-16T21:59:00Z")
+    advice = "Thursday, 17 Dec 2026"
+    dashboard = (await client.get("/")).text
+    assert advice in dashboard
+    assert "Scheduled today" in dashboard
+    url = f"/programs/{program.id}"
+    start = f"{url}/workouts/{workout.id}/start"
+    assert dashboard.count(start) == 1
+    early = await client.post(start)
+    assert (
+        await client.post(early.headers["location"] + "/abandon")
+    ).status_code == 303
+    assert advice in (await client.get("/")).text
+    instant = datetime.fromisoformat("2026-12-16T22:00:00Z")
+    assert advice not in (await client.get("/")).text
+    instant = datetime.fromisoformat("2026-12-16T21:59:00Z")
+    assert (await client.post(url + "/archive")).status_code == 303
+    assert (await client.post(url + "/restore")).status_code == 303
+    assert advice not in (await client.get("/")).text

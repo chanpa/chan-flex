@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,7 +9,7 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
-from app.services.timezones import local_today
+from app.services.timezones import local_datetime, local_today
 
 
 @dataclass(frozen=True)
@@ -17,13 +18,24 @@ class FollowedProgram:
     workouts: list[tuple[int, Workout]]
     next_workout_id: str | None
     scheduled_workout_id: str | None = None
+    suggested_return: date | None = None
 
 
 def _followed_program(
-    program: Program, last_workout_id: str | None, weekday: str
+    program: Program,
+    last_finish: tuple[str, datetime] | None,
+    today: date,
+    timezone_name: str | None,
 ) -> FollowedProgram:
     if program.run_paused:
         return FollowedProgram(program, [], None)
+    last_workout_id, finished_at = last_finish or (None, None)
+    finished = local_datetime(finished_at, timezone_name)
+    suggested_return = None
+    if finished and program.rest_days:
+        earliest = finished.date() + timedelta(days=program.rest_days + 1)
+        if earliest > today:
+            suggested_return = earliest
     sequence = program.workouts
     trainable = [
         (workout.day_number or position, workout)
@@ -48,7 +60,11 @@ def _followed_program(
         None,
     )
     return FollowedProgram(
-        program, trainable, next_id, (program.schedule or {}).get(weekday)
+        program,
+        trainable,
+        next_id,
+        (program.schedule or {}).get(WEEKDAYS[today.weekday()]),
+        suggested_return,
     )
 
 
@@ -69,9 +85,11 @@ class DashboardService:
             reverse=True,
         )
         programs.sort(key=lambda program: program.run_paused)
-        weekday = WEEKDAYS[local_today(timezone_name).weekday()]
+        today = local_today(timezone_name)
         followed_programs = [
-            _followed_program(program, last_workouts.get(program.id), weekday)
+            _followed_program(
+                program, last_workouts.get(program.id), today, timezone_name
+            )
             for program in programs
         ]
         active_sessions = await self.sessions.get_active_for_user(user_id)

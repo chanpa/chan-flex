@@ -36,6 +36,7 @@ def snapshot_program(program: Program) -> dict:
         "name": program.name,
         "description": program.description or "",
         "progression": program.progression or "",
+        "rest_days": program.rest_days,
         "duration_weeks": program.duration_weeks,
         "workouts": [
             {

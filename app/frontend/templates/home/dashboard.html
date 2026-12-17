@@ -69,6 +69,15 @@
                     </a>
                     {% include "programs/_run.html" %}
                     {% if item.workouts %}
+                        {% if item.suggested_return %}
+                            <p class="p-4 sm:p-6 text-muted">
+                                Suggested return:
+                                {{ item.suggested_return.strftime("%A, %d %b %Y") }}
+                                after {{ program.rest_days }} full
+                                {{ "day" if program.rest_days == 1 else "days" }}
+                                off. You can start early.
+                            </p>
+                        {% endif %}
                         <ul class="divide-y divide-[var(--border-subtle)]">
                             {% for number, workout in item.workouts %}
                                 {% set is_next = workout.id == item.next_workout_id %}

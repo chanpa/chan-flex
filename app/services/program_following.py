@@ -51,6 +51,7 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
             "name": listing.name,
             "description": listing.description,
             "progression": listing.progression,
+            "rest_days": listing.rest_days,
             "duration_weeks": listing.duration_weeks,
             "workouts": listing.workouts,
         }
@@ -77,6 +78,7 @@ async def apply_prescription(
     program.description = snapshot["description"]
     program.duration_weeks = snapshot["duration_weeks"]
     program.progression = snapshot.get("progression")
+    program.rest_days = snapshot.get("rest_days")
     await db.flush()
     exercise_ids = await _resolve_exercise_ids(
         db, snapshot["workouts"], community=community

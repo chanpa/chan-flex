@@ -50,6 +50,7 @@ class Program(Base):
     )
 
     schedule: Mapped[dict[str, str] | None] = mapped_column(JSON)
+    rest_days: Mapped[int | None] = mapped_column(Integer)
     progression: Mapped[str | None] = mapped_column(Text)
     source_listing_id: Mapped[str | None] = mapped_column(
         ForeignKey("official_programs.id")

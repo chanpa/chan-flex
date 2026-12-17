@@ -29,6 +29,9 @@
     <h2 class="text-xl font-bold">{{ snapshot.name }}</h2>
     <p>{{ snapshot.description }}</p>
     <p>{{ snapshot.progression }}</p>
+    {% if snapshot.rest_days %}
+        <p>Recommended rest days: {{ snapshot.rest_days }}</p>
+    {% endif %}
     {% for workout in snapshot.workouts %}
         <section class="border border-theme p-5 my-4 space-y-2">
             <h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3>

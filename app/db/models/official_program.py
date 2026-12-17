@@ -4,6 +4,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
 
+def recommended_rest_days(key: str) -> int | None:
+    return 2 if key == "mentzer-inspired" else None
+
+
 class OfficialProgram(Base):
     __tablename__ = "official_programs"
 
@@ -14,6 +18,10 @@ class OfficialProgram(Base):
     progression: Mapped[str] = mapped_column(String)
     duration_weeks: Mapped[int | None] = mapped_column(Integer)
     workouts: Mapped[list[dict]] = mapped_column(JSON)
+
+    @property
+    def rest_days(self) -> int | None:
+        return recommended_rest_days(self.id)
 
 
 def published_positions(workout: dict) -> list[list[dict]]:
