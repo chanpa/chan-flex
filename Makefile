@@ -97,6 +97,7 @@ browser-deps: check-uv check-node
 test-ui: browser-deps
 	uv run --locked pytest -q e2e/test_ui_regressions.py e2e/test_progress_visuals.py \
 		e2e/test_dashboard_training.py e2e/test_run_journey.py e2e/test_cardio_exercise_progress.py \
+		e2e/test_application_journeys.py::test_active_workout_logs_set_and_finishes_session \
 		e2e/test_application_journeys.py::test_active_session_completions_move_to_bottom_and_preserve_order
 
 test-e2e: browser-deps
