@@ -21,6 +21,7 @@ from app.db.models.exercise import (
 )
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
+from tests.html_helpers import publication_changes
 
 
 @pytest.fixture
@@ -764,3 +765,50 @@ async def test_weekday_assignments_are_private_to_each_copy(
     assert (await client.post(f"{copy}/workouts/{first}/archive")).status_code == 303
     assert (await client.post(url, data={"Monday": first})).status_code == 422
     assert f'value="{first}"' not in (await client.get(copy)).text
+
+
+async def test_missing_revision_keeps_adoption_comparison_available(
+    client, db_session, follower, community_listing
+):
+    listing = community_listing
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    listing.revision = 2
+    listing.name = "Next edition"
+    listing.snapshot = {**listing.snapshot, "name": listing.name}
+    await db_session.commit()
+
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    review = await client.post(f"{copy}/restore")
+    assert publication_changes(preview.text, review.text) == [
+        "Earlier revision unavailable"
+    ]
+    private = review.text.split("Your private edits")[1]
+    edits, adoption = private.split("What adopting would change in your plan")
+    assert "Earlier revision unavailable" in edits
+    assert "Added:" not in edits
+    assert "Removed: Name: Mixed Plan" in adoption
+    assert "Added: Name: Next edition" in adoption
+
+
+async def test_partial_revision_distinguishes_empty_workouts_from_missing_goals(
+    client, db_session, follower, community_listing
+):
+    listing = community_listing
+    latest = listing.snapshot
+    listing.snapshot = {**latest, "workouts": []}
+    await db_session.commit()
+    copy = (await client.post(follow_url(listing))).headers["location"]
+
+    listing.revisions = [{"revision": 1, "snapshot": listing.snapshot}]
+    listing.snapshot = {**latest, "rest_days": 0}
+    listing.revision = 2
+    await db_session.commit()
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    review = await client.post(f"{copy}/restore")
+    changes = publication_changes(preview.text, review.text)
+    assert "Added: Workout 1 · Intervals" in changes
+    assert "Training goals: Earlier value unavailable" in changes
+    assert "Recommended rest days: Earlier value unavailable" in changes
+    assert not any("Added: Recommended rest days" in line for line in changes)

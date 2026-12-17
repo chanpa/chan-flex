@@ -2844,6 +2844,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 with Session(engine) as db:
                     copy = db.get(Program, copy_id)
                     copy.name = "My Personalized Copy"
+                    copy.workouts[0].notes = "Personal tempo"
                     db.commit()
                 engine.dispose()
 
@@ -2888,12 +2889,17 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                         "heading", name="Update available: revision 1 to 3"
                     )
                 ).to_be_visible()
-                await expect(
-                    viewer_page.get_by_text("Version one notes").first
-                ).to_be_visible()
-                await expect(
-                    viewer_page.get_by_text("Version three notes").first
-                ).to_be_visible()
+                changes = viewer_page.get_by_role("region", name="Publication changes")
+                await expect(changes.get_by_role("listitem")).to_have_text(
+                    [
+                        "Removed: Workout 1 · Day One · Notes: Version one notes",
+                        "Added: Workout 1 · Day One · Notes: Version three notes",
+                    ]
+                )
+                await expect(viewer_page.get_by_text("Personal tempo")).to_have_count(0)
+                assert await viewer_page.evaluate(
+                    "document.documentElement.scrollWidth <= window.innerWidth"
+                )
 
                 await author_page.goto(base_url + "/programs/published")
                 await (
@@ -2956,6 +2962,11 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 ).to_be_visible()
                 await expect(
                     viewer_page.get_by_text("Your private edits")
+                ).to_be_visible()
+                await expect(
+                    viewer_page.get_by_text(
+                        "Added: Workout 1 · Day One · Notes: Personal tempo", exact=True
+                    )
                 ).to_be_visible()
                 await expect(
                     viewer_page.get_by_text(

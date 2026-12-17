@@ -21,7 +21,7 @@
         <p class="font-semibold">
             Community Program by {{ listing.display_name }}
         </p>
-        {% if snapshot.rest_days %}
+        {% if snapshot.rest_days is defined and snapshot.rest_days is not none %}
             <p>Recommended rest days: {{ snapshot.rest_days }}</p>
         {% endif %}
         {% if listing.description %}
@@ -66,37 +66,13 @@
                 Update available: revision {{ comparison.from_revision }} to
                 {{ comparison.to_revision }}
             </h2>
-            {% for label, before, after in comparison.fields %}
-                <p><strong>{{ label }}:</strong> {{ before }} → {{ after }}</p>
-            {% endfor %}
-            <h3 class="font-bold">Previously published Workouts</h3>
-            <ol>
-                {% for workout in comparison.old_workouts %}
-                    <li>
-                        {{ workout.name }}{% if workout.notes %}
-                            <p>{{ workout.notes }}</p>
-                        {% endif %}
-                        {% for choices in published_positions(workout) %}
-                            {% include "programs/_exercise_snapshot.html" %}
-                        {% endfor %}
-                    </li>
-                {% endfor %}
-            </ol>
-            <h3 class="font-bold">Latest published Workouts</h3>
-            <ol>
-                {% for workout in comparison.new_workouts %}
-                    <li>
-                        {{ workout.name }}{% if workout.notes %}
-                            <p>{{ workout.notes }}</p>
-                        {% endif %}
-                        {% for choices in published_positions(workout) %}
-                            {% include "programs/_exercise_snapshot.html" %}
-                        {% endfor %}
-                    </li>
+            <ul>
+                {% for line in comparison.lines %}
+                    <li>{{ line }}</li>
                 {% else %}
-                    <li>None</li>
+                    <li>No changes</li>
                 {% endfor %}
-            </ol>
+            </ul>
         </section>
     {% endif %}
     {% include "programs/_follow_actions.html" %}

@@ -12,7 +12,7 @@ from app.db.models import (
     WorkoutExercise,
 )
 from app.dependencies import get_db
-from tests.html_helpers import compact_html
+from tests.html_helpers import compact_html, publication_changes
 
 
 def preview_digest(html):
@@ -750,6 +750,7 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
         "name": "Published plan",
         "description": "v1",
         "progression": "",
+        "rest_days": None,
         "duration_weeks": 8,
         "workouts": [{"name": "Day A", "day_number": 1, "notes": "", "exercises": []}],
     }
@@ -759,7 +760,7 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
         source_program_id=program.id,
         name="Published plan",
         description="v1",
-        goals=["strength"],
+        goals=[],
         experience="beginner",
         weekly_frequency=[2, 2],
         duration_weeks=8,
@@ -775,10 +776,13 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     follow = await client.post(f"/programs/discover/{listing.id}/follow")
     assert follow.status_code == 303
     copy_id = follow.headers["location"].rsplit("/", 1)[-1]
-    copy = await db_session.get(
-        __import__("app.db.models", fromlist=["Program"]).Program, copy_id
-    )
+    copy = await db_session.get(Program, copy_id)
     copy.name = "My private name"
+    private = await client.post(
+        f"/programs/{copy_id}/workouts",
+        data={"name": "Private day", "notes": "Rest my shoulder"},
+    )
+    assert private.status_code == 303
     original["workouts"][0]["exercises"] = [
         {
             "name": "Run",
@@ -795,7 +799,7 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
             "snapshot": original,
             "name": "Published plan",
             "description": "v1",
-            "goals": ["strength"],
+            "goals": [],
             "experience": "beginner",
             "weekly_frequency": [2, 2],
             "duration_weeks": 8,
@@ -820,9 +824,11 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     ]
     listing.revision = 3
     listing.weekly_frequency = [4, 4]
+    listing.goals = ["endurance"]
     listing.snapshot = {
         **original,
         "description": "v3",
+        "rest_days": 0,
         "workouts": [
             {
                 "name": "Day C",
@@ -861,6 +867,19 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     restore = f"{path}/restore"
     review = await client.post(restore)
     assert review.status_code == 200
+    changes = publication_changes(preview.text, review.text)
+    published, personal = review.text.split("Your private edits")
+    assert "Training goals: None → Endurance" in changes
+    assert "Added: Recommended rest days: 0" in changes
+    assert (
+        "Recommended rest days: 0"
+        in preview.text.split('aria-label="Publication changes"')[0]
+    )
+    assert not any("Day B" in line or "Experience" in line for line in changes)
+    assert (
+        "Rest my shoulder" not in preview.text and "Rest my shoulder" not in published
+    )
+    assert "Rest my shoulder" in personal.split("What adopting would change")[0]
     assert "Removed: Workout 1 · Day A" in review.text
     assert "Added: Workout 1 · Day C" in review.text
     assert "My private name" in review.text
@@ -1131,3 +1150,68 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
     assert progress["total_sessions"] == 1
     assert len(progress["runs"]) == 2
     assert progress["points"][0]["value"] == 320
+
+
+async def test_cardio_alternative_comparison_ignores_target_order(
+    client, anonymous_client, db_session, workout_with_exercise, login_as
+):
+    from app.db.models import Exercise
+    from app.db.models.exercise import ActivityType, ExerciseType
+
+    choice = WorkoutExercise(
+        workout_id=workout_with_exercise["workout"].id,
+        position=1,
+        option_index=1,
+        exercise=Exercise(
+            name="Bike",
+            exercise_type=ExerciseType.CARDIO,
+            activity_type=ActivityType.CYCLING,
+        ),
+        sets=None,
+        reps=None,
+        targets={"duration": 1200, "distance": 5},
+        measurement_units={"distance": "km", "duration": "hh:mm:ss"},
+    )
+    follower = User(google_id="cyclist", email="cyclist@example.test")
+    db_session.add_all([choice, follower])
+    await db_session.commit()
+    publish = f"/programs/{workout_with_exercise['program'].id}/publish"
+
+    async def publish_revision():
+        form = publication_data_with_preview_digest((await client.get(publish)).text)
+        assert (await client.post(publish, data=form)).status_code == 303
+
+    await publish_revision()
+    listing = await db_session.scalar(select(CommunityProgram))
+    url = f"/programs/discover/{listing.id}"
+    login_as(anonymous_client, follower.id)
+    copy = (await anonymous_client.post(f"{url}/follow")).headers["location"]
+
+    async def review_changes():
+        preview = await anonymous_client.get(url)
+        assert (await anonymous_client.post(f"{copy}/archive")).status_code == 303
+        review = await anonymous_client.post(f"{copy}/restore")
+        personal = review.text.split("Your private edits")[1]
+        assert "No changes" in personal.split("What adopting would change")[0]
+        return publication_changes(preview.text, review.text)
+
+    # Skip a different target so the reordered mapping is saved on republication.
+    for distance in (9, 5):
+        choice.targets = {"distance": distance, "duration": 1200}
+        await db_session.commit()
+        await publish_revision()
+    assert await review_changes() == ["No changes"]
+    kept = await anonymous_client.post(f"{copy}/restore", data={"choice": "keep"})
+    assert kept.headers["location"] == copy
+
+    choice.targets = {"distance": 6, "duration": 1200}
+    await db_session.commit()
+    await publish_revision()
+    removed, added = await review_changes()
+    assert removed.startswith(
+        "Removed: Workout 1 · Regression Workout · 1 alternative 1 · Bike"
+    )
+    assert added.startswith(
+        "Added: Workout 1 · Regression Workout · 1 alternative 1 · Bike"
+    )
+    assert "distance 5 km" in removed and "distance 6 km" in added
