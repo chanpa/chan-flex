@@ -32,9 +32,11 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
             raise PlanUnavailable("The original Program is unavailable.")
         return listing.source_program_id
 
-    existing = await ProgramRepository(db).get_followed_copy(user_id, listing_id)
-    existing = existing or await ProgramRepository(db).get_followed_community_copy(
-        user_id, listing_id
+    programs = ProgramRepository(db)
+    existing = (
+        await programs.get_followed_community_copy(user_id, listing_id)
+        if community
+        else await programs.get_followed_copy(user_id, listing_id)
     )
     if existing is not None:
         await db.commit()

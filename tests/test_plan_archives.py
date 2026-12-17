@@ -5,9 +5,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.db.models import (
+    CommunityProgram,
     Program,
     ProgramRun,
     SessionSet,
+    User,
     Workout,
     WorkoutExercise,
     WorkoutSession,
@@ -94,6 +96,65 @@ async def test_program_restore_keeps_independent_workout_archive(
     assert (await client.post(f"{independent_path}/restore")).status_code == 303
     assert independent.name in (await client.get(program_path)).text
     assert (await client.post(f"{independent_path}/start")).status_code == 303
+
+
+async def test_preview_restore_requires_a_personal_copy_of_the_visible_listing(
+    client, db_session, user, login_as
+):
+    author = User(google_id="author", email="author@example.test")
+    other = User(google_id="other", email="other@example.test")
+    db_session.add_all([author, other])
+    await db_session.flush()
+
+    def publication():
+        return CommunityProgram(
+            author_id=author.id,
+            display_name="Coach",
+            name="Daily plan",
+            description="",
+            goals=["strength"],
+            experience="beginner",
+            weekly_frequency=[3, 3],
+            snapshot={
+                "name": "Daily plan",
+                "description": "",
+                "duration_weeks": None,
+                "workouts": [],
+            },
+        )
+
+    listing, second = publication(), publication()
+    db_session.add_all([listing, second])
+    await db_session.commit()
+    preview = f"/programs/discover/{listing.id}"
+
+    async def archive_copy(owner, source):
+        client.cookies.clear()
+        login_as(client, owner.id)
+        copy = (await client.post(f"/programs/discover/{source.id}/follow")).headers[
+            "location"
+        ]
+        assert (await client.post(f"{copy}/archive")).status_code == 303
+        return copy
+
+    theirs = await archive_copy(other, listing)
+    unrelated = await archive_copy(user, second)
+    mine = await archive_copy(user, listing)
+    choices = (await client.get(preview)).text
+    assert mine in choices
+    form = {"listing_id": listing.id}
+    for invalid in (theirs, unrelated):
+        assert invalid not in choices
+        assert (await client.post(f"{invalid}/restore", data=form)).status_code == 404
+
+    listing.withdrawn = True
+    await db_session.commit()
+    assert (await client.get(preview)).status_code == 404
+    assert (await client.post(f"{preview}/follow")).status_code == 404
+    assert (await client.post(f"{mine}/restore", data=form)).status_code == 404
+    past = (await client.get("/programs?archived=true")).text
+    assert mine in past and unrelated in past
+    assert (await client.post(f"{mine}/restore")).status_code == 303
 
 
 async def test_created_program_can_stop_following_without_archiving(

@@ -2803,6 +2803,27 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 await viewer_page.get_by_role("button", name="Follow Program").click()
                 copy_id = viewer_page.url.rstrip("/").split("/")[-1]
 
+                preview = f"{base_url}/programs/discover/{listing_id}"
+                stop = viewer_page.get_by_role(
+                    "button", name="Stop Following", exact=True
+                )
+                await stop.click()
+                await viewer_page.goto(preview)
+                await viewer_page.get_by_role("button", name="Start fresh").click()
+                assert viewer_page.url != f"{base_url}/programs/{copy_id}"
+                await stop.click()
+                await viewer_page.goto(preview)
+                restores = viewer_page.get_by_role("button", name="Restore copy")
+                await expect(restores).to_have_count(2)
+                assert await viewer_page.evaluate(
+                    "document.documentElement.scrollWidth <= window.innerWidth"
+                )
+                original_copy = viewer_page.get_by_role("listitem").filter(
+                    has=viewer_page.locator(f'a[href="/programs/{copy_id}"]')
+                )
+                await original_copy.get_by_role("button", name="Restore copy").click()
+                await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
+
                 # The current plan UI has no edit control for a followed copy.
                 # Seed a private workout-note edit without touching its source revision.
                 engine = create_engine(browser_app["database_url"])
