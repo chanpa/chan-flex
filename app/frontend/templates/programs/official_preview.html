@@ -27,6 +27,9 @@
     <section class="mb-6 sm:mb-8">
         <h2 class="display font-bold text-xl mb-2">Progression</h2>
         <p class="text-muted whitespace-pre-line">{{ listing.progression }}</p>
+        {% if listing.rest_days %}
+            <p>Recommended rest days: {{ listing.rest_days }}</p>
+        {% endif %}
     </section>
 
     <ol class="space-y-4" role="list" aria-label="Workout sequence">

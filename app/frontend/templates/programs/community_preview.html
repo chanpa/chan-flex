@@ -21,6 +21,9 @@
         <p class="font-semibold">
             Community Program by {{ listing.display_name }}
         </p>
+        {% if snapshot.rest_days %}
+            <p>Recommended rest days: {{ snapshot.rest_days }}</p>
+        {% endif %}
         {% if listing.description %}
             <p class="leading-relaxed whitespace-pre-line">
                 {{ listing.description }}

@@ -187,11 +187,14 @@ class SessionRepository:
         )
         return {program_id: activity for program_id, activity in rows}
 
-    async def get_current_run_last_workouts(self, user_id: str) -> dict[str, str]:
+    async def get_current_run_last_workouts(
+        self, user_id: str
+    ) -> dict[str, tuple[str, datetime]]:
         finishes = (
             select(
                 Workout.program_id,
                 WorkoutSession.workout_id,
+                WorkoutSession.finished_at,
                 func.row_number()
                 .over(
                     partition_by=Workout.program_id,
@@ -216,11 +219,14 @@ class SessionRepository:
             .subquery()
         )
         rows = await self.session.execute(
-            select(finishes.c.program_id, finishes.c.workout_id).where(
-                finishes.c.finish_rank == 1
-            )
+            select(
+                finishes.c.program_id, finishes.c.workout_id, finishes.c.finished_at
+            ).where(finishes.c.finish_rank == 1)
         )
-        return {program_id: workout_id for program_id, workout_id in rows}
+        return {
+            program_id: (workout_id, finished_at)
+            for program_id, workout_id, finished_at in rows
+        }
 
     async def get_active_for_user(self, user_id: str) -> list[WorkoutSession]:
         result = await self.session.scalars(

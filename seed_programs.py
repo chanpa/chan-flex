@@ -9,6 +9,7 @@ from app import is_prod
 from app.auth.adapters import LocalAuthAdapter
 from app.db import AsyncSessionLocal
 from app.db.models import Exercise, Program, Workout, WorkoutExercise
+from app.db.models.official_program import recommended_rest_days
 from app.official_program_templates_v1 import PROGRAMS
 from app.repositories.user_repo import UserRepository
 from app.services.user_writes import lock_user_writes
@@ -74,6 +75,7 @@ async def main():
                     user_id=owner.id,
                     name=template.name,
                     description=template.description,
+                    rest_days=recommended_rest_days(template.key),
                     workouts=[
                         Workout(
                             name=workout.name,

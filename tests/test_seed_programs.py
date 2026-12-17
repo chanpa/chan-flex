@@ -266,6 +266,7 @@ async def test_official_previews_are_available_without_personal_copies(
             assert (await anonymous_client.post(path)).status_code == 405
 
     preview = await anonymous_client.get("/programs/discover/mentzer-inspired")
+    assert "Recommended rest days: 2" in compact_html(preview.text)
     assert compact_html(preview.text).index("Dumbbell Bench Press") < compact_html(
         preview.text
     ).index("Lat Pulldown")
@@ -330,7 +331,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         )
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261217_schedule"
+            == "20261217_rest"
         )
 
 
