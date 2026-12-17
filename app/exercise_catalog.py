@@ -1,4 +1,4 @@
-"""Canonical Exercise definitions for the development catalog."""
+"""Exercise definitions shared by seeding and following Programs."""
 
 from app.db.models.exercise import (
     ActivityType,
@@ -1243,15 +1243,27 @@ CARDIO_EXERCISES = [
 ]
 
 
-CORE_NAMES = {exercise["name"] for exercise in CORE_EXERCISES}
+def _exercise_data(definition: dict) -> dict:
+    return {
+        **definition,
+        "muscles": [
+            {"muscle": muscle, "role": role} for muscle, role in definition["muscles"]
+        ],
+    }
+
+
+_core = [_exercise_data(row) for row in CORE_EXERCISES]
+_ppl = [_exercise_data(row) for row in PPL_EXERCISES]
+_core_names = {row["name"] for row in _core}
 DEFAULT_EXERCISES = [
-    *CORE_EXERCISES,
-    *(exercise for exercise in PPL_EXERCISES if exercise["name"] not in CORE_NAMES),
-    *EXPANDED_EXERCISES,
-    *CARDIO_EXERCISES,
+    *_core,
+    *(row for row in _ppl if row["name"] not in _core_names),
+    *(_exercise_data(row) for row in EXPANDED_EXERCISES),
+    *(_exercise_data(row) for row in CARDIO_EXERCISES),
 ]
+DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
 SELECTIONS = {
-    "core": CORE_EXERCISES,
-    "ppl": PPL_EXERCISES,
+    "core": _core,
+    "ppl": _ppl,
     "default": DEFAULT_EXERCISES,
 }

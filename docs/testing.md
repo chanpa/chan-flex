@@ -104,7 +104,8 @@ selection or `make seed-ppl` for the Push / Pull / Legs selection. You can
 also run the tracked command directly with
 `uv run python -m seed_catalog core` or `uv run python -m seed_catalog ppl`.
 Exercise definitions for all selections are maintained in
-`seed_exercise_definitions.py`.
+[`app/exercise_catalog.py`](../app/exercise_catalog.py). Follow uses the same
+defaults when an Official Program needs a missing Exercise.
 
 Each run reports how many Exercises it added or skipped. An existing name
 keeps its ID, description, and Muscle roles. Both `make dev` and `make reset`

@@ -14,6 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Build and smoke-test the production image from a clean checkout
+        run: |
+          docker build -t chanflex:verify .
+          scripts/smoke-docker.sh chanflex:verify
       - uses: astral-sh/setup-uv@v9.0.0
         with:
           version-file: .tool-versions

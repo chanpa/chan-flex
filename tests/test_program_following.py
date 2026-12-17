@@ -4,6 +4,9 @@ import pytest
 from sqlalchemy import select
 
 from app.db.models import OfficialProgram, Program, ProgramRun, User, WorkoutSession
+from app.db.models.exercise import ActivityType, Equipment, ExerciseType
+from app.repositories.exercise_repo import ExerciseRepository
+from app.repositories.program_repo import ProgramRepository
 
 
 @pytest.fixture
@@ -111,6 +114,48 @@ async def test_follow_resolves_cardio_when_the_published_name_is_taken(
     assert active.text.count(f'data-cardio-url="{session_url}/cardio/') == 2
     assert "0.3 km" in active.text
     assert "4%" in active.text
+
+
+async def test_two_accounts_reuse_the_official_exercise_without_changing_the_custom_one(
+    client, db_session, listing, user, login_as
+):
+    other = User(google_id="second", email="second@example.test")
+    db_session.add(other)
+    exercises = ExerciseRepository(db_session)
+    walking = {
+        "name": "Treadmill Walking",
+        "exercise_type": ExerciseType.CARDIO,
+        "activity_type": ActivityType.TREADMILL,
+        "equipment": Equipment.MACHINE,
+        "muscles": [],
+    }
+    custom_id = await exercises.create(
+        {**walking, "description": "My uphill walk"}, user_id=user.id
+    )
+    official_id = await exercises.create(
+        {
+            **walking,
+            "name": "Treadmill Walking (Official)",
+            "supported_measurements": ["incline"],
+        },
+        user_id=None,
+    )
+    await db_session.commit()
+
+    for follower in (user, other):
+        client.cookies.clear()
+        login_as(client, follower.id)
+        followed = await client.post(follow_url(listing))
+        assert followed.status_code == 303
+        copy_id = followed.headers["location"].split("/")[-1]
+        copy = await ProgramRepository(db_session).get_by_id(copy_id, follower.id)
+        _, first, second = copy.workouts[0].exercises
+        assert first.exercise_id == second.exercise_id == official_id
+
+    custom = await exercises.get_by_id(custom_id)
+    assert custom.name == "Treadmill Walking"
+    assert custom.created_by == user.id
+    assert custom.description == "My uphill walk"
 
 
 async def test_concurrent_follow_opens_one_copy(client, listing, race_posts):

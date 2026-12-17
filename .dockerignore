@@ -15,5 +15,4 @@
 !app/frontend/static/anton-license.txt
 !app/frontend/static/favicon.png
 !app/frontend/static/styles.css
-!seed_exercise_definitions.py
 !scripts/backup_database.py
