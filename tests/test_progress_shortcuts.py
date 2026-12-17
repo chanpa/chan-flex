@@ -1,6 +1,7 @@
 import re
-from tests.html_helpers import compact_html
 from datetime import datetime, timezone
+from html import unescape
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -15,12 +16,11 @@ from app.db.models import (
 )
 from app.db.models.exercise import Equipment, ExerciseCategory
 from app.services.timezones import local_datetime
+from tests.html_helpers import compact_html
 
 
-@pytest.mark.asyncio
-async def test_dashboard_activity_matches_progress_qualifying_local_dates(
-    client, db_session, user, workout_with_exercise
-):
+@pytest.fixture
+async def activity_day(db_session, user, workout_with_exercise):
     workout = workout_with_exercise["workout"]
     occurrence = workout_with_exercise["workout_exercise"]
     finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -60,15 +60,42 @@ async def test_dashboard_activity_matches_progress_qualifying_local_dates(
         ]
     )
     await db_session.commit()
+    return local_date
 
+
+@pytest.mark.asyncio
+async def test_dashboard_activity_matches_progress_qualifying_local_dates(
+    client, activity_day
+):
     dashboard = await client.get("/")
     progress = await client.get("/progress?range=1y")
-    expected_title = f"{local_date.strftime('%A, %B %-d, %Y')}: 2 sessions"
+    expected_title = f"{activity_day.strftime('%A, %B %-d, %Y')}: 2 sessions"
 
     assert dashboard.status_code == progress.status_code == 200
     assert expected_title in compact_html(dashboard.text)
     assert expected_title in compact_html(progress.text)
     assert 'href="/progress?range=1y"' in dashboard.text
+
+
+async def test_overview_day_links_keep_custom_range_and_frequency(
+    client, activity_day, workout_with_exercise
+):
+    day = activity_day.isoformat()
+    filters = {
+        "range": "custom",
+        "start": day,
+        "end": day,
+        "bucket": "monthly",
+        "return_to": f"/programs/{workout_with_exercise['program'].id}",
+    }
+    for headers in [{}, {"HX-Request": "true"}]:
+        response = await client.get("/progress", params=filters, headers=headers)
+        links = re.findall(r'href="(/progress\?[^"]*focus_start=[^"]*)"', response.text)
+        destinations = [parse_qs(urlsplit(unescape(link)).query) for link in links]
+        expected = {key: [value] for key, value in filters.items()}
+        assert (
+            destinations.count(dict(expected, focus_start=[day], focus_end=[day])) == 2
+        )
 
 
 @pytest.mark.asyncio
@@ -191,11 +218,73 @@ async def test_shared_exercise_progress_shows_only_current_users_history(
 
 
 @pytest.mark.asyncio
-async def test_progress_return_navigation_rejects_external_urls(client):
-    response = await client.get(
-        "/progress", params={"return_to": "https://attacker.example/"}
-    )
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://attacker.example/",
+        "//attacker.example/programs/plan",
+        "///programs/plan",
+        "https://[",
+        "/programs/plan?",
+        "/programs/plan\n",
+        "/programs/plan/workouts/",
+        "/programs/plan/../another",
+    ],
+)
+async def test_progress_rejects_external_and_malformed_return_urls(client, origin):
+    response = await client.get("/progress", params={"return_to": origin})
 
     assert response.status_code == 200
+    assert "return_to" not in response.text
     assert "attacker.example" not in response.text
     assert "Back to Exercise" not in response.text
+    assert "Back to Program" not in response.text
+    assert "Back to Workout" not in response.text
+
+
+@pytest.mark.parametrize("tab", ["programs", "workouts", "exercises"])
+async def test_progress_legacy_and_canonical_tabs_preserve_only_origin_on_switch(
+    client, workout_with_exercise, tab
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    origin = f"/programs/{program.id}/workouts/{workout.id}"
+    params = {"range": "6m", "return_to": origin, "program_id": program.id}
+    path = f"/progress/{tab}"
+    for url, filters in [(path, params), ("/progress", dict(params, tab=tab))]:
+        page = await client.get(url, params=filters)
+        partial = await client.get(url, params=filters, headers={"HX-Request": "true"})
+        for response in [page, partial]:
+            assert response.status_code == 200
+            html = compact_html(response.text)
+            assert f'action="{path}" hx-get="{path}"' in html
+            assert f'name="return_to" value="{origin}"' in html
+            assert 'value="6m" selected' in html
+        assert "Progress views" not in partial.text
+        html = compact_html(page.text)
+        assert f'href="{origin}">Back to Workout</a>' in html
+        header = html.split('aria-label="Breadcrumb"')[1].split('id="progress-view"')[0]
+        links = re.findall(r'href="(/progress[^"]*)"', header)
+        assert len(links) == 5
+        for link in links:
+            assert parse_qs(urlsplit(unescape(link)).query) == {"return_to": [origin]}
+
+
+async def test_return_links_do_not_grant_access_to_another_accounts_plan(
+    client, db_session, login_as, workout_with_exercise
+):
+    visitor = User(google_id="visitor", email="visitor@example.test", name="Visitor")
+    db_session.add(visitor)
+    await db_session.commit()
+    login_as(client, visitor.id)
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    for origin in [
+        f"/programs/{program.id}",
+        f"/programs/{program.id}/workouts/{workout.id}",
+    ]:
+        page = await client.get("/progress", params={"return_to": origin})
+        assert f'href="{origin}"' in page.text
+        detail = await client.get(origin)
+        assert detail.status_code == 404
+        assert program.name not in detail.text and workout.name not in detail.text

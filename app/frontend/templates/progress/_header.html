@@ -5,7 +5,7 @@
             {% if tab == 'overview' %}
                 <span class="breadcrumb-active">Progress</span>
             {% else %}
-                <a href="/progress">Progress</a>
+                <a href="{{ progress_nav.tab_url('overview') }}">Progress</a>
                 <span aria-hidden="true">/</span>
                 <span class="breadcrumb-active">{{ tab|capitalize }}</span>
             {% endif %}

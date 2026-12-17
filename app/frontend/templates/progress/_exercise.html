@@ -32,20 +32,14 @@
                 id="exercise-progress-filters"
                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end mb-6"
                 method="get"
-                action="/progress/exercises"
-                hx-get="/progress/exercises"
+                action="{{ progress_nav.path }}"
+                hx-get="{{ progress_nav.path }}"
                 hx-target="#progress-view"
                 hx-swap="outerHTML"
                 hx-push-url="true"
                 hx-trigger="change"
             >
-                {% if return_to %}
-                    <input
-                        type="hidden"
-                        name="return_to"
-                        value="{{ return_to }}"
-                    />
-                {% endif %}
+                {% include "progress/_return_to.html" %}
                 <label class="field-label">
                     <span>Search Exercises</span>
                     <input
@@ -155,7 +149,7 @@
                     {% if exercise %}
                         <a
                             class="progress-link ml-3"
-                            href="/progress/exercises?q={{ query|urlencode }}{% if return_to %}&amp;return_to={{ return_to|urlencode }}{% endif %}"
+                            href="{{ progress_nav.change_exercise_url() }}"
                             >Change Exercise</a
                         >
                     {% endif %}
@@ -176,7 +170,7 @@
                                 <li class="py-3">
                                     <a
                                         class="progress-link"
-                                        href="/progress/exercises?exercise_id={{ item.id }}&amp;q={{ query|urlencode }}&amp;range={{ range_key }}{% if program_id %}&amp;program_id={{ program_id }}{% endif %}{% if workout_id %}&amp;workout_id={{ workout_id }}{% endif %}{% if range_key == 'custom' and start_date and end_date %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}{% if return_to %}&amp;return_to={{ return_to|urlencode }}{% endif %}"
+                                        href="{{ progress_nav.exercise_url(item.id) }}"
                                         >{{ item.name }}</a
                                     >
                                 </li>

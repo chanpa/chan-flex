@@ -54,20 +54,14 @@
                 id="progress-filters"
                 class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5"
                 method="get"
-                action="/progress"
-                hx-get="/progress"
+                action="{{ progress_nav.path }}"
+                hx-get="{{ progress_nav.path }}"
                 hx-target="#progress-view"
                 hx-swap="outerHTML"
                 hx-push-url="true"
                 hx-trigger="change"
             >
-                {% if return_to %}
-                    <input
-                        type="hidden"
-                        name="return_to"
-                        value="{{ return_to }}"
-                    />
-                {% endif %}
+                {% include "progress/_return_to.html" %}
                 <div class="flex flex-wrap gap-3 items-end">
                     <label class="field-label">
                         <span>Date range</span>
@@ -272,7 +266,7 @@
                             {% set day_label = item.date.strftime('%A, %B %-d, %Y') ~ ': ' ~ item.count ~ (' session' if item.count == 1 else ' sessions') %}
                             <a
                                 class="activity-date-link"
-                                href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}"
+                                href="{{ progress_nav.period_url(item.date, item.date) }}"
                                 tabindex="0"
                                 aria-label="{{ day_label }}. View sessions"
                             >
@@ -350,7 +344,7 @@
                                             <td>
                                                 <a
                                                     class="progress-link"
-                                                    href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}"
+                                                    href="{{ progress_nav.period_url(item.date, item.date) }}"
                                                     >View sessions</a
                                                 >
                                             </td>
@@ -411,7 +405,7 @@
                         {% for item in buckets %}
                             {% set bar_height = (item.count / max_count * 152) if max_count else 0 %}
                             <a
-                                href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}"
+                                href="{{ progress_nav.period_url(item.start, item.end) }}"
                                 tabindex="0"
                                 aria-label="{{ item.start.strftime('%b %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions"
                             >
@@ -452,7 +446,7 @@
                                         <td>
                                             <a
                                                 class="progress-link"
-                                                href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.start.isoformat() }}&amp;focus_end={{ item.end.isoformat() }}"
+                                                href="{{ progress_nav.period_url(item.start, item.end) }}"
                                                 >View sessions</a
                                             >
                                         </td>

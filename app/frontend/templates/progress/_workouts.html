@@ -9,20 +9,14 @@
                 id="workout-progress-filters"
                 class="flex flex-col gap-4 mb-5"
                 method="get"
-                action="/progress/workouts"
-                hx-get="/progress/workouts"
+                action="{{ progress_nav.path }}"
+                hx-get="{{ progress_nav.path }}"
                 hx-target="#progress-view"
                 hx-swap="outerHTML"
                 hx-push-url="true"
                 hx-trigger="change"
             >
-                {% if return_to %}
-                    <input
-                        type="hidden"
-                        name="return_to"
-                        value="{{ return_to }}"
-                    />
-                {% endif %}
+                {% include "progress/_return_to.html" %}
                 <div class="flex flex-wrap gap-3 items-end">
                     <label class="field-label">
                         <span>Workout</span>

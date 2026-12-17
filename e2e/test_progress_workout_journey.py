@@ -1,7 +1,63 @@
 import re
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from playwright.async_api import async_playwright, expect
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("detail", "width"), [("Program", 1280), ("Workout", 390)])
+async def test_progress_chart_and_table_keep_the_return_path(
+    browser_app, detail, width
+):
+    base_url = browser_app["base_url"]
+    origin = f"/programs/{browser_app['program_id']}"
+    if detail == "Workout":
+        origin += f"/workouts/{browser_app['workout_id']}"
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": width, "height": 844})
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base_url,
+                    }
+                ]
+            )
+            await page.goto(base_url + origin)
+            await page.get_by_role("link", name=f"View {detail} Progress").click()
+            tabs = page.get_by_role("navigation", name="Progress views")
+            await tabs.get_by_role("link", name="Overview").click()
+            await page.wait_for_load_state()
+            await page.get_by_label("Date range").select_option("4w")
+            await expect(page).to_have_url(re.compile(r"[?&]range=4w\b"))
+            filtered = page.url
+            destinations = []
+            for link in [
+                page.locator(".frequency-chart a").last,
+                page.get_by_role("table", name="Training sessions by week")
+                .get_by_role("link")
+                .last,
+            ]:
+                await link.click()
+                address = urlsplit(page.url)
+                destinations.append((address.path, parse_qs(address.query)))
+                await page.goto(page.url)
+                await expect(page.get_by_label("Date range")).to_have_value("4w")
+                await expect(page.locator("#focused-sessions a")).to_have_attribute(
+                    "href", f"/sessions/{browser_app['current_session_id']}"
+                )
+                back = tabs.get_by_role("link", name=f"Back to {detail}")
+                await expect(back).to_have_attribute("href", origin)
+                await back.click()
+                await expect(page).to_have_url(base_url + origin)
+                await page.goto(filtered)
+            assert destinations[0] == destinations[1]
+        finally:
+            await browser.close()
 
 
 @pytest.mark.asyncio
