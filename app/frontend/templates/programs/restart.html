@@ -2,11 +2,11 @@
 {% block title %}Review Program update — ChanFlex{% endblock %}
 {% block content %}
     <section class="space-y-4 wrap-anywhere">
-        <h1 class="display text-3xl font-bold">{{ program.name }}</h1>
+        <h1 class="display text-3xl font-bold">{{ program_name }}</h1>
         {% if update %}
             <h2 class="display text-xl font-bold">
-                Review revision {{ update.listing.revision }} by
-                {{ update.listing.display_name }}
+                Review revision {{ update.revision }} by
+                {{ update.display_name }}
             </h2>
             {% if stale %}
                 <p role="alert">
@@ -44,14 +44,14 @@
         {% endif %}
         <form
             method="post"
-            action="/programs/{{ program.id }}/restore{% if ended_run %}?ended_run={{ ended_run }}{% endif %}"
+            action="/programs/{{ program_id }}/restore{% if ended_run %}?ended_run={{ ended_run }}{% endif %}"
             class="flex flex-wrap gap-3"
         >
-            {% if preview_listing %}
+            {% if listing_id %}
                 <input
                     type="hidden"
                     name="listing_id"
-                    value="{{ preview_listing.id }}"
+                    value="{{ listing_id }}"
                 />
             {% endif %}
             <button class="btn-primary" name="choice" value="keep">
@@ -67,7 +67,7 @@
                     Confirm adoption
                 </button>
             {% endif %}
-            <a class="btn-ghost" href="/programs/{{ program.id }}">Cancel</a>
+            <a class="btn-ghost" href="/programs/{{ program_id }}">Cancel</a>
         </form>
     </section>
 {% endblock %}

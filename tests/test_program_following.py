@@ -2,16 +2,23 @@ from re import findall
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     CommunityProgram,
+    Exercise,
     OfficialProgram,
     Program,
     ProgramRun,
     User,
     WorkoutSession,
 )
-from app.db.models.exercise import ActivityType, Equipment, ExerciseType
+from app.db.models.exercise import (
+    ActivityType,
+    Equipment,
+    ExerciseCategory,
+    ExerciseType,
+)
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 
@@ -19,6 +26,12 @@ from app.repositories.program_repo import ProgramRepository
 @pytest.fixture
 def db_session(file_db_session):
     return file_db_session
+
+
+@pytest.fixture
+async def observer(db_session):
+    async with db_session.bind.connect() as connection:
+        yield connection
 
 
 @pytest.fixture
@@ -137,6 +150,28 @@ async def two_archived_copies(client, catalog_listing):
     )
 
 
+def preview_restore_form(preview, copy):
+    [action] = findall(rf'action="({copy}/restore[^"]*)"', preview)
+    form = preview.split(f'action="{action}"', 1)[1].split("</form>", 1)[0]
+    return action, dict(findall(r'name="([^"]+)"\s+value="([^"]+)"', form))
+
+
+async def test_old_catalog_preview_cannot_restore_a_later_run(client, catalog_listing):
+    copy = (await client.post(follow_url(catalog_listing))).headers["location"]
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    url = f"/programs/discover/{catalog_listing.id}"
+    action, fields = preview_restore_form((await client.get(url)).text, copy)
+    assert (await client.post(action, data=fields)).headers["location"] == copy
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+
+    stale = await client.post(action, data=fields)
+    assert stale.status_code == 409
+    assert "archived Run has changed" in stale.text
+    assert copy in (await client.get("/programs?archived=true")).text
+    current, fields = preview_restore_form((await client.get(url)).text, copy)
+    assert (await client.post(current, data=fields)).headers["location"] == copy
+
+
 async def test_preview_restores_the_selected_archived_copy(
     client, catalog_listing, two_archived_copies
 ):
@@ -146,16 +181,13 @@ async def test_preview_restores_the_selected_archived_copy(
     assert "Start fresh" in preview
     for copy in (older, newer):
         assert f'href="{copy}"' in preview
-        assert f'action="{copy}/restore"' in preview
-
-    assert f'name="listing_id" value="{catalog_listing.id}"' in " ".join(
-        preview.split()
-    )
-    form = {"listing_id": catalog_listing.id}
+    action, form = preview_restore_form(preview, older)
+    assert form["listing_id"] == catalog_listing.id
     for _ in range(2):
-        restored = await client.post(f"{older}/restore", data=form)
+        restored = await client.post(action, data=form)
         assert restored.headers["location"] == older
-    assert (await client.post(f"{newer}/restore", data=form)).status_code == 409
+    action, form = preview_restore_form(preview, newer)
+    assert (await client.post(action, data=form)).status_code == 409
     assert "Intervals" in (await client.get(history)).text
     detail = " ".join((await client.get(older)).text.split())
     assert "Slow tempo" in detail and "Fast tempo" not in detail
@@ -195,15 +227,182 @@ async def test_preview_starts_fresh_once_and_keeps_archives_and_history(
         assert "Intervals" in (await client.get(history)).text
 
 
-async def test_withdrawal_blocks_preview_confirmation_but_allows_personal_restore(
+def review_fields(response):
+    return dict(findall(r'name="(listing_id|review)"\s+value="([^"]+)"', response.text))
+
+
+def review_action(response):
+    [action] = findall(r'action="([^"]+/restore\?ended_run=[^"]+)"', response.text)
+    return action
+
+
+async def test_failed_adoption_preserves_plan_and_allows_exact_retry(
+    client,
+    db_session,
+    observer,
+    follower,
+    community_listing,
+    workout_with_exercise,
+    race_posts,
+):
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    program_id = copy.split("/")[-1]
+    owner = follower.id
+    [old] = findall(
+        f'href="{copy}/workouts/([a-f0-9-]+)"', (await client.get(copy)).text
+    )
+    history = (await client.post(f"{copy}/workouts/{old}/start")).headers["location"]
+    assert (await client.post(f"{history}/finish")).status_code == 303
+    private = await client.post(f"{copy}/workouts", data={"name": "Private day"})
+    added = private.headers["location"].split("/")[-1]
+    schedule = {"Monday": old, "Friday": added}
+    assert (await client.post(f"{copy}/schedule", data=schedule)).status_code == 303
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    ended = await ProgramRepository(db_session).last_ended_run(program_id)
+    ended_id, ended_at = ended.id, ended.ended_at
+    original_exercise = workout_with_exercise["exercise"].id
+    community_listing.revision = 2
+    community_listing.snapshot = {
+        **community_listing.snapshot,
+        "name": "New edition",
+        "workouts": [
+            {
+                "name": "New day",
+                "exercises": [
+                    {
+                        "name": workout_with_exercise["exercise"].name,
+                        "sets": 4,
+                        "reps": 9,
+                        "alternatives": [
+                            {"name": "Missing Exercise", "sets": 3, "reps": 5}
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+    await db_session.commit()
+    review = await client.post(f"{copy}/restore")
+    assert "Monday · Intervals" in review.text
+    assert "Friday · Private day" in review.text
+    assert "4 sets × 9 reps" in review.text
+    assert "Missing Exercise · 3 sets × 5 reps" in review.text
+    action = review_action(review)
+    adopt = {**review_fields(review), "choice": "adopt"}
+    rejected = await client.post(action, data=adopt)
+    assert rejected.status_code == 409
+    assert "Missing Exercise" in rejected.text
+
+    runs = select(ProgramRun).where(ProgramRun.program_id == program_id)
+    async with AsyncSession(observer) as reader:
+        saved = await ProgramRepository(reader).get_by_id(program_id, owner)
+        assert saved.is_archived and saved.name == "Mixed Plan"
+        assert saved.schedule == schedule
+        assert saved.source_revision == 1
+        assert [(w.id, w.is_archived) for w in saved.workouts] == [
+            (old, False),
+            (added, False),
+        ]
+        [prior] = (await reader.scalars(runs)).all()
+        assert (prior.id, prior.ended_at, prior.is_closed) == (ended_id, ended_at, True)
+
+    missing = Exercise(name="Missing Exercise", category=ExerciseCategory.STRENGTH)
+    db_session.add(missing)
+    await db_session.commit()
+    first, retry = await race_posts(action, action, first_data=adopt, second_data=adopt)
+    assert first.headers["location"] == retry.headers["location"] == copy
+    async with AsyncSession(observer) as reader:
+        saved = await ProgramRepository(reader).get_by_id(program_id, owner)
+        assert saved.source_revision == 2 and saved.name == "New edition"
+        assert saved.schedule == {}
+        assert {w.id for w in saved.workouts if w.is_archived} == {old, added}
+        [current] = saved.available_workouts
+        assert current.name == "New day"
+        assert [
+            (e.position, e.option_index, e.exercise_id, e.sets, e.reps)
+            for e in current.exercises
+        ] == [(1, 0, original_exercise, 4, 9), (1, 1, missing.id, 3, 5)]
+        assert saved.current_run.started_on is None
+        assert set(await reader.scalars(runs.with_only_columns(ProgramRun.id))) == {
+            ended_id,
+            saved.current_run.id,
+        }
+        session = await reader.get(WorkoutSession, history.split("/")[-1])
+        assert (session.program_run_id, session.workout_id) == (ended_id, old)
+    assert "Intervals" in (await client.get(history)).text
+
+
+async def test_review_rechecks_schedule_before_adoption(
+    client, db_session, observer, follower, community_listing
+):
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    program_id = copy.split("/")[-1]
+    plan = await ProgramRepository(db_session).get_by_id(program_id, follower.id)
+    workout_id = plan.workouts[0].id
+    plan.schedule = {"Monday": workout_id}
+    await db_session.commit()
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    community_listing.revision = 2
+    await db_session.commit()
+    restore = f"{copy}/restore"
+    review = await client.post(restore)
+    assert "Monday · Intervals" in review.text
+
+    async with AsyncSession(observer) as writer:
+        updated = await writer.get(Program, program_id)
+        updated.schedule = {"Tuesday": workout_id, "Friday": workout_id}
+        await writer.commit()
+
+    stale = await client.post(
+        restore, data={**review_fields(review), "choice": "adopt"}
+    )
+    assert stale.status_code == 409
+    assert "Tuesday · Intervals" in stale.text
+    assert "Friday · Intervals" in stale.text
+    assert "Monday · Intervals" not in stale.text
+    assert review_action(stale) == review_action(review)
+    async with AsyncSession(observer) as reader:
+        saved = await reader.get(Program, program_id)
+        assert saved.is_archived and saved.source_revision == 1
+        assert saved.schedule == {"Tuesday": workout_id, "Friday": workout_id}
+
+
+async def test_restart_review_cannot_apply_to_a_later_run(
     client, db_session, follower, community_listing
 ):
-    def review_fields(response):
-        return dict(
-            findall(r'name="(listing_id|review)"\s+value="([^"]+)"', response.text)
-        )
-
     copy = (await client.post(follow_url(community_listing))).headers["location"]
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    community_listing.revision = 2
+    await db_session.commit()
+    review = await client.post(f"{copy}/restore")
+    action = review_action(review)
+    assert (await client.post(action, data={"choice": "keep"})).status_code == 303
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    for choice in ("keep", "adopt"):
+        stale = await client.post(
+            action, data={**review_fields(review), "choice": choice}
+        )
+        assert stale.status_code == 409
+        assert "archived Run has changed" in stale.text
+    current = await client.post(f"{copy}/restore")
+    assert "Review revision 2" in current.text
+    assert review_action(current) != action
+    stale = await client.post(
+        review_action(current), data={**review_fields(review), "choice": "adopt"}
+    )
+    assert stale.status_code == 409
+    assert "Review revision 2" in stale.text
+
+
+async def test_withdrawal_blocks_preview_confirmation_but_allows_personal_restore(
+    client, db_session, observer, follower, community_listing
+):
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    private = await client.post(
+        f"{copy}/workouts", data={"name": "Private day", "notes": "Slow tempo"}
+    )
+    schedule = {"Friday": private.headers["location"].split("/")[-1]}
+    assert (await client.post(f"{copy}/schedule", data=schedule)).status_code == 303
     assert (await client.post(f"{copy}/archive")).status_code == 303
     restore = f"{copy}/restore"
     community_listing.revision = 2
@@ -222,8 +421,10 @@ async def test_withdrawal_blocks_preview_confirmation_but_allows_personal_restor
     personal = await client.post(restore)
     assert "Review revision 3" in personal.text
 
-    community_listing.withdrawn = True
-    await db_session.commit()
+    async with AsyncSession(observer) as author:
+        listing = await author.get(CommunityProgram, community_listing.id)
+        listing.withdrawn = True
+        await author.commit()
     for choice in ("keep", "adopt"):
         result = await client.post(
             restore, data={**review_fields(stale), "choice": choice}
@@ -231,9 +432,14 @@ async def test_withdrawal_blocks_preview_confirmation_but_allows_personal_restor
         assert result.status_code == 404
     assert copy in (await client.get("/programs?archived=true")).text
     kept = await client.post(
-        restore, data={**review_fields(personal), "choice": "keep"}
+        review_action(personal), data={**review_fields(personal), "choice": "keep"}
     )
     assert kept.headers["location"] == copy
+    assert "Slow tempo" in (await client.get(copy)).text
+    async with AsyncSession(observer) as reader:
+        saved = await reader.get(Program, copy.split("/")[-1])
+        assert saved.schedule == schedule
+        assert saved.source_revision == 1
 
 
 async def test_preview_scopes_matching_listing_ids_by_source(
@@ -249,7 +455,7 @@ async def test_preview_scopes_matching_listing_ids_by_source(
     rejected = await client.post(restore, data={"listing_id": listing.id})
     assert rejected.status_code == 404
     assert (await client.post(restore)).status_code == 303
-    followed = await client.post(follow_url(listing))
+    followed = await client.post(f"{official_preview}/follow")
     assert followed.headers["location"] != copy
     assert "Mixed Plan" in (await client.get(followed.headers["location"])).text
 
@@ -453,8 +659,8 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
 
     assert (await client.post(f"{fresh}/archive")).status_code == 303
     preview = await client.get(f"/programs/discover/{listing.id}")
-    assert f'action="{fresh}/restore"' in preview.text
-    assert f'action="{copy}/restore"' in preview.text
+    assert f'action="{fresh}/restore?ended_run=' in preview.text
+    assert f'action="{copy}/restore?ended_run=' in preview.text
     assert (await client.post(f"{fresh}/restore")).status_code == 303
     assert (await client.post(f"{copy}/restore")).status_code == 409
     assert (await client.get(history)).status_code == 200

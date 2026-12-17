@@ -42,8 +42,8 @@ from app.services.program_catalog import (
     CatalogFilters,
     CatalogListing,
 )
-from app.services.program_following import apply_prescription, follow_program
-from app.services.restart_review import restart_review
+from app.services.program_following import follow_program
+from app.services.program_restart import ProgramRestart
 from app.services.user_writes import lock_user_writes
 from app.services.timezones import local_today
 
@@ -233,7 +233,7 @@ async def preview_catalog_program(
         if is_author
         else await ProgramRepository(db).get_listing_copies(current_user.id, listing)
     )
-    followed_program = next((copy for copy in copies if not copy.is_archived), None)
+    followed_program = next((copy for copy, _ in copies if not copy.is_archived), None)
     preview = {
         "listing": listing,
         "is_author": is_author,
@@ -748,8 +748,8 @@ async def archive_program(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanMutations(db).set_archived(
-            current_user.id, program_id, archived=True, expected_run=expected_run
+        await PlanMutations(db).archive_program(
+            current_user.id, program_id, expected_run=expected_run
         )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -766,57 +766,36 @@ async def restore_program(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    form = await request.form()
+    restart = ProgramRestart(
+        program_id=program_id,
+        ended_run=ended_run,
+        listing_id=str(form["listing_id"]) if "listing_id" in form else None,
+        choice=str(form.get("choice", "")),
+        token=str(form.get("review", "")),
+    )
     try:
-        await lock_user_writes(db, current_user.id)
-        repo = ProgramRepository(db)
-        form = await request.form()
-        preview_listing = (
-            await require_catalog_listing(db, str(form["listing_id"]))
-            if "listing_id" in form
-            else None
-        )
-        program = await repo.get_for_publication(
-            program_id, current_user.id, from_listing=preview_listing
-        )
-        if program is None:
-            raise PlanNotFound("Program not found")
-        if program.is_archived and program.source_community_id:
-            last = await repo.last_ended_run(program_id)
-            if ended_run and (not last or last.id != ended_run):
-                raise PlanUnavailable("The archived Run has changed.")
-            ended_run = last.id if last else None
-            choice = form.get("choice")
-            review = await restart_review(db, program, ended_run)
-            if choice == "adopt" and review and review["review"] == form.get("review"):
-                listing = review["listing"]
-                program.schedule = {}
-                for workout in program.workouts:
-                    workout.is_archived = True
-                await apply_prescription(db, program, listing.snapshot, community=True)
-                program.source_revision = listing.revision
-            elif choice != "keep" and (review or choice == "adopt"):
-                return render(
-                    request,
-                    "programs/restart.html",
-                    {
-                        "program": program,
-                        "ended_run": ended_run,
-                        "preview_listing": preview_listing,
-                        "update": review,
-                        "stale": choice == "adopt",
-                    },
-                    current_user=current_user,
-                    active_page="programs",
-                    status_code=409 if choice == "adopt" else 200,
-                )
-        await PlanMutations(db).set_archived(
-            current_user.id, program_id, archived=False, ended_run=ended_run
-        )
+        review = await restart.apply(db, current_user.id)
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanUnavailable as exc:
-        await db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if review:
+        return render(
+            request,
+            "programs/restart.html",
+            {
+                "program_id": program_id,
+                "program_name": review.program_name,
+                "ended_run": review.ended_run,
+                "listing_id": restart.listing_id,
+                "update": review.update,
+                "stale": review.stale,
+            },
+            current_user=current_user,
+            active_page="programs",
+            status_code=409 if review.stale else 200,
+        )
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
 
 

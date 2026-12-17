@@ -2,6 +2,7 @@ import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import select
 
 from app.db.models import ProgramRun
 
@@ -88,6 +89,38 @@ def test_ending_paused_attempt_freezes_week_and_pause_length(completed):
     assert run.paused_days == 5
     assert run.paused_on is None
     assert run.week(datetime(2026, 7, 1).date(), "Europe/Helsinki") == 1
+
+
+async def test_unavailable_adoption_leaves_personal_restart_eligible(
+    client, workout_with_exercise
+):
+    path = f"/programs/{workout_with_exercise['program'].id}"
+    assert (await client.post(f"{path}/complete/new")).status_code == 303
+    choice = (await client.get(path)).text
+    restart = re.search(r'action="([^"]+/restore\?[^"]+)"', choice).group(1)
+    rejected = await client.post(restart, data={"choice": "adopt"})
+    assert rejected.status_code == 409
+    assert "Keep my plan" in rejected.text
+    assert "Completed" in (await client.get(path)).text
+    assert (await client.post(restart, data={"choice": "keep"})).status_code == 303
+    assert "Complete Run" in (await client.get(path)).text
+
+
+async def test_restart_preserves_a_closed_run_without_an_end_date(
+    client, db_session, workout_with_exercise
+):
+    program = workout_with_exercise["program"]
+    program.is_archived = True
+    legacy = ProgramRun(program_id=program.id, is_closed=True)
+    db_session.add(legacy)
+    await db_session.commit()
+    assert (await client.post(f"/programs/{program.id}/restore")).status_code == 303
+    runs = await db_session.scalars(
+        select(ProgramRun).where(ProgramRun.program_id == program.id)
+    )
+    prior, current = sorted(runs, key=lambda run: not run.is_closed)
+    assert prior.id == legacy.id and prior.ended_at is None
+    assert not current.is_closed and current.started_on is None
 
 
 async def test_old_restart_cannot_restore_a_later_archive(

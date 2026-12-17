@@ -219,36 +219,34 @@ class PlanMutations:
         if expected_run is not None and expected_run != (run.id if run else "new"):
             raise PlanUnavailable("The current Run has changed.")
 
-    async def set_archived(
-        self,
-        user_id: str,
-        program_id: str,
-        *,
-        archived: bool,
-        expected_run: str | None = None,
-        ended_run: str | None = None,
-        workout_id: str | None = None,
+    async def _check_archive_allowed(
+        self, program_id: str, workout_id: str | None = None
+    ) -> None:
+        if await self._has_active_session(program_id, workout_id):
+            raise PlanHasActiveSession(
+                "Finish or abandon the Active Session before archiving this plan."
+            )
+
+    async def archive_program(
+        self, user_id: str, program_id: str, *, expected_run: str | None = None
     ) -> None:
         program = await self._lock_owned_program(user_id, program_id)
-        plan: Program | Workout = program
-        if workout_id is not None:
-            plan = await self._get_workout(workout_id, program_id)
-
-        if archived and not plan.is_archived:
-            if await self._has_active_session(program_id, workout_id):
-                raise PlanHasActiveSession(
-                    "Finish or abandon the Active Session before archiving this plan."
-                )
-
-        if workout_id is None and archived != program.is_archived:
+        if not program.is_archived:
+            await self._check_archive_allowed(program_id)
             self._check_attempt(program, expected_run)
-            if ended_run is not None:
-                last = await ProgramRepository(self.db).last_ended_run(program_id)
-                if last is None or last.id != ended_run:
-                    raise PlanUnavailable("The archived Run has changed.")
-            await self._set_program_run_state(user_id, program, archived)
+            if not program.following_paused:
+                await self._end_run(user_id, program.id, program.current_run)
+            program.is_archived = True
+        await self.db.commit()
 
-        plan.is_archived = archived
+    async def set_workout_archived(
+        self, user_id: str, program_id: str, *, workout_id: str, archived: bool
+    ) -> None:
+        await self._lock_owned_program(user_id, program_id)
+        workout = await self._get_workout(workout_id, program_id)
+        if archived and not workout.is_archived:
+            await self._check_archive_allowed(program_id, workout_id)
+        workout.is_archived = archived
         await self.db.commit()
 
     async def set_run_paused(
@@ -319,40 +317,6 @@ class PlanMutations:
         if workout_id is not None:
             active = active.where(Workout.id == workout_id)
         return bool(await self.db.scalar(select(exists(active))))
-
-    async def _set_program_run_state(
-        self, user_id: str, program: Program, archived: bool
-    ) -> None:
-        if archived:
-            run = await ProgramRepository(self.db).get_open_run(program.id)
-            if not program.following_paused:
-                await self._end_run(user_id, program.id, run)
-            return
-
-        if program.source_listing_id is not None and await ProgramRepository(
-            self.db
-        ).get_followed_copy(user_id, program.source_listing_id):
-            raise PlanUnavailable("You already follow another copy of this Program.")
-
-        if program.source_community_id and await ProgramRepository(
-            self.db
-        ).get_followed_community_copy(user_id, program.source_community_id):
-            raise PlanUnavailable("You already follow another copy of this Program.")
-        program.following_paused = False
-
-        has_closed_run = await self.db.scalar(
-            select(
-                exists().where(
-                    ProgramRun.program_id == program.id,
-                    ProgramRun.is_closed.is_(True),
-                )
-            )
-        )
-        if (
-            has_closed_run
-            and await ProgramRepository(self.db).get_open_run(program.id) is None
-        ):
-            self.db.add(ProgramRun(program_id=program.id))
 
     async def _lock_editable_workout(
         self, user_id: str, program_id: str, workout_id: str

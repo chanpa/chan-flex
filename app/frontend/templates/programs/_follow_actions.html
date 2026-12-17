@@ -24,13 +24,16 @@
 {% if archived_copies %}
     <h2 class="display font-bold text-xl mb-2">Your archived copies</h2>
     <ul class="space-y-3 mb-4">
-        {% for copy in archived_copies %}
+        {% for copy, ended_run in archived_copies %}
             <li class="flex flex-wrap items-center gap-2">
                 <a class="btn-ghost" href="/programs/{{ copy.id }}"
                     >Copy {{ loop.revindex }} ·
                     {{ copy.created_at.strftime('%d %b %Y') }}</a
                 >
-                <form method="post" action="/programs/{{ copy.id }}/restore">
+                <form
+                    method="post"
+                    action="/programs/{{ copy.id }}/restore{% if ended_run %}?ended_run={{ ended_run }}{% endif %}"
+                >
                     <input
                         type="hidden"
                         name="listing_id"

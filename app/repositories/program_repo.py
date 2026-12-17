@@ -80,14 +80,14 @@ class ProgramRepository:
 
     async def get_listing_copies(
         self, user_id: str, listing: OfficialProgram | CommunityProgram
-    ) -> list[Program]:
-        return list(
-            await self.session.scalars(
-                select(Program)
-                .where(Program.user_id == user_id, self._listing_filter(listing))
-                .order_by(Program.created_at.desc(), Program.id)
-            )
+    ) -> list[tuple[Program, str | None]]:
+        ended_run = self._last_closed_run_query(Program.id).scalar_subquery()
+        copies = await self.session.execute(
+            select(Program, ended_run)
+            .where(Program.user_id == user_id, self._listing_filter(listing))
+            .order_by(Program.created_at.desc(), Program.id)
         )
+        return list(copies.tuples())
 
     async def get_by_id(
         self, program_id: str, user_id: str, *, fresh: bool = False
@@ -110,7 +110,9 @@ class ProgramRepository:
         )
         if from_listing is not None:
             query = query.where(self._listing_filter(from_listing))
-        return await self.session.scalar(query)
+        return await self.session.scalar(
+            query.execution_options(populate_existing=True)
+        )
 
     async def get_owned_program(self, program_id: str, user_id: str) -> Program | None:
         result = await self.session.execute(
@@ -142,6 +144,19 @@ class ProgramRepository:
             .order_by(ProgramRun.ended_at.desc())
             .limit(1)
         )
+
+    @staticmethod
+    def _last_closed_run_query(program_id):
+        # Legacy archives can have a closed Run without an explicit end date.
+        return (
+            select(ProgramRun.id)
+            .where(ProgramRun.program_id == program_id, ProgramRun.is_closed.is_(True))
+            .order_by(ProgramRun.ended_at.desc().nulls_last(), ProgramRun.id)
+            .limit(1)
+        )
+
+    async def last_closed_run_id(self, program_id: str) -> str | None:
+        return await self.session.scalar(self._last_closed_run_query(program_id))
 
     async def get_open_run(self, program_id: str) -> ProgramRun | None:
         return await self.session.scalar(
