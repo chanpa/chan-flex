@@ -8,7 +8,16 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.db.models import OfficialProgram, User, Workout
+from app.db.models import (
+    CardioResult,
+    Exercise,
+    OfficialProgram,
+    SessionSet,
+    User,
+    Workout,
+    WorkoutExercise,
+    WorkoutSession,
+)
 from app.dependencies import get_db
 from tests.html_helpers import compact_html
 
@@ -108,6 +117,139 @@ async def test_local_sign_in_can_open_and_start_ordered_sample_workouts(
     assert started.status_code == 200
     assert "Dumbbell Bench Press" in started.text
     assert "Lat Pulldown" in started.text
+
+
+async def check_walk_and_build(db, session, workout):
+    expected = {
+        "Outdoor Walk": (1200, []),
+        "Walk and Bodyweight Strength": (
+            600,
+            ["Bodyweight Squat", "Glute Bridge", "Bird Dog"],
+        ),
+    }
+    seconds, lifts = expected[workout.name]
+    walk, *strength = session.prescription
+    assert (await db.get(Exercise, walk["exercise_id"])).name == "Outdoor Walking"
+    assert walk["position"] == 1
+    assert walk["exercise_type"] == "cardio"
+    assert walk["targets"] == {"duration": seconds}
+    assert walk["measurement_units"]["duration"] == "hh:mm:ss"
+    planned = await db.get(WorkoutExercise, walk["workout_exercise_id"])
+    assert planned.measurement_units == {"duration": "hh:mm:ss"}
+    assert [
+        (await db.get(Exercise, row["exercise_id"])).name for row in strength
+    ] == lifts
+    sets = await db.execute(
+        select(SessionSet.workout_exercise_id, SessionSet.set_number).where(
+            SessionSet.session_id == session.id
+        )
+    )
+    assert sorted(sets) == sorted(
+        (row["workout_exercise_id"], number) for row in strength for number in (1, 2)
+    )
+
+
+async def started_prescriptions(client, sessions, program_url, name):
+    workouts = []
+    for path in workout_links(await client.get(program_url)):
+        started = await client.post(f"{path}/start")
+        assert started.status_code == 303
+        url = started.headers["location"]
+        async with sessions() as db:
+            session = await db.get(WorkoutSession, url.rsplit("/", 1)[-1])
+            workout = await db.get(Workout, session.workout_id)
+            if name == "Walk and Build":
+                await check_walk_and_build(db, session, workout)
+            # Each copy has its own occurrence IDs.
+            rows = [
+                {
+                    key: value
+                    for key, value in row.items()
+                    if key != "workout_exercise_id"
+                }
+                for row in session.prescription
+            ]
+            workouts.append((workout.day_number, workout.name, rows))
+        assert (await client.post(f"{url}/finish")).status_code == 303
+    return workouts
+
+
+async def test_sample_and_followed_workouts_start_with_the_same_ordered_prescriptions(
+    anonymous_client, seeded_programs
+):
+    client = anonymous_client
+    _, sessions = seeded_programs
+    await client.get("/auth/login", follow_redirects=True)
+    samples = program_links(await client.get("/programs"))
+    async with sessions() as db:
+        listings = dict(
+            (await db.execute(select(OfficialProgram.name, OfficialProgram.id))).all()
+        )
+    assert samples.keys() == listings.keys()
+    for name, sample in samples.items():
+        followed = await client.post(f"/programs/discover/{listings[name]}/follow")
+        assert followed.status_code == 303
+        copy = followed.headers["location"]
+        assert sample != copy
+        seeded = await started_prescriptions(client, sessions, sample, name)
+        assert seeded == await started_prescriptions(client, sessions, copy, name)
+        if name == "Walk and Build":
+            assert [(day, workout) for day, workout, _ in seeded] == [
+                (1, "Outdoor Walk"),
+                (2, "Walk and Bodyweight Strength"),
+            ]
+
+
+async def test_reseeding_preserves_edited_walk_and_finished_cardio_result(
+    anonymous_client, seeded_programs
+):
+    client = anonymous_client
+    database_url, sessions = seeded_programs
+    await client.get("/auth/login", follow_redirects=True)
+    programs = program_links(await client.get("/programs"))
+    program = programs["Walk and Build"]
+    paths = workout_links(await client.get(program))
+    started = await client.post(f"{paths[0]}/start")
+    url = started.headers["location"]
+    session_id = url.rsplit("/", 1)[-1]
+    async with sessions() as db:
+        original = await db.get(WorkoutSession, session_id)
+        (walk,) = original.prescription
+    occurrence_id = walk["workout_exercise_id"]
+    logged = await client.post(
+        f"{url}/cardio/{occurrence_id}/log", data={"duration": "1100"}
+    )
+    assert logged.status_code == 200
+    assert (await client.post(f"{url}/finish")).status_code == 303
+    edited = await client.post(
+        f"{paths[0]}/exercises",
+        data={
+            "edit_id": occurrence_id,
+            "exercise_id": walk["exercise_id"],
+            "duration": "00:25:00",
+        },
+    )
+    assert edited.status_code == 303
+    async with sessions() as db:
+        finished = await db.get(WorkoutSession, session_id)
+        assert finished.is_finished
+
+    reseed_programs(database_url)
+
+    assert program_links(await client.get("/programs")) == programs
+    assert workout_links(await client.get(program)) == paths
+    async with sessions() as db:
+        planned = await db.get(WorkoutExercise, occurrence_id)
+        assert planned.workout_id == original.workout_id
+        assert planned.targets == {"duration": 1500}
+        saved = (await db.scalars(select(WorkoutSession))).one()
+        assert saved.id == session_id
+        assert saved.workout_id == original.workout_id
+        assert saved.program_run_id == original.program_run_id
+        assert saved.finished_at == finished.finished_at
+        assert saved.prescription == original.prescription
+        result = await db.get(CardioResult, (session_id, occurrence_id))
+        assert result.duration_seconds == 1100
 
 
 async def test_reseeding_preserves_edited_workout_and_archived_program_for_owner_only(
