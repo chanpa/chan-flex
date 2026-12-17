@@ -10,12 +10,11 @@ from app.frontend import render
 from app.repositories.session_repo import SessionRepository
 from app.schemas.session import CardioTimerChange, SessionExerciseOrder, SessionSetLog
 from app.services.cardio_results import CardioOccurrence, cardio_result_rows
-from app.services.cardio_timers import timer_now_ms, timer_snapshot
+from app.services.cardio_timers import CardioTimerConflict, timer_snapshot
 from app.services.progress import ProgressService
 from app.services.session_writes import (
     ActiveSessionsExist,
     CardioResultEditConflict,
-    CardioTimerConflict,
     SessionSetEditConflict,
     SessionStateConflict,
     SessionWriteNotFound,
@@ -88,9 +87,7 @@ async def view_session(
     if detail is None:
         raise HTTPException(status_code=404)
     if not detail["ws"].is_finished:
-        detail["cardio_timers"] = timer_snapshot(
-            detail["ws"].cardio_timers, timer_now_ms()
-        )
+        detail["cardio_timers"] = timer_snapshot(detail["ws"])
     else:
         records = await ProgressService(db).get_personal_records(
             current_user.id,
