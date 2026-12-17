@@ -1,5 +1,3 @@
-import hashlib
-import json
 import re
 from typing import Literal
 from urllib.parse import urlencode
@@ -25,7 +23,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
 from app.services.cardio_results import cardio_measurement_rows
-from app.services.community_publication import community_listing, snapshot_program
+from app.services.community_publication import community_listing, publication_preview
 from app.services.plan_mutations import (
     PlanHasActiveSession,
     PlanMutations,
@@ -524,24 +522,20 @@ async def publish_preview(
     )
     if not program or program.is_archived:
         raise HTTPException(status_code=404, detail="Program not found")
-    snapshot = snapshot_program(program)
+    preview = await publication_preview(db, program)
     publication = await db.scalar(
         select(CommunityProgram).where(
             CommunityProgram.author_id == current_user.id,
             CommunityProgram.source_program_id == program_id,
         )
     )
-    preview_digest = hashlib.sha256(
-        json.dumps(snapshot, sort_keys=True).encode()
-    ).hexdigest()
     return render(
         request,
         "programs/publish.html",
         {
             "program": program,
-            "snapshot": snapshot,
+            "preview": preview,
             "publication": publication,
-            "preview_digest": preview_digest,
             "goals": GOALS,
             "experience": EXPERIENCE,
             "errors": {},
@@ -565,22 +559,8 @@ async def publish_program(
     )
     if not program or program.is_archived:
         raise HTTPException(status_code=404, detail="Program not found")
-    snapshot = snapshot_program(program)
-    source_id = program.source_listing_id or program.source_community_id
-    source_author = None
-    if program.source_listing_id:
-        source_author = "Chan Flex"
-    elif program.source_community_id:
-        source_publication = await db.get(CommunityProgram, program.source_community_id)
-        source_author = source_publication.display_name if source_publication else None
-        if source_publication:
-            snapshot["source_name"] = source_publication.name
-    if program.source_listing_id:
-        source_official = await db.get(OfficialProgram, program.source_listing_id)
-        if source_official:
-            snapshot["source_name"] = source_official.name
-    digest = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
-    if form.get("preview_digest") != digest:
+    preview = await publication_preview(db, program)
+    if form.get("preview_digest") != preview.digest:
         raise HTTPException(
             status_code=409,
             detail="Program changed. Review a fresh preview before publishing.",
@@ -615,8 +595,7 @@ async def publish_program(
             "programs/publish.html",
             {
                 "program": program,
-                "snapshot": snapshot,
-                "preview_digest": digest,
+                "preview": preview,
                 "publication": publication,
                 "goals": GOALS,
                 "experience": EXPERIENCE,
@@ -642,7 +621,7 @@ async def publish_program(
             },
         ]
         publication.revision += 1
-        publication.snapshot = snapshot
+        publication.snapshot = preview.snapshot
         publication.name = program.name
         publication.description = program.description or ""
         publication.goals = goals
@@ -650,8 +629,8 @@ async def publish_program(
         publication.weekly_frequency = [frequency, frequency]
         publication.duration_weeks = program.duration_weeks
         publication.display_name = display_name
-        publication.source_catalog_listing_id = source_id
-        publication.source_author = source_author
+        publication.source_catalog_listing_id = preview.source_id
+        publication.source_author = preview.source_author
         publication.withdrawn = False
     else:
         publication = CommunityProgram(
@@ -664,10 +643,10 @@ async def publish_program(
             experience=experience,
             weekly_frequency=[frequency, frequency],
             duration_weeks=program.duration_weeks,
-            snapshot=snapshot,
+            snapshot=preview.snapshot,
             revisions=[],
-            source_catalog_listing_id=source_id,
-            source_author=source_author,
+            source_catalog_listing_id=preview.source_id,
+            source_author=preview.source_author,
         )
         db.add(publication)
     await db.commit()
