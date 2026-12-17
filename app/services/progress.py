@@ -15,7 +15,6 @@ from app.db.models import (
     ProgramRun,
     SessionSet,
     Workout,
-    WorkoutExercise,
     WorkoutSession,
 )
 from app.db.models.exercise import Equipment, ExerciseType
@@ -28,6 +27,12 @@ from app.services.cardio_exercise_progress import (
 from app.services.cardio_records import cardio_records
 from app.services.cardio_targets import format_duration
 from app.services.cardio_totals import cardio_totals
+from app.services.strength_progress import (
+    STRENGTH_VALUE_KEYS,
+    completed_set_query,
+    strength_exercise_history,
+    strength_records,
+)
 from app.services.timezones import (
     DEFAULT_TIMEZONE,
     get_timezone,
@@ -56,19 +61,6 @@ WORKOUT_METRIC_LABELS = {
     "duration": "Duration",
     **PLAN_CARDIO_METRICS,
 }
-RECORD_VALUE_KEYS = {
-    "weight": "max_weight",
-    "reps": "max_reps",
-    "e1rm": "best_e1rm",
-    "volume": "volume",
-}
-RECORD_LABELS = {
-    "weight": "Weight",
-    "reps": "Reps",
-    "e1rm": "Estimated 1RM",
-    "volume": "Training volume",
-}
-RECORD_UNITS = {"weight": "kg", "reps": "reps", "e1rm": "kg", "volume": "kg"}
 
 
 def _shift_month(value: date, months: int) -> date:
@@ -447,112 +439,9 @@ class ProgressService:
     ) -> dict:
         """Recalculate strict lifetime Exercise records from qualifying history."""
         zone_name = timezone_name or DEFAULT_TIMEZONE
-        result = await self.session.execute(
-            select(SessionSet, WorkoutSession, WorkoutExercise, Exercise)
-            .join(WorkoutSession, WorkoutSession.id == SessionSet.session_id)
-            .join(
-                WorkoutExercise,
-                WorkoutExercise.id == SessionSet.workout_exercise_id,
-            )
-            .join(Exercise, Exercise.id == WorkoutExercise.exercise_id)
-            .join(Workout, Workout.id == WorkoutSession.workout_id)
-            .join(Program, Program.id == Workout.program_id)
-            .where(
-                WorkoutSession.user_id == user_id,
-                Program.user_id == user_id,
-                WorkoutSession.finished_at.is_not(None),
-                SessionSet.completed.is_(True),
-                WorkoutExercise.workout_id == Workout.id,
-            )
-        )
         by_session_exercise: dict[str, dict[str, list[dict]]] = {}
         by_session: dict[str, list[dict]] = {}
-        grouped: dict[tuple[str, str], dict] = {}
-        for session_set, session, occurrence, exercise in result.all():
-            key = (session.id, exercise.id)
-            item = grouped.setdefault(
-                key,
-                {
-                    "session_id": session.id,
-                    "finished_at": session.finished_at,
-                    "date": _local_date(session.finished_at, zone_name),
-                    "exercise_id": exercise.id,
-                    "exercise_name": exercise.name,
-                    "equipment": exercise.equipment,
-                    "max_weight": None,
-                    "max_reps": None,
-                    "best_e1rm": None,
-                    "volume": None,
-                },
-            )
-            weight = session_set.weight_kg
-            reps = session_set.reps_completed
-            if weight is not None:
-                item["max_weight"] = (
-                    weight
-                    if item["max_weight"] is None
-                    else max(item["max_weight"], weight)
-                )
-            if reps is not None:
-                item["max_reps"] = (
-                    reps if item["max_reps"] is None else max(item["max_reps"], reps)
-                )
-            if weight is not None and reps is not None:
-                item["volume"] = (item["volume"] or 0) + weight * reps
-            if (
-                exercise.equipment != Equipment.BODYWEIGHT
-                and weight is not None
-                and weight > 0
-                and reps is not None
-                and reps > 0
-            ):
-                estimated = (
-                    weight
-                    if reps == 1
-                    else weight * (1 + reps / 30)
-                    if 2 <= reps <= 10
-                    else None
-                )
-                if estimated is not None:
-                    item["best_e1rm"] = max(item["best_e1rm"] or estimated, estimated)
-
-        previous: dict[str, dict[str, float | int]] = {}
-        achievements = []
-        chronological = sorted(
-            grouped.values(),
-            key=lambda item: (item["finished_at"], item["session_id"]),
-        )
-        for item in chronological:
-            best_for_exercise = previous.setdefault(item["exercise_id"], {})
-            for metric, value_key in RECORD_VALUE_KEYS.items():
-                value = item[value_key]
-                if value is None:
-                    continue
-                if metric not in best_for_exercise:
-                    best_for_exercise[metric] = value
-                    continue
-                previous_best = best_for_exercise[metric]
-                if value <= previous_best:
-                    continue
-                label = RECORD_LABELS[metric]
-                if metric == "weight" and item["equipment"] == Equipment.BODYWEIGHT:
-                    label = "Added weight"
-                achievement = {
-                    "session_id": item["session_id"],
-                    "finished_at": item["finished_at"],
-                    "exercise_id": item["exercise_id"],
-                    "exercise_name": item["exercise_name"],
-                    "date": item["date"],
-                    "metric": metric,
-                    "label": label,
-                    "unit": RECORD_UNITS[metric],
-                    "value": value,
-                    "previous_best": previous_best,
-                    "improvement": value - previous_best,
-                }
-                achievements.append(achievement)
-                best_for_exercise[metric] = value
-
+        achievements = await strength_records(self.session, user_id, zone_name)
         achievements.extend(await cardio_records(self.session, user_id, zone_name))
         for achievement in achievements:
             earned_in = achievement["session_id"]
@@ -866,29 +755,7 @@ class ProgressService:
         if range_key not in RANGES:
             range_key = "3m"
 
-        base_rows = (
-            select(
-                SessionSet, WorkoutSession, WorkoutExercise, Exercise, Workout, Program
-            )
-            .select_from(SessionSet)
-            .join(WorkoutSession, WorkoutSession.id == SessionSet.session_id)
-            .join(
-                WorkoutExercise,
-                WorkoutExercise.id == SessionSet.workout_exercise_id,
-            )
-            .join(Exercise, Exercise.id == WorkoutExercise.exercise_id)
-            .join(Workout, Workout.id == WorkoutSession.workout_id)
-            .join(Program, Program.id == Workout.program_id)
-            .where(
-                WorkoutSession.user_id == user_id,
-                WorkoutSession.finished_at.is_not(None),
-                SessionSet.completed.is_(True),
-                Program.user_id == user_id,
-                WorkoutExercise.workout_id == Workout.id,
-            )
-        )
-
-        exercise_query = base_rows.with_only_columns(Exercise)
+        exercise_query = completed_set_query(user_id).with_only_columns(Exercise)
         if query.strip():
             exercise_query = exercise_query.where(
                 Exercise.name.ilike(f"%{query.strip()}%")
@@ -990,36 +857,28 @@ class ProgressService:
         if selected_exercise is None:
             return result
 
-        statement = base_rows.where(Exercise.id == selected_exercise.id)
-        if selected_program_id:
-            statement = statement.where(Program.id == selected_program_id)
-        if selected_workout_id:
-            statement = statement.where(Workout.id == selected_workout_id)
-        rows = [] if cardio_points else (await self.session.execute(statement)).all()
+        history = cardio_points or await strength_exercise_history(
+            self.session, user_id, selected_exercise.id, zone_name
+        )
+        points = [
+            point
+            for point in history
+            if (not selected_program_id or point["program_id"] == selected_program_id)
+            and (not selected_workout_id or point["workout_id"] == selected_workout_id)
+        ]
         # A legacy cardio-labelled plan can still have genuine Session Sets.
-        if cardio_points or (
-            selected_exercise.exercise_type is ExerciseType.CARDIO and not rows
-        ):
-            points = [
-                point
-                for point in cardio_points
-                if (
-                    not selected_program_id
-                    or point["program_id"] == selected_program_id
-                )
-                and (
-                    not selected_workout_id
-                    or point["workout_id"] == selected_workout_id
-                )
-            ]
-            start, end = _resolve_date_range(
-                range_key,
-                today=today,
-                start_date=start_date,
-                end_date=end_date,
-                history_dates=[point["date"] for point in points],
-            )
-            points = [point for point in points if start <= point["date"] <= end]
+        is_cardio = selected_exercise.exercise_type is ExerciseType.CARDIO and (
+            bool(cardio_points) or not points
+        )
+        start, end = _resolve_date_range(
+            range_key,
+            today=today,
+            start_date=start_date,
+            end_date=end_date,
+            history_dates=[point["date"] for point in points],
+        )
+        points = [point for point in points if start <= point["date"] <= end]
+        if is_cardio:
             details = cardio_metric_details(selected_exercise.activity_type)
             metrics = [key for key in details if any(key in point for point in points)]
             activity = selected_exercise.activity_type
@@ -1086,91 +945,6 @@ class ProgressService:
                 has_matches=bool(points),
             )
             return result
-        grouped: dict[str, dict] = {}
-        for session_set, session, occurrence, exercise, workout, program in rows:
-            local_finished = local_datetime(session.finished_at, zone_name)
-            assert local_finished is not None
-            point = grouped.setdefault(
-                session.id,
-                {
-                    "session_id": session.id,
-                    "date": local_finished.date(),
-                    "finished_at": session.finished_at,
-                    "workout_id": workout.id,
-                    "workout_name": workout.name,
-                    "program_id": program.id,
-                    "program_name": program.name,
-                    "max_weight": None,
-                    "max_reps": None,
-                    "best_e1rm": None,
-                    "volume": None,
-                    "sets": [],
-                },
-            )
-            weight = session_set.weight_kg
-            reps = session_set.reps_completed
-            if weight is not None:
-                point["max_weight"] = (
-                    weight
-                    if point["max_weight"] is None
-                    else max(point["max_weight"], weight)
-                )
-            if reps is not None:
-                point["max_reps"] = (
-                    reps if point["max_reps"] is None else max(point["max_reps"], reps)
-                )
-            if weight is not None and reps is not None:
-                volume = point["volume"]
-                point["volume"] = (volume or 0) + weight * reps
-            if (
-                selected_exercise.equipment != Equipment.BODYWEIGHT
-                and weight is not None
-                and weight > 0
-                and reps is not None
-                and reps > 0
-            ):
-                estimated = None
-                if reps == 1:
-                    estimated = weight
-                elif 2 <= reps <= 10:
-                    estimated = weight * (1 + reps / 30)
-                if estimated is not None:
-                    point["best_e1rm"] = max(point["best_e1rm"] or estimated, estimated)
-            point["sets"].append(
-                {
-                    "workout_exercise_id": occurrence.id,
-                    "position": occurrence.position,
-                    "set_number": session_set.set_number,
-                    "weight_kg": weight,
-                    "reps": reps,
-                    "notes": session_set.notes,
-                }
-            )
-
-        points = sorted(
-            grouped.values(),
-            key=lambda point: (
-                point["date"],
-                point["finished_at"],
-                point["session_id"],
-            ),
-        )
-        start, end = _resolve_date_range(
-            range_key,
-            today=today,
-            start_date=start_date,
-            end_date=end_date,
-            history_dates=[point["date"] for point in points],
-        )
-        points = [point for point in points if start <= point["date"] <= end]
-        record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
-        for point in points:
-            point["sets"].sort(key=lambda item: (item["position"], item["set_number"]))
-            point["records"] = (
-                record_data["by_session_exercise"]
-                .get(point["session_id"], {})
-                .get(selected_exercise.id, [])
-            )
 
         is_bodyweight = selected_exercise.equipment == Equipment.BODYWEIGHT
         metrics = (
@@ -1181,12 +955,7 @@ class ProgressService:
         selected_metric = (
             metric if metric in metrics else ("reps" if is_bodyweight else "weight")
         )
-        values_by_metric = {
-            "weight": "max_weight",
-            "reps": "max_reps",
-            "e1rm": "best_e1rm",
-            "volume": "volume",
-        }
+        value_key = STRENGTH_VALUE_KEYS[selected_metric]
         metric_label = {
             "weight": "Heaviest weight",
             "reps": "Most reps",
@@ -1196,14 +965,12 @@ class ProgressService:
         metric_unit = "reps" if selected_metric == "reps" else "kg"
 
         chart_values = [
-            point[values_by_metric[selected_metric]]
-            for point in points
-            if point[values_by_metric[selected_metric]] is not None
+            point[value_key] for point in points if point[value_key] is not None
         ]
         chart_maximum = max(chart_values, default=0)
         chart_segments, area_segments = _exercise_chart_segments(
             points,
-            values_by_metric[selected_metric],
+            value_key,
             start,
             end,
             chart_maximum,

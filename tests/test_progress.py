@@ -887,6 +887,18 @@ async def test_overview_compares_selected_range_statistics_to_previous_equivalen
         "change": 3,
         "change_percent": None,
     }
+    assert {
+        record["metric"]: (
+            record["session_id"],
+            record["value"],
+            record["previous_best"],
+        )
+        for record in overview["recent_records"]
+    } == {
+        "weight": (sessions[1].id, 50, 40),
+        "volume": (sessions[1].id, 400, 320),
+        "e1rm": (sessions[1].id, pytest.approx(63.333333), pytest.approx(50.666667)),
+    }
 
 
 @pytest.mark.asyncio
