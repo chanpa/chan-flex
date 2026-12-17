@@ -1,3 +1,4 @@
+{% import "progress/_dates.html" as axis %}
 <div id="progress-view" class="card-stack">
     <section
         class="summary p-4 sm:p-6"
@@ -190,14 +191,8 @@
                                     />
                                 </a>
                             {% endif %}
-                            <text
-                                x="{{ attempt.x }}"
-                                y="216"
-                                text-anchor="middle"
-                                class="chart-axis"
-                                >{{ attempt.local_date.strftime('%b %-d') }}</text
-                            >
                         {% endfor %}
+                        {{ axis.workout_dates(attempts) }}
                     </svg>
                 </div>
             {% endif %}

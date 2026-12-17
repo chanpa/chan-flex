@@ -131,8 +131,18 @@ function moveCompletedExercise(record, completionIndex) {
       card.hasAttribute("data-completed") &&
       Number(card.dataset.completionIndex) > Number(exercise.dataset.completionIndex),
   );
+  const wasFirst = exercise === exerciseList.firstElementChild;
   exerciseList.insertBefore(exercise, following ?? null);
-  if (exercise.contains(focused)) focused.focus();
+  if (!exercise.contains(focused)) return;
+
+  const next = exerciseList.querySelector("[data-exercise-card]:not([data-completed])");
+  if (record.matches(setRowSelector) && wasFirst && next) {
+    next.tabIndex = -1;
+    next.focus({ preventScroll: true });
+    if (next.getBoundingClientRect().top < 0) next.scrollIntoView();
+  } else {
+    focused.focus({ preventScroll: true });
+  }
 }
 
 function showCardioResult(form, saved) {

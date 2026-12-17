@@ -103,6 +103,12 @@ async def test_past_programs(browser_app, width):
                 page.get_by_text(f"Custom day {width}", exact=True).first
             ).to_be_visible()
             await page.goto(paths[2])
+            message = page.get_by_text("Run again keeps your edits")
+            bounds = await message.bounding_box()
+            for label in ("Find another Program", "Done"):
+                action = page.get_by_role("link", name=label, exact=True)
+                button = await action.bounding_box()
+                assert button["y"] >= bounds["y"] + bounds["height"] + 12
             await page.get_by_role("link", name="Find another Program").click()
             await expect(page).to_have_url(f"{url}/programs/discover")
             await page.goto(paths[2])

@@ -1,0 +1,32 @@
+{# Work backwards so the latest label always fits in the 720-unit viewBox. #}
+{% macro exercise_dates(points, start_date, end_date) %}
+    {% set span = [(end_date - start_date).days, 1]|max %}
+    {% set axis = namespace(right=720, month=none) %}
+    {% for point in points|reverse %}
+        {% set month = point.date.strftime('%b %Y') %}
+        {% set x = [58 + (point.date - start_date).days / span * 646, 688]|min %}
+        {% if month != axis.month and x + 32 <= axis.right %}
+            <text x="{{ x }}" y="228" text-anchor="middle" class="chart-axis"
+                >{{ month }}</text
+            >
+            {% set axis.right = x - 32 %}
+            {% set axis.month = month %}
+        {% endif %}
+    {% endfor %}
+{% endmacro %}
+
+{% macro workout_dates(attempts) %}
+    {% set axis = namespace(right=720) %}
+    {% for attempt in attempts|reverse %}
+        {% if attempt.x + 24 <= axis.right %}
+            <text
+                x="{{ attempt.x }}"
+                y="216"
+                text-anchor="middle"
+                class="chart-axis"
+                >{{ attempt.local_date.strftime('%b %-d') }}</text
+            >
+            {% set axis.right = attempt.x - 24 %}
+        {% endif %}
+    {% endfor %}
+{% endmacro %}

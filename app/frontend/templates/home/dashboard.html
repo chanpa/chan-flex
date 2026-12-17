@@ -53,7 +53,7 @@
             {% for item in followed_programs %}
                 {% set program = item.program %}
                 <article
-                    class="border border-theme"
+                    class="border border-theme {{ 'border-dashed' if program.run_paused else '' }}"
                     aria-labelledby="dashboard-program-{{ program.id }}"
                 >
                     <a
@@ -200,6 +200,7 @@
                     calendar and daily session details.
                 </desc>
                 {% for item in activity_days %}
+                    {% set day_label = item.date.strftime('%A, %B %-d, %Y') ~ ': ' ~ item.count ~ (' session' if item.count == 1 else ' sessions') %}
                     <rect
                         x="{{ 20 + item.week_index * 8 }}"
                         y="{{ 12 + item.weekday_index * 8 }}"
@@ -208,11 +209,7 @@
                         rx="1"
                         class="activity-day activity-level-{{ item.level }}"
                     >
-                        <title>
-                            {{ item.date.strftime('%A, %B %-d, %Y') }}:
-                            {{ item.count }}
-                            {{ 'session' if item.count == 1 else 'sessions' }}
-                        </title>
+                        <title>{{ day_label }}</title>
                     </rect>
                 {% endfor %}
             </svg>

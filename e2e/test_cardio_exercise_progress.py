@@ -139,9 +139,10 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
             line, markers = await chart.evaluate(
                 """chart => [
                     Array.from(chart.querySelector("polyline").points, point => [point.x, point.y]),
-                    Array.from(chart.querySelectorAll('circle[r="5"]'), marker => [
-                        marker.cx.baseVal.value, marker.cy.baseVal.value,
-                    ]),
+                    Array.from(chart.querySelectorAll('a > g[transform]'), marker => {
+                        const {e, f} = marker.transform.baseVal.getItem(0).matrix;
+                        return [e, f];
+                    }),
                 ]"""
             )
             assert len(markers) == 2
@@ -236,7 +237,10 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
                 "link",
                 name=re.compile(r"8:00.*Fastest 100 m: 120 s.*previous best 150 s"),
             )
-            await expect(marker.get_by_text("★")).to_be_visible(timeout=2000)
+            await expect(marker.locator("polygon.record-gold")).to_be_visible()
+            await expect(marker.locator('circle[r="5"]')).to_have_count(0)
+            tooltip = await marker.locator("title").text_content()
+            assert tooltip == " ".join(tooltip.split()) and "Personal record" in tooltip
             if width == 390:
                 await marker.tap()
             else:

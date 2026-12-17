@@ -95,10 +95,12 @@
                 Run again keeps your edits and starts fresh. Otherwise this plan
                 stays in Past Programs.
             </p>
-            <a class="btn-ghost" href="/programs/discover"
-                >Find another Program</a
-            >
-            <a class="btn-ghost" href="/programs">Done</a>
+            <div class="mt-4 flex flex-wrap gap-3">
+                <a class="btn-ghost" href="/programs/discover"
+                    >Find another Program</a
+                >
+                <a class="btn-ghost" href="/programs">Done</a>
+            </div>
         </section>
     {% elif not program.is_archived and not program.following_paused %}
         <form

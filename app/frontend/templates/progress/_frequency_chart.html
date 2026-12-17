@@ -35,8 +35,10 @@
         />
     {% endif %}
     {# Reserve space for the final date even when the last interval is short. #}
-    {% set interval = (count + 13) // 14 %}
-    {% if index == count - 1 or (index % interval == 0 and index + interval < count) %}
+    {% set spacing = 32 if monthly else 48 %}
+    {% set interval = (spacing / stride)|round(0, 'ceil')|int %}
+    {% set final_x = [710 - stride / 2, 698]|min %}
+    {% if index == count - 1 or (index % interval == 0 and center + spacing <= final_x) %}
         <text
             x="{{ [center, 698]|min }}"
             y="220"

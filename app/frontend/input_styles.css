@@ -323,6 +323,36 @@
     }
     .card-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     a.card-header:hover { background: color-mix(in srgb, var(--bg-elevated) 92%, var(--accent)); }
+    .program-grid > article {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+        border: 1px solid transparent;
+    }
+    .run-status { display: flex; }
+    .program-grid .run-status {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .program-grid .ready-run { color: var(--secondary); }
+    .ready-run { color: var(--accent); }
+    .paused-run { color: var(--text-muted); }
+    .paused-run::before {
+        content: "";
+        display: inline-block;
+        width: .65em;
+        height: .85em;
+        border-inline: .22em solid currentColor;
+        margin-inline-end: .55em;
+    }
+    main article:has(.paused-run) {
+        border-width: 1px;
+        border-style: dashed;
+        border-color: var(--text-muted);
+        color: var(--text-muted);
+    }
+    article:has(.paused-run) > a:not(:hover) { background: transparent; }
     .card-header { background: var(--bg-elevated); border-start-start-radius: inherit; border-start-end-radius: inherit; }
     .border-theme:not(.grid) > .bg-surface:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
     .summary-grid {

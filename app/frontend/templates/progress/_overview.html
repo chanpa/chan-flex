@@ -269,17 +269,14 @@
                             >
                         {% endfor %}
                         {% for item in activity_days %}
+                            {% set day_label = item.date.strftime('%A, %B %-d, %Y') ~ ': ' ~ item.count ~ (' session' if item.count == 1 else ' sessions') %}
                             <a
                                 class="activity-date-link"
                                 href="/progress?range={{ range_key }}&amp;bucket={{ bucket }}{% if range_key == 'custom' %}&amp;start={{ start_date.isoformat() }}&amp;end={{ end_date.isoformat() }}{% endif %}&amp;focus_start={{ item.date.isoformat() }}&amp;focus_end={{ item.date.isoformat() }}"
                                 tabindex="0"
-                                aria-label="{{ item.date.strftime('%A, %B %-d, %Y') }}: {{ item.count }} {{ 'session' if item.count == 1 else 'sessions' }}. View sessions"
+                                aria-label="{{ day_label }}. View sessions"
                             >
-                                <title>
-                                    {{ item.date.strftime('%A, %B %-d, %Y') }}:
-                                    {{ item.count }}
-                                    {{ 'session' if item.count == 1 else 'sessions' }}
-                                </title>
+                                <title>{{ day_label }}</title>
                                 <rect
                                     x="{{ 28 + item.week_index * 14 }}"
                                     y="{{ 24 + item.weekday_index * 14 }}"
