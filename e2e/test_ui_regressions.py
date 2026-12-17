@@ -109,7 +109,8 @@ async def ui_page(visual_history):
             await route.abort()
 
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch()
+        # Match the screenshot baselines regardless of host font hinting defaults.
+        browser = await playwright.chromium.launch(args=["--font-render-hinting=full"])
         try:
             page = await browser.new_page(
                 base_url=base, has_touch=True, viewport={"width": 390, "height": 844}
