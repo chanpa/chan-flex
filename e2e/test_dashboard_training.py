@@ -177,6 +177,9 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
             )
 
             await other.get_by_role("link", name=other_name).click()
+            await expect(
+                page.locator("main > :first-child > .breadcrumbs:first-child")
+            ).to_be_visible()
             await page.get_by_role(
                 "link",
                 name="+ Workout" if width == 390 else "+ Add Workout",

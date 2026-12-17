@@ -2,12 +2,6 @@
 {% block title %}{{ program.name }} — ChanFlex{% endblock %}
 
 {% block content %}
-    {% if not program.is_archived %}
-        <p class="text-muted text-sm mb-3">
-            Archiving stops training. Your edits and history stay here and you
-            can restore this plan anytime. Published listings stay available.
-        </p>
-    {% endif %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs">
             /
@@ -60,6 +54,13 @@
                 </form>
             {% endif %}
         </div>
+        {% if not program.is_archived %}
+            <p class="w-full text-muted text-sm">
+                Archiving stops training. Your edits and history stay here and
+                you can restore this plan anytime. Published listings stay
+                available.
+            </p>
+        {% endif %}
     </div>
 
     {% include "programs/_run.html" %}
