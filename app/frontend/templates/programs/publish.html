@@ -44,9 +44,7 @@
     {% endif %}
     <p>{{ snapshot.description }}</p>
     <p>{{ snapshot.progression }}</p>
-    {% if snapshot.rest_days %}
-        <p>Recommended rest days: {{ snapshot.rest_days }}</p>
-    {% endif %}
+    {% include "programs/_snapshot_rest_days.html" %}
     {% for workout in snapshot.workouts %}
         <section class="border border-theme p-5 my-4 space-y-2">
             <h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3>

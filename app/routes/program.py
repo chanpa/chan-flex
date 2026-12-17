@@ -29,6 +29,7 @@ from app.services.community_publication import (
     community_listing,
 )
 from app.services.community_reports import has_report, submit_report
+from app.services.community_revisions import publication_changes
 from app.services.plan_mutations import (
     PlanHasActiveSession,
     PlanMutations,
@@ -245,42 +246,7 @@ async def preview_catalog_program(
     if isinstance(listing, CommunityProgram):
         comparison = None
         if followed_program and followed_program.source_revision != listing.revision:
-            old = next(
-                (
-                    row
-                    for row in listing.revisions
-                    if row.get("revision") == followed_program.source_revision
-                ),
-                None,
-            )
-            old = old or {
-                "revision": followed_program.source_revision,
-                "snapshot": {},
-                "name": "",
-                "description": "",
-                "goals": [],
-                "experience": "",
-                "weekly_frequency": [],
-                "duration_weeks": None,
-            }
-            comparison = {
-                "from_revision": followed_program.source_revision,
-                "to_revision": listing.revision,
-                "fields": [
-                    (label, old.get(key), getattr(listing, key))
-                    for key, label in (
-                        ("name", "Name"),
-                        ("description", "Description"),
-                        ("goals", "Goals"),
-                        ("experience", "Experience"),
-                        ("weekly_frequency", "Sessions per week"),
-                        ("duration_weeks", "Duration"),
-                    )
-                    if old.get(key) != getattr(listing, key)
-                ],
-                "old_workouts": old.get("snapshot", {}).get("workouts", []),
-                "new_workouts": listing.snapshot.get("workouts", []),
-            }
+            comparison = publication_changes(listing, followed_program.source_revision)
         return render(
             request,
             "programs/community_preview.html",

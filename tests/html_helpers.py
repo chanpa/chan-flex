@@ -15,3 +15,16 @@ def compact_html(html: str) -> str:
         .replace("> ", ">")
         .replace(" <", "<")
     )
+
+
+def publication_changes(preview: str, review: str) -> list[str]:
+    """Read the follower's published changes and require both screens to agree."""
+    section = preview.split('aria-label="Publication changes"')[1].split("</section>")[
+        0
+    ]
+    published = review.split("Published changes since revision")[1].split(
+        "Your private edits"
+    )[0]
+    lines = re.findall(r"<li>(.*?)</li>", compact_html(section))
+    assert lines == re.findall(r"<li>(.*?)</li>", compact_html(published))
+    return lines
