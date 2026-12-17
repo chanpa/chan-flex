@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import CommunityProgram, OfficialProgram, Program, WorkoutExercise
 from app.repositories.program_repo import ProgramRepository
 from app.services.activity_types import Measurement, measurement_unit
+from app.services.community_revisions import capture_revision
 from app.services.plan_mutations import PlanNotFound, PlanUnavailable
 from app.services.program_catalog import ProgramCatalog
 from app.services.user_writes import lock_user_writes
@@ -147,17 +148,7 @@ class CommunityPublications:
         if listing:
             listing.revisions = [
                 *(listing.revisions or []),
-                {
-                    "revision": listing.revision,
-                    "snapshot": listing.snapshot,
-                    "name": listing.name,
-                    "display_name": listing.display_name,
-                    "description": listing.description,
-                    "goals": listing.goals,
-                    "experience": listing.experience,
-                    "weekly_frequency": listing.weekly_frequency,
-                    "duration_weeks": listing.duration_weeks,
-                },
+                capture_revision(listing),
             ]
             listing.revision += 1
         else:

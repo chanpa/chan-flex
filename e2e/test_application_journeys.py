@@ -2565,9 +2565,15 @@ async def test_publish_preview_journey_on_phone_and_desktop(browser_app):
                     f"Community Journey {width}"
                 )
                 await page.get_by_role("button", name="Create Program").click()
+                await page.get_by_text("Recommended rest days: 0").click()
+                await page.get_by_label("Full days off").fill("0")
+                await page.get_by_role("button", name="Save rest days").click()
                 await page.get_by_role("link", name="Publish").click()
                 await expect(
                     page.get_by_role("heading", name="Preview shared snapshot")
+                ).to_be_visible()
+                await expect(
+                    page.get_by_text("Recommended rest days: 0", exact=True)
                 ).to_be_visible()
                 await page.get_by_label("Public author name").fill("Browser Author")
                 frequency = page.get_by_label("Sessions per week")
@@ -2844,6 +2850,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 with Session(engine) as db:
                     copy = db.get(Program, copy_id)
                     copy.name = "My Personalized Copy"
+                    copy.workouts[0].notes = "Personal tempo"
                     db.commit()
                 engine.dispose()
 
@@ -2888,12 +2895,17 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                         "heading", name="Update available: revision 1 to 3"
                     )
                 ).to_be_visible()
-                await expect(
-                    viewer_page.get_by_text("Version one notes").first
-                ).to_be_visible()
-                await expect(
-                    viewer_page.get_by_text("Version three notes").first
-                ).to_be_visible()
+                changes = viewer_page.get_by_role("region", name="Publication changes")
+                await expect(changes.get_by_role("listitem")).to_have_text(
+                    [
+                        "Removed: Workout 1 · Day One · Notes: Version one notes",
+                        "Added: Workout 1 · Day One · Notes: Version three notes",
+                    ]
+                )
+                await expect(viewer_page.get_by_text("Personal tempo")).to_have_count(0)
+                assert await viewer_page.evaluate(
+                    "document.documentElement.scrollWidth <= window.innerWidth"
+                )
 
                 await author_page.goto(base_url + "/programs/published")
                 await (
@@ -2956,6 +2968,11 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 ).to_be_visible()
                 await expect(
                     viewer_page.get_by_text("Your private edits")
+                ).to_be_visible()
+                await expect(
+                    viewer_page.get_by_text(
+                        "Added: Workout 1 · Day One · Notes: Personal tempo", exact=True
+                    )
                 ).to_be_visible()
                 await expect(
                     viewer_page.get_by_text(

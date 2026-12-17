@@ -24,13 +24,7 @@
             {% endif %}
             {% for title, lines in update.sections %}
                 <h3 class="font-bold">{{ title }}</h3>
-                <ul>
-                    {% for line in lines %}
-                        <li>{{ line }}</li>
-                    {% else %}
-                        <li>No changes</li>
-                    {% endfor %}
-                </ul>
+                {% include "programs/_revision_changes.html" %}
             {% endfor %}
             <p>
                 Adopting replaces your entire plan, including private edits.
