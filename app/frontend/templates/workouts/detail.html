@@ -74,7 +74,8 @@
                 </div>
             {% endif %}
         </div>
-        {% set can_start = available and workout.exercises and not program.following_paused %}
+        {% if program.run_paused %}{% include "programs/_run.html" %}{% endif %}
+        {% set can_start = available and workout.exercises and not program.following_paused and not program.run_paused %}
         {% if can_start %}
             <form
                 method="post"

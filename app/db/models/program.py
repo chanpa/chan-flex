@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, new_uuid
 from app.db.models.exercise import Exercise
 from app.db.models.user import User
+from app.services.timezones import local_datetime
 
 
 class Program(Base):
@@ -65,6 +67,10 @@ class Program(Base):
     )
 
     @property
+    def run_paused(self) -> bool:
+        return self.current_run is not None and self.current_run.paused_on is not None
+
+    @property
     def is_created(self) -> bool:
         return self.source_listing_id is None and self.source_community_id is None
 
@@ -109,6 +115,29 @@ class ProgramRun(Base):
     provisional_started_at: Mapped[datetime | None] = mapped_column(
         DateTime, nullable=True
     )
+
+    paused_on: Mapped[date | None] = mapped_column(Date)
+    paused_days: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+    def week(self, today: date, timezone_name: str | None) -> int | None:
+        start = local_datetime(
+            self.started_on or self.provisional_started_at, timezone_name
+        )
+        if start is None:
+            return None
+        days = ((self.paused_on or today) - start.date()).days - (self.paused_days or 0)
+        return 1 + max(days, 0) // 7
+
+    def pause(self, today: date) -> None:
+        if self.paused_on is None:
+            self.paused_on = today
+
+    def resume(self, today: date) -> None:
+        if self.paused_on is not None:
+            self.paused_days = (self.paused_days or 0) + max(
+                0, (today - self.paused_on).days
+            )
+            self.paused_on = None
 
     is_closed: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()

@@ -186,3 +186,87 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
                 assert response.status == 303
         finally:
             await browser.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_pause_resume_current_programs(browser_app, width):
+    base = browser_app["base_url"]
+    name = f"My routine {width}"
+    catalog = "Full Body A/B" if width == 390 else "Upper / Lower"
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        owner = db.get(Program, browser_app["program_id"]).user_id
+        seed_program(db, owner, browser_app["exercise_id"], name, ("First", "Second"))
+    engine.dispose()
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": width, "height": 850})
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base,
+                    }
+                ]
+            )
+            await page.goto(base)
+            active = page.get_by_role("region", name="Active Session")
+            if await active.count():
+                await active.get_by_role("link", name="Resume").click()
+                page.once("dialog", lambda dialog: dialog.accept())
+                await page.get_by_role("button", name="Abandon").click()
+                await expect(page).to_have_url(f"{base}/sessions")
+            await page.goto(base + "/programs/discover")
+            await (
+                page.get_by_role("link")
+                .filter(has=page.get_by_role("heading", name=catalog, exact=True))
+                .click()
+            )
+            preview = page.url
+            await page.get_by_role("button", name="Follow Program", exact=True).click()
+            copy = page.url
+            for title in (name, catalog):
+                card = page.get_by_role("article", name=title, exact=True)
+                suggestion = card.locator('button[aria-label^="Start next workout"]')
+                await page.goto(base)
+                await expect(card).to_contain_text("Ready to start")
+                await suggestion.click()
+                page.once("dialog", lambda dialog: dialog.accept())
+                await (
+                    page.locator("#finish-form")
+                    .get_by_role("button", name="Finish Workout")
+                    .click()
+                )
+                await page.goto(base)
+                next_label = await suggestion.get_attribute("aria-label")
+                await page.goto(base + "/programs")
+                current = page.get_by_role("article").filter(
+                    has=page.get_by_role("heading", name=title, exact=True)
+                )
+                await expect(current).to_contain_text("Week 1")
+                await current.get_by_role("button", name="Pause").click()
+                await expect(current).to_contain_text("Paused")
+                await expect(page.get_by_role("article").last).to_contain_text(title)
+                for suffix in ("/saved", "?archived=true"):
+                    await page.goto(base + "/programs" + suffix)
+                    await expect(
+                        page.get_by_role("heading", name=title, exact=True)
+                    ).to_have_count(0)
+                if title == catalog:
+                    await page.goto(preview)
+                    await expect(
+                        page.locator(f'a[href="{copy.removeprefix(base)}"]')
+                    ).to_be_visible()
+                await page.goto(base)
+                await expect(card).to_contain_text("Paused")
+                await expect(suggestion).to_have_count(0)
+                await page.goto(base + "/programs")
+                await current.get_by_role("button", name="Resume").click()
+                await expect(current).to_contain_text("Week 1")
+                await page.goto(base)
+                await expect(suggestion).to_have_attribute("aria-label", next_label)
+        finally:
+            await browser.close()

@@ -17,6 +17,8 @@ class FollowedProgram:
 
 
 def _followed_program(program: Program, last_workout_id: str | None) -> FollowedProgram:
+    if program.run_paused:
+        return FollowedProgram(program, [], None)
     sequence = program.workouts
     trainable = [
         (workout.day_number or position, workout)
@@ -59,6 +61,7 @@ class DashboardService:
             key=lambda program: (program.id in activity, activity.get(program.id)),
             reverse=True,
         )
+        programs.sort(key=lambda program: program.run_paused)
         followed_programs = [
             _followed_program(program, last_workouts.get(program.id))
             for program in programs

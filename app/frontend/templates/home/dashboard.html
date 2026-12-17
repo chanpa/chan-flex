@@ -67,6 +67,7 @@
                             {{ program.name }}
                         </h3>
                     </a>
+                    {% include "programs/_run.html" %}
                     {% if item.workouts %}
                         <ul class="divide-y divide-[var(--border-subtle)]">
                             {% for number, workout in item.workouts %}
@@ -112,7 +113,7 @@
                                 </li>
                             {% endfor %}
                         </ul>
-                    {% else %}
+                    {% elif not program.run_paused %}
                         <div class="p-4 sm:p-6">
                             <p class="text-muted mb-3">
                                 No workouts ready to start

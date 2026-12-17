@@ -1,8 +1,9 @@
-from typing import Literal
-from urllib.parse import urlencode
-from fastapi import APIRouter, Depends, HTTPException, Request
 import hashlib
 import json
+from typing import Literal
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +23,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
 from app.services.cardio_results import cardio_measurement_rows
+from app.services.community_publication import community_listing, snapshot_program
 from app.services.plan_mutations import (
     PlanHasActiveSession,
     PlanMutations,
@@ -34,9 +36,8 @@ from app.services.program_catalog import (
     CatalogFilters,
     CatalogListing,
 )
-
 from app.services.program_following import follow_program
-from app.services.community_publication import community_listing, snapshot_program
+from app.services.timezones import local_today
 
 router = APIRouter(prefix="/programs", tags=["programs"])
 
@@ -51,6 +52,7 @@ async def list_programs(
     programs = await ProgramRepository(db).get_all_for_user(
         current_user.id, archived=archived
     )
+    programs.sort(key=lambda program: program.run_paused)
     return render(
         request,
         "programs/list.html",
@@ -70,6 +72,7 @@ async def created_programs(
     current_user: User = Depends(require_current_user),
 ):
     programs = await ProgramRepository(db).get_created_programs(current_user.id)
+    programs.sort(key=lambda program: program.run_paused)
     publications = await db.execute(
         select(CommunityProgram.source_program_id, CommunityProgram.withdrawn).where(
             CommunityProgram.author_id == current_user.id,
@@ -705,6 +708,27 @@ async def get_program(
         current_user=current_user,
         active_page="programs",
     )
+
+
+@router.post("/{program_id}/run/{action}")
+async def change_run_pause(
+    program_id: str,
+    action: Literal["pause", "resume"],
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanMutations(db).set_run_paused(
+            current_user.id,
+            program_id,
+            paused=action == "pause",
+            today=local_today(current_user.timezone),
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (PlanUnavailable, PlanHasActiveSession) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return RedirectResponse(url="/programs", status_code=303)
 
 
 @router.post("/{program_id}/following/{action}")

@@ -3,6 +3,7 @@ from datetime import datetime
 import pytest
 
 from app.db.models import Program, ProgramRun, Workout, WorkoutExercise, WorkoutSession
+from tests.html_helpers import compact_html
 
 
 async def add_workout(db, program, name, day, exercise=None):
@@ -133,3 +134,56 @@ async def test_dashboard_orders_by_session_activity_and_finish_order(
         for item in (program.id, other.id, "untrained-a", "untrained-b", "untrained-z")
     ]
     assert cards == sorted(cards)
+
+
+@pytest.mark.asyncio
+async def test_pause_guards_only_affected_training_and_keeps_rotation(
+    client, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    program = items["program"]
+    second = await add_workout(db_session, program, "Next B", 2, items["exercise"])
+    url = f"/programs/{program.id}"
+    workout = f"{url}/workouts/{items['workout'].id}"
+    session = (await client.post(f"{workout}/start")).headers["location"]
+    assert (await client.post(f"{url}/run/pause")).status_code == 409
+    await client.post(f"{session}/finish")
+    assert (await client.post(f"{url}/run/pause")).status_code == 303
+    assert (await client.post(f"{workout}/start")).status_code == 409
+    assert f"{workout}/start" not in (await client.get(workout)).text
+    assert f"{workout}/start" not in (await client.get(url)).text
+    suggestion = f'aria-label="Start next workout: {second.name}"'
+    assert suggestion not in (await client.get("/")).text
+    assert (await client.post(f"{url}/run/resume")).status_code == 303
+    assert suggestion in (await client.get("/")).text
+    other = Program(user_id=program.user_id, name="Other")
+    db_session.add(other)
+    await db_session.flush()
+    extra = await add_workout(db_session, other, "Extra", 1, items["exercise"])
+    assert (
+        await client.post(f"/programs/{other.id}/workouts/{extra.id}/start")
+    ).status_code == 303
+    assert (await client.post(f"{url}/run/pause")).status_code == 303
+
+
+@pytest.mark.asyncio
+async def test_provisional_week_on_open_and_planned_program(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    program = item["program"]
+    url = f"/programs/{program.id}"
+    start = f"{url}/workouts/{item['workout'].id}/start"
+    assert "Ready to start" in compact_html((await client.get(url)).text)
+    attempt = (await client.post(start)).headers["location"]
+    assert "Week 1 (provisional)" in compact_html((await client.get(url)).text)
+    await client.post(f"{attempt}/abandon")
+    assert "Ready to start" in compact_html((await client.get(url)).text)
+    program.duration_weeks = 12
+    await db_session.commit()
+    session = (await client.post(start)).headers["location"]
+    assert "Week 1 of 12 (provisional)" in compact_html((await client.get(url)).text)
+    await client.post(f"{session}/finish")
+    await client.post(f"{session}/delete", data={"intent": "delete_finished"})
+    detail = compact_html((await client.get(url)).text)
+    assert "Week 1 of 12" in detail and "provisional" not in detail

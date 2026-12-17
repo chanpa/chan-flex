@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 from app.db.models.official_program import published_positions
 from app.db.models.user import User
 from app.services.cardio_targets import format_duration
-from app.services.timezones import local_datetime
+from app.services.timezones import local_datetime, local_today
 
 templates = Jinja2Templates(
     directory=Path(__file__).parent.parent / "frontend/templates"
@@ -37,6 +37,7 @@ def render(
             "current_user": current_user,
             "active_page": active_page,
             "local_datetime": local_datetime,
+            "local_today": local_today,
             **(context or {}),
         },
         status_code=status_code,
