@@ -401,7 +401,8 @@ async def test_active_workout_logs_set_and_finishes_session(browser_app):
             cards = page.locator("#exercise-list > div")
             await expect(cards.nth(0)).to_contain_text("Playwright Back Squat")
             await expect(cards.nth(1)).to_contain_text("Playwright Bench Press")
-            await expect(bench.get_by_role("button", name="Edit set 1")).to_be_focused()
+            await expect(squat).to_be_focused()
+            await expect(bench.get_by_role("button", name="Edit set 1")).to_be_enabled()
             await expect(bench.get_by_title("Drag to reorder")).to_have_count(0)
             await expect(squat.get_by_title("Drag to reorder")).to_have_count(1)
 
