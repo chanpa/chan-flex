@@ -1,6 +1,7 @@
 from datetime import datetime
 
 import pytest
+from freezegun import freeze_time
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -200,6 +201,65 @@ async def test_created_program_can_stop_following_without_archiving(
 @pytest.fixture
 def db_session(file_db_session):
     return file_db_session
+
+
+@pytest.mark.parametrize(
+    "setting,first,scheduled_day,rest_days,return_date",
+    [
+        ("rest", "archive", "Tuesday", 1, "Wednesday, 16 Dec 2026"),
+        ("rest", "edit", "Tuesday", 2, "Thursday, 17 Dec 2026"),
+        ("schedule", "archive", "Tuesday", 1, "Wednesday, 16 Dec 2026"),
+        ("schedule", "edit", "Monday", 1, "Wednesday, 16 Dec 2026"),
+    ],
+)
+async def test_restore_keeps_settings_saved_before_archive(
+    client,
+    db_session,
+    workout_with_exercise,
+    race_posts,
+    login_as,
+    setting,
+    first,
+    scheduled_day,
+    rest_days,
+    return_date,
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    program.schedule = {"Tuesday": workout.id}
+    program.rest_days = 1
+    await db_session.commit()
+    url = f"/programs/{program.id}"
+    edit = f"{url}/{setting}"
+    archive = f"{url}/archive"
+    data = {"Monday": workout.id} if setting == "schedule" else {"rest_days": "2"}
+
+    if first == "archive":
+        archived, edited = await race_posts(archive, edit, second_data=data)
+        assert edited.status_code == 404
+    else:
+        edited, archived = await race_posts(edit, archive, first_data=data)
+        assert edited.status_code == 303
+    assert archived.status_code == 303
+
+    invalid = {"Monday": "missing"} if setting == "schedule" else {"rest_days": "-1"}
+    assert (await client.post(edit, data=invalid)).status_code == 404
+
+    with freeze_time("2026-12-14 10:00", real_asyncio=True):
+        client.cookies.clear()
+        login_as(client, program.user_id)
+        assert (await client.post(f"{url}/restore")).status_code == 303
+        detail = (await client.get(url)).text
+        assert f"Recommended rest days: {rest_days}" in detail
+        weekday = detail.split(f'name="{scheduled_day}"')[1].split("</select>")[0]
+        assert f'value="{workout.id}" selected' in " ".join(weekday.split())
+
+        started = await client.post(f"{url}/workouts/{workout.id}/start")
+        session = started.headers["location"]
+        assert (await client.post(f"{session}/finish")).status_code == 303
+        dashboard = (await client.get("/")).text
+        assert ("Scheduled today" in dashboard) == (scheduled_day == "Monday")
+        assert return_date in dashboard
 
 
 @pytest.mark.parametrize("plan", ["program", "workout"])

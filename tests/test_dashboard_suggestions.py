@@ -7,6 +7,7 @@ from app.db.models import (
     Program,
     ProgramRun,
     SessionSet,
+    User,
     Workout,
     WorkoutExercise,
     WorkoutSession,
@@ -321,13 +322,57 @@ async def test_schedule_recurs_on_local_weekdays_without_catch_up(
 
 
 @pytest.mark.asyncio
+async def test_foreign_program_settings_check_access_before_validation(
+    client, db_session
+):
+    owner = User(name="Owner", email="owner@example.test", google_id="owner")
+    program = Program(user=owner, name="Private")
+    db_session.add(program)
+    await db_session.commit()
+    url = f"/programs/{program.id}"
+    rest = await client.post(f"{url}/rest", data={"rest_days": "-1"})
+    schedule = await client.post(f"{url}/schedule", data={"Monday": "missing"})
+    assert rest.status_code == schedule.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_another_programs_workout_cannot_replace_the_schedule(
+    client, db_session, workout_with_exercise, user
+):
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    other = Program(user_id=user.id, name="Other")
+    db_session.add(other)
+    await db_session.flush()
+    outside = await add_workout(db_session, other, "Other Workout", 1)
+
+    url = f"/programs/{program.id}"
+    saved = await client.post(f"{url}/schedule", data={"Monday": workout.id})
+    assert saved.status_code == 303
+    rejected = await client.post(f"{url}/schedule", data={"Monday": outside.id})
+    assert rejected.status_code == 422
+    detail = compact_html((await client.get(url)).text)
+    assert f'value="{workout.id}" selected' in detail
+
+
+@pytest.mark.asyncio
 async def test_personal_rest_days(client, workout_with_exercise):
     url = f"/programs/{workout_with_exercise['program'].id}"
-    for value in ("-1", "1.5", "abc", "2", "0", ""):
+    for value, status, saved in (
+        ("2", 303, "2"),
+        ("-1", 422, "2"),
+        ("1.5", 422, "2"),
+        ("abc", 422, "2"),
+        ("1000000", 422, "2"),
+        ("0", 303, "0"),
+        ("", 303, ""),
+    ):
         result = await client.post(f"{url}/rest", data={"rest_days": value})
-        assert result.status_code == (303 if value in ("2", "0", "") else 422)
-        if value == "2":
-            assert "Recommended rest days: 2" in (await client.get(url)).text
+        assert result.status_code == status
+        detail = (await client.get(url)).text
+        rest_input = detail.split('name="rest_days"')[1].split(">")[0]
+        assert f'value="{saved}"' in rest_input
+        assert f"Recommended rest days: {saved or '0'}" in detail
 
 
 @pytest.mark.asyncio
