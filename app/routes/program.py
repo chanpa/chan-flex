@@ -210,7 +210,7 @@ async def discover_programs(
 
 
 @router.get("/discover/{listing_id}", response_class=HTMLResponse)
-async def preview_official_program(
+async def preview_catalog_program(
     request: Request,
     listing_id: str,
     from_saved: bool = False,
@@ -219,13 +219,26 @@ async def preview_official_program(
     current_user: User = Depends(require_current_user),
 ):
     listing = await require_catalog_listing(db, listing_id)
+    is_author = (
+        isinstance(listing, CommunityProgram) and listing.author_id == current_user.id
+    )
+    copies = (
+        []
+        if is_author
+        else await ProgramRepository(db).get_listing_copies(current_user.id, listing)
+    )
+    followed_program = next((copy for copy in copies if not copy.is_archived), None)
+    preview = {
+        "listing": listing,
+        "is_author": is_author,
+        "followed_copy": followed_program,
+        "archived_copies": [] if followed_program else copies,
+        "from_saved": from_saved,
+        "saved": await SavedProgramRepository(db).contains(current_user.id, listing_id),
+        "query_suffix": catalog_query_suffix(request),
+    }
     if isinstance(listing, CommunityProgram):
-        if listing.withdrawn:
-            raise HTTPException(status_code=404, detail="Program not found")
-        repo = ProgramRepository(db)
-        followed = await repo.get_followed_community_copy(current_user.id, listing_id)
         comparison = None
-        followed_program = await db.get(Program, followed) if followed else None
         if followed_program and followed_program.source_revision != listing.revision:
             old = next(
                 (
@@ -267,43 +280,19 @@ async def preview_official_program(
             request,
             "programs/community_preview.html",
             {
-                "listing": listing,
+                **preview,
                 "snapshot": listing.snapshot,
-                "followed_copy": followed,
                 "comparison": comparison,
-                "from_saved": from_saved,
-                "from_published": from_published
-                and listing.author_id == current_user.id,
-                "query_suffix": catalog_query_suffix(request),
-                "saved": await SavedProgramRepository(db).contains(
-                    current_user.id, listing_id
-                ),
+                "from_published": from_published and is_author,
                 "reported": request.query_params.get("reported") == "true",
             },
             current_user=current_user,
             active_page="programs",
         )
-    programs = ProgramRepository(db)
-    followed_copy = await programs.get_followed_copy(current_user.id, listing_id)
-    archived_copies = (
-        await programs.get_archived_copies(current_user.id, listing_id)
-        if followed_copy is None
-        else []
-    )
     return render(
         request,
         "programs/official_preview.html",
-        {
-            "listing": listing,
-            "followed_copy": followed_copy,
-            "archived_copies": archived_copies,
-            "from_saved": from_saved,
-            "saved": await SavedProgramRepository(db).contains(
-                current_user.id, listing_id
-            ),
-            "cardio_measurement_rows": cardio_measurement_rows,
-            "query_suffix": catalog_query_suffix(request),
-        },
+        {**preview, "cardio_measurement_rows": cardio_measurement_rows},
         current_user=current_user,
         active_page="programs",
     )
@@ -360,7 +349,7 @@ def catalog_query_suffix(request: Request) -> str:
 
 def saved_program_redirect(request: Request, listing_id: str) -> RedirectResponse:
     preview_path = request.url_for(
-        "preview_official_program", listing_id=listing_id
+        "preview_catalog_program", listing_id=listing_id
     ).path
     return RedirectResponse(
         preview_path + catalog_query_suffix(request),
@@ -796,12 +785,23 @@ async def restore_program(
         await lock_user_writes(db, current_user.id)
         repo = ProgramRepository(db)
         program = await repo.get_for_publication(program_id, current_user.id)
-        if program and program.is_archived and program.source_community_id:
+        if program is None:
+            raise PlanNotFound("Program not found")
+        form = await request.form()
+        if "listing_id" in form:
+            listing = await require_catalog_listing(db, str(form["listing_id"]))
+            source_id = (
+                program.source_community_id
+                if isinstance(listing, CommunityProgram)
+                else program.source_listing_id
+            )
+            if source_id != listing.id:
+                raise PlanNotFound("Program not found")
+        if program.is_archived and program.source_community_id:
             last = await repo.last_ended_run(program_id)
             if ended_run and (not last or last.id != ended_run):
                 raise PlanUnavailable("The archived Run has changed.")
             ended_run = last.id if last else None
-            form = await request.form()
             choice = form.get("choice")
             review = await restart_review(db, program, ended_run)
             if choice == "adopt" and review and review["review"] == form.get("review"):

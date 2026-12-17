@@ -3,7 +3,14 @@ from re import findall
 import pytest
 from sqlalchemy import select
 
-from app.db.models import OfficialProgram, Program, ProgramRun, User, WorkoutSession
+from app.db.models import (
+    CommunityProgram,
+    OfficialProgram,
+    Program,
+    ProgramRun,
+    User,
+    WorkoutSession,
+)
 from app.db.models.exercise import ActivityType, Equipment, ExerciseType
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
@@ -54,8 +61,156 @@ async def listing(db_session):
     return listing
 
 
+@pytest.fixture
+async def community_listing(db_session, workout_with_exercise):
+    original = workout_with_exercise["program"]
+    listing = CommunityProgram(
+        author_id=original.user_id,
+        source_program_id=original.id,
+        display_name="Coach",
+        name="Mixed Plan",
+        description="Build a base",
+        goals=["strength"],
+        experience="beginner",
+        weekly_frequency=[2, 2],
+        snapshot={
+            "name": "Mixed Plan",
+            "description": "Build a base",
+            "duration_weeks": 6,
+            "workouts": [
+                {
+                    "name": "Intervals",
+                    "exercises": [
+                        {
+                            "name": workout_with_exercise["exercise"].name,
+                            "sets": 1,
+                            "reps": 8,
+                        }
+                    ],
+                }
+            ],
+        },
+    )
+    db_session.add(listing)
+    await db_session.commit()
+    return listing
+
+
+@pytest.fixture
+async def follower(db_session, client, login_as):
+    person = User(google_id="follower", email="follower@example.test")
+    db_session.add(person)
+    await db_session.commit()
+    login_as(client, person.id)
+    return person
+
+
+@pytest.fixture(params=["official", "community"])
+async def catalog_listing(request, listing, community_listing, follower):
+    return listing if request.param == "official" else community_listing
+
+
 def follow_url(listing):
     return f"/programs/discover/{listing.id}/follow"
+
+
+@pytest.fixture
+async def two_archived_copies(client, catalog_listing):
+    async def archive_copy(day, notes):
+        copy = (await client.post(follow_url(catalog_listing))).headers["location"]
+        detail = await client.get(copy)
+        first = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)[0]
+        history = (await client.post(f"{first}/start")).headers["location"]
+        assert (await client.post(f"{history}/finish")).status_code == 303
+        added = await client.post(
+            f"{copy}/workouts", data={"name": "Private day", "notes": notes}
+        )
+        workout_id = added.headers["location"].split("/")[-1]
+        scheduled = await client.post(f"{copy}/schedule", data={day: workout_id})
+        assert scheduled.status_code == 303
+        assert (await client.post(f"{copy}/archive")).status_code == 303
+        return copy, workout_id, history
+
+    return (
+        await archive_copy("Monday", "Slow tempo"),
+        await archive_copy("Friday", "Fast tempo"),
+    )
+
+
+async def test_preview_restores_the_selected_archived_copy(
+    client, catalog_listing, two_archived_copies
+):
+    url = f"/programs/discover/{catalog_listing.id}"
+    (older, monday, history), (newer, friday, _) = two_archived_copies
+    preview = (await client.get(url)).text
+    assert "Start fresh" in preview
+    for copy in (older, newer):
+        assert f'href="{copy}"' in preview
+        assert f'action="{copy}/restore"' in preview
+
+    assert f'name="listing_id" value="{catalog_listing.id}"' in " ".join(
+        preview.split()
+    )
+    form = {"listing_id": catalog_listing.id}
+    for _ in range(2):
+        restored = await client.post(f"{older}/restore", data=form)
+        assert restored.headers["location"] == older
+    assert (await client.post(f"{newer}/restore", data=form)).status_code == 409
+    assert "Intervals" in (await client.get(history)).text
+    detail = " ".join((await client.get(older)).text.split())
+    assert "Slow tempo" in detail and "Fast tempo" not in detail
+    monday_options = detail.split('name="Monday"', 1)[1].split("</select>", 1)[0]
+    assert f'value="{monday}" selected' in monday_options
+    assert friday not in detail
+    assert "Fast tempo" in (await client.get(newer)).text
+    preview = (await client.get(url)).text
+    assert "Already following" in preview and f'href="{older}"' in preview
+    assert "Start fresh" not in preview and newer not in preview
+
+
+async def test_preview_starts_fresh_once_and_keeps_archives_and_history(
+    client, db_session, catalog_listing, two_archived_copies
+):
+    catalog_listing.revision = 2
+    catalog_listing.description = "New edition"
+    if isinstance(catalog_listing, CommunityProgram):
+        catalog_listing.snapshot = {
+            **catalog_listing.snapshot,
+            "description": "New edition",
+        }
+    await db_session.commit()
+    preview = await client.get(f"/programs/discover/{catalog_listing.id}")
+    assert "Start fresh" in preview.text
+    follow = follow_url(catalog_listing)
+    fresh = (await client.post(follow)).headers["location"]
+    assert (await client.post(follow)).headers["location"] == fresh
+    assert (await client.get("/programs")).text.count("Mixed Plan") == 1
+    detail = (await client.get(fresh)).text
+    assert "New edition" in detail
+    assert "Clear schedule" not in detail and "Private day" not in detail
+    past = (await client.get("/programs?archived=true")).text
+    for copy, _, history in two_archived_copies:
+        assert copy != fresh and copy in past
+        assert "Private day" in (await client.get(copy)).text
+        assert "Intervals" in (await client.get(history)).text
+
+
+async def test_preview_scopes_matching_listing_ids_by_source(
+    client, db_session, follower, listing, community_listing
+):
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    listing.id = community_listing.id
+    await db_session.commit()
+    official_preview = f"/programs/discover/{listing.id}"
+    assert copy not in (await client.get(official_preview)).text
+    restore = f"{copy}/restore"
+    rejected = await client.post(restore, data={"listing_id": listing.id})
+    assert rejected.status_code == 404
+    assert (await client.post(restore)).status_code == 303
+    followed = await client.post(follow_url(listing))
+    assert followed.headers["location"] != copy
+    assert "Mixed Plan" in (await client.get(followed.headers["location"])).text
 
 
 async def test_failed_follow_leaves_no_program_and_can_be_retried(

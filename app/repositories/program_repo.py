@@ -2,7 +2,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Program, ProgramRun, Workout, WorkoutExercise
+from app.db.models import (
+    CommunityProgram,
+    OfficialProgram,
+    Program,
+    ProgramRun,
+    Workout,
+    WorkoutExercise,
+)
 from app.db.models.program import open_run
 
 
@@ -65,15 +72,18 @@ class ProgramRepository:
             )
         )
 
-    async def get_archived_copies(self, user_id: str, listing_id: str) -> list[Program]:
+    async def get_listing_copies(
+        self, user_id: str, listing: OfficialProgram | CommunityProgram
+    ) -> list[Program]:
+        source = (
+            Program.source_community_id
+            if isinstance(listing, CommunityProgram)
+            else Program.source_listing_id
+        )
         return list(
             await self.session.scalars(
                 select(Program)
-                .where(
-                    Program.user_id == user_id,
-                    Program.source_listing_id == listing_id,
-                    Program.is_archived.is_(True),
-                )
+                .where(Program.user_id == user_id, source == listing.id)
                 .order_by(Program.created_at.desc(), Program.id)
             )
         )

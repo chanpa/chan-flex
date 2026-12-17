@@ -1,7 +1,15 @@
 <div class="flex flex-wrap items-center gap-3 my-6">
     {% include "programs/_save_action.html" %}
-    {% if followed_copy %}
-        <a class="btn-primary" href="/programs/{{ followed_copy }}"
+    {% if is_author %}
+        {% if listing.source_program_id %}
+            <a
+                class="btn-primary"
+                href="/programs/{{ listing.source_program_id }}"
+                >Open your Program</a
+            >
+        {% endif %}
+    {% elif followed_copy %}
+        <a class="btn-primary" href="/programs/{{ followed_copy.id }}"
             >Already following · Open your Program</a
         >
     {% else %}
@@ -13,7 +21,7 @@
     {% endif %}
 </div>
 
-{% if not followed_copy and archived_copies %}
+{% if archived_copies %}
     <h2 class="display font-bold text-xl mb-2">Your archived copies</h2>
     <ul class="space-y-3 mb-4">
         {% for copy in archived_copies %}
@@ -23,6 +31,11 @@
                     {{ copy.created_at.strftime('%d %b %Y') }}</a
                 >
                 <form method="post" action="/programs/{{ copy.id }}/restore">
+                    <input
+                        type="hidden"
+                        name="listing_id"
+                        value="{{ listing.id }}"
+                    />
                     <button class="btn-ghost" type="submit">
                         Restore copy {{ loop.revindex }}
                     </button>
