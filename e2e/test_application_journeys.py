@@ -2674,6 +2674,9 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 await page.goto(browser_app["base_url"] + "/programs/published")
                 await listing_card.get_by_role("link", name="Preview update").click()
                 await published_crumb.click()
+                other_tab = await context.new_page()
+                await other_tab.goto(page.url)
+                other_card = other_tab.locator("article").filter(has_text=name)
                 await listing_card.get_by_role("link", name="Preview update").click()
                 await expect(
                     page.get_by_role("heading", name="Preview Program update")
@@ -2681,24 +2684,35 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
                 await page.get_by_label("Sessions per week").fill("4")
                 await page.get_by_role("button", name="Confirm update").click()
                 await expect(page.get_by_text("Revision 2").first).to_be_visible()
-                await (
-                    page.locator("article")
-                    .filter(has_text=name)
-                    .get_by_role("button", name="Withdraw")
-                    .click()
-                )
+                await other_card.get_by_role("button", name="Withdraw").click()
+                await other_tab.get_by_role(
+                    "link", name="Review Published programs"
+                ).click()
+                await expect(other_card.get_by_text("Revision 2")).to_be_visible()
+                await other_card.get_by_role("link", name="Preview update").click()
+                await listing_card.get_by_role("button", name="Withdraw").click()
                 await expect(page.get_by_text("Withdrawn").first).to_be_visible()
-                listing_card = page.locator("article").filter(has_text=name)
+                await other_tab.get_by_role("button", name="Confirm update").click()
+                await other_tab.get_by_role(
+                    "link", name="Review a fresh preview"
+                ).click()
+                await expect(
+                    other_tab.get_by_role("button", name="Republish Program")
+                ).to_be_visible()
+                await other_tab.close()
                 await expect(
                     listing_card.get_by_role("link", name="View public listing")
                 ).to_have_count(0)
                 await listing_card.get_by_role(
-                    "link", name="Republish or update"
+                    "link", name="Review and republish"
                 ).click()
                 await expect(
-                    page.get_by_role("heading", name="Preview Program update")
+                    page.get_by_role("heading", name="Review before republishing")
                 ).to_be_visible()
-                await page.get_by_role("button", name="Confirm update").click()
+                await expect(
+                    page.get_by_text("Republishing returns this Program to Discover.")
+                ).to_be_visible()
+                await page.get_by_role("button", name="Republish Program").click()
                 await expect(page.get_by_text("Revision 3").first).to_be_visible()
                 await expect(page.get_by_text("Withdrawn")).to_have_count(0)
                 await expect(
@@ -2909,9 +2923,11 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
 
                 await author_page.goto(base_url + "/programs/published")
                 await author_page.get_by_role(
-                    "link", name="Republish or update"
+                    "link", name="Review and republish"
                 ).click()
-                await author_page.get_by_role("button", name="Confirm update").click()
+                await author_page.get_by_role(
+                    "button", name="Republish Program"
+                ).click()
                 await viewer_page.goto(base_url + "/programs/saved")
                 await expect(viewer_page.get_by_text("Unavailable")).to_have_count(0)
                 await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")

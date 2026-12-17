@@ -1,22 +1,30 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import checkbox_option %}
+{% set republishing = publication and publication.withdrawn %}
+{% set review_title = 'Review before republishing' if republishing else 'Preview Program update' %}
 {% block title %}
-    {{ 'Preview Program update' if publication else 'Preview publication' }}
+    {{ review_title if publication else 'Preview publication' }}
     — ChanFlex
 {% endblock %}
 {% block content %}
     <nav class="breadcrumbs" aria-label="Breadcrumb">
         / <a href="/programs">Programs</a>
         {% if publication %}
-            / <a href="/programs/published">Published</a> / Preview update
+            / <a href="/programs/published">Published</a> / {{ review_title }}
         {% else %}
             / Preview publication
         {% endif %}
     </nav>
     <h1 class="display text-3xl font-bold my-4">
-        {{ 'Preview Program update' if publication else 'Preview shared snapshot' }}
+        {{ review_title if publication else 'Preview shared snapshot' }}
     </h1>
-    {% if publication %}
+    {% if republishing %}
+        <p>
+            You withdrew {{ publication.name }} at revision
+            {{ publication.revision }}. Republishing returns this Program to
+            Discover.
+        </p>
+    {% elif publication %}
         <p>
             Updating listing {{ publication.name }} from revision
             {{ publication.revision }}.
@@ -128,7 +136,13 @@
             </div>
         </div>
         <button class="btn-primary w-full sm:w-auto" type="submit">
-            {{ 'Confirm update' if publication else 'Confirm publication' }}
+            {% if republishing %}
+                Republish Program
+            {% elif publication %}
+                Confirm update
+            {% else %}
+                Confirm publication
+            {% endif %}
         </button>
     </form>
 {% endblock %}

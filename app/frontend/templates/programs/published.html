@@ -47,7 +47,7 @@
                         <a
                             class="btn-primary text-center"
                             href="/programs/{{ listing.source_program_id }}/publish"
-                            >{{ 'Republish or update' if listing.withdrawn else 'Preview update' }}</a
+                            >{{ 'Review and republish' if listing.withdrawn else 'Preview update' }}</a
                         >
                     {% endif %}
                     {% if not listing.withdrawn %}
@@ -61,6 +61,11 @@
                             method="post"
                             action="/programs/published/{{ listing.id }}/withdraw"
                         >
+                            <input
+                                type="hidden"
+                                name="revision"
+                                value="{{ listing.revision }}"
+                            />
                             <button class="btn-ghost w-full" type="submit">
                                 Withdraw
                             </button>
