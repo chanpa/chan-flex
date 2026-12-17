@@ -150,6 +150,28 @@ async def two_archived_copies(client, catalog_listing):
     )
 
 
+def preview_restore_form(preview, copy):
+    [action] = findall(rf'action="({copy}/restore[^"]*)"', preview)
+    form = preview.split(f'action="{action}"', 1)[1].split("</form>", 1)[0]
+    return action, dict(findall(r'name="([^"]+)"\s+value="([^"]+)"', form))
+
+
+async def test_old_catalog_preview_cannot_restore_a_later_run(client, catalog_listing):
+    copy = (await client.post(follow_url(catalog_listing))).headers["location"]
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    url = f"/programs/discover/{catalog_listing.id}"
+    action, fields = preview_restore_form((await client.get(url)).text, copy)
+    assert (await client.post(action, data=fields)).headers["location"] == copy
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+
+    stale = await client.post(action, data=fields)
+    assert stale.status_code == 409
+    assert "archived Run has changed" in stale.text
+    assert copy in (await client.get("/programs?archived=true")).text
+    current, fields = preview_restore_form((await client.get(url)).text, copy)
+    assert (await client.post(current, data=fields)).headers["location"] == copy
+
+
 async def test_preview_restores_the_selected_archived_copy(
     client, catalog_listing, two_archived_copies
 ):
@@ -159,16 +181,13 @@ async def test_preview_restores_the_selected_archived_copy(
     assert "Start fresh" in preview
     for copy in (older, newer):
         assert f'href="{copy}"' in preview
-        assert f'action="{copy}/restore"' in preview
-
-    assert f'name="listing_id" value="{catalog_listing.id}"' in " ".join(
-        preview.split()
-    )
-    form = {"listing_id": catalog_listing.id}
+    action, form = preview_restore_form(preview, older)
+    assert form["listing_id"] == catalog_listing.id
     for _ in range(2):
-        restored = await client.post(f"{older}/restore", data=form)
+        restored = await client.post(action, data=form)
         assert restored.headers["location"] == older
-    assert (await client.post(f"{newer}/restore", data=form)).status_code == 409
+    action, form = preview_restore_form(preview, newer)
+    assert (await client.post(action, data=form)).status_code == 409
     assert "Intervals" in (await client.get(history)).text
     detail = " ".join((await client.get(older)).text.split())
     assert "Slow tempo" in detail and "Fast tempo" not in detail
@@ -640,8 +659,8 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
 
     assert (await client.post(f"{fresh}/archive")).status_code == 303
     preview = await client.get(f"/programs/discover/{listing.id}")
-    assert f'action="{fresh}/restore"' in preview.text
-    assert f'action="{copy}/restore"' in preview.text
+    assert f'action="{fresh}/restore?ended_run=' in preview.text
+    assert f'action="{copy}/restore?ended_run=' in preview.text
     assert (await client.post(f"{fresh}/restore")).status_code == 303
     assert (await client.post(f"{copy}/restore")).status_code == 409
     assert (await client.get(history)).status_code == 200

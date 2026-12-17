@@ -86,8 +86,7 @@ class ProgramRestart:
         if not program.is_archived:
             return None
 
-        last = await repo.last_closed_run(program.id)
-        ended_run = last.id if last else None
+        ended_run = await repo.last_closed_run_id(program.id)
         if self.ended_run is not None and self.ended_run != ended_run:
             raise PlanUnavailable("The archived Run has changed.")
 
@@ -102,7 +101,7 @@ class ProgramRestart:
 
         program.is_archived = False
         program.following_paused = False
-        if program.current_run is None and last:
+        if program.current_run is None and ended_run:
             db.add(ProgramRun(program_id=program.id))
         return None
 

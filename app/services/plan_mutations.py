@@ -219,15 +219,20 @@ class PlanMutations:
         if expected_run is not None and expected_run != (run.id if run else "new"):
             raise PlanUnavailable("The current Run has changed.")
 
+    async def _check_archive_allowed(
+        self, program_id: str, workout_id: str | None = None
+    ) -> None:
+        if await self._has_active_session(program_id, workout_id):
+            raise PlanHasActiveSession(
+                "Finish or abandon the Active Session before archiving this plan."
+            )
+
     async def archive_program(
         self, user_id: str, program_id: str, *, expected_run: str | None = None
     ) -> None:
         program = await self._lock_owned_program(user_id, program_id)
         if not program.is_archived:
-            if await self._has_active_session(program_id):
-                raise PlanHasActiveSession(
-                    "Finish or abandon the Active Session before archiving this plan."
-                )
+            await self._check_archive_allowed(program_id)
             self._check_attempt(program, expected_run)
             if not program.following_paused:
                 await self._end_run(user_id, program.id, program.current_run)
@@ -240,10 +245,7 @@ class PlanMutations:
         await self._lock_owned_program(user_id, program_id)
         workout = await self._get_workout(workout_id, program_id)
         if archived and not workout.is_archived:
-            if await self._has_active_session(program_id, workout_id):
-                raise PlanHasActiveSession(
-                    "Finish or abandon the Active Session before archiving this plan."
-                )
+            await self._check_archive_allowed(program_id, workout_id)
         workout.is_archived = archived
         await self.db.commit()
 

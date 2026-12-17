@@ -233,7 +233,7 @@ async def preview_catalog_program(
         if is_author
         else await ProgramRepository(db).get_listing_copies(current_user.id, listing)
     )
-    followed_program = next((copy for copy in copies if not copy.is_archived), None)
+    followed_program = next((copy for copy, _ in copies if not copy.is_archived), None)
     preview = {
         "listing": listing,
         "is_author": is_author,
