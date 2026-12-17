@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import FormData
 
 from app.db.models.program import WEEKDAYS
 from app.db.models import (
@@ -26,6 +27,7 @@ from app.services.cardio_results import cardio_measurement_rows
 from app.services.community_publication import (
     CommunityPublications,
     PublicationDetails,
+    PublicationPreview,
     community_listing,
 )
 from app.services.plan_mutations import (
@@ -489,6 +491,29 @@ async def published_programs(
     )
 
 
+def publication_conflict(
+    request: Request,
+    current_user: User,
+    error: PlanUnavailable,
+    recovery_href: str,
+    recovery_label: str,
+):
+    return render(
+        request,
+        "error.html",
+        {
+            "status_code": 409,
+            "title": "Review required",
+            "message": str(error),
+            "recovery_href": recovery_href,
+            "recovery_label": recovery_label,
+        },
+        current_user=current_user,
+        active_page="programs",
+        status_code=409,
+    )
+
+
 @router.post("/published/{listing_id}/withdraw")
 async def withdraw_publication(
     request: Request,
@@ -504,7 +529,13 @@ async def withdraw_publication(
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanUnavailable as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return publication_conflict(
+            request,
+            current_user,
+            exc,
+            "/programs/published",
+            "Review Published programs",
+        )
     return RedirectResponse("/programs/published", status_code=303)
 
 
@@ -519,6 +550,17 @@ async def publish_preview(
         preview = await CommunityPublications(db, current_user.id).preview(program_id)
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return render_publication_preview(request, current_user, preview)
+
+
+def render_publication_preview(
+    request: Request,
+    current_user: User,
+    preview: PublicationPreview,
+    *,
+    form: FormData | None = None,
+    errors: dict[str, str] | None = None,
+):
     return render(
         request,
         "programs/publish.html",
@@ -527,11 +569,12 @@ async def publish_preview(
             "publication": preview.listing,
             "goals": GOALS,
             "experience": EXPERIENCE,
-            "errors": {},
-            "form": {},
+            "errors": errors or {},
+            "form": form,
         },
         current_user=current_user,
         active_page="programs",
+        status_code=422 if errors else 200,
     )
 
 
@@ -572,21 +615,15 @@ async def publish_program(
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanUnavailable as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return render(
-        request,
-        "programs/publish.html",
-        {
-            "preview": preview,
-            "publication": preview.listing,
-            "goals": GOALS,
-            "experience": EXPERIENCE,
-            "errors": errors,
-            "form": form,
-        },
-        current_user=current_user,
-        active_page="programs",
-        status_code=422,
+        return publication_conflict(
+            request,
+            current_user,
+            exc,
+            f"/programs/{program_id}/publish",
+            "Review a fresh preview",
+        )
+    return render_publication_preview(
+        request, current_user, preview, form=form, errors=errors
     )
 
 

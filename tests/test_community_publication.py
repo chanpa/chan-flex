@@ -143,6 +143,9 @@ async def test_update_and_withdraw_require_current_review(
         )
     assert accepted.status_code == 303
     assert stale.status_code == 409
+    recovery = url if withdraw_first else "/programs/published"
+    assert f'href="{recovery}"' in stale.text
+    assert "Go Back" not in stale.text
     card = compact_html((await client.get("/programs/published")).text)
     listing = await reload_publication(db_session)
     assert listing.id == listing_id
@@ -170,9 +173,21 @@ async def test_update_and_withdraw_require_current_review(
     assert "Unavailable" in (await anonymous_client.get("/programs/saved")).text
     assert snapshot["name"] in (await anonymous_client.get(copy)).text
 
-    fresh = publication_data_with_preview_digest((await client.get(url)).text)
+    review = await client.get(url)
+    assert "Republish Program" in review.text
+    assert "Republishing returns this Program to Discover." in compact_html(review.text)
+    assert "Confirm update" not in review.text
+    fresh = publication_data_with_preview_digest(review.text)
     assert (await anonymous_client.post(url, data=fresh)).status_code == 404
-    assert (await client.post(url, data=fresh)).status_code == 303
+    invalid = await client.post(url, data={**fresh, "weekly_frequency": "8"})
+    assert invalid.status_code == 422
+    assert "Republish Program" in invalid.text
+    assert "Republishing returns this Program to Discover." in compact_html(
+        invalid.text
+    )
+    assert preview_digest(invalid.text) == fresh["preview_digest"]
+    corrected = publication_data_with_preview_digest(invalid.text)
+    assert (await client.post(url, data=corrected)).status_code == 303
     assert (
         await anonymous_client.post(withdraw, data=await review_withdrawal())
     ).status_code == 404
