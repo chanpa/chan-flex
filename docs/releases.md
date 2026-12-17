@@ -30,8 +30,13 @@ git push origin refs/tags/v1.2.3
 ```
 
 Open the tag's CI run. Branch pushes, unrelated tags, prereleases and build
-suffixes cannot publish. CI verifies the tagged revision's generated CSS,
-Ruff checks, pytest, Chromium journeys and production import. A fresh runner
+suffixes cannot publish. Pull requests and every push to main run the full
+suite, including generated CSS, Ruff, pytest, Chromium journeys and the
+production import. For a newly created protected stable tag, CI looks for a
+successful main push of the exact tagged commit and checks that its latest
+run attempt has a successful `verify` job. If it finds one, the tag's run
+summary links to that job. If the result is missing, unfinished, or cannot be
+confirmed, CI runs the full suite on the tag. A fresh runner
 builds the image and exercises Compose with disposable credentials and data
 before pushing it. The job summary pairs the tag and commit with the immutable
 image reference. Copy that entire reference for [installation](docker.md).
@@ -58,7 +63,12 @@ A second publication must fail.
 To verify GitHub enforcement, use a separate test repository and GHCR package
 with the same rules and no production consumers. Confirm an unauthorized tag
 push is denied. Push an unrelated tag and a prerelease and check no versions
-appear. Tag a commit with failing tests and verify no image appears. Tag a
-passing commit with a fresh stable version and compare the pulled digest and
-labels with the job summary. Rerunning publication must leave that digest
-unchanged.
+appear. Tag a commit with failing tests and no successful main verification.
+Confirm the tag runs the full suite, fails `verify`, and skips `publish`.
+Tag a passing commit without a successful main run and confirm both suites
+run before the image checks. Push a passing commit directly to main, wait
+for both suites and `CI / verify` to pass, then tag that commit. Confirm the
+tag summary links to the main job, both suites are skipped on the tag,
+and the image checks still run. For both successful tags, compare the
+pulled digest and labels with the job summary. Rerunning publication must
+leave the published digest unchanged.
