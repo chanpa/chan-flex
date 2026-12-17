@@ -11,6 +11,7 @@ from sqlalchemy.orm import selectinload
 from app.db.models import (
     Exercise,
     Program,
+    ProgramRun,
     SessionSet,
     Workout,
     WorkoutExercise,
@@ -550,6 +551,7 @@ class ProgressService:
         user_id: str,
         *,
         program_id: str | None = None,
+        run_id: str | None = None,
         range_key: str = "3m",
         start_date: date | None = None,
         end_date: date | None = None,
@@ -580,6 +582,22 @@ class ProgressService:
             (program for program in programs if program.id == program_id), None
         )
 
+        runs = []
+        if selected_program is not None:
+            runs = list(
+                await self.session.scalars(
+                    select(ProgramRun)
+                    .where(ProgramRun.program_id == selected_program.id)
+                    .order_by(
+                        ProgramRun.is_closed.desc(),
+                        ProgramRun.ended_at.asc().nulls_first(),
+                        ProgramRun.started_on,
+                        ProgramRun.id,
+                    )
+                )
+            )
+        if run_id and not any(run.id == run_id for run in runs):
+            selected_program = None
         if selected_program is None:
             if metric in PLAN_CARDIO_METRICS:
                 metric = "sessions"
@@ -610,7 +628,7 @@ class ProgressService:
                 "focus_session_dates": {},
             }
 
-        result = await self.session.scalars(
+        statement = (
             select(WorkoutSession)
             .options(
                 selectinload(WorkoutSession.workout),
@@ -630,7 +648,9 @@ class ProgressService:
                 ),
             )
         )
-        sessions = list(result)
+        if run_id:
+            statement = statement.where(WorkoutSession.program_run_id == run_id)
+        sessions = list(await self.session.scalars(statement))
         dated = [
             (session, _local_date(session.finished_at, zone_name))
             for session in sessions
@@ -749,6 +769,8 @@ class ProgressService:
         return {
             "programs": programs,
             "program": selected_program,
+            "runs": runs,
+            "run_id": run_id,
             "range_key": range_key,
             "start_date": start,
             "end_date": end,
