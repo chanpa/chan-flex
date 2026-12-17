@@ -42,6 +42,10 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
         other_program_id = seed_program(
             db, owner_id, browser_app["exercise_id"], other_name, ("Other A", "Other B")
         )
+        other_plan = db.get(Program, other_program_id)
+        other_plan.description = "Alternate upper and lower body training."
+        other_plan.progression = "Add weight after reaching the target reps."
+        db.commit()
     engine.dispose()
 
     base_url = browser_app["base_url"]
@@ -180,6 +184,18 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
             await expect(
                 page.locator("main > :first-child > .breadcrumbs:first-child")
             ).to_be_visible()
+            sections = [
+                page.get_by_text("Alternate upper and lower body training."),
+                page.get_by_text("Add weight after reaching the target reps."),
+                page.get_by_text("Recommended rest days: 0"),
+                page.get_by_text("Weekly schedule", exact=True),
+                page.get_by_role("button", name="Complete Run"),
+            ]
+            positions = [(await section.bounding_box())["y"] for section in sections]
+            assert positions == sorted(positions)
+            await expect(page.locator("main details + details summary")).to_have_text(
+                "Weekly schedule"
+            )
             await page.get_by_role(
                 "link",
                 name="+ Workout" if width == 390 else "+ Add Workout",

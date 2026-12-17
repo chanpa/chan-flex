@@ -1893,6 +1893,12 @@ a:hover .frequency-bar, a:focus-visible .frequency-bar {
     grid-area: 1 / 2 / 3 / 3;
     align-self: center;
   }
+  .program-run-controls .run-status {
+    display: contents;
+  }
+  .program-run-controls .run-status > div {
+    margin-inline-end: auto;
+  }
   .program-grid .run-status {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

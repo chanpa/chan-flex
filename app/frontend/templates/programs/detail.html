@@ -63,8 +63,7 @@
         {% endif %}
     </div>
 
-    {% include "programs/_run.html" %}
-    <div class="flex items-start justify-between mb-6 sm:mb-10 gap-4">
+    <div class="flex items-start justify-between mb-4 gap-4">
         <div class="min-w-0">
             {% if program.duration_weeks %}
                 <span
@@ -89,65 +88,11 @@
             {% endif %}
         </div>
     </div>
-    {% if outcome and outcome.completed %}
-        <section class="mb-6">
-            <h2 class="display font-bold text-xl">Completed</h2>
-            <p>
-                Run again keeps your edits and starts fresh. Otherwise this plan
-                stays in Past Programs.
-            </p>
-            <div class="mt-4 flex flex-wrap gap-3">
-                <a class="btn-ghost" href="/programs/discover"
-                    >Find another Program</a
-                >
-                <a class="btn-ghost" href="/programs">Done</a>
-            </div>
-        </section>
-    {% elif not program.is_archived and not program.following_paused %}
-        <form
-            method="post"
-            class="mb-6"
-            action="/programs/{{ program.id }}/complete/{{ run.id if run else 'new' }}"
-        >
-            {% if run and run.started_on and program.duration_weeks and run.week(local_today(current_user.timezone),current_user.timezone) > program.duration_weeks %}
-                <p class="accent-text mb-2">
-                    Planned duration reached. Complete your Run or keep training
-                    as long as you like.
-                </p>
-            {% endif %}
-            <button type="submit" class="btn-ghost">Complete Run</button>
-        </form>
-    {% endif %}
-    {% if not (archived_workouts or program.is_archived) %}
-        <details class="border border-theme p-4 mb-6">
-            <summary class="display font-bold cursor-pointer">
-                Recommended rest days: {{ program.rest_days or 0 }}
-            </summary>
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/rest"
-                class="grid gap-3"
-            >
-                <label
-                    >Full days off between sessions (optional)
-                    <input
-                        class="input-field"
-                        type="number"
-                        name="rest_days"
-                        min="0"
-                        max="999999"
-                        value="{{ program.rest_days if program.rest_days is not none else '' }}"
-                    />
-                </label>
-                <button class="btn-primary">Save rest days</button>
-            </form>
-        </details>
-    {% endif %}
     {% if program.progression %}
         <section class="mb-6 sm:mb-8">
             <h2 class="display font-bold text-xl mb-2">Progression</h2>
-            <p class="text-muted whitespace-pre-line">
-                {{ program.progression }}
+            <p class="text-muted whitespace-pre-line max-w-xl">
+                {{- program.progression -}}
             </p>
         </section>
     {% endif %}
@@ -179,8 +124,33 @@
         {% endif %}
     </div>
 
+    {% if not (archived_workouts or program.is_archived) %}
+        <details class="border border-theme p-4 mb-3">
+            <summary class="display font-bold cursor-pointer">
+                Recommended rest days: {{ program.rest_days or 0 }}
+            </summary>
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/rest"
+                class="grid gap-3"
+            >
+                <label
+                    >Full days off between sessions (optional)
+                    <input
+                        class="input-field"
+                        type="number"
+                        name="rest_days"
+                        min="0"
+                        max="999999"
+                        value="{{ program.rest_days if program.rest_days is not none else '' }}"
+                    />
+                </label>
+                <button class="btn-primary">Save rest days</button>
+            </form>
+        </details>
+    {% endif %}
     {% if not (archived_workouts or program.is_archived or program.following_paused or program.run_paused) and (workouts or program.schedule) %}
-        <details class="border border-theme p-4 mb-6">
+        <details class="border border-theme p-4 mb-3">
             <summary class="display font-bold cursor-pointer">
                 Weekly schedule
             </summary>
@@ -223,8 +193,41 @@
             {% endif %}
         </details>
     {% endif %}
+    {% if outcome and outcome.completed %}
+        <section class="mb-6">
+            <h2 class="display font-bold text-xl">Completed</h2>
+            <p>
+                Run again keeps your edits and starts fresh. Otherwise this plan
+                stays in Past Programs.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-3">
+                <a class="btn-ghost" href="/programs/discover"
+                    >Find another Program</a
+                >
+                <a class="btn-ghost" href="/programs">Done</a>
+            </div>
+        </section>
+    {% elif not program.is_archived and not program.following_paused %}
+        <div
+            class="program-run-controls flex flex-wrap items-center gap-3 mb-6"
+        >
+            {% include "programs/_run.html" %}
+            <form
+                method="post"
+                action="/programs/{{ program.id }}/complete/{{ run.id if run else 'new' }}"
+            >
+                {% if run and run.started_on and program.duration_weeks and run.week(local_today(current_user.timezone),current_user.timezone) > program.duration_weeks %}
+                    <p class="accent-text mb-2">
+                        Planned duration reached. Complete your Run or keep
+                        training as long as you like.
+                    </p>
+                {% endif %}
+                <button type="submit" class="btn-ghost">Complete Run</button>
+            </form>
+        </div>
+    {% endif %}
 
-    <div class="flex items-center justify-between mb-4 sm:mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-6">
         <h2 class="display font-bold text-2xl sm:text-3xl uppercase">
             {{ "Archived Workouts" if archived_workouts else "Workouts" }}
         </h2>
