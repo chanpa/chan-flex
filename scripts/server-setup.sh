@@ -103,12 +103,12 @@ setup_empty() {
     start_and_check
 }
 setup_existing() {
-    local source_db recovery marker_tmp
+    local source_db
     say 'Existing SQLite install migration. The old app will be stopped before copying its database.'
     mkdir -p "$install_dir"
     ask source_db 'Absolute path to the old chanflex.db'
     [[ -f $source_db ]] || { echo "Database not found: $source_db" >&2; exit 1; }
-    [[ ! -e "$install_dir/recovery.db" ]] || { echo 'recovery.db already exists; move it safely before retrying.' >&2; exit 1; }
+    python3 "$repo/scripts/stage_sqlite.py" preflight "$install_dir"
     read -r -p 'Old systemd service name [chanflex.service]: ' service
     service=${service:-chanflex.service}
     configure_release
@@ -119,34 +119,14 @@ setup_existing() {
     say "Ready to stop $service and take a consistent SQLite backup from $source_db."
     read -r -p 'Continue? [y/N] ' answer
     [[ $answer =~ ^[Yy]$ ]] || exit 1
+    python3 "$repo/scripts/stage_sqlite.py" preflight "$install_dir"
     sudo systemctl disable --now "$service"
-    trap 'status=$?; echo "Migration stopped after stopping $service. Recovery copy: $install_dir/recovery.db. Review Docker logs and docs/deployment.md before restarting either app." >&2; exit "$status"' ERR
-    python3 - "$source_db" "$install_dir/recovery.db" <<'PY'
-import sqlite3, sys
-src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-dst = sqlite3.connect(sys.argv[2])
-src.backup(dst)
-dst.close(); src.close()
-db = sqlite3.connect(f"file:{sys.argv[2]}?mode=ro", uri=True)
-assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-assert {"users", "alembic_version"} <= tables, f"Unexpected database tables: {sorted(tables)}"
-ids = sorted(row[0] for row in db.execute("SELECT id FROM users"))
-assert ids, "No existing user accounts found"
-import json
-print(json.dumps(ids))
-db.close()
-PY
-    cp "$install_dir/recovery.db" "$install_dir/data/chanflex.db"
-    marker_tmp=$(mktemp)
-    python3 - "$install_dir/recovery.db" > "$marker_tmp" <<'PY'
-import json, sqlite3, sys
-db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-print(json.dumps(sorted(row[0] for row in db.execute("SELECT id FROM users"))))
-db.close()
-PY
-    sudo install -o 10001 -g 10001 -m 600 "$marker_tmp" "$install_dir/backups/.expected-users"
-    rm -f "$marker_tmp"
+    if [[ $(sudo systemctl show --property=ActiveState --value "$service") != inactive ]]; then
+        echo "Cannot confirm $service is inactive. Aborting before copying or starting Docker." >&2
+        exit 1
+    fi
+    trap 'status=$?; echo "Migration halted after stopping $service. Preserve completed files and review docs/deployment.md before restarting either app." >&2; exit "$status"' ERR
+    python3 "$repo/scripts/stage_sqlite.py" transfer "$install_dir" "$source_db"
     fix_ownership
     cd "$install_dir"
     docker compose run --rm app python -m app.runtime migrate

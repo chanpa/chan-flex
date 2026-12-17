@@ -19,7 +19,8 @@ cat >> compose.yaml <<'YAML'
 YAML
 cleanup() {
     docker compose down -v
-    docker run --rm --user 0 -v "$root/data:/data" -v "$root/backups:/backups" "$CHANFLEX_IMAGE" rm -f /backups/.expected-users /backups/recovery.db /data/source.db /data/copy.db
+    docker run --rm --user 0 -v "$root/data:/data" -v "$root/backups:/backups" "$CHANFLEX_IMAGE" \
+        rm -f /backups/.expected-users /backups/recovery.db /backups/interrupted.db /data/source.db /data/chanflex.db
     rm -rf "$root"
 }
 trap cleanup EXIT
@@ -38,6 +39,34 @@ ENV
 }
 run() { docker compose run -T --rm app "$@"; }
 check() { run python - test@example.test 2 2 < "$repo/scripts/check_cutover.py"; }
+stage_sqlite() {
+    step=$1
+    shift
+    run python - "$step" / "$@" --recovery /backups/recovery.db < "$repo/scripts/stage_sqlite.py"
+}
+rehearse_sqlite() {
+    # The disposable source and candidate share the Compose backup mount.
+    run rm /backups/.expected-users
+    stage_sqlite preflight
+    run sh -ec 'printf competing > /backups/.expected-users'
+    if stage_sqlite transfer /data/source.db > interrupted.log 2>&1; then
+        echo 'Overwrote a competing marker'
+        exit 1
+    fi
+    cat interrupted.log
+    grep -q 'Recovery copy verified' interrupted.log
+    grep -q 'Database staged' interrupted.log
+    saved=$(run sha256sum /backups/recovery.db)
+    if stage_sqlite preflight; then echo 'Accepted interrupted transfer'; exit 1; fi
+    test "$saved" = "$(run sha256sum /backups/recovery.db)"
+    test "$(run cat /backups/.expected-users)" = competing
+
+    run mv /backups/recovery.db /backups/interrupted.db
+    run rm /data/chanflex.db /backups/.expected-users
+    stage_sqlite preflight
+    stage_sqlite transfer /data/source.db
+    run python -c 'import json; assert json.load(open("/backups/.expected-users")) == ["person"]'
+}
 verify() {
     docker compose up -d --wait --wait-timeout 60 app
     curl -fsS -H 'Host: flex.chanpalizer.com' http://127.0.0.1:8065/healthz
@@ -69,8 +98,10 @@ for backend in sqlite postgres; do
     echo "Rehearsing $backend"
     if [ "$backend" = sqlite ]; then
         base=sqlite+aiosqlite:////data
+        candidate=$base/chanflex.db
     else
         base=postgresql+psycopg://postgres:disposable@db
+        candidate=$base/copy.db
         docker compose up -d --wait db
         docker compose exec -T db createdb -U postgres source.db
     fi
@@ -79,26 +110,19 @@ for backend in sqlite postgres; do
     if check; then echo 'Accepted empty installation'; exit 1; fi
     run python - < "$repo/scripts/seed_rehearsal.py"
     verify
-    configure "$base/copy.db"
+    configure "$candidate"
     if check; then echo 'Accepted missing storage'; exit 1; fi
     configure "$base/source.db"
     verify
-    configure "$base/copy.db"
+    configure "$candidate"
     if [ "$backend" = sqlite ]; then
-        run python - <<'PY'
-import sqlite3
-source = sqlite3.connect("file:/data/source.db?mode=ro", uri=True)
-source.backup(sqlite3.connect("/backups/recovery.db"))
-recovery = sqlite3.connect("file:/backups/recovery.db?mode=ro", uri=True)
-assert recovery.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
-recovery.backup(sqlite3.connect("/data/copy.db"))
-PY
+        rehearse_sqlite
     else
         docker compose exec -T db pg_dump -U postgres -Fc source.db > recovery.dump
         docker compose exec -T db createdb -U postgres copy.db
         docker compose exec -T db pg_restore -U postgres --exit-on-error -d copy.db < recovery.dump
+        run rm /backups/.expected-users
     fi
-    run rm /backups/.expected-users
     check
     run python -m app.runtime migrate
     check
