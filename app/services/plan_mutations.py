@@ -16,7 +16,11 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
-from app.services.cardio_targets import build_prescription
+from app.services.cardio_targets import (
+    PrescriptionValues,
+    build_prescription,
+    target_units,
+)
 from app.services.user_writes import lock_user_writes
 
 
@@ -48,6 +52,19 @@ def _find_anchor(rows: list[WorkoutExercise], anchor_id: str) -> WorkoutExercise
         if row.id == anchor_id:
             return row
     raise PlanNotFound("Exercise not found in workout")
+
+
+def _edit_prescription(row: WorkoutExercise, prescription: PrescriptionValues) -> None:
+    if row.measurement_units is not None and prescription.targets:
+        # A copied target can have an unknown unit. Only new measurements get defaults.
+        added = prescription.targets.keys() - (row.targets or {}).keys()
+        row.measurement_units = (
+            target_units(row.exercise, added) | row.measurement_units
+        )
+    row.sets = prescription.sets
+    row.reps = prescription.reps
+    row.rest_seconds = prescription.rest_seconds
+    row.targets = prescription.targets
 
 
 class PlanMutations:
@@ -115,10 +132,7 @@ class PlanMutations:
                         "Choose either edit or add alternative."
                     )
                 if anchor.exercise_id == exercise.id:
-                    anchor.sets = prescription.sets
-                    anchor.reps = prescription.reps
-                    anchor.rest_seconds = prescription.rest_seconds
-                    anchor.targets = prescription.targets
+                    _edit_prescription(anchor, prescription)
                     anchor.notes = values.notes
                     await self.db.commit()
                     return

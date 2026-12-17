@@ -1106,6 +1106,87 @@ async def test_publication_preview_displays_cardio_alternative_units(
 
 
 @pytest.mark.parametrize(
+    "original_distance, saved_units, expected_distance",
+    [
+        ({}, {"duration": "hh:mm:ss"}, "5 km"),
+        ({}, {"distance": "mi"}, "5 mi"),
+        ({"distance": 5}, {"distance": "mi"}, "5 mi"),
+        ({"distance": 5}, {}, "5"),
+    ],
+)
+async def test_editing_followed_walk_adds_only_new_target_units(
+    client,
+    anonymous_client,
+    login_as,
+    db_session,
+    original_distance,
+    saved_units,
+    expected_distance,
+):
+    walk = {
+        "name": "Outdoor Walking",
+        "targets": {"duration": 1200, **original_distance},
+        "measurement_units": saved_units,
+    }
+    official = OfficialProgram(
+        id="walk-and-build",
+        name="Walk and Build",
+        description="",
+        progression="",
+        workouts=[{"name": "Outdoor Walk", "exercises": [walk]}],
+    )
+    follower = User(google_id="walker", email="walker@example.test")
+    db_session.add_all([official, follower])
+    await db_session.commit()
+    login_as(anonymous_client, follower.id)
+    followed = await client.post("/programs/discover/walk-and-build/follow")
+    program = followed.headers["location"]
+    publish = f"{program}/publish"
+    data = publication_data_with_preview_digest((await client.get(publish)).text)
+    assert (await client.post(publish, data=data)).status_code == 303
+    listing = await db_session.scalar(select(CommunityProgram))
+    public = f"/programs/discover/{listing.id}"
+    copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
+
+    row = await db_session.scalar(
+        select(WorkoutExercise)
+        .join(WorkoutExercise.workout)
+        .where(Workout.program_id == program.rsplit("/", 1)[-1])
+    )
+    workout = f"{program}/workouts/{row.workout_id}"
+    edited = await client.post(
+        f"{workout}/exercises",
+        data={
+            "edit_id": row.id,
+            "exercise_id": row.exercise_id,
+            "duration": "20:00",
+            "distance": 5,
+            "heart_rate": 130,
+        },
+    )
+    assert edited.status_code == 303
+    if not original_distance:
+        assert expected_distance in (await client.get(workout)).text
+    await db_session.refresh(row)
+    assert row.measurement_units.get("duration") == saved_units.get("duration")
+    assert row.measurement_units["heart_rate"] == "bpm"
+    expected = (
+        f"Outdoor Walking · Duration 20:00 · Distance {expected_distance}"
+        " · Average heart rate 130 bpm"
+    )
+    confirmation = await client.get(publish)
+    assert expected in compact_html(confirmation.text)
+    data = publication_data_with_preview_digest(confirmation.text)
+    assert (await client.post(publish, data=data)).status_code == 303
+    preview = await anonymous_client.get(public)
+    assert expected in compact_html(preview.text)
+    assert (await anonymous_client.post(f"{copy}/archive")).status_code == 303
+    review = await anonymous_client.post(f"{copy}/restore")
+    _, added = publication_changes(preview.text, review.text)
+    assert added.endswith(expected)
+
+
+@pytest.mark.parametrize(
     "swim_units, swim_target",
     [
         ({"distance": "m"}, "Distance 500 m"),
