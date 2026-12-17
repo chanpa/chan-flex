@@ -15,106 +15,59 @@ Use native GitHub sub-issues for parent-child relationships and native issue dep
 
 ## Pull requests for issues and specs
 
-Name branches from the canonical GitHub issue, using
-`<kind>/<issue-number>-<short-title-slug>`. For example, use
-`feature/32-session-set-suggestions` for issue #32. For an integration branch,
-use the parent issue number and title. Derive the slug from the issue title,
-not wording in the request; resolve likely typos against the issue before
-creating the branch.
+Target every PR at `main`. Keep one implementation PR active at a time,
+including drafts and work awaiting review. Check `gh pr list --state open`
+and the current checkout before starting another feature.
 
-- **Standalone issue or spec** — Branch from `main`, open the PR against
-  `main`, and include `Closes #<number>` in its body.
-- **Parent issue with independently mergeable subtickets (default)** — Treat
-  the parent as a tracking issue; it does not need an integration branch or a
-  parent PR. Each subticket gets a branch from `main` and its own PR against
-  `main`, with `Closes #<subticket-number>` in the body. Review and merge each
-  child PR independently. A dependent child waits until its blocker has merged
-  into `main`, then branches from the updated `main`. Close the parent after
-  all children are complete and the parent acceptance criteria are satisfied.
-- **GitHub Stacks** — Use a stack when a change needs code from an open
-  prerequisite PR, work can continue during review, and each step can land
-  safely in order. A large ticket can also split into separately testable
-  steps this way. Keep independent siblings on separate branches. Where
-  several dependencies converge, wait until all but one are on `main`
-  before stacking on the remaining prerequisite. Keep non-code blockers
-  in force.
-- **Parent integration PR (exception)** — Use an integration branch when
-  the combined change must land atomically. Create the integration
-  branch from `main` and open a draft parent PR against `main` after its first
-  change. Branch subtickets from the integration branch and target it with
-  their child PRs. Reference each child with `#<number>` and keep it open until
-  the parent PR merges into `main`.
+1. Choose the highest-priority unblocked issue. Respect assignees and
+   non-code blockers. Leave other unblocked tickets queued.
+2. Fetch `origin` and branch from the latest `origin/main`. Name the branch
+   `<kind>/<issue-number>-<short-title-slug>` using the canonical issue title,
+   for example `feature/32-session-set-suggestions`. Resolve likely typos
+   against the issue before branching.
+3. Keep each change safe to release. Split large features into independently
+   safe increments. Combine inseparable changes in one PR. Use a feature flag
+   only when unfinished behavior needs to stay hidden. Merging to `main`
+   runs verification. Publishing requires a protected version tag.
+4. Open the PR with validation evidence and a separate `Closes #<number>`
+   for each issue it fully resolves. Reference unfinished issues without
+   closing them. Keep parent issues for tracking. Close a parent only after
+   all children have landed and its acceptance criteria are verified.
+5. Wait for review, passing checks and merge authorization. After merge,
+   verify issue closure and refresh `origin/main` before starting the next
+   issue. A dependent issue waits for all prerequisites to land on `main`.
 
-GitHub interprets closing keywords only when a PR targets the repository's
-default branch. A child PR targeting an integration branch cannot close its
-subticket; in that workflow, the parent PR closes the parent and all subtickets
-after the combined change merges to `main`. See [GitHub's linking rules](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue).
+Research and review can run in parallel. Implement separate features
+concurrently only when the user explicitly requests it. Before splitting
+implementation work, compare expected edits, including shared templates,
+generated CSS, migrations, the product spec and story coverage. Sequence
+overlapping edits and keep each worker's scope clear.
 
 ### Delegated ticket work
 
 Record the original checkout’s branch, status, diffs and untracked file hashes
 before delegation. Give each worker its absolute worktree root, branch and
-immediate base. Verify the root and branch before editing, set the working
+base commit on `main`. Verify the root and branch before editing, set the working
 directory for every command and use absolute patch paths inside the worktree.
 Compare the original checkout with the baseline before handoff. Preserve
 concurrent edits and report unexplained differences.
 
-### Working with GitHub Stacks
-
-1. Create a feature integration branch from `main` for the complete feature,
-   using the parent issue number and title. Use `gh stack init --base
-   <integration-branch> <bottom-branch> <next-branch>` in dependency order.
-   The stack root targets the integration branch, so each PR can merge there
-   one at a time and the completed feature remains on one branch for a later
-   PR to `main`. Name ticket branches from their canonical issues, adding a
-   short step suffix when splitting one ticket. If native stacks are
-   unavailable, wait for the prerequisite to merge and use the independent
-   workflow.
-2. Test each step against its immediate base. Before publishing, inspect
-   `gh stack view` and confirm every included branch is in scope.
-   `gh stack submit` publishes the whole stack. Verify each PR's base and
-   incremental diff. After submission, sync or retargeting, compare
-   `gh stack view` with the expected ticket order and recheck each open
-   PR’s base and diff. Check draft status separately. Then add its issue reference and validation evidence.
-3. After a prerequisite changes, use `gh stack sync` and `gh stack rebase`
-   as needed. Retest affected steps and verify their diffs before resubmitting.
-4. Merge bottom up when authorized, then sync and retarget each next PR to the
-   integration branch. An upper PR includes unmerged steps below it. Once all
-   steps have merged, open or update a PR from the integration branch to
-   `main`. Put the ticket closing references on that final PR, since GitHub
-   only closes issues from PRs targeting the default branch. Verify ticket
-   closure after it lands. Keep the tracking parent open until every child
-   and parent validation is complete.
-
 ## Implement a spec
 
-1. List open issues with numbers, titles, labels, and assignees to identify
-   candidates. Fetch the native sub-issue and blocker links for the selected
-   work.
-2. Save each selected spec and ticket body once in a session directory shared
-   with subagents. In the first handoff, give implementers the file paths and
-   dependency links for their work. Reuse those files during review.
-3. Add a **User story validation**
-   section to its body. Group stories by spec and state each expected outcome
-   in enough detail to review it from the PR. Pair each outcome with a
-   specific test and what it verified, or with short manual check steps and
-   the expected result. Group related stories when the same evidence covers
-   them. Mark any story that still needs verification as pending.
-4. Apply the workflow rules above to each dependency chain. Independent
-   PRs and stacks can coexist under one tracking issue.
-5. In the integration workflow, mark the parent PR ready only after
-   every child PR has merged and combined validation passes; include a
-   separate `Closes #<number>` line for the parent and every subticket in that
-   parent PR.
+For delegated work, share the selected spec, ticket and dependency links
+with implementers and reviewers. Add a **User story validation** section to
+the PR body. Group stories by spec and pair each expected outcome with a
+specific test and what it verified, or with short manual check steps and
+the expected result. Mark unverified outcomes as pending.
 
-## Keep concurrent work separate
+## Protect unrelated edits
 
 Before editing, compare `git status -sb` and the current branch's issue with
 the requested change. For unrelated work, use a separate worktree so existing
-edits stay with their issue. Choose the base using the dependency rules above.
+edits stay with their issue. Fetch `origin` first.
 
 ```sh
-git worktree add -b "$branch" "../chan-flex-$issue" "$base"
+git worktree add -b "$branch" "../chan-flex-$issue" origin/main
 ```
 
 Check the branch and `git diff --cached --stat` before committing. Keep

@@ -67,7 +67,12 @@ themes. The chart uses a fixed date range spanning six consecutive workouts
 at the right edge. The phone test taps Complete and checks that the next
 action is visible and unobstructed before any further interaction.
 
-On failure, inspect the actual PNG in pytest's temporary directory alongside
+When the browser suite fails in CI, download the `ui-screenshots` artifact
+from the workflow run. It retains captured PNGs and available pixel diffs
+for three days. If the suite fails before capturing images, no artifact is
+created.
+
+Locally, inspect the actual PNG in pytest's temporary directory alongside
 the baseline. Equal-sized mismatches also produce a diff image. A comparison
 fails if the dimensions change or more than 0.1% of pixels differ by 32 or
 more in any RGB channel. For intentional changes, regenerate on Linux with
