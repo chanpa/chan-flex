@@ -17,3 +17,8 @@ For #245, `test_audit_includes_previous_children_outside_scope` in
 unchecked criterion and missing main run on an earlier merge, then accepts
 a successful push run on that SHA while still reporting an unresolved child.
 Live Actions evidence remains pending. Release gates are unchanged.
+
+For #246, the local `test_audit_includes_previous_children_outside_scope`
+regression in `tests/test_workflow.py` still checks missing main verification
+on an earlier merge using simulated Actions responses. Release gates are
+unchanged. Live publication was outside this rehearsal.

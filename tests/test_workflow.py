@@ -18,19 +18,24 @@ def test_order_and_review_gates(overlap):
     update(batch, 1, "implementing", START)
     with pytest.raises(ValueError, match="earlier"):
         update(batch, 2, "implementing", START)
-    update(batch, 1, "review", {"head": "b" * 40, "spec": "pass"})
+    update(batch, 1, "review", {"head": "b" * 40})
     run = dict(run=55, pr=5)
     with pytest.raises(ValueError, match="both reviews"):
         update(batch, 1, "verifying", run)
-    update(batch, 1, "review", dict(spec="pass", standards="pass"))
+    update(batch, 1, "review", dict(spec="pass"))
+    update(batch, 1, "review", dict(standards="pass"))
     update(batch, 1, "verifying", run)
     if overlap:
         with pytest.raises(ValueError, match="dependency"):
-            update(batch, 2, "implementing", {**START, "depends": [1]})
-        update(batch, 2, "implementing", START)
+            update(
+                batch, 2, "implementing", {**START, "depends": [1]}, allow_overlap=True
+            )
+        update(batch, 2, "implementing", START, allow_overlap=True)
         with pytest.raises(ValueError, match="earlier"):
-            update(batch, 3, "implementing", START)
-        update(batch, 2, "review", {})
+            update(batch, 3, "implementing", START, allow_overlap=True)
+        with pytest.raises(ValueError, match="prior merges"):
+            update(batch, 2, "review", dict(pr=6), allow_overlap=True)
+        update(batch, 2, "review", {}, allow_overlap=True)
         with pytest.raises(ValueError, match="prior merges"):
             update(batch, 2, "verifying", run)
     else:
@@ -39,10 +44,11 @@ def test_order_and_review_gates(overlap):
     update(batch, 1, "implementing", dict(note="CI failure"))
     assert not {"run", "spec", "standards"}.intersection(batch["tickets"][0])
     update(batch, 1, "review", dict(head="c" * 40))
-    update(batch, 1, "review", dict(spec="pass", standards="pass"))
+    update(batch, 1, "review", dict(spec="pass"))
+    update(batch, 1, "review", dict(standards="pass"))
     update(batch, 1, "verifying", dict(run=56))
     update(batch, 1, "merged", dict(merge="d" * 40))
-    assert batch["tickets"][0]["history"][3]["run"] == 55
+    assert batch["tickets"][0]["history"][4]["run"] == 55
 
 
 @pytest.fixture
@@ -463,3 +469,297 @@ def test_reconcile_queued_child_landed_after_init(repo, tracker, tmp_path):
     assert (ticket["stage"], ticket["pr"]) == ("merged", 9)
     assert ticket["merge"] == landed["merge_commit_sha"]
     repo(*BATCH, "prepare", "2", "feature", tmp_path / "work")
+
+
+def test_only_separate_review_records_can_approve(repo, prepared):
+    record = (*BATCH, "record", "2")
+    repo(*record, "review")
+    run = ("--run", "55", "--pr", "5")
+    both = ("--spec", "pass", "--standards", "pass")
+    before = repo(*BATCH, "show").stdout
+    assert repo(*record, "verifying", *run, *both, check=False).returncode
+    assert repo(*record, "review", *both, check=False).returncode
+    assert repo(*BATCH, "show").stdout == before
+    repo(*record, "review", "--spec", "pass", "--note", "optional style")
+    repo(*record, "review", "--standards", "pass")
+    repo(*record, "verifying", *run)
+    assert repo(*record, "merged", "--merge", "d" * 40, *both, check=False).returncode
+    assert "optional style" in repo(*BATCH, "show").stdout
+
+
+def test_repeated_review_decisions_leave_checkpoint_unchanged(
+    repo, published, tmp_path
+):
+    path = tmp_path / ".git/batches/100.json"
+    before = path.read_bytes()
+    for flag in ("--spec", "--standards"):
+        for first, last in (("blocked", "pass"), ("pass", "blocked")):
+            result = repo(
+                *BATCH, "record", "2", "review", flag, first, flag, last, check=False
+            )
+            assert result.returncode
+            assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("change", ["base", "head", "blocked", "repair"])
+def test_review_reset_retains_history(repo, reviewed, change):
+    record = (*BATCH, "record", "2")
+    run = ("verifying", "--run", "55", "--pr", "5")
+    repo(*BATCH, "verify", "2")
+    if change == "repair":
+        repo(*record, *run)
+        repo(*record, "implementing", "--note", "CI failed")
+        repo(*record, "review")
+    elif change == "blocked":
+        repo(*record, "review", "--spec", "blocked", "--note", "missing tests")
+        assert repo(*record, *run, "--spec", "pass", check=False).returncode
+    else:
+        repo(*record, "review", "--" + change, "d" * 40)
+    ticket = json.loads(repo(*BATCH, "show").stdout)["tickets"][1]
+    assert "verified" not in ticket and "run" not in ticket
+    assert any(event.get("verified") == reviewed for event in ticket["history"])
+    repo(*record, "review", "--spec", "pass")
+    assert repo(*record, *run, check=False).returncode
+
+
+def test_legacy_combined_approvals_need_new_reviews(repo, published, tmp_path):
+    repo(*BATCH, "reconcile", "2")
+    path = tmp_path / ".git/batches/100.json"
+    data = json.loads(path.read_text())
+    ticket = data["tickets"][1]
+    ticket["history"] = [dict(stage="verifying", standards="pass", spec="pass")]
+    path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    assert "verifying" in repo(*BATCH, "show").stdout
+    assert repo(*BATCH, "eligible", "2", check=False).returncode
+    assert repo(*BATCH, "reconcile", "2", check=False).returncode
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("legacy_passes", [False, True])
+def test_legacy_blocker_requires_fresh_verification(
+    repo, published, tmp_path, legacy_passes
+):
+    path = tmp_path / ".git/batches/100.json"
+    data = json.loads(path.read_text())
+    ticket = data["tickets"][1]
+    ticket["spec"] = "blocked"
+    ticket["history"].append(dict(stage="review", spec="blocked"))
+    if legacy_passes:
+        db, save = published
+        db["issues/100/sub_issues"].append([dict(number=3)])
+        db["issues/3"] = dict(db["issues/2"], number=3)
+        db["issues/3/dependencies/blocked_by"] = [[]]
+        save()
+        revision = dict(stage="review", base=ticket["base"], head=ticket["head"])
+        ticket.update(spec="pass", stage="verifying", pr=10, run=50)
+        ticket["history"].extend(
+            [
+                dict(revision, spec="pass"),
+                dict(revision, standards="pass"),
+                dict(stage="verifying", pr=10, run=50),
+            ]
+        )
+        data["overlap"] = True
+        data["tickets"].append(dict(stage="queued", issue=3, history=[]))
+    path.write_text(json.dumps(data))
+    if not legacy_passes:
+        for decision in ("--standards", "--spec"):
+            repo(*BATCH, "record", "2", "review", decision, "pass")
+    before = path.read_bytes()
+    commands = [("reconcile", "2")]
+    if legacy_passes:
+        commands.extend(
+            [
+                ("eligible", "2"),
+                ("prepare", "3", "feature", tmp_path / "later", "--allow-overlap"),
+            ]
+        )
+    for command in commands:
+        result = repo(*BATCH, *command, check=False)
+        assert "Missing local verification" in result.stderr
+        assert path.read_bytes() == before
+    repo(*BATCH, "verify", "2")
+    current = json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]
+    assert current["history"][: len(ticket["history"])] == ticket["history"]
+
+
+def test_overlap_changes_and_repairs_pause_later_work(repo, tmp_path):
+    repo(*BATCH, "init", "1", "2", "3")
+    start = (
+        "implementing",
+        "--depends",
+        "--branch",
+        "feature",
+        "--worktree",
+        tmp_path,
+        "--base",
+        "a" * 40,
+        "--head",
+        "b" * 40,
+    )
+    first = (*BATCH, "record", "1")
+    second = (*BATCH, "record", "2")
+    repo(*first, *start)
+    repo(*first, "review", "--spec", "pass")
+    repo(*first, "review", "--standards", "pass")
+    repo(*first, "verifying", "--pr", "5", "--run", "55")
+    allow = "--allow-overlap"
+    assert repo(*second, *start, allow, check=False).returncode
+    repo(*BATCH, "overlap", "enable", "--note", "independent")
+    assert repo(*second, *start, check=False).returncode
+    repo(*second, *start, allow)
+    edit = tmp_path / "edit"
+    edit.write_text("pending")
+    repo(*BATCH, "overlap", "disable")
+    assert repo(*second, "review", allow, check=False).returncode
+    repo(*BATCH, "overlap", "enable")
+    repo(*second, "review", allow)
+    repo(*first, "implementing", "--note", "failed CI")
+    assert repo(*second, "review", "--spec", "pass", allow, check=False).returncode
+    batch = json.loads(repo(*BATCH, "show").stdout)
+    assert [t["issue"] for t in batch["tickets"]] == [1, 2, 3]
+    assert [e["overlap"] for e in batch["overlap_history"]] == [True, False, True]
+    assert batch["overlap_history"][0]["note"] == "independent"
+    assert edit.read_text() == "pending"
+
+
+def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
+    db, save = published
+    db["issues/100/sub_issues"].append([dict(number=3)])
+    db["issues/3"] = dict(db["issues/2"], number=3)
+    db["issues/3/dependencies/blocked_by"] = [[]]
+    db["run"]["conclusion"] = "failure"
+    save()
+    path = tmp_path / ".git/batches/100.json"
+    data = json.loads(path.read_text())
+    data["tickets"].append(dict(stage="queued", issue=3, history=[]))
+    path.write_text(json.dumps(data))
+    repo(*BATCH, "reconcile", "2")
+    repo(*BATCH, "overlap", "enable")
+    work = tmp_path / "later"
+    prepare = (*BATCH, "prepare", "3", "feature", work, "--allow-overlap")
+    assert repo(*prepare, check=False).returncode
+    assert not work.exists()
+    record = (*BATCH, "record", "3", "implementing", "--allow-overlap")
+    before = path.read_bytes()
+    assert (
+        "Pause"
+        in repo(
+            *record,
+            "--branch",
+            "feature",
+            "--worktree",
+            work,
+            "--base",
+            "a" * 40,
+            "--head",
+            "b" * 40,
+            "--depends",
+            check=False,
+        ).stderr
+    )
+    assert path.read_bytes() == before
+    db["run"].update(status="in_progress", conclusion="")
+    checks = db["pr"]["statusCheckRollup"]
+    checks[0].update(name="source", status="IN_PROGRESS", conclusion="")
+    checks.append(
+        dict(
+            checks[0],
+            name="browser (journeys)",
+            detailsUrl=checks[0]["detailsUrl"].replace("/50/", "/51/"),
+        )
+    )
+    save()
+    assert repo(*BATCH, "reconcile", "2", check=False).returncode
+    checks.pop()
+    checks[0]["name"] = "browser (remaining)"
+    save()
+    assert json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]["run"] == 50
+    assert "verify" in repo(*BATCH, "eligible", "2", check=False).stderr
+    db["pr"]["reviewDecision"] = "CHANGES_REQUESTED"
+    save()
+    assert repo(*prepare, check=False).returncode
+    assert not work.exists()
+    db["pr"]["reviewDecision"] = "APPROVED"
+    save()
+    repo(*prepare)
+    edit = work / "notes"
+    edit.write_text("pending")
+    before = path.read_bytes()
+    checks.append(
+        dict(
+            checks[0],
+            name="browser (journeys)",
+            status="COMPLETED",
+            conclusion="FAILURE",
+            detailsUrl=checks[0]["detailsUrl"].replace("/500", "/501"),
+        )
+    )
+    save()
+    assert "Pause" in repo(*prepare, check=False).stderr
+    assert "Pause" in repo(*record, check=False).stderr
+    assert path.read_bytes() == before
+    assert edit.read_text() == "pending"
+    checks.pop()
+    checks[0].update(name="verify", status="COMPLETED", conclusion="SUCCESS")
+    db["run"].update(status="completed", conclusion="success")
+    db["pr"]["reviewDecision"] = "CHANGES_REQUESTED"
+    save()
+    assert "Pause" in repo(*prepare, check=False).stderr
+    assert "Pause" in repo(*record, check=False).stderr
+    assert edit.read_text() == "pending"
+    edit.unlink()
+    db["pr"]["reviewDecision"] = "APPROVED"
+    save()
+    repo(*record)
+    repo(*BATCH, "overlap", "disable", cwd=work)
+    assert repo(*prepare, check=False).returncode
+
+
+def test_queued_notes_and_dependencies_cannot_publish(repo):
+    repo(*BATCH, "init", "1", "2")
+    record = (*BATCH, "record", "2", "queued")
+    before = repo(*record, "--depends", "1", "--note", "waiting").stdout
+    for flag, value in (("--pr", "15"), ("--run", "18"), ("--merge", "d" * 40)):
+        assert repo(*record, flag, value, check=False).returncode
+        assert repo(*BATCH, "show").stdout == before
+
+
+def test_record_cannot_drop_pending_dependency(repo):
+    repo(*BATCH, "init", "1", "2")
+    record = (*BATCH, "record", "1", "queued")
+    repo(*record, "--depends", "2")
+    assert repo(*record, "--depends", check=False).returncode
+
+
+def test_record_respects_external_blocker_until_prepare_refreshes(
+    repo, tracker, tmp_path
+):
+    db, save = tracker
+    key = "issues/2/dependencies/blocked_by"
+    db[key] = [[dict(number=99, state="open")]]
+    save()
+    before = repo(*BATCH, "init", "--github", "2").stdout
+    record = (*BATCH, "record", "2")
+    work = tmp_path / "work"
+    start = (
+        *record,
+        "implementing",
+        "--branch",
+        "feature",
+        "--worktree",
+        work,
+        "--base",
+        "a" * 40,
+        "--head",
+        "b" * 40,
+    )
+    assert repo(*start, check=False).returncode
+    assert repo(*start, "--depends", check=False).returncode
+    assert repo(*record, "queued", "--depends", check=False).returncode
+    assert repo(*BATCH, "show").stdout == before
+    db[key] = [[]]
+    save()
+    repo(*BATCH, "prepare", "2", "feature", work)
+    repo(*record, "review", "--spec", "pass")
