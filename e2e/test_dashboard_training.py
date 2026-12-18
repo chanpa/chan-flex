@@ -118,7 +118,8 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
             schedule = page.get_by_text("Weekly schedule", exact=True)
             await expect(schedule).to_be_visible()
             await schedule.click()
-            days = page.get_by_role("combobox")
+            weekly_schedule = page.get_by_role("group").filter(has=schedule)
+            days = weekly_schedule.get_by_role("combobox")
             await expect(days).to_have_count(7)
             for day in await days.all():
                 await day.select_option(label="Day A")

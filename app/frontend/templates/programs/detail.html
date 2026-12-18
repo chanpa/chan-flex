@@ -150,16 +150,6 @@
             </form>
         </details>
     {% endif %}
-    <form
-        id="setup-form"
-        method="post"
-        action="/programs/{{ program.id }}/setup"
-        class="mb-6"
-    >
-        {% include "programs/_setup.html" %}
-        <button type="submit" class="btn-ghost">Save setup</button>
-    </form>
-
     {% if not archived_workouts and status.training_open and (workouts or program.schedule) %}
         <details class="border border-theme p-4 mb-3">
             <summary class="display font-bold cursor-pointer">
@@ -204,6 +194,16 @@
             {% endif %}
         </details>
     {% endif %}
+    <form
+        id="setup-form"
+        method="post"
+        action="/programs/{{ program.id }}/setup"
+        class="mb-6"
+    >
+        {% include "programs/_setup.html" %}
+        <button type="submit" class="btn-ghost">Save setup</button>
+    </form>
+
     {% if outcome and outcome.completed %}
         <section class="mb-6">
             <h2 class="display font-bold text-xl">Completed</h2>
