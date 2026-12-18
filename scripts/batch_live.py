@@ -151,7 +151,7 @@ def checkout(ticket, *, merged=False, published=False):
             not remote
             and not ticket.get("pr")
             or remote
-            and remote == ticket.get("published_head")
+            and remote in (ticket.get("published_head"), ticket.get("pending_head"))
             and ancestor(remote, head)
         ),
         "Missing or divergent remote head",

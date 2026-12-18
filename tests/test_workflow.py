@@ -213,13 +213,7 @@ def tracker(tmp_path, repo):
     repo("git", "push", "origin", "main")
     sha = repo("git", "rev-parse", "HEAD").stdout.strip()
     gh = tmp_path / "gh"
-    gh.write_text("""#!/usr/bin/env python3
-import sys, json, pathlib
-db = json.loads(pathlib.Path(__file__).with_name("responses").read_text())
-key = sys.argv[2].removeprefix("repos/chanpa/chan-flex/") if sys.argv[1]=="api" else sys.argv[1]
-data = db[key]
-print(json.dumps(data if "--paginate" in sys.argv or "list" in sys.argv else data[0] if isinstance(data,list) else data))
-""")
+    gh.write_text((ROOT / "tests/batch_gh.py").read_text())
     gh.chmod(0o755)
     db = {
         "issues/100": {"number": 100},
@@ -838,3 +832,193 @@ def test_record_respects_external_blocker_until_prepare_refreshes(
     save()
     repo(*BATCH, "prepare", "2", "feature", work)
     repo(*record, "review", "--spec", "pass")
+
+
+@pytest.fixture
+def publication(tmp_path, repo, reviewed, tracker):
+    db, save = tracker
+    db["issues/2"]["body"] = (
+        "## Acceptance criteria\r\n- [ ] Ready\r\n- [ ] Tested\r\n"
+        "## Follow-up\r\n- [ ] Later"
+    )
+    save()
+    repo(*BATCH, "verify", "2")
+    path = tmp_path / "evidence.json"
+    path.write_text(
+        json.dumps(
+            dict(
+                base=repo("git", "rev-parse", "origin/main").stdout.strip(),
+                head=reviewed,
+                summary="Feature",
+                stories="OPS-08 verified",
+                criteria={"Ready": "test_ready reports active", "Tested": None},
+            )
+        )
+    )
+    return (*BATCH, "publish", "2", "--evidence", path)
+
+
+def test_partial_publication(repo, publication, tmp_path, reviewed):
+    repo(*publication)
+    repo(*publication)
+    db = json.loads((tmp_path / "responses").read_text())
+    assert db["writes"] == ["pulls", "issues/2"]
+    body = db["pulls?state=all&per_page=100"][0][-1]["body"]
+    assert "Closes" not in body
+    assert "User story validation" in body and "OPS-08 verified" in body
+    assert reviewed in body and "test_ready reports active" in body and "Gap" in body
+    assert db["issues/2"]["body"].endswith(
+        "- [x] Ready\r\n- [ ] Tested\r\n## Follow-up\r\n- [ ] Later"
+    )
+
+
+def test_resume_writes_with_human_edits(repo, publication, tmp_path):
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    db["drop"] = "pulls"
+    path.write_text(json.dumps(db))
+    assert repo(*publication, check=False).returncode
+    db = json.loads(path.read_text())
+    assert "[ ] Ready" in db["issues/2"]["body"]
+    db["issues/2"]["body"] += "\r\nA human note"
+    db["drop"] = "issues/2"
+    path.write_text(json.dumps(db))
+    assert repo(*publication, check=False).returncode
+    repo(*publication)
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    db = json.loads(path.read_text())
+    assert db["issues/2"]["body"].endswith("A human note")
+    db["drop"] = "pulls/10"
+    path.write_text(json.dumps(db))
+    assert repo(*publication, check=False).returncode
+    db = json.loads(path.read_text())
+    assert "Closes #2" in db["pulls?state=all&per_page=100"][0][-1]["body"]
+    db["drop"] = None
+    path.write_text(json.dumps(db))
+    repo(*publication)
+    db = json.loads(path.read_text())
+    assert db["writes"] == ["pulls", "issues/2", "pulls/10", "issues/2"]
+    assert "[x] Tested" in db["issues/2"]["body"]
+    db["pulls?state=all&per_page=100"][0][-1]["body"] += "Human edit"
+    path.write_text(json.dumps(db))
+    assert "PR" in repo(*publication, check=False).stderr
+    assert json.loads(path.read_text()) == db
+
+
+def test_conflicting_publication(repo, publication, tmp_path):
+    repo(*publication)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    pr = db["pulls?state=all&per_page=100"][0][-1]
+    issue = db["issues/2"]
+    report = json.loads(publication[-1].read_text())
+    for obj, key, value in [
+        (pr, "number", 19),
+        (pr, "title", "Renamed"),
+        (pr, "state", "closed"),
+        (pr["head"], "sha", "a" * 40),
+        (pr["head"]["repo"], "full_name", "fork/chan-flex"),
+        (pr["base"], "ref", "other"),
+        (issue, "body", issue["body"].replace("Ready", "Changed")),
+        (issue, "body", issue["body"].replace("[x]", "[ ]")),
+        (report, "summary", "Fixes #2"),
+        (report, "stories", ""),
+        (report, "head", "b" * 40),
+        (report, "base", "c" * 40),
+    ]:
+        old = obj[key]
+        obj[key] = value
+        publication[-1].write_text(json.dumps(report))
+        path.write_text(json.dumps(db))
+        assert repo(*publication, check=False).returncode, key
+        assert json.loads(path.read_text()) == db
+        obj[key] = old
+
+
+def test_delayed_ci_and_lost_merge(repo, publication, tmp_path, reviewed):
+    path = tmp_path / "responses"
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    repo(*publication)
+    db = json.loads(path.read_text())
+    db["pr"] = dict(
+        number=10,
+        state="OPEN",
+        headRefOid=reviewed,
+        headRefName="feature/2-test-a-feature",
+        isCrossRepository=False,
+        baseRefName="main",
+        reviewDecision="",
+        mergeable="MERGEABLE",
+        mergeStateStatus="CLEAN",
+        statusCheckRollup=[],
+    )
+    path.write_text(json.dumps(db))
+    reconcile = (*BATCH, "reconcile", "2")
+    assert "CI" in repo(*reconcile, check=False).stderr
+    repo(*publication)
+    db["pr"]["statusCheckRollup"].append(
+        dict(
+            name="verify",
+            status="COMPLETED",
+            conclusion="SUCCESS",
+            detailsUrl="https://github.com/chanpa/chan-flex/actions/runs/50/job/500",
+        )
+    )
+    db["run"] = dict(
+        databaseId=50,
+        event="pull_request",
+        workflowName="CI",
+        headSha="0" * 40,
+        status="completed",
+        conclusion="success",
+    )
+    path.write_text(json.dumps(db))
+    assert "CI run mismatch" in repo(*reconcile, check=False).stderr
+    db["run"]["headSha"] = reviewed
+    nodes = [dict(isResolved=False)]
+    db["graphql"] = [
+        {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": nodes}}}}}
+    ]
+    db["drop"] = "pulls/10/merge"
+    path.write_text(json.dumps(db))
+    repo(*reconcile)
+    repo(*reconcile)
+    merge = (*BATCH, "merge", "2", "--head", reviewed)
+    assert repo(*merge, check=False).returncode
+    merge += ("--authorize-merge",)
+    assert "unresolved" in repo(*merge, check=False).stderr
+    nodes.clear()
+    path.write_text(json.dumps(db))
+    assert repo(*merge, "--head", "0" * 40, check=False).returncode
+    assert json.loads(path.read_text()) == db
+    assert repo(*merge, check=False).returncode
+    assert json.loads(repo(*merge).stdout)["tickets"][1]["stage"] == "merged"
+    assert json.loads(path.read_text())["writes"] == [
+        "pulls",
+        "issues/2",
+        "pulls/10/merge",
+    ]
+
+
+def test_repair_after_lost_push(repo, publication, tmp_path, prepared):
+    import shutil
+
+    wrapper = tmp_path / "git"
+    wrapper.write_text(f"""#!/bin/sh
+{shutil.which("git")} "$@" || exit $?
+if [ "$1" = push ]; then exit 1; fi
+""")
+    wrapper.chmod(0o755)
+    assert repo(*publication, check=False).returncode
+    wrapper.unlink()
+    repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    repo(*BATCH, "record", "2", "review", "--head", head)
+    assert "reviews" in repo(*publication, check=False).stderr
+    repo(*BATCH, "record", "2", "review", "--spec", "pass")
+    repo(*BATCH, "record", "2", "review", "--standards", "pass")
+    assert "revision" in repo(*publication, check=False).stderr

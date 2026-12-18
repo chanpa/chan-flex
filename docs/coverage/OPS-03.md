@@ -32,3 +32,8 @@ For #248, the existing coverage check in the source verification path
 passed locally after reclassifying the lower-level evidence. A disposable
 copy with an HTTP citation in OPS-08 browser evidence failed with exit
 status 2. Hosted verification and release publication were outside this check.
+
+For #249, `test_delayed_ci_and_lost_merge` in `tests/test_workflow.py`
+rejects successful CI for another head and confirms ancestry on a local
+main after a simulated lost merge response. Release gates are unchanged.
+Live hosted verification and tag publication remain outside this rehearsal.
