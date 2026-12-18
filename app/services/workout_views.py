@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 
 from app.db.models import Exercise, WorkoutExercise
-from app.db.models.exercise import ExerciseType, MuscleGroup, MuscleRole
+from app.db.models.exercise import MuscleGroup, MuscleRole
 from app.services.activity_types import activity_type_label
 from app.services.cardio_targets import (
     TARGET_FIELDS,
@@ -70,6 +70,17 @@ def build_prescription_rows(
     return rows
 
 
+def workout_exercise_selection(exercise: Exercise) -> dict:
+    """Describe the selected Exercise for the Workout editor."""
+    return {
+        "id": exercise.id,
+        "name": exercise.name,
+        "exercise_type": exercise.exercise_type.value,
+        "target_measurements": [m.value for m in target_measurements(exercise)],
+        "distance_unit": distance_unit(exercise) if exercise.activity_type else None,
+    }
+
+
 def build_edit_exercise_form(row: WorkoutExercise):
     values = dict(row.targets or {})
     if "duration" in values:
@@ -94,27 +105,12 @@ def build_add_exercise_form(form, selected_exercise: Exercise | None) -> dict | 
         name: str(form.get(name) if form.get(name) is not None else "")
         for name in ("sets", "reps", "rest_seconds", "notes", *TARGET_FIELDS)
     }
-    cardio = (
-        selected_exercise is not None
-        and selected_exercise.exercise_type is ExerciseType.CARDIO
-    )
-    measurements = (
-        [measurement.value for measurement in target_measurements(selected_exercise)]
-        if cardio
-        else []
-    )
     return {
         "values": values,
         "edit_id": form.get("edit_id"),
         "alternative_to": form.get("alternative_to"),
         "selected_json": (
-            {
-                "id": selected_exercise.id,
-                "name": selected_exercise.name,
-                "exercise_type": selected_exercise.exercise_type.value,
-                "target_measurements": measurements,
-                "distance_unit": distance_unit(selected_exercise),
-            }
+            workout_exercise_selection(selected_exercise)
             if selected_exercise is not None
             else None
         ),
