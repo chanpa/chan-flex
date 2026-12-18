@@ -1022,3 +1022,17 @@ if [ "$1" = push ]; then exit 1; fi
     repo(*BATCH, "record", "2", "review", "--spec", "pass")
     repo(*BATCH, "record", "2", "review", "--standards", "pass")
     assert "revision" in repo(*publication, check=False).stderr
+    repo(*BATCH, "verify", "2")
+    report = json.loads(publication[-1].read_text())
+    report["head"] = head
+    publication[-1].write_text(json.dumps(report))
+    repo(*publication)
+    db = json.loads((tmp_path / "responses").read_text())
+    assert db["writes"] == ["pulls", "issues/2"]
+    assert db["pulls?state=all&per_page=100"][0][-1]["head"]["sha"] == head
+
+
+def test_unknown_remote_branch(repo, publication, reviewed, tmp_path):
+    repo("git", "push", "origin", reviewed + ":refs/heads/feature/2-test-a-feature")
+    assert "remote branch" in repo(*publication, check=False).stderr
+    assert "writes" not in json.loads((tmp_path / "responses").read_text())
