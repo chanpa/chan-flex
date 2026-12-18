@@ -579,9 +579,45 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     prepare = (*BATCH, "prepare", "3", "feature", work, "--allow-overlap")
     assert repo(*prepare, check=False).returncode
     assert not work.exists()
+    record = (*BATCH, "record", "3", "implementing", "--allow-overlap")
+    before = path.read_bytes()
+    assert (
+        "Pause"
+        in repo(
+            *record,
+            "--branch",
+            "feature",
+            "--worktree",
+            work,
+            "--base",
+            "a" * 40,
+            "--head",
+            "b" * 40,
+            "--depends",
+            check=False,
+        ).stderr
+    )
+    assert path.read_bytes() == before
     db["run"].update(status="in_progress", conclusion="")
+    db["pr"]["reviewDecision"] = "CHANGES_REQUESTED"
+    save()
+    assert repo(*prepare, check=False).returncode
+    assert not work.exists()
+    db["pr"]["reviewDecision"] = "APPROVED"
     save()
     repo(*prepare)
+    edit = work / "notes"
+    edit.write_text("pending")
+    db["run"].update(status="completed", conclusion="success")
+    db["pr"]["reviewDecision"] = "CHANGES_REQUESTED"
+    save()
+    assert "Pause" in repo(*prepare, check=False).stderr
+    assert "Pause" in repo(*record, check=False).stderr
+    assert edit.read_text() == "pending"
+    edit.unlink()
+    db["pr"]["reviewDecision"] = "APPROVED"
+    save()
+    repo(*record)
     repo(*BATCH, "overlap", "disable", cwd=work)
     assert repo(*prepare, check=False).returncode
 
@@ -591,3 +627,35 @@ def test_record_cannot_drop_pending_dependency(repo):
     record = (*BATCH, "record", "1", "queued")
     repo(*record, "--depends", "2")
     assert repo(*record, "--depends", check=False).returncode
+
+
+def test_record_respects_external_blocker_until_prepare_refreshes(
+    repo, tracker, tmp_path
+):
+    db, save = tracker
+    key = "issues/2/dependencies/blocked_by"
+    db[key] = [[dict(number=99, state="open")]]
+    save()
+    before = repo(*BATCH, "init", "--github", "2").stdout
+    record = (*BATCH, "record", "2")
+    work = tmp_path / "work"
+    start = (
+        *record,
+        "implementing",
+        "--branch",
+        "feature",
+        "--worktree",
+        work,
+        "--base",
+        "a" * 40,
+        "--head",
+        "b" * 40,
+    )
+    assert repo(*start, check=False).returncode
+    assert repo(*start, "--depends", check=False).returncode
+    assert repo(*record, "queued", "--depends", check=False).returncode
+    assert repo(*BATCH, "show").stdout == before
+    db[key] = [[]]
+    save()
+    repo(*BATCH, "prepare", "2", "feature", work)
+    repo(*record, "review", "--spec", "pass")

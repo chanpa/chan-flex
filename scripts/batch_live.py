@@ -157,6 +157,19 @@ def checkout(ticket, *, merged=False, published=False):
     return head
 
 
+def check_preceding(preceding, prs):
+    pr, run_id, run, details = evidence(preceding, prs)
+    require(
+        run_id == preceding["run"]
+        and details["reviewDecision"] != "CHANGES_REQUESTED"
+        and (
+            run["status"] in {"queued", "in_progress"} or run["conclusion"] == "success"
+        ),
+        "Pause later work and reconcile preceding CI and review",
+    )
+    return pr
+
+
 def prepare(parent, batch, ticket, kind, path, update, preceding):
     main = fetch()
     number = ticket["issue"]
@@ -167,16 +180,7 @@ def prepare(parent, batch, ticket, kind, path, update, preceding):
     require(not info["blockers"], ", ".join(info["blockers"]))
     allowed = {ticket.get("pr")}
     if preceding:
-        pr, run_id, run, _ = evidence(preceding, prs)
-        require(
-            run_id == preceding["run"]
-            and (
-                run["status"] in {"queued", "in_progress"}
-                or run["conclusion"] == "success"
-            ),
-            "Pause later work and reconcile preceding CI",
-        )
-        allowed.add(pr)
+        allowed.add(check_preceding(preceding, prs))
     for pr in prs:
         if pr["state"] == "open":
             require(pr["number"] in allowed, f"Reconcile existing PR #{pr['number']}")

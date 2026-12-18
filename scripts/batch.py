@@ -97,12 +97,19 @@ def update(batch, issue, stage, fields, *, allow_overlap=False):
         or old["stage"] == "merged"
     ):
         raise ValueError("Invalid stage transition")
-    if check_order(batch, old, stage, allow_overlap) and {
+    preceding = check_order(batch, old, stage, allow_overlap)
+    if preceding and {
         "pr",
         "run",
         "merge",
     }.intersection(fields):
         raise ValueError("Wait for prior merges before publishing")
+    if (
+        old.get("blockers")
+        and "blockers" not in fields
+        and (stage != "queued" or "depends" in fields)
+    ):
+        raise ValueError("Refresh blockers with prepare before recording work")
     if "depends" in fields and any(
         t["issue"] in old.get("depends", [])
         and t["stage"] != "merged"
@@ -149,6 +156,7 @@ def update(batch, issue, stage, fields, *, allow_overlap=False):
         fields = dict(fields, base=ticket["base"], head=ticket["head"])
     ticket["history"] = [*old["history"], {**fields, "stage": stage}]
     tickets[index] = ticket
+    return preceding
 
 
 def save(path, batch):
@@ -268,13 +276,19 @@ def main():
                         and k
                         not in {"parent", "action", "issue", "stage", "allow_overlap"}
                     }
-                    update(
+                    preceding = update(
                         batch,
                         args.issue,
                         args.stage,
                         fields,
                         allow_overlap=args.allow_overlap,
                     )
+                    if preceding and (
+                        "open_prs" in batch
+                        or preceding.get("published_head")
+                        or preceding.get("owner")
+                    ):
+                        live.check_preceding(preceding, live.pulls())
         except (ValueError, OSError, subprocess.CalledProcessError, KeyError) as err:
             parser.error(str(err))
         if args.action != "show":

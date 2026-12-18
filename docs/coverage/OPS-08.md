@@ -36,5 +36,11 @@ and CI repair. `test_legacy_combined_approvals_need_new_reviews` rejects
 ambiguous evidence without rewriting the checkpoint.
 `test_overlap_changes_and_repairs_pause_later_work` checks repeated
 authorization, order, pause and retained edits across processes.
-`test_overlap_prepare_checks_preceding_ci` blocks a failed run and checks
-withdrawal from another worktree. Live worker coordination remains manual.
+`test_overlap_prepare_checks_preceding_ci` checks that failed CI and
+requested changes pause preparation and recording, preserve edits and
+allow recovery. It also checks withdrawal from another worktree.
+`test_record_respects_external_blocker_until_prepare_refreshes` rejects
+starting work or clearing an unresolved external dependency until live
+preparation confirms resolution. All 28 workflow tests passed with a
+local remote and simulated GitHub responses. Live worker coordination
+remains manual.
