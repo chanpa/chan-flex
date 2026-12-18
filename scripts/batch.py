@@ -153,18 +153,22 @@ def update(batch, issue, stage, fields, *, allow_overlap=False):
     if stage == "merged" and not re.fullmatch("[a-f0-9]{40}", ticket.get("merge", "")):
         raise ValueError("Record merge SHA verified on main")
     if decisions:
-        # Older checkpoints kept local verification after a blocking review.
-        if "verified" in ticket:
-            for event in reversed(old["history"]):
-                if event.get("verified") == ticket["verified"]:
-                    break
-                if any(event.get(key) == "blocked" for key in REVIEWS):
-                    ticket.pop("verified")
-                    break
         fields = dict(fields, base=ticket["base"], head=ticket["head"])
     ticket["history"] = [*old["history"], {**fields, "stage": stage}]
     tickets[index] = ticket
     return preceding
+
+
+def invalidate_legacy_verification(ticket):
+    # Older checkpoints kept local verification after a blocking review.
+    if "verified" not in ticket:
+        return
+    for event in reversed(ticket["history"]):
+        if any(event.get(key) == "blocked" for key in REVIEWS):
+            break
+        if event.get("verified") == ticket["verified"]:
+            return
+    ticket.pop("verified")
 
 
 def save(path, batch):
@@ -206,8 +210,15 @@ def main():
     for name in ("pr", "run"):
         record.add_argument("--" + name, type=int)
     for name in ("standards", "spec"):
-        record.add_argument("--" + name, choices=["pass", "blocked"])
+        record.add_argument("--" + name, choices=["pass", "blocked"], action="append")
     args = parser.parse_args()
+    if args.action == "record":
+        for name in REVIEWS:
+            decisions = getattr(args, name)
+            if decisions:
+                if len(decisions) != 1:
+                    parser.error("Record one decision at a time in review")
+                setattr(args, name, decisions[0])
     common = subprocess.check_output(
         ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True
     ).strip()
@@ -230,6 +241,8 @@ def main():
                 batch = json.loads(path.read_text())
                 if batch["version"] != 1:
                     parser.error("Unknown checkpoint version")
+                for ticket in batch["tickets"]:
+                    invalidate_legacy_verification(ticket)
                 if args.action == "overlap":
                     batch["overlap"] = args.mode == "enable"
                     batch.setdefault("overlap_history", []).append(

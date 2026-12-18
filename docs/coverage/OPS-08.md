@@ -31,11 +31,16 @@ batch with hosted checks remains pending.
 For #246, `tests/test_workflow.py` exercises separate review gates in
 `test_only_separate_review_records_can_approve`, including unchanged state
 after combined decisions and preserved optional notes.
+`test_repeated_review_decisions_leave_checkpoint_unchanged` checks that
+repeating either decision flag in either pass/block order fails without
+changing a byte of the checkpoint.
 `test_review_reset_retains_history` checks both SHA changes, a blocker
 and CI repair. `test_legacy_combined_approvals_need_new_reviews` rejects
 ambiguous evidence without rewriting the checkpoint.
 `test_legacy_blocker_requires_fresh_verification` requires a new local
 check after a historical blocker and preserves the earlier observations.
+Even when both passes predate the upgrade, reconciliation, eligibility
+and overlap preparation reject stale verification without saving edits.
 `test_queued_notes_and_dependencies_cannot_publish` accepts planning
 updates and rejects PR, run and merge evidence without changing state.
 `test_overlap_changes_and_repairs_pause_later_work` checks repeated
@@ -48,6 +53,6 @@ requested changes pause preparation and recording, preserve edits and
 allow recovery. It also checks withdrawal from another worktree.
 `test_record_respects_external_blocker_until_prepare_refreshes` rejects
 starting work or clearing an unresolved external dependency until live
-preparation confirms resolution. All 30 workflow tests passed with a
+preparation confirms resolution. All 32 workflow tests passed with a
 local remote and simulated GitHub responses. Live worker coordination
 remains manual.

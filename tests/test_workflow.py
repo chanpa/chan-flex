@@ -487,6 +487,20 @@ def test_only_separate_review_records_can_approve(repo, prepared):
     assert "optional style" in repo(*BATCH, "show").stdout
 
 
+def test_repeated_review_decisions_leave_checkpoint_unchanged(
+    repo, published, tmp_path
+):
+    path = tmp_path / ".git/batches/100.json"
+    before = path.read_bytes()
+    for flag in ("--spec", "--standards"):
+        for first, last in (("blocked", "pass"), ("pass", "blocked")):
+            result = repo(
+                *BATCH, "record", "2", "review", flag, first, flag, last, check=False
+            )
+            assert result.returncode
+            assert path.read_bytes() == before
+
+
 @pytest.mark.parametrize("change", ["base", "head", "blocked", "repair"])
 def test_review_reset_retains_history(repo, reviewed, change):
     record = (*BATCH, "record", "2")
@@ -522,19 +536,49 @@ def test_legacy_combined_approvals_need_new_reviews(repo, published, tmp_path):
     assert path.read_bytes() == before
 
 
-def test_legacy_blocker_requires_fresh_verification(repo, published, tmp_path):
+@pytest.mark.parametrize("legacy_passes", [False, True])
+def test_legacy_blocker_requires_fresh_verification(
+    repo, published, tmp_path, legacy_passes
+):
     path = tmp_path / ".git/batches/100.json"
     data = json.loads(path.read_text())
     ticket = data["tickets"][1]
     ticket["spec"] = "blocked"
     ticket["history"].append(dict(stage="review", spec="blocked"))
+    if legacy_passes:
+        db, save = published
+        db["issues/100/sub_issues"].append([dict(number=3)])
+        db["issues/3"] = dict(db["issues/2"], number=3)
+        db["issues/3/dependencies/blocked_by"] = [[]]
+        save()
+        revision = dict(stage="review", base=ticket["base"], head=ticket["head"])
+        ticket.update(spec="pass", stage="verifying", pr=10, run=50)
+        ticket["history"].extend(
+            [
+                dict(revision, spec="pass"),
+                dict(revision, standards="pass"),
+                dict(stage="verifying", pr=10, run=50),
+            ]
+        )
+        data["overlap"] = True
+        data["tickets"].append(dict(stage="queued", issue=3, history=[]))
     path.write_text(json.dumps(data))
-    for decision in ("--standards", "--spec"):
-        repo(*BATCH, "record", "2", "review", decision, "pass")
-    assert (
-        "Missing local verification"
-        in repo(*BATCH, "reconcile", "2", check=False).stderr
-    )
+    if not legacy_passes:
+        for decision in ("--standards", "--spec"):
+            repo(*BATCH, "record", "2", "review", decision, "pass")
+    before = path.read_bytes()
+    commands = [("reconcile", "2")]
+    if legacy_passes:
+        commands.extend(
+            [
+                ("eligible", "2"),
+                ("prepare", "3", "feature", tmp_path / "later", "--allow-overlap"),
+            ]
+        )
+    for command in commands:
+        result = repo(*BATCH, *command, check=False)
+        assert "Missing local verification" in result.stderr
+        assert path.read_bytes() == before
     repo(*BATCH, "verify", "2")
     current = json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]
     assert current["history"][: len(ticket["history"])] == ticket["history"]
