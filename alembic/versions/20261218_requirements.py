@@ -19,7 +19,7 @@ def upgrade() -> None:
         "exercises",
         sa.column("name"),
         sa.column("equipment"),
-        sa.column("description"),
+        sa.column("description", sa.Text),
         sa.column("created_by"),
         sa.column("requirements"),
     )
