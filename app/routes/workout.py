@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.models import User
 from app.dependencies import get_db, require_current_user
@@ -10,7 +11,7 @@ from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
-from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
+from app.schemas.workout import WorkoutSubmission
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
 from app.services.plan_mutations import (
@@ -28,6 +29,13 @@ from app.services.workout_views import (
 )
 
 router = APIRouter(prefix="/programs/{program_id}/workouts", tags=["workouts"])
+
+
+async def _read_submission(request: Request) -> WorkoutSubmission:
+    try:
+        return WorkoutSubmission(form=await request.form())
+    except (StarletteHTTPException, ValueError) as exc:
+        return WorkoutSubmission(read_error=exc)
 
 
 async def _render_workout_detail(
@@ -142,16 +150,10 @@ async def create_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    form = None
-
-    async def read_workout() -> WorkoutCreate:
-        nonlocal form
-        form = await request.form()
-        return WorkoutCreate.from_form(form)
-
+    submission = await _read_submission(request)
     try:
         workout_id = await PlanMutations(db).create_workout(
-            current_user.id, program_id, read_workout
+            current_user.id, program_id, submission
         )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -164,7 +166,7 @@ async def create_workout(
             {
                 "program": exc.program,
                 "errors": {"name": str(exc)},
-                "form": form,
+                "form": submission.form,
             },
             current_user=current_user,
             active_page="programs",
@@ -184,16 +186,10 @@ async def add_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    form = None
-
-    async def read_exercise() -> WorkoutExerciseCreate:
-        nonlocal form
-        form = await request.form()
-        return WorkoutExerciseCreate.from_form(form)
-
+    submission = await _read_submission(request)
     try:
         await PlanMutations(db).append_exercise(
-            current_user.id, program_id, workout_id, read_exercise
+            current_user.id, program_id, workout_id, submission
         )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -207,7 +203,8 @@ async def add_exercise(
         if not program or not workout:
             raise HTTPException(status_code=404, detail="Workout not found") from exc
         selected = None
-        if form is not None and form.get("exercise_id"):
+        form = submission.form
+        if form and form.get("exercise_id"):
             selected = await ExerciseRepository(db).get_by_id(
                 str(form.get("exercise_id"))
             )

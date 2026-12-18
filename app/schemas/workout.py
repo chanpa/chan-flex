@@ -1,3 +1,6 @@
+from collections.abc import Mapping
+from dataclasses import dataclass
+
 from pydantic import BaseModel, Field
 
 from app.services.cardio_targets import TARGET_FIELDS
@@ -62,3 +65,16 @@ class WorkoutExerciseCreate(BaseModel):
                 if form.get(name) is not None
             },
         )
+
+
+@dataclass(frozen=True)
+class WorkoutSubmission:
+    """Defer form errors until the locked plan has passed access checks."""
+
+    form: Mapping[str, object] | None = None
+    read_error: Exception | None = None
+
+    def fields(self) -> Mapping[str, object]:
+        if self.read_error is not None:
+            raise self.read_error
+        return self.form or {}
