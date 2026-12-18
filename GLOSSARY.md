@@ -33,6 +33,18 @@ The collection of **Official Programs** and **Community Programs** available to 
 **Official Program**:
 A **Program** Chan Flex provides in the **Program Catalog** for everyone to discover and follow.
 
+**Equipment requirements**:
+Everything needed to perform an **Exercise**, including accessories such as a pull-up bar for a Pull-Up.
+
+**Equipment preset**:
+A predefined set of available equipment. A **Program** fits the preset when every position in every **Workout** has at least one **Exercise** the person can perform with that equipment.
+
+**Barbell setup**:
+A barbell, plates, a rack and an adjustable bench, plus bodyweight movements that need no additional equipment.
+
+**Dumbbell setup**:
+Dumbbells and an adjustable bench, plus bodyweight movements that need no additional equipment.
+
 **Community Program**:
 A snapshot of a person's **Program** shared in the **Program Catalog**. It changes only when the author explicitly updates the publication.
 
@@ -97,6 +109,9 @@ _Avoid_: Session, workout session
 
 **Alternative group**:
 Two or more **Workout Exercises** explicitly prescribed at the same position. Each has its own targets and notes. The group moves together. Starting a **Workout Session** captures the options. Choosing one during training makes its prescription available to record.
+
+**Remembered choice**:
+The **Workout Exercise** a person most recently performed in the same **Alternative group** in a **Finished Session**. It is preselected while available if it fits the person’s preferred setup or they have no setup preference.
 
 **Workout Exercise**:
 An **Exercise** prescribed at a particular position in a **Workout**, with training targets and optional notes. Strength targets include sets and reps, with optional rest time.
