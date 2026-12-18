@@ -16,11 +16,9 @@ from app.services.cardio_targets import TARGET_MEASUREMENTS
 from app.services.plan_mutations import (
     InvalidWorkout,
     InvalidWorkoutExercise,
-    PlanHasActiveSession,
     PlanMutations,
-    PlanNotFound,
-    PlanUnavailable,
 )
+from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_views import (
     build_add_exercise_form,

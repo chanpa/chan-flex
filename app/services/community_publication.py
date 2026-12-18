@@ -9,7 +9,7 @@ from app.db.models import CommunityProgram, OfficialProgram, Program, WorkoutExe
 from app.repositories.program_repo import ProgramRepository
 from app.services.cardio_targets import target_units
 from app.services.community_revisions import capture_revision
-from app.services.plan_mutations import PlanNotFound, PlanUnavailable
+from app.services.plan_writes import PlanNotFound, PlanUnavailable
 from app.services.program_catalog import ProgramCatalog
 from app.services.user_writes import lock_user_writes
 

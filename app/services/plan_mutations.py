@@ -1,5 +1,4 @@
 from collections.abc import Awaitable, Callable, Iterable
-from datetime import date
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +11,6 @@ from app.db.models import (
 )
 from app.db.models.program import WEEKDAYS
 from app.repositories.exercise_repo import ExerciseRepository
-from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
 from app.services.cardio_targets import (
@@ -20,20 +18,12 @@ from app.services.cardio_targets import (
     build_prescription,
     target_units,
 )
-from app.services.program_runs import end_run, ensure_open_run, matches_attempt
-from app.services.user_writes import lock_user_writes
-
-
-class PlanNotFound(Exception):
-    pass
-
-
-class PlanUnavailable(Exception):
-    pass
-
-
-class PlanHasActiveSession(Exception):
-    pass
+from app.services.plan_writes import (
+    PlanNotFound,
+    PlanUnavailable,
+    PlanHasActiveSession,
+    lock_owned_program,
+)
 
 
 class InvalidProgramSetting(Exception):
@@ -108,7 +98,7 @@ class PlanMutations:
         program_id: str,
         read_workout: Callable[[], Awaitable[WorkoutCreate]],
     ) -> str:
-        program = await self._lock_owned_program(user_id, program_id)
+        program = await lock_owned_program(self.db, user_id, program_id)
         if program.is_archived:
             raise PlanUnavailable("This program is archived.")
 
@@ -227,124 +217,27 @@ class PlanMutations:
             raise PlanNotFound("Exercise not found in workout")
         await self.db.commit()
 
-    async def complete_run(self, user_id: str, program_id: str, run_id: str) -> None:
-        program = await self._lock_owned_program(user_id, program_id)
-        if program.is_archived:
-            return
-        if await self._has_active_session(program_id):
-            raise PlanHasActiveSession(
-                "Finish or abandon the Active Session before completing this Run."
-            )
-        if program.following_paused or not matches_attempt(program, run_id):
-            raise PlanUnavailable("The current Run has changed.")
-        await end_run(self.db, program, completed=True)
-        program.is_archived = True
-        await self.db.commit()
-
-    async def _check_archive_allowed(
-        self, program_id: str, workout_id: str | None = None
-    ) -> None:
-        if await self._has_active_session(program_id, workout_id):
-            raise PlanHasActiveSession(
-                "Finish or abandon the Active Session before archiving this plan."
-            )
-
-    async def archive_program(
-        self, user_id: str, program_id: str, *, expected_run: str | None = None
-    ) -> None:
-        program = await self._lock_owned_program(user_id, program_id)
-        if not program.is_archived:
-            await self._check_archive_allowed(program_id)
-            if not matches_attempt(program, expected_run):
-                raise PlanUnavailable("The current Run has changed.")
-            if not program.following_paused:
-                await end_run(self.db, program)
-            program.is_archived = True
-        await self.db.commit()
-
     async def set_workout_archived(
         self, user_id: str, program_id: str, *, workout_id: str, archived: bool
     ) -> None:
-        await self._lock_owned_program(user_id, program_id)
+        await lock_owned_program(self.db, user_id, program_id)
         workout = await self._get_workout(workout_id, program_id)
         if archived and not workout.is_archived:
-            await self._check_archive_allowed(program_id, workout_id)
-        workout.is_archived = archived
-        await self.db.commit()
-
-    async def set_run_paused(
-        self, user_id: str, program_id: str, *, paused: bool, today: date
-    ) -> None:
-        program = await self._lock_owned_program(user_id, program_id)
-        run = program.current_run
-        if paused and await self._has_active_session(program_id):
-            raise PlanHasActiveSession(
-                "Finish or abandon the Active Session before pausing."
-            )
-        if (
-            program.is_archived
-            or program.following_paused
-            or not run
-            or not run.started_on
-        ):
-            raise PlanUnavailable(
-                "Only a started, followed Program can be paused or resumed."
-            )
-        if paused:
-            run.pause(today)
-        else:
-            run.resume(today)
-        await self.db.commit()
-
-    async def set_following(
-        self,
-        user_id: str,
-        program_id: str,
-        *,
-        following: bool,
-        expected_run: str | None = None,
-    ) -> None:
-        program = await self._lock_owned_program(user_id, program_id)
-        if program.is_archived or not program.is_created:
-            raise PlanUnavailable(
-                "Only an unarchived Program you created can change following here."
-            )
-        if program.following_paused == (not following):
-            await self.db.commit()
-            return
-
-        if not matches_attempt(program, expected_run):
-            raise PlanUnavailable("The current Run has changed.")
-        if following:
-            await ensure_open_run(self.db, program)
-        else:
-            if await self._has_active_session(program_id):
-                raise PlanHasActiveSession(
-                    "Finish or abandon the Active Session before stopping following."
-                )
-            await end_run(self.db, program)
-        program.following_paused = not following
-        await self.db.commit()
-
-    async def _has_active_session(
-        self, program_id: str, workout_id: str | None = None
-    ) -> bool:
-        active = (
-            select(WorkoutSession.id)
-            .join(WorkoutSession.workout)
-            .where(
-                Workout.program_id == program_id,
+            active = select(WorkoutSession.id).where(
+                WorkoutSession.workout_id == workout.id,
                 WorkoutSession.finished_at.is_(None),
             )
-        )
-        if workout_id is not None:
-            active = active.where(Workout.id == workout_id)
-        return bool(await self.db.scalar(select(exists(active))))
+            if await self.db.scalar(select(exists(active))):
+                raise PlanHasActiveSession(
+                    "Finish or abandon the Active Session before archiving this plan."
+                )
+        workout.is_archived = archived
+        await self.db.commit()
 
     async def _lock_editable_workout(
         self, user_id: str, program_id: str, workout_id: str
     ) -> None:
-        program = await self._lock_owned_program(user_id, program_id)
+        program = await lock_owned_program(self.db, user_id, program_id)
         workout = await self._get_workout(workout_id, program_id)
         if not workout.is_available_in(program):
             raise PlanUnavailable("Restore the plan before editing it.")
@@ -352,17 +245,8 @@ class PlanMutations:
     async def _lock_program_for_settings(
         self, user_id: str, program_id: str
     ) -> Program:
-        program = await self._lock_owned_program(user_id, program_id)
+        program = await lock_owned_program(self.db, user_id, program_id)
         if program.is_archived:
-            raise PlanNotFound("Program not found")
-        return program
-
-    async def _lock_owned_program(self, user_id: str, program_id: str) -> Program:
-        await lock_user_writes(self.db, user_id)
-        program = await ProgramRepository(self.db).get_by_id(
-            program_id, user_id, fresh=True
-        )
-        if program is None:
             raise PlanNotFound("Program not found")
         return program
 
