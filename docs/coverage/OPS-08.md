@@ -169,9 +169,11 @@ Live publication and concurrent edits remain untested.
 
 For #259, the batch CLI tests in `tests/test_workflow.py` use a local Git
 remote and a stateful GitHub substitute. `test_issue_edit_during_publication`
-injects prose or a changed criterion after the checklist read. Both survive,
-the original and proposed text remain available after restart, and
-eligibility fails. `test_pr_edit_during_publication` preserves revised PR
+injects prose or adds, removes or renames a criterion after the checklist
+read. The edit survives, the original and proposed text remain available
+after restart, and eligibility fails. Stale reports fail on changed criteria.
+Revised evidence and manual reconciliation complete publication with only
+one PR creation and no merge. `test_pr_edit_during_publication` preserves revised PR
 text, blocks completion and eligibility, then accepts the manually reconciled
 report and body with only one create and no merge.
 `test_pr_changed_at_checklist_confirmation` rejects a late PR change before

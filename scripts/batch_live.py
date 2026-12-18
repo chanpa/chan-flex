@@ -352,7 +352,13 @@ def issue_state(ticket, criteria):
     issue = api(f"issues/{ticket['issue']}")
     require(issue["state"] == "open", "Issue closed")
     marks, updated = checklist(issue["body"], criteria)
-    require(marks in ticket.get("expected_marks", [marks]), "Criterion changed")
+    # Marks are positional. Only a report matching a revised live checklist
+    # can establish a new baseline for them.
+    if marks not in ticket.get("expected_marks", [marks]):
+        previous = ticket.get("criteria", criteria)
+        if "original_issue" in ticket:
+            previous = acceptance_items(issue_lines(ticket["original_issue"]))
+        require(list(previous) != list(criteria), "Criterion changed")
     return marks, updated, issue["body"]
 
 

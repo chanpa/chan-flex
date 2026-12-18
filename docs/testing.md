@@ -295,9 +295,13 @@ When a body needs manual resolution, run
 `original_issue` with `pending_issue` and `original_pr` with `pending_body`
 against the live text. A new PR has no original body. Coordinate with
 other editors and apply only the reviewed changes on GitHub. Preserve
-unrelated notes and tasks. Reassess changed criteria before updating
-evidence. To keep new PR prose, include it in the report summary or
-story validation and match the rendered description exactly. Repeat
+unrelated notes and tasks. If criteria were added, removed or revised,
+reassess the checklist and supply evidence for the entire live list in
+order. Use null for gaps. Run publish again to see the revised proposal.
+A report with unchanged criterion text and order still requires the
+original or proposed checkbox marks. To keep new PR prose, include it
+in the report summary or story validation and match the rendered
+description exactly. Repeat
 publish with the reconciled report. Publication stays pending until the
 CLI confirms the PR identity and text, reviewed revision and checklist.
 After a lost create response, repeat publish to find the existing PR.
