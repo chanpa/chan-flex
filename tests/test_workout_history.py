@@ -399,10 +399,14 @@ async def test_active_session_detail_assembles_suggestions_per_exercise_and_set(
     detail = await WorkoutHistory(db_session).session_detail(active.id, user.id)
 
     assert detail is not None
+    assert [
+        (card["workout_exercise_id"], card["target"]["reps"])
+        for card in detail["cards"]
+    ] == [(first.id, 8), (second.id, 7)]
     rows = {
         (row["set"].workout_exercise_id, row["set"].set_number): row
-        for group in detail["grouped"]
-        for row in group["sets"]
+        for card in detail["cards"]
+        for row in card["sets"]
     }
     first_set = rows[(first.id, 1)]
     assert first_set["set"].weight_kg == 12
@@ -787,3 +791,83 @@ async def test_finished_session_summary_uses_recorded_values_on_completed_sets(
         assert re.search(
             rf">\s*{volume_display}\s*</p>\s*<p[^>]*>Total kg lifted</p>", response.text
         )
+
+
+async def test_mixed_session_cards_keep_each_occurrence_after_choice_and_reorder(
+    client, db_session, user, workout_with_exercise, legacy_run
+):
+    workout = workout_with_exercise["workout"]
+    first = workout_with_exercise["workout_exercise"]
+
+    def repeat(position, reps, option_index=0):
+        return WorkoutExercise(
+            workout_id=workout.id,
+            exercise_id=first.exercise_id,
+            position=position,
+            option_index=option_index,
+            sets=1,
+            reps=reps,
+        )
+
+    second = repeat(3, 5)
+    pending = repeat(4, 17)
+    chosen = repeat(4, 12, 1)
+    db_session.add_all([second, pending, chosen])
+    await db_session.flush()
+    await record_session(
+        db_session, workout, user, start=1, finish=1, sets=[(second.id, True, 45, 6)]
+    )
+    await db_session.commit()
+    plan = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    url = (await client.post(f"{plan}/start")).headers["location"]
+    active = (await client.get(url)).text
+    assert re.findall(r'data-exercise-id="([^"]+)"', active) == [
+        first.id,
+        legacy_run.id,
+        second.id,
+        pending.id,
+    ]
+    _, heavy, run, light, choice = active.split("data-exercise-card")
+    assert re.findall(r'data-suggestion="(\d+)"', heavy) == ["8", "8"]
+    assert re.findall(r'data-suggestion="([\d.]+)"', light) == ["45.0", "6"]
+    assert "8 km" in run and f'data-cardio-url="{url}/cardio/{legacy_run.id}"' in run
+    assert "data-pending-choice" in choice and chosen.id in choice
+    assert "data-set-url" not in run + choice
+    assert "data-cardio-url" not in heavy + light + choice
+    assert "data-pending-choice" not in heavy + light + run
+
+    assert (
+        await client.post(f"{url}/choose", data={"option_id": chosen.id})
+    ).status_code == 303
+    order = [second.id, legacy_run.id, chosen.id, first.id]
+    assert (
+        await client.post(f"{url}/order", json={"exercise_ids": order})
+    ).status_code == 200
+    resumed = (await client.get(url)).text
+    assert re.findall(r'data-exercise-id="([^"]+)"', resumed) == order
+    assert "data-pending-choice" not in resumed
+    set_url = re.findall(r'data-set-url="([^"]+)"', resumed)[0]
+    logged = await client.post(
+        f"{set_url}/log",
+        data={"weight_kg": 50, "reps_completed": 7, "notes": "Second lift"},
+    )
+    assert logged.status_code == 200
+    assert (await client.post(f"{url}/finish")).status_code == 303
+    chosen.reps = 21
+    await db_session.commit()
+    history = " ".join((await client.get(url)).text.split())
+    assert re.findall(r"Target · (\d+ × \d+)", history) == ["1 × 12", "2 × 8", "1 × 5"]
+    assert history.index("8 km") < history.index("1 × 12")
+    assert (
+        history.index("1 × 5")
+        < history.index("Reps up 1")
+        < history.index("Second lift")
+    )
+    assert history.count("vs prior") == 1
+    for control in (
+        "data-cardio-url",
+        "data-set-url",
+        "data-order-url",
+        "data-pending-choice",
+    ):
+        assert control not in history
