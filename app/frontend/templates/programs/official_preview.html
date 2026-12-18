@@ -33,7 +33,7 @@
     </section>
 
     <ol class="space-y-4" role="list" aria-label="Workout sequence">
-        {% for workout in snapshot.workouts %}
+        {% for workout in published_workouts(snapshot) %}
             <li class="border border-subtle p-4 sm:p-6">
                 <h2 class="display font-bold text-xl sm:text-2xl mb-2">
                     {{ loop.index }}. {{ workout.name }}
@@ -44,16 +44,16 @@
                     </p>
                 {% endif %}
                 <ol class="list-decimal pl-5 space-y-3">
-                    {% for choices in published_positions(workout) %}
+                    {% for choices in workout.positions %}
                         <li>
                             {% for exercise in choices %}
                                 {% if not loop.first %}
                                     <p class="text-muted">or</p>
                                 {% endif %}
                                 <h3 class="font-bold">{{ exercise.name }}</h3>
-                                {% if exercise.targets is defined and exercise.targets is not none %}
+                                {% if exercise.targets is not none %}
                                     <ul class="text-sm text-muted">
-                                        {% for target in published_cardio_targets(exercise) %}
+                                        {% for target in exercise.cardio_targets %}
                                             <li>{{ target }}</li>
                                         {% endfor %}
                                     </ul>

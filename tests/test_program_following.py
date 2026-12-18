@@ -977,3 +977,46 @@ async def test_partial_revision_distinguishes_blank_and_missing_plan_values(
 
     changes, _, _ = await compare_update(client, listing, copy)
     assert changes == ["Recommended rest days: Earlier value unavailable"]
+
+
+async def test_legacy_optional_fields_and_mixed_equipment(
+    client, db_session, catalog_listing
+):
+    listing = catalog_listing
+    workouts = [
+        {
+            "name": "Presses",
+            "exercises": [
+                {
+                    "name": "Dumbbell Bench Press",
+                    "sets": 2,
+                    "reps": 8,
+                    "alternatives": [
+                        {
+                            "name": "Barbell Bench Press",
+                            "sets": 3,
+                            "reps": 6,
+                            "equipment": "machine",
+                        },
+                        {"name": "Custom press", "sets": 4, "reps": 5},
+                    ],
+                },
+                {"name": "Barbell Curl", "equipment": None, "sets": 1, "reps": 4},
+            ],
+        }
+    ]
+    if isinstance(listing, OfficialProgram):
+        listing.workouts = workouts
+        source = "official"
+    else:
+        listing.snapshot = {**listing.snapshot, "workouts": workouts}
+        source = "community"
+    await db_session.commit()
+    discover = f"/programs/discover?source={source}&equipment="
+    assert listing.name in (await client.get(discover + "dumbbell")).text
+    assert listing.name in (await client.get(discover + "machine")).text
+    assert listing.name not in (await client.get(discover + "barbell")).text
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert "2 sets × 8 reps" in " ".join(preview.text.split())
+    assert "s rest" not in preview.text
+    assert "None" not in preview.text.split("1. Presses", 1)[1].split("</ol>", 1)[0]

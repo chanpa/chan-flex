@@ -1,0 +1,184 @@
+"""The shared Workout format for Official and Community publications."""
+
+from dataclasses import dataclass
+from itertools import groupby
+
+from app.db.models import Workout, WorkoutExercise
+from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
+from app.services.cardio_results import cardio_measurement_rows
+from app.services.cardio_targets import CardioValue, target_units
+
+
+@dataclass(frozen=True)
+class PublishedOption:
+    name: str
+    sets: int | None
+    reps: int | None
+    rest_seconds: int | None
+    notes: str | None
+    targets: dict[str, CardioValue] | None
+    measurement_units: dict[str, str] | None
+    equipment: tuple[str | None, ...]
+
+    @property
+    def cardio_targets(self) -> list[str]:
+        rows = cardio_measurement_rows(self.targets or {}, self.measurement_units or {})
+        return [f"{row['label']} {row['display']}" for row in rows]
+
+    def same_prescription(self, other: PublishedOption | None) -> bool:
+        return (
+            other is not None and self._training_details() == other._training_details()
+        )
+
+    def _training_details(self) -> tuple:
+        # Revision comparisons ignore equipment and equivalent empty values.
+        return (
+            self.name,
+            self.sets,
+            self.reps,
+            self.rest_seconds,
+            self.notes or "",
+            self.targets or {},
+            self.measurement_units or {},
+        )
+
+
+def _option(row: dict) -> PublishedOption:
+    name = row["name"]
+    # Explicit None means no equipment is needed. Unknown legacy equipment
+    # supplies no evidence that the option is feasible.
+    equipment = ()
+    if "equipment" in row:
+        equipment = (row["equipment"],)
+    elif name in PUBLISHED_EQUIPMENT:
+        equipment = (PUBLISHED_EQUIPMENT[name],)
+
+    targets = row.get("targets")
+    units = row.get("measurement_units")
+    if targets is not None and units is None:
+        # An empty mapping stops republication from guessing missing units.
+        units = {}
+    return PublishedOption(
+        name=name,
+        sets=row.get("sets"),
+        reps=row.get("reps"),
+        rest_seconds=row.get("rest_seconds"),
+        notes=row.get("notes"),
+        targets=targets,
+        measurement_units=units,
+        equipment=equipment,
+    )
+
+
+@dataclass(frozen=True)
+class PublishedWorkout:
+    name: str
+    notes: str | None
+    positions: list[list[PublishedOption]]
+
+    def options(self) -> dict[tuple[int, int], PublishedOption]:
+        return {
+            (position, index): option
+            for position, choices in enumerate(self.positions, 1)
+            for index, option in enumerate(choices)
+        }
+
+
+def published_workouts(snapshot: dict) -> list[PublishedWorkout]:
+    return [
+        PublishedWorkout(
+            name=workout["name"],
+            notes=workout.get("notes"),
+            positions=[
+                [_option(row), *map(_option, row.get("alternatives", []))]
+                for row in workout["exercises"]
+            ],
+        )
+        for workout in snapshot["workouts"]
+    ]
+
+
+def _publication_units(item: WorkoutExercise) -> dict[str, str] | None:
+    if item.measurement_units is not None:
+        return item.measurement_units
+    if not item.targets:
+        return None
+    return target_units(item.exercise, item.targets)
+
+
+def _snapshot_position(options: list[WorkoutExercise]) -> dict:
+    first, *alternatives = [
+        {
+            "name": item.exercise.name,
+            "sets": item.sets,
+            "reps": item.reps,
+            "rest_seconds": item.rest_seconds,
+            "targets": item.targets,
+            "measurement_units": _publication_units(item),
+            "notes": item.notes or "",
+            "equipment": item.exercise.equipment.value
+            if item.exercise.equipment
+            else None,
+        }
+        for item in options
+    ]
+    if alternatives:
+        first["alternatives"] = alternatives
+    return first
+
+
+def snapshot_workout(workout: Workout) -> dict:
+    return {
+        "name": workout.name,
+        "day_number": workout.day_number,
+        "notes": workout.notes or "",
+        "exercises": [
+            _snapshot_position(list(options))
+            for _, options in groupby(workout.exercises, key=lambda row: row.position)
+        ],
+    }
+
+
+def position_equipment(snapshot: dict) -> tuple[frozenset[str | None], ...]:
+    return tuple(
+        frozenset(item for option in choices for item in option.equipment)
+        for workout in published_workouts(snapshot)
+        for choices in workout.positions
+    )
+
+
+def prescribed_exercise_names(workouts: list[PublishedWorkout]) -> set[str]:
+    return {
+        option.name
+        for workout in workouts
+        for choices in workout.positions
+        for option in choices
+    }
+
+
+def build_workouts(
+    program_id: str, workouts: list[PublishedWorkout], exercise_ids: dict[str, str]
+) -> list[Workout]:
+    return [
+        Workout(
+            program_id=program_id,
+            name=workout.name,
+            day_number=day,
+            notes=workout.notes,
+            exercises=[
+                WorkoutExercise(
+                    exercise_id=exercise_ids[option.name],
+                    position=position,
+                    option_index=index,
+                    sets=option.sets,
+                    reps=option.reps,
+                    rest_seconds=option.rest_seconds,
+                    notes=option.notes,
+                    targets=option.targets,
+                    measurement_units=option.measurement_units,
+                )
+                for (position, index), option in workout.options().items()
+            ],
+        )
+        for day, workout in enumerate(workouts, 1)
+    ]

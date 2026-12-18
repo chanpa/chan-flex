@@ -2,7 +2,7 @@
     {% if not loop.first %}<p class="text-muted">or</p>{% endif %}
     <p>
         {{ item.name }}{% if item.targets %}
-            · {{ published_cardio_targets(item) | join(" · ") }}
+            · {{ item.cardio_targets | join(" · ") }}
             {% if item.notes %}·{% endif %}
         {% else %}
             {% if item.sets %}— {{ item.sets }} sets × {{ item.reps }} reps{% endif %}
@@ -10,6 +10,6 @@
                 · {{ item.rest_seconds }}s rest
             {% endif %}
         {% endif %}
-        {{ item.notes }}
+        {{ item.notes or "" }}
     </p>
 {% endfor %}

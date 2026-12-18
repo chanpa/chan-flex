@@ -22,8 +22,3 @@ class OfficialProgram(Base):
     @property
     def rest_days(self) -> int | None:
         return recommended_rest_days(self.id)
-
-
-def published_positions(workout: dict) -> list[list[dict]]:
-    """Each original snapshot row is the first choice at its position."""
-    return [[row, *row.get("alternatives", [])] for row in workout["exercises"]]

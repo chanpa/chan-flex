@@ -45,11 +45,11 @@
     <p>{{ snapshot.description }}</p>
     <p>{{ snapshot.progression }}</p>
     {% include "programs/_snapshot_rest_days.html" %}
-    {% for workout in snapshot.workouts %}
+    {% for workout in published_workouts(snapshot) %}
         <section class="border border-theme p-5 my-4 space-y-2">
             <h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3>
             <p>{{ workout.notes }}</p>
-            {% for choices in published_positions(workout) %}
+            {% for choices in workout.positions %}
                 {% include "programs/_exercise_snapshot.html" %}
             {% endfor %}
         </section>

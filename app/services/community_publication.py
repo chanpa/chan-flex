@@ -1,46 +1,16 @@
 import hashlib
 import json
 from dataclasses import dataclass
-from itertools import groupby
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityProgram, Program, WorkoutExercise
+from app.db.models import CommunityProgram, Program
 from app.repositories.program_repo import ProgramRepository
-from app.services.cardio_targets import target_units
 from app.services.community_revisions import capture_revision
 from app.services.plan_writes import PlanNotFound, PlanUnavailable
 from app.services.program_catalog import EXPERIENCE, GOALS, ProgramCatalog
+from app.services.published_workouts import snapshot_workout
 from app.services.user_writes import lock_user_writes
-
-
-def _publication_units(item: WorkoutExercise) -> dict[str, str] | None:
-    if item.measurement_units is not None:
-        return item.measurement_units
-    if not item.targets:
-        return None
-    return target_units(item.exercise, item.targets)
-
-
-def _snapshot_position(options: list[WorkoutExercise]) -> dict:
-    first, *alternatives = [
-        {
-            "name": item.exercise.name,
-            "sets": item.sets,
-            "reps": item.reps,
-            "rest_seconds": item.rest_seconds,
-            "targets": item.targets,
-            "measurement_units": _publication_units(item),
-            "notes": item.notes or "",
-            "equipment": item.exercise.equipment.value
-            if item.exercise.equipment
-            else None,
-        }
-        for item in options
-    ]
-    if alternatives:
-        first["alternatives"] = alternatives
-    return first
 
 
 def snapshot_program(program: Program) -> dict:
@@ -51,17 +21,7 @@ def snapshot_program(program: Program) -> dict:
         "rest_days": program.rest_days,
         "duration_weeks": program.duration_weeks,
         "workouts": [
-            {
-                "name": workout.name,
-                "day_number": workout.day_number,
-                "notes": workout.notes or "",
-                "exercises": [
-                    _snapshot_position(list(options))
-                    for _, options in groupby(
-                        workout.exercises, key=lambda row: row.position
-                    )
-                ],
-            }
+            snapshot_workout(workout)
             for workout in program.workouts
             if not workout.is_archived
         ],
