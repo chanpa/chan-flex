@@ -24,11 +24,13 @@ async def test_past_programs(browser_app, width):
             db.scalars(select(OfficialProgram.id).order_by(OfficialProgram.id))
         )
         a, b = sources[:2] if width == 390 else sources[2:4]
+        published_name = db.get(OfficialProgram, b).name
         original, stopped, completed, legacy = [
             Program(
                 user_id=owner,
                 name=f"{title} {width}",
                 source_listing_id=source,
+                source_revision=1 if source else None,
                 is_archived=title == "Legacy",
             )
             for title, source in [
@@ -94,6 +96,13 @@ async def test_past_programs(browser_app, width):
                 ).to_have_text(heading)
             await page.goto(paths[1])
             await page.get_by_role("button", name="Restore Program").click()
+            await expect(
+                page.get_by_text("Published changes since revision 1")
+            ).to_be_visible()
+            await page.get_by_role("button", name="Keep my plan").click()
+            await expect(
+                page.get_by_role("button", name="Stop Following")
+            ).to_be_visible()
             await page.goto(f"{url}/programs")
             await expect(
                 page.get_by_text(f"Edited copy {width}", exact=True)
@@ -113,6 +122,13 @@ async def test_past_programs(browser_app, width):
             await expect(page).to_have_url(f"{url}/programs/discover")
             await page.goto(paths[2])
             await page.get_by_role("button", name="Run again").click()
+            await expect(
+                page.get_by_text("Adopting replaces your entire plan")
+            ).to_be_visible()
+            await page.get_by_role("button", name="Confirm adoption").click()
+            await expect(
+                page.get_by_role("heading", name=published_name, exact=True)
+            ).to_be_visible()
             await expect(
                 page.get_by_role("button", name="Complete Run")
             ).to_be_visible()

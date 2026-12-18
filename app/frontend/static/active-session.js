@@ -118,6 +118,7 @@ function savedCompletionIndex(response) {
 
 function moveCompletedExercise(record, completionIndex) {
   const exercise = record.closest("[data-exercise-card]");
+  exercise.querySelector("[data-switch-choice]")?.remove();
   const focused = document.activeElement;
   if (!Number.isInteger(completionIndex) || exercise.hasAttribute("data-completed"))
     return;
@@ -183,6 +184,8 @@ function initializeCardioForm(form) {
     if (pending || fields.hidden) return;
     const editing = form.hasAttribute("data-completed");
     const body = new FormData(form);
+    const selection = form.closest("[data-exercise-card]").dataset.selectionId;
+    if (selection) body.set("selection_id", selection);
     pending = true;
     button.setAttribute("aria-disabled", "true");
     if (fields.contains(document.activeElement)) button.focus();
@@ -247,13 +250,26 @@ async function chooseExercise(event) {
   if (fields.hasAttribute("aria-disabled")) return;
   const option = event.submitter.value;
   const card = form.closest("[data-exercise-card]");
+  const body = new FormData(form, event.submitter);
+  const inputs = card.querySelectorAll("input:not([type=hidden]), textarea");
+  const revision = card.querySelector("[data-timer-revision]")?.dataset.timerRevision;
+  if (card.dataset.selectionId) body.set("selection_id", card.dataset.selectionId);
+  if (revision) body.set("timer_revision", revision);
+  if (body.has("previous_id") &&
+      (revision || Array.from(inputs).some(input => input.value || input.validity.badInput)) &&
+      !window.confirm("Discard unsaved input and any timer for this exercise?")) return;
   const status = form.querySelector('[role="status"]');
   fields.setAttribute("aria-disabled", "true");
+  const actions = card.querySelectorAll(
+    "[data-timer-action], [data-cardio-action], [data-set-action]",
+  );
+  for (const action of actions) action.disabled = true;
+  for (const input of inputs) input.readOnly = true;
   status.textContent = "";
   try {
     const response = await fetch(form.action, {
       method: "POST",
-      body: new URLSearchParams({ option_id: option }),
+      body,
     });
     if (!response.ok) throw new Error("Choice rejected");
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
@@ -263,14 +279,18 @@ async function chooseExercise(event) {
 
     // Each order tracks the card for this position, even across a choice.
     const keepFocus = form.contains(document.activeElement);
+    card.querySelector(cardioFormSelector)?.dispatchEvent(new Event("cardio-completed"));
     card.id = chosen.id;
     card.dataset.exerciseId = option;
+    card.dataset.selectionId = chosen.dataset.selectionId;
     if (chosen.hasAttribute("data-completion-index"))
       card.dataset.completionIndex = chosen.dataset.completionIndex;
     card.replaceChildren(...chosen.childNodes);
     initializeExercise(card);
-    if (keepFocus) card.querySelector("input:enabled")?.focus();
+    if (keepFocus) card.querySelector("input:enabled:not([type=hidden])")?.focus();
   } catch {
+    for (const action of actions) action.disabled = false;
+    for (const input of inputs) input.readOnly = false;
     fields.removeAttribute("aria-disabled");
     status.textContent = "Could not load this exercise. Try again or refresh the session.";
   }
@@ -282,6 +302,7 @@ function initializeExercise(card) {
     choice.addEventListener("submit", chooseExercise);
     return;
   }
+  card.querySelector("[data-switch-choice]")?.addEventListener("submit", chooseExercise);
   for (const row of card.querySelectorAll(setRowSelector)) initializeSetRow(row);
   const form = card.querySelector(cardioFormSelector);
   if (form) {

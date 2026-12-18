@@ -1,0 +1,16 @@
+<label class="block">
+    <span class="text-sm text-muted">Private setup for this Program</span>
+    <select name="setup" class="select-field" form="setup-form">
+        <option value="" {% if not setup %}selected{% endif %}>
+            No preference
+        </option>
+        {% for key, label in setup_labels.items() %}
+            <option value="{{ key }}" {% if setup == key %}selected{% endif %}>
+                {{ label }}
+            </option>
+        {% endfor %}
+    </select>
+</label>
+<p class="text-sm text-muted mb-2">
+    Preselect compatible choices in new sessions. You can still switch.
+</p>

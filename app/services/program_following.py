@@ -9,7 +9,9 @@ from app.services.personal_programs import apply_listing
 from app.services.user_writes import lock_user_writes
 
 
-async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str:
+async def follow_program(
+    db: AsyncSession, user_id: str, listing_id: str, setup: str | None = None
+) -> str:
     await lock_user_writes(db, user_id)
     listing = await ProgramCatalog(db).public_listing(listing_id, for_update=True)
     if listing.is_author(user_id):
@@ -26,6 +28,7 @@ async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str
         id=new_uuid(),
         user_id=user_id,
         **listing.key.copy_fields,
+        equipment_setup=setup,
         source_revision=listing.revision,
     )
     await apply_listing(db, program, listing)

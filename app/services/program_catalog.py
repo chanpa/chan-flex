@@ -6,10 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import QueryParams
 
 from app.db.models import CommunityProgram, OfficialProgram, Program, SavedProgram
+from app.equipment_requirements_v1 import official_workouts
 from app.repositories.program_repo import ListingKey, ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.services.plan_writes import PlanNotFound
-from app.services.published_workouts import position_equipment
+from app.services.equipment import fits_setup
+from app.services.published_workouts import PublishedOption, published_workouts
 
 GOALS = {
     "strength": "Strength",
@@ -50,7 +52,6 @@ class CommunityDetails:
     original_program_id: str | None
     source_catalog_listing_id: str | None
     source_author: str | None
-    revisions: list[dict]
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,7 @@ class CatalogListing:
     description: str
     author: str
     revision: int
+    revisions: list[dict]
     snapshot: dict
     goals: tuple[str, ...]
     experience: str | None
@@ -79,8 +81,12 @@ class CatalogListing:
         return self.community is not None and self.community.author_id == user_id
 
     @cached_property
-    def position_equipment(self) -> tuple[frozenset[str | None], ...]:
-        return position_equipment(self.snapshot)
+    def positions(self) -> list[list[PublishedOption]]:
+        return [
+            choices
+            for workout in published_workouts(self.snapshot)
+            for choices in workout.positions
+        ]
 
     @classmethod
     def from_official(cls, program: OfficialProgram) -> "CatalogListing":
@@ -89,6 +95,7 @@ class CatalogListing:
         )
         return cls(
             revision=program.revision,
+            revisions=program.revisions,
             name=program.name,
             description=program.description,
             key=ListingKey("official", program.id),
@@ -103,7 +110,7 @@ class CatalogListing:
                 "progression": program.progression,
                 "rest_days": program.rest_days,
                 "duration_weeks": program.duration_weeks,
-                "workouts": program.workouts,
+                "workouts": official_workouts(program.workouts),
             },
         )
 
@@ -111,6 +118,7 @@ class CatalogListing:
     def from_community(cls, program: CommunityProgram) -> "CatalogListing":
         return cls(
             revision=program.revision,
+            revisions=program.revisions,
             name=program.name,
             description=program.description,
             key=ListingKey("community", program.id),
@@ -119,7 +127,6 @@ class CatalogListing:
                 original_program_id=program.source_program_id,
                 source_catalog_listing_id=program.source_catalog_listing_id,
                 source_author=program.source_author,
-                revisions=program.revisions,
             ),
             author=program.display_name,
             goals=tuple(program.goals),
@@ -132,7 +139,11 @@ class CatalogListing:
     @property
     def equipment(self) -> frozenset[str]:
         return frozenset(
-            item for choices in self.position_equipment for item in choices if item
+            item
+            for choices in self.positions
+            for option in choices
+            for item in option.equipment
+            if item
         )
 
     @property
@@ -175,11 +186,9 @@ class ProgramCatalog:
     async def public_listing(
         self, listing_id: str, *, for_update: bool = False
     ) -> CatalogListing:
-        official = await self.db.scalar(
-            _OFFICIAL.where(OfficialProgram.id == listing_id)
-        )
+        official = await self.public_official(listing_id, for_update=for_update)
         if official is not None:
-            return CatalogListing.from_official(official)
+            return official
         community = await self.public_community(listing_id, for_update=for_update)
         if community is None:
             raise PlanNotFound("Program not found")
@@ -196,6 +205,15 @@ class ProgramCatalog:
         followed = next((copy for copy, _ in copies if not copy.is_archived), None)
         return PreviewActions(False, followed, [] if followed else copies)
 
+    async def public_official(
+        self, listing_id: str, *, for_update: bool = False
+    ) -> CatalogListing | None:
+        query = _OFFICIAL.where(OfficialProgram.id == listing_id)
+        if for_update:
+            query = query.with_for_update()
+        row = await self.db.scalar(query)
+        return CatalogListing.from_official(row) if row else None
+
     async def public_community(
         self, listing_id: str, *, for_update: bool = False
     ) -> CatalogListing | None:
@@ -211,10 +229,7 @@ class ProgramCatalog:
         if key is None:
             return None
         if key.source == "official":
-            official = await self.db.scalar(
-                _OFFICIAL.where(OfficialProgram.id == key.id)
-            )
-            return CatalogListing.from_official(official) if official else None
+            return await self.public_official(key.id)
         community = await self.db.scalar(
             _COMMUNITY.where(CommunityProgram.id == key.id)
         )
@@ -312,6 +327,7 @@ class CatalogFilters:
     experience: str
     frequency: str
     equipment: frozenset[str]
+    setup: str
     duration: str
 
     @classmethod
@@ -323,6 +339,7 @@ class CatalogFilters:
             experience=query.get("experience", ""),
             frequency=query.get("frequency", ""),
             equipment=frozenset(filter(None, query.getlist("equipment"))),
+            setup=query.get("setup", ""),
             duration=query.get("duration", ""),
         )
 
@@ -336,6 +353,7 @@ class CatalogFilters:
                 self.experience,
                 self.frequency,
                 self.equipment,
+                self.setup,
                 self.duration,
             )
         )
@@ -354,11 +372,19 @@ class CatalogFilters:
                 and self.frequency in map(str, range(frequency[0], frequency[1] + 1))
             )
             and (
-                not self.equipment
-                or all(
-                    None in choices or not self.equipment.isdisjoint(choices)
-                    for choices in listing.position_equipment
+                not (self.setup or self.equipment)
+                or bool(listing.positions)
+                and all(
+                    any(self.accepts(option) for option in choices)
+                    for choices in listing.positions
                 )
             )
             and (not self.duration or self.duration == listing.duration)
+        )
+
+    def accepts(self, option: PublishedOption) -> bool:
+        return (not self.setup or fits_setup(self.setup, option.requirements)) and (
+            not self.equipment
+            or None in option.equipment
+            or not self.equipment.isdisjoint(option.equipment)
         )

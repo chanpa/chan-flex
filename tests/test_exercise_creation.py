@@ -7,10 +7,10 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app.application import create_app
 from app.db.base import Base
 from app.db.models import User
 from app.dependencies import get_db
-from app.application import create_app
 
 
 def exercise_form():
@@ -330,3 +330,115 @@ async def test_concurrent_exercise_submissions_create_one_shared_exercise(
             ]
     finally:
         await engine.dispose()
+
+
+async def test_creator_records_and_corrects_required_equipment(client):
+    form = exercise_form()
+    form["requirements"] = ["dumbbell", "bench"]
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    (item,) = await find_exercises(client, "Incline")
+    url = f"/exercises/{item['id']}"
+    detail = await client.get(url)
+    assert "Dumbbells, Adjustable bench" in detail.text
+    assert re.search(r'value="bench"\s+checked', detail.text)
+    saved = await client.post(url + "/equipment", data={})
+    assert saved.status_code == 303
+    assert "Requirements unknown" in (await client.get(url)).text
+
+
+async def test_requirement_validation_preserves_confirmed_none(client):
+    form = {
+        **exercise_form(),
+        "equipment": "bodyweight",
+        "name": "Air squat",
+        "requirements": "none",
+    }
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    (item,) = await find_exercises(client, "Air squat")
+    url = f"/exercises/{item['id']}"
+    for values in (["none", "rack"], ["bench", "bench"], ["bogus"]):
+        response = await client.post(url + "/equipment", data={"requirements": values})
+        assert response.status_code == 422
+    assert re.search(r'value="none"\s+checked', (await client.get(url)).text)
+    for values in (["none"], ["bench"], ["dumbbell", "bogus"]):
+        response = await client.post(
+            "/exercises", data={**exercise_form(), "requirements": values}
+        )
+        assert response.status_code == 422
+        assert "Check required equipment" in response.text
+
+
+async def test_pull_up_requires_a_bar_even_when_lowercase(client):
+    form = {**exercise_form(), "name": "pull-up", "equipment": "bodyweight"}
+    response = await client.post("/exercises", data={**form, "requirements": "none"})
+    assert response.status_code == 422
+    assert "Check required equipment" in response.text
+
+    form["requirements"] = "pull_up_bar"
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    (item,) = await find_exercises(client, "pull-up")
+    url = f"/exercises/{item['id']}"
+    response = await client.post(url + "/equipment", data={"requirements": "none"})
+    assert response.status_code == 422
+    assert "Pull-up bar" in (await client.get(url)).text
+
+
+@pytest.mark.parametrize("name", ["Dumbbell Step-Up", "Dumbbell   step-up"])
+async def test_step_up_requires_a_step_even_with_a_bench(
+    client, anonymous_client, login_as, db_session, name
+):
+    form = {
+        **exercise_form(),
+        "name": name,
+        "requirements": ["dumbbell", "bench"],
+    }
+    assert (await client.post("/exercises", data=form)).status_code == 422
+    form["requirements"] = ["dumbbell", "step"]
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    (item,) = await find_exercises(client, "Step-Up")
+    url = f"/exercises/{item['id']}/equipment"
+    visitor = User(google_id="visitor", email="visitor@example.test")
+    db_session.add(visitor)
+    await db_session.commit()
+    await db_session.refresh(visitor)
+    login_as(anonymous_client, visitor.id)
+    assert (await anonymous_client.post(url, data={})).status_code == 404
+    assert (
+        await client.post(url, data={"requirements": ["dumbbell", "bench"]})
+    ).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("activity", "item"),
+    [
+        ("treadmill", "treadmill"),
+        ("cycling", "bicycle"),
+        ("stationary_cycling", "stationary_bike"),
+        ("rowing", "rowing_machine"),
+        ("swimming", "pool"),
+        ("elliptical", "elliptical"),
+        ("stair_climbing", "stair_climber"),
+        ("jump_rope", "jump_rope"),
+    ],
+)
+async def test_cardio_requirements_follow_activity_without_category(
+    client, activity, item
+):
+    form = cardio_form(
+        name="Custom intervals", activity_type=activity, equipment="", measurements=[]
+    )
+    for wrong in ("none", "leg_press"):
+        response = await client.post("/exercises", data={**form, "requirements": wrong})
+        assert response.status_code == 422
+        assert "Check required equipment" in response.text
+
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    (exercise,) = await find_exercises(client, "Custom intervals")
+    url = f"/exercises/{exercise['id']}"
+    assert "Requirements unknown" in (await client.get(url)).text
+    for wrong in ("none", "leg_press"):
+        response = await client.post(url + "/equipment", data={"requirements": wrong})
+        assert response.status_code == 422
+    saved = await client.post(url + "/equipment", data={"requirements": item})
+    assert saved.status_code == 303
+    assert re.search(rf'value="{item}"\s+checked', (await client.get(url)).text)

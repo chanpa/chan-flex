@@ -194,6 +194,16 @@
             {% endif %}
         </details>
     {% endif %}
+    <form
+        id="setup-form"
+        method="post"
+        action="/programs/{{ program.id }}/setup"
+        class="mb-6"
+    >
+        {% include "programs/_setup.html" %}
+        <button type="submit" class="btn-ghost">Save setup</button>
+    </form>
+
     {% if outcome and outcome.completed %}
         <section class="mb-6">
             <h2 class="display font-bold text-xl">Completed</h2>

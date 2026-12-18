@@ -65,14 +65,15 @@ def publication_changes(
     listing: CatalogListing, revision: int | None
 ) -> PublicationChanges:
     prior = next(
-        (row for row in listing.community.revisions if row.get("revision") == revision),
+        (row for row in listing.revisions if row.get("revision") == revision),
         None,
     )
     if prior is None:
         return PublicationChanges(revision, listing.revision, [_UNAVAILABLE], None)
 
     lines = []
-    for key, label in _PUBLICATION_FIELDS.items():
+    fields = _PUBLICATION_FIELDS if listing.community else {}
+    for key, label in fields.items():
         if key not in prior:
             lines.append(f"{label}: Earlier value unavailable")
             continue

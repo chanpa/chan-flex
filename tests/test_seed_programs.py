@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import subprocess
@@ -21,11 +22,24 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.dependencies import get_db
-from app.official_program_templates_v1 import PROGRAMS
+from app.official_program_templates_v2 import PROGRAMS
+from app.repositories.program_repo import ProgramRepository
+from app.services.community_publication import snapshot_program
 from app.services.program_catalog import ProgramCatalog
-from tests.html_helpers import compact_html
+from app.services.published_workouts import published_workouts
+from tests.html_helpers import compact_html, selection_id
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_migration(database_url, action, target):
+    subprocess.run(
+        [sys.executable, "-m", "alembic", action, target],
+        cwd=ROOT,
+        env={**os.environ, "DATABASE_URL": database_url},
+        check=True,
+        timeout=30,
+    )
 
 
 def run_seed_programs(database_url):
@@ -175,7 +189,14 @@ async def started_prescriptions(client, sessions, program_url, name):
                     for key, value in row.items()
                     if key != "workout_exercise_id"
                 }
-                for row in session.prescription
+                for row in [
+                    *session.prescription,
+                    *(
+                        choice
+                        for group in (session.pending_choices or {}).values()
+                        for choice in group
+                    ),
+                ]
             ]
             workouts.append((workout.day_number, workout.name, rows))
         assert (await client.post(f"{url}/finish")).status_code == 303
@@ -405,6 +426,7 @@ async def test_official_guidance_from_discovery_to_follow(
             sample = await db.get(Program, samples[template.name].split("/")[-1])
             copy = await db.get(Program, followed.headers["location"].split("/")[-1])
             assert sample.rest_days == rest_days, key
+            assert sample.progression == template.progression, key
             assert copy.source_listing_id == key
             assert copy.progression == template.progression, key
             assert copy.rest_days == rest_days, key
@@ -579,15 +601,14 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
             "classic-body-part-split",
             "power-hypertrophy-upper-lower",
         }
-        assert (
-            await session.scalar(
-                text("SELECT workouts FROM official_programs WHERE id = 'full-body-ab'")
-            )
-            == original_workouts
-        )
+        listing = await session.get(OfficialProgram, "full-body-ab")
+        assert listing.revision == 2
+        [prior] = listing.revisions
+        assert prior["revision"] == 1
+        assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261217_rest"
+            == "20261219_setup"
         )
 
 
@@ -865,13 +886,7 @@ async def test_upgrade_from_curated_catalog_before_community_merge(seeded_progra
         ("stamp", "20261216_curated_official_programs"),
         ("upgrade", "head"),
     ):
-        subprocess.run(
-            [sys.executable, "-m", "alembic", action, target],
-            cwd=ROOT,
-            env={**os.environ, "DATABASE_URL": database_url},
-            check=True,
-            timeout=30,
-        )
+        run_migration(database_url, action, target)
 
     async with sessions.begin() as session:
         await session.execute(text("SELECT source_community_id FROM programs LIMIT 1"))
@@ -882,3 +897,340 @@ async def test_upgrade_from_curated_catalog_before_community_merge(seeded_progra
         assert (
             await session.scalar(text("SELECT count(*) FROM official_programs")) == 10
         )
+
+
+def fits_setup(choices, available):
+    return any(
+        option.requirements is not None and option.requirements <= available
+        for option in choices
+    )
+
+
+def assert_setup_fits(source, name, workouts, available):
+    for workout in workouts:
+        for position, choices in enumerate(workout.positions, start=1):
+            assert fits_setup(choices, available), (
+                source,
+                name,
+                workout.name,
+                position,
+                choices,
+            )
+
+
+@pytest.mark.parametrize(
+    "available", [{"barbell", "plates", "rack", "bench"}, {"dumbbell", "bench"}]
+)
+async def test_every_official_position_fits_one_complete_setup(
+    seeded_programs, available
+):
+    _, sessions = seeded_programs
+    async with sessions() as db:
+        listings = await ProgramCatalog(db).discover()
+        programs = (await db.scalars(select(Program))).all()
+        samples = {}
+        for program in programs:
+            sample = await ProgramRepository(db).get_for_publication(
+                program.id, program.user_id
+            )
+            samples[sample.name] = published_workouts(snapshot_program(sample))
+    assert samples and samples.keys() == {
+        listing.name for listing in listings if listing.source == "official"
+    }
+    for listing in listings:
+        if listing.source != "official":
+            continue
+        workouts = published_workouts(listing.snapshot)
+        [prior] = listing.revisions
+        assert prior["revision"] == 1 and listing.revision == 2
+        assert [[group[0].name for group in day.positions] for day in workouts] == [
+            [row["name"] for row in day["exercises"]]
+            for day in prior["snapshot"]["workouts"]
+        ]
+        assert_setup_fits("sample", listing.name, samples[listing.name], available)
+        assert_setup_fits("official", listing.name, workouts, available)
+        assert [w.positions for w in samples[listing.name]] == [
+            w.positions for w in workouts
+        ]
+        for workout in workouts:
+            names = []
+            for choices in workout.positions:
+                options = [option.name for option in choices]
+                if options[0] in {"Barbell Bench Press", "Dumbbell Bench Press"}:
+                    assert set(options) == {
+                        "Barbell Bench Press",
+                        "Dumbbell Bench Press",
+                    }
+                if options[0] == "Lat Pulldown":
+                    assert options[1:] == [
+                        "Pull-Up",
+                        "Dumbbell Pullover",
+                        "Barbell Pullover",
+                    ]
+                if options[0] == "Chest Fly":
+                    assert (
+                        "Close-Grip Bench Press" in options
+                        and "Dumbbell Fly" in options
+                    )
+                if options[0] == "Seated Cable Row":
+                    assert (
+                        "Underhand Barbell Row"
+                        if workout.name == "Back"
+                        else "Barbell Row"
+                    ) in options
+                    assert (
+                        "Chest-Supported Dumbbell Row"
+                        if workout.name == "Pull"
+                        else "Single Arm Dumbbell Row"
+                    ) in options
+                for option in choices:
+                    assert option.name not in names, (workout.name, option.name)
+                    names.append(option.name)
+                    if len(choices) > 1:
+                        assert (
+                            option.notes
+                            and option.sets
+                            and option.reps
+                            and option.rest_seconds
+                        )
+                        if listing.id == "beginner-5x5":
+                            assert option.reps == 5
+                            assert option.sets == (
+                                1 if "Deadlift" in option.name else 5
+                            )
+
+
+async def test_official_revisions_survive_migration_round_trip(seeded_programs):
+    database_url, sessions = seeded_programs
+
+    async def listings():
+        async with sessions() as db:
+            return {
+                listing.id: (listing.revision, listing.snapshot, listing.revisions)
+                for listing in await ProgramCatalog(db).discover()
+                if listing.source == "official"
+            }
+
+    before = await listings()
+    assert len(before) == 10
+    run_migration(database_url, "downgrade", "20261218_requirements")
+    run_migration(database_url, "upgrade", "head")
+    after = await listings()
+    for key, expected in before.items():
+        assert after[key] == expected, key
+
+
+@pytest.mark.parametrize("choice", ["keep", "adopt"])
+async def test_official_upgrade_review_preserves_history(
+    anonymous_client, seeded_programs, choice
+):
+    client = anonymous_client
+    database_url, sessions = seeded_programs
+    await client.get("/auth/login", follow_redirects=True)
+    key = "beginner-5x5"
+    preview = f"/programs/discover/{key}"
+    async with sessions.begin() as db:
+        listing = await db.get(OfficialProgram, key)
+        [prior] = listing.revisions
+        assert prior["revision"] == 1 and listing.revision == 2
+        listing.revision = 1
+        listing.workouts = prior["snapshot"]["workouts"]
+        listing.progression = prior["snapshot"]["progression"]
+        listing.revisions = []
+    assert (await client.post(f"{preview}/save")).status_code == 303
+    copy = (await client.post(f"{preview}/follow")).headers["location"]
+    first = workout_links(await client.get(copy))[0]
+    await client.post(f"{copy}/schedule", data={"Monday": first.split("/")[-1]})
+    extra = await client.post(f"{copy}/workouts", data={"name": "Private day"})
+    assert extra.status_code == 303
+    history = (await client.post(f"{first}/start")).headers["location"]
+    active = await client.get(history)
+    set_url = re.search(r'data-set-url="([^"]+)"', active.text).group(1)
+    logged = await client.post(
+        f"{set_url}/log", data={"weight_kg": 65, "reps_completed": 5}
+    )
+    assert logged.status_code == 200
+    async with sessions() as db:
+        session = await db.get(WorkoutSession, history.split("/")[-1])
+        assert len(session.prescription) == 3 and session.program_run_id
+
+    # SQLite can leave an added column behind after an interrupted migration.
+    if choice == "keep":
+        async with sessions.begin() as db:
+            await db.execute(
+                text("UPDATE alembic_version SET version_num = '20261218_requirements'")
+            )
+    else:
+        run_migration(database_url, "downgrade", "20261218_requirements")
+    for _ in range(2):
+        run_migration(database_url, "upgrade", "head")
+    assert (
+        f'href="{preview}?from_saved=true"'
+        in (await client.get("/programs/saved")).text
+    )
+    assert "Goblet Squat" in (await client.get(preview)).text
+    assert "Goblet Squat" not in (await client.get(first)).text
+    assert (await client.post(f"{first}/start")).headers["location"] == history
+    assert (await client.post(f"{history}/finish")).status_code == 303
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    restore = f"{copy}/restore"
+    form = {"listing_id": key} if choice == "keep" else {}
+    review = await client.post(restore, data=form)
+    assert "Review revision 2" in review.text
+    published, private = review.text.split("Your private edits")
+    assert "Goblet Squat" in published and "Earlier value unavailable" not in published
+    assert "Private day" in private.split("What adopting would change")[0]
+    assert "Monday · 5×5 A" in review.text and "Adopting clears" in review.text
+
+    def confirm(page):
+        return {
+            **form,
+            "choice": choice,
+            "review": re.search(r'name="review"\s+value="([^"]+)"', page.text).group(1),
+        }
+
+    if choice == "adopt":
+        async with sessions.begin() as db:
+            listing = await db.get(OfficialProgram, key)
+            listing.revision = 3
+        stale = await client.post(restore, data=confirm(review))
+        assert stale.status_code == 409 and "Review revision 3" in stale.text
+        async with sessions.begin() as db:
+            plan = await db.get(Program, copy.split("/")[-1])
+            plan.name = "Edited again"
+        review = await client.post(restore, data=confirm(stale))
+        assert review.status_code == 409 and "Edited again" in review.text
+    assert (await client.post(restore, data=confirm(review))).status_code == 303
+    detail = await client.get(copy)
+    assert ("Private day" in detail.text) == (choice == "keep")
+    current = workout_links(detail)[0]
+    assert ("Goblet Squat" in (await client.get(current)).text) == (choice == "adopt")
+    result = await client.get(history)
+    assert "Barbell Squat" in result.text and "65.0 kg" in compact_html(
+        re.sub("<[^>]+>", " ", result.text)
+    )
+    async with sessions() as db:
+        plan = await db.get(Program, copy.split("/")[-1])
+        assert plan.source_revision == (1 if choice == "keep" else 3)
+        assert plan.schedule == (
+            {"Monday": first.split("/")[-1]} if choice == "keep" else {}
+        )
+        saved = await db.get(WorkoutSession, session.id)
+        assert saved.prescription == session.prescription
+        assert saved.program_run_id == session.program_run_id
+
+
+async def test_power_loads_survive_switching_lifts_and_training_days(
+    anonymous_client, seeded_programs
+):
+    client = anonymous_client
+    await client.get("/auth/login", follow_redirects=True)
+    copy = (
+        await client.post("/programs/discover/power-hypertrophy-upper-lower/follow")
+    ).headers["location"]
+    _, power, _, hypertrophy = workout_links(await client.get(copy))
+    previous = {}
+    for day, lift, weight in [
+        (power, "Barbell Calf Raise", 75),
+        (power, "Standing Dumbbell Calf Raise", 25),
+        (hypertrophy, "Barbell Calf Raise", 55),
+        (power, "Barbell Calf Raise", None),
+    ]:
+        url = (await client.post(f"{day}/start")).headers["location"]
+        pending = await client.get(url)
+        option = re.search(
+            rf'name="option_id"\s+value="([^"]+)"\s*>\s*{lift}\s*<', pending.text
+        ).group(1)
+        data = {"option_id": option}
+        if day in previous:
+            data["previous_id"] = previous[day]
+            data["selection_id"] = selection_id(pending.text, previous[day])
+            assert f'id="exercise-{previous[day]}"' in pending.text
+        chosen = await client.post(f"{url}/choose", data=data, follow_redirects=True)
+        assert chosen.status_code == 200
+        previous[day] = option
+        if weight is None:
+            assert 'placeholder="75.0"' in chosen.text
+            assert (
+                'placeholder="25.0"' not in chosen.text
+                and 'placeholder="55.0"' not in chosen.text
+            )
+            break
+        set_url = re.search(r'data-set-url="([^"]+)"', chosen.text).group(1)
+        logged = await client.post(
+            f"{set_url}/log", data={"weight_kg": weight, "reps_completed": 10}
+        )
+        assert logged.status_code == 200
+        assert (await client.post(f"{url}/finish")).status_code == 303
+
+
+def test_setups_reject_mixed_paths_and_extra_equipment():
+    [workout] = published_workouts(
+        {
+            "workouts": [
+                {
+                    "name": "Mixed",
+                    "exercises": [
+                        {"name": "Barbell Row", "requirements": ["barbell", "plates"]},
+                        {"name": "Dumbbell Curl", "requirements": ["dumbbell"]},
+                        {
+                            "name": "Pull-Up",
+                            "requirements": ["pull_up_bar"],
+                            "alternatives": [
+                                {
+                                    "name": "Dumbbell Step-Up",
+                                    "requirements": ["dumbbell", "step"],
+                                },
+                                {"name": "Leg Press", "requirements": ["leg_press"]},
+                                {
+                                    "name": "Seated Cable Row",
+                                    "requirements": ["cable_row"],
+                                },
+                                {"name": "Pull-Up", "requirements": []},
+                                {"name": "Unknown"},
+                            ],
+                        },
+                    ],
+                }
+            ]
+        }
+    )
+    assert [
+        fits_setup(group, {"dumbbell", "bench"}) for group in workout.positions
+    ] == [False, True, False]
+    assert [
+        fits_setup(group, {"barbell", "plates", "rack", "bench"})
+        for group in workout.positions
+    ] == [True, False, False]
+
+
+@pytest.mark.parametrize(
+    "url", ["sqlite+aiosqlite:///unused", "postgresql+psycopg://localhost/unused"]
+)
+@pytest.mark.parametrize("direction", ["upgrade", "downgrade"])
+def test_official_update_renders_offline_sql(url, direction):
+    revisions = ["20261218_requirements", "20261218_free_weights"]
+    if direction == "downgrade":
+        revisions.reverse()
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            direction,
+            ":".join(revisions),
+            "--sql",
+        ],
+        cwd=ROOT,
+        env={**os.environ, "DATABASE_URL": url},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    if direction == "downgrade":
+        update, drop = result.stdout.split("DROP COLUMN revisions")
+        assert "UPDATE official_programs" in update and "snapshot" in update
+        assert "20261218_requirements" in drop
+        return
+    assert result.stdout.count("UPDATE official_programs") == 10
+    assert "Goblet Squat" in result.stdout and "Underhand Barbell Row" in result.stdout

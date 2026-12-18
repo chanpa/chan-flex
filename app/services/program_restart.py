@@ -4,9 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Program
 from app.repositories.program_repo import ListingKey, ProgramRepository
+from app.services.personal_programs import apply_listing
 from app.services.plan_writes import PlanNotFound, PlanUnavailable
 from app.services.program_catalog import CatalogListing, ProgramCatalog
-from app.services.personal_programs import apply_listing
 from app.services.program_lifecycle import restore_program
 from app.services.restart_review import restart_review
 from app.services.user_writes import lock_user_writes
@@ -61,11 +61,14 @@ class ProgramRestart:
         if key and await repo.get_followed_copy(user_id, key):
             raise PlanUnavailable("You already follow another copy of this Program.")
         if self.choice != "keep":
-            listing = None
-            if key and key.source == "community":
-                listing = preview or await catalog.public_community(
-                    key.id, for_update=True
+            listing = preview
+            if key and listing is None:
+                lookup = (
+                    catalog.public_community
+                    if key.source == "community"
+                    else catalog.public_official
                 )
+                listing = await lookup(key.id, for_update=True)
             review = await self._review_or_adopt(db, program, ended_run, listing)
             if review:
                 return review

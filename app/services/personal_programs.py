@@ -52,6 +52,7 @@ async def add_samples(
                 user_id=owner_id,
                 name=template.name,
                 description=template.description,
+                progression=template.progression,
                 rest_days=recommended_rest_days(template.key),
             )
         )

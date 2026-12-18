@@ -4,6 +4,7 @@ from typing import Literal
 
 from app.db.models.session import CardioTimerState, WorkoutSession
 from app.schemas.session import CardioTimerChange
+from app.services.workout_prescriptions import current_selection_id
 
 
 class CardioTimerConflict(Exception):
@@ -28,7 +29,7 @@ def timer_snapshot(
 ) -> dict[str, dict[str, int | str]]:
     if now_ms is None:
         now_ms = _now_ms()
-    return {
+    snapshot = {
         occurrence_id: {
             "state": timer["state"],
             "revision": timer["revision"],
@@ -36,6 +37,11 @@ def timer_snapshot(
         }
         for occurrence_id, timer in (session.cardio_timers or {}).items()
     }
+    for occurrence_id, timer in snapshot.items():
+        if timer["state"] == "running":
+            if selection := current_selection_id(session, occurrence_id):
+                timer["selection_id"] = selection
+    return snapshot
 
 
 def _running_timer(timers: dict[str, CardioTimerState]):
@@ -70,6 +76,10 @@ def change_timer(
         "stop": ("running", "paused"),
     }
     now = _now_ms()
+    if change.selection_id != current_selection_id(session, occurrence_id):
+        raise CardioTimerConflict(
+            "The selection changed. Refresh the session.", session, now
+        )
     if change.revision != revision or state not in allowed[change.action]:
         raise CardioTimerConflict(
             "The timer changed. Review its current state and try again.", session, now
@@ -110,6 +120,7 @@ def finish_timers(session: WorkoutSession, form: Mapping) -> tuple[str, int] | N
         occurrence_id, timer = running
         if (
             choice not in ("record", "discard")
+            or form.get("selection_id") != current_selection_id(session, occurrence_id)
             or form.get("timer_occurrence") != occurrence_id
             or form.get("timer_revision") != str(timer["revision"])
         ):

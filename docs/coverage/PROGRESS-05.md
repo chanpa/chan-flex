@@ -7,3 +7,7 @@
 ## Other evidence and remaining checks
 
 `tests/test_workout_progress.py` checks strength metric gaps, identical replacements, archived selection and unknown legacy targets. `tests/test_cardio_plan_progress.py` checks mixed and cardio-only attempts, omitted series, normalized distance, zero calories, and repeated targets compared with an earlier attempt outside the period and after occurrence removal. `test_progress_compares_original_cardio_targets` verifies comparisons after prescriptions have been removed from the live plan. `tests/test_alternative_progress.py` compares changed prescriptions and cardio totals.
+
+`test_official_upgrade_review_preserves_history` compares the original session prescription before and after each restart choice. `test_progress_tracks_performed_alternatives_across_plan_edits` checks prescription changes across switches. The chart after an Official upgrade has no dedicated browser check.
+
+`test_progress_tracks_performed_alternatives_across_plan_edits` inserts an untouched Finish between performed attempts and checks exactly two Exercise changes, the expected target changes and recorded durations. This comparison uses HTTP only.

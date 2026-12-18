@@ -8,7 +8,7 @@ from app.db.models.exercise import (
     MuscleGroup,
     MuscleRole,
 )
-
+from app.equipment_requirements_v2 import REQUIREMENTS
 
 CORE_EXERCISES = [
     {
@@ -885,7 +885,7 @@ EXPANDED_EXERCISES = [
         "name": "Dumbbell Step-Up",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
-        "description": "A single-leg exercise that uses a stable box or bench to train the legs and hips.",
+        "description": "A single-leg exercise that uses a stable step or box to train the legs and hips.",
         "instructions": (
             "Hold dumbbells at your sides and place one whole foot on the platform.\n"
             "Drive through that foot to stand on top with minimal push from the trailing leg.\n"
@@ -1243,9 +1243,175 @@ CARDIO_EXERCISES = [
 ]
 
 
+FREE_WEIGHT_EXERCISES = [
+    {
+        "name": "Dumbbell Fly",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.DUMBBELL,
+        "description": "A chest isolation lift on a flat bench.",
+        "instructions": "Lie on the bench holding light weights above your chest. Lower out to the sides with soft elbows and bring your hands back together.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.CHEST, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Barbell Reverse Lunge",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "A loaded backward step for the legs.",
+        "instructions": "Unrack the bar across your upper back. Step back, bend both knees and push through your front foot to stand.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.QUADS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Lying Barbell Triceps Extension",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "An elbow extension on a flat bench.",
+        "instructions": "Lie back and hold a light bar above your shoulders. Bend the elbows to lower behind your head and extend to return.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.TRICEPS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Barbell Reverse Curl",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "An overhand curl for the elbow flexors.",
+        "instructions": "Grip a light bar with palms down. Keep wrists straight and elbows close as you curl and lower.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.BRACHIALIS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Barbell Rear Delt Row",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "A wide row for the rear shoulders.",
+        "instructions": "Hinge forward with a wide overhand grip. Pull toward the upper chest with elbows wide and lower under control.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.REAR_DELTS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Underhand Barbell Row",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "A bent-over row with a supinated grip.",
+        "instructions": "Hinge with soft knees and palms forward. Pull toward your waist with elbows tucked and lower slowly.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.LATS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Barbell Pullover",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "A straight-arm pull for the back.",
+        "instructions": "Lie on a flat bench holding the bar above your chest. Keep elbows slightly bent as you lower it behind your head, then pull it back above your chest.",
+        "video_url": "",
+        "muscles": [
+            (MuscleGroup.LATS, MuscleRole.PRIMARY),
+            (MuscleGroup.CHEST, MuscleRole.SECONDARY),
+            (MuscleGroup.TRICEPS, MuscleRole.SECONDARY),
+        ],
+    },
+    {
+        "name": "Dumbbell Pullover",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.DUMBBELL,
+        "description": "A single dumbbell pull through shoulder extension.",
+        "instructions": "Lie on a bench holding one dumbbell with both hands. Lower it behind your head with a slight elbow bend and pull it back over your chest.",
+        "video_url": "",
+        "muscles": [
+            (MuscleGroup.LATS, MuscleRole.PRIMARY),
+            (MuscleGroup.CHEST, MuscleRole.SECONDARY),
+            (MuscleGroup.TRICEPS, MuscleRole.SECONDARY),
+        ],
+    },
+    {
+        "name": "Dumbbell Deadlift",
+        "category": ExerciseCategory.STRENGTH,
+        "equipment": Equipment.DUMBBELL,
+        "description": "A two-dumbbell lift from the floor.",
+        "instructions": "Stand between the dumbbells. Bend your hips and knees to grip them, brace and push through your feet to stand. Reverse the movement under control.",
+        "video_url": "",
+        "muscles": [
+            (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
+            (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
+            (MuscleGroup.QUADS, MuscleRole.SECONDARY),
+            (MuscleGroup.SPINE_ERECTORS, MuscleRole.SECONDARY),
+        ],
+    },
+    {
+        "name": "Barbell Calf Raise",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "Standing calf work on level ground.",
+        "instructions": "Unrack the bar across your upper back. Rise onto the balls of your feet, pause and lower your heels to the floor.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.CALF, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Standing Dumbbell Calf Raise",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.DUMBBELL,
+        "description": "A floor calf raise with weights at your sides.",
+        "instructions": "Hold a dumbbell in each hand and stand tall. Raise your heels, pause at the top and lower slowly to the floor.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.CALF, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Chest-Supported Dumbbell Row",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.DUMBBELL,
+        "description": "A supported row for the upper back.",
+        "instructions": "Lie chest down on an incline bench holding the dumbbells below your shoulders. Pull your elbows toward your hips, pause and lower slowly.",
+        "video_url": "",
+        "muscles": [
+            (MuscleGroup.LATS, MuscleRole.PRIMARY),
+            (MuscleGroup.RHOMBOIDS, MuscleRole.PRIMARY),
+            (MuscleGroup.REAR_DELTS, MuscleRole.SECONDARY),
+            (MuscleGroup.BICEPS, MuscleRole.SECONDARY),
+            (MuscleGroup.TRAPS, MuscleRole.SECONDARY),
+        ],
+    },
+    {
+        "name": "Hamstring Walkout",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BODYWEIGHT,
+        "description": "A bridge with alternating heel steps.",
+        "instructions": "Lie on your back with knees bent. Lift your hips and take small steps away with your heels. Walk them back while keeping your hips up.",
+        "video_url": "",
+        "muscles": [
+            (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
+            (MuscleGroup.GLUTES, MuscleRole.SECONDARY),
+        ],
+    },
+    {
+        "name": "Barbell Upright Row",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "A standing pull for shoulders and upper traps.",
+        "instructions": "Hold the bar with a wide overhand grip. Lead with your elbows up to a comfortable height below your shoulders and lower slowly.",
+        "video_url": "",
+        "muscles": [
+            (MuscleGroup.SIDE_DELTS, MuscleRole.PRIMARY),
+            (MuscleGroup.TRAPS, MuscleRole.PRIMARY),
+            (MuscleGroup.BICEPS, MuscleRole.SECONDARY),
+        ],
+    },
+    {
+        "name": "Dumbbell Skull Crusher",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.DUMBBELL,
+        "description": "A lying elbow extension using two dumbbells.",
+        "instructions": "Lie on a flat bench with dumbbells above your shoulders. Bend your elbows to lower the weights beside your head and extend them to return.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.TRICEPS, MuscleRole.PRIMARY)],
+    },
+]
+
+
 def _exercise_data(definition: dict) -> dict:
     return {
         **definition,
+        "requirements": REQUIREMENTS[definition["name"]].copy(),
         "muscles": [
             {"muscle": muscle, "role": role} for muscle, role in definition["muscles"]
         ],
@@ -1260,6 +1426,7 @@ DEFAULT_EXERCISES = [
     *(row for row in _ppl if row["name"] not in _core_names),
     *(_exercise_data(row) for row in EXPANDED_EXERCISES),
     *(_exercise_data(row) for row in CARDIO_EXERCISES),
+    *(_exercise_data(row) for row in FREE_WEIGHT_EXERCISES),
 ]
 DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
 SELECTIONS = {

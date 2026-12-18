@@ -8,6 +8,12 @@ def link_query(href: str) -> dict[str, list[str]]:
     return parse_qs(urlsplit(unescape(href)).query)
 
 
+def selection_id(html: str, occurrence_id: str) -> str:
+    return re.search(
+        rf'id="exercise-{occurrence_id}"[^>]*data-selection-id="([^"]+)"', html
+    )[1]
+
+
 def compact_html(html: str) -> str:
     """Ignore template line wrapping in markup assertions."""
     return (

@@ -88,6 +88,42 @@
         class="space-y-4 sm:space-y-6"
         data-order-url="/sessions/{{ ws.id }}/order"
     >
+        {% macro choice_form(choices,previous=none) %}
+            <form
+                {% if previous %}data-switch-choice{% else %}data-pending-choice{% endif %}
+                method="post"
+                action="/sessions/{{ ws.id }}/choose"
+                class="flex-1 min-w-0 ml-3"
+            >
+                {% if previous %}
+                    <input
+                        type="hidden"
+                        name="previous_id"
+                        value="{{ previous }}"
+                    />
+                {% endif %}
+                <fieldset class="min-w-0">
+                    <legend class="tag text-muted mb-2">
+                        {{ "Switch to" if previous else "Choose an exercise" }}
+                    </legend>
+                    <div
+                        class="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
+                    >
+                        {% for option in choices %}
+                            <button
+                                class="btn-ghost-accent min-w-0 wrap-anywhere min-h-11"
+                                type="submit"
+                                name="option_id"
+                                value="{{ option.workout_exercise_id }}"
+                            >
+                                {{ option.name }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <p role="status" class="text-sm"></p>
+            </form>
+        {% endmacro %}
         {% for card in cards %}
             {% set choices = card.choices %}
             {% set we = card.workout_exercise %}
@@ -97,6 +133,7 @@
                 class="border border-theme"
                 id="exercise-{{ card.workout_exercise_id }}"
                 data-exercise-card
+                {% if card.selection_id %}data-selection-id="{{ card.selection_id }}"{% endif %}
                 data-exercise-id="{{ card.workout_exercise_id }}"
                 {% if card.completion_index is not none %}data-completion-index="{{ card.completion_index }}"{% endif %}
             >
@@ -116,33 +153,7 @@
                         </div>
                     {% endif %}
                     {% if choices %}
-                        <form
-                            data-pending-choice
-                            method="post"
-                            action="/sessions/{{ ws.id }}/choose"
-                            class="flex-1 min-w-0 ml-3"
-                        >
-                            <fieldset class="min-w-0">
-                                <legend class="tag text-muted mb-2">
-                                    Choose an exercise
-                                </legend>
-                                <div
-                                    class="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
-                                >
-                                    {% for option in choices %}
-                                        <button
-                                            class="btn-ghost-accent min-w-0 wrap-anywhere min-h-11"
-                                            type="submit"
-                                            name="option_id"
-                                            value="{{ option.workout_exercise_id }}"
-                                        >
-                                            {{ option.name }}
-                                        </button>
-                                    {% endfor %}
-                                </div>
-                            </fieldset>
-                            <p role="status" class="text-sm"></p>
-                        </form>
+                        {{ choice_form(choices) }}
                     {% else %}
                         <div>
                             {% if we %}
@@ -178,6 +189,9 @@
                     {% endif %}
                 </div>
 
+                {% if card.switches %}
+                    {{ choice_form(card.switches, card.workout_exercise_id) }}
+                {% endif %}
                 {% if target and target.notes %}
                     <p class="text-sm break-words mb-3">{{ target.notes }}</p>
                 {% endif %}

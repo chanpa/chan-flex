@@ -18,6 +18,9 @@ class OfficialProgram(Base):
     progression: Mapped[str] = mapped_column(String)
     duration_weeks: Mapped[int | None] = mapped_column(Integer)
     workouts: Mapped[list[dict]] = mapped_column(JSON)
+    revisions: Mapped[list[dict]] = mapped_column(
+        JSON, default=list, server_default="[]"
+    )
 
     @property
     def rest_days(self) -> int | None:

@@ -63,11 +63,21 @@ async def start_session(
 async def choose_exercise(
     session_id: str,
     option_id: str = Form(...),
+    previous_id: str | None = Form(None),
+    timer_revision: int = Form(0),
+    selection_id: str | None = Form(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await SessionWrites(db).choose(current_user.id, session_id, option_id)
+        await SessionWrites(db).choose(
+            current_user.id,
+            session_id,
+            option_id,
+            previous_id,
+            timer_revision,
+            selection_id,
+        )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
     except SessionStateConflict as exc:
@@ -241,6 +251,8 @@ async def record_cardio(
         raise HTTPException(status_code=404) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except CardioResultEditConflict as exc:
         return JSONResponse(
             status_code=409,
