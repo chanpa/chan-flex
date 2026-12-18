@@ -705,11 +705,17 @@ async def test_two_accounts_follow_and_edit_independently(
 
     preview_url = "/programs/discover/full-body-ab"
     login_as(anonymous_client, first.id)
+    preview = await anonymous_client.get(preview_url)
+    assert preview.status_code == 200
+    assert f'action="{preview_url}/follow"' in preview.text
     followed = await anonymous_client.post(f"{preview_url}/follow")
     assert followed.status_code == 303
     first_copy = followed.headers["location"]
     assert "Full Body A" in (await anonymous_client.get(first_copy)).text
-    assert "Already following" in (await anonymous_client.get(preview_url)).text
+    preview = await anonymous_client.get(preview_url)
+    assert "Already following" in preview.text
+    assert f'href="{first_copy}"' in preview.text
+    assert f'action="{preview_url}/follow"' not in preview.text
     edit = await anonymous_client.post(
         f"{first_copy}/workouts", data={"name": "Private additional training"}
     )
