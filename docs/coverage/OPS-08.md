@@ -110,3 +110,16 @@ change, changed or unchecked criteria, or issue closure.
 verified criterion. `test_pending_publication_blocks_reconciliation`
 requires publication to resume after a lost checklist response and
 confirms the retry performs no extra writes.
+
+For #250, all five inspection tests in `tests/test_workflow.py` passed.
+`test_inspection_serial_and_stale` shows assignment, moved main and
+unavailable GitHub data from successive processes, preserving the
+checkpoint without creating a lock. `test_inspection_scoped_handoff`
+checks reproducible worker instructions, issue and dependency links,
+stories, revision, shared edits, recovery and coordinator boundaries.
+`test_inspection_pauses_handoff_on_moved_main` and
+`test_inspection_reports_changed_dependencies` flag obsolete inputs.
+`test_inspection_overlap_and_failed_checks` identifies both tickets,
+the next queued child, reviews, CI run and failed job without fetching.
+Tests used temporary Git remotes and simulated GitHub. Live manual blockers,
+story selection and overlap authorization still need coordinator review.

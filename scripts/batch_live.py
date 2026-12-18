@@ -164,17 +164,22 @@ def checkout(ticket, *, merged=False, published=False):
     return head
 
 
+def failed_checks(details):
+    return [
+        check
+        for check in details["statusCheckRollup"] or []
+        if check.get("conclusion") not in (None, "", "SUCCESS", "SKIPPED")
+        or check.get("state") not in (None, "SUCCESS", "PENDING", "EXPECTED")
+    ]
+
+
 def check_preceding(preceding, prs):
     require_publication(preceding)
     pr, run_id, run, details = evidence(preceding, prs, allow_pending=True)
     require(
         run_id == preceding["run"]
         and details["reviewDecision"] != "CHANGES_REQUESTED"
-        and all(
-            check.get("conclusion") in (None, "", "SUCCESS", "SKIPPED")
-            and check.get("state") in (None, "SUCCESS", "PENDING", "EXPECTED")
-            for check in details["statusCheckRollup"]
-        )
+        and not failed_checks(details)
         and (
             run["status"] in {"queued", "in_progress"} or run["conclusion"] == "success"
         ),
@@ -236,8 +241,8 @@ def prepare(parent, batch, ticket, kind, path, update, preceding):
     checkout(current)
 
 
-def integrated(ticket, *, published=False):
-    main = fetch()
+def integrated(ticket, *, published=False, observed_main=None):
+    main = observed_main or fetch()
     head = checkout(ticket, published=published)
     require(
         main == ticket["base"] and head != main and ancestor(main, head),
@@ -347,9 +352,9 @@ def check_run_base(ticket, number, run_id):
         )
 
 
-def evidence(ticket, prs, *, allow_pending=False):
+def evidence(ticket, prs, *, allow_pending=False, observed_main=None):
     require("pending_body" not in ticket, "Finish publication for this revision")
-    head = integrated(ticket, published=True)
+    head = integrated(ticket, published=True, observed_main=observed_main)
     require(ticket.get("verified") == head, "Missing local verification. Run verify")
     active = [p for p in prs if p["state"] == "open"]
     require(len(active) == 1, "Expected one open PR")

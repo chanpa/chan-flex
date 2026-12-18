@@ -1219,3 +1219,120 @@ def test_pending_publication_blocks_reconciliation(
     repo(*publication)
     repo(*BATCH, "reconcile", "2")
     assert json.loads(path.read_text()) == db
+
+
+def test_inspection_serial_and_stale(repo, tracker, prepared, tmp_path):
+    db, save = tracker
+    db["issues/2"]["assignees"] = [{"login": "alex"}]
+    save()
+    checkpoint = tmp_path / ".git/batches/100.json"
+    before = checkpoint.read_bytes()
+    lock = checkpoint.with_suffix(".lock")
+    lock.unlink()
+    status = repo(*BATCH, "status", cwd=prepared).stdout
+    assert "Worker #2" in status and "alex" in status and "Pause" in status
+    assert "pending" not in status and "history" not in status
+    repo("git", "commit", "--allow-empty", "-m", "move")
+    repo("git", "push", "origin", "main")
+    status = repo(*BATCH, "status").stdout
+    assert "stale" in status and "main" in status
+    del db["issues/2"]
+    save()
+    status = repo(*BATCH, "status").stdout
+    assert "unavailable" in status and "Pause" in status
+    assert checkpoint.read_bytes() == before and not lock.exists()
+
+
+def test_inspection_scoped_handoff(repo, tracker, tmp_path):
+    db, save = tracker
+    db["issues/1"]["body"] = "unrelated"
+    db["issues/2"]["body"] = "Preserve OPS-03 and OPS-08"
+    db["issues/2/dependencies/blocked_by"] = [[dict(number=1, state="closed")]]
+    save()
+    repo(*BATCH, "init", "--github", "1", "2")
+    work = tmp_path / "work"
+    repo(*BATCH, "prepare", "2", "feature", work)
+    repo(*BATCH, "record", "2", "implementing", "--note", "recover edits")
+    main = repo("git", "rev-parse", "origin/main").stdout.strip()
+    cmd = (*BATCH, "handoff", "2", "--shared", "hold docs")
+    prompt = repo(*cmd).stdout
+    for value in (
+        str(work),
+        "feature/2-test-a-feature",
+        main,
+        "issues/2",
+        "issues/100",
+        "OPS-03",
+        "OPS-08",
+        "issues/1\n",
+        "hold docs",
+        "recover edits",
+        "implement-spec",
+        "#2 only",
+        "fresh",
+        ":tdd",
+        "merger",
+        "code-review",
+        "Standards",
+        "Spec",
+        "coordinator",
+        "pushes",
+        "closure",
+        "merging",
+    ):
+        assert value in prompt
+    assert "unrelated" not in prompt
+    assert repo(*cmd, cwd=work).stdout == prompt
+    assert repo(*BATCH, "handoff", "1", check=False).returncode
+
+
+def test_inspection_overlap_and_failed_checks(repo, published, tmp_path):
+    db, save = published
+    db["issues/100/sub_issues"].append([dict(number=3), dict(number=4)])
+    for number in (3, 4):
+        db[f"issues/{number}"] = dict(db["issues/2"], number=number)
+        db[f"issues/{number}/dependencies/blocked_by"] = [[]]
+    save()
+    path = tmp_path / ".git/batches/100.json"
+    data = json.loads(path.read_text())
+    for number in (3, 4):
+        data["tickets"].append(dict(stage="queued", issue=number, history=[]))
+    path.write_text(json.dumps(data))
+    repo(*BATCH, "reconcile", "2")
+    repo(*BATCH, "overlap", "enable")
+    repo(*BATCH, "prepare", "3", "feature", tmp_path / "later", "--allow-overlap")
+    before = path.read_bytes()
+    fetch = tmp_path / ".git/FETCH_HEAD"
+    fetch.unlink(missing_ok=True)
+    status = repo(*BATCH, "status").stdout
+    for value in (
+        "Worker #3",
+        "PR #10",
+        "Queued #4",
+        "standards=pass",
+        "spec=pass",
+        "CI 50 success",
+    ):
+        assert value in status
+    db["pr"]["statusCheckRollup"][0]["conclusion"] = "FAILURE"
+    save()
+    status = repo(*BATCH, "status").stdout
+    assert "Pause" in status and "verify" in status and "FAILURE" in status
+    assert "CI 50 success" not in status
+    assert not fetch.exists() and path.read_bytes() == before
+
+
+def test_inspection_pauses_handoff_on_moved_main(repo, prepared):
+    repo("git", "commit", "--allow-empty", "-m", "advance")
+    repo("git", "push", "origin", "main")
+    handoff = repo(*BATCH, "handoff", "2", "--stories", "OPS-08").stdout
+    assert "stale" in handoff and "Pause" in handoff
+    assert "OPS-08" in handoff and "origin/main" in handoff
+
+
+def test_inspection_reports_changed_dependencies(repo, prepared, tracker):
+    db, save = tracker
+    db["issues/2/dependencies/blocked_by"] = [[dict(number=1, state="closed")]]
+    save()
+    output = repo(*BATCH, "handoff", "2").stdout
+    assert "issues/1" in output and "stale" in output and "Pause" in output
