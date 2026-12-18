@@ -157,7 +157,7 @@ def checkout(ticket, *, merged=False, published=False):
     return head
 
 
-def prepare(parent, batch, ticket, kind, path, update):
+def prepare(parent, batch, ticket, kind, path, update, preceding):
     main = fetch()
     number = ticket["issue"]
     require(number in children(parent), "No longer a child")
@@ -166,8 +166,17 @@ def prepare(parent, batch, ticket, kind, path, update):
     require(not info.get("stage"), "Already merged. Reconcile first")
     require(not info["blockers"], ", ".join(info["blockers"]))
     allowed = {ticket.get("pr")}
-    if batch["overlap"] and ticket["stage"] in ("queued", "implementing"):
-        allowed.update(t["pr"] for t in batch["tickets"] if t["stage"] == "verifying")
+    if preceding:
+        pr, run_id, run, _ = evidence(preceding, prs)
+        require(
+            run_id == preceding["run"]
+            and (
+                run["status"] in {"queued", "in_progress"}
+                or run["conclusion"] == "success"
+            ),
+            "Pause later work and reconcile preceding CI",
+        )
+        allowed.add(pr)
     for pr in prs:
         if pr["state"] == "open":
             require(pr["number"] in allowed, f"Reconcile existing PR #{pr['number']}")
@@ -199,6 +208,7 @@ def prepare(parent, batch, ticket, kind, path, update):
         number,
         "implementing",
         dict(**info, branch=branch, worktree=str(path), head=main, base=main),
+        allow_overlap=preceding is not None,
     )
     current = next(t for t in batch["tickets"] if t["issue"] == number)
     if not local:
@@ -365,8 +375,7 @@ def reconcile(parent, batch, ticket, update):
 
 def eligible(ticket):
     require(
-        ticket["stage"] == "verifying"
-        and ticket.get("spec") == ticket.get("standards") == "pass",
+        ticket["stage"] == "verifying",
         "Missing current reviews",
     )
     number, run_id, run, pr = evidence(ticket, pulls())

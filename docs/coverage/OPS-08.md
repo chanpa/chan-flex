@@ -27,3 +27,14 @@ backups while allowing pytest cache removal.
 confirming closure and a unique merge.
 The tests substitute GitHub CLI and a small verify-local target. A live
 batch with hosted checks remains pending.
+
+For #246, `tests/test_workflow.py` exercises separate review gates in
+`test_only_separate_review_records_can_approve`, including unchanged state
+after combined decisions and preserved optional notes.
+`test_review_reset_retains_history` checks both SHA changes, a blocker
+and CI repair. `test_legacy_combined_approvals_need_new_reviews` rejects
+ambiguous evidence without rewriting the checkpoint.
+`test_overlap_changes_and_repairs_pause_later_work` checks repeated
+authorization, order, pause and retained edits across processes.
+`test_overlap_prepare_checks_preceding_ci` blocks a failed run and checks
+withdrawal from another worktree. Live worker coordination remains manual.

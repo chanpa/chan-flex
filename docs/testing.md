@@ -247,3 +247,11 @@ main push run for each exact merge SHA. It exits unsuccessfully on gaps.
 Verification runs make verify-local in the recorded worktree and sends
 its log to stderr. Keep the worktree clean. Cleanup uses git worktree
 remove without force, so save any ignored files you need first.
+
+Exercise overlap with `overlap enable` and `overlap disable` on a disposable
+batch. Check `show` from a linked worktree for the change history. Even
+when enabled, a later worker needs current permission and an explicit
+`--allow-overlap` on prepare and record while its predecessor verifies.
+A blocked decision, changed base or head, or return to implementing clears
+current approvals and verification. Inspect history for previous decisions.
+Record the revision first, then each decision in its own review command.

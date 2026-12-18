@@ -29,7 +29,63 @@ def initialize(order, overlap):
     }
 
 
-def update(batch, issue, stage, fields):
+REVIEWS = {"standards", "spec"}
+
+
+def approved(ticket):
+    revision = (ticket.get("base"), ticket.get("head"))
+    if not all(re.fullmatch("[a-f0-9]{40}", sha or "") for sha in revision):
+        return False
+    if any(ticket.get(key) != "pass" for key in REVIEWS):
+        return False
+    seen = set()
+    for event in reversed(ticket["history"]):
+        if (
+            event["stage"] == "implementing"
+            or (event.get("base", revision[0]), event.get("head", revision[1]))
+            != revision
+        ):
+            break
+        decisions = REVIEWS.intersection(event)
+        if not decisions:
+            continue
+        if (
+            event["stage"] != "review"
+            or len(decisions) != 1
+            or (event.get("base"), event.get("head")) != revision
+            or any(event[key] != "pass" for key in decisions)
+        ):
+            break
+        seen.update(decisions)
+        if seen == REVIEWS:
+            return True
+    return False
+
+
+def check_order(batch, ticket, stage, allow_overlap=False):
+    tickets = batch["tickets"]
+    prior = [t for t in tickets[: tickets.index(ticket)] if t["stage"] != "merged"]
+    if not prior or stage == "queued":
+        return
+    if stage in {"verifying", "merged"}:
+        raise ValueError("Wait for prior merges before publishing")
+    if not (
+        allow_overlap
+        and batch["overlap"]
+        and len(prior) == 1
+        and prior[0]["stage"] == "verifying"
+        and approved(prior[0])
+        and prior[0].get("pr")
+        and prior[0].get("run")
+    ):
+        raise ValueError(
+            "Wait for earlier tickets or confirm authorized overlap during verification"
+        )
+
+    return prior[0]
+
+
+def update(batch, issue, stage, fields, *, allow_overlap=False):
     tickets = batch["tickets"]
     index = next((i for i, t in enumerate(tickets) if t["issue"] == issue), None)
     if index is None:
@@ -41,12 +97,19 @@ def update(batch, issue, stage, fields):
         or old["stage"] == "merged"
     ):
         raise ValueError("Invalid stage transition")
-    prior = [t for t in tickets[:index] if t["stage"] != "merged"]
-    if old["stage"] == "queued" and stage == "implementing" and prior:
-        if not batch["overlap"] or [t["stage"] for t in prior] != ["verifying"]:
-            raise ValueError("Wait for earlier tickets")
-    if prior and stage in {"verifying", "merged"}:
+    if check_order(batch, old, stage, allow_overlap) and {
+        "pr",
+        "run",
+        "merge",
+    }.intersection(fields):
         raise ValueError("Wait for prior merges before publishing")
+    if "depends" in fields and any(
+        t["issue"] in old.get("depends", [])
+        and t["stage"] != "merged"
+        and t["issue"] not in fields["depends"]
+        for t in tickets
+    ):
+        raise ValueError("Cannot drop an unmerged dependency")
     ticket = {**old, **fields, "stage": stage}
     if stage != "queued":
         if "depends" not in ticket:
@@ -63,20 +126,27 @@ def update(batch, issue, stage, fields):
         for key in ["base", "head"]:
             if not re.fullmatch("[a-f0-9]{40}", ticket.get(key, "")):
                 raise ValueError(f"Record full {key} SHA")
+    decisions = REVIEWS.intersection(fields)
+    if decisions and (stage != "review" or len(decisions) != 1):
+        raise ValueError("Record one decision at a time in review")
     changed = any(old.get(k) != ticket.get(k) for k in ("base", "head"))
-    if changed and stage in {"verifying", "merged"}:
+    if changed and (decisions or stage in {"verifying", "merged"}):
         raise ValueError("Review the updated tree first")
-    if changed or stage == "implementing":
+    if (
+        changed
+        or stage == "implementing"
+        or any(fields[k] == "blocked" for k in decisions)
+    ):
         for key in ("standards", "spec", "run", "verified"):
             ticket.pop(key, None)
     if stage in {"verifying", "merged"} and not (
-        ticket.get("pr")
-        and ticket.get("run")
-        and ticket.get("standards") == ticket.get("spec") == "pass"
+        ticket.get("pr") and ticket.get("run") and approved(old)
     ):
         raise ValueError("Require both reviews, PR and CI run")
     if stage == "merged" and not re.fullmatch("[a-f0-9]{40}", ticket.get("merge", "")):
         raise ValueError("Record merge SHA verified on main")
+    if decisions:
+        fields = dict(fields, base=ticket["base"], head=ticket["head"])
     ticket["history"] = [*old["history"], {**fields, "stage": stage}]
     tickets[index] = ticket
 
@@ -98,6 +168,9 @@ def main():
     init.add_argument("order", type=int, nargs="+")
     init.add_argument("--overlap", action="store_true")
     init.add_argument("--github", action="store_true")
+    overlap = commands.add_parser("overlap")
+    overlap.add_argument("mode", choices=["enable", "disable"])
+    overlap.add_argument("--note")
     commands.add_parser("show")
     commands.add_parser("audit")
     for command in ("verify", "reconcile", "eligible", "cleanup"):
@@ -107,6 +180,8 @@ def main():
     prepare.add_argument("kind")
     prepare.add_argument("path", type=Path)
     record = commands.add_parser("record")
+    for command in (prepare, record):
+        command.add_argument("--allow-overlap", action="store_true")
     record.add_argument("issue", type=int)
     record.add_argument("stage", choices=STAGES)
     record.add_argument("--depends", nargs="*", type=int)
@@ -139,6 +214,11 @@ def main():
                 batch = json.loads(path.read_text())
                 if batch["version"] != 1:
                     parser.error("Unknown checkpoint version")
+                if args.action == "overlap":
+                    batch["overlap"] = args.mode == "enable"
+                    batch.setdefault("overlap_history", []).append(
+                        dict(overlap=batch["overlap"], note=args.note)
+                    )
                 if args.action in (
                     "prepare",
                     "verify",
@@ -150,7 +230,10 @@ def main():
                         (t for t in batch["tickets"] if t["issue"] == args.issue), None
                     )
                     live.require(ticket, "Unknown ticket")
+                    if args.action in {"verify", "eligible"}:
+                        check_order(batch, ticket, "verifying")
                     if args.action == "eligible":
+                        live.require(approved(ticket), "Missing current reviews")
                         live.eligible(ticket)
                         print(
                             f"#{args.issue} eligible at {ticket['head']}. Maintainer permission required"
@@ -165,17 +248,33 @@ def main():
                             save(path, batch)
                         live.verify(ticket)
                     else:
+                        preceding = check_order(
+                            batch, ticket, "implementing", args.allow_overlap
+                        )
                         live.prepare(
-                            args.parent, batch, ticket, args.kind, args.path, update
+                            args.parent,
+                            batch,
+                            ticket,
+                            args.kind,
+                            args.path,
+                            update,
+                            preceding,
                         )
                 if args.action == "record":
                     fields = {
                         k: v
                         for k, v in vars(args).items()
                         if v is not None
-                        and k not in {"parent", "action", "issue", "stage"}
+                        and k
+                        not in {"parent", "action", "issue", "stage", "allow_overlap"}
                     }
-                    update(batch, args.issue, args.stage, fields)
+                    update(
+                        batch,
+                        args.issue,
+                        args.stage,
+                        fields,
+                        allow_overlap=args.allow_overlap,
+                    )
         except (ValueError, OSError, subprocess.CalledProcessError, KeyError) as err:
             parser.error(str(err))
         if args.action != "show":
