@@ -160,14 +160,6 @@ def snapshot_workout(workout: Workout) -> dict:
     }
 
 
-def position_equipment(snapshot: dict) -> tuple[frozenset[str | None], ...]:
-    return tuple(
-        frozenset(item for option in choices for item in option.equipment)
-        for workout in published_workouts(snapshot)
-        for choices in workout.positions
-    )
-
-
 def prescribed_exercise_names(workouts: list[PublishedWorkout]) -> set[str]:
     return {
         option.name
@@ -189,6 +181,11 @@ def build_workouts(
             exercises=[
                 WorkoutExercise(
                     exercise_id=exercise_ids[option.name],
+                    published_equipment={
+                        "requirements": sorted(option.requirements)
+                        if option.requirements is not None
+                        else None
+                    },
                     position=position,
                     option_index=index,
                     sets=option.sets,

@@ -1171,3 +1171,129 @@ async def test_verified_requirements_per_option(client, db_session, catalog_list
     assert preview.text.count("Requirements unknown") == (10 if official else 11)
     assert preview.text.count("Treadmill") == 1
     assert preview.text.count("No extra equipment") == 1
+
+
+async def test_setup_filters_require_one_verified_option_at_every_position(
+    client, db_session, catalog_listing
+):
+    listing = catalog_listing
+    pull = {"name": "Pull-Up", "equipment": "bodyweight"}
+    custom = {
+        "name": "Custom lift",
+        "equipment": "dumbbell",
+        "requirements": ["dumbbell", "bench"],
+    }
+    bar = {
+        "name": "Custom press",
+        "equipment": "barbell",
+        "requirements": ["barbell", "plates", "rack"],
+    }
+    unknown = {"name": "Unverified", "equipment": "bodyweight"}
+    squat = {"name": "Custom squat", "equipment": "bodyweight", "requirements": []}
+
+    async def publish(first, second):
+        workouts = [
+            {"name": "A", "exercises": [first]},
+            {"name": "B", "exercises": [second]},
+        ]
+        if isinstance(listing, OfficialProgram):
+            listing.workouts = workouts
+        else:
+            listing.snapshot = {**listing.snapshot, "workouts": workouts}
+        await db_session.commit()
+
+    async def matches(setup):
+        response = await client.get(f"/programs/discover?setup={setup}")
+        return f"/programs/discover/{listing.id}?" in response.text
+
+    await publish(pull, squat)
+    assert not await matches("barbell")
+    assert not await matches("dumbbell")
+    await publish(custom, bar)
+    assert not await matches("barbell")
+    assert not await matches("dumbbell")
+    await publish({**pull, "alternatives": [bar, custom]}, unknown)
+    assert not await matches("barbell")
+    await publish({**pull, "alternatives": [bar, custom]}, squat)
+    assert await matches("barbell")
+    assert await matches("dumbbell")
+    assert not await matches("barbell&equipment=dumbbell&equipment=bodyweight")
+    assert not await matches("barbell&search=nonexistent")
+
+
+async def test_setup_is_private_to_a_personal_program(
+    client, catalog_listing, follower, community_listing, login_as
+):
+    follower_id = follower.id
+    url = f"/programs/discover/{catalog_listing.id}"
+
+    def selected(page):
+        return findall(r'<option\s+value="([^"]*)"\s+selected', page.text)
+
+    assert selected(await client.get(url + "?setup=dumbbell")) == ["dumbbell"]
+    copy = (await client.post(url + "/follow", data={"setup": "barbell"})).headers[
+        "location"
+    ]
+    assert selected(await client.get(copy)) == ["barbell"]
+    assert (
+        await client.post(copy + "/setup", data={"setup": "wrong"})
+    ).status_code == 422
+    assert (
+        await client.post(copy + "/setup", data={"setup": "dumbbell"})
+    ).status_code == 303
+    await client.post(url + "/follow", data={"setup": "barbell"})
+    assert selected(await client.get(copy)) == ["dumbbell"]
+    client.cookies.clear()
+    login_as(client, community_listing.author_id)
+    assert (
+        await client.post(copy + "/setup", data={"setup": "barbell"})
+    ).status_code == 404
+    assert not selected(await client.get(url))
+    client.cookies.clear()
+    login_as(client, follower_id)
+    assert (await client.post(copy + "/setup", data={"setup": ""})).status_code == 303
+    assert selected(await client.get(copy)) == [""]
+
+
+async def test_community_setup_uses_published_requirements_when_catalog_changes(
+    client, db_session, community_listing, follower, workout_with_exercise
+):
+    listing = community_listing
+    original = workout_with_exercise["exercise"]
+    original.requirements = ["barbell", "plates", "step"]
+    legacy = Exercise(
+        name="Legacy lift",
+        category=original.category,
+        equipment=original.equipment,
+        requirements=["barbell", "plates"],
+    )
+    db_session.add(legacy)
+    position = {
+        "name": legacy.name,
+        "sets": 3,
+        "reps": 4,
+        "alternatives": [
+            {
+                "name": original.name,
+                "sets": 1,
+                "reps": 8,
+                "equipment": "barbell",
+                "requirements": ["barbell", "plates"],
+            }
+        ],
+    }
+    listing.snapshot = {
+        **listing.snapshot,
+        "workouts": [{"name": "Training", "exercises": [position]}],
+    }
+    await db_session.commit()
+    assert listing.name in (await client.get("/programs/discover?setup=barbell")).text
+    copy = (await client.post(follow_url(listing), data={"setup": "barbell"})).headers[
+        "location"
+    ]
+    workout = findall(
+        f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+    )[0]
+    active = await client.post(workout + "/start", follow_redirects=True)
+    assert active.text.count("data-set-url=") == 1
+    assert "Legacy lift" in active.text

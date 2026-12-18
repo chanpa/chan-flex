@@ -49,6 +49,7 @@ class Program(Base):
         Boolean, default=False, server_default=false()
     )
 
+    equipment_setup: Mapped[str | None] = mapped_column(String(16))
     schedule: Mapped[dict[str, str] | None] = mapped_column(JSON)
     rest_days: Mapped[int | None] = mapped_column(Integer)
     progression: Mapped[str | None] = mapped_column(Text)
@@ -229,6 +230,10 @@ class WorkoutExercise(Base):
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
     exercise_id: Mapped[str] = mapped_column(ForeignKey("exercises.id"), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
+    # A missing snapshot uses the catalog. A published unknown stays unknown.
+    published_equipment: Mapped[dict[str, list[str] | None] | None] = mapped_column(
+        JSON(none_as_null=True)
+    )
     option_index: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     sets: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=3)
     reps: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=10)

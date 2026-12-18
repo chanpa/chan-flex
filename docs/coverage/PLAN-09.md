@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It checks the suggested preference before following and on the new personal copy.
+
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` follows a listing, stops, sees fresh and restore choices, restores the same copy, returns through the Already following link, and starts a copied Workout directly from its Program row at mobile and desktop widths. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` starts fresh and restores the older of two copies by identity.
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
@@ -19,3 +21,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_official_upgrade_review_preserves_history` checks the existing plan, session and Run stay intact across repeat upgrades. `test_sample_and_followed_workouts_start_with_the_same_ordered_prescriptions` compares new followers’ captured options against every fresh sample.
 
 `test_publication_excludes_personal_selections_and_training` starts the author’s next Workout with a switch available and a separate follower’s copy with options open and no generated sets. This two-account check uses HTTP.
+
+`test_setup_is_private_to_a_personal_program` changes the suggestion on Follow, rejects invalid and cross-account changes, preserves a later change through repeat Follow and clears it. These cases use HTTP.

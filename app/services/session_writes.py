@@ -32,7 +32,7 @@ from app.services.workout_prescriptions import (
     choose_occurrence,
     discard_pending_choices,
     current_selection_id,
-    remember_choices,
+    preselect_choices,
 )
 
 
@@ -118,7 +118,7 @@ class SessionWrites:
             history = await SessionRepository(self.db).performed_options(
                 user_id, workout_id
             )
-            remember_choices(session, history)
+            preselect_choices(session, history, exercises, program.equipment_setup)
         await program_runs.start_session(self.db, program, session)
         for occurrence in session.prescription:
             self._add_sets(session, occurrence)

@@ -17,3 +17,5 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_publication_preserves_choices_until_follower_starts_fresh` checks the first option stays unknown and a custom alternative retains both dumbbells and a bench in its published preview after the catalog changes. `test_cardio_choices_match_across_previews_and_follow` checks equipment appears alongside the copied targets and notes and each published option retains its own activity type.
 
 `test_publication_excludes_personal_selections_and_training` compares publication snapshots across a completed choice, update and republication. The author sees a remembered choice while a follower starts without one. Snapshot equality is checked in the integration suite.
+
+`test_publication_excludes_personal_selections_and_training` sets a private Dumbbell preference and verifies unchanged publication digest and snapshots through update and republication. A follower starts without that preference. Covered over HTTP.

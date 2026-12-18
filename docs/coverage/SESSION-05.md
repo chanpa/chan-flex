@@ -13,3 +13,5 @@
 `test_stale_timer_controls_and_finish_review_after_reselection` starts a new Cycling timer in another tab after switching away and back. Finish in the original tab asks for review of Cycling and accepts Discard timer and finish on the next attempt.
 
 `test_finish_refresh_after_another_tab_times_a_different_option` leaves Outdoor Walking running in another tab. Trying to discard Cycling in the original tab keeps a draft duration visible and warns that refreshing will discard unsaved entries. After choosing Refresh session, the user can review Outdoor Walking and discard its timer to finish.
+
+`test_setup_defaults_resume_switch_and_remember_only_compatible_work` finishes an untouched Barbell default and finds no skipped work. The previous Curl remains remembered. Covered over HTTP.

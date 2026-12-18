@@ -13,6 +13,7 @@ from app.services.activity_types import (
     measurement_unit,
 )
 from app.services.cardio_results import CardioOccurrence
+from app.services.equipment import EquipmentContext, fits_setup, valid_requirements
 
 type Occurrence = dict[str, object]
 
@@ -156,12 +157,35 @@ def performance_order(session: WorkoutSession) -> list[str]:
     return sorted(order, key=lambda key: times.get(key, datetime.max))
 
 
-def remember_choices(
-    session: WorkoutSession, history: list[tuple[str, list[str]]]
+def _requirements(row: WorkoutExercise) -> frozenset[str] | None:
+    if row.published_equipment is not None:
+        items = row.published_equipment["requirements"]
+        return frozenset(items) if items is not None else None
+    items = row.exercise.requirements
+    if valid_requirements(items, EquipmentContext.from_exercise(row.exercise)):
+        return frozenset(items)
+    return None
+
+
+def preselect_choices(
+    session: WorkoutSession,
+    history: list[tuple[str, list[str]]],
+    exercises: list[WorkoutExercise],
+    setup: str | None,
 ) -> None:
     groups = {
         option["workout_exercise_id"]: key for key, option in _pending_options(session)
     }
+    defaults = {}
+    compatible = set()
+    if setup:
+        for row in exercises:
+            if row.id not in groups:
+                continue
+            if fits_setup(setup, _requirements(row)):
+                compatible.add(row.id)
+                defaults.setdefault(groups[row.id], row.id)
+
     unresolved = set(groups.values())
     for key, siblings in history:
         if not unresolved:
@@ -172,9 +196,11 @@ def remember_choices(
             group = groups.get(sibling)
             if group in unresolved:
                 unresolved.remove(group)
-                if groups.get(key) == group:
-                    choose_occurrence(session, key, remembered=True)
+                if groups.get(key) == group and (not setup or key in compatible):
+                    defaults[group] = key
                 break
+    for option in defaults.values():
+        choose_occurrence(session, option, preselected=True)
 
 
 def choose_occurrence(
@@ -182,7 +208,7 @@ def choose_occurrence(
     option_id: str,
     previous_id: str | None = None,
     *,
-    remembered: bool = False,
+    preselected: bool = False,
 ) -> Occurrence | None:
     for group_id, option in _pending_options(session):
         if option["workout_exercise_id"] != option_id:
@@ -202,8 +228,8 @@ def choose_occurrence(
         occurrence["alternative_ids"] = [
             row["workout_exercise_id"] for row in session.pending_choices[group_id]
         ]
-        if remembered:
-            occurrence["remembered"] = True
+        if preselected:
+            occurrence["preselected"] = True
         session.exercise_order = [
             option_id if key == group_id else key for key in performance_order(session)
         ]
@@ -225,7 +251,11 @@ def discard_pending_choices(
         completed = performed(session)
         for row in session.prescription or []:
             key = row["workout_exercise_id"]
-            if row.get("remembered") and key not in completed and key != recorded_timer:
+            if (
+                (row.get("remembered") or row.get("preselected"))
+                and key not in completed
+                and key != recorded_timer
+            ):
                 unresolved.add(key)
         session.exercise_order = [
             key for key in performance_order(session) if key not in unresolved

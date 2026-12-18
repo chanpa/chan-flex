@@ -39,7 +39,7 @@ SECRET_KEY = "playwright-test-secret"
 
 
 @pytest.fixture(scope="module")
-def browser_app(tmp_path_factory):
+def browser_app(tmp_path_factory, request):
     temp_dir = tmp_path_factory.mktemp("playwright")
     database_path = temp_dir / "playwright.db"
     db_engine = create_engine(f"sqlite:///{database_path}")
@@ -54,7 +54,11 @@ def browser_app(tmp_path_factory):
             timeout=30,
         )
 
-    upgrade("20261216_program_runs")
+    upgrade(
+        "head"
+        if getattr(request, "param", None) == "fresh"
+        else "20261216_program_runs"
+    )
 
     with Session(db_engine) as db:
         user = User(
