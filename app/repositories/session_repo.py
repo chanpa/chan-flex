@@ -104,20 +104,28 @@ class SessionRepository:
         return {row.id: row for row in rows}
 
     async def get_recent_workout_exercise_appearances(
-        self, workout_id: str, user_id: str, workout_exercise_ids: list[str]
+        self,
+        workout_id: str,
+        user_id: str,
+        workout_exercise_ids: list[str],
+        *,
+        for_suggestions: bool = False,
     ) -> dict[str, list[WorkoutExerciseAppearance]]:
         if not workout_exercise_ids:
             return {}
 
+        chronology = (
+            WorkoutSession.finished_at if for_suggestions else WorkoutSession.started_at
+        )
         # Dense rank gives every qualifying set in one appearance the same rank.
-        ranked_sets = (
+        query = (
             select(
                 SessionSet.id.label("set_id"),
                 WorkoutSession.finished_at,
                 func.dense_rank()
                 .over(
                     partition_by=SessionSet.workout_exercise_id,
-                    order_by=(WorkoutSession.started_at.desc(), WorkoutSession.id),
+                    order_by=(chronology.desc(), WorkoutSession.id),
                 )
                 .label("appearance_rank"),
             )
@@ -128,14 +136,16 @@ class SessionRepository:
                 WorkoutSession.finished_at.is_not(None),
                 SessionSet.workout_exercise_id.in_(workout_exercise_ids),
                 SessionSet.completed.is_(True),
-                SessionSet.reps_completed.is_not(None),
             )
-            .subquery()
         )
+        # A weight alone can guide the next set, but comparisons need rep counts.
+        if not for_suggestions:
+            query = query.where(SessionSet.reps_completed.is_not(None))
+        ranked_sets = query.subquery()
         result = await self.session.execute(
             select(SessionSet, ranked_sets.c.finished_at)
             .join(ranked_sets, ranked_sets.c.set_id == SessionSet.id)
-            .where(ranked_sets.c.appearance_rank <= 2)
+            .where(ranked_sets.c.appearance_rank <= (1 if for_suggestions else 2))
             .order_by(
                 SessionSet.workout_exercise_id,
                 ranked_sets.c.appearance_rank,

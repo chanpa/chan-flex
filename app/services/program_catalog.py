@@ -51,7 +51,6 @@ class CommunityDetails:
     original_program_id: str | None
     source_catalog_listing_id: str | None
     source_author: str | None
-    revisions: list[dict]
 
 
 @dataclass(frozen=True)
@@ -61,6 +60,7 @@ class CatalogListing:
     description: str
     author: str
     revision: int
+    revisions: list[dict]
     snapshot: dict
     goals: tuple[str, ...]
     experience: str | None
@@ -90,6 +90,7 @@ class CatalogListing:
         )
         return cls(
             revision=program.revision,
+            revisions=program.revisions,
             name=program.name,
             description=program.description,
             key=ListingKey("official", program.id),
@@ -112,6 +113,7 @@ class CatalogListing:
     def from_community(cls, program: CommunityProgram) -> "CatalogListing":
         return cls(
             revision=program.revision,
+            revisions=program.revisions,
             name=program.name,
             description=program.description,
             key=ListingKey("community", program.id),
@@ -120,7 +122,6 @@ class CatalogListing:
                 original_program_id=program.source_program_id,
                 source_catalog_listing_id=program.source_catalog_listing_id,
                 source_author=program.source_author,
-                revisions=program.revisions,
             ),
             author=program.display_name,
             goals=tuple(program.goals),
@@ -176,11 +177,9 @@ class ProgramCatalog:
     async def public_listing(
         self, listing_id: str, *, for_update: bool = False
     ) -> CatalogListing:
-        official = await self.db.scalar(
-            _OFFICIAL.where(OfficialProgram.id == listing_id)
-        )
+        official = await self.public_official(listing_id, for_update=for_update)
         if official is not None:
-            return CatalogListing.from_official(official)
+            return official
         community = await self.public_community(listing_id, for_update=for_update)
         if community is None:
             raise PlanNotFound("Program not found")
@@ -197,6 +196,15 @@ class ProgramCatalog:
         followed = next((copy for copy, _ in copies if not copy.is_archived), None)
         return PreviewActions(False, followed, [] if followed else copies)
 
+    async def public_official(
+        self, listing_id: str, *, for_update: bool = False
+    ) -> CatalogListing | None:
+        query = _OFFICIAL.where(OfficialProgram.id == listing_id)
+        if for_update:
+            query = query.with_for_update()
+        row = await self.db.scalar(query)
+        return CatalogListing.from_official(row) if row else None
+
     async def public_community(
         self, listing_id: str, *, for_update: bool = False
     ) -> CatalogListing | None:
@@ -212,10 +220,7 @@ class ProgramCatalog:
         if key is None:
             return None
         if key.source == "official":
-            official = await self.db.scalar(
-                _OFFICIAL.where(OfficialProgram.id == key.id)
-            )
-            return CatalogListing.from_official(official) if official else None
+            return await self.public_official(key.id)
         community = await self.db.scalar(
             _COMMUNITY.where(CommunityProgram.id == key.id)
         )

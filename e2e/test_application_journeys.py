@@ -2522,6 +2522,9 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                 preview = page.url
                 follow = page.get_by_role("button", name="Follow Program", exact=True)
                 await assert_preview_actions_share_row(page, follow)
+                await expect(
+                    page.get_by_role("heading", name="Dumbbell Bench Press", exact=True)
+                ).to_be_visible()
                 await follow.click()
                 personal_copy = page.url
                 await expect(
@@ -2553,6 +2556,12 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                     "button", name=f"Start {workout}", exact=True
                 ).click()
                 await expect(page).to_have_url(re.compile(r"/sessions/[a-f0-9-]+$"))
+                await page.get_by_role(
+                    "button", name="Dumbbell Bench Press", exact=True
+                ).click()
+                await expect(
+                    page.get_by_role("link", name="Dumbbell Bench Press", exact=True)
+                ).to_be_visible()
                 page.once("dialog", lambda dialog: dialog.accept())
                 finish = page.locator(
                     "button[form='finish-form']"

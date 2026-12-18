@@ -6,6 +6,8 @@
 
 ## Other evidence and remaining checks
 
-Workout history tests check matching by Exercise and set.
+`test_weight_only_suggestion_stays_on_the_logged_set` logs 75 kg with blank reps on set two only. After finishing and starting again, both sets suggest eight prescribed reps and only set two suggests 75 kg.
 
 The workout history test `test_active_session_detail_assembles_suggestions_per_exercise_and_set` checks separate targets and prior values for repeated occurrences, including zero and fallback to prescribed reps. `test_mixed_session_cards_keep_each_occurrence_after_choice_and_reorder` verifies over HTTP that only the second strength occurrence suggests its prior 45 kg and six reps.
+
+`test_power_loads_survive_switching_lifts_and_training_days` records 75 kg on Lower Power, 25 kg on a different choice and 55 kg for the same lift on Lower Hypertrophy. Returning to the original lift on Lower Power suggests 75 kg.

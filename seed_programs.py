@@ -9,7 +9,7 @@ from app import is_prod
 from app.auth.adapters import LocalAuthAdapter
 from app.db.cli import AsyncSessionLocal
 from app.db.models import Program
-from app.official_program_templates_v1 import PROGRAMS
+from app.official_program_templates_v2 import PROGRAMS
 from app.repositories.user_repo import UserRepository
 from app.services.personal_programs import add_samples
 from app.services.plan_writes import PlanUnavailable

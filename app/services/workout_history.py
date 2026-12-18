@@ -26,8 +26,8 @@ from app.services.cardio_targets import (
     format_measurement_value,
     is_cardio_prescription,
 )
-from app.services.cardio_totals import cardio_totals
 from app.services.cardio_timers import timer_snapshot
+from app.services.cardio_totals import cardio_totals
 from app.services.progress import ProgressService
 from app.services.session_order import completion_positions
 from app.services.timezones import local_datetime
@@ -124,13 +124,24 @@ class WorkoutHistory:
         if session is None:
             return None
 
-        previous = await self.sessions.get_last_completed_for_workout(
-            workout_id=session.workout_id,
-            user_id=user_id,
-            exclude_session_id=session.id,
-            before_finished_at=session.finished_at,
-        )
-        cards = await self._session_cards(session, previous, timezone_name)
+        if session.is_finished:
+            previous = await self.sessions.get_last_completed_for_workout(
+                workout_id=session.workout_id,
+                user_id=user_id,
+                exclude_session_id=session.id,
+                before_finished_at=session.finished_at,
+            )
+            prior_sets = _sets_by_occurrence(previous)
+        else:
+            # Another choice may have occupied this position on the last visit.
+            appearances = await self.sessions.get_recent_workout_exercise_appearances(
+                session.workout_id,
+                user_id,
+                list(_sets_by_occurrence(session)),
+                for_suggestions=True,
+            )
+            prior_sets = {key: visits[0].sets for key, visits in appearances.items()}
+        cards = await self._session_cards(session, prior_sets, timezone_name)
         return {
             "ws": session,
             "cards": cards,
@@ -144,13 +155,12 @@ class WorkoutHistory:
     async def _session_cards(
         self,
         session: WorkoutSession,
-        previous: WorkoutSession | None,
+        prior_sets: dict[str, list[SessionSet]],
         timezone_name: str | None,
     ) -> list[SessionCard]:
         targets = prescribed_occurrences(session)
         pending = pending_choices(session)
         sets = _sets_by_occurrence(session)
-        prior_sets = _sets_by_occurrence(previous)
         cardio = cardio_occurrences(session)
         results = {row.workout_exercise_id: row for row in session.cardio_results}
         occurrences = await self.sessions.get_occurrences(
