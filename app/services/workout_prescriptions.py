@@ -3,6 +3,7 @@
 from datetime import datetime
 from itertools import groupby
 from operator import itemgetter
+from uuid import uuid4
 
 from app.db.models import WorkoutExercise, WorkoutSession
 from app.db.models.exercise import ActivityType
@@ -193,6 +194,7 @@ def choose_occurrence(
         selected.pop(current, None)
         occurrence = dict(option)
         del occurrence["name"]
+        occurrence["selection_id"] = str(uuid4())
         occurrence["alternative_ids"] = [
             row["workout_exercise_id"] for row in session.pending_choices[group_id]
         ]

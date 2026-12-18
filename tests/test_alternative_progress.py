@@ -4,7 +4,7 @@ import pytest
 
 from app.db.models import Exercise, WorkoutExercise
 from app.db.models.exercise import ActivityType, ExerciseType
-from tests.html_helpers import compact_html
+from tests.html_helpers import compact_html, selection_id
 
 
 @pytest.mark.asyncio
@@ -59,6 +59,9 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     db_session.add_all([seated, cycling, walking])
     await db_session.commit()
 
+    def selection(page, option):
+        return selection_id(page.text, option.id)
+
     async def start(strength, cardio, previous=(None, None)):
         response = await client.post(f"{path}/start")
         assert response.status_code == 303
@@ -70,11 +73,12 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
             if prior:
                 assert f'id="exercise-{prior.id}"' in pending.text
                 data["previous_id"] = prior.id
+                data["selection_id"] = selection(pending, prior)
             chosen = await client.post(f"{url}/choose", data=data)
             assert chosen.status_code == 303
         return url
 
-    async def finish(url, weight, cardio, seconds):
+    async def finish(url, weight, cardio, seconds, discarded=None):
         page = await client.get(url)
         for set_url in re.findall(r'data-set-url="([^"]+)"', page.text):
             logged = await client.post(
@@ -82,13 +86,34 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
             )
             assert logged.status_code == 200
         saved = await client.post(
-            f"{url}/cardio/{cardio.id}/log", data={"duration": seconds}
+            f"{url}/cardio/{cardio.id}/log",
+            data={"duration": seconds, "selection_id": selection(page, cardio)},
         )
         assert saved.status_code == 200
+        if discarded:
+            endpoint = f"{url}/cardio/{cardio.id}"
+            stale = {"selection_id": discarded, "duration": 10}
+            for action in ("log", "edit"):
+                assert (
+                    await client.post(f"{endpoint}/{action}", data=stale)
+                ).status_code == 409
+            correction = {
+                "duration": seconds,
+                "selection_id": selection(await client.get(url), cardio),
+                "notes": "Corrected",
+            }
+            assert (
+                await client.post(f"{endpoint}/edit", data=correction)
+            ).status_code == 200
         other = walking if cardio == cycling else cycling
         assert (
             await client.post(
-                f"{url}/choose", data={"option_id": other.id, "previous_id": cardio.id}
+                f"{url}/choose",
+                data={
+                    "option_id": other.id,
+                    "previous_id": cardio.id,
+                    "selection_id": selection(page, cardio),
+                },
             )
         ).status_code == 409
         assert (await client.post(f"{url}/finish")).status_code == 303
@@ -110,11 +135,18 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     assert (
         await client.post(f"{first}/cardio/{walking.id}/log", data={"duration": 600})
     ).status_code == 404
+    discarded = selection(resumed, cycling)
     timer = f"{first}/cardio/{cycling.id}/timer"
     assert (
-        await client.post(timer, json={"action": "start", "revision": 0})
+        await client.post(
+            timer, json={"action": "start", "revision": 0, "selection_id": discarded}
+        )
     ).status_code == 200
-    switch = {"option_id": walking.id, "previous_id": cycling.id}
+    switch = {
+        "selection_id": discarded,
+        "option_id": walking.id,
+        "previous_id": cycling.id,
+    }
     assert (await client.post(f"{first}/choose", data=switch)).status_code == 409
     switch["timer_revision"] = 1
     assert (await client.post(f"{first}/choose", data=switch)).status_code == 303
@@ -123,13 +155,42 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     ).status_code == 404
     assert (
         await client.post(
-            f"{first}/choose", data={"option_id": cycling.id, "previous_id": walking.id}
+            f"{first}/choose",
+            data={
+                "option_id": cycling.id,
+                "previous_id": walking.id,
+                "selection_id": selection(await client.get(first), walking),
+            },
         )
     ).status_code == 303
     assert (
-        await client.post(timer, json={"action": "start", "revision": 0})
+        await client.post(
+            timer,
+            json={
+                "action": "start",
+                "revision": 0,
+                "selection_id": selection((await client.get(first)), cycling),
+            },
+        )
     ).status_code == 200
-    history = await finish(first, 20, cycling, 1140)
+    stale = await client.post(
+        f"{first}/cardio/{cycling.id}/log",
+        data={"duration": 10, "selection_id": discarded},
+    )
+    assert stale.status_code == 409
+    pause = {"action": "pause", "revision": 1, "selection_id": discarded}
+    assert (await client.post(timer, json=pause)).status_code == 409
+    assert (await client.post(f"{first}/choose", data=switch)).status_code == 409
+    confirm = {
+        "timer_occurrence": cycling.id,
+        "timer_choice": "discard",
+        "timer_revision": 1,
+        "selection_id": discarded,
+    }
+    assert (await client.post(f"{first}/finish", data=confirm)).status_code == 409
+    assert (await client.post(f"{first}/finish")).status_code == 409
+    history = await finish(first, 20, cycling, 1140, discarded)
+    assert "Corrected" in history
     assert "1 × 6" in history and "Skipped" not in history
     assert "Regression Exercise" not in history
 

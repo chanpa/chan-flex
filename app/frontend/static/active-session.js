@@ -184,6 +184,8 @@ function initializeCardioForm(form) {
     if (pending || fields.hidden) return;
     const editing = form.hasAttribute("data-completed");
     const body = new FormData(form);
+    const selection = form.closest("[data-exercise-card]").dataset.selectionId;
+    if (selection) body.set("selection_id", selection);
     pending = true;
     button.setAttribute("aria-disabled", "true");
     if (fields.contains(document.activeElement)) button.focus();
@@ -251,12 +253,17 @@ async function chooseExercise(event) {
   const body = new FormData(form, event.submitter);
   const inputs = card.querySelectorAll("input:not([type=hidden]), textarea");
   const revision = card.querySelector("[data-timer-revision]")?.dataset.timerRevision;
+  if (card.dataset.selectionId) body.set("selection_id", card.dataset.selectionId);
   if (revision) body.set("timer_revision", revision);
   if (body.has("previous_id") &&
       (revision || Array.from(inputs).some(input => input.value || input.validity.badInput)) &&
       !window.confirm("Discard unsaved input and any timer for this exercise?")) return;
   const status = form.querySelector('[role="status"]');
   fields.setAttribute("aria-disabled", "true");
+  const actions = card.querySelectorAll(
+    "[data-timer-action], [data-cardio-action], [data-set-action]",
+  );
+  for (const action of actions) action.disabled = true;
   for (const input of inputs) input.readOnly = true;
   status.textContent = "";
   try {
@@ -275,12 +282,14 @@ async function chooseExercise(event) {
     card.querySelector(cardioFormSelector)?.dispatchEvent(new Event("cardio-completed"));
     card.id = chosen.id;
     card.dataset.exerciseId = option;
+    card.dataset.selectionId = chosen.dataset.selectionId;
     if (chosen.hasAttribute("data-completion-index"))
       card.dataset.completionIndex = chosen.dataset.completionIndex;
     card.replaceChildren(...chosen.childNodes);
     initializeExercise(card);
     if (keepFocus) card.querySelector("input:enabled:not([type=hidden])")?.focus();
   } catch {
+    for (const action of actions) action.disabled = false;
     for (const input of inputs) input.readOnly = false;
     fields.removeAttribute("aria-disabled");
     status.textContent = "Could not load this exercise. Try again or refresh the session.";

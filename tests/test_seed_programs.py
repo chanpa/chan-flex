@@ -27,7 +27,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.services.community_publication import snapshot_program
 from app.services.program_catalog import ProgramCatalog
 from app.services.published_workouts import published_workouts
-from tests.html_helpers import compact_html
+from tests.html_helpers import compact_html, selection_id
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -1144,6 +1144,7 @@ async def test_power_loads_survive_switching_lifts_and_training_days(
         data = {"option_id": option}
         if day in previous:
             data["previous_id"] = previous[day]
+            data["selection_id"] = selection_id(pending.text, previous[day])
             assert f'id="exercise-{previous[day]}"' in pending.text
         chosen = await client.post(f"{url}/choose", data=data, follow_redirects=True)
         assert chosen.status_code == 200

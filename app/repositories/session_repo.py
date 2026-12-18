@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from itertools import groupby
 
-from sqlalchemy import func, select
+from sqlalchemy import JSON, case, func, select, true, type_coerce
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -52,9 +52,9 @@ class SessionRepository:
         return result.scalar_one_or_none()
 
     async def performed_options(
-        self, user_id: str, workout_id: str, current_ids: set[str]
+        self, user_id: str, workout_id: str
     ) -> list[tuple[str, list[str]]]:
-        """Latest finish per occurrence. Only removed options need historical snapshots."""
+        """Rank only work captured in an alternative group, including removed choices."""
 
         def efforts(model):
             return (
@@ -77,39 +77,43 @@ class SessionRepository:
             .union(efforts(CardioResult))
             .subquery()
         )
-        ranked = select(
-            work,
-            func.row_number()
-            .over(
-                partition_by=work.c.workout_exercise_id,
-                order_by=(work.c.finished_at.desc(), work.c.session_id),
-            )
-            .label("rank"),
-        ).subquery()
-        latest = (
-            await self.session.execute(
-                select(ranked.c.workout_exercise_id, ranked.c.session_id)
-                .where(ranked.c.rank == 1)
-                .order_by(ranked.c.finished_at.desc(), ranked.c.session_id)
-            )
-        ).all()
-        removed = {session_id for key, session_id in latest if key not in current_ids}
-        siblings = {}
-        if removed:
-            records = await self.session.execute(
-                select(WorkoutSession.id, WorkoutSession.prescription).where(
-                    WorkoutSession.id.in_(removed), WorkoutSession.user_id == user_id
+        # Expand in SQL so only the latest group IDs per performed option
+        # cross the database boundary. Legacy snapshots may contain JSON null.
+        snapshot = WorkoutSession.prescription
+        if self.session.get_bind().dialect.name == "postgresql":
+            rows = func.json_array_elements(
+                case((func.json_typeof(snapshot) == "array", snapshot))
+            ).table_valued("value")
+        else:
+            rows = func.json_each(snapshot).table_valued("value")
+        option = type_coerce(rows.c.value, JSON)
+        siblings = option["alternative_ids"]
+        ranked = (
+            select(
+                work,
+                siblings.label("siblings"),
+                func.row_number()
+                .over(
+                    partition_by=work.c.workout_exercise_id,
+                    order_by=(work.c.finished_at.desc(), work.c.session_id),
                 )
+                .label("rank"),
             )
-            for session_id, snapshot in records:
-                for row in snapshot or []:
-                    if "alternative_ids" in row:
-                        siblings[session_id, row["workout_exercise_id"]] = row[
-                            "alternative_ids"
-                        ]
-        return [
-            (key, siblings.get((session_id, key), [key])) for key, session_id in latest
-        ]
+            .select_from(work)
+            .join(WorkoutSession, WorkoutSession.id == work.c.session_id)
+            .join(rows, true())
+            .where(
+                option["workout_exercise_id"].as_string() == work.c.workout_exercise_id,
+                siblings[1].as_string().is_not(None),
+            )
+            .subquery()
+        )
+        latest = await self.session.execute(
+            select(ranked.c.workout_exercise_id, ranked.c.siblings)
+            .where(ranked.c.rank == 1)
+            .order_by(ranked.c.finished_at.desc(), ranked.c.session_id)
+        )
+        return [(key, group) for key, group in latest if group]
 
     async def get_recent_cardio_results(
         self, user_id: str, occurrence_ids: list[str], *, limit: int = 1

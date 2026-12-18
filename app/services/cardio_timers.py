@@ -4,6 +4,7 @@ from typing import Literal
 
 from app.db.models.session import CardioTimerState, WorkoutSession
 from app.schemas.session import CardioTimerChange
+from app.services.workout_prescriptions import prescribed_occurrences
 
 
 class CardioTimerConflict(Exception):
@@ -110,6 +111,10 @@ def finish_timers(session: WorkoutSession, form: Mapping) -> tuple[str, int] | N
         occurrence_id, timer = running
         if (
             choice not in ("record", "discard")
+            or form.get("selection_id")
+            != prescribed_occurrences(session)
+            .get(occurrence_id, {})
+            .get("selection_id")
             or form.get("timer_occurrence") != occurrence_id
             or form.get("timer_revision") != str(timer["revision"])
         ):

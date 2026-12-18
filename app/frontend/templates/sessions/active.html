@@ -133,6 +133,7 @@
                 class="border border-theme"
                 id="exercise-{{ card.workout_exercise_id }}"
                 data-exercise-card
+                {% if card.selection_id %}data-selection-id="{{ card.selection_id }}"{% endif %}
                 data-exercise-id="{{ card.workout_exercise_id }}"
                 {% if card.completion_index is not none %}data-completion-index="{{ card.completion_index }}"{% endif %}
             >

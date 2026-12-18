@@ -13,3 +13,5 @@
 `test_mobile_mixed_session_records_repeated_cardio_and_strength` holds the first Cardio reply through a strength save and a second Cardio completion. The second Edit result button retains focus. Both Cardio occurrences keep their accepted positions after the late reply, a correction and reload. The delayed drag with a choice is covered separately on desktop in SESSION-07.
 
 `test_progress_tracks_performed_alternatives_across_plan_edits` rejects a late Cardio log after switching, rejects switching after a saved result and preselects the performed Cardio occurrence on the next start. Late requests use HTTP only.
+
+`test_progress_tracks_performed_alternatives_across_plan_edits` switches from Cycling to Walking and back. The discarded Cycling form cannot save or edit the new result. A correction from the resumed selection appears in history. This replay uses HTTP only.

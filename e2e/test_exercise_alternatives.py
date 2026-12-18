@@ -105,6 +105,14 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             async def accept(dialog):
                 await dialog.accept()
 
+            async def cancel_switch(button):
+                page.remove_listener("dialog", accept)
+                page.once("dialog", lambda dialog: dialog.dismiss())
+                async with page.expect_event("dialog") as warning:
+                    await button.click()
+                page.on("dialog", accept)
+                assert "Discard" in (await warning.value).message
+
             page.on("dialog", accept)
             await page.goto(f"{base}/programs/{program_id}/workouts/{workout_id}")
             await prescribe(page, "Barbell Bench Press")
@@ -236,13 +244,27 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             await cards.last.get_by_role("button", name="Start timer").click()
             pause = cards.last.get_by_role("button", name="Pause timer")
             await expect(pause).to_be_visible()
-            page.remove_listener("dialog", accept)
-            page.once("dialog", lambda dialog: dialog.dismiss())
             walk = cards.last.get_by_role("button", name="Outdoor Walking")
-            async with page.expect_event("dialog"):
-                await walk.click()
+            await cancel_switch(walk)
             await expect(pause).to_be_visible()
-            page.on("dialog", accept)
+            held = asyncio.Event()
+            release = asyncio.Event()
+
+            async def delay_switch(route):
+                held.set()
+                await release.wait()
+                await route.abort()
+
+            await page.route("**/choose", delay_switch, times=1)
+            await walk.click()
+            await asyncio.wait_for(held.wait(), timeout=5)
+            try:
+                await expect(page.get_by_label("Duration")).not_to_be_editable()
+                await expect(pause).to_be_disabled(timeout=1000)
+            finally:
+                release.set()
+            await expect(page.get_by_label("Duration")).to_be_editable()
+            await expect(pause).to_be_enabled()
             await walk.click()
             await cards.last.get_by_role("button", name="Cycling").click()
             await expect(
@@ -275,13 +297,8 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             )
             await weight_input.fill("37")
             switch = cards.first.get_by_role("button", name="Barbell Bench Press")
-            page.remove_listener("dialog", accept)
-            page.once("dialog", lambda dialog: dialog.dismiss())
-            async with page.expect_event("dialog") as warning:
-                await switch.click()
-            assert "Discard" in (await warning.value).message
+            await cancel_switch(switch)
             await expect(weight_input).to_have_value("37")
-            page.on("dialog", accept)
             await switch.click()
             await expect(cards.first.locator("[data-set-url]")).to_have_count(1)
             await expect(weight_input).not_to_have_attribute(

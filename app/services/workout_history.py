@@ -71,6 +71,7 @@ class SessionCard(TypedDict):
     workout_exercise: WorkoutExercise | None
     target: Occurrence | None
     choices: list[Occurrence]
+    selection_id: str | None
     switches: list[Occurrence]
     sets: list[ActiveSessionSetRow] | list[FinishedSessionSetRow]
     comparisons: list[dict[str, str]]
@@ -209,6 +210,7 @@ class WorkoutHistory:
                     "completion_index": positions.get(key),
                     "workout_exercise": exercise,
                     "choices": choices,
+                    "selection_id": target.get("selection_id") if target else None,
                     "switches": [
                         option
                         for option in (session.pending_choices or {}).get(key, [])

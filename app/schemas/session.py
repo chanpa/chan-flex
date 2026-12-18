@@ -33,5 +33,6 @@ class SessionExerciseOrder(BaseModel):
 
 
 class CardioTimerChange(BaseModel):
+    selection_id: str | None = None
     action: Literal["start", "pause", "resume", "stop"]
     revision: int = Field(strict=True, ge=0)

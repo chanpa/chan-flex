@@ -13,3 +13,5 @@
 `test_active_session_order_keeps_unfinished_first_and_completed_locked` checks that partial strength saves have no completion position. The final save and the resumed card agree on position zero, and attempting to move that card returns 409. The Session order module determines completion and validates the locked suffix. The browser uses those positions on load and on save instead of inspecting unfinished form rows or numbering completed cards itself.
 
 `test_follow_choose_resume_and_switch_options` keeps squat entries during a choice, cancels switching with 37 kg intact and confirms a switch in the same card. Chromium checks both widths. Late order replies are covered separately by `test_choice_and_completion_while_drag_and_first_set_replies_wait`.
+
+`test_follow_choose_resume_and_switch_options` delays a confirmed switch in Chromium at 390 and 1280 px. Duration stays read-only and Pause stays disabled until the request fails, then both controls recover.

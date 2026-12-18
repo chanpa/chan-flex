@@ -82,6 +82,7 @@ async function changeTimer(id, form, button, status) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: button.dataset.timerAction,
+        selection_id: timerCards.get(id).card.dataset.selectionId,
         revision: timers[id]?.revision ?? 0,
       }),
     });
@@ -122,9 +123,9 @@ document.addEventListener("cardio-ready", (event) => {
 });
 
 function askAboutTimer(running, message = "") {
-  reviewedTimer = running;
   const [id] = running;
   const { card } = timerCards.get(id);
+  reviewedTimer = [...running, card.dataset.selectionId];
   finishDialog.querySelector("[data-timed-exercise]").textContent =
     card.querySelector(".card-header a, .card-header .display").textContent;
   dialogStatus.textContent = message;
@@ -136,7 +137,8 @@ async function finishWorkout(choice) {
   pending = true;
   const body = new FormData(finishForm);
   if (choice) {
-    const [id, timer] = reviewedTimer;
+    const [id, timer, selection] = reviewedTimer;
+    if (selection) body.set("selection_id", selection);
     body.set("timer_choice", choice);
     body.set("timer_occurrence", id);
     body.set("timer_revision", timer.revision);

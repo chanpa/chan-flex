@@ -31,8 +31,17 @@ from app.services.workout_prescriptions import (
     cardio_occurrences,
     choose_occurrence,
     discard_pending_choices,
+    prescribed_occurrences,
     remember_choices,
 )
+
+
+def _check_selection(
+    session: WorkoutSession, occurrence_id: str, selection_id: str | None
+) -> None:
+    current = prescribed_occurrences(session).get(occurrence_id, {})
+    if current.get("selection_id") != selection_id:
+        raise SessionStateConflict("The selection changed. Refresh the session.")
 
 
 class SessionWriteNotFound(Exception):
@@ -108,7 +117,7 @@ class SessionWrites:
         capture_prescription(session, exercises)
         if session.pending_choices:
             history = await SessionRepository(self.db).performed_options(
-                user_id, workout_id, {row.id for row in exercises}
+                user_id, workout_id
             )
             remember_choices(session, history)
         await program_runs.start_session(self.db, program, session)
@@ -137,11 +146,14 @@ class SessionWrites:
         option_id: str,
         previous_id: str | None = None,
         timer_revision: int = 0,
+        selection_id: str | None = None,
     ) -> None:
         await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         if session.is_finished:
             raise SessionStateConflict("This session has already been finished.")
+        if previous_id:
+            _check_selection(session, previous_id, selection_id)
         timer = (session.cardio_timers or {}).get(previous_id)
         if timer_revision != (timer["revision"] if timer else 0):
             raise SessionStateConflict("The timer changed. Review it before switching.")
@@ -184,6 +196,8 @@ class SessionWrites:
         occurrence = cardio_occurrences(session).get(occurrence_id)
         if occurrence is None:
             raise SessionWriteNotFound()
+        form = await read_form()
+        _check_selection(session, occurrence_id, form.get("selection_id"))
         saved = next(
             (
                 result
@@ -203,7 +217,6 @@ class SessionWrites:
         if session.is_finished:
             raise CardioResultEditConflict(saved, occurrence)
 
-        form = await read_form()
         actuals = parse_cardio_actuals(form, occurrence.supported_measurements)
         notes = form.get("notes", "")
         if not isinstance(notes, str):
@@ -251,6 +264,7 @@ class SessionWrites:
                 "Timers can only be changed on incomplete cardio in an Active Session."
             )
 
+        _check_selection(session, occurrence_id, change.selection_id)
         change_timer(session, occurrence_id, change)
         await self.db.commit()
         return timer_snapshot(session)
