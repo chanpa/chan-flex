@@ -56,3 +56,7 @@ were outside this read-only rehearsal.
 
 `test_inspection_before_reconciliation` also caught a failed verify job
 and a changed PR body between managed publication and reconciliation.
+
+For #250, `test_repaired_head_requires_fresh_publication` checks that
+status requests reviews, verification and publication in order when main
+advances without changing the PR head.

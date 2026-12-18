@@ -25,6 +25,7 @@ def awaiting_reconciliation(ticket):
         ticket["stage"] == "review"
         and ticket.get("pr")
         and ticket.get("published_head") == ticket["head"]
+        and live.current_publication(ticket)
     )
 
 
@@ -136,7 +137,7 @@ def status(parent, batch, *, worker=None):
             paused = True
         for pr in prs:
             if pr["state"] == "open" and pr["number"] != first.get("pr"):
-                print(f"Blocker: reconcile PR #{pr['number']}")
+                print(f"Blocker: check unrecorded open PR #{pr['number']}")
                 paused = True
         for ticket in focus:
             try:
@@ -145,12 +146,21 @@ def status(parent, batch, *, worker=None):
                 blockers = [f"stale or unavailable: {exc}"]
             if blockers:
                 print(f"Blockers #{ticket['issue']}:", ", ".join(blockers))
-                if ticket != queued or ticket == first:
+                if ticket == later:
+                    print(
+                        f"Pause later worker #{ticket['issue']} until its blockers clear"
+                    )
+                elif ticket == first:
                     paused = True
     except OBSERVATION_ERRORS as exc:
         print(f"Observation unavailable: {exc}")
         paused = True
-    if paused:
+    if first.get("pending_body"):
+        print(
+            "Next: Pause for coordinator to check drift and resolve blockers, "
+            "then resume publish with the same evidence before reconciliation"
+        )
+    elif paused:
         print("Next: Pause and reconcile before continuing")
     elif first["stage"] == "verifying":
         print("Next: monitor CI and run eligible before any authorized merge")

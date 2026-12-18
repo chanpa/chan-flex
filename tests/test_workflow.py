@@ -876,18 +876,29 @@ def test_partial_publication(repo, publication, tmp_path, reviewed):
     )
 
 
+def assert_publish_recovery(repo):
+    status = repo(*BATCH, "status").stdout
+    assert "reconcile PR" not in status
+    action = status.split("Next: ")[-1]
+    assert (
+        "drift" in action and "resume publish" in action and "same evidence" in action
+    )
+
+
 def test_resume_writes_with_human_edits(repo, publication, tmp_path):
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
     db["drop"] = "pulls"
     path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
+    assert_publish_recovery(repo)
     db = json.loads(path.read_text())
     assert "[ ] Ready" in db["issues/2"]["body"]
     db["issues/2"]["body"] += "\r\nA human note"
     db["drop"] = "issues/2"
     path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
+    assert_publish_recovery(repo)
     repo(*publication)
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
@@ -897,6 +908,7 @@ def test_resume_writes_with_human_edits(repo, publication, tmp_path):
     db["drop"] = "pulls/10"
     path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
+    assert_publish_recovery(repo)
     db = json.loads(path.read_text())
     assert "Closes #2" in db["pulls?state=all&per_page=100"][0][-1]["body"]
     db["drop"] = None
@@ -1084,8 +1096,11 @@ def test_repaired_head_requires_fresh_publication(
     repo("git", "push", "origin", base + ":refs/heads/main")
     repo(*BATCH, "record", "2", "implementing", "--base", base)
     repo(*BATCH, "record", "2", "review", "--spec", "pass")
+    assert "Standards" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
     repo(*BATCH, "record", "2", "review", "--standards", "pass")
+    assert "verify" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
     repo(*BATCH, "verify", "2")
+    assert "publish" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
     reconcile = (*BATCH, "reconcile", "2")
     assert "CI" in repo(*reconcile, check=False).stderr
     assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
@@ -1211,6 +1226,7 @@ def test_pending_publication_blocks_reconciliation(
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
     assert repo(*publication, check=False).returncode
+    assert_publish_recovery(repo)
     db = json.loads(path.read_text())
     pr = db["pulls?state=all&per_page=100"][0][-1]
     green_ci(db, reviewed, pr["head"]["ref"])
@@ -1314,6 +1330,11 @@ def test_inspection_overlap_and_failed_checks(repo, published, tmp_path):
         "CI 50 success",
     ):
         assert value in status
+    (tmp_path / "later" / "draft").write_text("editing")
+    status = repo(*BATCH, "status").stdout
+    assert "Dirty worktree" in status and "eligible" in status.split("Next: ")[-1]
+    later = repo(*BATCH, "handoff", "3", "--stories", "OPS-08").stdout
+    assert "Pause later worker #3" in later and "Dirty worktree" in later
     db["pr"]["statusCheckRollup"][0]["conclusion"] = "FAILURE"
     save()
     status = repo(*BATCH, "status").stdout

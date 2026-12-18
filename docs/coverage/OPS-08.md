@@ -130,3 +130,11 @@ implementation through independent reviews, verification and publication.
 and pauses on failed checks or edited PR evidence before recording a run.
 Tests used temporary Git remotes and simulated GitHub. Live manual blockers,
 story selection and overlap authorization still need coordinator review.
+
+For #250, `test_resume_writes_with_human_edits` and
+`test_pending_publication_blocks_reconciliation` check that lost PR or
+checklist responses prompt the coordinator to check drift and resume
+publication with the same evidence before reconciliation.
+`test_inspection_overlap_and_failed_checks` checks that a dirty later
+checkout pauses its handoff while the earlier green PR retains its
+eligibility instruction.
