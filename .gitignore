@@ -39,3 +39,4 @@ devenv.local.yaml
 /data/
 /backups/
 /registry.netrc
+/docs/story-coverage.generated.md

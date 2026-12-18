@@ -10,6 +10,28 @@ permissions:
   contents: read
 
 jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: chanflex_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d chanflex_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v9.0.0
+        with:
+          version-file: .tool-versions
+      - run: make test-postgres
+        env:
+          CHANFLEX_TEST_POSTGRES_URL: postgresql+psycopg://postgres:disposable@127.0.0.1:${{ job.services.postgres.ports[5432] }}/chanflex_test
+
   verify:
     permissions:
       contents: read
@@ -81,7 +103,16 @@ jobs:
         if: steps.main-verification.outputs.reused != 'true'
         id: browser
         env:
+          CHANFLEX_BROWSER_DIAGNOSTICS: "1"
           PYTEST_ADDOPTS: --basetemp=${{ runner.temp }}/chan-flex-e2e
+      - name: Save failed Chromium journeys
+        if: failure() && steps.browser.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-diagnostics
+          path: ${{ runner.temp }}/chan-flex-e2e/browser*/diagnostics/**
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Save UI screenshots and diffs
         if: failure() && steps.browser.outcome == 'failure'
         uses: actions/upload-artifact@v4
@@ -92,7 +123,7 @@ jobs:
           retention-days: 3
 
   publish:
-    needs: verify
+    needs: [verify, postgres]
     if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
     runs-on: ubuntu-latest
     concurrency: release-${{ github.ref }}

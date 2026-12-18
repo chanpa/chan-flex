@@ -1,0 +1,11 @@
+# OPS-08
+
+## Current browser evidence
+
+`make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
+
+## Other evidence and remaining checks
+
+`tests/test_runtime.py` imports the ASGI entry point in subprocesses to verify refusal when dotenv is disabled and only the file supplies the Google secret and process precedence over app dotenv values, including interpolation. `make test` passed the clean-checkout CSS, Ruff, 130 pytest cases and production import checks. In a disposable checkout, it rejected stale staged CSS, a failing pytest case and an app import of the development-only `freezegun` package. For #181, `test_openapi_exposes_exercise_and_program_catalog_routes` checks HTML pages, JSON search and the Follow POST in the generated schema. All 68 ordered route entries including dependencies and the full OpenAPI document with 57 paths matched main at `1962c0c` after cleanup. Private or unindexed external Python callers remain unknown. Hosted execution of both targets and Chromium system dependency installation is pending.
+
+For #225, `tests/test_workflow.py` checks story consistency, batch recovery, review invalidation and local verification reuse. The 37 race and transaction cases also passed on disposable PostgreSQL 17. Two deliberate Chromium failures using explicit and implicit contexts retained screenshots, traces, console and page errors. Two passing cases discarded their artifacts. Hosted failure upload remains untested.

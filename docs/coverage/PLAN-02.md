@@ -1,0 +1,9 @@
+# PLAN-02
+
+## Current browser evidence
+
+`test_dashboard_trains_across_two_programs` checks description and progression precede the paired rest and schedule settings and Run controls at both widths. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_publication_preview_is_snapshot_and_published_is_owner_only` verifies copied rest days remain private after editing. `test_official_previews_are_available_without_personal_copies` checks Mentzer’s two days. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_weekday_assignments_are_private_to_each_copy` checks separate accounts, foreign and archived Workouts and an unchanged preview. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
+
+## Other evidence and remaining checks
+
+`test_personal_rest_days` distinguishes saved zero from blank and checks invalid input preserves the prior value. `test_another_programs_workout_cannot_replace_the_schedule` verifies a 422 leaves the original Workout selected. `test_foreign_program_settings_check_access_before_validation` checks invalid edits to either setting on another account’s Program return 404. Blank-name feedback remains covered by integration tests. `test_official_guidance_from_discovery_to_follow` checks two recommended rest days for Mentzer and no recommendation for the other nine in Official previews, local samples and followed copies.

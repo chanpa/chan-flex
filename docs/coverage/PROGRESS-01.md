@@ -1,0 +1,9 @@
+# PROGRESS-01
+
+## Current browser evidence
+
+`test_progress_visuals` checks matching single-line calendar titles on Dashboard and Overview. `test_current_streak_survives_an_empty_ongoing_week` verifies two Training weeks with and without a paused Run. `e2e/test_access_and_dashboard.py::test_local_sign_in_sign_out_navigation_and_theme` opens Progress from desktop navigation, verifies the daily heatmap and labelled intensity scale, expands its equivalent table, and follows Progress from the mobile menu. `e2e/test_cardio_overview.py::test_cardio_only_finish_updates_dashboard_and_overview` follows a cardio day from the heatmap to a Finished Session.
+
+## Other evidence and remaining checks
+
+`test_calendar_reads_only_qualifying_finishes_in_the_local_year` captures the calendar’s returned rows and compares every day with Overview. Only the owner’s qualifying timestamps load, with cardio-only and mixed finishes counting separately and incomplete attempts excluded. Read coverage uses SQLite and does not measure latency. `tests/test_progress.py::test_overview_includes_rolling_year_daily_activity_and_streaks` verifies 365 local dates, multiple sessions on a day, year boundary weeks, archived plan history and recalculation after deletion. `test_daily_activity_uses_local_midnight_boundaries` verifies dates use the saved time zone. The table lists only dates with qualifying sessions, while the heatmap cells link to date-specific sessions. Pending manual visual check: in light and dark themes, verify every activity legend level has a visible swatch and only a hovered or focused date cell gets an outline; hovering the dashboard calendar link should not outline all cells. `tests/test_progress.py::test_cardio_sessions_count_once_on_local_finish_dates_and_disappear_on_delete` checks a cardio-only and mixed session on the same local date, archived plan, active exclusion, streaks and deletion.

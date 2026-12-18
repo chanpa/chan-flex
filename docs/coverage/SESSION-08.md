@@ -1,0 +1,9 @@
+# SESSION-08
+
+## Current browser evidence
+
+`test_mobile_mixed_session_records_repeated_cardio_and_strength` checks blank actuals, targets, conditional fields, missed targets, zero calories, average pace, repeated efforts and the previous result on a fresh attempt. It reloads and adjusts a stopped duration. A separate cardio-only attempt completes manually while timing, reloads without a running timer and totals the entered nine minutes.
+
+## Other evidence and remaining checks
+
+`test_cardio_results.py` covers validation, pace and speed, duplicate and delayed saves, Finish races, account isolation and occurrence-specific prior results across skipped attempts. Stopping alone creates no result. `test_manual_completion_clears_only_its_timer_and_invalidates_finish` checks the other timer stays paused, an outdated Finish returns a conflict and the manual 30-second result survives a retry. `e2e/test_exercise_alternatives.py` records only the chosen cardio effort after changing the plan.

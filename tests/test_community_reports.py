@@ -15,6 +15,10 @@ def db_session(file_db_session):
 
 @pytest.fixture
 async def listing(db_session):
+    db_session.add(
+        User(id="author", google_id="report-author", email="author@example.test")
+    )
+    await db_session.flush()
     listing = CommunityProgram(
         author_id="author",
         display_name="Author",

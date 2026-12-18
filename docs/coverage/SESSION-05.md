@@ -1,0 +1,9 @@
+# SESSION-05
+
+## Current browser evidence
+
+`test_set_suggestions_validation_finish_and_abandon_paths` finishes with one skipped set. `test_mobile_mixed_session_records_repeated_cardio_and_strength` chooses Keep training and reloads to a running timer with blank duration and no result. Discard shows Skipped and excludes that walk from totals. A separate attempt records the running duration.
+
+## Other evidence and remaining checks
+
+`test_record_and_finish_requires_one_second_and_preserves_the_result_on_retry` checks that 999 ms returns a conflict with the timer still running and no result, then 1,000 ms and a retry produce one one-second result. `test_finish_timer_choice_targets_the_reviewed_effort_and_retries` rejects the wrong occurrence and preserves the reviewed record or discard and original notes. Integration tests cover both timer-start/Finish commit orders and preservation of finish time. The exact timing boundary is tested over HTTP.

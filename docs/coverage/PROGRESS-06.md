@@ -1,0 +1,9 @@
+# PROGRESS-06
+
+## Current browser evidence
+
+`e2e/test_cardio_plan_progress.py` checks distinct same-day Runs on an archived Program, an empty Run, 1.25 km and scoped chart and table links at 390 and 1280 pixels. `test_program_progress_shows_weekly_chart_table_and_session_drilldown` checks strength volume and session count on mobile. `e2e/test_cardio_plan_progress.py` switches a custom range to Cardio distance, checks the chart and table, opens a week and verifies its session list scrolls into view, and follows a Finished Session link (also PROGRESS-08–09).
+
+## Other evidence and remaining checks
+
+`test_failed_adoption_preserves_plan_and_allows_exact_retry` verifies that two concurrent confirmations add one unstarted Run and the Finished Session still belongs to the original Run and Workout. `test_adoption_retries_preserve_finished_session_and_old_workout` verifies one session and 320 kg across both Runs. `test_same_day_runs_share_a_local_week_until_filtered` compares the weekly chart and table destinations after a legacy Programs link. Both keep the Program, Run, volume measure, custom dates, focused week and Program return link. It verifies 100 kg and 150 kg combine to 250 kg on a Helsinki Monday and deletion leaves the first start intact and 150 kg remaining. `tests/test_program_progress.py` checks archived Programs, multiple Workouts, local Monday grouping, inactive weeks, strength totals and owner isolation. `tests/test_cardio_plan_progress.py` checks weekly cardio duration, normalized distance, missing measurements, recorded zero calories, elapsed time, and counting a mixed session once. Manual long-range visual review and keyboard-only chart operation remain pending.
