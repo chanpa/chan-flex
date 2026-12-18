@@ -42,7 +42,13 @@ results are shared across worktrees under the common Git directory in
 `verified/`, keyed by the Git tree (including lockfiles), OS, kernel,
 architecture and Python, uv, Node and npm versions. Use
 `FORCE_VERIFY=1 make verify-local` after changing local system dependencies.
-Hosted PR and main jobs always run both suites directly.
+Hosted PR and main runs always execute both suites. The image smoke test,
+PostgreSQL, source checks and two Chromium groups can run concurrently.
+The journeys group runs `e2e/test_application_journeys.py`. The remaining
+group runs `e2e --ignore=e2e/test_application_journeys.py` so new files
+are included automatically. The combined `verify` check requires all groups.
+Only a protected tag with confirmed main verification for the same SHA can
+skip the source and browser jobs. Image and PostgreSQL checks still run.
 
 The default suite uses SQLite. For the same race and request transaction
 cases on PostgreSQL, point `CHANFLEX_TEST_POSTGRES_URL` at a disposable
@@ -52,7 +58,7 @@ a separate PostgreSQL 17 service. Never use a production database.
 
 Set `CHANFLEX_BROWSER_DIAGNOSTICS=1` for Playwright traces, screenshots
 and console, page and network errors under pytest's temporary directory.
-CI retains failed journeys in `browser-diagnostics` for three days alongside
+CI retains failed journeys in `browser-diagnostics-<group>` for three days alongside
 visual comparisons. Match `test.txt` to the failure and open its zip locally
 with `uv run playwright show-trace PATH.zip`. Traces may contain test cookies.
 
@@ -155,7 +161,7 @@ in separate pytest invocations. Modules with the same filename in both suites
 can collide during collection.
 
 The first browser test run installs Playwright's Chromium build. CI installs
-Chromium system dependencies on the runner before invoking the same target.
+Chromium system dependencies and runs `make browser-deps` on each runner before pytest.
 The browser tests create a temporary SQLite database and start a local test
 server; they do not use `chanflex.db` or call Google's OAuth service.
 

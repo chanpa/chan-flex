@@ -30,15 +30,18 @@ jobs:
           version-file: .tool-versions
       - run: make test-postgres
         env:
-          CHANFLEX_TEST_POSTGRES_URL: postgresql+psycopg://postgres:disposable@127.0.0.1:${{ job.services.postgres.ports[5432] }}/chanflex_test
+          CHANFLEX_TEST_POSTGRES_URL: postgresql+psycopg://postgres:disposable@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/chanflex_test
 
-  verify:
+  reuse:
+    outputs:
+      verified: ${{ steps.main-verification.outputs.reused }}
     permissions:
       contents: read
       actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
       - name: Look up main verification
         id: main-verification
         if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
@@ -81,27 +84,59 @@ jobs:
             fi
           done <<< "$attempts"
           echo "No completed successful main verification for $sha. Running the full suite."
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - name: Build and smoke-test the production image from a clean checkout
         run: |
           docker build -t chanflex:verify .
           scripts/smoke-docker.sh chanflex:verify
+
+  source:
+    needs: reuse
+    if: needs.reuse.outputs.verified != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v9.0.0
-        if: steps.main-verification.outputs.reused != 'true'
         with:
           version-file: .tool-versions
       - uses: actions/setup-node@v7
-        if: steps.main-verification.outputs.reused != 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: make test
-        if: steps.main-verification.outputs.reused != 'true'
+
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: journeys
+            selection: e2e/test_application_journeys.py
+          - group: remaining
+            selection: e2e --ignore=e2e/test_application_journeys.py
+    name: browser (${{ matrix.group }})
+    needs: reuse
+    if: needs.reuse.outputs.verified != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v9.0.0
+        with:
+          version-file: .tool-versions
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
       - name: Install Chromium system dependencies
-        if: steps.main-verification.outputs.reused != 'true'
-        run: uv run --locked --no-sync playwright install-deps chromium
-      - run: make test-e2e
-        if: steps.main-verification.outputs.reused != 'true'
+        run: uv run --locked playwright install-deps chromium
+      - run: make browser-deps
+      - name: Run Chromium tests
         id: browser
+        run: uv run --locked pytest ${{ matrix.selection }}
         env:
           CHANFLEX_BROWSER_DIAGNOSTICS: "1"
           PYTEST_ADDOPTS: --basetemp=${{ runner.temp }}/chan-flex-e2e
@@ -109,7 +144,7 @@ jobs:
         if: failure() && steps.browser.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
-          name: browser-diagnostics
+          name: browser-diagnostics-${{ matrix.group }}
           path: ${{ runner.temp }}/chan-flex-e2e/browser*/diagnostics/**
           if-no-files-found: ignore
           retention-days: 3
@@ -117,14 +152,35 @@ jobs:
         if: failure() && steps.browser.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
-          name: ui-screenshots
+          name: ui-screenshots-${{ matrix.group }}
           path: ${{ runner.temp }}/chan-flex-e2e/test_ui_screenshots_*[0-9]/*.png
           if-no-files-found: ignore
           retention-days: 3
 
+  # Keep the existing required check and protected-tag lookup stable.
+  verify:
+    needs: [reuse, image, postgres, source, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every check or confirmed reuse of both suites
+        env:
+          REUSED: ${{ needs.reuse.outputs.verified }}
+          LOOKUP: ${{ needs.reuse.result }}
+          IMAGE: ${{ needs.image.result }}
+          POSTGRES: ${{ needs.postgres.result }}
+          SOURCE: ${{ needs.source.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "lookup=$LOOKUP image=$IMAGE postgres=$POSTGRES source=$SOURCE browser=$BROWSER"
+          [[ "$LOOKUP" == success && "$IMAGE" == success && "$POSTGRES" == success ]]
+          expected=success
+          if [[ "$REUSED" == true ]]; then expected=skipped; fi
+          [[ "$SOURCE" == "$expected" && "$BROWSER" == "$expected" ]]
+
   publish:
-    needs: [verify, postgres]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
+    needs: verify
+    if: "!cancelled() && needs.verify.result == 'success' && github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected"
     runs-on: ubuntu-latest
     concurrency: release-${{ github.ref }}
     permissions:
