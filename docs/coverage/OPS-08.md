@@ -110,3 +110,40 @@ change, changed or unchecked criteria, or issue closure.
 verified criterion. `test_pending_publication_blocks_reconciliation`
 requires publication to resume after a lost checklist response and
 confirms the retry performs no extra writes.
+
+For #250, all eight inspection tests in `tests/test_workflow.py` passed.
+`test_inspection_serial_and_stale` shows assignment, moved main and
+unavailable GitHub data from successive processes, preserving the
+checkpoint without creating a lock. `test_inspection_scoped_handoff`
+checks reproducible worker instructions, issue and dependency links,
+stories, revision, shared edits, recovery and coordinator boundaries.
+`test_inspection_pauses_handoff_on_moved_main` and
+`test_inspection_reports_changed_dependencies` flag obsolete inputs.
+`test_inspection_overlap_and_failed_checks` identifies both tickets,
+the next queued child, reviews, CI run and failed job without fetching.
+It also checks that only the later worker pauses when the earlier PR
+returns for repair, including both handoffs.
+`test_inspection_next_action_tracks_review_gates` and
+`test_inspection_next_action_after_reviews` check instructions from
+implementation through independent reviews, verification and publication.
+`test_inspection_before_reconciliation` checks the reconciliation prompt
+and pauses on failed checks or edited PR evidence before recording a run.
+Tests used temporary Git remotes and simulated GitHub. Live manual blockers,
+story selection and overlap authorization still need coordinator review.
+
+For #250, `test_resume_writes_with_human_edits` and
+`test_pending_publication_blocks_reconciliation` check that lost PR or
+checklist responses prompt the coordinator to check drift and resume
+publication with the same evidence before reconciliation.
+`test_pending_publication_after_revision_change` checks that a repair
+after a lost PR response requires reviews, verification and fresh evidence.
+`test_pending_publication_missing_proof` checks that status requests fresh
+evidence when an older checkpoint lacks the pending base or when a review
+or verification is missing.
+`test_inspection_overlap_and_failed_checks` checks that a dirty later
+checkout pauses its handoff while the earlier green PR retains its
+eligibility instruction.
+
+`test_partial_publication_discovers_ci_only` checks that status reports
+green CI alongside missing evidence after reconciliation and directs
+the coordinator to fill the gaps and repeat publication.

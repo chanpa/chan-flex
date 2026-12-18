@@ -10,10 +10,12 @@ Read AGENTS.md and docs/agents/issue-tracker.md. Act as coordinator. Respect the
 Run these commands from any worktree of the same clone. Use Git, authenticated GitHub CLI with pagination and slurp support, Python 3 and the project prerequisites in docs/testing.md. The checkpoint lives in the common Git directory under batches/PARENT.json.
 
 ```sh
-python3 scripts/batch.py PARENT show
+python3 scripts/batch.py PARENT status
 # Only if absent, supply the explicitly requested order, including finished tickets.
 python3 scripts/batch.py PARENT init --github FIRST SECOND THIRD
 ```
+
+Status reads the checkpoint and checks Git and GitHub without fetching or writing. Treat recorded values as history. Pause if observations are stale or unavailable. Use `show` for full history and `gh run view RUN --log-failed` for failure diagnostics.
 
 Append --overlap only for explicit permission. GitHub discovery pages through children and PRs, checks native dependencies, assignment and triage labels, and records verified merges. Read the issue and comments for manual blockers. Never silently reorder. Bare init remains an offline checkpoint command. Existing checkpoints work without reinitialization.
 
@@ -22,6 +24,8 @@ Use `python3 scripts/batch.py PARENT overlap enable --note "reason"` or `overlap
 Repeat prepare with the same arguments to validate a prepared checkout. Use reconcile for a published ticket. If a queued child landed after initialization, run `python3 scripts/batch.py PARENT reconcile ISSUE` before preparing the next ticket. A closed issue or dependency needs exactly one linked merge with confirmed ancestry on main. Stop on unexplained differences, inspect Git worktrees and the live PR, and preserve edits. Only record a moved revision after accounting for its changes. Never overwrite or recreate a checkpoint to resume.
 
 ## Ticket session
+
+After prepare, generate a scoped prompt with `python3 scripts/batch.py PARENT handoff ISSUE --shared "hold shared files until the preceding merge"`. Supply the actual constraints. Check the latest recovery note and story IDs, using `--stories OPS-03 OPS-08` to replace inferred IDs when needed. Resolve any pause before delegation.
 
 Start a fresh Codex session with `fork_turns="none"` for each ticket. Supply the absolute worktree, branch, base SHA, issue and spec links, dependencies, constraints and recovery notes. Include this instruction explicitly in every new or resumed ticket handoff, replacing ISSUE and BRANCH with their values.
 

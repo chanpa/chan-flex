@@ -238,6 +238,16 @@ chanpa/chan-flex with origin configured, authenticated gh and the normal
 local verification prerequisites. Only the coordinator should run the GitHub write commands below with
 current permission. Keep the report outside the worktree.
 
+Run `python3 scripts/batch.py PARENT status` for the worker, verifying
+PR, next queued ticket and next action. Use `show` for full checkpoint
+history and `gh run view RUN --log-failed` for job diagnostics. After
+prepare, use `python3 scripts/batch.py PARENT handoff ISSUE --shared "hold docs"`
+with your shared file constraints. Check the last recorded note and story
+IDs from the issue body. Supply `--stories OPS-03 OPS-08` to override them.
+Both views use read-only observations. They neither refresh tracking
+refs nor record decisions. Resolve missing or stale observations with
+prepare or reconcile and check manual blockers before resuming.
+
 After both reviews and verification, run
 `python3 scripts/batch.py PARENT publish ISSUE --evidence FILE`.
 Supply JSON with full reviewed SHAs, a summary, story IDs with validation

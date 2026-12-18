@@ -876,18 +876,60 @@ def test_partial_publication(repo, publication, tmp_path, reviewed):
     )
 
 
-def test_resume_writes_with_human_edits(repo, publication, tmp_path):
+def assert_publish_recovery(repo):
+    status = repo(*BATCH, "status").stdout
+    assert "reconcile PR" not in status
+    action = status.split("Next: ")[-1]
+    assert (
+        "drift" in action and "resume publish" in action and "same evidence" in action
+    )
+
+
+@pytest.fixture
+def interrupted_publication(repo, publication, tmp_path):
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
     db["drop"] = "pulls"
     path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
+    assert_publish_recovery(repo)
+
+
+@pytest.mark.parametrize("field", ["pending_base", "verified", "spec"])
+def test_pending_publication_missing_proof(
+    repo, interrupted_publication, tmp_path, field
+):
+    checkpoint = tmp_path / ".git/batches/100.json"
+    batch = json.loads(checkpoint.read_text())
+    del batch["tickets"][1][field]
+    checkpoint.write_text(json.dumps(batch))
+    assert "fresh evidence" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
+
+
+def test_pending_publication_after_revision_change(
+    repo, interrupted_publication, prepared
+):
+    repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    repo(*BATCH, "record", "2", "implementing", "--head", head)
+    action = repo(*BATCH, "status").stdout.split("Next: ")[-1]
+    assert "same evidence" not in action
+    assert (
+        "reviews" in action and "verification" in action and "fresh evidence" in action
+    )
+
+
+def test_resume_writes_with_human_edits(
+    repo, publication, tmp_path, interrupted_publication
+):
+    path = tmp_path / "responses"
     db = json.loads(path.read_text())
     assert "[ ] Ready" in db["issues/2"]["body"]
     db["issues/2"]["body"] += "\r\nA human note"
     db["drop"] = "issues/2"
     path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
+    assert_publish_recovery(repo)
     repo(*publication)
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
@@ -897,6 +939,7 @@ def test_resume_writes_with_human_edits(repo, publication, tmp_path):
     db["drop"] = "pulls/10"
     path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
+    assert_publish_recovery(repo)
     db = json.loads(path.read_text())
     assert "Closes #2" in db["pulls?state=all&per_page=100"][0][-1]["body"]
     db["drop"] = None
@@ -1084,8 +1127,11 @@ def test_repaired_head_requires_fresh_publication(
     repo("git", "push", "origin", base + ":refs/heads/main")
     repo(*BATCH, "record", "2", "implementing", "--base", base)
     repo(*BATCH, "record", "2", "review", "--spec", "pass")
+    assert "Standards" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
     repo(*BATCH, "record", "2", "review", "--standards", "pass")
+    assert "verify" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
     repo(*BATCH, "verify", "2")
+    assert "publish" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
     reconcile = (*BATCH, "reconcile", "2")
     assert "CI" in repo(*reconcile, check=False).stderr
     assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
@@ -1127,6 +1173,9 @@ def test_partial_publication_discovers_ci_only(repo, publication, tmp_path, revi
     reconcile = (*BATCH, "reconcile", "2")
     ticket = json.loads(repo(*reconcile).stdout)["tickets"][1]
     assert (ticket["pr"], ticket["run"]) == (10, 50)
+    report, action = repo(*BATCH, "status").stdout.split("Next: ")
+    assert "CI 50 success" in report and "missing evidence" in report
+    assert "fill" in action and "publish" in action
     assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
     merge = (*BATCH, "merge", "2", "--head", reviewed, "--authorize-merge")
     assert "publication" in repo(*merge, check=False).stderr
@@ -1211,6 +1260,7 @@ def test_pending_publication_blocks_reconciliation(
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
     assert repo(*publication, check=False).returncode
+    assert_publish_recovery(repo)
     db = json.loads(path.read_text())
     pr = db["pulls?state=all&per_page=100"][0][-1]
     green_ci(db, reviewed, pr["head"]["ref"])
@@ -1219,3 +1269,180 @@ def test_pending_publication_blocks_reconciliation(
     repo(*publication)
     repo(*BATCH, "reconcile", "2")
     assert json.loads(path.read_text()) == db
+
+
+def test_inspection_serial_and_stale(repo, tracker, prepared, tmp_path):
+    db, save = tracker
+    db["issues/2"]["assignees"] = [{"login": "alex"}]
+    save()
+    checkpoint = tmp_path / ".git/batches/100.json"
+    before = checkpoint.read_bytes()
+    lock = checkpoint.with_suffix(".lock")
+    lock.unlink()
+    status = repo(*BATCH, "status", cwd=prepared).stdout
+    assert "Worker #2" in status and "alex" in status and "Pause" in status
+    assert "pending" not in status and "history" not in status
+    repo("git", "commit", "--allow-empty", "-m", "move")
+    repo("git", "push", "origin", "main")
+    status = repo(*BATCH, "status").stdout
+    assert "stale" in status and "main" in status
+    del db["issues/2"]
+    save()
+    status = repo(*BATCH, "status").stdout
+    assert "unavailable" in status and "Pause" in status
+    assert checkpoint.read_bytes() == before and not lock.exists()
+
+
+def test_inspection_scoped_handoff(repo, tracker, tmp_path):
+    db, save = tracker
+    db["issues/1"]["body"] = "unrelated"
+    db["issues/2"]["body"] = "Preserve OPS-03 and OPS-08"
+    db["issues/2/dependencies/blocked_by"] = [[dict(number=1, state="closed")]]
+    save()
+    repo(*BATCH, "init", "--github", "1", "2")
+    work = tmp_path / "work"
+    repo(*BATCH, "prepare", "2", "feature", work)
+    repo(*BATCH, "record", "2", "implementing", "--note", "recover edits")
+    main = repo("git", "rev-parse", "origin/main").stdout.strip()
+    cmd = (*BATCH, "handoff", "2", "--shared", "hold docs")
+    prompt = repo(*cmd).stdout
+    for value in (
+        str(work),
+        "feature/2-test-a-feature",
+        main,
+        "issues/2",
+        "issues/100",
+        "OPS-03",
+        "OPS-08",
+        "issues/1\n",
+        "hold docs",
+        "recover edits",
+        "implement-spec",
+        "#2 only",
+        "fresh",
+        ":tdd",
+        "merger",
+        "code-review",
+        "Standards",
+        "Spec",
+        "coordinator",
+        "pushes",
+        "closure",
+        "merging",
+    ):
+        assert value in prompt
+    assert "unrelated" not in prompt
+    assert repo(*cmd, cwd=work).stdout == prompt
+    assert repo(*BATCH, "handoff", "1", check=False).returncode
+
+
+def test_inspection_overlap_and_failed_checks(repo, published, tmp_path):
+    db, save = published
+    db["issues/100/sub_issues"].append([dict(number=3), dict(number=4)])
+    for number in (3, 4):
+        db[f"issues/{number}"] = dict(db["issues/2"], number=number)
+        db[f"issues/{number}/dependencies/blocked_by"] = [[]]
+    save()
+    path = tmp_path / ".git/batches/100.json"
+    data = json.loads(path.read_text())
+    for number in (3, 4):
+        data["tickets"].append(dict(stage="queued", issue=number, history=[]))
+    path.write_text(json.dumps(data))
+    repo(*BATCH, "reconcile", "2")
+    repo(*BATCH, "overlap", "enable")
+    repo(*BATCH, "prepare", "3", "feature", tmp_path / "later", "--allow-overlap")
+    before = path.read_bytes()
+    fetch = tmp_path / ".git/FETCH_HEAD"
+    fetch.unlink(missing_ok=True)
+    status = repo(*BATCH, "status").stdout
+    for value in (
+        "Worker #3",
+        "PR #10",
+        "Queued #4",
+        "standards=pass",
+        "spec=pass",
+        "CI 50 success",
+    ):
+        assert value in status
+    (tmp_path / "later" / "draft").write_text("editing")
+    status = repo(*BATCH, "status").stdout
+    assert "Dirty worktree" in status and "eligible" in status.split("Next: ")[-1]
+    later = repo(*BATCH, "handoff", "3", "--stories", "OPS-08").stdout
+    assert "Pause later worker #3" in later and "Dirty worktree" in later
+    db["pr"]["statusCheckRollup"][0]["conclusion"] = "FAILURE"
+    save()
+    status = repo(*BATCH, "status").stdout
+    assert "Pause" in status and "verify" in status and "FAILURE" in status
+    assert "CI 50 success" not in status
+    assert not fetch.exists() and path.read_bytes() == before
+
+    repo(*BATCH, "record", "2", "implementing")
+    status = repo(*BATCH, "status").stdout
+    assert "Paused #3" in status and "Worker #3" not in status
+    assert "Next: repair #2" in status
+    repair = repo(*BATCH, "handoff", "2", "--stories", "OPS-08").stdout
+    assert "Next: repair #2" in repair and "Pause and reconcile" not in repair
+    later = repo(*BATCH, "handoff", "3", "--stories", "OPS-08").stdout
+    assert "Pause later worker #3" in later and "Next: repair #2" in later
+
+
+def test_inspection_pauses_handoff_on_moved_main(repo, prepared):
+    repo("git", "commit", "--allow-empty", "-m", "advance")
+    repo("git", "push", "origin", "main")
+    handoff = repo(*BATCH, "handoff", "2", "--stories", "OPS-08").stdout
+    assert "stale" in handoff and "Pause" in handoff
+    assert "OPS-08" in handoff and "origin/main" in handoff
+
+
+def test_inspection_reports_changed_dependencies(repo, prepared, tracker):
+    db, save = tracker
+    db["issues/2/dependencies/blocked_by"] = [[dict(number=1, state="closed")]]
+    save()
+    output = repo(*BATCH, "handoff", "2").stdout
+    assert "issues/1" in output and "stale" in output and "Pause" in output
+
+
+def test_inspection_next_action_tracks_review_gates(repo, prepared):
+    def action():
+        return repo(*BATCH, "status").stdout.split("Next: ")[-1]
+
+    assert "implement" in action()
+    repo(*BATCH, "record", "2", "review")
+    assert "review" in action()
+
+
+def test_inspection_during_verification(repo, reviewed, tmp_path):
+    make = tmp_path / "make"
+    make.write_text(f'#!/bin/sh\npython3 "{ROOT}/scripts/batch.py" 100 status\n')
+    make.chmod(0o755)
+    output = repo(*BATCH, "verify", "2").stderr
+    action = output.split("Next: ")[-1]
+    assert "Pause" in action and "stopped" in action and "verify" in action
+
+
+def test_inspection_next_action_after_reviews(repo, reviewed):
+    assert "verify" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
+    repo(*BATCH, "verify", "2")
+    assert "publish" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
+
+
+def test_inspection_before_reconciliation(repo, publication, tmp_path, reviewed):
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    repo(*publication)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    pr = db["pulls?state=all&per_page=100"][0][-1]
+    green_ci(db, reviewed, pr["head"]["ref"])
+    path.write_text(json.dumps(db))
+    status = repo(*BATCH, "status").stdout
+    assert "CI 50 success" in status and "Next: reconcile" in status
+    db["pr"]["statusCheckRollup"][0]["conclusion"] = "FAILURE"
+    path.write_text(json.dumps(db))
+    status = repo(*BATCH, "status").stdout
+    assert "FAILURE" in status and "Pause" in status
+    pr["body"] = "Closes #2"
+    path.write_text(json.dumps(db))
+    status = repo(*BATCH, "status").stdout
+    assert "PR changed" in status and "Pause" in status

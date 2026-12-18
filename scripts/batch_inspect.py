@@ -1,0 +1,253 @@
+"""Read-only views of an atomic checkpoint and current remote observations."""
+
+import os
+import re
+import subprocess
+
+import batch_live as live
+
+OBSERVATION_ERRORS = (
+    OSError,
+    KeyError,
+    ValueError,
+    TypeError,
+    subprocess.CalledProcessError,
+)
+ISSUES = f"https://github.com/{live.REPO}/issues/"
+
+
+def dependencies(numbers):
+    return ", ".join(ISSUES + str(d) for d in numbers) or "none"
+
+
+def awaiting_reconciliation(ticket):
+    return (
+        ticket["stage"] == "review"
+        and ticket.get("pr")
+        and ticket.get("published_head") == ticket["head"]
+        and live.current_publication(ticket)
+    )
+
+
+def missing_evidence(ticket):
+    return live.current_publication(ticket) and not all(
+        ticket.get("criteria", {}).values()
+    )
+
+
+def ci(ticket, prs, main):
+    _, run_id, run, details = live.evidence(
+        ticket, prs, allow_pending=True, observed_main=main
+    )
+    if ticket["stage"] == "verifying":
+        live.require(run_id == ticket["run"], "stale CI run")
+    failures = live.failed_checks(details)
+    for check in failures:
+        print(
+            check.get("name") or check.get("context"),
+            check.get("conclusion") or check.get("state"),
+        )
+    outcome = "failed checks" if failures else run["conclusion"] or run["status"]
+    print(f"CI {run_id} {outcome} (gh run view {run_id} --log-failed)")
+    blockers = []
+    if outcome not in {"queued", "in_progress", "success"}:
+        blockers.append("CI failed")
+    if details["reviewDecision"] == "CHANGES_REQUESTED":
+        blockers.append("changes requested")
+    return blockers
+
+
+def observe(ticket, prs, main, children):
+    number = ticket["issue"]
+    live.require(number in children, "no longer a child")
+    info = live.inspect_issue(number, prs)
+    blockers = info["blockers"]
+    if info.get("stage"):
+        blockers.append("already merged, reconcile")
+    if ticket["stage"] != "queued":
+        if set(info["depends"]) != set(ticket["depends"]):
+            blockers.append(
+                f"stale dependencies, live: {dependencies(info['depends'])}"
+            )
+        if main != ticket["base"]:
+            blockers.append(f"stale base, main at {main}")
+        if ticket["stage"] == "verifying" or awaiting_reconciliation(ticket):
+            blockers.extend(ci(ticket, prs, main))
+            live.require(not ticket.get("reviews_stale"), "stale reviews")
+            if missing_evidence(ticket):
+                blockers.append("missing evidence for acceptance criteria")
+            else:
+                live.require_publication(ticket)
+        else:
+            live.checkout(ticket)
+        if "blocked" in (ticket.get("standards"), ticket.get("spec")):
+            blockers.append("review blocked")
+    return blockers
+
+
+def status(parent, batch, *, worker=None):
+    os.environ["GIT_OPTIONAL_LOCKS"] = "0"
+    tickets = [t for t in batch["tickets"] if t["stage"] != "merged"]
+    if not tickets:
+        print(f"Next: audit #{parent}")
+        return
+    first = tickets[0]
+    focus = [t for t in tickets if t["stage"] != "queued"]
+    later = focus[1] if len(focus) > 1 else None
+    hold_later = later and (first["stage"] != "verifying" or not batch["overlap"])
+    if hold_later and worker == first:
+        focus.remove(later)
+    queued = next((t for t in tickets if t["stage"] == "queued"), None)
+    if queued and worker is None:
+        focus.append(queued)
+    for ticket in focus:
+        stage = ticket["stage"]
+        role = {"queued": "Queued", "verifying": "Verifying"}.get(stage, "Worker")
+        if hold_later and ticket == later:
+            role = "Paused"
+        print(f"{role} #{ticket['issue']} ({stage})", end=" ")
+        if ticket.get("pr"):
+            print(f"PR #{ticket['pr']}", end=" ")
+        if ticket.get("run"):
+            print(f"recorded run {ticket['run']}", end=" ")
+        if ticket.get("blockers"):
+            print("recorded blockers:", ", ".join(ticket["blockers"]))
+        print(
+            "recorded:",
+            *(f"{key}={ticket.get(key, '-')}" for key in ("standards", "spec")),
+        )
+    paused = False
+    if later and later in focus:
+        if hold_later:
+            print(
+                f"Pause later worker #{later['issue']} until earlier work is resolved"
+            )
+            focus.remove(later)
+        else:
+            print("Overlap recorded. Confirm permission again before resuming")
+    try:
+        children = live.children(parent)
+        prs = live.pulls()
+        branches = [f"refs/heads/{t['branch']}" for t in focus if t.get("branch")]
+        refs = live.git("ls-remote", "origin", "refs/heads/main", *branches)
+        remote = {ref: sha for sha, ref in (line.split() for line in refs.splitlines())}
+        main = remote["refs/heads/main"]
+        for branch in branches:
+            cached = live.git(
+                "for-each-ref",
+                "--format=%(objectname)",
+                branch.replace("refs/heads/", "refs/remotes/origin/", 1),
+            )
+            if cached != remote.get(branch, ""):
+                print(f"Blocker: stale remote tracking ref for {branch}")
+                paused = True
+        if main != live.git("rev-parse", "origin/main"):
+            print("Blocker: stale origin/main")
+            paused = True
+        for pr in prs:
+            if pr["state"] == "open" and pr["number"] != first.get("pr"):
+                print(f"Blocker: check unrecorded open PR #{pr['number']}")
+                paused = True
+        for ticket in focus:
+            try:
+                blockers = observe(ticket, prs, main, children)
+            except ValueError as exc:
+                blockers = [f"stale or unavailable: {exc}"]
+            if blockers:
+                print(f"Blockers #{ticket['issue']}:", ", ".join(blockers))
+                if ticket == later:
+                    print(
+                        f"Pause later worker #{ticket['issue']} until its blockers clear"
+                    )
+                elif ticket == first:
+                    paused = True
+    except OBSERVATION_ERRORS as exc:
+        print(f"Observation unavailable: {exc}")
+        paused = True
+    if first.get("pending_body"):
+        ready = (
+            first["stage"] in {"review", "verifying"}
+            and not first.get("reviews_stale")
+            and first.get("verified") == first["head"] == first.get("pending_head")
+            and first.get("pending_base") == first["base"]
+        )
+        instruction = (
+            "resume publish with the same evidence before reconciliation"
+            if ready
+            else "ensure current reviews and verification and publish with fresh evidence"
+        )
+        print(
+            f"Next: Pause for coordinator to check drift and resolve blockers, then {instruction}"
+        )
+    elif (
+        first["stage"] == "verifying" or awaiting_reconciliation(first)
+    ) and missing_evidence(first):
+        print(
+            "Next: Pause for coordinator to resolve blockers, fill evidence gaps and repeat publish"
+        )
+    elif paused:
+        print("Next: Pause and reconcile before continuing")
+    elif first["stage"] == "verifying":
+        print("Next: monitor CI and run eligible before any authorized merge")
+    elif first["stage"] == "implementing" and first.get("pr"):
+        print(f"Next: repair #{first['issue']} and record the revised head for review")
+    elif first["stage"] == "implementing":
+        print(
+            f"Next: continue implementation for #{first['issue']} and record the integrated head"
+        )
+    elif awaiting_reconciliation(first):
+        print(f"Next: reconcile PR #{first['pr']} and its CI run")
+    elif first["stage"] == "review":
+        if first.get("reviews_stale"):
+            print("Next: complete independent Standards and Spec reviews")
+        elif first.get("verified") != first["head"]:
+            if first.get("verification_attempt"):
+                print(
+                    "Next: Pause and confirm checks have stopped before retrying verify"
+                )
+            else:
+                print("Next: run verify on the reviewed head")
+        else:
+            print("Next: coordinator can publish with current evidence")
+    else:
+        print(f"Next: check manual blockers and repeat prepare for #{first['issue']}")
+
+
+def handoff(args, batch):
+    ticket = next((t for t in batch["tickets"] if t["issue"] == args.issue), None)
+    live.require(
+        ticket and ticket["stage"] in {"implementing", "review"},
+        "Select a prepared worker",
+    )
+    stories = args.stories
+    if not stories:
+        try:
+            body = live.api(f"issues/{args.issue}").get("body") or ""
+            stories = sorted(set(re.findall(r"\b[A-Z]+-\d+\b", body)))
+        except OBSERVATION_ERRORS:
+            pass
+    if not stories:
+        print("Pause and confirm affected stories with --stories before delegation")
+    status(args.parent, batch, worker=ticket)
+    print(f"""Respect any pause above before starting a fresh session (fork_turns="none"). Read AGENTS.md and the tracker workflow.
+Ticket {ISSUES}{args.issue}
+Parent spec {ISSUES}{args.parent}
+Affected stories in docs/product-spec.md: {", ".join(stories or ["unavailable, confirm before editing"])}
+Recorded dependencies: {dependencies(ticket["depends"])}
+Absolute worktree {ticket["worktree"]}
+Integration branch {ticket["branch"]}
+Recorded base against origin/main {ticket["base"]}
+Recorded head {ticket["head"]} ({ticket["stage"]})
+Shared edits: {args.shared}. Serialize overlapping files and pause for preceding repairs.
+Recovery: {ticket.get("note", "No recorded note")}. Preserve edits. Confirm status, authorization,
+blockers and checkout with the coordinator before starting or resuming.
+
+Invoke $mattpocock-skills:implement-spec for #{args.issue} only. Its acceptance criteria and
+linked story outcomes are the scoped spec. Treat #{args.issue} as the entire ticket graph.
+Use parent and siblings for context only. Update affected stories first.
+Delegate implementation and debugging to fresh subagents. Use $mattpocock-skills:tdd
+in the implementer worktree and a merger subagent to integrate the commit into {ticket["branch"]}.
+Run $mattpocock-skills:code-review against the supplied base on the integrated branch.
+Return base and head SHAs, test evidence and independent Standards and Spec reports.
+Leave pushes, PR creation and updates, issue closure and merging to main to the coordinator.
+If a required skill or fresh worker is unavailable, pause and report the blocker.""")

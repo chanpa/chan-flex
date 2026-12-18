@@ -47,3 +47,20 @@ and restores eligibility with a new run tied to the current PR and base.
 For #249, `test_publication_drift_blocks_ci_eligibility_and_overlap`
 rejects eligibility despite green CI when a managed PR loses validation
 but retains its closing reference, or the issue checklist changes.
+
+For #250, `test_inspection_overlap_and_failed_checks` in
+`tests/test_workflow.py` passed. A failed verify check paused work even
+when the simulated run still reported success. Inspection left the
+checkpoint unchanged and did not fetch. Hosted CI and tag publication
+were outside this read-only rehearsal.
+
+`test_inspection_before_reconciliation` also caught a failed verify job
+and a changed PR body between managed publication and reconciliation.
+
+For #250, `test_repaired_head_requires_fresh_publication` checks that
+status requests reviews, verification and publication in order when main
+advances without changing the PR head.
+
+`test_inspection_during_verification` runs status during local checks
+after both reviews pass. It confirms the coordinator is told to check
+that verification has stopped before retrying.

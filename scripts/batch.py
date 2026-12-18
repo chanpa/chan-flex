@@ -5,6 +5,7 @@ import fcntl
 import json
 import re
 import subprocess
+import sys
 import uuid
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -213,6 +214,7 @@ def verify(path, lock, batch, ticket, live):
 
 
 def main():
+    sys.dont_write_bytecode = True
     import batch_live as live
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -226,6 +228,13 @@ def main():
     overlap.add_argument("mode", choices=["enable", "disable"])
     overlap.add_argument("--note")
     commands.add_parser("show")
+    commands.add_parser("status")
+    handoff = commands.add_parser("handoff")
+    handoff.add_argument("issue", type=int)
+    handoff.add_argument(
+        "--shared", default="Confirm shared files with coordinator before editing"
+    )
+    handoff.add_argument("--stories", nargs="+")
     commands.add_parser("audit")
     for command in ("verify", "reconcile", "eligible", "cleanup"):
         commands.add_parser(command).add_argument("issue", type=int)
@@ -264,8 +273,25 @@ def main():
         ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True
     ).strip()
     folder = Path(common) / "batches"
-    folder.mkdir(exist_ok=True)
     path = folder / f"{args.parent}.json"
+    if args.action in {"status", "handoff"}:
+        import batch_inspect
+
+        try:
+            batch = json.loads(path.read_text())
+            live.require(batch["version"] == 1, "Unknown checkpoint version")
+            for ticket in batch["tickets"]:
+                invalidate_legacy_verification(ticket)
+                if ticket["stage"] in {"review", "verifying"} and not approved(ticket):
+                    ticket["reviews_stale"] = True
+            if args.action == "handoff":
+                batch_inspect.handoff(args, batch)
+            else:
+                batch_inspect.status(args.parent, batch)
+        except (ValueError, KeyError, OSError) as exc:
+            parser.error(str(exc))
+        return
+    folder.mkdir(exist_ok=True)
     with path.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:

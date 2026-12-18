@@ -117,6 +117,7 @@ def publish(ticket, report, save):
     ticket.update(
         before_push=remote,
         pending_head=head,
+        pending_base=ticket["base"],
         pending_body=body,
         expected_marks=[marks, checklist(updated, criteria)[0]],
     )
@@ -143,7 +144,8 @@ def publish(ticket, report, save):
     require(not changed, "Confirm checklist update")
     ticket["expected_marks"] = [marks]
     ticket.update(criteria=criteria, evidence_head=head, evidence_base=ticket["base"])
-    del ticket["pending_body"], ticket["pending_head"], ticket["before_push"]
+    for key in ("pending_body", "pending_head", "pending_base", "before_push"):
+        del ticket[key]
 
 
 def merge(ticket, head):
