@@ -156,9 +156,19 @@ def status(parent, batch, *, worker=None):
         print(f"Observation unavailable: {exc}")
         paused = True
     if first.get("pending_body"):
+        ready = (
+            first["stage"] in {"review", "verifying"}
+            and not first.get("reviews_stale")
+            and first.get("verified") == first["head"] == first.get("pending_head")
+            and first.get("pending_base") == first["base"]
+        )
+        instruction = (
+            "resume publish with the same evidence before reconciliation"
+            if ready
+            else "ensure current reviews and verification and publish with fresh evidence"
+        )
         print(
-            "Next: Pause for coordinator to check drift and resolve blockers, "
-            "then resume publish with the same evidence before reconciliation"
+            f"Next: Pause for coordinator to check drift and resolve blockers, then {instruction}"
         )
     elif paused:
         print("Next: Pause and reconcile before continuing")

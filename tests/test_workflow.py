@@ -885,13 +885,44 @@ def assert_publish_recovery(repo):
     )
 
 
-def test_resume_writes_with_human_edits(repo, publication, tmp_path):
+@pytest.fixture
+def interrupted_publication(repo, publication, tmp_path):
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
     db["drop"] = "pulls"
     path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
     assert_publish_recovery(repo)
+
+
+@pytest.mark.parametrize("field", ["pending_base", "verified", "spec"])
+def test_pending_publication_missing_proof(
+    repo, interrupted_publication, tmp_path, field
+):
+    checkpoint = tmp_path / ".git/batches/100.json"
+    batch = json.loads(checkpoint.read_text())
+    del batch["tickets"][1][field]
+    checkpoint.write_text(json.dumps(batch))
+    assert "fresh evidence" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
+
+
+def test_pending_publication_after_revision_change(
+    repo, interrupted_publication, prepared
+):
+    repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    repo(*BATCH, "record", "2", "implementing", "--head", head)
+    action = repo(*BATCH, "status").stdout.split("Next: ")[-1]
+    assert "same evidence" not in action
+    assert (
+        "reviews" in action and "verification" in action and "fresh evidence" in action
+    )
+
+
+def test_resume_writes_with_human_edits(
+    repo, publication, tmp_path, interrupted_publication
+):
+    path = tmp_path / "responses"
     db = json.loads(path.read_text())
     assert "[ ] Ready" in db["issues/2"]["body"]
     db["issues/2"]["body"] += "\r\nA human note"

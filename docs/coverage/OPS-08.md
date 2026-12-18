@@ -135,6 +135,11 @@ For #250, `test_resume_writes_with_human_edits` and
 `test_pending_publication_blocks_reconciliation` check that lost PR or
 checklist responses prompt the coordinator to check drift and resume
 publication with the same evidence before reconciliation.
+`test_pending_publication_after_revision_change` checks that a repair
+after a lost PR response requires reviews, verification and fresh evidence.
+`test_pending_publication_missing_proof` checks that status requests fresh
+evidence when an older checkpoint lacks the pending base or when a review
+or verification is missing.
 `test_inspection_overlap_and_failed_checks` checks that a dirty later
 checkout pauses its handoff while the earlier green PR retains its
 eligibility instruction.
