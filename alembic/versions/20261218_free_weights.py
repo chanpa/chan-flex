@@ -21,22 +21,7 @@ def upgrade():
             "official_programs",
             sa.Column("revisions", sa.JSON, nullable=False, server_default="[]"),
         )
-    listings = sa.table(
-        "official_programs",
-        *(
-            sa.column(name)
-            for name in (
-                "id",
-                "revision",
-                "name",
-                "description",
-                "progression",
-                "workouts",
-                "duration_weeks",
-                "revisions",
-            )
-        ),
-    )
+    listings = official_programs()
     c = listings.c
     sqlite = op.get_context().dialect.name == "sqlite"
     obj = sa.func.json_object if sqlite else sa.func.json_build_object
@@ -70,5 +55,38 @@ def upgrade():
         )
 
 
+def official_programs():
+    return sa.table(
+        "official_programs",
+        sa.column("id"),
+        sa.column("revision"),
+        sa.column("name"),
+        sa.column("description"),
+        sa.column("progression"),
+        sa.column("workouts"),
+        sa.column("duration_weeks"),
+        sa.column("revisions", sa.JSON),
+    )
+
+
 def downgrade():
+    listings = official_programs()
+    prior = listings.c.revisions[0]
+    snapshot = prior["snapshot"]
+    op.execute(
+        listings.update()
+        .where(
+            listings.c.id.in_([template.key for template in PROGRAMS]),
+            listings.c.revision == 2,
+            prior["revision"].as_integer() == 1,
+        )
+        .values(
+            revision=prior["revision"].as_integer(),
+            name=snapshot["name"].as_string(),
+            description=snapshot["description"].as_string(),
+            progression=snapshot["progression"].as_string(),
+            duration_weeks=snapshot["duration_weeks"].as_integer(),
+            workouts=snapshot["workouts"].as_json(),
+        )
+    )
     op.drop_column("official_programs", "revisions")

@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import subprocess
@@ -590,12 +591,11 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
             "classic-body-part-split",
             "power-hypertrophy-upper-lower",
         }
-        assert (
-            await session.scalar(
-                text("SELECT workouts FROM official_programs WHERE id = 'full-body-ab'")
-            )
-            == original_workouts
-        )
+        listing = await session.get(OfficialProgram, "full-body-ab")
+        assert listing.revision == 2
+        [prior] = listing.revisions
+        assert prior["revision"] == 1
+        assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
             == "20261218_free_weights"
@@ -902,6 +902,18 @@ def fits_setup(choices, available):
     )
 
 
+def assert_setup_fits(source, name, workouts, available):
+    for workout in workouts:
+        for position, choices in enumerate(workout.positions, start=1):
+            assert fits_setup(choices, available), (
+                source,
+                name,
+                workout.name,
+                position,
+                choices,
+            )
+
+
 @pytest.mark.parametrize(
     "available", [{"barbell", "plates", "rack", "bench"}, {"dumbbell", "bench"}]
 )
@@ -931,24 +943,14 @@ async def test_every_official_position_fits_one_complete_setup(
             [row["name"] for row in day["exercises"]]
             for day in prior["snapshot"]["workouts"]
         ]
-        for sample in samples[listing.name]:
-            for choices in sample.positions:
-                assert fits_setup(choices, available), (
-                    listing.name,
-                    sample.name,
-                    choices,
-                )
+        assert_setup_fits("sample", listing.name, samples[listing.name], available)
+        assert_setup_fits("official", listing.name, workouts, available)
         assert [w.positions for w in samples[listing.name]] == [
             w.positions for w in workouts
         ]
         for workout in workouts:
             names = []
             for choices in workout.positions:
-                assert fits_setup(choices, available), (
-                    listing.name,
-                    workout.name,
-                    choices,
-                )
                 options = [option.name for option in choices]
                 if options[0] in {"Barbell Bench Press", "Dumbbell Bench Press"}:
                     assert set(options) == {
@@ -992,6 +994,31 @@ async def test_every_official_position_fits_one_complete_setup(
                             assert option.sets == (
                                 1 if "Deadlift" in option.name else 5
                             )
+
+
+async def test_official_revisions_survive_migration_round_trip(seeded_programs):
+    database_url, sessions = seeded_programs
+
+    async def listings():
+        async with sessions() as db:
+            return {
+                listing.id: (listing.revision, listing.snapshot, listing.revisions)
+                for listing in await ProgramCatalog(db).discover()
+                if listing.source == "official"
+            }
+
+    before = await listings()
+    assert len(before) == 10
+    for action, target in [("downgrade", "20261218_requirements"), ("upgrade", "head")]:
+        subprocess.run(
+            [sys.executable, "-m", "alembic", action, target],
+            cwd=ROOT,
+            env={**os.environ, "DATABASE_URL": database_url},
+            check=True,
+        )
+    after = await listings()
+    for key, expected in before.items():
+        assert after[key] == expected, key
 
 
 @pytest.mark.parametrize("choice", ["keep", "adopt"])
@@ -1185,14 +1212,18 @@ def test_setups_reject_mixed_paths_and_extra_equipment():
 @pytest.mark.parametrize(
     "url", ["sqlite+aiosqlite:///unused", "postgresql+psycopg://localhost/unused"]
 )
-def test_official_update_renders_offline_sql(url):
+@pytest.mark.parametrize("direction", ["upgrade", "downgrade"])
+def test_official_update_renders_offline_sql(url, direction):
+    revisions = ["20261218_requirements", "20261218_free_weights"]
+    if direction == "downgrade":
+        revisions.reverse()
     result = subprocess.run(
         [
             sys.executable,
             "-m",
             "alembic",
-            "upgrade",
-            "20261218_requirements:20261218_free_weights",
+            direction,
+            ":".join(revisions),
             "--sql",
         ],
         cwd=ROOT,
@@ -1201,5 +1232,10 @@ def test_official_update_renders_offline_sql(url):
         text=True,
         check=True,
     )
+    if direction == "downgrade":
+        update, drop = result.stdout.split("DROP COLUMN revisions")
+        assert "UPDATE official_programs" in update and "snapshot" in update
+        assert "20261218_requirements" in drop
+        return
     assert result.stdout.count("UPDATE official_programs") == 10
     assert "Goblet Squat" in result.stdout and "Underhand Barbell Row" in result.stdout
