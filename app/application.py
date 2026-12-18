@@ -1,23 +1,17 @@
-import inspect
-import logging
-from contextlib import asynccontextmanager, contextmanager
-from functools import partial
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
-from fastapi.concurrency import contextmanager_in_threadpool
 from fastapi.requests import Request
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import config, middleware, routes
-from app.dependencies import get_current_user, get_db
+from app.dependencies import get_db, get_error_page_user
 from app.frontend import render
 
-logger = logging.getLogger("uvicorn.error")
 ERROR_MESSAGES = {
     400: ("Bad Request", "Something was wrong with your request."),
     401: ("Not Authenticated", "You need to be signed in to do that."),
@@ -34,43 +28,13 @@ async def healthz(db: AsyncSession = Depends(get_db)):
     return {"status": "ok"}
 
 
-@asynccontextmanager
-async def _error_page_database(provider):
-    # Error handlers bypass route dependency injection.
-    call = getattr(provider, "__call__", None)
-    if inspect.isasyncgenfunction(provider) or inspect.isasyncgenfunction(call):
-        async with asynccontextmanager(provider)() as db:
-            yield db
-    elif inspect.isgeneratorfunction(provider) or inspect.isgeneratorfunction(call):
-        async with contextmanager_in_threadpool(contextmanager(provider)()) as db:
-            yield db
-    elif inspect.iscoroutinefunction(provider) or inspect.iscoroutinefunction(call):
-        yield await provider()
-    else:
-        yield await run_in_threadpool(provider)
-
-
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
-    current_user = None
-    if request.scope.get("session", {}).get("user_id"):
-        database_dependency = request.app.dependency_overrides.get(
-            get_db, partial(get_db, request)
-        )
-        try:
-            async with _error_page_database(database_dependency) as db:
-                current_user = await get_current_user(request, db)
-        except Exception:
-            current_user = None
-            logger.debug(
-                "Could not resolve identity for HTTP error page", exc_info=True
-            )
-
     title, message = ERROR_MESSAGES.get(exc.status_code, ("Error", str(exc.detail)))
     return render(
         request,
         "error.html",
         {"status_code": exc.status_code, "title": title, "message": message},
-        current_user=current_user,
+        current_user=await get_error_page_user(request),
         status_code=exc.status_code,
         headers=exc.headers,
     )
