@@ -340,6 +340,21 @@ checks the recorded revision, review invalidation and local origin/main.
 It fetches before and after the checks, so a change only on the server
 becomes visible at the next fetch. You can record reviews while checks run.
 
+After restart, use `status` from any linked checkout. A running coordinator
+holds the attempt log locked. Wait for it to finish. If activity is uncertain
+(including old checkpoints without logs), confirm the checks have stopped
+before retrying. Never kill a process based on a recorded PID. A retry
+supersedes unfinished attempts and revokes earlier success. A late result
+cannot restore it. After failure inspect the log, resolve the cause and
+repeat verification. After success follow the remaining review and CI gates.
+
+`show` lists the last five attempts per ticket with reviewed base and head,
+identity, UTC timestamps, outcome when known and local log path. Starting
+a sixth drops the oldest entry and log. The owner-only logs under the common
+Git directory’s `batches/` keep the last 64 KiB of combined Make output
+and error details. They may contain secrets. Keep them private and redact
+any excerpts before sharing. The general review history is retained.
+
 A changed revision, a dirty checkout or a blocking review stops the owned
 check process group. If checks stop, inspect the reported revision, preserve
 edits, integrate latest main and record the clean replacement for both

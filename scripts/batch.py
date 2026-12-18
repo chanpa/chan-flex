@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -146,6 +147,7 @@ def update(batch, issue, stage, fields, *, allow_overlap=False):
         or stage == "implementing"
         or any(fields[k] == "blocked" for k in decisions)
     ):
+        supersede(ticket)
         for key in ("standards", "spec", "run", "verified", "verification_attempt"):
             ticket.pop(key, None)
     if stage in {"verifying", "merged"} and not (
@@ -180,19 +182,56 @@ def save(path, batch):
     Path(tmp.name).replace(path)
 
 
+def supersede(ticket):
+    attempts = ticket.get("attempts")
+    if attempts and "outcome" not in attempts[-1]:
+        attempts[-1].update(outcome="superseded", ended=datetime.now(UTC).isoformat())
+
+
 def verify(path, lock, batch, ticket, live):
     live.require(
         ticket["stage"] in ("review", "verifying"), "Record the review revision first"
     )
+    prefix = f"{path.stem}-{ticket['issue']}-"
+    with NamedTemporaryFile(
+        dir=path.parent, prefix=prefix, suffix=".log", delete=False
+    ) as log:
+        fcntl.flock(log, fcntl.LOCK_EX)
+        return run_attempt(path, lock, batch, ticket, live, log)
+
+
+def run_attempt(path, lock, batch, ticket, live, log):
+    supersede(ticket)
     attempt = uuid.uuid4().hex
     ticket.pop("verified", None)
     ticket["verification_attempt"] = attempt
+    ticket.setdefault("attempts", []).append(
+        dict(
+            id=attempt,
+            log=log.name,
+            base=ticket["base"],
+            head=ticket["head"],
+            started=datetime.now(UTC).isoformat(),
+        )
+    )
+    expired = ticket["attempts"][:-5]
+    ticket["attempts"] = ticket["attempts"][-5:]
     save(path, batch)
+    for entry in expired:
+        old = Path(entry["log"])
+        if old.parent == path.parent and old.match(
+            f"{path.stem}-{ticket['issue']}-*.log"
+        ):
+            old.unlink(missing_ok=True)
     fcntl.flock(lock, fcntl.LOCK_UN)
 
-    def current():
+    def reload_ticket():
         latest = json.loads(path.read_text())
         updated = next(t for t in latest["tickets"] if t["issue"] == ticket["issue"])
+        return latest, updated
+
+    def current():
+        latest, updated = reload_ticket()
         live.require(
             updated.get("verification_attempt") == attempt
             and all(
@@ -203,13 +242,31 @@ def verify(path, lock, batch, ticket, live):
         )
         return latest, updated
 
-    with live.verify(ticket, current):
+    from verification import append_log
+
+    try:
+        with live.verify(ticket, current, log):
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            latest, updated = current()
+            check_order(latest, updated, "verifying")
+            head = live.integrated(updated)
+            updated["verified"] = head
+            updated["history"].append(dict(stage=updated["stage"], verified=head))
+    except BaseException as exc:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        latest, updated = current()
-        check_order(latest, updated, "verifying")
-        head = live.integrated(updated)
-        updated["verified"] = head
-        updated["history"].append(dict(stage=updated["stage"], verified=head))
+        latest, updated = reload_ticket()
+        if updated.get("verification_attempt") == attempt:
+            cancelled = isinstance(exc, (ValueError, KeyboardInterrupt, SystemExit))
+            updated["attempts"][-1].update(
+                outcome="cancelled" if cancelled else "failed",
+                ended=datetime.now(UTC).isoformat(),
+            )
+            save(path, latest)
+        append_log(log, f"\n{exc}\n".encode())
+        raise
+    updated["attempts"][-1].update(
+        outcome="passed", ended=datetime.now(UTC).isoformat()
+    )
     return latest
 
 

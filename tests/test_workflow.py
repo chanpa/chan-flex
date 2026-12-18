@@ -508,13 +508,29 @@ def test_failed_repeat_verification_revokes_eligibility(repo, published, tmp_pat
     repo(*BATCH, "reconcile", "2")
     assert "eligible" in repo(*BATCH, "eligible", "2").stdout
     make = tmp_path / "make"
-    make.write_text("#!/bin/sh\nexit 1\n")
+    make.write_text(
+        "#!/bin/sh\nhead -c 90000 /dev/zero\necho private-error >&2\nexit 1\n"
+    )
     make.chmod(0o755)
     assert repo(*BATCH, "verify", "2", check=False).returncode
     assert (
         "Missing local verification"
         in repo(*BATCH, "eligible", "2", check=False).stderr
     )
+
+    status = repo(*BATCH, "status").stdout
+    assert "failed" in status and "retry verify" in status
+    assert "private-error" not in status and "eligible" not in status
+    attempts = json.loads(repo(*BATCH, "show").stdout)["tickets"][1]["attempts"]
+    failure = attempts[-1]
+    assert failure["outcome"] == "failed" and failure["ended"]
+    log = Path(failure["log"])
+    assert log.stat().st_size <= 65536
+    assert b"private-error" in log.read_bytes() and "exit" in log.read_text()
+    make.unlink()
+    assert "private-error" not in repo(*BATCH, "verify", "2").stdout
+    assert "eligible" in repo(*BATCH, "eligible", "2").stdout
+    assert "private-error" in log.read_text()
 
 
 def test_ambiguous_closed_dependency_blocks_prepare(repo, tracker, tmp_path):

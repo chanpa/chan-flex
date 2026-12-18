@@ -4,7 +4,6 @@ import io
 import json
 import re
 import subprocess
-import sys
 import uuid
 from pathlib import Path
 
@@ -252,7 +251,7 @@ def integrated(ticket, *, published=False, observed_main=None):
     return head
 
 
-def verify(ticket, current):
+def verify(ticket, current, log):
     from verification import check_revision, supervise
 
     head = integrated(ticket)
@@ -267,7 +266,7 @@ def verify(ticket, current):
         ["make", "verify-local"],
         path,
         check,
-        stdout=sys.stderr,
+        log=log,
     )
 
 

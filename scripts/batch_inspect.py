@@ -1,5 +1,6 @@
 """Read-only views of an atomic checkpoint and current remote observations."""
 
+import fcntl
 import os
 import re
 import subprocess
@@ -87,6 +88,28 @@ def observe(ticket, prs, main, children):
     return blockers
 
 
+def verification_status(ticket):
+    attempts = ticket.get("attempts")
+    if not attempts:
+        if ticket.get("verification_attempt") and not ticket.get("verified"):
+            return "uncertain"
+        return None
+    last = attempts[-1]
+    if last["id"] != ticket.get("verification_attempt"):
+        return "superseded"
+    if "outcome" in last:
+        return last["outcome"]
+    try:
+        with open(last["log"], "rb") as log:
+            try:
+                fcntl.flock(log, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return "running"
+    except OSError:
+        pass
+    return "uncertain"
+
+
 def status(parent, batch, *, worker=None):
     os.environ["GIT_OPTIONAL_LOCKS"] = "0"
     tickets = [t for t in batch["tickets"] if t["stage"] != "merged"]
@@ -102,6 +125,7 @@ def status(parent, batch, *, worker=None):
     queued = next((t for t in tickets if t["stage"] == "queued"), None)
     if queued and worker is None:
         focus.append(queued)
+    waiting = None
     for ticket in focus:
         stage = ticket["stage"]
         role = {"queued": "Queued", "verifying": "Verifying"}.get(stage, "Worker")
@@ -118,6 +142,26 @@ def status(parent, batch, *, worker=None):
             "recorded:",
             *(f"{key}={ticket.get(key, '-')}" for key in ("standards", "spec")),
         )
+        outcome = verification_status(ticket)
+        if outcome:
+            identity = (
+                ticket["attempts"][-1]["id"]
+                if ticket.get("attempts")
+                else ticket["verification_attempt"]
+            )
+            print("Local verification", identity, outcome)
+            if outcome == "superseded":
+                print(
+                    "Confirm earlier checks have stopped, then review and verify the current revision"
+                )
+            if outcome in {"failed", "cancelled"}:
+                print(
+                    "Inspect private log",
+                    ticket["attempts"][-1]["log"],
+                    "and resolve blockers before you retry verify",
+                )
+            if ticket == first and outcome in {"running", "uncertain"}:
+                waiting = outcome
     paused = False
     later_blocked = hold_later
     if hold_later and later in focus:
@@ -165,9 +209,13 @@ def status(parent, batch, *, worker=None):
         paused = True
     if paused and later and not hold_later:
         print(f"Pause later worker #{later['issue']} until earlier work is resolved")
-    if first.get("pending_body"):
-        if first.get("verification_attempt") and first.get("verified") != first["head"]:
-            print("Pause and confirm checks have stopped before retrying verify")
+    if waiting == "running":
+        print(
+            "Next: Pause while verification is running and confirm checks have stopped before retrying verify"
+        )
+    elif waiting:
+        print("Next: Pause and confirm checks have stopped before retrying verify")
+    elif first.get("pending_body"):
         ready = (
             first["stage"] in {"review", "verifying"}
             and not first.get("reviews_stale")
@@ -208,12 +256,7 @@ def status(parent, batch, *, worker=None):
         if first.get("reviews_stale"):
             print("Next: complete independent Standards and Spec reviews")
         elif first.get("verified") != first["head"]:
-            if first.get("verification_attempt"):
-                print(
-                    "Next: Pause and confirm checks have stopped before retrying verify"
-                )
-            else:
-                print("Next: run verify on the reviewed head")
+            print("Next: run verify on the reviewed head")
         else:
             print("Next: coordinator can publish with current evidence")
     else:

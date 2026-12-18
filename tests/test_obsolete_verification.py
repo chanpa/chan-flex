@@ -3,6 +3,7 @@
 import json
 import os
 import select
+import signal
 import subprocess
 from contextlib import contextmanager
 from pathlib import Path
@@ -20,7 +21,7 @@ def checkout(tmp_path, monkeypatch):
             monkeypatch.delenv(key)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
-    for tool in ("node", "npm", "uv"):
+    for tool in ("node", "npm", "uv", "gh"):
         path = tmp_path / tool
         path.write_text("#!/bin/sh\necho v1\n")
         path.chmod(0o755)
@@ -99,7 +100,12 @@ def test_cancel_before_release_and_verify_replacement(checkout):
         replacement = run("git", "rev-parse", "HEAD")
         _, error = checks.communicate(timeout=5)
         assert replacement in error.decode()
-    assert "verified" not in json.loads(run(*BATCH, "show"))["tickets"][0]
+    ticket = json.loads(run(*BATCH, "show"))["tickets"][0]
+    assert "verified" not in ticket
+    cancelled = ticket["attempts"][-1]
+    assert cancelled["outcome"] == "cancelled" and cancelled["ended"]
+    assert replacement in Path(cancelled["log"]).read_text()
+    assert "cancelled" in run(*BATCH, "status")
     Path(".git/gate").unlink()
     run(*BATCH, "record", "1", "review", "--head", replacement)
     run(*BATCH, "verify", "1")
@@ -116,6 +122,8 @@ def test_concurrent_review_survives_verification(checkout):
     ticket = json.loads(run(*BATCH, "show"))["tickets"][0]
     assert "verified" not in ticket
     assert ticket["history"][-1]["spec"] == "blocked"
+    assert ticket["attempts"][-1]["outcome"] == "superseded"
+    assert "superseded" in run(*BATCH, "status")
 
 
 def test_dirty_checkout_stops_direct_verification(checkout):
@@ -139,6 +147,16 @@ def test_stable_run_retains_concurrent_approval(checkout):
         run("sh", "-c", "echo go > .git/gate")
     ticket = json.loads(run(*BATCH, "show"))["tickets"][0]
     assert ticket["verified"] == checkout and ticket["spec"] == "pass"
+    attempt = ticket["attempts"][-1]
+    assert attempt["id"] == ticket["verification_attempt"]
+    assert attempt["base"] == run("git", "rev-parse", "origin/main")
+    assert attempt["head"] == checkout
+    assert attempt["started"] <= attempt["ended"]
+    assert attempt["outcome"] == "passed"
+    assert "passed" in run(*BATCH, "status")
+    run(*BATCH, "record", "1", "review", "--spec", "blocked")
+    status = run(*BATCH, "status")
+    assert "superseded" in status and "passed" not in status
 
 
 def test_final_fetch_rejects_cache_after_main_moves(checkout):
@@ -150,3 +168,62 @@ def test_final_fetch_rejects_cache_after_main_moves(checkout):
     Path(".git/gate").unlink()
     run("sh", ROOT / "scripts/verify-local.sh")
     assert Path(".git/log").read_text().splitlines() == ["test", "test-e2e"] * 2
+
+
+def test_restart_after_coordinator_exit(checkout, tmp_path):
+    linked = tmp_path.parent / f"{tmp_path.name}-linked"
+    run("git", "worktree", "add", "--detach", linked)
+    checkpoint = Path(".git/batches/100.json")
+    with waiting(*BATCH, "verify", "1") as checks:
+        before = checkpoint.read_bytes()
+        gate = os.open(".git/gate", os.O_RDWR)
+        try:
+            active = run("git", "-C", linked, "rev-parse", "HEAD")
+            assert active == checkout
+            with pytest.MonkeyPatch.context() as patch:
+                patch.chdir(linked)
+                assert "running" in run(*BATCH, "status")
+                checks.kill()
+                checks.wait(timeout=5)
+                status = run(*BATCH, "status")
+                assert "uncertain" in status and "confirm checks have stopped" in status
+        finally:
+            os.write(gate, b"go\n")
+            os.close(gate)
+        assert before == checkpoint.read_bytes()
+
+
+def test_late_result_after_retry(checkout):
+    with waiting(*BATCH, "verify", "1") as checks:
+        checks.send_signal(signal.SIGSTOP)
+        try:
+            run("sh", "-c", "echo go > .git/gate")
+            Path(".git/gate").unlink()
+            replacement = json.loads(run(*BATCH, "verify", "1"))["tickets"][0]
+        finally:
+            checks.send_signal(signal.SIGCONT)
+    ticket = json.loads(run(*BATCH, "show"))["tickets"][0]
+    assert ticket == replacement and ticket["verified"] == checkout
+    old, latest = ticket["attempts"]
+    assert old["outcome"] == "superseded" and old["ended"]
+    assert old["log"] != latest["log"] and latest["outcome"] == "passed"
+    assert "superseded" not in Path(latest["log"]).read_text()
+
+
+def test_bounded_attempts_after_legacy_interruption(checkout):
+    checkpoint = Path(".git/batches/100.json")
+    batch = json.loads(checkpoint.read_text())
+    batch["tickets"][0]["verification_attempt"] = "previous"
+    checkpoint.write_text(json.dumps(batch))
+    before = checkpoint.read_bytes()
+    status = run(*BATCH, "status")
+    assert "uncertain" in status and "confirm checks have stopped" in status
+    assert checkpoint.read_bytes() == before
+    Path(".git/gate").unlink()
+    logs = []
+    for _ in range(6):
+        ticket = json.loads(run(*BATCH, "verify", "1"))["tickets"][0]
+        logs.append(Path(ticket["attempts"][-1]["log"]))
+    assert len(ticket["attempts"]) == 5
+    assert not logs[0].exists()
+    assert all(log.is_file() and log.stat().st_mode & 0o077 == 0 for log in logs[1:])
