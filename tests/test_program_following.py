@@ -240,7 +240,8 @@ def review_action(response):
 async def test_failed_adoption_preserves_plan_and_allows_exact_retry(
     client,
     db_session,
-    observer,
+    request_database,
+    fail_commit,
     follower,
     community_listing,
     workout_with_exercise,
@@ -295,24 +296,34 @@ async def test_failed_adoption_preserves_plan_and_allows_exact_retry(
     assert "Missing Exercise" in rejected.text
 
     runs = select(ProgramRun).where(ProgramRun.program_id == program_id)
-    async with AsyncSession(observer) as reader:
-        saved = await ProgramRepository(reader).get_by_id(program_id, owner)
-        assert saved.is_archived and saved.name == "Mixed Plan"
-        assert saved.schedule == schedule
-        assert saved.source_revision == 1
-        assert [(w.id, w.is_archived) for w in saved.workouts] == [
-            (old, False),
-            (added, False),
-        ]
-        [prior] = (await reader.scalars(runs)).all()
-        assert (prior.id, prior.ended_at, prior.is_closed) == (ended_id, ended_at, True)
 
+    async def assert_original_plan():
+        async with request_database() as reader:
+            saved = await ProgramRepository(reader).get_by_id(program_id, owner)
+            assert saved.is_archived and saved.name == "Mixed Plan"
+            assert saved.schedule == schedule
+            assert saved.source_revision == 1
+            assert [(w.id, w.is_archived) for w in saved.workouts] == [
+                (old, False),
+                (added, False),
+            ]
+            [prior] = (await reader.scalars(runs)).all()
+            assert (prior.id, prior.ended_at, prior.is_closed) == (
+                ended_id,
+                ended_at,
+                True,
+            )
+
+    await assert_original_plan()
     missing = Exercise(name="Missing Exercise", category=ExerciseCategory.STRENGTH)
     db_session.add(missing)
     await db_session.commit()
+    with fail_commit():
+        await client.post(action, data=adopt)
+    await assert_original_plan()
     first, retry = await race_posts(action, action, first_data=adopt, second_data=adopt)
     assert first.headers["location"] == retry.headers["location"] == copy
-    async with AsyncSession(observer) as reader:
+    async with request_database() as reader:
         saved = await ProgramRepository(reader).get_by_id(program_id, owner)
         assert saved.source_revision == 2 and saved.name == "New edition"
         assert saved.schedule == {}
@@ -334,7 +345,7 @@ async def test_failed_adoption_preserves_plan_and_allows_exact_retry(
 
 
 async def test_review_rechecks_schedule_before_adoption(
-    client, db_session, observer, follower, community_listing
+    client, db_session, request_database, follower, community_listing
 ):
     copy = (await client.post(follow_url(community_listing))).headers["location"]
     program_id = copy.split("/")[-1]
@@ -349,7 +360,7 @@ async def test_review_rechecks_schedule_before_adoption(
     review = await client.post(restore)
     assert "Monday · Intervals" in review.text
 
-    async with AsyncSession(observer) as writer:
+    async with request_database() as writer:
         updated = await writer.get(Program, program_id)
         updated.schedule = {"Tuesday": workout_id, "Friday": workout_id}
         await writer.commit()
@@ -362,9 +373,13 @@ async def test_review_rechecks_schedule_before_adoption(
     assert "Friday · Intervals" in stale.text
     assert "Monday · Intervals" not in stale.text
     assert review_action(stale) == review_action(review)
-    async with AsyncSession(observer) as reader:
+    async with request_database() as reader:
         saved = await reader.get(Program, program_id)
         assert saved.is_archived and saved.source_revision == 1
+        [run] = await reader.scalars(
+            select(ProgramRun).where(ProgramRun.program_id == program_id)
+        )
+        assert run.is_closed and run.id in review_action(review)
         assert saved.schedule == {"Tuesday": workout_id, "Friday": workout_id}
 
 
