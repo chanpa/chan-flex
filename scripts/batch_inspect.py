@@ -60,7 +60,7 @@ def ci(ticket, prs, main):
     return blockers
 
 
-def observe(ticket, prs, main, children):
+def observe(ticket, prs, main, children, *, waiting):
     number = ticket["issue"]
     live.require(number in children, "no longer a child")
     info = live.inspect_issue(number, prs)
@@ -75,6 +75,9 @@ def observe(ticket, prs, main, children):
         if main != ticket["base"]:
             blockers.append(f"stale base, main at {main}")
         if ticket["stage"] == "verifying" or awaiting_reconciliation(ticket):
+            if waiting:
+                live.checkout(ticket, published=True)
+                return [*blockers, f"local verification {waiting}"]
             blockers.extend(ci(ticket, prs, main))
             live.require(not ticket.get("reviews_stale"), "stale reviews")
             if missing_evidence(ticket):
@@ -89,12 +92,15 @@ def observe(ticket, prs, main, children):
 
 
 def verification_status(ticket):
-    attempts = ticket.get("attempts")
-    if not attempts:
-        if ticket.get("verification_attempt") and not ticket.get("verified"):
-            return "uncertain"
-        return None
-    last = attempts[-1]
+    if attempts := ticket.get("attempts"):
+        last = attempts[-1]
+        return last, attempt_outcome(ticket, last)
+    if ticket.get("verification_attempt") and not ticket.get("verified"):
+        return {"id": ticket["verification_attempt"]}, "uncertain"
+    return None, None
+
+
+def attempt_outcome(ticket, last):
     if last["id"] != ticket.get("verification_attempt"):
         return "superseded"
     if "outcome" in last:
@@ -142,14 +148,9 @@ def status(parent, batch, *, worker=None):
             "recorded:",
             *(f"{key}={ticket.get(key, '-')}" for key in ("standards", "spec")),
         )
-        outcome = verification_status(ticket)
+        attempt, outcome = verification_status(ticket)
         if outcome:
-            identity = (
-                ticket["attempts"][-1]["id"]
-                if ticket.get("attempts")
-                else ticket["verification_attempt"]
-            )
-            print("Local verification", identity, outcome)
+            print("Local verification", attempt["id"], outcome)
             if outcome == "superseded":
                 print(
                     "Confirm earlier checks have stopped, then review and verify the current revision"
@@ -157,7 +158,7 @@ def status(parent, batch, *, worker=None):
             if outcome in {"failed", "cancelled"}:
                 print(
                     "Inspect private log",
-                    ticket["attempts"][-1]["log"],
+                    attempt["log"],
                     "and resolve blockers before you retry verify",
                 )
             if ticket == first and outcome in {"running", "uncertain"}:
@@ -192,7 +193,13 @@ def status(parent, batch, *, worker=None):
                 paused = True
         for ticket in focus:
             try:
-                blockers = observe(ticket, prs, main, children)
+                blockers = observe(
+                    ticket,
+                    prs,
+                    main,
+                    children,
+                    waiting=waiting if ticket == first else None,
+                )
             except ValueError as exc:
                 blockers = [f"stale or unavailable: {exc}"]
             if blockers:

@@ -3,6 +3,7 @@ import os
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -502,6 +503,48 @@ def test_verify_repaired_head_before_updating_pr(repo, prepared, published):
     repo(*BATCH, "record", "2", "review", "--head", head)
     assert "ran-local" in repo(*BATCH, "verify", "2").stderr
     assert "remote" in repo(*BATCH, "reconcile", "2", check=False).stderr
+
+
+@contextmanager
+def running_verification(repo, tmp_path):
+    make = tmp_path / "make"
+    make.write_text("""#!/bin/sh
+touch ../started
+while [ ! -f ../released ]; do sleep 0.05; done
+""")
+    make.chmod(0o755)
+    with ThreadPoolExecutor() as pool:
+        running = pool.submit(repo, *BATCH, "verify", "2")
+        try:
+            deadline = time.monotonic() + 10
+            while not (tmp_path / "started").exists():
+                assert not running.done() and time.monotonic() < deadline
+                time.sleep(0.05)
+            yield
+        finally:
+            (tmp_path / "released").touch()
+        running.result()
+
+
+def test_repeat_verification_pauses_overlap(repo, overlapping_worker, tmp_path):
+    with running_verification(repo, tmp_path):
+        status = repo(*BATCH, "status").stdout
+        assert "Pause later worker #3" in status
+        assert "Pause while verification is running" in status
+        assert "Run verify" not in status
+
+
+def test_legacy_interruption_pauses_overlap(repo, overlapping_worker, tmp_path):
+    path = tmp_path / ".git/batches/100.json"
+    data = json.loads(path.read_text())
+    ticket = data["tickets"][1]
+    del ticket["verified"], ticket["attempts"]
+    path.write_text(json.dumps(data))
+    status = repo(*BATCH, "status").stdout
+    assert "Pause later worker #3" in status
+    assert "uncertain" in status
+    assert "Pause and confirm checks have stopped" in status
+    assert "Run verify" not in status
 
 
 def test_failed_repeat_verification_revokes_eligibility(repo, published, tmp_path):
@@ -1918,38 +1961,23 @@ def test_workflow_approvals_during_repair(
     repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
     head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
     repo(*BATCH, "record", "2", "review", "--head", head)
-    make = tmp_path / "make"
-    make.write_text("""#!/bin/sh
-touch ../started
-while [ ! -f ../released ]; do sleep 0.05; done
-""")
-    make.chmod(0o755)
-    with ThreadPoolExecutor() as pool:
-        running = pool.submit(repo, *BATCH, "verify", "2")
-        try:
-            deadline = time.monotonic() + 10
-            while not (tmp_path / "started").exists():
-                assert not running.done() and time.monotonic() < deadline
-                time.sleep(0.05)
-            for gate in ("--standards", "--spec"):
-                repo(*BATCH, "record", "2", "review", gate, "pass")
-            before = inspect_worker(
-                repo,
-                tmp_path,
-                2,
-                "standards=pass",
-                "spec=pass",
-                "confirm checks have stopped",
-            )
-            report = json.loads(publication[-1].read_text())
-            report["head"] = head
-            publication[-1].write_text(json.dumps(report))
-            result = repo(*publication, check=False)
-            assert result.returncode and "Run verify first" in result.stderr
-            assert workflow_state(repo, tmp_path) == before
-        finally:
-            (tmp_path / "released").touch()
-        running.result()
+    with running_verification(repo, tmp_path):
+        for gate in ("--standards", "--spec"):
+            repo(*BATCH, "record", "2", "review", gate, "pass")
+        before = inspect_worker(
+            repo,
+            tmp_path,
+            2,
+            "standards=pass",
+            "spec=pass",
+            "confirm checks have stopped",
+        )
+        report = json.loads(publication[-1].read_text())
+        report["head"] = head
+        publication[-1].write_text(json.dumps(report))
+        result = repo(*publication, check=False)
+        assert result.returncode and "Run verify first" in result.stderr
+        assert workflow_state(repo, tmp_path) == before
     ticket = pending_ticket(tmp_path)
     assert ticket["verified"] == head
     assert ticket["standards"] == ticket["spec"] == "pass"

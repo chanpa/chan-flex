@@ -220,5 +220,10 @@ before and after Make survive restart in the log and stay out of both
 `show` and `status`.
 In `tests/test_workflow.py`, `test_failed_repeat_verification_revokes_eligibility`
 checks a 64 KiB log bound, private failure output retained through retry,
-and eligibility restored only after success. These rehearsals substitute
+and eligibility restored only after success.
+`test_repeat_verification_pauses_overlap` and
+`test_legacy_interruption_pauses_overlap` check full status after PR
+reconciliation. While checks run or remain uncertain, status pauses the
+later worker and withholds the instruction to run verification again.
+These rehearsals substitute
 GitHub and Make targets. Live checks and host power loss remain untested.
