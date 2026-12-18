@@ -4,6 +4,8 @@ from pathlib import Path
 
 from dotenv.main import DotEnv
 
+DEFAULT_DATABASE_URL = "sqlite+aiosqlite:///./chanflex.db"
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -18,7 +20,15 @@ class Settings:
 
 def load_settings(*, require_production=False) -> Settings:
     env = dict(os.environ)
-    if not require_production:
+    # DotEnv.dict bypasses load_dotenv's process opt-out.
+    disabled = env.get("PYTHON_DOTENV_DISABLED", "").casefold() in {
+        "1",
+        "true",
+        "t",
+        "yes",
+        "y",
+    }
+    if not require_production and not disabled:
         defaults = DotEnv(Path(__file__).with_name(".env"), override=False).dict()
         env = {k: v for k, v in defaults.items() if v is not None} | env
 
@@ -52,7 +62,7 @@ def load_settings(*, require_production=False) -> Settings:
         production=production,
         provider=provider,
         secret_key=required("SECRET_KEY"),
-        database_url=env.get("DATABASE_URL", "sqlite+aiosqlite:///./chanflex.db"),
+        database_url=env.get("DATABASE_URL", DEFAULT_DATABASE_URL),
         client_id=required("GOOGLE_CLIENT_ID") if provider == "google" else "",
         client_secret=required("GOOGLE_CLIENT_SECRET") if provider == "google" else "",
         redirect_uri=env.get("REDIRECT_URI", Settings.redirect_uri),

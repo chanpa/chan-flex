@@ -47,19 +47,8 @@ def test_invalid_production_config_aborts_before_init(
     assert not (tmp_path / "training.db").exists()
 
 
-def test_app_entry_point_rejects_missing_production_secret(production):
-    del production["GOOGLE_CLIENT_SECRET"]
-    result = subprocess.run(
-        [sys.executable, "-c", "from app.main import app"],
-        env=production,
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode and "Missing GOOGLE_CLIENT_SECRET" in result.stderr
-    assert production["SECRET_KEY"] not in result.stderr
-
-
-def test_entry_point_prefers_process_values_over_app_dotenv(tmp_path):
+@pytest.fixture
+def app_with_dotenv(tmp_path):
     import shutil
     from pathlib import Path
 
@@ -76,6 +65,24 @@ def test_entry_point_prefers_process_values_over_app_dotenv(tmp_path):
         "GOOGLE_CLIENT_SECRET=file-secret\n"
         "REDIRECT_URI=https://example.test/${GOOGLE_CLIENT_ID}\n"
     )
+    return tmp_path
+
+
+def test_app_entry_point_rejects_missing_production_secret(production, app_with_dotenv):
+    production["PYTHON_DOTENV_DISABLED"] = "True"
+    del production["GOOGLE_CLIENT_SECRET"]
+    result = subprocess.run(
+        [sys.executable, "-c", "from app.main import app"],
+        cwd=app_with_dotenv,
+        env=production,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode and "Missing GOOGLE_CLIENT_SECRET" in result.stderr
+    assert production["SECRET_KEY"] not in result.stderr
+
+
+def test_entry_point_prefers_process_values_over_app_dotenv(app_with_dotenv):
     result = subprocess.run(
         [
             sys.executable,
@@ -88,7 +95,7 @@ with TestClient(app) as client:
     print(client.get("/auth/login", follow_redirects=False).headers["location"])
 """,
         ],
-        cwd=tmp_path,
+        cwd=app_with_dotenv,
         env={"GOOGLE_CLIENT_ID": "process-client"},
         capture_output=True,
         text=True,

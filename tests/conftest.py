@@ -32,6 +32,7 @@ from app.application import create_app
 
 @pytest.fixture(autouse=True)
 def local_environment(monkeypatch):
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
     monkeypatch.setenv("ENV", "dev")
     monkeypatch.setenv("SECRET_KEY", "test-secret-key")
     monkeypatch.setenv("AUTH_PROVIDER", "local")
