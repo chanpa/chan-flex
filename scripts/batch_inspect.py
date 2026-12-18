@@ -50,6 +50,8 @@ def ci(ticket, prs, main):
     outcome = "failed checks" if failures else run["conclusion"] or run["status"]
     print(f"CI {run_id} {outcome} (gh run view {run_id} --log-failed)")
     blockers = []
+    if outcome in {"queued", "in_progress"}:
+        print("Wait for verify and successful CI before checking eligibility")
     if outcome not in {"queued", "in_progress", "success"}:
         blockers.append("CI failed")
     if details["reviewDecision"] == "CHANGES_REQUESTED":
@@ -117,14 +119,10 @@ def status(parent, batch, *, worker=None):
             *(f"{key}={ticket.get(key, '-')}" for key in ("standards", "spec")),
         )
     paused = False
-    if later and later in focus:
-        if hold_later:
-            print(
-                f"Pause later worker #{later['issue']} until earlier work is resolved"
-            )
-            focus.remove(later)
-        else:
-            print("Overlap recorded. Confirm permission again before resuming")
+    later_blocked = hold_later
+    if hold_later and later in focus:
+        print(f"Pause later worker #{later['issue']} until earlier work is resolved")
+        focus.remove(later)
     try:
         children = live.children(parent)
         prs = live.pulls()
@@ -156,6 +154,7 @@ def status(parent, batch, *, worker=None):
             if blockers:
                 print(f"Blockers #{ticket['issue']}:", ", ".join(blockers))
                 if ticket == later:
+                    later_blocked = True
                     print(
                         f"Pause later worker #{ticket['issue']} until its blockers clear"
                     )
@@ -164,7 +163,11 @@ def status(parent, batch, *, worker=None):
     except OBSERVATION_ERRORS as exc:
         print(f"Observation unavailable: {exc}")
         paused = True
+    if paused and later and not hold_later:
+        print(f"Pause later worker #{later['issue']} until earlier work is resolved")
     if first.get("pending_body"):
+        if first.get("verification_attempt") and first.get("verified") != first["head"]:
+            print("Pause and confirm checks have stopped before retrying verify")
         ready = (
             first["stage"] in {"review", "verifying"}
             and not first.get("reviews_stale")
@@ -188,6 +191,10 @@ def status(parent, batch, *, worker=None):
     elif paused:
         print("Next: Pause and reconcile before continuing")
     elif first["stage"] == "verifying":
+        if later and not later_blocked:
+            print(
+                f"Resume #{later['issue']} only after confirming overlap permission again"
+            )
         print("Next: monitor CI and run eligible before any authorized merge")
     elif first["stage"] == "implementing" and first.get("pr"):
         print(f"Next: repair #{first['issue']} and record the revised head for review")

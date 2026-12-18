@@ -1,6 +1,8 @@
 import json
 import os
 import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -1520,6 +1522,7 @@ def test_inspection_overlap_and_failed_checks(repo, published, tmp_path):
     assert "Dirty worktree" in status and "eligible" in status.split("Next: ")[-1]
     later = repo(*BATCH, "handoff", "3", "--stories", "OPS-08").stdout
     assert "Pause later worker #3" in later and "Dirty worktree" in later
+    assert "Resume #3" not in later
     db["pr"]["statusCheckRollup"][0]["conclusion"] = "FAILURE"
     save()
     status = repo(*BATCH, "status").stdout
@@ -1535,6 +1538,21 @@ def test_inspection_overlap_and_failed_checks(repo, published, tmp_path):
     assert "Next: repair #2" in repair and "Pause and reconcile" not in repair
     later = repo(*BATCH, "handoff", "3", "--stories", "OPS-08").stdout
     assert "Pause later worker #3" in later and "Next: repair #2" in later
+    before = workflow_state(repo, tmp_path)
+    result = repo(
+        *BATCH,
+        "prepare",
+        "3",
+        "feature",
+        tmp_path / "later",
+        "--allow-overlap",
+        check=False,
+    )
+    assert result.returncode and "Wait for earlier tickets" in result.stderr
+    assert workflow_state(repo, tmp_path) == before
+    assert (tmp_path / "later" / "draft").read_text() == "editing"
+    repo(*BATCH, "prepare", "2", "feature", tmp_path / "work")
+    assert workflow_state(repo, tmp_path) == before
 
 
 def test_inspection_pauses_handoff_on_moved_main(repo, prepared):
@@ -1736,3 +1754,237 @@ def test_pr_changed_at_checklist_confirmation(repo, publication, tracker, tmp_pa
     assert pending["pending_body"] and "evidence_head" not in pending
     assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
     assert json.loads((tmp_path / "responses").read_text())["writes"] == ["pulls"]
+
+
+def workflow_state(repo, root):
+    return (
+        (root / ".git/batches/100.json").read_bytes(),
+        (root / "responses").read_bytes(),
+        repo("git", "show-ref").stdout,
+        repo("git", "ls-remote", "origin").stdout,
+    )
+
+
+def inspect_worker(repo, root, worker, *expected):
+    fetch = root / ".git/FETCH_HEAD"
+    fetch.unlink(missing_ok=True)
+    before = workflow_state(repo, root)
+    for args in [("status",), ("handoff", str(worker), "--stories", "OPS-08")]:
+        output = repo(*BATCH, *args).stdout
+        assert workflow_state(repo, root) == before and not fetch.exists()
+        for message in expected:
+            assert message in output, output
+        if args[0] == "handoff":
+            assert (
+                f"Ticket https://github.com/chanpa/chan-flex/issues/{worker}\n"
+                in output
+            )
+    return before
+
+
+@pytest.fixture
+def overlapping_worker(repo, published, tmp_path):
+    db, save = published
+    db["issues/100/sub_issues"].append([dict(number=3)])
+    db["issues/3"] = dict(db["issues/2"], number=3)
+    db["issues/3/dependencies/blocked_by"] = [[]]
+    save()
+    path = tmp_path / ".git/batches/100.json"
+    data = json.loads(path.read_text())
+    data["tickets"].append(dict(stage="queued", issue=3, history=[]))
+    path.write_text(json.dumps(data))
+    repo(*BATCH, "reconcile", "2")
+    repo(*BATCH, "overlap", "enable")
+    prepare = ("prepare", "3", "feature", tmp_path / "later", "--allow-overlap")
+    repo(*BATCH, *prepare)
+    return prepare
+
+
+@pytest.mark.parametrize("command", ["prepare", "reconcile", "eligible"])
+@pytest.mark.parametrize(
+    "ci, observation, instruction, prepare_error, eligible_error",
+    [
+        (
+            "failed",
+            "browser (journeys) FAILURE",
+            "Next: Pause and reconcile",
+            "Pause",
+            "Missing or ambiguous verify",
+        ),
+        (
+            "delayed",
+            "CI 50 in_progress",
+            "Wait for verify",
+            None,
+            "Missing or ambiguous verify",
+        ),
+        (
+            "changes",
+            "changes requested",
+            "Next: Pause and reconcile",
+            "Pause",
+            "not clean and mergeable",
+        ),
+        ("green", "CI 50 success", "run eligible", None, None),
+    ],
+)
+def test_workflow_overlap(
+    repo,
+    published,
+    overlapping_worker,
+    tmp_path,
+    command,
+    ci,
+    observation,
+    instruction,
+    prepare_error,
+    eligible_error,
+):
+    db, save = published
+    checks = db["pr"]["statusCheckRollup"]
+    for job, name in enumerate(
+        (
+            "reuse",
+            "image",
+            "postgres",
+            "source",
+            "browser (journeys)",
+            "browser (remaining)",
+        ),
+        501,
+    ):
+        checks.append(
+            dict(
+                checks[0],
+                name=name,
+                detailsUrl=f"https://github.com/chanpa/chan-flex/actions/runs/50/job/{job}",
+            )
+        )
+    if ci in ("failed", "delayed"):
+        checks.pop(0)
+        db["run"].update(status="in_progress", conclusion="")
+        checks[-1].update(status="IN_PROGRESS", conclusion="")
+    if ci == "failed":
+        checks[-2]["conclusion"] = "FAILURE"
+    if ci == "changes":
+        db["pr"]["reviewDecision"] = "CHANGES_REQUESTED"
+    save()
+    scope = (
+        "Pause later worker #3"
+        if prepare_error
+        else "Resume #3 only after confirming overlap permission again"
+    )
+    before = inspect_worker(
+        repo, tmp_path, 3, "Verifying #2", observation, instruction, scope
+    )
+    args = overlapping_worker if command == "prepare" else (command, "2")
+    result = repo(*BATCH, *args, check=False)
+    error = {"prepare": prepare_error, "reconcile": None, "eligible": eligible_error}[
+        command
+    ]
+    if error:
+        assert result.returncode and error in result.stderr
+    else:
+        assert result.returncode == 0, result.stderr
+    after = workflow_state(repo, tmp_path)
+    if command == "reconcile":
+        tickets = json.loads(after[0])["tickets"]
+        assert tickets[1]["run"] == 50 and tickets[1]["stage"] == "verifying"
+        assert tickets[2] == json.loads(before[0])["tickets"][2]
+        assert after[1:] == before[1:]
+    else:
+        assert after == before
+
+
+def test_workflow_approvals_during_repair(
+    repo, interrupted_publication, prepared, publication, tmp_path
+):
+    repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    repo(*BATCH, "record", "2", "review", "--head", head)
+    make = tmp_path / "make"
+    make.write_text("""#!/bin/sh
+touch ../started
+while [ ! -f ../released ]; do sleep 0.05; done
+""")
+    make.chmod(0o755)
+    with ThreadPoolExecutor() as pool:
+        running = pool.submit(repo, *BATCH, "verify", "2")
+        try:
+            deadline = time.monotonic() + 10
+            while not (tmp_path / "started").exists():
+                assert not running.done() and time.monotonic() < deadline
+                time.sleep(0.05)
+            for gate in ("--standards", "--spec"):
+                repo(*BATCH, "record", "2", "review", gate, "pass")
+            before = inspect_worker(
+                repo,
+                tmp_path,
+                2,
+                "standards=pass",
+                "spec=pass",
+                "confirm checks have stopped",
+            )
+            report = json.loads(publication[-1].read_text())
+            report["head"] = head
+            publication[-1].write_text(json.dumps(report))
+            result = repo(*publication, check=False)
+            assert result.returncode and "Run verify first" in result.stderr
+            assert workflow_state(repo, tmp_path) == before
+        finally:
+            (tmp_path / "released").touch()
+        running.result()
+    ticket = pending_ticket(tmp_path)
+    assert ticket["verified"] == head
+    assert ticket["standards"] == ticket["spec"] == "pass"
+    inspect_worker(repo, tmp_path, 2, "publish with fresh evidence")
+
+
+@pytest.mark.parametrize("command", ["publish", "eligible", "reconcile"])
+def test_workflow_interrupted(
+    repo, interrupted_publication, publication, tmp_path, command
+):
+    before = inspect_worker(repo, tmp_path, 2, "resume publish with the same evidence")
+    if command == "publish":
+        resolve_publication(repo, publication, tmp_path)
+        ticket = pending_ticket(tmp_path)
+        assert ticket["evidence_head"] == ticket["head"]
+        assert "pending_body" not in ticket
+        after = workflow_state(repo, tmp_path)
+        assert after[2:] == before[2:]
+        assert json.loads(after[1])["writes"] == ["pulls"]
+    else:
+        result = repo(*BATCH, command, "2", check=False)
+        assert result.returncode and "Finish publication" in result.stderr
+        assert workflow_state(repo, tmp_path) == before
+
+
+@pytest.mark.parametrize("gate", ["--standards", "--spec"])
+def test_workflow_stale_evidence(
+    repo, interrupted_publication, publication, prepared, tmp_path, gate
+):
+    repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    review = (*BATCH, "record", "2", "review")
+    repo(*review, "--head", head)
+    repo(*review, gate, "pass")
+    other = "--standards" if gate == "--spec" else "--spec"
+    before = inspect_worker(repo, tmp_path, 2, "fresh evidence", "current reviews")
+    result = repo(*publication, check=False)
+    assert result.returncode and "Missing current reviews" in result.stderr
+    assert workflow_state(repo, tmp_path) == before
+    repo(*review, other, "pass")
+    original = publication[-1].read_text()
+    report = json.loads(original)
+    report["head"] = head
+    publication[-1].write_text(json.dumps(report))
+    before = inspect_worker(repo, tmp_path, 2, "verification", "fresh evidence")
+    result = repo(*publication, check=False)
+    assert result.returncode and "Run verify first" in result.stderr
+    assert workflow_state(repo, tmp_path) == before
+    repo(*BATCH, "verify", "2")
+    publication[-1].write_text(original)
+    before = inspect_worker(repo, tmp_path, 2, "publish with fresh evidence")
+    result = repo(*publication, check=False)
+    assert result.returncode and "Evidence revision mismatch" in result.stderr
+    assert workflow_state(repo, tmp_path) == before

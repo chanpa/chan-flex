@@ -76,3 +76,11 @@ the open item between inline code and a fenced example.
 `test_invalid_criteria` checks that Unicode separators, nested fences
 and an indented heading cannot produce a verified audit. GitHub and
 Actions were simulated. Hosted checks and release publication remain untested.
+
+For #260, `test_workflow_overlap` in `tests/test_workflow.py` replays
+source, reuse, image, postgres and both Chromium groups against a temporary
+remote. A failed journeys job while remaining runs pauses overlap. Without
+a failure, delayed verify allows authorized overlap but still blocks
+eligibility. Only successful CI without requested changes permits the
+eligibility check to pass. No merge or remote write occurs. Hosted Actions
+and tag publication remain outside this simulated PR rehearsal.
