@@ -84,7 +84,7 @@ def inspect_issue(number, prs):
         }:
             blockers.append(label["name"])
     for dep in deps:
-        if dep["state"] != "closed" or not landed(dep["number"], prs):
+        if dep["state"] != "closed" or len(landed(dep["number"], prs)) != 1:
             blockers.append(f"Dependency #{dep['number']} unresolved on main")
     result = dict(
         title=issue["title"], depends=[d["number"] for d in deps], blockers=blockers
@@ -130,7 +130,10 @@ def checkout(ticket, *, merged=False, published=False):
         "Wrong worktree",
     )
     require(git("branch", "--show-current", cwd=path) == branch, "Wrong branch")
-    require(not git("status", "--porcelain", cwd=path), "Dirty worktree")
+    require(
+        not git("status", "--porcelain", "--untracked-files=normal", cwd=path),
+        "Dirty worktree",
+    )
     head = git("rev-parse", "HEAD", cwd=path)
     require(head == ticket["head"], "Local head moved. Reconcile the checkpoint")
     if merged:
@@ -305,11 +308,43 @@ def cleanup(ticket):
     checkout(ticket, merged=True)
     require(marker(path).read_text() == ticket["owner"], "Worktree ownership changed")
     require(not Path.cwd().is_relative_to(path), "Run cleanup from another worktree")
+    ignored = subprocess.check_output(
+        ["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard"],
+        cwd=path,
+    )
+    for name in ignored.split(b"\0"):
+        if name and not name.startswith(
+            (
+                b".venv/",
+                b".uv-bin/",
+                b".pytest_cache/",
+                b".ruff_cache/",
+                b"node_modules/",
+                b"build/",
+                b"dist/",
+                b"wheels/",
+            )
+        ):
+            require(
+                b"__pycache__" in name.split(b"/")
+                and name.endswith(b".pyc")
+                or name == b"docs/story-coverage.generated.md",
+                f"Ignored file requires inspection: {name!r}",
+            )
     git("worktree", "remove", path)
     ticket.pop("owner")
 
 
-def reconcile(batch, ticket, update):
+def reconcile(parent, batch, ticket, update):
+    if ticket["stage"] == "queued":
+        number = ticket["issue"]
+        fetch()
+        require(number in children(parent), "No longer a child")
+        info = inspect_issue(number, pulls())
+        require(info.get("stage") == "merged", "Check issue closure and merge ancestry")
+        ticket.update(info)
+        ticket["history"].append(info)
+        return
     prs = pulls()
     if any(p["number"] == ticket.get("pr") and p["merged_at"] for p in prs):
         merge = confirmed_merge(ticket, prs)

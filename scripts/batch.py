@@ -81,6 +81,13 @@ def update(batch, issue, stage, fields):
     tickets[index] = ticket
 
 
+def save(path, batch):
+    with NamedTemporaryFile("w", dir=path.parent, delete=False) as tmp:
+        json.dump(batch, tmp, indent=2)
+        tmp.write("\n")
+    Path(tmp.name).replace(path)
+
+
 def main():
     import batch_live as live
 
@@ -152,8 +159,10 @@ def main():
                     elif args.action == "cleanup":
                         live.cleanup(ticket)
                     elif args.action == "reconcile":
-                        live.reconcile(batch, ticket, update)
+                        live.reconcile(args.parent, batch, ticket, update)
                     elif args.action == "verify":
+                        if ticket.pop("verified", None):
+                            save(path, batch)
                         live.verify(ticket)
                     else:
                         live.prepare(
@@ -169,12 +178,9 @@ def main():
                     update(batch, args.issue, args.stage, fields)
         except (ValueError, OSError, subprocess.CalledProcessError, KeyError) as err:
             parser.error(str(err))
-        output = json.dumps(batch, indent=2)
         if args.action != "show":
-            with NamedTemporaryFile("w", dir=folder, delete=False) as tmp:
-                tmp.write(output + "\n")
-            Path(tmp.name).replace(path)
-        print(output)
+            save(path, batch)
+        print(json.dumps(batch, indent=2))
 
 
 if __name__ == "__main__":

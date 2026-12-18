@@ -323,11 +323,25 @@ def test_cleanup_after_confirmed_merge_only(repo, prepared, published, reviewed)
         json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]["stage"]
         == "merged"
     )
+    repo("git", "config", "status.showUntrackedFiles", "no")
     notes = prepared / "keep"
     notes.touch()
     assert "Dirty" in repo(*BATCH, "cleanup", "2", check=False).stderr
     assert notes.exists()
     notes.unlink()
+    excludes = prepared.parent / "ignore"
+    excludes.write_text(".env\nbackups/\n.pytest_cache/\n")
+    repo("git", "config", "core.excludesFile", excludes)
+    for name in (".env", "backups/db.sql"):
+        data = prepared / name
+        data.parent.mkdir(exist_ok=True)
+        data.write_text("private")
+        assert "Ignored" in repo(*BATCH, "cleanup", "2", check=False).stderr
+        assert data.read_text() == "private"
+        data.unlink()
+    cache = prepared / ".pytest_cache"
+    cache.mkdir()
+    (cache / "README.md").touch()
     repo(*BATCH, "cleanup", "2")
     assert not prepared.exists()
 
@@ -390,3 +404,49 @@ def test_verify_repaired_head_before_updating_pr(repo, prepared, published):
     repo(*BATCH, "record", "2", "review", "--head", head)
     assert "ran-local" in repo(*BATCH, "verify", "2").stderr
     assert "remote" in repo(*BATCH, "reconcile", "2", check=False).stderr
+
+
+def test_failed_repeat_verification_revokes_eligibility(repo, published, tmp_path):
+    repo(*BATCH, "reconcile", "2")
+    assert "eligible" in repo(*BATCH, "eligible", "2").stdout
+    make = tmp_path / "make"
+    make.write_text("#!/bin/sh\nexit 1\n")
+    make.chmod(0o755)
+    assert repo(*BATCH, "verify", "2", check=False).returncode
+    assert (
+        "Missing local verification"
+        in repo(*BATCH, "eligible", "2", check=False).stderr
+    )
+
+
+def test_ambiguous_closed_dependency_blocks_prepare(repo, tracker, tmp_path):
+    db, save = tracker
+    prs = db["pulls?state=all&per_page=100"][0]
+    prs.append(dict(prs[0], number=11))
+    db["issues/2/dependencies/blocked_by"] = [[dict(number=1, state="closed")]]
+    save()
+    repo(*BATCH, "init", "--github", "2")
+    result = repo(*BATCH, "prepare", "2", "feature", tmp_path / "work", check=False)
+    assert "Dependency #1" in result.stderr
+
+
+def test_reconcile_queued_child_landed_after_init(repo, tracker, tmp_path):
+    db, save = tracker
+    prs = db["pulls?state=all&per_page=100"][0]
+    landed = prs.pop()
+    db["issues/1"]["state"] = "open"
+    save()
+    repo(*BATCH, "init", "--github", "1", "2")
+    prs.append(landed)
+    save()
+    assert "closure" in repo(*BATCH, "reconcile", "1", check=False).stderr
+    db["issues/1"]["state"] = "closed"
+    prs.append(dict(landed, number=11))
+    save()
+    assert repo(*BATCH, "reconcile", "1", check=False).returncode
+    prs.pop()
+    save()
+    ticket = json.loads(repo(*BATCH, "reconcile", "1").stdout)["tickets"][0]
+    assert (ticket["stage"], ticket["pr"]) == ("merged", 9)
+    assert ticket["merge"] == landed["merge_commit_sha"]
+    repo(*BATCH, "prepare", "2", "feature", tmp_path / "work")

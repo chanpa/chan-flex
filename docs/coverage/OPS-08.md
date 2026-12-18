@@ -18,5 +18,12 @@ manual and open PR blockers, linked checkout resume with preserved edits,
 changed or missing remote heads, integrated verification and repairs.
 They reject mismatched CI, missing verify checks and unresolved threads,
 and require main ancestry and issue closure before clean worktree removal.
+`test_failed_repeat_verification_revokes_eligibility` rejects a previously
+eligible head after a failed rerun. `test_cleanup_after_confirmed_merge_only`
+preserves untracked files hidden by Git configuration and ignored secrets and
+backups while allowing pytest cache removal.
+`test_ambiguous_closed_dependency_blocks_prepare` rejects two matching merges.
+`test_reconcile_queued_child_landed_after_init` resumes the queue only after
+confirming closure and a unique merge.
 The tests substitute GitHub CLI and a small verify-local target. A live
 batch with hosted checks remains pending.
