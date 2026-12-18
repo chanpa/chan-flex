@@ -4,15 +4,14 @@ from collections.abc import AsyncGenerator
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import AsyncSessionLocal
 from app.db.models import User
 from app.repositories.user_repo import UserRepository
 
 logger = logging.getLogger("uvicorn.error")
 
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionLocal() as session:
+async def get_db(request: Request) -> AsyncGenerator[AsyncSession, None]:
+    async with request.app.state.sessions() as session:
         try:
             yield session
             await session.commit()

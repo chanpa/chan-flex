@@ -1,9 +1,10 @@
-import os
 from typing import Protocol
 from urllib.parse import urlencode
 
-from app import is_prod
+from fastapi import Request
+
 from app.auth import google
+from app.config import Settings
 
 
 class AuthAdapter(Protocol):
@@ -13,11 +14,14 @@ class AuthAdapter(Protocol):
 
 
 class GoogleAuthAdapter:
+    def __init__(self, settings: Settings):
+        self.settings = settings
+
     def get_login_url(self, state: str) -> str:
-        return google.get_google_oauth_url(state)
+        return google.get_google_oauth_url(state, self.settings)
 
     async def get_user_info(self, code: str) -> dict:
-        tokens = await google.handle_google_callback(code)
+        tokens = await google.handle_google_callback(code, self.settings)
         return await google.get_google_user(tokens["access_token"])
 
 
@@ -41,16 +45,8 @@ class LocalAuthAdapter:
         return self.user_info
 
 
-def get_auth_adapter() -> AuthAdapter:
-    provider = os.getenv("AUTH_PROVIDER")
-    if provider is None:
-        provider = "google" if is_prod() else "local"
-
-    if provider not in {"google", "local"}:
-        raise RuntimeError("AUTH_PROVIDER must be either 'google' or 'local'")
-    if provider == "local" and is_prod():
-        raise RuntimeError("Local authentication cannot be enabled in production")
-
-    if provider == "local":
+def get_auth_adapter(request: Request) -> AuthAdapter:
+    settings = request.app.state.settings
+    if settings.provider == "local":
         return LocalAuthAdapter()
-    return GoogleAuthAdapter()
+    return GoogleAuthAdapter(settings)

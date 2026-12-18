@@ -4,21 +4,6 @@ import sys
 import pytest
 
 
-@pytest.fixture
-def production(tmp_path):
-    return {
-        "ENV": "production",
-        "CHANFLEX_BACKUP_DIR": str(tmp_path),
-        "AUTH_PROVIDER": "google",
-        "GOOGLE_CLIENT_ID": "test-client",
-        "GOOGLE_CLIENT_SECRET": "test-client-secret",
-        "REDIRECT_URI": "https://flex.chanpalizer.com/auth/callback/google",
-        "SECRET_KEY": "test-session-secret",
-        "ADMIN_EMAIL": "admin@example.test",
-        "DATABASE_URL": f"sqlite+aiosqlite:///{tmp_path}/training.db",
-    }
-
-
 def run(environment, action):
     return subprocess.run(
         [sys.executable, "-m", "app.runtime", action],
@@ -57,4 +42,57 @@ def test_invalid_production_config_aborts_before_init(
     production[setting] = value
     result = run(production, "init")
     assert result.returncode and setting in result.stderr
+    for secret in ("test-client-secret", "test-session-secret"):
+        assert secret not in result.stderr + result.stdout
     assert not (tmp_path / "training.db").exists()
+
+
+def test_app_entry_point_rejects_missing_production_secret(production):
+    del production["GOOGLE_CLIENT_SECRET"]
+    result = subprocess.run(
+        [sys.executable, "-c", "from app.main import app"],
+        env=production,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode and "Missing GOOGLE_CLIENT_SECRET" in result.stderr
+    assert production["SECRET_KEY"] not in result.stderr
+
+
+def test_entry_point_prefers_process_values_over_app_dotenv(tmp_path):
+    import shutil
+    from pathlib import Path
+
+    package = tmp_path / "app"
+    shutil.copytree(
+        Path(__file__).parents[1] / "app",
+        package,
+        ignore=shutil.ignore_patterns(".env", "__pycache__"),
+    )
+    (package / ".env").write_text(
+        "AUTH_PROVIDER=google\n"
+        "SECRET_KEY=file-key\n"
+        "GOOGLE_CLIENT_ID=file-client\n"
+        "GOOGLE_CLIENT_SECRET=file-secret\n"
+        "REDIRECT_URI=https://example.test/${GOOGLE_CLIENT_ID}\n"
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from fastapi.testclient import TestClient
+from app.main import app
+
+with TestClient(app) as client:
+    print(client.get("/auth/login", follow_redirects=False).headers["location"])
+""",
+        ],
+        cwd=tmp_path,
+        env={"GOOGLE_CLIENT_ID": "process-client"},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "client_id=process-client" in result.stdout
+    assert "redirect_uri=https%3A%2F%2Fexample.test%2Fprocess-client" in result.stdout

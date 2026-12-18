@@ -3,7 +3,7 @@
 import asyncio
 import json
 from sqlalchemy import select
-from app.db import AsyncSessionLocal, engine
+from app.db.cli import AsyncSessionLocal, engine
 from app.db.models import CommunityReport, User
 
 

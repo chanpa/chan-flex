@@ -6,10 +6,6 @@ import base64
 import json
 from pathlib import Path
 
-# The application reads these values while importing its middleware and OAuth state
-# helpers. Keep test imports deterministic and independent of a developer's .env.
-os.environ.setdefault("SECRET_KEY", "test-secret-key")
-os.environ.setdefault("ADMIN_EMAIL", "admin@example.test")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
@@ -29,7 +25,30 @@ from app.db.models import (
 )  # noqa: F401 - import all model metadata
 from app.db.models.exercise import Equipment, ExerciseCategory
 from app.dependencies import get_db
-from app.main import create_app
+from app.application import create_app
+
+
+@pytest.fixture(autouse=True)
+def local_environment(monkeypatch):
+    monkeypatch.setenv("ENV", "dev")
+    monkeypatch.setenv("SECRET_KEY", "test-secret-key")
+    monkeypatch.setenv("AUTH_PROVIDER", "local")
+    monkeypatch.setenv("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+
+
+@pytest.fixture
+def production(tmp_path):
+    return {
+        "ENV": "production",
+        "CHANFLEX_BACKUP_DIR": str(tmp_path),
+        "AUTH_PROVIDER": "google",
+        "GOOGLE_CLIENT_ID": "test-client",
+        "GOOGLE_CLIENT_SECRET": "test-client-secret",
+        "REDIRECT_URI": "https://flex.chanpalizer.com/auth/callback/google",
+        "SECRET_KEY": "test-session-secret",
+        "ADMIN_EMAIL": "admin@example.test",
+        "DATABASE_URL": f"sqlite+aiosqlite:///{tmp_path}/training.db",
+    }
 
 
 @pytest.fixture
