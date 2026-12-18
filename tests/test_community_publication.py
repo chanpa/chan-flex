@@ -3,6 +3,7 @@ from re import findall, sub
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import joinedload
 
 from app.db.models import (
     CommunityProgram,
@@ -1410,6 +1411,10 @@ async def test_cardio_choices_match_across_previews_and_follow(
     listing = await db_session.scalar(select(CommunityProgram))
     public = f"/programs/discover/{listing.id}"
     discover = "/programs/discover?source=community&equipment="
+    first, second = listing.snapshot["workouts"][0]["exercises"]
+    assert first["equipment"] == "machine"
+    assert first["alternatives"][0]["equipment"] == "resistance_band"
+    assert second["equipment"] == "other"
     # Each choice works with its own equipment alongside the required ride.
     for equipment in ("machine", "resistance_band"):
         result = await anonymous_client.get(discover + equipment + "&equipment=other")
@@ -1434,15 +1439,18 @@ async def test_cardio_choices_match_across_previews_and_follow(
     rows = (
         await db_session.scalars(
             select(WorkoutExercise)
+            .options(joinedload(WorkoutExercise.exercise))
             .join(WorkoutExercise.workout)
             .where(Workout.program_id == copy.rsplit("/", 1)[-1])
             .order_by(WorkoutExercise.position, WorkoutExercise.option_index)
         )
     ).all()
-    assert [(row.position, row.option_index) for row in rows] == [
-        (1, 0),
-        (1, 1),
-        (2, 0),
+    assert [
+        (row.position, row.option_index, row.exercise.equipment) for row in rows
+    ] == [
+        (1, 0, Equipment.MACHINE),
+        (1, 1, Equipment.RESISTANCE_BAND),
+        (2, 0, Equipment.OTHER),
     ]
     assert [(row.targets, row.measurement_units, row.notes) for row in rows] == [
         (option["targets"], option.get("measurement_units", {}), option["notes"])
