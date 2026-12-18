@@ -268,9 +268,15 @@ The coordinator judges the evidence. Use `null` for a gap.
 }
 ```
 
-The supported issue format is one `- [ ] text` or `- [x] text` per line
-under `## Acceptance criteria` until the next heading. A gap leaves the
-checkbox alone, appears in User story validation and prevents automatic
+Under a single `## Acceptance criteria` heading, list one unique criterion
+per line until the next heading. Use a dash or a numbered marker with up
+to nine digits, such as `- [ ] Ready`, `1. [x] Tested` or `2) [X] Reviewed`.
+Both `[x]` and `[X]` mean checked. Put examples under a separate heading.
+Start headings and code fences in column one, outside lists and quotes.
+Publication and audit reject ambiguous indentation because a nested
+heading or fence could hide an open item. Only CR, LF and CRLF start
+new lines. Unicode separators remain part of the text.
+A gap leaves the checkbox alone, appears in User story validation and prevents automatic
 closing. Repeat publish after interruption. It checks the remote branch,
 PR and checklist before continuing. Coordinate concurrent edits because
 GitHub body updates replace the whole field. Investigate conflicts before
