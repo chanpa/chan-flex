@@ -126,28 +126,26 @@ def _publication_units(item: WorkoutExercise) -> dict[str, str] | None:
 
 
 def _snapshot_position(options: list[WorkoutExercise]) -> dict:
-    first, *alternatives = [
-        {
-            "name": item.exercise.name,
-            "sets": item.sets,
-            "reps": item.reps,
-            "rest_seconds": item.rest_seconds,
-            "targets": item.targets,
-            "measurement_units": _publication_units(item),
-            "notes": item.notes or "",
-            "requirements": item.exercise.requirements,
-            "activity_type": item.exercise.activity_type.value
-            if item.exercise.activity_type
-            else None,
-            "equipment": item.exercise.equipment.value
-            if item.exercise.equipment
-            else None,
-        }
-        for item in options
-    ]
+    first, *alternatives = [_snapshot_option(item) for item in options]
     if alternatives:
         first["alternatives"] = alternatives
     return first
+
+
+def _snapshot_option(item: WorkoutExercise) -> dict:
+    context = EquipmentContext.from_exercise(item.exercise)
+    return {
+        "name": context.name,
+        "sets": item.sets,
+        "reps": item.reps,
+        "rest_seconds": item.rest_seconds,
+        "targets": item.targets,
+        "measurement_units": _publication_units(item),
+        "notes": item.notes or "",
+        "requirements": item.exercise.requirements,
+        "activity_type": context.activity_type,
+        "equipment": context.category,
+    }
 
 
 def snapshot_workout(workout: Workout) -> dict:

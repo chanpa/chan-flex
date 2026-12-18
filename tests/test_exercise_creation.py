@@ -368,12 +368,28 @@ async def test_requirement_validation_preserves_confirmed_none(client):
         assert "Check required equipment" in response.text
 
 
+async def test_pull_up_requires_a_bar_even_when_lowercase(client):
+    form = {**exercise_form(), "name": "pull-up", "equipment": "bodyweight"}
+    response = await client.post("/exercises", data={**form, "requirements": "none"})
+    assert response.status_code == 422
+    assert "Check required equipment" in response.text
+
+    form["requirements"] = "pull_up_bar"
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    (item,) = await find_exercises(client, "pull-up")
+    url = f"/exercises/{item['id']}"
+    response = await client.post(url + "/equipment", data={"requirements": "none"})
+    assert response.status_code == 422
+    assert "Pull-up bar" in (await client.get(url)).text
+
+
+@pytest.mark.parametrize("name", ["Dumbbell Step-Up", "Dumbbell   step-up"])
 async def test_step_up_requires_a_step_even_with_a_bench(
-    client, anonymous_client, login_as, db_session
+    client, anonymous_client, login_as, db_session, name
 ):
     form = {
         **exercise_form(),
-        "name": "Dumbbell Step-Up",
+        "name": name,
         "requirements": ["dumbbell", "bench"],
     }
     assert (await client.post("/exercises", data=form)).status_code == 422

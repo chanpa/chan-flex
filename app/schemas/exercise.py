@@ -56,7 +56,7 @@ class ExerciseCreate(BaseModel):
     muscles: list[MuscleSchema] = []  # strength requires at least one primary
 
 
-def _selected_values(form: Mapping[str, str], key: str) -> list[str]:
+def selected_values(form: Mapping[str, str], key: str) -> list[str]:
     getlist = getattr(form, "getlist", None)
     if getlist is not None:
         return list(getlist(key))
@@ -64,10 +64,6 @@ def _selected_values(form: Mapping[str, str], key: str) -> list[str]:
     if isinstance(value, (list, tuple)):
         return list(value)
     return [value] if value else []
-
-
-def selected_measurement_values(form: Mapping[str, str]) -> list[str]:
-    return _selected_values(form, "measurements")
 
 
 def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None, dict]:
@@ -129,7 +125,7 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
 
         selected = [
             value.strip()
-            for value in selected_measurement_values(form)
+            for value in selected_values(form, "measurements")
             if value.strip()
         ]
         if activity_type is not None:
@@ -181,7 +177,7 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
 
     try:
         exercise.requirements = parse_requirements(
-            _selected_values(form, "requirements"),
+            selected_values(form, "requirements"),
             EquipmentContext(
                 name, equipment, activity_type.value if activity_type else None
             ),

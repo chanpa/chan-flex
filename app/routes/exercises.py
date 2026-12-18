@@ -14,7 +14,7 @@ from app.db.models.exercise import (
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseFilters, ExerciseRepository
-from app.schemas.exercise import parse_exercise_form, selected_measurement_values
+from app.schemas.exercise import parse_exercise_form, selected_values
 from app.services.activity_types import (
     Measurement,
     activity_type_label,
@@ -62,7 +62,7 @@ def _new_exercise_context(form=None) -> dict:
             if measurement is not Measurement.DURATION
         ],
         "selected_measurements": (
-            selected_measurement_values(form) if form is not None else []
+            selected_values(form, "measurements") if form is not None else []
         ),
     }
 
@@ -256,11 +256,7 @@ async def edit_equipment(
     try:
         exercise.requirements = parse_requirements(
             selected,
-            EquipmentContext(
-                exercise.name,
-                exercise.equipment.value if exercise.equipment else None,
-                exercise.activity_type.value if exercise.activity_type else None,
-            ),
+            EquipmentContext.from_exercise(exercise),
         )
     except ValueError as exc:
         return _detail(request, current_user, exercise, str(exc), selected)

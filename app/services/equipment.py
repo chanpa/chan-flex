@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 
-from app.equipment_requirements_v1 import REQUIREMENTS
+from app.db.models.exercise import Exercise
+from app.exercise_catalog import DEFAULT_EXERCISES
 
 MACHINES = {
     "calf_raise": "Calf raise machine",
@@ -67,11 +68,30 @@ class EquipmentContext:
     category: str | None
     activity_type: str | None
 
+    @classmethod
+    def from_exercise(cls, exercise: Exercise) -> "EquipmentContext":
+        return cls(
+            exercise.name,
+            exercise.equipment.value if exercise.equipment else None,
+            exercise.activity_type.value if exercise.activity_type else None,
+        )
+
 
 def describe_requirements(items: list[str] | None) -> str:
     if items is None:
         return "Requirements unknown"
     return ", ".join(ITEMS[item] for item in items) or REQUIREMENT_OPTIONS[NONE]
+
+
+def _validation_name(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
+# Recognizing a movement can rule out incomplete lists, never prove provenance.
+_REQUIRED_ITEMS = {
+    _validation_name(row["name"]): frozenset(row["requirements"])
+    for row in DEFAULT_EXERCISES
+}
 
 
 def valid_requirements(values: object, context: EquipmentContext) -> bool:
@@ -83,7 +103,8 @@ def valid_requirements(values: object, context: EquipmentContext) -> bool:
     required = ACTIVITY_ITEMS.get(context.activity_type)
     if required and required not in values:
         return False
-    if not set(REQUIREMENTS.get(context.name, [])).issubset(values):
+    minimum = _REQUIRED_ITEMS.get(_validation_name(context.name))
+    if minimum and not minimum.issubset(values):
         return False
     if len(set(values)) != len(values):
         return False
