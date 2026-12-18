@@ -549,14 +549,27 @@ def test_legacy_interruption_pauses_overlap(
     status = repo(*BATCH, "status").stdout
     assert "Pause later worker #3" in status
     assert "Local verification legacy-retry uncertain" in status
+    assert "passed" not in status
     assert "Pause and confirm checks have stopped" in status
     assert "run verify" not in status.lower()
 
     ticket["verified"] = ticket["head"]
     path.write_text(json.dumps(data))
     status = repo(*BATCH, "status").stdout
+    assert "Local verification legacy-retry passed" in status
     assert "superseded" not in status
     assert "Next: monitor CI" in status
+
+    (tmp_path / "gh").write_text("#!/bin/sh\nexit 1\n")
+    status = repo(*BATCH, "status").stdout
+    assert "Local verification legacy-retry passed" in status
+    assert "unavailable" in status and "Pause" in status
+
+    del ticket["verification_attempt"]
+    path.write_text(json.dumps(data))
+    status = repo(*BATCH, "status").stdout
+    assert "Local verification (unknown attempt) passed" in status
+    assert "superseded" not in status
 
 
 def test_failed_repeat_verification_revokes_eligibility(repo, published, tmp_path):

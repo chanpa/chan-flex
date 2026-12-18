@@ -96,9 +96,11 @@ def verification_status(ticket):
     attempts = ticket.get("attempts")
     if attempts and attempts[-1]["id"] == current:
         return attempts[-1], attempt_outcome(attempts[-1])
-    if current and ticket.get("verified") != ticket["head"]:
+    if ticket.get("verified") and ticket["verified"] == ticket["head"]:
+        return {"id": current or "(unknown attempt)"}, "passed"
+    if current:
         return {"id": current}, "uncertain"
-    if attempts and not current:
+    if attempts:
         return attempts[-1], "superseded"
     return None, None
 

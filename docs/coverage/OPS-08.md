@@ -227,6 +227,8 @@ reconciliation. While checks run or remain uncertain, status pauses the
 later worker and withholds the instruction to run verification again.
 The legacy case checks that a replacement attempt ID takes precedence
 even when older diagnostics remain. Recording success for the current
-head restores CI monitoring without a supersession warning.
+head restores CI monitoring without a supersession warning. Status
+reports the local pass even when GitHub is unavailable and identifies
+an unknown attempt when the checkpoint lacks an ID.
 These rehearsals substitute
 GitHub and Make targets. Live checks and host power loss remain untested.
