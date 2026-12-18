@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from app.db.base import Base
 from app.db.models import User
 from app.dependencies import get_db
-from app.main import create_app
+from app.application import create_app
 
 
 def exercise_form():
