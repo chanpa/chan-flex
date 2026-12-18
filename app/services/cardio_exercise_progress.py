@@ -1,9 +1,5 @@
 from collections import defaultdict
 
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
-
-from app.db.models import Program, Workout, WorkoutSession
 from app.services.activity_types import (
     MEASUREMENT_ORDER,
     DistanceUnit,
@@ -13,13 +9,16 @@ from app.services.activity_types import (
     measurement_unit,
     pace_interval,
 )
+from app.services.cardio_efforts import (
+    finished_cardio_sessions,
+    recorded_cardio_efforts,
+)
 from app.services.cardio_results import (
     cardio_rates,
     cardio_result_rows,
 )
 from app.services.cardio_targets import format_duration, format_measurement_value
 from app.services.timezones import local_datetime
-from app.services.workout_prescriptions import cardio_occurrences
 
 WEIGHTED_MEASUREMENTS = {
     Measurement.HEART_RATE,
@@ -29,40 +28,21 @@ WEIGHTED_MEASUREMENTS = {
 }
 
 
-async def finished_cardio_sessions(db, user_id):
-    statement = (
-        select(WorkoutSession, Workout, Program)
-        .join(Workout, Workout.id == WorkoutSession.workout_id)
-        .join(Program, Program.id == Workout.program_id)
-        .where(
-            WorkoutSession.user_id == user_id,
-            Program.user_id == user_id,
-            WorkoutSession.finished_at.is_not(None),
-            WorkoutSession.cardio_results.any(),
-        )
-        .options(selectinload(WorkoutSession.cardio_results))
-        .order_by(WorkoutSession.finished_at, WorkoutSession.id)
-    )
-    return await db.execute(statement)
-
-
 async def cardio_exercise_history(db, user_id, exercise, timezone_name):
     """Return recorded Exercise IDs and the selected Exercise's session efforts."""
     exercise_ids = set()
     points = []
     for session, workout, program in await finished_cardio_sessions(db, user_id):
-        snapshots = cardio_occurrences(session)
         selected = []
-        for result in session.cardio_results:
-            snapshot = snapshots.get(result.workout_exercise_id)
-            if snapshot is None:
+        for effort in recorded_cardio_efforts(session):
+            if effort.exercise_id is None:
                 continue
-            exercise_ids.add(snapshot.exercise_id)
-            if exercise is not None and snapshot.exercise_id == exercise.id:
-                selected.append((result, snapshot))
+            exercise_ids.add(effort.exercise_id)
+            if exercise is not None and effort.exercise_id == exercise.id:
+                selected.append(effort)
         if not selected:
             continue
-        selected.sort(key=lambda effort: effort[1].position)
+        selected.sort(key=lambda effort: effort.occurrence.position)
         local_finished = local_datetime(session.finished_at, timezone_name)
         assert local_finished is not None
         points.append(
@@ -77,11 +57,11 @@ async def cardio_exercise_history(db, user_id, exercise, timezone_name):
                 **_aggregate_efforts(selected, exercise.activity_type),
                 "efforts": [
                     {
-                        "workout_exercise_id": result.workout_exercise_id,
-                        "rows": cardio_result_rows(result, snapshot),
-                        "notes": result.notes,
+                        "workout_exercise_id": effort.result.workout_exercise_id,
+                        "rows": cardio_result_rows(effort.result, effort.occurrence),
+                        "notes": effort.result.notes,
                     }
-                    for result, snapshot in selected
+                    for effort in selected
                 ],
             }
         )
@@ -93,19 +73,20 @@ def _aggregate_efforts(efforts, activity_type):
     observed = defaultdict(list)
     paired_duration = 0
     paired_distance_km = 0.0
-    for result, snapshot in efforts:
+    for effort in efforts:
+        result = effort.result
         duration = result.duration_seconds
         actuals = result.actuals
         for measurement in MEASUREMENT_ORDER:
             name = measurement.value
-            if name not in snapshot.supported_measurements or name not in actuals:
+            if not effort.supports(name) or name not in actuals:
                 continue
             value = actuals[name]
             if measurement is Measurement.DISTANCE:
-                if snapshot.units.get(name) == DistanceUnit.METRES.value:
-                    value /= 1000
-                elif snapshot.units.get(name) != DistanceUnit.KILOMETRES.value:
+                distance = effort.distance
+                if distance is None:
                     continue
+                value = distance.kilometres
                 if value > 0:
                     paired_distance_km += value
                     paired_duration += duration

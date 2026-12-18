@@ -4,10 +4,12 @@ from sqlalchemy import select
 
 from app.db.models import Exercise
 from app.services.activity_types import pace_interval
-from app.services.cardio_exercise_progress import finished_cardio_sessions
+from app.services.cardio_efforts import (
+    finished_cardio_sessions,
+    recorded_cardio_efforts,
+)
 from app.services.cardio_results import cardio_rates
 from app.services.timezones import local_datetime
-from app.services.workout_prescriptions import cardio_occurrences
 
 MILESTONE_METRES = {
     "running": (1000, 5000, 10000, Fraction("21097.5"), 42195),
@@ -17,25 +19,27 @@ MILESTONE_METRES = {
 }
 
 
-def _record_candidates(result, snapshot):
+def _record_candidates(effort):
+    result = effort.result
     duration = result.duration_seconds
     yield "duration", "Longest duration", duration, "s", 1
-    supported = snapshot.supported_measurements
-    if "power" in supported and "power" in result.measurements:
+    if effort.supports("power") and "power" in result.measurements:
         yield "power", "Highest average power", result.measurements["power"], "W", 1
 
-    unit = snapshot.units.get("distance")
-    distance = result.measurements.get("distance")
-    if "distance" not in supported or distance is None or unit not in {"km", "m"}:
+    distance = effort.distance
+    if not effort.supports("distance") or distance is None:
         return
-    # Compare exact recorded decimals in metres, including fractional milestones.
-    # Rational rates also keep proportionally identical efforts tied.
-    metres_per_unit = 1000 if unit == "km" else 1
-    metres = Fraction(str(distance)) * metres_per_unit
-    yield "distance", "Longest distance", metres, unit, Fraction(1, metres_per_unit)
+    metres = distance.exact_metres
+    yield (
+        "distance",
+        "Longest distance",
+        metres,
+        distance.unit,
+        Fraction(1, distance.metres_per_unit),
+    )
 
-    activity = snapshot.activity_type
-    rates = cardio_rates(duration, distance, unit, activity)
+    activity = effort.activity_type
+    rates = cardio_rates(duration, distance.value, distance.unit, activity)
     if rates:
         pace_unit, interval = pace_interval(activity)
         yield (
@@ -54,7 +58,7 @@ def _record_candidates(result, snapshot):
         )
 
     if activity and metres in MILESTONE_METRES.get(activity.value, ()):
-        milestone = f"{float(metres / metres_per_unit):g} {unit}"
+        milestone = f"{distance.value:g} {distance.unit}"
         yield f"time_{metres}", f"Fastest {milestone}", duration, "s", 1
 
 
@@ -63,21 +67,16 @@ async def cardio_records(db, user_id, timezone_name):
     best = {}
     records = []
     for session, _, _ in await finished_cardio_sessions(db, user_id):
-        results = {
-            result.workout_exercise_id: result for result in session.cardio_results
-        }
-        efforts = [
-            (results[occurrence_id], snapshot)
-            for occurrence_id, snapshot in cardio_occurrences(session).items()
-            if occurrence_id in results
-        ]
         # Identical completion times retain the saved prescription order.
-        efforts.sort(key=lambda effort: effort[0].completed_at)
-        for result, snapshot in efforts:
-            exercise_id = snapshot.exercise_id
-            for metric, label, value, unit, scale in _record_candidates(
-                result, snapshot
-            ):
+        efforts = sorted(
+            recorded_cardio_efforts(session),
+            key=lambda effort: effort.result.completed_at,
+        )
+        for effort in efforts:
+            exercise_id = effort.exercise_id
+            if exercise_id is None:
+                continue
+            for metric, label, value, unit, scale in _record_candidates(effort):
                 milestone = metric.startswith("time_")
                 direction = -1 if milestone or metric == "pace" else 1
                 key = (exercise_id, metric)
@@ -91,7 +90,7 @@ async def cardio_records(db, user_id, timezone_name):
                         "session_id": session.id,
                         "finished_at": session.finished_at,
                         "exercise_id": exercise_id,
-                        "workout_exercise_id": result.workout_exercise_id,
+                        "workout_exercise_id": effort.result.workout_exercise_id,
                         "date": local_datetime(
                             session.finished_at, timezone_name
                         ).date(),

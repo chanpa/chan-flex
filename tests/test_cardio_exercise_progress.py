@@ -492,3 +492,84 @@ async def test_cardio_records_keep_exercises_separate_and_use_snapshot_measureme
         "duration",
         "distance",
     }
+
+
+@pytest.mark.asyncio
+async def test_swim_efforts_after_plan_change_keep_original_units_across_progress(
+    db_session, user, workout_with_exercise
+):
+    swim = Exercise(
+        name="Pool swim",
+        exercise_type=ExerciseType.CARDIO,
+        activity_type=ActivityType.SWIMMING,
+    )
+    db_session.add(swim)
+    await db_session.flush()
+    workout = workout_with_exercise["workout"]
+    await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 10, 10),
+        [(swim, 180, {"distance": 150})],
+    )
+    repeated = await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 11, 10),
+        [(swim, 110, {"distance": 0.1}), (swim, 100, {"distance": 100})],
+    )
+    first, second = repeated.prescription
+    repeated.prescription = [
+        {**first, "measurement_units": {"duration": "s", "distance": "km"}},
+        second,
+    ]
+    unknown = await _finished_session(
+        db_session,
+        user,
+        workout,
+        datetime(2026, 3, 12, 10),
+        [(swim, 50, {"distance": 800})],
+    )
+    unknown.prescription = [
+        {**unknown.prescription[0], "measurement_units": {"duration": "s"}}
+    ]
+    workout.is_archived = True
+    swim.activity_type = ActivityType.CYCLING
+    await db_session.commit()
+    user_id, exercise_id, program_id = user.id, swim.id, workout.program_id
+    repeated_id, unknown_id = repeated.id, unknown.id
+    db_session.expunge_all()
+
+    service = ProgressService(db_session)
+    records = (await service.get_personal_records(user_id))["by_session_exercise"]
+    assert unknown_id not in records
+    assert {record["metric"] for record in records[repeated_id][exercise_id]} == {
+        "pace",
+        "speed",
+        "time_100",
+    }
+    chart = await service.get_exercise_progress(
+        user_id, exercise_id=exercise_id, range_key="all"
+    )
+    baseline, pair, missing = chart["points"]
+    assert baseline["distance"] == 0.15
+    assert (pair["distance"], pair["duration"], pair["speed"]) == (
+        0.2,
+        210,
+        pytest.approx(3.4285714),
+    )
+    assert missing["duration"] == 50
+    assert missing["distance"] is missing["speed"] is None
+    for metric, expected in (("cardio_distance", 0.35), ("cardio_duration", 440 / 60)):
+        weekly = await service.get_program_progress(
+            user_id,
+            program_id=program_id,
+            metric=metric,
+            range_key="custom",
+            start_date=datetime(2026, 3, 9).date(),
+            end_date=datetime(2026, 3, 15).date(),
+            today=datetime(2026, 3, 15).date(),
+        )
+        assert weekly["points"][0]["value"] == pytest.approx(expected)

@@ -7,3 +7,5 @@
 ## Other evidence and remaining checks
 
 `test_repeated_efforts_keep_prescription_order_with_a_missing_position` checks that two walks recorded in reverse order appear in prescription order even when the second position is missing. `tests/test_cardio_exercise_progress.py` checks two 15-minute walks give one 30-minute point, separate Exercise identities, weighted heart rate/resistance/power, paired speed and pace, zero versus absent data, and date-filtered metric availability. `test_two_walks_make_one_duration_point_for_the_selected_exercise` also verifies each Exercise in a cardio-only history appears once in search. `test_completed_strength_set_does_not_add_skipped_cardio_to_search` excludes an unrecorded run from mixed history. `e2e/test_exercise_alternatives.py` checks separate cycling and walking attempts.
+
+`test_swim_efforts_after_plan_change_keep_original_units_across_progress` reloads mixed units after changing the Exercise to cycling. Two swims yield one 210-second, 0.2 km point at approximately 3.43 km/h. A missing unit preserves the 50-second point with distance and speed absent. This plan change has service coverage only.
