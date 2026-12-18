@@ -158,10 +158,15 @@ def checkout(ticket, *, merged=False, published=False):
 
 
 def check_preceding(preceding, prs):
-    pr, run_id, run, details = evidence(preceding, prs)
+    pr, run_id, run, details = evidence(preceding, prs, allow_pending=True)
     require(
         run_id == preceding["run"]
         and details["reviewDecision"] != "CHANGES_REQUESTED"
+        and all(
+            check.get("conclusion") in (None, "", "SUCCESS", "SKIPPED")
+            and check.get("state") in (None, "SUCCESS", "PENDING", "EXPECTED")
+            for check in details["statusCheckRollup"]
+        )
         and (
             run["status"] in {"queued", "in_progress"} or run["conclusion"] == "success"
         ),
@@ -252,7 +257,7 @@ def view(command, number, fields):
     )
 
 
-def evidence(ticket, prs):
+def evidence(ticket, prs, *, allow_pending=False):
     head = integrated(ticket, published=True)
     require(ticket.get("verified") == head, "Missing local verification. Run verify")
     active = [p for p in prs if p["state"] == "open"]
@@ -277,13 +282,22 @@ def evidence(ticket, prs):
     )
     checks = pr["statusCheckRollup"] or []
     verify = [c for c in checks if c.get("name") == "verify"]
-    require(len(verify) == 1, "Missing or ambiguous verify check")
-    match = re.match(
-        rf"https://github.com/{REPO}/actions/runs/(\d+)/",
-        verify[0].get("detailsUrl") or "",
-    )
-    require(match, "Missing CI run for verify")
-    run_id = int(match[1])
+    if verify or not allow_pending:
+        require(len(verify) == 1, "Missing or ambiguous verify check")
+        jobs = verify
+    else:
+        groups = {"reuse", "image", "postgres", "source", "browser"}
+        jobs = [c for c in checks if c.get("name") in groups]
+    run_ids = set()
+    for job in jobs:
+        match = re.fullmatch(
+            rf"https://github.com/{REPO}/actions/runs/(\d+)/job/\d+",
+            job.get("detailsUrl") or "",
+        )
+        require(match, "Missing CI job URL")
+        run_ids.add(int(match[1]))
+    require(len(run_ids) == 1, "Missing or ambiguous CI run")
+    run_id = run_ids.pop()
     run = view("run", run_id, "databaseId,event,workflowName,headSha,status,conclusion")
     require(
         run["databaseId"] == run_id
@@ -292,6 +306,8 @@ def evidence(ticket, prs):
         and run["headSha"] == head,
         "CI run mismatch",
     )
+    if not verify:
+        require(run["status"] in {"queued", "in_progress"}, "Missing verify check")
     return number, run_id, run, pr
 
 
@@ -368,7 +384,7 @@ def reconcile(parent, batch, ticket, update):
         else:
             require(ticket["merge"] == merge, "Merge SHA changed")
         return
-    number, run_id, _, _ = evidence(ticket, prs)
+    number, run_id, _, _ = evidence(ticket, prs, allow_pending=True)
     update(
         batch,
         ticket["issue"],

@@ -599,6 +599,21 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     )
     assert path.read_bytes() == before
     db["run"].update(status="in_progress", conclusion="")
+    checks = db["pr"]["statusCheckRollup"]
+    checks[0].update(name="source", status="IN_PROGRESS", conclusion="")
+    checks.append(
+        dict(
+            checks[0],
+            name="browser",
+            detailsUrl=checks[0]["detailsUrl"].replace("/50/", "/51/"),
+        )
+    )
+    save()
+    assert repo(*BATCH, "reconcile", "2", check=False).returncode
+    checks.pop()
+    save()
+    assert json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]["run"] == 50
+    assert "verify" in repo(*BATCH, "eligible", "2", check=False).stderr
     db["pr"]["reviewDecision"] = "CHANGES_REQUESTED"
     save()
     assert repo(*prepare, check=False).returncode
@@ -608,6 +623,23 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     repo(*prepare)
     edit = work / "notes"
     edit.write_text("pending")
+    before = path.read_bytes()
+    checks.append(
+        dict(
+            checks[0],
+            name="browser",
+            status="COMPLETED",
+            conclusion="FAILURE",
+            detailsUrl=checks[0]["detailsUrl"].replace("/500", "/501"),
+        )
+    )
+    save()
+    assert "Pause" in repo(*prepare, check=False).stderr
+    assert "Pause" in repo(*record, check=False).stderr
+    assert path.read_bytes() == before
+    assert edit.read_text() == "pending"
+    checks.pop()
+    checks[0].update(name="verify", status="COMPLETED", conclusion="SUCCESS")
     db["run"].update(status="completed", conclusion="success")
     db["pr"]["reviewDecision"] = "CHANGES_REQUESTED"
     save()

@@ -36,7 +36,9 @@ and CI repair. `test_legacy_combined_approvals_need_new_reviews` rejects
 ambiguous evidence without rewriting the checkpoint.
 `test_overlap_changes_and_repairs_pause_later_work` checks repeated
 authorization, order, pause and retained edits across processes.
-`test_overlap_prepare_checks_preceding_ci` checks that failed CI and
+`test_overlap_prepare_checks_preceding_ci` rejects conflicting run IDs and
+allows overlap with only source running before verify appears. Eligibility
+still requires verify. A failed job during an active run, failed CI and
 requested changes pause preparation and recording, preserve edits and
 allow recovery. It also checks withdrawal from another worktree.
 `test_record_respects_external_blocker_until_prepare_refreshes` rejects
