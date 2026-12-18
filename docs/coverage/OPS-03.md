@@ -53,3 +53,6 @@ For #250, `test_inspection_overlap_and_failed_checks` in
 when the simulated run still reported success. Inspection left the
 checkpoint unchanged and did not fetch. Hosted CI and tag publication
 were outside this read-only rehearsal.
+
+`test_inspection_before_reconciliation` also caught a failed verify job
+and a changed PR body between managed publication and reconciliation.

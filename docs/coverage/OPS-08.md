@@ -111,7 +111,7 @@ verified criterion. `test_pending_publication_blocks_reconciliation`
 requires publication to resume after a lost checklist response and
 confirms the retry performs no extra writes.
 
-For #250, all five inspection tests in `tests/test_workflow.py` passed.
+For #250, all eight inspection tests in `tests/test_workflow.py` passed.
 `test_inspection_serial_and_stale` shows assignment, moved main and
 unavailable GitHub data from successive processes, preserving the
 checkpoint without creating a lock. `test_inspection_scoped_handoff`
@@ -121,5 +121,12 @@ stories, revision, shared edits, recovery and coordinator boundaries.
 `test_inspection_reports_changed_dependencies` flag obsolete inputs.
 `test_inspection_overlap_and_failed_checks` identifies both tickets,
 the next queued child, reviews, CI run and failed job without fetching.
+It also checks that only the later worker pauses when the earlier PR
+returns for repair, including both handoffs.
+`test_inspection_next_action_tracks_review_gates` and
+`test_inspection_next_action_after_reviews` check instructions from
+implementation through independent reviews, verification and publication.
+`test_inspection_before_reconciliation` checks the reconciliation prompt
+and pauses on failed checks or edited PR evidence before recording a run.
 Tests used temporary Git remotes and simulated GitHub. Live manual blockers,
 story selection and overlap authorization still need coordinator review.

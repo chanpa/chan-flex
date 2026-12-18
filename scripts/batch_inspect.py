@@ -20,11 +20,20 @@ def dependencies(numbers):
     return ", ".join(ISSUES + str(d) for d in numbers) or "none"
 
 
+def awaiting_reconciliation(ticket):
+    return (
+        ticket["stage"] == "review"
+        and ticket.get("pr")
+        and ticket.get("published_head") == ticket["head"]
+    )
+
+
 def ci(ticket, prs, main):
     _, run_id, run, details = live.evidence(
         ticket, prs, allow_pending=True, observed_main=main
     )
-    live.require(run_id == ticket["run"], "stale CI run")
+    if ticket["stage"] == "verifying":
+        live.require(run_id == ticket["run"], "stale CI run")
     failures = live.failed_checks(details)
     for check in failures:
         print(
@@ -55,7 +64,7 @@ def observe(ticket, prs, main, children):
             )
         if main != ticket["base"]:
             blockers.append(f"stale base, main at {main}")
-        if ticket["stage"] == "verifying":
+        if ticket["stage"] == "verifying" or awaiting_reconciliation(ticket):
             blockers.extend(ci(ticket, prs, main))
             live.require(not ticket.get("reviews_stale"), "stale reviews")
             live.require_publication(ticket)
@@ -74,12 +83,18 @@ def status(parent, batch, *, worker=None):
         return
     first = tickets[0]
     focus = [t for t in tickets if t["stage"] != "queued"]
+    later = focus[1] if len(focus) > 1 else None
+    hold_later = later and (first["stage"] != "verifying" or not batch["overlap"])
+    if hold_later and worker == first:
+        focus.remove(later)
     queued = next((t for t in tickets if t["stage"] == "queued"), None)
     if queued and worker is None:
         focus.append(queued)
     for ticket in focus:
         stage = ticket["stage"]
         role = {"queued": "Queued", "verifying": "Verifying"}.get(stage, "Worker")
+        if hold_later and ticket == later:
+            role = "Paused"
         print(f"{role} #{ticket['issue']} ({stage})", end=" ")
         if ticket.get("pr"):
             print(f"PR #{ticket['pr']}", end=" ")
@@ -92,12 +107,12 @@ def status(parent, batch, *, worker=None):
             *(f"{key}={ticket.get(key, '-')}" for key in ("standards", "spec")),
         )
     paused = False
-    if len(focus) > 1 and focus[1] != queued:
-        if first["stage"] != "verifying" or not batch["overlap"]:
-            paused = True
+    if later and later in focus:
+        if hold_later:
             print(
-                f"Pause later worker #{focus[1]['issue']} until earlier work is resolved"
+                f"Pause later worker #{later['issue']} until earlier work is resolved"
             )
+            focus.remove(later)
         else:
             print("Overlap recorded. Confirm permission again before resuming")
     try:
@@ -139,6 +154,21 @@ def status(parent, batch, *, worker=None):
         print("Next: Pause and reconcile before continuing")
     elif first["stage"] == "verifying":
         print("Next: monitor CI and run eligible before any authorized merge")
+    elif first["stage"] == "implementing" and first.get("pr"):
+        print(f"Next: repair #{first['issue']} and record the revised head for review")
+    elif first["stage"] == "implementing":
+        print(
+            f"Next: continue implementation for #{first['issue']} and record the integrated head"
+        )
+    elif awaiting_reconciliation(first):
+        print(f"Next: reconcile PR #{first['pr']} and its CI run")
+    elif first["stage"] == "review":
+        if first.get("reviews_stale"):
+            print("Next: complete independent Standards and Spec reviews")
+        elif first.get("verified") != first["head"]:
+            print("Next: run verify on the reviewed head")
+        else:
+            print("Next: coordinator can publish with current evidence")
     else:
         print(f"Next: check manual blockers and repeat prepare for #{first['issue']}")
 

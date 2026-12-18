@@ -1321,6 +1321,15 @@ def test_inspection_overlap_and_failed_checks(repo, published, tmp_path):
     assert "CI 50 success" not in status
     assert not fetch.exists() and path.read_bytes() == before
 
+    repo(*BATCH, "record", "2", "implementing")
+    status = repo(*BATCH, "status").stdout
+    assert "Paused #3" in status and "Worker #3" not in status
+    assert "Next: repair #2" in status
+    repair = repo(*BATCH, "handoff", "2", "--stories", "OPS-08").stdout
+    assert "Next: repair #2" in repair and "Pause and reconcile" not in repair
+    later = repo(*BATCH, "handoff", "3", "--stories", "OPS-08").stdout
+    assert "Pause later worker #3" in later and "Next: repair #2" in later
+
 
 def test_inspection_pauses_handoff_on_moved_main(repo, prepared):
     repo("git", "commit", "--allow-empty", "-m", "advance")
@@ -1336,3 +1345,40 @@ def test_inspection_reports_changed_dependencies(repo, prepared, tracker):
     save()
     output = repo(*BATCH, "handoff", "2").stdout
     assert "issues/1" in output and "stale" in output and "Pause" in output
+
+
+def test_inspection_next_action_tracks_review_gates(repo, prepared):
+    def action():
+        return repo(*BATCH, "status").stdout.split("Next: ")[-1]
+
+    assert "implement" in action()
+    repo(*BATCH, "record", "2", "review")
+    assert "review" in action()
+
+
+def test_inspection_next_action_after_reviews(repo, reviewed):
+    assert "verify" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
+    repo(*BATCH, "verify", "2")
+    assert "publish" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
+
+
+def test_inspection_before_reconciliation(repo, publication, tmp_path, reviewed):
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    repo(*publication)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    pr = db["pulls?state=all&per_page=100"][0][-1]
+    green_ci(db, reviewed, pr["head"]["ref"])
+    path.write_text(json.dumps(db))
+    status = repo(*BATCH, "status").stdout
+    assert "CI 50 success" in status and "Next: reconcile" in status
+    db["pr"]["statusCheckRollup"][0]["conclusion"] = "FAILURE"
+    path.write_text(json.dumps(db))
+    status = repo(*BATCH, "status").stdout
+    assert "FAILURE" in status and "Pause" in status
+    pr["body"] = "Closes #2"
+    path.write_text(json.dumps(db))
+    status = repo(*BATCH, "status").stdout
+    assert "PR changed" in status and "Pause" in status

@@ -282,7 +282,7 @@ def main():
             live.require(batch["version"] == 1, "Unknown checkpoint version")
             for ticket in batch["tickets"]:
                 invalidate_legacy_verification(ticket)
-                if ticket["stage"] == "verifying" and not approved(ticket):
+                if ticket["stage"] in {"review", "verifying"} and not approved(ticket):
                     ticket["reviews_stale"] = True
             if args.action == "handoff":
                 batch_inspect.handoff(args, batch)
