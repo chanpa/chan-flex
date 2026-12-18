@@ -147,3 +147,16 @@ eligibility instruction.
 `test_partial_publication_discovers_ci_only` checks that status reports
 green CI alongside missing evidence after reconciliation and directs
 the coordinator to fill the gaps and repeat publication.
+
+For #258, `test_ordered_criteria` in `tests/test_workflow.py` runs audit
+and publication on numbered and bulleted checklists. It compares the
+entire updated body, including mixed line endings, an uppercase check
+and unrelated open tasks before and after the section. Audit reports
+only the open criterion and succeeds once publication checks it.
+`test_invalid_criteria` verifies both commands diagnose missing, empty,
+repeated or ambiguous sections, duplicate or blank items, fenced examples
+and unsupported lines without GitHub writes.
+`test_complete_criteria_still_require_order_and_verified_merge` rejects
+reordered evidence before writing. `test_conflicting_publication` rejects
+changed criterion text. These CLI rehearsals use simulated GitHub responses.
+Live publication and concurrent edits remain untested.

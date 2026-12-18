@@ -64,3 +64,11 @@ advances without changing the PR head.
 `test_inspection_during_verification` runs status during local checks
 after both reviews pass. It confirms the coordinator is told to check
 that verification has stopped before retrying.
+
+For #258, `test_complete_criteria_still_require_order_and_verified_merge`
+in `tests/test_workflow.py` audits a closed child with a single merge on
+a temporary main branch. It accepts a successful push run on that commit,
+then rejects an open issue, a second matching merge, a successful run on
+another SHA and a missing run. `test_ordered_criteria` checks that an open
+numbered item blocks verification even with a successful run. GitHub and
+Actions were simulated. Hosted checks and release publication remain untested.

@@ -236,7 +236,7 @@ def tracker(tmp_path, repo):
         db[f"issues/{i}"] = dict(
             number=i,
             title="Test a feature!",
-            body="- [ ] pending",
+            body="## Acceptance criteria\n- [ ] pending",
             state="closed" if i == 1 else "open",
             assignees=[],
         )
@@ -461,7 +461,7 @@ def test_audit_includes_previous_children_outside_scope(repo, tracker):
             conclusion="success",
         )
     ]
-    db["issues/1"]["body"] = "- [x] verified"
+    db["issues/1"]["body"] = "## Acceptance criteria\n- [x] verified"
     save()
     assert "#1 verified" in repo(*BATCH, "audit", check=False).stdout
 
@@ -860,6 +860,122 @@ def publication(tmp_path, repo, reviewed, tracker):
         )
     )
     return (*BATCH, "publish", "2", "--evidence", path)
+
+
+@pytest.fixture
+def audit_closed(repo, tmp_path):
+    def audit(body):
+        path = tmp_path / "responses"
+        db = json.loads(path.read_text())
+        db["issues/100/sub_issues"] = [[{"number": 1}]]
+        db["issues/1"]["body"] = body
+        db["run"] = [
+            dict(
+                event="push",
+                headBranch="main",
+                headSha=repo("git", "rev-parse", "origin/main").stdout.strip(),
+                status="completed",
+                conclusion="success",
+            )
+        ]
+        path.write_text(json.dumps(db))
+        return repo(*BATCH, "audit", check=False)
+
+    return audit
+
+
+@pytest.mark.parametrize("first, second", [("1.", "2."), ("-", "-")])
+def test_ordered_criteria(
+    repo, publication, tracker, audit_closed, tmp_path, first, second
+):
+    db, save = tracker
+    prefix = "- [ ] Planning\n## Acceptance criteria\r\n"
+    suffix = f"\r\n{second} [X] Tested\r\n## Follow-up\n- [ ] Later"
+    body = prefix + f"{first} [ ] Ready" + suffix
+    db["issues/2"]["body"] = body
+    save()
+    pending = audit_closed(body)
+    assert pending.returncode and "Ready" in pending.stdout
+    assert "Planning" not in pending.stdout and "Later" not in pending.stdout
+    repo(*publication)
+    result = json.loads((tmp_path / "responses").read_text())["issues/2"]["body"]
+    assert result == prefix + f"{first} [x] Ready" + suffix
+    complete = audit_closed(result)
+    assert complete.returncode == 0 and "#1 verified" in complete.stdout
+
+
+HEADING = "## Acceptance criteria\n"
+DONE = "- [x] Ready\n- [x] Tested\n"
+
+
+@pytest.mark.parametrize(
+    "body, diagnostic",
+    [
+        (DONE, "Missing"),
+        ("```markdown\n" + HEADING + DONE + "```", "Missing"),
+        ("~~~~\n~~~\n" + HEADING + DONE + "~~~~", "Missing"),
+        (HEADING + "~~~\n" + DONE + "~~~", "line 2"),
+        (HEADING + "\n## Notes\n" + DONE, "Empty"),
+        (HEADING + DONE + HEADING, "Repeated"),
+        (HEADING + DONE + "### Acceptance Criteria\n- [ ] More", "heading"),
+        (HEADING + DONE + "- [ ] Ready", "Duplicate"),
+        (HEADING + DONE + "- [x]  ", "line 4"),
+        (HEADING + DONE + "#invalid\n- [ ] Hidden", "line 4"),
+        (HEADING + DONE + "continued text", "line 4"),
+    ],
+)
+def test_invalid_criteria(
+    repo, publication, tracker, audit_closed, tmp_path, body, diagnostic
+):
+    db, save = tracker
+    db["issues/2"]["body"] = body
+    save()
+    publish = repo(*publication, check=False)
+    audit = audit_closed(body)
+    assert audit.returncode and diagnostic in audit.stdout
+    assert publish.returncode and diagnostic in publish.stderr
+    result = json.loads((tmp_path / "responses").read_text())
+    assert result["issues/2"]["body"] == body
+    assert "writes" not in result
+
+
+def test_complete_criteria_still_require_order_and_verified_merge(
+    repo, publication, tracker, audit_closed, tmp_path
+):
+    db, save = tracker
+    body = HEADING + DONE
+    db["issues/2"]["body"] = body
+    save()
+    evidence = publication[-1]
+    report = json.loads(evidence.read_text())
+    report["criteria"] = {"Tested": "test run", "Ready": "ready check"}
+    evidence.write_text(json.dumps(report))
+    publish = repo(*publication, check=False)
+    assert publish.returncode and "Acceptance criteria changed" in publish.stderr
+    path = tmp_path / "responses"
+    result = json.loads(path.read_text())
+    assert result["issues/2"]["body"] == body and "writes" not in result
+
+    assert audit_closed(body).returncode == 0
+    db = json.loads(path.read_text())
+    issue = db["issues/1"]
+    prs = db["pulls?state=all&per_page=100"][0]
+
+    def expect_gap(reason):
+        path.write_text(json.dumps(db))
+        audit = repo(*BATCH, "audit", check=False)
+        assert audit.returncode and reason in audit.stdout
+
+    issue["state"] = "open"
+    expect_gap("unresolved")
+    issue["state"] = "closed"
+    prs.append(dict(prs[0], number=11))
+    expect_gap("unresolved")
+    prs.pop()
+    db["run"][0]["headSha"] = "b" * 40
+    expect_gap("missing main verification")
+    db["run"] = []
+    expect_gap("missing main verification")
 
 
 def test_partial_publication(repo, publication, tmp_path, reviewed):

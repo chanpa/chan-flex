@@ -276,23 +276,52 @@ def view(command, number, fields):
     )
 
 
-def checklist(body, criteria):
-    lines = body.splitlines(keepends=True)
-    active = False
-    found = []
-    marks = []
-    for i, line in enumerate(lines):
-        if line.startswith("#"):
-            active = line.strip() == "## Acceptance criteria"
+def acceptance_items(lines):
+    heading = "## Acceptance criteria"
+    seen = active = False
+    fence = None
+    items = {}
+    for i, raw in enumerate(lines):
+        line = raw.rstrip("\r\n")
+        if fence:
+            if re.fullmatch(rf" {{0,3}}{fence[0]}{{{len(fence)},}}[ \t]*", line):
+                fence = None
+            continue
+        if not active and (opening := re.match(r"^ {0,3}(`{3,}|~{3,})", line)):
+            fence = opening[1]
+            continue
+        if line.rstrip() == heading:
+            require(not seen, f"Repeated {heading} on line {i + 1}")
+            seen = active = True
+        elif re.match(r"^\s*#+\s*acceptance\s+criteria\b", line, re.I):
+            raise ValueError(f"Ambiguous heading on line {i + 1}. Use '{heading}' once")
+        elif re.match(r"^ {0,3}#{1,6}(?:[ \t]|$)", line):
+            active = False
         elif active and line.strip():
-            match = re.fullmatch(r"- \[([ xX])\] (.+)", line.rstrip("\r\n"))
-            require(match, "Expected one checklist item per criterion")
-            text = match[2]
-            found.append(text)
-            marks.append(match[1])
-            if criteria.get(text) and match[1] == " ":
-                lines[i] = line.replace("[ ]", "[x]", 1)
-    require(found and found == list(criteria), "Acceptance criteria changed")
+            match = re.fullmatch(r"(?:-|[0-9]{1,9}[.)]) \[([ xX])\] (.+)", line)
+            require(
+                match and match[2].strip(),
+                f"Invalid Acceptance criteria line {i + 1}. Use '- [ ] text' or '1. [x] text'",
+            )
+            require(
+                match[2] not in items,
+                f"Duplicate criterion on line {i + 1}. Use unique text",
+            )
+            items[match[2]] = (i, match[1])
+    require(seen, f"Missing '{heading}' section")
+    require(items, f"Empty '{heading}' section. Add '- [ ] text'")
+    return items
+
+
+def checklist(body, criteria):
+    lines = (body or "").splitlines(keepends=True)
+    items = acceptance_items(lines)
+    require(list(items) == list(criteria), "Acceptance criteria changed")
+    marks = []
+    for text, (i, mark) in items.items():
+        marks.append(mark)
+        if criteria[text] and mark == " ":
+            lines[i] = lines[i].replace("[ ]", "[x]", 1)
     return marks, "".join(lines)
 
 
@@ -612,7 +641,13 @@ def audit(parent):
     failed = False
     for number in scope:
         issue = api(f"issues/{number}")
-        gaps = re.findall(r"^\s*[-*+]\s+\[ \].*$", issue["body"] or "", re.M)
+        try:
+            items = acceptance_items((issue["body"] or "").splitlines(keepends=True))
+            gaps = [
+                f"unchecked: {text}" for text, (_, mark) in items.items() if mark == " "
+            ]
+        except ValueError as exc:
+            gaps = [str(exc)]
         matches = landed(number, prs)
         if issue["state"] != "closed" or len(matches) != 1:
             gaps.append("unresolved issue or merge on main")
