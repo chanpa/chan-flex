@@ -22,3 +22,8 @@ For #246, the local `test_audit_includes_previous_children_outside_scope`
 regression in `tests/test_workflow.py` still checks missing main verification
 on an earlier merge using simulated Actions responses. Release gates are
 unchanged. Live publication was outside this rehearsal.
+
+For #247, `test_audit_includes_previous_children_outside_scope` still
+reported missing main verification using simulated Actions responses.
+Only local checks gained cancellation. Hosted PR, main and release workflows
+are unchanged. Live release publication was outside this rehearsal.

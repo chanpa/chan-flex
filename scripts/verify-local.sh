@@ -1,5 +1,8 @@
 #!/bin/sh
 set -eu
+if [ "${VERIFY_WORKTREE:-}" != "$(pwd -P)" ] || [ -z "${VERIFY_PENDING:-}" ]; then
+    exec python3 "$(dirname "$0")/verification.py" "$0"
+fi
 unset PYTEST_ADDOPTS PYTEST_PLUGINS UPDATE_UI_SCREENSHOTS MAKEFLAGS MFLAGS MAKEOVERRIDES
 tree() {
     status=$(git status --porcelain --untracked-files=normal)
@@ -32,4 +35,4 @@ make test
 make test-e2e
 after=$(tree)
 [ "$before" = "$after" ] || { echo "Tree changed during verification." >&2; exit 1; }
-cp "$inputs" "$cache/$key"
+cp "$inputs" "$VERIFY_PENDING/$key"

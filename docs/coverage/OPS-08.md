@@ -56,3 +56,17 @@ starting work or clearing an unresolved external dependency until live
 preparation confirms resolution. All 32 workflow tests passed with a
 local remote and simulated GitHub responses. Live worker coordination
 remains manual.
+
+For #247, six cases in `tests/test_obsolete_verification.py` passed using
+temporary Git repositories and a gated Make recipe.
+`test_cancel_before_release_and_verify_replacement` changes the head without
+changing the tree, observes cancellation while the gate is closed and keeps
+an unrelated process running. The replacement runs both targets once and
+then reuses success. `test_dirty_checkout_stops_direct_verification`
+preserves an untracked edit. `test_fetched_base_changes_during_verification`
+stops on a moved origin/main and `test_final_fetch_rejects_cache_after_main_moves`
+prevents reuse after a remote change detected at completion.
+`test_concurrent_review_survives_verification` cancels on a blocker and
+`test_stable_run_retains_concurrent_approval` retains both approval and success.
+The rehearsal substitutes tool versions and test targets. It does not time
+a real Chromium cancellation or exercise a live remote.

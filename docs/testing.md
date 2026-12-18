@@ -245,7 +245,19 @@ workflow's verify check.
 Investigate ambiguous history manually. The audit requires a successful
 main push run for each exact merge SHA. It exits unsuccessfully on gaps.
 Verification runs make verify-local in the recorded worktree and sends
-its log to stderr. Keep the worktree clean. Cleanup uses git worktree
+its log to stderr. Keep the worktree clean. Local verification polls the
+branch, HEAD and working tree every half second. Batch verification also
+checks the recorded revision, review invalidation and local origin/main.
+It fetches before and after the checks, so a change only on the server
+becomes visible at the next fetch. You can record reviews while checks run.
+
+A changed revision, a dirty checkout or a blocking review stops the owned
+check process group. If checks stop, inspect the reported revision, preserve
+edits, integrate latest main and record the clean replacement for both
+reviews and verification before pushing. Only successful checks that pass
+final validation add a shared cache entry. The pre-push hook still applies.
+
+Cleanup uses git worktree
 remove without force, so save any ignored files you need first.
 
 Exercise overlap with `overlap enable` and `overlap disable` on a disposable
