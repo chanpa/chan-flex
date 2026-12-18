@@ -1101,3 +1101,73 @@ async def test_legacy_optional_fields_and_mixed_equipment(
     assert "2 sets × 8 reps" in " ".join(preview.text.split())
     assert "s rest" not in preview.text
     assert "None" not in preview.text.split("1. Presses", 1)[1].split("</ol>", 1)[0]
+
+
+async def test_verified_requirements_per_option(client, db_session, catalog_listing):
+    listing = catalog_listing
+    workouts = [
+        {
+            "name": "Training",
+            "exercises": [
+                {
+                    "name": "Pull-Up",
+                    "sets": 1,
+                    "reps": 1,
+                    "alternatives": [
+                        {"name": "Barbell Bench Press", "equipment": "machine"},
+                        {"name": "Unverified custom", "equipment": None},
+                        {
+                            "name": "Custom intervals",
+                            "activity_type": "treadmill",
+                            "requirements": [],
+                        },
+                        {
+                            "name": "Custom hills",
+                            "activity_type": "treadmill",
+                            "equipment": "machine",
+                            "requirements": ["elliptical"],
+                        },
+                        {
+                            "name": "Custom sprints",
+                            "activity_type": "treadmill",
+                            "requirements": ["treadmill"],
+                        },
+                        {
+                            "name": " Dumbbell   step-up ",
+                            "equipment": "dumbbell",
+                            "requirements": ["dumbbell", "bench"],
+                        },
+                        {"name": "pull-up"},
+                        {
+                            "name": "pull-up",
+                            "equipment": "bodyweight",
+                            "requirements": [],
+                        },
+                        {
+                            "name": "Custom squat",
+                            "equipment": "bodyweight",
+                            "requirements": [],
+                        },
+                        {"name": "Push-Up", "requirements": None},
+                        {"name": "Custom lift", "requirements": ["unknown_item"]},
+                        {
+                            "name": "Dumbbell Pullover",
+                            "equipment": "dumbbell",
+                            "requirements": ["dumbbell"],
+                        },
+                    ],
+                }
+            ],
+        }
+    ]
+    official = isinstance(listing, OfficialProgram)
+    if official:
+        listing.workouts = workouts
+    else:
+        listing.snapshot = {**listing.snapshot, "workouts": workouts}
+    await db_session.commit()
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert ("Pull-up bar" in preview.text) == official
+    assert preview.text.count("Requirements unknown") == (10 if official else 11)
+    assert preview.text.count("Treadmill") == 1
+    assert preview.text.count("No extra equipment") == 1

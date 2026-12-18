@@ -1150,6 +1150,7 @@ async def test_publication_preserves_choices_until_follower_starts_fresh(
         workout_id=workout_with_exercise["workout"].id,
         exercise=Exercise(
             name="Custom dumbbell press",
+            requirements=["dumbbell", "bench"],
             category=ExerciseCategory.STRENGTH,
             equipment=Equipment.DUMBBELL,
         ),
@@ -1195,6 +1196,12 @@ async def test_publication_preserves_choices_until_follower_starts_fresh(
         ).text
     )
     assert "Original choice" in (await anonymous_client.get(url)).text
+    first = listing.snapshot["workouts"][0]["exercises"][0]
+    assert first["requirements"] is None
+    assert first["alternatives"][0]["requirements"] == ["dumbbell", "bench"]
+    choice.exercise.requirements = None
+    await db_session.commit()
+    assert "Adjustable bench, Dumbbells" in (await anonymous_client.get(url)).text
 
     async def follow():
         copy = (await anonymous_client.post(f"{url}/follow")).headers["location"]
@@ -1413,6 +1420,8 @@ async def test_cardio_choices_match_across_previews_and_follow(
     discover = "/programs/discover?source=community&equipment="
     first, second = listing.snapshot["workouts"][0]["exercises"]
     assert first["equipment"] == "machine"
+    assert first["activity_type"] == "treadmill"
+    assert first["alternatives"][0]["activity_type"] == "cycling"
     assert first["alternatives"][0]["equipment"] == "resistance_band"
     assert second["equipment"] == "other"
     # Each choice works with its own equipment alongside the required ride.
@@ -1432,8 +1441,8 @@ async def test_cardio_choices_match_across_previews_and_follow(
     check_options(copied.text)
     ordered = " ".join(sub(r"<[^>]*>|·", " ", copied.text).split())
     assert (
-        "Steady effort or Swimming "
-        f"{swim_target} Easy lengths Cycling Duration 1:30 Cool down"
+        "Steady effort Required equipment Treadmill or Swimming "
+        f"{swim_target} Easy lengths Required equipment Requirements unknown Cycling Duration 1:30 Cool down Required equipment Bicycle"
     ) in ordered
 
     rows = (
@@ -1479,6 +1488,7 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
     from re import findall
 
     from sqlalchemy import select
+
     from app.db.models import SessionSet
     from app.services.progress import ProgressService
 

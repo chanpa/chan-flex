@@ -6,17 +6,17 @@ from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from progress_helpers import select_exercise_metric
 from itsdangerous import TimestampSigner
 from playwright.async_api import async_playwright, expect
+from progress_helpers import select_exercise_metric
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.db.models import (
+    CommunityProgram,
     Exercise,
     ExerciseMuscle,
     Program,
-    CommunityProgram,
     SessionSet,
     User,
     Workout,
@@ -1030,6 +1030,8 @@ async def test_create_and_inspect_community_exercise(browser_app):
             await page.get_by_role("button", name="Create Exercise").click()
             await expect(page.get_by_text("Name is required")).to_be_visible()
 
+            await page.get_by_role("checkbox", name="Dumbbells").check()
+            await page.get_by_role("checkbox", name="Adjustable bench").check()
             await page.locator('input[name="name"]').fill("Playwright Bench Press")
             await page.locator('textarea[name="description"]').fill(
                 "A duplicate entry that should remain editable."
@@ -1080,6 +1082,7 @@ async def test_create_and_inspect_community_exercise(browser_app):
                 page.locator('.muscle-row select[name="muscles[2][role]"]')
             ).to_have_value("tertiary")
 
+            await expect(page.get_by_role("checkbox", name="Dumbbells")).to_be_checked()
             await page.locator('input[name="name"]').fill("Community Single Leg RDL")
             await page.locator('textarea[name="description"]').fill(
                 "A controlled single-leg hip hinge."
@@ -1112,6 +1115,15 @@ async def test_create_and_inspect_community_exercise(browser_app):
             await expect(page.get_by_text("Strength", exact=True)).to_be_visible()
             await expect(page.get_by_text("Dumbbell", exact=True)).to_be_visible()
             await expect(page.get_by_text("Community", exact=True)).to_be_visible()
+            await expect(
+                page.get_by_text("Dumbbells, Adjustable bench")
+            ).to_be_visible()
+            await page.get_by_text("Edit required equipment").click()
+            await page.get_by_role("checkbox", name="Adjustable bench").uncheck()
+            await page.get_by_role("button", name="Save equipment").click()
+            await expect(
+                page.get_by_text("Required equipment · Dumbbells", exact=True)
+            ).to_be_visible()
             await expect(
                 page.get_by_text("Hold one dumbbell at your side", exact=False)
             ).to_be_visible()
@@ -1149,6 +1161,15 @@ async def test_create_and_inspect_community_exercise(browser_app):
             await expect(
                 second_page.get_by_role("link", name="Community Single Leg RDL")
             ).to_be_visible()
+            await second_page.get_by_role(
+                "link", name="Community Single Leg RDL"
+            ).click()
+            await expect(
+                second_page.get_by_text("Required equipment · Dumbbells", exact=True)
+            ).to_be_visible()
+            await expect(
+                second_page.get_by_text("Edit required equipment")
+            ).to_have_count(0)
         finally:
             await browser.close()
 
@@ -1310,7 +1331,10 @@ async def test_create_and_rediscover_custom_cardio_exercise(
             await page.get_by_role("link", name=standard_name).click()
             await expect(page.get_by_text("Distance (km)")).to_be_visible()
             await expect(page.get_by_text("Floors climbed")).to_have_count(0)
-            await expect(page.get_by_text("Barbell", exact=True)).to_have_count(0)
+            await expect(page.get_by_text("Barbell", exact=True)).to_be_hidden()
+            await expect(
+                page.get_by_text("Required equipment · Requirements unknown")
+            ).to_be_visible()
 
             await page.goto(f"{browser_app['base_url']}/exercises")
             await page.locator('input[name="search"]').fill(exercise_name)

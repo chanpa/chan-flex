@@ -59,7 +59,7 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
     tmp_path, file_db_session, client, db_session
 ):
     # Seed a separate database so Follow must create every Exercise itself.
-    assert seed(tmp_path, "default") == report(71, 0)
+    assert seed(tmp_path, "default") == report(80, 0)
     seeded, _ = await ExerciseRepository(file_db_session).get_all(limit=100)
     listing = OfficialProgram(
         id="all-defaults",
@@ -81,6 +81,7 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
     def catalog_fields(exercise):
         return {
             **exercise_fields(exercise),
+            "requirements": exercise.requirements,
             "exercise_type": exercise.exercise_type,
             "activity_type": exercise.activity_type,
             "measurements": exercise_supported_measurements(
@@ -90,7 +91,7 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
         }
 
     followed, total = await ExerciseRepository(db_session).get_all(limit=100)
-    assert total == 71
+    assert total == 80
     assert {row.name: catalog_fields(row) for row in followed} == {
         row.name: catalog_fields(row) for row in seeded
     }
@@ -147,7 +148,7 @@ async def test_first_selection_wins_and_reruns_preserve_ids(
     ("name", "runs"),
     [
         ("Barbell Bench Press", [("core", 11, 1), ("ppl", 20, 12)]),
-        ("Push-Up", [("default", 70, 1), ("default", 0, 71)]),
+        ("Push-Up", [("default", 79, 1), ("default", 0, 80)]),
     ],
 )
 async def test_existing_edited_exercise_keeps_its_workout_reference(
@@ -201,14 +202,14 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
 async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_database):
     database, output = reset_database
     assert [line for line in output.splitlines() if line.startswith("Done")] == [
-        report(71, 0),
+        report(80, 0),
     ]
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
     try:
         async with async_sessionmaker(engine)() as session:
             exercises, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 71
+            assert total == 80
             legacy = {**original_selection("ppl"), **original_selection("core")}
             saved = {exercise.name: exercise_fields(exercise) for exercise in exercises}
             assert {name: saved[name] for name in legacy} == legacy
@@ -259,10 +260,117 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
                 assert any(role == "primary" for _, role in fields["muscles"])
 
             ids_before = {exercise.name: exercise.id for exercise in exercises}
-        assert seed(database.parent, "default", database.name) == report(0, 71)
+        assert seed(database.parent, "default", database.name) == report(0, 80)
         async with async_sessionmaker(engine)() as session:
             reseeded, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 71
+            assert total == 80
             assert {exercise.name: exercise.id for exercise in reseeded} == ids_before
     finally:
         await engine.dispose()
+
+
+async def test_default_equipment_and_free_weight_movements(tmp_path, file_db_session):
+    seed(tmp_path, "default")
+    rows, total = await ExerciseRepository(file_db_session).get_all(limit=100)
+    by_name = {row.name: row for row in rows}
+    assert total == len(by_name) == 80
+    assert all(row.requirements is not None for row in rows)
+    for name, items in {
+        "Pull-Up": ["pull_up_bar"],
+        "Hanging Knee Raise": ["pull_up_bar"],
+        "Parallel Bar Dip": ["parallel_bars"],
+        "Trap Bar Deadlift": ["trap_bar", "plates"],
+        "Barbell Bench Press": ["barbell", "plates", "rack", "bench"],
+        "Dumbbell Bench Press": ["dumbbell", "bench"],
+        "Dumbbell Step-Up": ["dumbbell", "step"],
+        "Push-Up": [],
+    }.items():
+        assert by_name[name].requirements == items
+    for name, primary, items in [
+        ("Barbell Pullover", "lats", ["barbell", "plates", "bench"]),
+        ("Dumbbell Pullover", "lats", ["dumbbell", "bench"]),
+        ("Dumbbell Deadlift", "hamstrings", ["dumbbell"]),
+        ("Barbell Calf Raise", "calf", ["barbell", "plates", "rack"]),
+        ("Standing Dumbbell Calf Raise", "calf", ["dumbbell"]),
+        ("Chest-Supported Dumbbell Row", "lats", ["dumbbell", "bench"]),
+        ("Hamstring Walkout", "hamstrings", []),
+        ("Barbell Upright Row", "side_delts", ["barbell", "plates"]),
+        ("Dumbbell Skull Crusher", "triceps", ["dumbbell", "bench"]),
+    ]:
+        row = by_name[name]
+        assert row.requirements == items
+        assert row.equipment.value == (items[0] if items else "bodyweight")
+        assert [primary, "primary"] in exercise_fields(row)["muscles"]
+
+
+@pytest.mark.parametrize("customized", [False, True])
+def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customized):
+    import sqlite3
+
+    database = tmp_path / "test.db"
+
+    def upgrade(target):
+        subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", target],
+            env={**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{database}"},
+            cwd=ROOT,
+            check=True,
+        )
+
+    upgrade("20261217_rest")
+    with sqlite3.connect(database) as db:
+        db.executescript("""
+        INSERT INTO users (id, google_id, email, email_verified, name, created_at)
+        VALUES ('user','user','user@example.test',1,'Owner','2026-01-01');
+        INSERT INTO exercises (id,name,category,equipment,created_by,created_at)
+        VALUES ('seed','Pull-Up','STRENGTH','BODYWEIGHT',NULL,'2026-01-01'),
+               ('custom','Push-Up','STRENGTH','BODYWEIGHT','user','2026-01-01');
+        """)
+        old = "A single-leg exercise that uses a stable box or bench to train the legs and hips."
+        edited = "Use the step by the door."
+        db.executemany(
+            """INSERT INTO exercises (id,name,category,equipment,created_by,created_at,description)
+            VALUES (?,?,'STRENGTH','DUMBBELL',?,'2026-01-01',?)""",
+            [
+                ("step", "Dumbbell Step-Up", "user" if customized else None, old),
+                (
+                    "alias",
+                    "Dumbbell Step-Up (Official)",
+                    None,
+                    edited if customized else old,
+                ),
+            ],
+        )
+    upgrade("head")
+    assert seed(tmp_path, "default") == report(77, 3)
+    upgrade("head")
+    assert seed(tmp_path, "default") == report(0, 80)
+    with sqlite3.connect(database) as db:
+        corrected = "A single-leg exercise that uses a stable step or box to train the legs and hips."
+        descriptions = dict(
+            db.execute(
+                "SELECT id,description FROM exercises WHERE id IN ('step','alias')"
+            )
+        )
+        assert descriptions == {
+            "step": old if customized else corrected,
+            "alias": edited if customized else corrected,
+        }
+        assert db.execute(
+            "SELECT requirements FROM exercises WHERE id='custom'"
+        ).fetchone() == (None,)
+        assert json.loads(
+            db.execute("SELECT requirements FROM exercises WHERE id='seed'").fetchone()[
+                0
+            ]
+        ) == ["pull_up_bar"]
+        workouts = json.loads(
+            db.execute(
+                "SELECT workouts FROM official_programs WHERE id='beginner-5x5'"
+            ).fetchone()[0]
+        )
+        assert all(
+            "requirements" in row
+            for workout in workouts
+            for row in workout["exercises"]
+        )

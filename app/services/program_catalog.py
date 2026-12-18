@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import QueryParams
 
 from app.db.models import CommunityProgram, OfficialProgram, Program, SavedProgram
+from app.equipment_requirements_v1 import official_workouts
 from app.repositories.program_repo import ListingKey, ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.services.plan_writes import PlanNotFound
@@ -103,7 +104,7 @@ class CatalogListing:
                 "progression": program.progression,
                 "rest_days": program.rest_days,
                 "duration_weeks": program.duration_weeks,
-                "workouts": program.workouts,
+                "workouts": official_workouts(program.workouts),
             },
         )
 

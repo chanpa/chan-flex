@@ -101,6 +101,7 @@ class Exercise(Base):
         Enum(ExerciseCategory), nullable=True
     )
     equipment: Mapped[Equipment | None] = mapped_column(Enum(Equipment), nullable=True)
+    requirements: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
     activity_type: Mapped[ActivityType | None] = mapped_column(
         Enum(ActivityType), nullable=True
     )
