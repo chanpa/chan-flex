@@ -10,8 +10,12 @@ from app.repositories.program_repo import ProgramRepository
 from app.services.activity_types import exercise_supported_measurements
 from app.services.plan_writes import PlanUnavailable
 from app.services.program_catalog import ProgramCatalog
+from app.services.published_workouts import (
+    build_workouts,
+    prescribed_exercise_names,
+    published_workouts,
+)
 from app.services.user_writes import lock_user_writes
-from app.services.workout_prescriptions import build_workouts, prescribed_exercise_names
 
 
 async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str:
@@ -51,16 +55,15 @@ async def apply_prescription(
     program.progression = snapshot.get("progression")
     program.rest_days = snapshot.get("rest_days")
     await db.flush()
-    exercise_ids = await _resolve_exercise_ids(
-        db, snapshot["workouts"], community=community
-    )
-    db.add_all(build_workouts(program.id, snapshot["workouts"], exercise_ids))
+    workouts = published_workouts(snapshot)
+    names = prescribed_exercise_names(workouts)
+    exercise_ids = await _resolve_exercise_ids(db, names, community=community)
+    db.add_all(build_workouts(program.id, workouts, exercise_ids))
 
 
 async def _resolve_exercise_ids(
-    db: AsyncSession, workouts: list[dict], *, community: bool
+    db: AsyncSession, names: set[str], *, community: bool
 ) -> dict[str, str]:
-    names = prescribed_exercise_names(workouts)
     candidates = {name: (name, f"{name} (Official)") for name in names}
     found = await db.scalars(
         select(Exercise).where(

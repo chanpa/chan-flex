@@ -73,7 +73,7 @@
         role="list"
         aria-label="Workout sequence"
     >
-        {% for workout in snapshot.workouts %}
+        {% for workout in published_workouts(snapshot) %}
             <li class="border border-theme p-5 sm:p-6 space-y-3">
                 <h2 class="display text-xl font-bold">
                     {{ loop.index }}. {{ workout.name }}
@@ -83,7 +83,7 @@
                         {{ workout.notes }}
                     </p>
                 {% endif %}
-                {% for choices in published_positions(workout) %}
+                {% for choices in workout.positions %}
                     {% include "programs/_exercise_snapshot.html" %}
                 {% endfor %}
             </li>

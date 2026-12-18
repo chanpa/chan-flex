@@ -6,11 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import QueryParams
 
 from app.db.models import CommunityProgram, OfficialProgram, Program, SavedProgram
-from app.db.models.official_program import published_positions
-from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
 from app.repositories.program_repo import ListingKey, ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.services.plan_writes import PlanNotFound
+from app.services.published_workouts import position_equipment
 
 GOALS = {
     "strength": "Strength",
@@ -43,18 +42,6 @@ OFFICIAL_TRAINING = {
         (4, 4),
     ),
 }
-
-
-def available_choices(workouts: list[dict]) -> tuple[frozenset[str | None], ...]:
-    return tuple(
-        frozenset(
-            row.get("equipment", PUBLISHED_EQUIPMENT.get(row["name"]))
-            for row in choices
-            if "equipment" in row or row["name"] in PUBLISHED_EQUIPMENT
-        )
-        for workout in workouts
-        for choices in published_positions(workout)
-    )
 
 
 @dataclass(frozen=True)
@@ -93,7 +80,7 @@ class CatalogListing:
 
     @cached_property
     def position_equipment(self) -> tuple[frozenset[str | None], ...]:
-        return available_choices(self.snapshot["workouts"])
+        return position_equipment(self.snapshot)
 
     @classmethod
     def from_official(cls, program: OfficialProgram) -> "CatalogListing":

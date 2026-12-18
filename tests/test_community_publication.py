@@ -1346,7 +1346,7 @@ async def test_cardio_choices_match_across_previews_and_follow(
     client, anonymous_client, login_as, db_session, swim_units, swim_target
 ):
     from app.db.models import Exercise
-    from app.db.models.exercise import ActivityType
+    from app.db.models.exercise import ActivityType, Equipment
 
     swim = {
         "name": "Swimming",
@@ -1387,6 +1387,7 @@ async def test_cardio_choices_match_across_previews_and_follow(
         select(Exercise).where(Exercise.name == "Swimming")
     )
     swimming.activity_type = ActivityType.CYCLING
+    swimming.equipment = Equipment.RESISTANCE_BAND
     await db_session.commit()
 
     def check_options(html):
@@ -1408,8 +1409,27 @@ async def test_cardio_choices_match_across_previews_and_follow(
     assert (await client.post(publish, data=data)).status_code == 303
     listing = await db_session.scalar(select(CommunityProgram))
     public = f"/programs/discover/{listing.id}"
+    discover = "/programs/discover?source=community&equipment="
+    # Each choice works with its own equipment alongside the required ride.
+    for equipment in ("machine", "resistance_band"):
+        result = await anonymous_client.get(discover + equipment + "&equipment=other")
+        assert listing.name in result.text
+    for equipment in ("other", "machine", "resistance_band"):
+        assert (
+            listing.name not in (await anonymous_client.get(discover + equipment)).text
+        )
     check_options((await anonymous_client.get(public)).text)
     copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
+
+    # Reload the follower's own sharing preview to check the copied order,
+    # grouping, notes and saved units independently of the source listing.
+    copied = await anonymous_client.get(f"{copy}/publish")
+    check_options(copied.text)
+    ordered = " ".join(sub(r"<[^>]*>|·", " ", copied.text).split())
+    assert (
+        "Steady effort or Swimming "
+        f"{swim_target} Easy lengths Cycling Duration 1:30 Cool down"
+    ) in ordered
 
     rows = (
         await db_session.scalars(

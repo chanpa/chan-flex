@@ -4,10 +4,12 @@ from dataclasses import dataclass
 from itertools import zip_longest
 
 from app.db.models import CommunityProgram
-from app.db.models.official_program import published_positions
 from app.services.program_catalog import EXPERIENCE, GOALS, CatalogListing
-from app.services.workout_prescriptions import published_cardio_targets
-
+from app.services.published_workouts import (
+    PublishedOption,
+    PublishedWorkout,
+    published_workouts,
+)
 
 _PUBLICATION_FIELDS = {
     "display_name": "Published by",
@@ -102,33 +104,19 @@ def plan_changes(before: dict, after: dict) -> list[str]:
         lines.append("Earlier Workout sequence unavailable")
         return lines
     for day, (old, new) in enumerate(
-        zip_longest(before["workouts"], after["workouts"], fillvalue={}), 1
+        zip_longest(published_workouts(before), published_workouts(after)), 1
     ):
         lines.extend(_workout_changes(day, old, new))
     return lines
 
 
-def _options(workout: dict) -> dict[tuple[int, int], dict]:
-    """Compare each option independently, including its saved target units."""
-    if not workout:
-        return {}
-    options = {}
-    for position, choices in enumerate(published_positions(workout), 1):
-        for index, row in enumerate(choices):
-            options[position, index] = {
-                "name": row["name"],
-                "sets": row.get("sets"),
-                "reps": row.get("reps"),
-                "rest_seconds": row.get("rest_seconds"),
-                "notes": row.get("notes") or "",
-                "targets": row.get("targets") or {},
-                "measurement_units": row.get("measurement_units") or {},
-            }
-    return options
-
-
-def _workout_changes(day: int, before: dict, after: dict) -> list[str]:
-    old, new = _options(before), _options(after)
+def _workout_changes(
+    day: int, before: PublishedWorkout | None, after: PublishedWorkout | None
+) -> list[str]:
+    old = before.options() if before else {}
+    new = after.options() if after else {}
+    renamed = not before or not after or before.name != after.name
+    notes_changed = not before or not after or before.notes != after.notes
     lines = []
     for action, workout, options, other in (
         ("Removed", before, old, new),
@@ -136,13 +124,13 @@ def _workout_changes(day: int, before: dict, after: dict) -> list[str]:
     ):
         if not workout:
             continue
-        title = f"{action}: Workout {day} · {workout['name']}"
-        if before.get("name") != after.get("name"):
+        title = f"{action}: Workout {day} · {workout.name}"
+        if renamed:
             lines.append(title)
-        if workout.get("notes") and before.get("notes") != after.get("notes"):
-            lines.append(f"{title} · Notes: {workout['notes']}")
+        if workout.notes and notes_changed:
+            lines.append(f"{title} · Notes: {workout.notes}")
         for (position, index), row in options.items():
-            if row == other.get((position, index)):
+            if row.same_prescription(other.get((position, index))):
                 continue
             label = f"{title} · {position}"
             if index:
@@ -151,13 +139,13 @@ def _workout_changes(day: int, before: dict, after: dict) -> list[str]:
     return lines
 
 
-def _prescription(row: dict) -> str:
-    details = [row["name"]]
-    if row["sets"]:
-        details.append(f"{row['sets']} sets × {row['reps']} reps")
-    if row["rest_seconds"] is not None:
-        details.append(f"{row['rest_seconds']}s rest")
-    details.extend(published_cardio_targets(row))
-    if row["notes"]:
-        details.append(row["notes"])
+def _prescription(row: PublishedOption) -> str:
+    details = [row.name]
+    if row.sets:
+        details.append(f"{row.sets} sets × {row.reps} reps")
+    if row.rest_seconds is not None:
+        details.append(f"{row.rest_seconds}s rest")
+    details.extend(row.cardio_targets)
+    if row.notes:
+        details.append(row.notes)
     return " · ".join(details)

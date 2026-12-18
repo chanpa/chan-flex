@@ -13,8 +13,12 @@ from app.db.models import Exercise, Program
 from app.db.models.official_program import recommended_rest_days
 from app.official_program_templates_v1 import PROGRAMS
 from app.repositories.user_repo import UserRepository
+from app.services.published_workouts import (
+    build_workouts,
+    prescribed_exercise_names,
+    published_workouts,
+)
 from app.services.user_writes import lock_user_writes
-from app.services.workout_prescriptions import build_workouts, prescribed_exercise_names
 
 
 async def main():
@@ -51,7 +55,7 @@ async def main():
             # Legacy local samples predate stable keys. Keep an existing
             # same-named Program instead of creating a duplicate for it.
             if program_id not in existing_ids and template.name not in existing_names:
-                workouts = [asdict(workout) for workout in template.workouts]
+                workouts = published_workouts(asdict(template))
                 pending.append((program_id, template, workouts))
                 names.update(prescribed_exercise_names(workouts))
 
