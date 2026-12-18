@@ -1,5 +1,6 @@
 import logging
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +30,18 @@ async def get_current_user(
         return None
     ur = UserRepository(db)
     return await ur.get_by_id(user_id)
+
+
+async def get_error_page_user(request: Request) -> User | None:
+    if not request.scope.get("session", {}).get("user_id"):
+        return None
+
+    try:
+        async with asynccontextmanager(get_db)(request) as db:
+            return await get_current_user(request, db)
+    except Exception:
+        logger.debug("Could not resolve identity for HTTP error page", exc_info=True)
+        return None
 
 
 async def require_current_user(

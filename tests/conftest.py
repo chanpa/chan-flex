@@ -203,6 +203,9 @@ async def workout_with_exercise(db_session, user):
 @pytest.fixture
 def app(db_session):
     application = create_app()
+    application.state.sessions = async_sessionmaker(
+        db_session.bind, expire_on_commit=False
+    )
 
     async def override_db():
         yield db_session
@@ -274,13 +277,8 @@ def fail_commit(request_database, file_db_session):
 async def unavailable_database(app, tmp_path, monkeypatch):
     database = tmp_path / "missing" / "test.db"
     engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
-    sessions = async_sessionmaker(engine)
-
-    async def override_db():
-        async with sessions() as session:
-            yield session
-
-    monkeypatch.setitem(app.dependency_overrides, get_db, override_db)
+    monkeypatch.delitem(app.dependency_overrides, get_db)
+    monkeypatch.setattr(app.state, "sessions", async_sessionmaker(engine))
     try:
         yield
     finally:
