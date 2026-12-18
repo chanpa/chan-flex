@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -14,46 +16,61 @@ from app.db.models.exercise import (
 )
 
 
+@dataclass(kw_only=True)
+class ExerciseFilters:
+    type: ExerciseType | None = None
+    search: str | None = None
+    equipment: Equipment | None = None
+    muscle: MuscleGroup | None = None
+    category: ExerciseCategory | None = None
+    activity_type: ActivityType | None = None
+
+    def __post_init__(self):
+        if self.type is ExerciseType.STRENGTH:
+            self.activity_type = None
+        elif self.type is ExerciseType.CARDIO:
+            self.muscle = self.category = None
+
+
 class ExerciseRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    def _base_query(self):
-        return select(Exercise).options(selectinload(Exercise.muscles))
+    def _matching(self, filters: ExerciseFilters):
+        query = select(Exercise)
+        if filters.muscle:
+            query = query.join(ExerciseMuscle).where(
+                ExerciseMuscle.muscle == filters.muscle
+            )
+        if filters.equipment:
+            query = query.where(Exercise.equipment == filters.equipment)
+        if filters.category:
+            query = query.where(Exercise.category == filters.category)
+        if filters.type:
+            query = query.where(Exercise.exercise_type == filters.type)
+        if filters.activity_type:
+            query = query.where(Exercise.activity_type == filters.activity_type)
+        if filters.search:
+            query = query.where(Exercise.name.ilike(f"%{filters.search}%"))
+        return query.order_by(Exercise.name)
+
+    async def quick_matches(self, filters: ExerciseFilters) -> list[Exercise]:
+        query = self._matching(filters).limit(10)
+        return list(await self.session.scalars(query))
 
     async def get_all(
         self,
+        filters: ExerciseFilters | None = None,
         *,
-        muscle: MuscleGroup | None = None,
-        equipment: Equipment | None = None,
-        category: ExerciseCategory | None = None,
-        exercise_type: ExerciseType | None = None,
-        activity_type: ActivityType | None = None,
-        search: str | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[list[Exercise], int]:
-        query = self._base_query()
-
-        if muscle:
-            query = query.join(ExerciseMuscle).where(ExerciseMuscle.muscle == muscle)
-        if equipment:
-            query = query.where(Exercise.equipment == equipment)
-        if category:
-            query = query.where(Exercise.category == category)
-        if exercise_type:
-            query = query.where(Exercise.exercise_type == exercise_type)
-        if activity_type:
-            query = query.where(Exercise.activity_type == activity_type)
-        if search:
-            query = query.where(Exercise.name.ilike(f"%{search}%"))
-
-        # Get total count before applying pagination
-        count_query = select(func.count()).select_from(query.subquery())
+        query = self._matching(filters or ExerciseFilters())
+        count_query = select(func.count()).select_from(query.order_by(None).subquery())
         total = await self.session.scalar(count_query)
 
         results = await self.session.execute(
-            query.order_by(Exercise.name).offset(offset).limit(limit)
+            query.options(selectinload(Exercise.muscles)).offset(offset).limit(limit)
         )
         return results.scalars().all(), total
 
@@ -62,7 +79,9 @@ class ExerciseRepository:
 
     async def get_by_id(self, exercise_id: str) -> Exercise | None:
         result = await self.session.execute(
-            self._base_query().where(Exercise.id == exercise_id)
+            select(Exercise)
+            .options(selectinload(Exercise.muscles))
+            .where(Exercise.id == exercise_id)
         )
         return result.scalar_one_or_none()
 

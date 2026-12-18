@@ -13,7 +13,7 @@ from app.db.models.exercise import (
 )
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.repositories.exercise_repo import ExerciseRepository
+from app.repositories.exercise_repo import ExerciseFilters, ExerciseRepository
 from app.schemas.exercise import parse_exercise_form, selected_measurement_values
 from app.services.activity_types import (
     Measurement,
@@ -55,30 +55,14 @@ def _new_exercise_context(form=None) -> dict:
 @router.get("", response_class=HTMLResponse)
 async def list_exercises(
     request: Request,
-    muscle: MuscleGroup | None = Query(None),
-    equipment: Equipment | None = Query(None),
-    category: ExerciseCategory | None = Query(None),
-    exercise_type: ExerciseType | None = Query(None, alias="type"),
-    activity_type: ActivityType | None = Query(None),
-    search: str | None = Query(None),
+    filters: ExerciseFilters = Depends(),
     offset: int = Query(0, ge=0),
     limit: int = Query(9, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    if exercise_type is ExerciseType.STRENGTH:
-        activity_type = None
-    elif exercise_type is ExerciseType.CARDIO:
-        muscle = category = None
     exercises, total = await ExerciseRepository(db).get_all(
-        muscle=muscle,
-        equipment=equipment,
-        category=category,
-        exercise_type=exercise_type,
-        activity_type=activity_type,
-        search=search,
-        offset=offset,
-        limit=limit,
+        filters, offset=offset, limit=limit
     )
     return render(
         request=request,
@@ -90,14 +74,7 @@ async def list_exercises(
             "limit": limit,
             "has_next": offset + limit < total,
             "has_prev": offset > 0,
-            "filters": {
-                "muscle": muscle,
-                "equipment": equipment,
-                "category": category,
-                "type": exercise_type,
-                "activity_type": activity_type,
-                "search": search,
-            },
+            "filters": filters,
             "muscle_groups": list(MuscleGroup),
             "equipment_list": list(Equipment),
             "categories": list(ExerciseCategory),
@@ -120,8 +97,8 @@ async def search_exercises(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    repo = ExerciseRepository(db)
-    exercises, _ = await repo.get_all(search=q, exercise_type=exercise_type, limit=10)
+    filters = ExerciseFilters(search=q, type=exercise_type)
+    exercises = await ExerciseRepository(db).quick_matches(filters)
     return [
         {
             **workout_exercise_selection(e),
