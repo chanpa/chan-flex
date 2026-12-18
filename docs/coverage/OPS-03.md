@@ -11,3 +11,9 @@
 For #225, the publish job requires the PostgreSQL job alongside verify. The tag publication path has not been exercised for this change.
 
 The combined `verify` job now includes PostgreSQL and image checks. A local shell test exercised 2,048 combinations of job results and reuse settings. Only all-success or confirmed reuse with both suites skipped and all other checks passing allowed publication to proceed to its tag eligibility checks.
+
+For #245, `test_audit_includes_previous_children_outside_scope` in
+`tests/test_workflow.py` passed against a local remote. It reports an
+unchecked criterion and missing main run on an earlier merge, then accepts
+a successful push run on that SHA while still reporting an unresolved child.
+Live Actions evidence remains pending. Release gates are unchanged.

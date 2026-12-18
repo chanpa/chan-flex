@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -51,9 +52,9 @@ def repo(tmp_path):
     env.pop("FORCE_VERIFY", None)
     env["PATH"] = f"{tmp_path}:{env['PATH']}"
 
-    def run(*cmd, check=True):
+    def run(*cmd, check=True, cwd=tmp_path):
         return subprocess.run(
-            cmd, env=env, cwd=tmp_path, text=True, capture_output=True, check=check
+            cmd, env=env, cwd=cwd, text=True, capture_output=True, check=check
         )
 
     run("git", "init")
@@ -117,3 +118,275 @@ def test_story_evidence(tmp_path):
     spec.write_text(spec.read_text() * 2)
     with pytest.raises(ValueError, match="duplicate"):
         render(tmp_path)
+
+
+BATCH = ["python3", ROOT / "scripts/batch.py", "100"]
+
+
+@pytest.fixture
+def tracker(tmp_path, repo):
+    repo("git", "checkout", "-B", "main")
+    repo("git", "commit", "--allow-empty", "-m", "main")
+    repo("git", "init", "--bare", "origin")
+    repo("git", "remote", "add", "origin", str(tmp_path / "origin"))
+    repo("git", "push", "origin", "main")
+    sha = repo("git", "rev-parse", "HEAD").stdout.strip()
+    gh = tmp_path / "gh"
+    gh.write_text("""#!/usr/bin/env python3
+import sys, json, pathlib
+db = json.loads(pathlib.Path(__file__).with_name("responses").read_text())
+key = sys.argv[2].removeprefix("repos/chanpa/chan-flex/") if sys.argv[1]=="api" else sys.argv[1]
+data = db[key]
+print(json.dumps(data if "--paginate" in sys.argv or "list" in sys.argv else data[0] if isinstance(data,list) else data))
+""")
+    gh.chmod(0o755)
+    db = {
+        "issues/100": {"number": 100},
+        "issues/100/sub_issues": [[{"number": 1}], [{"number": 2}]],
+        "pulls?state=all&per_page=100": [
+            [
+                {
+                    "number": 9,
+                    "merged_at": "2026-03-01T10:00:00Z",
+                    "state": "closed",
+                    "body": "Closes #1",
+                    "head": {"sha": sha, "ref": "done"},
+                    "base": {"ref": "main"},
+                    "merge_commit_sha": sha,
+                }
+            ]
+        ],
+    }
+    for i in [1, 2]:
+        db[f"issues/{i}"] = dict(
+            number=i,
+            title="Test a feature!",
+            body="- [ ] pending",
+            state="closed" if i == 1 else "open",
+            assignees=[],
+        )
+        db[f"issues/{i}/dependencies/blocked_by"] = [[]]
+
+    def save():
+        (tmp_path / "responses").write_text(json.dumps(db))
+
+    save()
+    return db, save
+
+
+def test_discovery_preserves_scope_and_surfaces_blockers(repo, tracker):
+    db, save = tracker
+    db["issues/2"]["assignees"] = [{"login": "alice"}]
+    db["issues/2/dependencies/blocked_by"] = [[{"number": 5, "state": "open"}]]
+    save()
+    assert "child" in repo(*BATCH, "init", "--github", "3", check=False).stderr
+    second, first = json.loads(repo(*BATCH, "init", "--github", "2", "1").stdout)[
+        "tickets"
+    ]
+    assert second["issue"] == 2 and second["depends"] == [5]
+    assert "alice" in str(second["blockers"])
+    assert first["stage"] == "merged" and first["pr"] == 9
+
+
+@pytest.fixture
+def prepared(tmp_path, repo, tracker):
+    repo(*BATCH, "init", "--github", "1", "2")
+    path = tmp_path / "work"
+    repo(*BATCH, "prepare", "2", "feature", path)
+    return path
+
+
+def test_resume_preserves_dirty_original_and_refuses_moved_remote(
+    tmp_path, repo, prepared
+):
+    original = tmp_path / "notes"
+    original.write_text("unrelated")
+    cmd = (*BATCH, "prepare", "2", "feature", prepared)
+    ticket = json.loads(repo(*cmd, cwd=prepared).stdout)["tickets"][1]
+    assert ticket["branch"] == "feature/2-test-a-feature"
+    assert ticket["base"] == repo("git", "rev-parse", "origin/main").stdout.strip()
+    repo("git", "commit", "--allow-empty", "-m", "other")
+    repo("git", "push", "origin", "HEAD:refs/heads/" + ticket["branch"])
+    assert "remote" in repo(*cmd, cwd=prepared, check=False).stderr
+    assert original.read_text() == "unrelated"
+    assert (
+        repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip() == ticket["base"]
+    )
+
+
+@pytest.fixture
+def reviewed(repo, prepared):
+    (prepared / "Makefile").write_text("verify-local:\n\t@echo ran-local\n")
+    repo("git", "add", "Makefile", cwd=prepared)
+    repo("git", "commit", "-m", "integrated", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    repo(*BATCH, "record", "2", "review", "--head", head)
+    repo(*BATCH, "record", "2", "review", "--spec", "pass")
+    repo(*BATCH, "record", "2", "review", "--standards", "pass")
+    return head
+
+
+def test_verify_requires_integrated_head(repo, reviewed):
+    assert "ran-local" in repo(*BATCH, "verify", "2").stderr
+    assert json.loads(repo(*BATCH, "show").stdout)["tickets"][1]["verified"] == reviewed
+    repo("git", "commit", "--allow-empty", "-m", "advance main")
+    repo("git", "push", "origin", "main")
+    assert "main" in repo(*BATCH, "verify", "2", check=False).stderr
+
+
+@pytest.fixture
+def published(repo, tracker, reviewed, prepared):
+    db, save = tracker
+    branch = "feature/2-test-a-feature"
+    repo(*BATCH, "verify", "2")
+    repo("git", "push", "origin", branch, cwd=prepared)
+    db["pulls?state=all&per_page=100"][0].append(
+        dict(
+            number=10,
+            state="open",
+            body="Closes #2",
+            merged_at=None,
+            head=dict(sha=reviewed, ref=branch),
+            base=dict(ref="main"),
+        )
+    )
+    db["pr"] = dict(
+        number=10,
+        state="OPEN",
+        headRefOid=reviewed,
+        headRefName=branch,
+        isCrossRepository=False,
+        baseRefName="main",
+        reviewDecision="",
+        mergeable="MERGEABLE",
+        mergeStateStatus="CLEAN",
+        statusCheckRollup=[
+            dict(
+                name="verify",
+                status="COMPLETED",
+                conclusion="SUCCESS",
+                detailsUrl="https://github.com/chanpa/chan-flex/actions/runs/50/job/500",
+            )
+        ],
+    )
+    db["run"] = dict(
+        databaseId=50,
+        event="pull_request",
+        workflowName="CI",
+        headSha=reviewed,
+        status="completed",
+        conclusion="success",
+    )
+    db["graphql"] = [
+        {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": []}}}}}
+    ]
+    save()
+    return db, save
+
+
+def test_reconcile_requires_matching_ci_and_resolved_threads(repo, published, reviewed):
+    db, save = published
+    db["run"]["headSha"] = "0" * 40
+    save()
+    assert "CI" in repo(*BATCH, "reconcile", "2", check=False).stderr
+    db["run"]["headSha"] = reviewed
+    nodes = db["graphql"][0]["data"]["repository"]["pullRequest"]["reviewThreads"][
+        "nodes"
+    ]
+    nodes.append(dict(isResolved=False))
+    save()
+    ticket = json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]
+    assert (ticket["pr"], ticket["run"]) == (10, 50)
+    assert "unresolved" in repo(*BATCH, "eligible", "2", check=False).stderr
+    nodes[0]["isResolved"] = True
+    save()
+    assert "eligible" in repo(*BATCH, "eligible", "2").stdout
+    db["pr"]["statusCheckRollup"] = []
+    save()
+    assert "verify" in repo(*BATCH, "eligible", "2", check=False).stderr
+
+
+def test_cleanup_after_confirmed_merge_only(repo, prepared, published, reviewed):
+    db, save = published
+    repo(*BATCH, "reconcile", "2")
+    pr = db["pulls?state=all&per_page=100"][0][-1]
+    pr.update(
+        merged_at="2026-03-02T10:00:00Z", state="closed", merge_commit_sha=reviewed
+    )
+    save()
+    assert "main" in repo(*BATCH, "reconcile", "2", check=False).stderr
+    repo("git", "push", "origin", reviewed + ":refs/heads/main")
+    assert "closure" in repo(*BATCH, "reconcile", "2", check=False).stderr
+    db["issues/2"]["state"] = "closed"
+    save()
+    assert (
+        json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]["stage"]
+        == "merged"
+    )
+    notes = prepared / "keep"
+    notes.touch()
+    assert "Dirty" in repo(*BATCH, "cleanup", "2", check=False).stderr
+    assert notes.exists()
+    notes.unlink()
+    repo(*BATCH, "cleanup", "2")
+    assert not prepared.exists()
+
+
+def test_audit_includes_previous_children_outside_scope(repo, tracker):
+    db, save = tracker
+    repo(*BATCH, "init", "--github", "2")
+    db["run"] = []
+    save()
+    report = repo(*BATCH, "audit", check=False)
+    assert report.returncode
+    assert "#1" in report.stdout and "missing main verification" in report.stdout
+    assert (
+        "pending" in report.stdout
+        and "#2" in report.stdout
+        and "unresolved" in report.stdout
+    )
+    sha = repo("git", "rev-parse", "HEAD").stdout.strip()
+    db["run"] = [
+        dict(
+            event="push",
+            headBranch="main",
+            headSha=sha,
+            status="completed",
+            conclusion="success",
+        )
+    ]
+    db["issues/1"]["body"] = "- [x] verified"
+    save()
+    assert "#1 verified" in repo(*BATCH, "audit", check=False).stdout
+
+
+def test_prepare_refreshes_manual_blocks_and_open_prs(tmp_path, repo, tracker):
+    db, save = tracker
+    repo(*BATCH, "init", "2")
+    path = tmp_path / "work"
+    cmd = (*BATCH, "prepare", "2", "feature", path)
+    db["issues/2"]["labels"] = [{"name": "needs-info"}]
+    save()
+    assert "needs-info" in repo(*cmd, check=False).stderr
+    db["issues/2"]["labels"] = []
+    db["pulls?state=all&per_page=100"][0].append(
+        dict(number=15, state="open", merged_at=None)
+    )
+    save()
+    assert "PR #15" in repo(*cmd, check=False).stderr
+    assert not path.exists()
+
+
+def test_reconcile_requires_pushed_branch(repo, published):
+    repo("git", "push", "origin", "--delete", "feature/2-test-a-feature")
+    assert "remote" in repo(*BATCH, "reconcile", "2", check=False).stderr
+
+
+def test_verify_repaired_head_before_updating_pr(repo, prepared, published):
+    repo(*BATCH, "reconcile", "2")
+    repo(*BATCH, "record", "2", "implementing", "--note", "repair")
+    repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    repo(*BATCH, "record", "2", "review", "--head", head)
+    assert "ran-local" in repo(*BATCH, "verify", "2").stderr
+    assert "remote" in repo(*BATCH, "reconcile", "2", check=False).stderr
