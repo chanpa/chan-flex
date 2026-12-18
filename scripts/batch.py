@@ -98,7 +98,7 @@ def update(batch, issue, stage, fields, *, allow_overlap=False):
     ):
         raise ValueError("Invalid stage transition")
     preceding = check_order(batch, old, stage, allow_overlap)
-    if preceding and {
+    if (preceding or stage == "queued") and {
         "pr",
         "run",
         "merge",
@@ -153,6 +153,14 @@ def update(batch, issue, stage, fields, *, allow_overlap=False):
     if stage == "merged" and not re.fullmatch("[a-f0-9]{40}", ticket.get("merge", "")):
         raise ValueError("Record merge SHA verified on main")
     if decisions:
+        # Older checkpoints kept local verification after a blocking review.
+        if "verified" in ticket:
+            for event in reversed(old["history"]):
+                if event.get("verified") == ticket["verified"]:
+                    break
+                if any(event.get(key) == "blocked" for key in REVIEWS):
+                    ticket.pop("verified")
+                    break
         fields = dict(fields, base=ticket["base"], head=ticket["head"])
     ticket["history"] = [*old["history"], {**fields, "stage": stage}]
     tickets[index] = ticket

@@ -522,6 +522,24 @@ def test_legacy_combined_approvals_need_new_reviews(repo, published, tmp_path):
     assert path.read_bytes() == before
 
 
+def test_legacy_blocker_requires_fresh_verification(repo, published, tmp_path):
+    path = tmp_path / ".git/batches/100.json"
+    data = json.loads(path.read_text())
+    ticket = data["tickets"][1]
+    ticket["spec"] = "blocked"
+    ticket["history"].append(dict(stage="review", spec="blocked"))
+    path.write_text(json.dumps(data))
+    for decision in ("--standards", "--spec"):
+        repo(*BATCH, "record", "2", "review", decision, "pass")
+    assert (
+        "Missing local verification"
+        in repo(*BATCH, "reconcile", "2", check=False).stderr
+    )
+    repo(*BATCH, "verify", "2")
+    current = json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]
+    assert current["history"][: len(ticket["history"])] == ticket["history"]
+
+
 def test_overlap_changes_and_repairs_pause_later_work(repo, tmp_path):
     repo(*BATCH, "init", "1", "2", "3")
     start = (
@@ -604,13 +622,14 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     checks.append(
         dict(
             checks[0],
-            name="browser",
+            name="browser (journeys)",
             detailsUrl=checks[0]["detailsUrl"].replace("/50/", "/51/"),
         )
     )
     save()
     assert repo(*BATCH, "reconcile", "2", check=False).returncode
     checks.pop()
+    checks[0]["name"] = "browser (remaining)"
     save()
     assert json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]["run"] == 50
     assert "verify" in repo(*BATCH, "eligible", "2", check=False).stderr
@@ -627,7 +646,7 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     checks.append(
         dict(
             checks[0],
-            name="browser",
+            name="browser (journeys)",
             status="COMPLETED",
             conclusion="FAILURE",
             detailsUrl=checks[0]["detailsUrl"].replace("/500", "/501"),
@@ -652,6 +671,15 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     repo(*record)
     repo(*BATCH, "overlap", "disable", cwd=work)
     assert repo(*prepare, check=False).returncode
+
+
+def test_queued_notes_and_dependencies_cannot_publish(repo):
+    repo(*BATCH, "init", "1", "2")
+    record = (*BATCH, "record", "2", "queued")
+    before = repo(*record, "--depends", "1", "--note", "waiting").stdout
+    for flag, value in (("--pr", "15"), ("--run", "18"), ("--merge", "d" * 40)):
+        assert repo(*record, flag, value, check=False).returncode
+        assert repo(*BATCH, "show").stdout == before
 
 
 def test_record_cannot_drop_pending_dependency(repo):

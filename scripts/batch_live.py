@@ -286,7 +286,14 @@ def evidence(ticket, prs, *, allow_pending=False):
         require(len(verify) == 1, "Missing or ambiguous verify check")
         jobs = verify
     else:
-        groups = {"reuse", "image", "postgres", "source", "browser"}
+        groups = {
+            "reuse",
+            "image",
+            "postgres",
+            "source",
+            "browser (journeys)",
+            "browser (remaining)",
+        }
         jobs = [c for c in checks if c.get("name") in groups]
     run_ids = set()
     for job in jobs:

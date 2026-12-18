@@ -34,15 +34,20 @@ after combined decisions and preserved optional notes.
 `test_review_reset_retains_history` checks both SHA changes, a blocker
 and CI repair. `test_legacy_combined_approvals_need_new_reviews` rejects
 ambiguous evidence without rewriting the checkpoint.
+`test_legacy_blocker_requires_fresh_verification` requires a new local
+check after a historical blocker and preserves the earlier observations.
+`test_queued_notes_and_dependencies_cannot_publish` accepts planning
+updates and rejects PR, run and merge evidence without changing state.
 `test_overlap_changes_and_repairs_pause_later_work` checks repeated
 authorization, order, pause and retained edits across processes.
-`test_overlap_prepare_checks_preceding_ci` rejects conflicting run IDs and
-allows overlap with only source running before verify appears. Eligibility
+`test_overlap_prepare_checks_preceding_ci` rejects conflicting run IDs for
+source and browser (journeys) and allows overlap with only browser
+(remaining) running before verify appears. Eligibility
 still requires verify. A failed job during an active run, failed CI and
 requested changes pause preparation and recording, preserve edits and
 allow recovery. It also checks withdrawal from another worktree.
 `test_record_respects_external_blocker_until_prepare_refreshes` rejects
 starting work or clearing an unresolved external dependency until live
-preparation confirms resolution. All 28 workflow tests passed with a
+preparation confirms resolution. All 30 workflow tests passed with a
 local remote and simulated GitHub responses. Live worker coordination
 remains manual.
