@@ -2,9 +2,11 @@
 
 ## Current browser evidence
 
-`test_past_programs` checks the archive explanation, original and catalog groups, known outcomes and legacy Archived at 390 and 1280 px. `test_pause_guards_only_affected_training_and_keeps_rotation` checks the affected Active Session guard and an unrelated session. `test_pause_resume_current_programs` checks retained follow identity and absence from Saved and Past Programs. `test_archive_conflict_and_independent_restore_preserve_history` starts a Workout, confirms Program archiving is blocked, finishes the Session, archives the Program and verifies the Finished Session remains readable.
+`test_past_programs` checks the archive explanation, original and catalog groups, known outcomes and legacy Archived at 390 and 1280 px. `test_pause_resume_current_programs` checks retained follow identity and absence from Saved and Past Programs. `test_archive_conflict_and_independent_restore_preserve_history` starts a Workout, confirms Program archiving is blocked, finishes the Session, archives the Program and verifies the Finished Session remains readable.
 
 ## Other evidence and remaining checks
+
+`test_pause_guards_only_affected_training_and_keeps_rotation` checks through HTTP that an Active Session blocks pausing its own Program but allows pausing another Program.
 
 `test_restore_keeps_settings_saved_before_archive` races each edit against archive in both orders with separate SQLite sessions. Edits saved first survive restore. Archive first blocks edits, including invalid submissions, with 404. PostgreSQL races remain untested. `test_dashboard_skips_archives_and_resets_the_suggestion_on_restore` verifies skipping archived positions, starting a restored Run at the first trainable Workout, and retaining old history. Plan archive tests cover archive/start races and Workout archive conflicts. `test_history_totals_keep_saved_cardio_after_replacing_targets_and_archiving` replaces a target and archives the Workout, then verifies original targets, units, actuals and totals. Upgrade preservation of archive flags and privacy awaits migration fixture coverage. `test_archive_conflict_and_failed_commit_keep_run_open` checks both archive targets after an Active Session conflict and an interrupted commit. Fresh SQLite reads after lost redirects show only Program archive closes the Run. PostgreSQL failure injection remains untested.
 
