@@ -1,24 +1,20 @@
 from collections.abc import Iterable
 
 from app.db.models import WorkoutSession
-from app.services.workout_prescriptions import cardio_occurrences
+from app.services.cardio_efforts import recorded_cardio_efforts
 
 
 def cardio_totals(sessions: Iterable[WorkoutSession]) -> dict[str, int | float]:
     """Total recorded duration (seconds), distance (km), and calories (kcal)."""
     totals: dict[str, int | float] = {}
     for session in sessions:
-        occurrences = cardio_occurrences(session)
-        for result in session.cardio_results:
+        for effort in recorded_cardio_efforts(session):
+            result = effort.result
             totals["duration"] = totals.get("duration", 0) + result.duration_seconds
             calories = result.measurements.get("calories")
             if calories is not None:
                 totals["calories"] = totals.get("calories", 0) + calories
-            distance = result.measurements.get("distance")
-            occurrence = occurrences.get(result.workout_exercise_id)
-            unit = occurrence.units.get("distance") if occurrence else None
-            if distance is not None and unit in {"km", "m"}:
-                totals["distance"] = totals.get("distance", 0) + (
-                    distance / 1000 if unit == "m" else distance
-                )
+            distance = effort.distance
+            if distance is not None:
+                totals["distance"] = totals.get("distance", 0) + distance.kilometres
     return totals
