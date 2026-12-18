@@ -146,6 +146,19 @@ function askAboutTimer(running, message = "") {
   if (!finishDialog.open) finishDialog.showModal();
 }
 
+function offerSessionRefresh() {
+  finishDialog.close();
+  finishStatus.textContent =
+    "A different exercise is being timed. Refresh to review it before finishing. Refreshing discards unsaved entries. ";
+  const refresh = document.createElement("button");
+  refresh.type = "button";
+  refresh.className = "btn-ghost";
+  refresh.textContent = "Refresh session";
+  refresh.addEventListener("click", () => window.location.reload());
+  finishStatus.append(refresh);
+  refresh.focus();
+}
+
 async function finishWorkout(choice) {
   if (pending) return;
   pending = true;
@@ -172,9 +185,13 @@ async function finishWorkout(choice) {
       return;
     }
     if (!payload.timers) throw new Error("Finish rejected");
+    const hasRunningTimer = Object.values(payload.timers).some(
+      (timer) => timer.state === "running",
+    );
     showTimers(payload.timers, requestedCards);
     const current = visibleRunningTimer();
     if (current) askAboutTimer(current, payload.detail);
+    else if (hasRunningTimer) offerSessionRefresh();
     else {
       finishDialog.close();
       finishStatus.textContent = payload.detail;

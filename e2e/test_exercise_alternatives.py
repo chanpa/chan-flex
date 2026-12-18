@@ -711,3 +711,36 @@ async def test_stale_timer_controls_and_finish_review_after_reselection(browser_
         await expect(dialog).to_contain_text("Cycling")
         await dialog.get_by_role("button", name="Discard timer and finish").click()
         await expect(page.get_by_text("Skipped", exact=True).first).to_be_visible()
+
+
+async def test_finish_refresh_after_another_tab_times_a_different_option(browser_app):
+    async with cardio_session(browser_app, "Changed timer") as (page, _, second):
+        duration = second.get_by_label("Duration")
+        await duration.fill("00:05:15")
+        other = await page.context.new_page()
+        other.on("dialog", lambda dialog: dialog.accept())
+        await other.goto(page.url)
+        await other.get_by_role("button", name="Outdoor Walking").click()
+        await expect(other.get_by_role("button", name="Start timer")).to_have_count(2)
+        await other.get_by_role("button", name="Start timer").first.click()
+        await expect(other.get_by_role("button", name="Pause timer")).to_be_visible()
+
+        finish = page.get_by_role("button", name="Finish Workout").last
+        dialog = page.get_by_role("dialog", name="Finish with a running timer?")
+        discard = dialog.get_by_role("button", name="Discard timer and finish")
+        await finish.click()
+        await expect(dialog).to_contain_text("Cycling")
+        await discard.click()
+        refresh = page.get_by_role("button", name="Refresh session")
+        await expect(refresh).to_be_visible()
+        await expect(
+            page.get_by_text("Refreshing discards unsaved entries.", exact=False)
+        ).to_be_visible()
+        await expect(duration).to_have_value("00:05:15")
+
+        await refresh.click()
+        await expect(page.get_by_role("button", name="Pause timer")).to_be_visible()
+        await finish.click()
+        await expect(dialog).to_contain_text("Outdoor Walking")
+        await discard.click()
+        await expect(page.get_by_text("Skipped", exact=True).first).to_be_visible()
