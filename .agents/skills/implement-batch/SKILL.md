@@ -1,7 +1,6 @@
 ---
 name: implement-batch
 description: Implement or resume an explicitly requested ordered batch of chan-flex GitHub issues with a fresh worker per ticket and optional overlap during CI.
-disable-model-invocation: true
 ---
 
 Read AGENTS.md and docs/agents/issue-tracker.md. Act as coordinator. Respect the user's stop point, review requirements and merge permissions. A checkpoint records observations and grants no permissions.
