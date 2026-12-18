@@ -21,14 +21,23 @@ from app.services.activity_types import (
     exercise_supported_measurements,
     measurement_display,
 )
+from app.services.equipment import ITEMS, describe_requirements, parse_requirements
 from app.services.muscles import MUSCLE_ROLE_COLORS
 from app.services.workout_views import workout_exercise_selection
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 
 
+def _equipment_context(selected):
+    return {
+        "requirement_options": {**ITEMS, "none": "No extra equipment"},
+        "selected_requirements": selected,
+    }
+
+
 def _new_exercise_context(form=None) -> dict:
     return {
+        **_equipment_context(form.getlist("requirements") if form else []),
         "muscle_groups": list(MuscleGroup),
         "equipment_list": list(Equipment),
         "categories": list(ExerciseCategory),
@@ -136,6 +145,14 @@ async def get_exercise(
     if not exercise:
         raise HTTPException(status_code=404, detail="Exercise not found")
 
+    return _detail(request, current_user, exercise)
+
+
+def _detail(request, current_user, exercise, error=None, selected=None):
+    if selected is None:
+        selected = (
+            ["none"] if exercise.requirements == [] else exercise.requirements or []
+        )
     muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
     for exercise_muscle in exercise.muscles:
         muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
@@ -151,8 +168,12 @@ async def get_exercise(
     return render(
         request=request,
         template="exercises/detail.html",
+        status_code=422 if error else 200,
         context={
             "exercise": exercise,
+            "requirements_label": describe_requirements(exercise.requirements),
+            "equipment_error": error,
+            **_equipment_context(selected),
             "muscle_colors": muscle_colors,
             "supported_measurements": supported_measurements,
             "activity_label": (
@@ -183,7 +204,8 @@ async def create_exercise(
             context={
                 **_new_exercise_context(form),
                 "errors": errors,
-                "form": form,  # repopulate fields
+                "form": form,
+                "muscle_rows": body.muscles if body else [None],
             },
             current_user=current_user,
             active_page="exercises",
@@ -211,3 +233,27 @@ async def create_exercise(
     await db.commit()
 
     return RedirectResponse(url="/exercises", status_code=303)
+
+
+@router.post("/{exercise_id}/equipment")
+async def edit_equipment(
+    request: Request,
+    exercise_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    exercise = await ExerciseRepository(db).get_by_id(exercise_id)
+    if not exercise or exercise.created_by != current_user.id:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    form = await request.form()
+    selected = form.getlist("requirements")
+    try:
+        exercise.requirements = parse_requirements(
+            selected,
+            exercise.equipment.value if exercise.equipment else None,
+            exercise.name,
+        )
+    except ValueError as exc:
+        return _detail(request, current_user, exercise, str(exc), selected)
+    await db.commit()
+    return RedirectResponse(url=f"/exercises/{exercise_id}", status_code=303)

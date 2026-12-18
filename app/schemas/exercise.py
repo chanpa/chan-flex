@@ -14,6 +14,7 @@ from app.services.activity_types import (
     store_supported_measurements,
     supported_measurements,
 )
+from app.services.equipment import parse_requirements
 
 
 class MuscleSchema(BaseModel):
@@ -30,6 +31,7 @@ class ExerciseResponse(BaseModel):
     exercise_type: ExerciseType
     category: ExerciseCategory | None
     equipment: Equipment | None
+    requirements: list[str] | None
     activity_type: ActivityType | None
     supported_measurements: list[str] | None
     instructions: str | None
@@ -46,6 +48,7 @@ class ExerciseCreate(BaseModel):
     exercise_type: ExerciseType = ExerciseType.STRENGTH
     category: ExerciseCategory | None = None
     equipment: Equipment | None = None
+    requirements: list[str] | None = None
     activity_type: ActivityType | None = None
     supported_measurements: list[str] | None = None
     instructions: str | None = None
@@ -53,14 +56,18 @@ class ExerciseCreate(BaseModel):
     muscles: list[MuscleSchema] = []  # strength requires at least one primary
 
 
-def selected_measurement_values(form: Mapping[str, str]) -> list[str]:
+def _selected_values(form: Mapping[str, str], key: str) -> list[str]:
     getlist = getattr(form, "getlist", None)
     if getlist is not None:
-        return list(getlist("measurements"))
-    value = form.get("measurements")
+        return list(getlist(key))
+    value = form.get(key)
     if isinstance(value, (list, tuple)):
         return list(value)
     return [value] if value else []
+
+
+def selected_measurement_values(form: Mapping[str, str]) -> list[str]:
+    return _selected_values(form, "measurements")
 
 
 def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None, dict]:
@@ -172,4 +179,10 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
                 errors[field] = "Invalid value"
         return None, errors
 
+    try:
+        exercise.requirements = parse_requirements(
+            _selected_values(form, "requirements"), equipment, name
+        )
+    except ValueError as exc:
+        return exercise, {"requirements": str(exc)}
     return exercise, {}

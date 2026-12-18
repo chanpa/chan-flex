@@ -1,0 +1,20 @@
+<fieldset>
+    <legend class="tag text-muted mb-2">Required equipment</legend>
+    <p class="text-muted mb-2">
+        Select every item needed. Leave blank if unknown or an item is missing
+        from this list.
+    </p>
+    <div class="grid grid-cols-2 gap-2">
+        {% for value, label in requirement_options.items() %}
+            <label>
+                <input
+                    type="checkbox"
+                    name="requirements"
+                    value="{{ value }}"
+                    {% if value in selected_requirements %}checked{% endif %}
+                />
+                {{ label }}
+            </label>
+        {% endfor %}
+    </div>
+</fieldset>
