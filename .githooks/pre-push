@@ -1,21 +1,15 @@
 #!/bin/sh
 set -eu
-zero=0000000000000000000000000000000000000000
+verify=no
 while read -r local_ref local_sha remote_ref remote_sha; do
-    [ "$local_sha" != "$zero" ] || continue
     case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
-    if [ "$remote_sha" = "$zero" ]; then
-        remote_sha=$(git merge-base "$local_sha" refs/remotes/origin/main || git hash-object -t tree /dev/null)
-    fi
-    if git diff --quiet "$remote_sha" "$local_sha" -- app e2e pyproject.toml uv.lock package.json package-lock.json; then
-        continue
-    fi
-    if [ "$local_sha" != "$(git rev-parse HEAD)" ] || ! git diff --quiet HEAD -- app e2e pyproject.toml uv.lock package.json package-lock.json; then
-        echo "Run the push from a clean checkout of the branch being pushed." >&2
+    [ "$local_ref" != "(delete)" ] || continue
+    if [ "$local_sha" != "$(git rev-parse HEAD)" ]; then
+        echo "Push from the checkout of the branch being pushed." >&2
         exit 1
     fi
-    run_browser_checks=yes
+    verify=yes
 done
-if [ "${run_browser_checks:-}" = yes ]; then
-    make test-e2e
+if [ "$verify" = yes ]; then
+    make verify-local
 fi

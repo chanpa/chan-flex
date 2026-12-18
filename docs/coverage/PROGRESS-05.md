@@ -1,0 +1,9 @@
+# PROGRESS-05
+
+## Current browser evidence
+
+`e2e/test_progress_workout_journey.py` checks strength metric switching and legacy prescription changes. `e2e/test_cardio_plan_progress.py` switches to Cardio duration on mobile, checks elapsed time and a missing value in the table, and opens the Finished Session from its chart point (also PROGRESS-08–09).
+
+## Other evidence and remaining checks
+
+`tests/test_workout_progress.py` checks strength metric gaps, identical replacements, archived selection and unknown legacy targets. `tests/test_cardio_plan_progress.py` checks mixed and cardio-only attempts, omitted series, normalized distance, zero calories, and repeated targets compared with an earlier attempt outside the period and after occurrence removal. `test_progress_compares_original_cardio_targets` verifies comparisons after prescriptions have been removed from the live plan. `tests/test_alternative_progress.py` compares changed prescriptions and cardio totals.

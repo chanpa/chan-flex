@@ -11,7 +11,12 @@ Run `sh scripts/install-git-hooks.sh` once per clone. Git resolves
 PATH or installed nvm versions. For interactive shell activation, review
 `.envrc` and run `direnv allow` if you use direnv.
 
-Pre-commit and CI both run `make test`. From a clean checkout, run it to
+Pre-commit runs `make check-commit` for coverage consistency, Ruff, a health
+check, staged Python tests and focused suites selected by changed app paths.
+Frontend changes also run CSS and template checks. Checks read the working
+tree and use the index for test selection and the generated stylesheet.
+
+CI runs `make test`. From a clean checkout, run it to
 reproduce the shared checks: install locked dependencies, check generated CSS and Jinja formatting,
 run Ruff lint and formatting checks, run pytest, and import the app in a
 fresh production-only Python environment. Node and Python versions are
@@ -31,8 +36,25 @@ Use `make check-html` to check templates. Run
 
 The CSS check compares a temporary Tailwind build with the staged stylesheet.
 If they differ, run `make css` and stage the resulting CSS with the template changes.
-Pre-push runs the browser suite for changes under app or e2e and Python
-dependency changes. Push from a clean checkout of that branch.
+Push branches from a clean checkout of the commit being pushed. Pre-push
+runs `make verify-local` for both `make test` and `make test-e2e`. Successful
+results are shared across worktrees under the common Git directory in
+`verified/`, keyed by the Git tree (including lockfiles), OS, kernel,
+architecture and Python, uv, Node and npm versions. Use
+`FORCE_VERIFY=1 make verify-local` after changing local system dependencies.
+Hosted PR and main jobs always run both suites directly.
+
+The default suite uses SQLite. For the same race and request transaction
+cases on PostgreSQL, point `CHANFLEX_TEST_POSTGRES_URL` at a disposable
+`postgresql+psycopg://` database with permission to create schemas and run
+`make test-postgres`. Each case creates and drops its own schema. CI uses
+a separate PostgreSQL 17 service. Never use a production database.
+
+Set `CHANFLEX_BROWSER_DIAGNOSTICS=1` for Playwright traces, screenshots
+and console, page and network errors under pytest's temporary directory.
+CI retains failed journeys in `browser-diagnostics` for three days alongside
+visual comparisons. Match `test.txt` to the failure and open its zip locally
+with `uv run playwright show-trace PATH.zip`. Traces may contain test cookies.
 
 For a CI run, use `sh scripts/watch-ci.sh RUN_ID`. It prints a compact
 status and selected failure lines. The Progress visual checks compare the

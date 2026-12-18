@@ -76,7 +76,7 @@ check-css: check-node
 		git show :app/frontend/static/styles.css | cmp -s - "$$output" || \
 		{ echo 'Run make css and stage app/frontend/static/styles.css'; exit 1; }
 
-test: check-uv check-node
+test: check-uv check-node check-coverage
 	npm ci
 	$(MAKE) check-css check-html
 	uv sync --locked --all-groups
@@ -157,3 +157,22 @@ bootstrap-dev-db: check-uv
 	uv run alembic upgrade head
 	uv run python -m seed_catalog default
 	ENV=dev uv run python -m seed_programs
+
+.PHONY: coverage check-coverage test-postgres check-commit verify-local
+coverage: check-uv
+	uv run --locked python scripts/story_coverage.py
+
+check-coverage: check-uv
+	uv run --locked python scripts/story_coverage.py --check
+
+test-postgres: check-uv
+	@test -n "$$CHANFLEX_TEST_POSTGRES_URL" || { echo "Set CHANFLEX_TEST_POSTGRES_URL to a disposable database"; exit 1; }
+	uv run --locked pytest --postgres -q
+
+check-commit: check-coverage
+	uv run --locked ruff check .
+	uv run --locked ruff format --check .
+	bash scripts/check-commit.sh
+
+verify-local: check-uv check-node
+	sh scripts/verify-local.sh

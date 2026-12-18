@@ -1,9 +1,9 @@
 # Issue tracker
 
-Use the `gh` CLI to read, create, label, comment on, and close issues in `chanpa/chan-flex`. Publish feature proposals as GitHub issues. The [product specification](../product-spec.md) lives in the repository. Identify affected story IDs during issue planning and update their outcomes first on the feature branch. Add every new product story ID to the [coverage table](../story-coverage.md) in the same PR. During implementation, update affected rows with specific test evidence and remaining gaps. Include their IDs and validation evidence in the PR. Resolve ticket references with `gh issue view`.
+Use the `gh` CLI to read, create, label, comment on, and close issues in `chanpa/chan-flex`. Publish feature proposals as GitHub issues. The [product specification](../product-spec.md) lives in the repository. Identify affected story IDs during issue planning and update their outcomes first on the feature branch. Add a [coverage file](../coverage/) for every new product story ID in the same PR. During implementation, update affected files with specific test evidence and remaining gaps. Include their IDs and validation evidence in the PR. Resolve ticket references with `gh issue view`.
 
 When auditing acceptance criteria or opening a PR, start with the linked issue
-and the relevant rows in the [story coverage table](../story-coverage.md). Match
+and the relevant [story coverage files](../coverage/). Match
 each criterion to the implementation and specific test assertions, then run the
 relevant checks and record the results. Update the issue body to check off each
 criterion that is met. Leave unmet or unverified criteria unchecked and record
@@ -15,7 +15,7 @@ Use native GitHub sub-issues for parent-child relationships and native issue dep
 
 ## Pull requests for issues and specs
 
-Target every PR at `main`. Keep one implementation PR active at a time,
+Target every PR at `main`. By default, keep one implementation PR active at a time,
 including drafts and work awaiting review. Check `gh pr list --state open`
 and the current checkout before starting another feature.
 
@@ -42,6 +42,23 @@ concurrently only when the user explicitly requests it. Before splitting
 implementation work, compare expected edits, including shared templates,
 generated CSS, migrations, the product spec and story coverage. Sequence
 overlapping edits and keep each worker's scope clear.
+
+### Explicit batch exception
+
+Use the [implement-batch skill](../../.agents/skills/implement-batch/SKILL.md)
+for ordered batches. Give each ticket a fresh session. Only when the user
+authorizes overlap, start one independent ticket while the preceding PR is
+pushed and waiting on CI. Keep at most one worker implementing and one PR
+verifying. Pause the worker if the preceding PR needs repairs. A dependency
+must land on main before work starts. Keep shared or conflicting edits serial.
+
+Merge the preceding PR as soon as checks, review and permission allow.
+Before publishing the next ticket, fetch and integrate the latest origin/main,
+resolve conflicts and repeat both reviews and full verification on that tree.
+Before each merge confirm the current PR head includes latest main, both
+Standards and Spec reviews have no blockers, and all required checks are green
+for that head. Reintegrate and repeat if either ref moves. Batch permission
+alone does not authorize merges.
 
 ### Delegated ticket work
 

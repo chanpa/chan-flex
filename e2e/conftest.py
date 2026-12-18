@@ -295,3 +295,90 @@ def browser_app(tmp_path_factory):
         except subprocess.TimeoutExpired:
             server.kill()
             server.wait(timeout=5)
+
+
+@pytest.fixture(autouse=True)
+def browser_diagnostics(request, monkeypatch, tmp_path_factory):
+    """The journeys own and close browsers before pytest knows the outcome."""
+    if not os.environ.get("CHANFLEX_BROWSER_DIAGNOSTICS"):
+        return
+    from playwright.async_api import Browser, BrowserContext, Error
+
+    output = tmp_path_factory.mktemp("browser") / "diagnostics"
+    output.mkdir()
+    request.node.diagnostics = output
+    (output / "test.txt").write_text(request.node.nodeid)
+    active = {}
+    new_context, new_page = Browser.new_context, Browser.new_page
+    close_browser, close_context = Browser.close, BrowserContext.close
+    serial = 0
+
+    async def start(context):
+        nonlocal serial
+        if context in active:
+            return
+        serial += 1
+        active[context] = serial
+
+        def log(message):
+            with (output / "errors.log").open("a") as stream:
+                print(message, file=stream)
+
+        context.on("weberror", lambda event: log(event.error))
+        context.on(
+            "console", lambda msg: log(msg.text) if msg.type == "error" else None
+        )
+        context.on(
+            "requestfailed", lambda req: log(f"{req.method} {req.url} {req.failure}")
+        )
+        await context.tracing.start(screenshots=True, snapshots=True, sources=True)
+
+    async def open_context(browser, **kwargs):
+        context = await new_context(browser, **kwargs)
+        await start(context)
+        return context
+
+    async def open_page(browser, **kwargs):
+        page = await new_page(browser, **kwargs)
+        await start(page.context)
+        return page
+
+    async def save(context):
+        index = active.pop(context, None)
+        if index is None:
+            return
+        for number, page in enumerate(context.pages):
+            try:
+                await page.screenshot(
+                    path=output / f"{index}-{number}.png", timeout=3000
+                )
+            except Error as exc:
+                (output / f"{index}-{number}.txt").write_text(str(exc))
+        try:
+            await context.tracing.stop(path=output / f"{index}.zip")
+        except Error as exc:
+            (output / f"{index}-trace.txt").write_text(str(exc))
+
+    async def finish_context(context, **kwargs):
+        await save(context)
+        await close_context(context, **kwargs)
+
+    async def finish_browser(browser, **kwargs):
+        for context in browser.contexts:
+            await save(context)
+        await close_browser(browser, **kwargs)
+
+    monkeypatch.setattr(Browser, "new_context", open_context)
+    monkeypatch.setattr(Browser, "new_page", open_page)
+    monkeypatch.setattr(BrowserContext, "close", finish_context)
+    monkeypatch.setattr(Browser, "close", finish_browser)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    import shutil
+
+    report = (yield).get_result()
+    output = getattr(item, "diagnostics", None)
+    if output is not None and report.when == "call" and report.passed:
+        shutil.rmtree(output)

@@ -6,6 +6,9 @@ import base64
 import json
 from contextlib import contextmanager
 from pathlib import Path
+from uuid import uuid4
+from sqlalchemy.engine import make_url
+from sqlalchemy.schema import CreateSchema, DropSchema
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -94,9 +97,54 @@ async def db_session():
     await engine.dispose()
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--postgres",
+        action="store_true",
+        help="Run transaction tests on disposable PostgreSQL schemas",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    if config.getoption("--postgres"):
+        selected = [
+            item
+            for item in items
+            if {"race_posts", "request_database"}.intersection(item.fixturenames)
+        ]
+        config.hook.pytest_deselected(
+            items=[item for item in items if item not in selected]
+        )
+        items[:] = selected
+
+
 @pytest_asyncio.fixture
-async def file_db_session(tmp_path):
-    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
+async def transaction_url(request, tmp_path):
+    if not request.config.getoption("--postgres"):
+        yield f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
+        return
+    url = make_url(os.environ["CHANFLEX_TEST_POSTGRES_URL"])
+    if url.drivername != "postgresql+psycopg":
+        pytest.fail("Use a dedicated postgresql+psycopg test database")
+    schema = "test_" + uuid4().hex
+    admin = create_async_engine(url)
+    try:
+        async with admin.begin() as conn:
+            await conn.execute(CreateSchema(schema))
+        try:
+            yield url.update_query_dict(
+                {"options": f"-csearch_path={schema} -clock_timeout=8000"}
+            )
+        finally:
+            async with admin.begin() as conn:
+                await conn.execute(DropSchema(schema, cascade=True))
+    finally:
+        await admin.dispose()
+
+
+@pytest_asyncio.fixture
+async def file_db_session(transaction_url):
+    engine = create_async_engine(transaction_url)
     try:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
@@ -276,7 +324,13 @@ def race_posts(app, client, db_session, monkeypatch):
         sessions = async_sessionmaker(db_session.bind, expire_on_commit=False)
 
         def signal_write(conn, cursor, statement, params, context, executemany):
-            if context.isinsert or context.isupdate or context.isdelete:
+            # PostgreSQL writers can block on the row lock before issuing DML.
+            if (
+                context.isinsert
+                or context.isupdate
+                or context.isdelete
+                or "FOR UPDATE" in statement.upper()
+            ):
                 second_writing.set()
 
         async def concurrent_db():

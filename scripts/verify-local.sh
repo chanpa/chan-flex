@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+unset PYTEST_ADDOPTS PYTEST_PLUGINS UPDATE_UI_SCREENSHOTS MAKEFLAGS MFLAGS MAKEOVERRIDES
+tree() {
+    status=$(git status --porcelain --untracked-files=normal)
+    if [ -n "$status" ]; then
+        echo "Verify from a clean checkout." >&2
+        exit 1
+    fi
+    git rev-parse 'HEAD^{tree}'
+}
+before=$(tree)
+cache=$(git rev-parse --path-format=absolute --git-common-dir)/verified
+mkdir -p "$cache"
+inputs=$(mktemp)
+trap 'rm -f "$inputs"' EXIT
+{
+    echo "$before"
+    uname -smr
+    uv --version
+    uv run --locked python -VV
+    node --version
+    npm --version
+} > "$inputs"
+key=$(git hash-object "$inputs")
+if [ -f "$cache/$key" ] && [ -z "${CI:-}" ] && [ -z "${FORCE_VERIFY:-}" ]; then
+    echo "Already verified tree $before with these tool versions."
+    exit 0
+fi
+rm -f "$cache/$key"
+make test
+make test-e2e
+after=$(tree)
+[ "$before" = "$after" ] || { echo "Tree changed during verification." >&2; exit 1; }
+cp "$inputs" "$cache/$key"
