@@ -2,6 +2,7 @@ import os
 import re
 import subprocess
 import sys
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from app.db.models import (
     CardioResult,
     Exercise,
     OfficialProgram,
+    Program,
     SessionSet,
     User,
     Workout,
@@ -19,6 +21,8 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.dependencies import get_db
+from app.official_program_templates_v1 import PROGRAMS
+from app.services.program_catalog import ProgramCatalog
 from tests.html_helpers import compact_html
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -294,6 +298,82 @@ async def test_reseeding_preserves_edited_workout_and_archived_program_for_owner
     assert program_links(await anonymous_client.get("/programs")) == {}
     assert (await anonymous_client.get(full_body_link)).status_code == 404
     assert (await anonymous_client.get(workout_link)).status_code == 404
+
+
+async def test_official_guidance_from_discovery_to_follow(
+    anonymous_client, seeded_programs
+):
+    expected = {
+        # Training goals, Experience level, weekly frequency, Recommended rest days
+        "mentzer-inspired": (("muscle-growth",), "advanced", (2, 2), 2),
+        "full-body-ab": (("strength", "general-fitness"), "beginner", (2, 3), None),
+        "upper-lower": (("strength", "muscle-growth"), "intermediate", (4, 4), None),
+        "push-pull-legs": (("muscle-growth",), "intermediate", (3, 3), None),
+        "everyday-strength": (
+            ("strength", "general-fitness"),
+            "beginner",
+            (2, 2),
+            None,
+        ),
+        "walk-and-build": (("endurance", "general-fitness"), "beginner", (2, 2), None),
+        "core-and-balance": (("general-fitness", "mobility"), "beginner", (2, 2), None),
+        "beginner-5x5": (("strength",), "beginner", (3, 3), None),
+        "classic-body-part-split": (("muscle-growth",), "beginner", (5, 5), None),
+        "power-hypertrophy-upper-lower": (
+            ("strength", "muscle-growth"),
+            "intermediate",
+            (4, 4),
+            None,
+        ),
+    }
+    assert {template.key for template in PROGRAMS} == expected.keys()
+    client = anonymous_client
+    _, sessions = seeded_programs
+    await client.get("/auth/login", follow_redirects=True)
+    samples = program_links(await client.get("/programs"))
+    async with sessions() as db:
+        listings = await ProgramCatalog(db).discover()
+    official = {item.id: item for item in listings if item.source == "official"}
+    assert official.keys() == expected.keys()
+
+    discover = await client.get("/programs/discover")
+    assert discover.status_code == 200
+    cards = dict(
+        re.findall(
+            r'href="/programs/discover/([^"]+)"(.*?)</a>', compact_html(discover.text)
+        )
+    )
+    assert cards.keys() == expected.keys()
+    for template in PROGRAMS:
+        key = template.key
+        goals, experience, frequency, rest_days = expected[key]
+        listing = official[key]
+        assert listing.goals == goals, key
+        assert listing.experience == experience, key
+        assert listing.weekly_frequency == frequency, key
+        low, high = frequency
+        count = str(low) if low == high else f"{low}–{high}"
+        assert f">{count} sessions per week</p>" in cards[key], key
+
+        path = f"/programs/discover/{key}"
+        preview = await client.get(path)
+        assert preview.status_code == 200
+        html = unescape(compact_html(preview.text))
+        assert template.progression in html, key
+        if rest_days is None:
+            assert "Recommended rest days" not in html, key
+        else:
+            assert f"Recommended rest days: {rest_days}</p>" in html, key
+
+        followed = await client.post(f"{path}/follow")
+        assert followed.status_code == 303
+        async with sessions() as db:
+            sample = await db.get(Program, samples[template.name].split("/")[-1])
+            copy = await db.get(Program, followed.headers["location"].split("/")[-1])
+            assert sample.rest_days == rest_days, key
+            assert copy.source_listing_id == key
+            assert copy.progression == template.progression, key
+            assert copy.rest_days == rest_days, key
 
 
 async def test_official_previews_are_available_without_personal_copies(
