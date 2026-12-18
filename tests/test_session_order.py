@@ -94,8 +94,15 @@ async def test_active_session_order_keeps_unfinished_first_and_completed_locked(
             for exercise_id in (first.id, third.id, second.id)
         ]
         if index < len(first_sets):
+            assert "X-Exercise-Completion-Index" not in logged.headers
+            assert "data-completion-index" not in current_order.text
             assert order_after_log == sorted(order_after_log)
         else:
+            assert logged.headers["X-Exercise-Completion-Index"] == "0"
+            assert re.findall(
+                r'data-exercise-id="([^"]+)"[^>]*data-completion-index="(\d+)"',
+                current_order.text,
+            ) == [(first.id, "0")]
             assert order_after_log != sorted(order_after_log)
 
     moved_completed = await client.post(

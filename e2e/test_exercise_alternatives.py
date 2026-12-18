@@ -276,7 +276,7 @@ SQUAT, ROW, DONE = "Goblet Squat", "Barbell Row", "Deadlift"
 
 
 @asynccontextmanager
-async def session_to_reorder(browser_app, name):
+async def session_to_reorder(browser_app, name, *, row_sets=1):
     base = browser_app["base_url"]
     program, workout, cookie = prepare_workout(
         browser_app["database_url"], name, personal=True
@@ -297,7 +297,7 @@ async def session_to_reorder(browser_app, name):
             await prescribe(page, PRESS)
             await prescribe(page, CHOICE, alternative=True, reps=8)
             for exercise in (SQUAT, ROW, DONE):
-                await prescribe(page, exercise)
+                await prescribe(page, exercise, sets=row_sets if exercise == ROW else 1)
             await page.get_by_role("button", name="Start").click()
             cards = page.locator("[data-exercise-card]")
             await cards.last.get_by_role("button", name="Complete set 1").click()
@@ -324,7 +324,7 @@ async def drag_first_past_third(cards, *, drop=True):
 
 async def resolve_order(page, route, status):
     async with page.expect_response("**/order") as response:
-        if status == 200:
+        if status in (200, 422):
             await route.continue_()
         else:
             await route.fulfill(status=status)
@@ -515,3 +515,56 @@ async def test_retry_swimming_alternative_after_invalid_distance(browser_app):
             await expect(sets).to_have_value("")
         finally:
             await browser.close()
+
+
+@pytest.mark.parametrize("stale", [False, True])
+async def test_choice_and_completion_while_drag_and_first_set_replies_wait(
+    browser_app, stale
+):
+    async with session_to_reorder(browser_app, f"Late replies {stale}", row_sets=2) as (
+        page,
+        cards,
+        orders,
+        plan,
+    ):
+        notes = cards.filter(has_text=SQUAT).get_by_label("Notes / RPE for set 1")
+        await notes.fill("Warm up")
+        await drag_first_past_third(cards)
+        drag = await asyncio.wait_for(orders.get(), 5)
+        if not stale:
+            accepted = await drag.fetch()
+            assert accepted.status == 200
+        await page.get_by_role("button", name=CHOICE).click()
+        await expect(cards.get_by_role("link", name=CHOICE)).to_have_count(1)
+        row = cards.filter(has_text=ROW)
+        logs = asyncio.Queue()
+        await page.route("**/sets/*/log", logs.put_nowait, times=1)
+        await row.get_by_role("button", name="Complete set 1").click()
+        first = await asyncio.wait_for(logs.get(), 5)
+        saved = await first.fetch()
+        assert saved.status == 200
+        await row.get_by_role("button", name="Complete set 2").click()
+        await expect(row.get_by_role("button", name="Edit set 2")).to_be_visible()
+        await expect(cards).to_contain_text([SQUAT, CHOICE, DONE, ROW])
+        await expect(row.get_by_title("Drag to reorder")).to_have_count(0)
+        await notes.focus()
+        if stale:
+            await resolve_order(page, drag, 422)
+        else:
+            async with page.expect_response("**/order"):
+                await drag.fulfill(response=accepted)
+        await first.fulfill(response=saved)
+        await expect(row.get_by_role("button", name="Edit set 1")).to_be_visible()
+        final = [CHOICE, SQUAT, DONE, ROW] if stale else [SQUAT, CHOICE, DONE, ROW]
+        await expect(cards).to_have_count(4)
+        await expect(cards).to_contain_text(final)
+        await expect(notes).to_be_focused()
+        await expect(notes).to_have_value("Warm up")
+        await expect(cards.locator("[data-pending-choice]")).to_have_count(0)
+        await page.reload()
+        await expect(cards).to_have_count(4)
+        await expect(cards).to_contain_text(final)
+        await page.goto(plan)
+        await expect(page.locator("[data-workout-exercise-id]")).to_contain_text(
+            [PRESS, CHOICE, SQUAT, ROW, DONE]
+        )

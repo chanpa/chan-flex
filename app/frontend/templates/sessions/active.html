@@ -98,6 +98,7 @@
                 id="exercise-{{ card.workout_exercise_id }}"
                 data-exercise-card
                 data-exercise-id="{{ card.workout_exercise_id }}"
+                {% if card.completion_index is not none %}data-completion-index="{{ card.completion_index }}"{% endif %}
             >
                 <div
                     class="flex items-center justify-between p-4 sm:p-5 card-header {% if choices %}

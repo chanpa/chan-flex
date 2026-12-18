@@ -13,7 +13,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.session import CardioTimerChange, SessionSetLog
-from app.services import program_runs
+from app.services import program_runs, session_order
 from app.services.cardio_results import (
     CardioOccurrence,
     parse_cardio_actuals,
@@ -31,8 +31,6 @@ from app.services.workout_prescriptions import (
     cardio_occurrences,
     choose_occurrence,
     discard_pending_choices,
-    pending_choices,
-    performance_order,
 )
 
 
@@ -66,32 +64,6 @@ class WorkoutHasNoExercises(Exception):
 class ActiveSessionsExist(Exception):
     def __init__(self, sessions: list[WorkoutSession]):
         self.sessions = sessions
-
-
-def _move_completed_to_end(session: WorkoutSession, occurrence_id: str) -> None:
-    current_order = performance_order(session)
-    session.exercise_order = [
-        item for item in current_order if item != occurrence_id
-    ] + [occurrence_id]
-
-
-def _completed_exercise_order(session: WorkoutSession) -> list[str]:
-    sets = session.sets
-    unfinished = {item.workout_exercise_id for item in sets if not item.completed}
-    completed = {item.workout_exercise_id for item in sets} - unfinished
-    completed.update(result.workout_exercise_id for result in session.cardio_results)
-    return [item for item in performance_order(session) if item in completed]
-
-
-def _completion_index(session: WorkoutSession, occurrence_id: str) -> int | None:
-    return next(
-        (
-            index
-            for index, item in enumerate(_completed_exercise_order(session))
-            if item == occurrence_id
-        ),
-        None,
-    )
 
 
 class SessionWrites:
@@ -170,38 +142,10 @@ class SessionWrites:
         if session.is_finished:
             raise SessionStateConflict("Finished Sessions cannot be reordered.")
 
-        occurrences = {
-            item.workout_exercise_id
-            for item in (*session.sets, *session.cardio_results)
-        }
-        occurrences.update(cardio_occurrences(session))
-        occurrences.update(pending_choices(session))
-        if (
-            len(exercise_ids) != len(occurrences)
-            or len(set(exercise_ids)) != len(exercise_ids)
-            or set(exercise_ids) != occurrences
-        ):
-            raise ValueError("Order must contain each Session Exercise exactly once.")
-
-        current_order = performance_order(session)
-        completed_order = _completed_exercise_order(session)
-        completed_ids = set(completed_order)
-        unfinished_order = [
-            exercise_id
-            for exercise_id in current_order
-            if exercise_id in occurrences and exercise_id not in completed_ids
-        ]
-        if completed_order and exercise_ids[-len(completed_order) :] != completed_order:
-            raise SessionStateConflict(
-                "Completed Exercise cards cannot be moved and must remain last."
-            )
-        requested_unfinished = exercise_ids[: len(unfinished_order)]
-        if set(requested_unfinished) != set(unfinished_order):
-            raise SessionStateConflict(
-                "Completed Exercise cards cannot be moved and must remain last."
-            )
-
-        session.exercise_order = exercise_ids
+        try:
+            session_order.reorder(session, exercise_ids)
+        except session_order.CompletedExerciseMoved as exc:
+            raise SessionStateConflict(str(exc)) from exc
         await self.db.commit()
 
     async def record_cardio(
@@ -227,7 +171,11 @@ class SessionWrites:
             None,
         )
         if saved is not None and not edit:
-            return saved, occurrence, _completion_index(session, occurrence_id)
+            return (
+                saved,
+                occurrence,
+                session_order.completion_positions(session).get(occurrence_id),
+            )
         if saved is None and (edit or session.is_finished):
             raise SessionWriteNotFound()
         if session.is_finished:
@@ -239,11 +187,12 @@ class SessionWrites:
         if not isinstance(notes, str):
             raise ValueError("Notes must be text.")
         if saved is None:
-            completion_index = len(_completed_exercise_order(session))
-            saved = self._complete_cardio(session, occurrence_id)
+            saved, completion_index = self._complete_cardio(session, occurrence_id)
             discard_timer(session, occurrence_id)
         else:
-            completion_index = _completion_index(session, occurrence_id)
+            completion_index = session_order.completion_positions(session).get(
+                occurrence_id
+            )
         saved.duration_seconds = actuals.pop("duration")
         saved.measurements = actuals
         saved.notes = notes.strip() or None
@@ -252,15 +201,14 @@ class SessionWrites:
 
     def _complete_cardio(
         self, session: WorkoutSession, occurrence_id: str
-    ) -> CardioResult:
+    ) -> tuple[CardioResult, int | None]:
         saved = CardioResult(
             session_id=session.id,
             workout_exercise_id=occurrence_id,
             completed_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
         self.db.add(saved)
-        _move_completed_to_end(session, occurrence_id)
-        return saved
+        return saved, session_order.place_after_log(session, occurrence_id)
 
     async def change_cardio_timer(
         self,
@@ -296,20 +244,16 @@ class SessionWrites:
         exercise_id = session_set.workout_exercise_id
 
         if session_set.completed:
-            return session_set, _completion_index(session, exercise_id)
+            return session_set, session_order.completion_positions(session).get(
+                exercise_id
+            )
         if session.is_finished:
             raise SessionWriteNotFound()
 
         self._apply_set_values(session_set, await read_log())
         session_set.completed = True
         session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
-        if all(
-            item.completed
-            for item in session.sets
-            if item.workout_exercise_id == exercise_id
-        ):
-            _move_completed_to_end(session, exercise_id)
-        completion_index = _completion_index(session, exercise_id)
+        completion_index = session_order.place_after_log(session, exercise_id)
         await self.db.commit()
         return session_set, completion_index
 
@@ -364,7 +308,7 @@ class SessionWrites:
         form = await read_form()
         if recorded := finish_timers(session, form):
             occurrence_id, duration = recorded
-            saved = self._complete_cardio(session, occurrence_id)
+            saved, _ = self._complete_cardio(session, occurrence_id)
             saved.duration_seconds = duration
             saved.measurements = {}
 
