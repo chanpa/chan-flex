@@ -266,7 +266,13 @@ PR and checklist before continuing. Coordinate concurrent edits because
 GitHub body updates replace the whole field. Investigate conflicts before
 continuing. A new revision needs fresh reviews, verification and evidence.
 
-Repeat `reconcile ISSUE` until current CI appears. Only with separate
+Repeat `reconcile ISSUE` until current CI appears. A partial publication
+can discover CI for its recorded PR while the body and revision still
+match. Fill the gaps and repeat publish before overlap or merge eligibility.
+CI discovery cannot refresh publication evidence. Republish whenever the
+reviewed head or base changes, even if the CI run is green.
+
+Only with separate
 maintainer permission use `merge ISSUE --authorize-merge --head HEAD`
 for a completed publication. If the result is uncertain, repeat reconcile
 to confirm the merged head on main and issue closure before cleanup.

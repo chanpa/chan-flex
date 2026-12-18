@@ -129,7 +129,9 @@ def publish(ticket, report, save):
         "for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"
     )
     require(
-        not remote or pr or remote == ticket.get("pending_head"),
+        not remote
+        or pr
+        or remote in (ticket.get("pending_head"), ticket.get("before_push")),
         "Reconcile unexpected remote branch",
     )
     old = ticket.get("publication_body")
@@ -143,6 +145,7 @@ def publish(ticket, report, save):
             pr=pr["number"], published_head=pr["head"]["sha"], publication_body=old
         )
     ticket.update(
+        before_push=remote,
         pending_head=head,
         pending_body=body,
         expected_marks=[marks, checklist(updated, criteria)[0]],
@@ -169,8 +172,8 @@ def publish(ticket, report, save):
     marks, _, changed = issue_state(ticket, criteria)
     require(not changed, "Confirm checklist update")
     ticket["expected_marks"] = [marks]
-    ticket["criteria"] = criteria
-    del ticket["pending_body"], ticket["pending_head"]
+    ticket.update(criteria=criteria, evidence_head=head, evidence_base=ticket["base"])
+    del ticket["pending_body"], ticket["pending_head"], ticket["before_push"]
 
 
 def merge(ticket, head):
@@ -180,7 +183,7 @@ def merge(ticket, head):
         return
     eligible(ticket)
     require(
-        not ticket.get("pending_body") and all(ticket["criteria"].values()),
+        ticket.get("criteria"),
         "Finish publication",
     )
     issue_state(ticket, ticket["criteria"])

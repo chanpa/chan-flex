@@ -37,3 +37,7 @@ For #249, `test_delayed_ci_and_lost_merge` in `tests/test_workflow.py`
 rejects successful CI for another head and confirms ancestry on a local
 main after a simulated lost merge response. Release gates are unchanged.
 Live hosted verification and tag publication remain outside this rehearsal.
+
+For #249, `test_repaired_head_requires_fresh_publication` simulates green CI
+after a manual push and again after main advances. In both cases the CLI
+rejects eligibility and merge with evidence for the previous revision.

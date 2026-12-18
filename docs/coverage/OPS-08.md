@@ -89,7 +89,12 @@ a gap, no closing reference and unchanged unrelated boxes.
 update and checklist responses, retains an unrelated issue edit and stops on
 a changed PR. `test_conflicting_publication` rejects changed criteria,
 identities and stale reports. `test_repair_after_lost_push` requires fresh
-reviews and evidence after a head change. `test_unknown_remote_branch`
+reviews and evidence after a head change and retries a failed replacement
+push against the original remote commit.
+`test_partial_publication_discovers_ci_only` finds the recorded PR run,
+blocks overlap and merge, and rejects an edited PR.
+`test_repaired_head_requires_fresh_publication` blocks stale evidence after
+either the head or base changes, even with green CI. `test_unknown_remote_branch`
 blocks an unexplained remote ref. `test_delayed_ci_and_lost_merge` rejects
 old CI, unresolved threads and missing or mismatched authorization, then
 confirms one merge after a lost response. Live GitHub and simultaneous

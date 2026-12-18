@@ -338,6 +338,12 @@ def published(repo, tracker, reviewed, prepared):
             base=dict(ref="main"),
         )
     )
+    green_ci(db, reviewed, branch)
+    save()
+    return db, save
+
+
+def green_ci(db, reviewed, branch):
     db["pr"] = dict(
         number=10,
         state="OPEN",
@@ -368,8 +374,6 @@ def published(repo, tracker, reviewed, prepared):
     db["graphql"] = [
         {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": []}}}}}
     ]
-    save()
-    return db, save
 
 
 def test_reconcile_requires_matching_ci_and_resolved_threads(repo, published, reviewed):
@@ -1026,6 +1030,13 @@ if [ "$1" = push ]; then exit 1; fi
     report = json.loads(publication[-1].read_text())
     report["head"] = head
     publication[-1].write_text(json.dumps(report))
+    wrapper.write_text(f"""#!/bin/sh
+if [ "$1" = push ]; then exit 1; fi
+exec {shutil.which("git")} "$@"
+""")
+    wrapper.chmod(0o755)
+    assert repo(*publication, check=False).returncode
+    wrapper.unlink()
     repo(*publication)
     db = json.loads((tmp_path / "responses").read_text())
     assert db["writes"] == ["pulls", "issues/2"]
@@ -1036,3 +1047,75 @@ def test_unknown_remote_branch(repo, publication, reviewed, tmp_path):
     repo("git", "push", "origin", reviewed + ":refs/heads/feature/2-test-a-feature")
     assert "remote branch" in repo(*publication, check=False).stderr
     assert "writes" not in json.loads((tmp_path / "responses").read_text())
+
+
+def test_repaired_head_requires_fresh_publication(
+    repo, publication, tmp_path, prepared
+):
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    repo(*publication)
+    repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    repo(*BATCH, "record", "2", "review", "--head", head)
+    repo(*BATCH, "record", "2", "review", "--spec", "pass")
+    repo(*BATCH, "record", "2", "review", "--standards", "pass")
+    repo(*BATCH, "verify", "2")
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    pr = db["pulls?state=all&per_page=100"][0][-1]
+    repo("git", "push", "origin", pr["head"]["ref"], cwd=prepared)
+    pr["head"]["sha"] = head
+    green_ci(db, head, pr["head"]["ref"])
+    path.write_text(json.dumps(db))
+    repo(*BATCH, "reconcile", "2")
+    assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
+    merge = (*BATCH, "merge", "2", "--head", head, "--authorize-merge")
+    assert "publication" in repo(*merge, check=False).stderr
+    assert json.loads(path.read_text()) == db
+    report["head"] = head
+    publication[-1].write_text(json.dumps(report))
+    repo(*publication)
+    repo(*BATCH, "eligible", "2")
+
+    # Advancing main to the previous commit keeps this PR head integrated.
+    base = repo("git", "rev-parse", head + "^").stdout.strip()
+    repo("git", "push", "origin", base + ":refs/heads/main")
+    repo(*BATCH, "record", "2", "implementing", "--base", base)
+    repo(*BATCH, "record", "2", "review", "--spec", "pass")
+    repo(*BATCH, "record", "2", "review", "--standards", "pass")
+    repo(*BATCH, "verify", "2")
+    repo(*BATCH, "reconcile", "2")
+    assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
+    assert "publication" in repo(*merge, check=False).stderr
+
+
+def test_partial_publication_discovers_ci_only(repo, publication, tmp_path, reviewed):
+    repo(*publication)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    pr = db["pulls?state=all&per_page=100"][0][-1]
+    green_ci(db, reviewed, pr["head"]["ref"])
+    path.write_text(json.dumps(db))
+    reconcile = (*BATCH, "reconcile", "2")
+    ticket = json.loads(repo(*reconcile).stdout)["tickets"][1]
+    assert (ticket["pr"], ticket["run"]) == (10, 50)
+    assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
+    merge = (*BATCH, "merge", "2", "--head", reviewed, "--authorize-merge")
+    assert "publication" in repo(*merge, check=False).stderr
+    assert json.loads(path.read_text()) == db
+    db["issues/100/sub_issues"].append([dict(number=3)])
+    db["issues/3"] = dict(db["issues/2"], number=3)
+    db["issues/3/dependencies/blocked_by"] = [[]]
+    path.write_text(json.dumps(db))
+    checkpoint = tmp_path / ".git/batches/100.json"
+    batch = json.loads(checkpoint.read_text())
+    batch["tickets"].append(dict(stage="queued", issue=3, history=[]))
+    checkpoint.write_text(json.dumps(batch))
+    repo(*BATCH, "overlap", "enable")
+    prepare = (*BATCH, "prepare", "3", "feature", tmp_path / "later", "--allow-overlap")
+    assert "publication" in repo(*prepare, check=False).stderr
+    pr["body"] += "Human edit"
+    path.write_text(json.dumps(db))
+    assert repo(*reconcile, check=False).returncode
