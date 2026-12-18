@@ -25,7 +25,7 @@ Tailor sets, reps, rest, warm-ups and notes to each option. Progress each lift i
 
 Apply the presets to Official and Community Programs using [verified equipment requirements](adr/0007-preserve-equipment-requirements.md). Show the setup preference when following from filtered results. People can change or clear their private preference at any time. All alternatives stay available.
 
-Publish revisions under the existing listings. New followers get the latest choices. Existing copies and ongoing Runs stay untouched. On restart or restore, compare the revision with the prior publication and show the effect on private edits. Keeping the plan retains edits and schedule. Confirming adoption replaces the plan and clears the schedule after a warning. Both paths preserve prior Runs and history.
+Publish revisions under the existing listings. New followers get the latest choices. Existing copies and ongoing Runs stay untouched. On restart or restore, compare the latest revision with the revision the person copied, when available. Always show the effect on private edits. If the publication or personal plan changes during review, require a fresh review before adoption. Keeping the plan retains edits and schedule. Confirming adoption replaces the plan and clears the schedule after a warning. Both paths preserve prior Runs and history.
 
 ## Start and resume training
 

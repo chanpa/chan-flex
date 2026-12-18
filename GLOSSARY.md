@@ -111,7 +111,7 @@ _Avoid_: Session, workout session
 Two or more **Workout Exercises** explicitly prescribed at the same position. Each has its own targets and notes. The group moves together. Starting a **Workout Session** captures the options. Choosing one during training makes its prescription available to record.
 
 **Remembered choice**:
-The **Workout Exercise** a person most recently performed in the same **Alternative group** in a **Finished Session**. It is preselected while it remains available.
+The **Workout Exercise** a person most recently performed in the same **Alternative group** in a **Finished Session**. It is preselected while available if it fits the person’s preferred setup or they have no setup preference.
 
 **Workout Exercise**:
 An **Exercise** prescribed at a particular position in a **Workout**, with training targets and optional notes. Strength targets include sets and reps, with optional rest time.
