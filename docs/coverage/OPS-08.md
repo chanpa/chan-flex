@@ -185,3 +185,17 @@ create response and preserves an unrelated note through manual checklist
 and PR updates. `test_ordered_criteria` checks the proposed body and resumed
 audit with mixed line endings. Live GitHub and simultaneous manual edits
 remain untested. GitHub provides no documented conditional body replacement.
+
+For #260, `test_workflow_overlap` in `tests/test_workflow.py` compares
+status and worker handoff with independent prepare, reconcile and eligible
+runs. Inspection leaves refs, the checkpoint and simulated GitHub unchanged.
+`test_inspection_overlap_and_failed_checks` resumes the earlier repair
+while rejecting later preparation and preserving the draft.
+`test_workflow_approvals_during_repair` records both approvals during a
+gated verify, warns against retrying active checks and blocks publication
+until success. `test_workflow_interrupted` blocks reconciliation and
+eligibility after a lost response and resumes publication without a second
+PR. `test_workflow_stale_evidence` changes the head, checks each missing
+review and missing verification, then rejects the old report even after
+the new checks pass. These local rehearsals substitute GitHub and the
+verify target. Live coordination and hosted CI remain untested here.
