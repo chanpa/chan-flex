@@ -65,6 +65,10 @@ def capture_prescription(
     session.pending_choices = pending or None
 
 
+def current_selection_id(session: WorkoutSession, occurrence_id: str) -> str | None:
+    return prescribed_occurrences(session).get(occurrence_id, {}).get("selection_id")
+
+
 def prescribed_occurrences(session: WorkoutSession) -> dict[str, Occurrence]:
     """Starting facts by Workout Exercise ID, independent of performance order."""
     return {

@@ -31,7 +31,7 @@ from app.services.workout_prescriptions import (
     cardio_occurrences,
     choose_occurrence,
     discard_pending_choices,
-    prescribed_occurrences,
+    current_selection_id,
     remember_choices,
 )
 
@@ -39,8 +39,7 @@ from app.services.workout_prescriptions import (
 def _check_selection(
     session: WorkoutSession, occurrence_id: str, selection_id: str | None
 ) -> None:
-    current = prescribed_occurrences(session).get(occurrence_id, {})
-    if current.get("selection_id") != selection_id:
+    if current_selection_id(session, occurrence_id) != selection_id:
         raise SessionStateConflict("The selection changed. Refresh the session.")
 
 
@@ -264,7 +263,6 @@ class SessionWrites:
                 "Timers can only be changed on incomplete cardio in an Active Session."
             )
 
-        _check_selection(session, occurrence_id, change.selection_id)
         change_timer(session, occurrence_id, change)
         await self.db.commit()
         return timer_snapshot(session)

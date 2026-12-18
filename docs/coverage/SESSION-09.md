@@ -10,4 +10,6 @@ The mixed mobile session switches between repeated timers, reloads while running
 
 `test_follow_choose_resume_and_switch_options` cancels a switch with Pause timer still available, then switches away and back to a fresh Start timer at both widths. `test_progress_tracks_performed_alternatives_across_plan_edits` checks stale timer revisions over HTTP.
 
-`test_progress_tracks_performed_alternatives_across_plan_edits` starts Cycling twice around a switch to Walking. The first timer’s Pause, switch and confirmed Finish requests all return 409 even at the same timer revision. Finish still requires review of the running timer. These stale requests use HTTP only.
+`test_progress_tracks_performed_alternatives_across_plan_edits` starts Cycling twice around a switch to Walking. The first timer’s Pause, switch and confirmed Finish requests all return 409 even at the same timer revision. The Pause conflict includes the current running timer and unchanged revision.
+
+`test_late_timer_snapshot_preserves_new_selection_duration` delays a second timer’s successful Start response until after switching away and back. Chromium shows the second timer running and keeps the new duration. `test_stale_timer_controls_and_finish_review_after_reselection` switches away and back in another tab. The stale Pause resets the first clock to Ready and keeps the entered duration on a different effort stopped in the other tab.

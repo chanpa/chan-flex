@@ -179,7 +179,11 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     )
     assert stale.status_code == 409
     pause = {"action": "pause", "revision": 1, "selection_id": discarded}
-    assert (await client.post(timer, json=pause)).status_code == 409
+    conflict = await client.post(timer, json=pause)
+    assert conflict.status_code == 409
+    current = conflict.json()["timers"][cycling.id]
+    assert current["state"] == "running"
+    assert current["revision"] == 1
     assert (await client.post(f"{first}/choose", data=switch)).status_code == 409
     confirm = {
         "timer_occurrence": cycling.id,

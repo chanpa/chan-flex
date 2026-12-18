@@ -42,13 +42,22 @@ function updateClocks() {
   }
 }
 
-function showTimers(snapshot) {
+function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
+  // Switching away and back reuses the occurrence ID with fresh controls.
+  for (const id of Object.keys(snapshot)) {
+    if (!timerCards.has(id) || timerCards.get(id) !== requestedCards.get(id))
+      delete snapshot[id];
+  }
   for (const [id, { card, controls }] of timerCards) {
     const timer = snapshot[id];
     if (timer) controls.dataset.timerRevision = timer.revision;
     else delete controls.dataset.timerRevision;
     const duration = card.querySelector("[data-cardio-url]").elements.duration;
-    if (timer?.state === "stopped" && timer.revision !== timers[id]?.revision) {
+    if (
+      timer?.state === "stopped" &&
+      timer.revision !== timers[id]?.revision &&
+      (id === stoppedId || !duration.value)
+    ) {
       duration.value = formatDuration(timer.elapsed_ms);
     }
     const buttons = Array.from(
@@ -74,6 +83,7 @@ function showTimers(snapshot) {
 async function changeTimer(id, form, button, status) {
   if (pending) return;
   pending = true;
+  const requestedCards = new Map(timerCards);
   button.setAttribute("aria-disabled", "true");
   status.textContent = "";
   try {
@@ -87,7 +97,11 @@ async function changeTimer(id, form, button, status) {
       }),
     });
     const payload = await response.json();
-    if (payload.timers) showTimers(payload.timers);
+    if (payload.timers) {
+      const stoppedId =
+        response.ok && button.dataset.timerAction === "stop" ? id : null;
+      showTimers(payload.timers, requestedCards, stoppedId);
+    }
     if (!response.ok) {
       status.textContent =
         payload.detail || "Could not change the timer. Try again.";
@@ -125,7 +139,7 @@ document.addEventListener("cardio-ready", (event) => {
 function askAboutTimer(running, message = "") {
   const [id] = running;
   const { card } = timerCards.get(id);
-  reviewedTimer = [...running, card.dataset.selectionId];
+  reviewedTimer = running;
   finishDialog.querySelector("[data-timed-exercise]").textContent =
     card.querySelector(".card-header a, .card-header .display").textContent;
   dialogStatus.textContent = message;
@@ -135,10 +149,11 @@ function askAboutTimer(running, message = "") {
 async function finishWorkout(choice) {
   if (pending) return;
   pending = true;
+  const requestedCards = new Map(timerCards);
   const body = new FormData(finishForm);
   if (choice) {
-    const [id, timer, selection] = reviewedTimer;
-    if (selection) body.set("selection_id", selection);
+    const [id, timer] = reviewedTimer;
+    if (timer.selection_id) body.set("selection_id", timer.selection_id);
     body.set("timer_choice", choice);
     body.set("timer_occurrence", id);
     body.set("timer_revision", timer.revision);
@@ -157,7 +172,7 @@ async function finishWorkout(choice) {
       return;
     }
     if (!payload.timers) throw new Error("Finish rejected");
-    showTimers(payload.timers);
+    showTimers(payload.timers, requestedCards);
     const current = visibleRunningTimer();
     if (current) askAboutTimer(current, payload.detail);
     else {

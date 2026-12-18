@@ -624,3 +624,90 @@ async def test_choice_and_completion_while_drag_and_first_set_replies_wait(
         await expect(page.locator("[data-workout-exercise-id]")).to_contain_text(
             [PRESS, CHOICE, SQUAT, ROW, DONE]
         )
+
+
+@asynccontextmanager
+async def cardio_session(browser_app, name):
+    base = browser_app["base_url"]
+    program, workout, cookie = prepare_workout(
+        browser_app["database_url"], name, personal=True
+    )
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context()
+            page = await context.new_page()
+            page.set_default_timeout(5000)
+            page.on("dialog", lambda dialog: dialog.accept())
+            await page.context.add_cookies(
+                [{"name": "session", "value": cookie, "url": base}]
+            )
+            await page.goto(f"{base}/programs/{program}/workouts/{workout}")
+            await prescribe(page, "Outdoor Walking", duration="00:10:00")
+            await prescribe(page, "Cycling", alternative=True, duration="00:20:00")
+            await prescribe(page, "Treadmill Walking", duration="00:10:00")
+            await page.get_by_role("button", name="Start").click()
+            cards = page.locator("[data-exercise-card]")
+            await cards.first.get_by_role("button", name="Cycling").click()
+            await cards.first.get_by_role("button", name="Start timer").click()
+            await expect(
+                cards.first.get_by_role("button", name="Pause timer")
+            ).to_be_visible()
+            yield page, cards.first, cards.last
+        finally:
+            await browser.close()
+
+
+async def test_late_timer_snapshot_preserves_new_selection_duration(browser_app):
+    async with cardio_session(browser_app, "Late timer") as (page, first, second):
+        await first.get_by_role("button", name="Stop timer").click()
+        await expect(first.get_by_role("button", name="Start timer")).to_be_visible()
+        requests = asyncio.Queue()
+        await page.route("**/timer", requests.put_nowait)
+        await second.get_by_role("button", name="Start timer").click()
+        route = await asyncio.wait_for(requests.get(), 5)
+        response = await route.fetch()
+        assert response.status == 200
+        await first.get_by_role("button", name="Outdoor Walking").click()
+        await first.get_by_role("button", name="Cycling").click()
+        duration = first.get_by_label("Duration")
+        await duration.fill("00:05:15")
+        await route.fulfill(response=response)
+        await expect(second.get_by_role("button", name="Pause timer")).to_be_visible()
+        await expect(duration).to_have_value("00:05:15")
+
+
+async def test_stale_timer_controls_and_finish_review_after_reselection(browser_app):
+    async with cardio_session(browser_app, "Two tabs") as (page, first, second):
+        other = await page.context.new_page()
+        other.on("dialog", lambda dialog: dialog.accept())
+        await other.goto(page.url)
+        await other.get_by_role("button", name="Outdoor Walking").click()
+        await other.get_by_role("button", name="Cycling").click()
+        await expect(other.get_by_role("button", name="Start timer")).to_have_count(2)
+        unrelated = other.locator("[data-exercise-card]").last
+        await unrelated.get_by_role("button", name="Start timer").click()
+        await unrelated.get_by_role("button", name="Stop timer").click()
+        await expect(
+            unrelated.get_by_role("button", name="Start timer")
+        ).to_be_visible()
+        duration = second.get_by_label("Duration")
+        await duration.fill("00:05:15")
+        await first.get_by_role("button", name="Pause timer").click()
+        await expect(first.get_by_role("button", name="Start timer")).to_be_visible()
+        await expect(first).to_contain_text("The selection changed")
+        await expect(first).to_contain_text("Ready · 0:00")
+        await expect(second).to_contain_text("Stopped ·")
+        await expect(duration).to_have_value("00:05:15")
+
+        await (
+            other.locator("[data-exercise-card]")
+            .first.get_by_role("button", name="Start timer")
+            .click()
+        )
+        await expect(other.get_by_role("button", name="Pause timer")).to_be_visible()
+        await page.get_by_role("button", name="Finish Workout").last.click()
+        dialog = page.get_by_role("dialog", name="Finish with a running timer?")
+        await expect(dialog).to_contain_text("Cycling")
+        await dialog.get_by_role("button", name="Discard timer and finish").click()
+        await expect(page.get_by_text("Skipped", exact=True).first).to_be_visible()
