@@ -85,8 +85,8 @@ manual evidence.
 For #249, the local CLI tests in `tests/test_workflow.py` use a bare Git
 remote and a stateful GitHub substitute. `test_partial_publication` checks
 a gap, no closing reference and unchanged unrelated boxes.
-`test_resume_writes_with_human_edits` observes one PR after dropped create,
-update and checklist responses, retains an unrelated issue edit and stops on
+`test_resume_writes_with_human_edits` observes one PR after a dropped create
+response and manual updates, retains an unrelated issue edit and stops on
 a changed PR. `test_conflicting_publication` rejects changed criteria,
 identities and stale reports. `test_repair_after_lost_push` requires fresh
 reviews and evidence after a head change and retries a failed replacement
@@ -108,7 +108,7 @@ an unrelated issue note and blocks all three gates after PR edits, a fork
 change, changed or unchecked criteria, or issue closure.
 `test_partial_publication_discovers_ci_only` also rejects an unchecked
 verified criterion. `test_pending_publication_blocks_reconciliation`
-requires publication to resume after a lost checklist response and
+requires publication to resume after manual checklist resolution and
 confirms the retry performs no extra writes.
 
 For #250, all eight inspection tests in `tests/test_workflow.py` passed.
@@ -132,8 +132,8 @@ Tests used temporary Git remotes and simulated GitHub. Live manual blockers,
 story selection and overlap authorization still need coordinator review.
 
 For #250, `test_resume_writes_with_human_edits` and
-`test_pending_publication_blocks_reconciliation` check that lost PR or
-checklist responses prompt the coordinator to check drift and resume
+`test_pending_publication_blocks_reconciliation` check that a lost create response or
+pending checklist prompts the coordinator to check drift and resume
 publication with the same evidence before reconciliation.
 `test_pending_publication_after_revision_change` checks that a repair
 after a lost PR response requires reviews, verification and fresh evidence.
@@ -166,3 +166,17 @@ rejects evidence matching only a fenced example without writing to GitHub.
 reordered evidence before writing. `test_conflicting_publication` rejects
 changed criterion text. These CLI rehearsals use simulated GitHub responses.
 Live publication and concurrent edits remain untested.
+
+For #259, the batch CLI tests in `tests/test_workflow.py` use a local Git
+remote and a stateful GitHub substitute. `test_issue_edit_during_publication`
+injects prose or a changed criterion after the checklist read. Both survive,
+the original and proposed text remain available after restart, and
+eligibility fails. `test_pr_edit_during_publication` preserves revised PR
+text, blocks completion and eligibility, then accepts the manually reconciled
+report and body with only one create and no merge.
+`test_pr_changed_at_checklist_confirmation` rejects a late PR change before
+recording evidence. `test_resume_writes_with_human_edits` recovers from a lost
+create response and preserves an unrelated note through manual checklist
+and PR updates. `test_ordered_criteria` checks the proposed body and resumed
+audit with mixed line endings. Live GitHub and simultaneous manual edits
+remain untested. GitHub provides no documented conditional body replacement.

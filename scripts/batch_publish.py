@@ -6,6 +6,7 @@ import subprocess
 
 from batch_live import (
     REPO,
+    api,
     check_pr_identity,
     eligible,
     checklist,
@@ -93,7 +94,7 @@ def publish(ticket, report, save):
     require(ticket.get("verified") == head, "Run verify first")
     branch = ticket["branch"]
     criteria = report["criteria"]
-    marks, updated, _ = issue_state(ticket, criteria)
+    marks, updated, original = issue_state(ticket, criteria)
     pr = current_pr(ticket, before_push=True)
     remote = git(
         "for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"
@@ -114,6 +115,8 @@ def publish(ticket, report, save):
         ticket.update(
             pr=pr["number"], published_head=pr["head"]["sha"], publication_body=old
         )
+    if ticket.get("pending_body") != body or "original_issue" not in ticket:
+        ticket.update(original_issue=original, pending_issue=updated, original_pr=old)
     ticket.update(
         before_push=remote,
         pending_head=head,
@@ -130,21 +133,41 @@ def publish(ticket, report, save):
         write(
             "POST", "pulls", head=branch, base="main", title=ticket["title"], body=body
         )
-    elif pr["body"] != body:
-        require(old and pr["body"] == old, "PR changed")
-        write("PATCH", f"pulls/{pr['number']}", body=body)
     pr = current_pr(ticket)
-    require(pr and pr["body"] == body, "Confirm PR publication")
+    require(pr, "Confirm PR publication")
+    if pr["body"] != body:
+        reason = "PR changed" if pr["body"] != old else "PR update pending"
+        raise ValueError(
+            f"{reason}. Use show to compare original_pr and pending_body "
+            "with GitHub for manual resolution, then repeat publish"
+        )
     ticket.update(pr=pr["number"], published_head=head, publication_body=body)
     save()
-    _, updated, changed = issue_state(ticket, criteria)
-    if changed:
-        write("PATCH", f"issues/{ticket['issue']}", body=updated)
-    marks, _, changed = issue_state(ticket, criteria)
-    require(not changed, "Confirm checklist update")
+    marks, updated, live = issue_state(ticket, criteria)
+    if live != updated:
+        latest = api(f"issues/{ticket['issue']}")["body"]
+        reason = (
+            "Issue changed"
+            if latest != ticket["original_issue"]
+            else "Checklist pending"
+        )
+        raise ValueError(
+            f"{reason}. Use show to compare original_issue and pending_issue "
+            "with GitHub for manual resolution, then repeat publish"
+        )
+    require(current_pr(ticket)["body"] == body, "PR changed")
+    integrated(ticket, published=True)
     ticket["expected_marks"] = [marks]
     ticket.update(criteria=criteria, evidence_head=head, evidence_base=ticket["base"])
-    for key in ("pending_body", "pending_head", "pending_base", "before_push"):
+    for key in (
+        "original_pr",
+        "original_issue",
+        "pending_issue",
+        "pending_body",
+        "pending_head",
+        "pending_base",
+        "before_push",
+    ):
         del ticket[key]
 
 

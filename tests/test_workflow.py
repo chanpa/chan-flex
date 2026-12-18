@@ -897,7 +897,7 @@ def test_ordered_criteria(
     pending = audit_closed(body)
     assert pending.returncode and "Ready" in pending.stdout
     assert "Planning" not in pending.stdout and "Later" not in pending.stdout
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     result = json.loads((tmp_path / "responses").read_text())["issues/2"]["body"]
     assert result == prefix + f"{first} [x] Ready" + suffix
     complete = audit_closed(result)
@@ -1009,10 +1009,10 @@ def test_complete_criteria_still_require_order_and_verified_merge(
 
 
 def test_partial_publication(repo, publication, tmp_path, reviewed):
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     repo(*publication)
     db = json.loads((tmp_path / "responses").read_text())
-    assert db["writes"] == ["pulls", "issues/2"]
+    assert db["writes"] == ["pulls"]
     body = db["pulls?state=all&per_page=100"][0][-1]["body"]
     assert "Closes" not in body
     assert "User story validation" in body and "OPS-08 verified" in body
@@ -1072,27 +1072,30 @@ def test_resume_writes_with_human_edits(
     db = json.loads(path.read_text())
     assert "[ ] Ready" in db["issues/2"]["body"]
     db["issues/2"]["body"] += "\r\nA human note"
-    db["drop"] = "issues/2"
     path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
     assert_publish_recovery(repo)
+    assert json.loads(path.read_text()) == db
+    db["issues/2"]["body"] = db["issues/2"]["body"].replace("[ ] Ready", "[x] Ready")
+    path.write_text(json.dumps(db))
     repo(*publication)
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
     db = json.loads(path.read_text())
     assert db["issues/2"]["body"].endswith("A human note")
-    db["drop"] = "pulls/10"
-    path.write_text(json.dumps(db))
     assert repo(*publication, check=False).returncode
     assert_publish_recovery(repo)
     db = json.loads(path.read_text())
-    assert "Closes #2" in db["pulls?state=all&per_page=100"][0][-1]["body"]
+    pending = pending_ticket(tmp_path)
+    assert "Closes #2" in pending["pending_body"]
+    db["pulls?state=all&per_page=100"][0][-1]["body"] = pending["pending_body"]
+    db["issues/2"]["body"] = pending["pending_issue"]
     db["drop"] = None
     path.write_text(json.dumps(db))
     repo(*publication)
     db = json.loads(path.read_text())
-    assert db["writes"] == ["pulls", "issues/2", "pulls/10", "issues/2"]
+    assert db["writes"] == ["pulls"]
     assert "[x] Tested" in db["issues/2"]["body"]
     db["pulls?state=all&per_page=100"][0][-1]["body"] += "Human edit"
     path.write_text(json.dumps(db))
@@ -1101,7 +1104,7 @@ def test_resume_writes_with_human_edits(
 
 
 def test_conflicting_publication(repo, publication, tmp_path):
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
     pr = db["pulls?state=all&per_page=100"][0][-1]
@@ -1135,7 +1138,7 @@ def test_delayed_ci_and_lost_merge(repo, publication, tmp_path, reviewed):
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     db = json.loads(path.read_text())
     db["pr"] = dict(
         number=10,
@@ -1192,7 +1195,6 @@ def test_delayed_ci_and_lost_merge(repo, publication, tmp_path, reviewed):
     assert json.loads(repo(*merge).stdout)["tickets"][1]["stage"] == "merged"
     assert json.loads(path.read_text())["writes"] == [
         "pulls",
-        "issues/2",
         "pulls/10/merge",
     ]
 
@@ -1226,9 +1228,9 @@ exec {shutil.which("git")} "$@"
     wrapper.chmod(0o755)
     assert repo(*publication, check=False).returncode
     wrapper.unlink()
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     db = json.loads((tmp_path / "responses").read_text())
-    assert db["writes"] == ["pulls", "issues/2"]
+    assert db["writes"] == ["pulls"]
     assert db["pulls?state=all&per_page=100"][0][-1]["head"]["sha"] == head
 
 
@@ -1244,7 +1246,7 @@ def test_repaired_head_requires_fresh_publication(
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
     head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
     repo(*BATCH, "record", "2", "review", "--head", head)
@@ -1265,7 +1267,7 @@ def test_repaired_head_requires_fresh_publication(
     assert json.loads(path.read_text()) == db
     report["head"] = head
     publication[-1].write_text(json.dumps(report))
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     repo(*BATCH, "eligible", "2")
 
     # Advancing main to the previous commit keeps this PR head integrated.
@@ -1285,7 +1287,7 @@ def test_repaired_head_requires_fresh_publication(
     old_base = report["base"]
     report["base"] = base
     publication[-1].write_text(json.dumps(report))
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     assert "CI" in repo(*reconcile, check=False).stderr
     assert repo(*BATCH, "eligible", "2", check=False).returncode
     assert repo(*merge, check=False).returncode
@@ -1310,7 +1312,7 @@ def test_repaired_head_requires_fresh_publication(
 
 
 def test_partial_publication_discovers_ci_only(repo, publication, tmp_path, reviewed):
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
     pr = db["pulls?state=all&per_page=100"][0][-1]
@@ -1354,7 +1356,7 @@ def test_publication_drift_blocks_ci_eligibility_and_overlap(
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
     pr = db["pulls?state=all&per_page=100"][0][-1]
@@ -1399,9 +1401,6 @@ def test_pending_publication_blocks_reconciliation(
     repo, publication, tmp_path, reviewed
 ):
     path = tmp_path / "responses"
-    db = json.loads(path.read_text())
-    db["drop"] = "issues/2"
-    path.write_text(json.dumps(db))
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
@@ -1412,6 +1411,8 @@ def test_pending_publication_blocks_reconciliation(
     green_ci(db, reviewed, pr["head"]["ref"])
     path.write_text(json.dumps(db))
     assert "publication" in repo(*BATCH, "reconcile", "2", check=False).stderr
+    db["issues/2"]["body"] = pending_ticket(tmp_path)["pending_issue"]
+    path.write_text(json.dumps(db))
     repo(*publication)
     repo(*BATCH, "reconcile", "2")
     assert json.loads(path.read_text()) == db
@@ -1576,7 +1577,7 @@ def test_inspection_before_reconciliation(repo, publication, tmp_path, reviewed)
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
-    repo(*publication)
+    resolve_publication(repo, publication, tmp_path)
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
     pr = db["pulls?state=all&per_page=100"][0][-1]
@@ -1592,3 +1593,107 @@ def test_inspection_before_reconciliation(repo, publication, tmp_path, reviewed)
     path.write_text(json.dumps(db))
     status = repo(*BATCH, "status").stdout
     assert "PR changed" in status and "Pause" in status
+
+
+def resolve_publication(repo, publication, tmp_path):
+    result = repo(*publication, check=False)
+    assert result.returncode and "manual" in result.stderr
+    pending = pending_ticket(tmp_path)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    assert db["issues/2"]["body"] == pending["original_issue"]
+    db["issues/2"]["body"] = pending["pending_issue"]
+    if pending["original_pr"]:
+        pr = db["pulls?state=all&per_page=100"][0][-1]
+        assert pr["body"] == pending["original_pr"]
+        pr["body"] = pending["pending_body"]
+    path.write_text(json.dumps(db))
+    repo(*publication)
+    assert json.loads(path.read_text()) == db
+
+
+def pending_ticket(tmp_path):
+    return json.loads((tmp_path / ".git/batches/100.json").read_text())["tickets"][1]
+
+
+@pytest.mark.parametrize("change", ["note", "criterion"])
+def test_issue_edit_during_publication(repo, publication, tracker, tmp_path, change):
+    db, save = tracker
+    original = db["issues/2"]["body"]
+    edited = (
+        original + " Note" if change == "note" else original.replace("Ready", "Changed")
+    )
+    db["edit"] = dict(after="issues/2", issue=True, body=edited)
+    save()
+    result = repo(*publication, check=False)
+    remote = json.loads((tmp_path / "responses").read_text())
+    assert remote["issues/2"]["body"] == edited
+    assert remote["writes"] == ["pulls"]
+    assert result.returncode and "manual" in result.stderr
+    assert "Issue changed." in result.stderr
+    pending = pending_ticket(tmp_path)
+    assert pending["original_issue"] == original
+    assert pending["pending_issue"] == original.replace("[ ] Ready", "[x] Ready")
+    assert "evidence_head" not in pending
+    assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
+    retry = repo(*publication, check=False)
+    assert retry.returncode and "changed" in retry.stderr
+    assert pending_ticket(tmp_path)["original_issue"] == original
+    path = tmp_path / "responses"
+    assert json.loads(path.read_text()) == remote
+    if change == "note":
+        remote["issues/2"]["body"] = edited.replace("[ ] Ready", "[x] Ready")
+        path.write_text(json.dumps(remote))
+        repo(*publication)
+        assert "pending_body" not in pending_ticket(tmp_path)
+        assert json.loads(path.read_text()) == remote
+
+
+def test_pr_edit_during_publication(repo, publication, tracker, tmp_path, reviewed):
+    db, save = tracker
+    db["issues/2"]["body"] = HEADING + DONE
+    save()
+    repo(*publication)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    pulls = "pulls?state=all&per_page=100"
+    original = db[pulls][0][-1]["body"]
+    edited = "Contributor note " + original
+    db["edit"] = dict(after=pulls, issue=False, body=edited, skip=1)
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    path.write_text(json.dumps(db))
+    result = repo(*publication, check=False)
+    remote = json.loads(path.read_text())
+    assert remote[pulls][0][-1]["body"] == edited
+    assert remote["writes"] == ["pulls"]
+    assert result.returncode and "manual" in result.stderr
+    pending = pending_ticket(tmp_path)
+    assert "PR changed" in result.stderr
+    assert pending["original_pr"] == original
+    assert "Closes #2" in pending["pending_body"]
+    assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
+    assert "PR changed" in repo(*publication, check=False).stderr
+    assert pending_ticket(tmp_path) == pending
+    report["summary"] = "Contributor note Feature"
+    publication[-1].write_text(json.dumps(report))
+    remote[pulls][0][-1]["body"] = "Contributor note " + pending["pending_body"]
+    path.write_text(json.dumps(remote))
+    repo(*publication)
+    assert pending_ticket(tmp_path)["evidence_head"] == reviewed
+    assert "pending_body" not in pending_ticket(tmp_path)
+    assert json.loads(path.read_text()) == remote
+
+
+def test_pr_changed_at_checklist_confirmation(repo, publication, tracker, tmp_path):
+    db, save = tracker
+    db["issues/2"]["body"] = HEADING + DONE
+    db["edit"] = dict(after="issues/2", issue=False, body="Human revision")
+    save()
+    result = repo(*publication, check=False)
+    assert result.returncode and "PR changed" in result.stderr
+    pending = pending_ticket(tmp_path)
+    assert pending["pending_body"] and "evidence_head" not in pending
+    assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
+    assert json.loads((tmp_path / "responses").read_text())["writes"] == ["pulls"]

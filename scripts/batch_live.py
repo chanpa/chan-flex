@@ -353,7 +353,7 @@ def issue_state(ticket, criteria):
     require(issue["state"] == "open", "Issue closed")
     marks, updated = checklist(issue["body"], criteria)
     require(marks in ticket.get("expected_marks", [marks]), "Criterion changed")
-    return marks, updated, updated != issue["body"]
+    return marks, updated, issue["body"]
 
 
 def check_pr_identity(ticket, pr, *, before_push=False):
