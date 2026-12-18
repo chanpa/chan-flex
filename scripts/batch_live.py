@@ -1,5 +1,6 @@
 """Read GitHub observations and reconcile them with the local clone."""
 
+import io
 import json
 import re
 import subprocess
@@ -276,6 +277,11 @@ def view(command, number, fields):
     )
 
 
+def issue_lines(body):
+    # Markdown recognizes only CR, LF and CRLF. Keep their original spelling.
+    return io.StringIO(body or "", newline="").readlines()
+
+
 def acceptance_items(lines):
     heading = "## Acceptance criteria"
     seen = active = False
@@ -287,17 +293,32 @@ def acceptance_items(lines):
             if re.fullmatch(rf" {{0,3}}{fence[0]}{{{len(fence)},}}[ \t]*", line):
                 fence = None
             continue
-        if not active and (opening := re.match(r"^ {0,3}(`{3,}|~{3,})", line)):
+        # A list or quote can end a nested fence implicitly. Reject those
+        # openers before their closing markers can look like new fences.
+        if not active and (
+            opening := re.match(
+                r"([ \t]*(?:(?:>|[-+*]|[0-9]{1,9}[.)])[ \t]*)*)(`{3,}|~{3,})", line
+            )
+        ):
             # A backtick fence cannot have backticks in its info string.
-            if opening[1].startswith("~") or "`" not in line[opening.end() :]:
-                fence = opening[1]
+            prefix, marker = opening.groups()
+            if marker.startswith("~") or "`" not in line[opening.end() :]:
+                require(
+                    not prefix,
+                    f"Ambiguous fence on line {i + 1}. Start fences in column one",
+                )
+                fence = marker
                 continue
-        if line.rstrip() == heading:
+        if line.rstrip(" \t") == heading:
             require(not seen, f"Repeated {heading} on line {i + 1}")
             seen = active = True
         elif re.match(r"^\s*#+\s*acceptance\s+criteria\b", line, re.I):
             raise ValueError(f"Ambiguous heading on line {i + 1}. Use '{heading}' once")
         elif re.match(r"^ {0,3}#{1,6}(?:[ \t]|$)", line):
+            require(
+                not active or line.startswith("#"),
+                f"Ambiguous heading on line {i + 1}. Start headings in column one",
+            )
             active = False
         elif active and line.strip():
             match = re.fullmatch(r"(?:-|[0-9]{1,9}[.)]) \[([ xX])\] (.+)", line)
@@ -316,7 +337,7 @@ def acceptance_items(lines):
 
 
 def checklist(body, criteria):
-    lines = (body or "").splitlines(keepends=True)
+    lines = issue_lines(body)
     items = acceptance_items(lines)
     require(list(items) == list(criteria), "Acceptance criteria changed")
     marks = []
@@ -644,7 +665,7 @@ def audit(parent):
     for number in scope:
         issue = api(f"issues/{number}")
         try:
-            items = acceptance_items((issue["body"] or "").splitlines(keepends=True))
+            items = acceptance_items(issue_lines(issue["body"]))
             gaps = [
                 f"unchecked: {text}" for text, (_, mark) in items.items() if mark == " "
             ]

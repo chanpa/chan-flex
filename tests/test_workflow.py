@@ -930,6 +930,17 @@ def test_inline_code_cannot_hide_unchecked_criterion(
     "body, diagnostic",
     [
         (DONE, "Missing"),
+        ("## Acceptance criteria\u2028\n" + DONE, "heading on line 1"),
+        ("    ~~~\n" + HEADING + DONE + "~~~", "fence on line 1"),
+        (
+            "- ```\n  short example\n  ```\n\n" + HEADING + "1. [ ] Real\n\n"
+            "## Example\n```\n" + HEADING + DONE + "## Notes\n```",
+            "fence on line 1",
+        ),
+        (
+            "```markdown\nexample\u2028```\n" + HEADING + DONE + "## Notes\n```",
+            "Missing",
+        ),
         ("```markdown\n" + HEADING + DONE + "```", "Missing"),
         ("~~~~\n~~~\n" + HEADING + DONE + "~~~~", "Missing"),
         (HEADING + "~~~\n" + DONE + "~~~", "line 2"),
@@ -939,6 +950,7 @@ def test_inline_code_cannot_hide_unchecked_criterion(
         (HEADING + DONE + "- [ ] Ready", "Duplicate"),
         (HEADING + DONE + "- [x]  ", "line 4"),
         (HEADING + DONE + "#invalid\n- [ ] Hidden", "line 4"),
+        (HEADING + DONE + "  ## Nested\n- [ ] Hidden", "heading on line 4"),
         (HEADING + DONE + "continued text", "line 4"),
     ],
 )

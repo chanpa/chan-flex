@@ -156,6 +156,10 @@ only the open criterion and succeeds once publication checks it.
 `test_invalid_criteria` verifies both commands diagnose missing, empty,
 repeated or ambiguous sections, duplicate or blank items, fenced examples
 and unsupported lines without GitHub writes.
+It covers a Unicode separator before a false fence close, a list fence
+before an unchecked item and a nested heading within the checklist.
+The tests cover the supported checklist syntax. General Markdown
+rendering remains outside the rehearsal.
 `test_inline_code_cannot_hide_unchecked_criterion` verifies that publication
 rejects evidence matching only a fenced example without writing to GitHub.
 `test_complete_criteria_still_require_order_and_verified_merge` rejects

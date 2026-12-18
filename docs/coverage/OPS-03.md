@@ -72,5 +72,7 @@ then rejects an open issue, a second matching merge, a successful run on
 another SHA and a missing run. `test_ordered_criteria` checks that an open
 numbered item blocks verification even with a successful run.
 `test_inline_code_cannot_hide_unchecked_criterion` confirms audit reports
-the open item between inline code and a fenced example. GitHub and
+the open item between inline code and a fenced example.
+`test_invalid_criteria` checks that Unicode separators, nested fences
+and an indented heading cannot produce a verified audit. GitHub and
 Actions were simulated. Hosted checks and release publication remain untested.
