@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Iterable
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,7 +10,7 @@ from app.db.models import (
 )
 from app.db.models.program import WEEKDAYS
 from app.repositories.workout_repo import WorkoutRepository
-from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
+from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate, WorkoutSubmission
 from app.services.plan_writes import (
     PlanNotFound,
     PlanUnavailable,
@@ -70,14 +70,14 @@ class PlanMutations:
         self,
         user_id: str,
         program_id: str,
-        read_workout: Callable[[], Awaitable[WorkoutCreate]],
+        submission: WorkoutSubmission,
     ) -> str:
         program = await lock_owned_program(self.db, user_id, program_id)
         if program.is_archived:
             raise PlanUnavailable("This program is archived.")
 
         try:
-            values = await read_workout()
+            values = WorkoutCreate.from_form(submission.fields())
         except ValueError as exc:
             raise InvalidWorkout(program, str(exc)) from exc
 
@@ -96,11 +96,11 @@ class PlanMutations:
         user_id: str,
         program_id: str,
         workout_id: str,
-        read_exercise: Callable[[], Awaitable[WorkoutExerciseCreate]],
+        submission: WorkoutSubmission,
     ) -> None:
         editor = await self._lock_editable_workout(user_id, program_id, workout_id)
         try:
-            values = await read_exercise()
+            values = WorkoutExerciseCreate.from_form(submission.fields())
             await editor.prescribe(values)
         except ValueError as exc:
             raise InvalidWorkoutExercise(str(exc)) from exc
