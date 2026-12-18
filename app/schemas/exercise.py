@@ -53,13 +53,6 @@ class ExerciseCreate(BaseModel):
     muscles: list[MuscleSchema] = []  # strength requires at least one primary
 
 
-class ExerciseListResponse(BaseModel):
-    items: list[ExerciseResponse]
-    total: int
-    offset: int
-    limit: int
-
-
 def selected_measurement_values(form: Mapping[str, str]) -> list[str]:
     getlist = getattr(form, "getlist", None)
     if getlist is not None:
