@@ -449,6 +449,27 @@ async def test_google_login_replaces_pre_authentication_session(
     assert session_data == {"user_id": user.id}
 
 
+async def test_failed_sign_in_leaves_no_account_and_allows_fresh_login(
+    anonymous_client, request_database, fail_commit, lose_redirect
+):
+    login = await anonymous_client.get("/auth/login")
+    with fail_commit():
+        await anonymous_client.get(login.headers["location"])
+    async with request_database() as reader:
+        assert await reader.scalar(select(User)) is None
+
+    login = await anonymous_client.get("/auth/login")
+    await lose_redirect(anonymous_client, "GET", login.headers["location"])
+    async with request_database() as reader:
+        assert await reader.scalar(select(User)) is None
+
+    dashboard = await anonymous_client.get("/auth/login", follow_redirects=True)
+    assert dashboard.status_code == 200 and "Local Developer" in dashboard.text
+    async with request_database() as reader:
+        [account] = await reader.scalars(select(User))
+        assert account.google_id == "local-dev-user"
+
+
 async def test_local_login_uses_fixed_user_and_logout_clears_session(
     anonymous_client, db_session
 ):

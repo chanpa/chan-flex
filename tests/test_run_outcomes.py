@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.db.models import ProgramRun
+from app.db.models import Program, ProgramRun
 
 
 @pytest.fixture
@@ -92,9 +92,10 @@ def test_ending_paused_attempt_freezes_week_and_pause_length(completed):
 
 
 async def test_unavailable_adoption_leaves_personal_restart_eligible(
-    client, workout_with_exercise
+    client, workout_with_exercise, request_database, fail_commit, lose_redirect
 ):
-    path = f"/programs/{workout_with_exercise['program'].id}"
+    program_id = workout_with_exercise["program"].id
+    path = f"/programs/{program_id}"
     assert (await client.post(f"{path}/complete/new")).status_code == 303
     choice = (await client.get(path)).text
     restart = re.search(r'action="([^"]+/restore\?[^"]+)"', choice).group(1)
@@ -102,6 +103,17 @@ async def test_unavailable_adoption_leaves_personal_restart_eligible(
     assert rejected.status_code == 409
     assert "Keep my plan" in rejected.text
     assert "Completed" in (await client.get(path)).text
+    with fail_commit():
+        await client.post(restart, data={"choice": "keep"})
+    async with request_database() as reader:
+        assert (await reader.get(Program, program_id)).is_archived
+        [ended] = await reader.scalars(select(ProgramRun))
+        assert ended.is_closed
+    await lose_redirect(client, "POST", restart, data={"choice": "keep"})
+    async with request_database() as reader:
+        assert not (await reader.get(Program, program_id)).is_archived
+        runs = await reader.scalars(select(ProgramRun))
+        assert sorted(run.is_closed for run in runs) == [False, True]
     assert (await client.post(restart, data={"choice": "keep"})).status_code == 303
     assert "Complete Run" in (await client.get(path)).text
 

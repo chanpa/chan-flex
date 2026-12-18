@@ -21,9 +21,9 @@ sessions over time. [Planning models](../app/db/models/program.py) ·
 - **Ownership and persistence.** The current user comes from the signed session
   cookie. Program lookups include the user's ID, nested workout lookups include
   the program's ID, and session lookups include the user's ID. Routes use async
-  SQLAlchemy repositories to query and persist data. The database dependency
-  commits on success and rolls back on exceptions, and the workout lifecycle
-  write routes explicitly commit before returning success. The database URL
+  SQLAlchemy repositories to query and persist data. See
+  [transaction ownership](#transaction-ownership) for the durable points and
+  how request cleanup handles errors. The database URL
   defaults to local SQLite and Alembic manages schema migrations.
   [Session middleware](../app/middleware/__init__.py) ·
   [Request dependencies](../app/dependencies.py) ·
@@ -37,6 +37,41 @@ sessions over time. [Planning models](../app/db/models/program.py) ·
   [Dashboard service](../app/services/dashboard.py) ·
   [WorkoutHistory](../app/services/workout_history.py) ·
   [Workout views](../app/services/workout_views.py)
+
+## Transaction ownership
+
+[Request cleanup](../app/dependencies.py) commits after a normal return,
+including a rendered 409 or 422. When an exception reaches `get_db`, including
+an `HTTPException`, it rolls back the open transaction. The framework may
+then render the same HTTP status using a separate session. A flush sends
+writes to the database but keeps them reversible. Once committed, a change
+survives a later failure in rendering, delivery or cleanup.
+
+| Workflow | Who commits and when | On conflict or failure |
+| --- | --- | --- |
+| Restart, Keep or Adopt | [`ProgramRestart.apply`](../app/services/program_restart.py) commits before returning a review or redirecting. Adoption clears the schedule and archives old Workouts, flushes during prescription replacement, then saves the copied revision, restoration and new Run together. | A stale token returns a new review. The lock is released before rendering 409 and no plan change is pending at cleanup. An unavailable Exercise after the flush raises instead. The service rolls back before the route raises HTTP 409. Retrying an already restored plan leaves one open Run. |
+| Publish, update or republish | [`CommunityPublications.confirm`](../app/services/community_publication.py) commits the listing, snapshot, prior revision and visibility together before the redirect. | Invalid details render 422. A stale review renders 409. Both return normally before editing the listing. An exception while saving reaches request rollback. |
+| Withdraw | [`CommunityPublications.withdraw`](../app/services/community_publication.py) commits withdrawal before the redirect. A subsequent republication requires its own preview and commit. | A stale revision renders 409 without editing visibility. Failure to republish leaves the earlier withdrawal in force. |
+| Published page | [`published_programs`](../app/routes/program.py) recalculates both counts from bookmarks and copies. Request cleanup persists changed counts on this separate GET. | Failure here cannot undo a publication or bookmark already committed by a POST. |
+| Sign in | [`callback_google`](../app/routes/auth.py) validates state, then [`UserRepository.upsert`](../app/repositories/user_repo.py) flushes and refreshes the account. Request cleanup owns the commit. | An exception before commit leaves the prior account state intact. The redirect and signed cookie are separate from database durability. Restart sign-in to obtain fresh state. |
+| Save or remove a bookmark | [`save_program` and `unsave_program`](../app/routes/program.py) commit before building the redirect. | Both database dialects ignore a duplicate account and listing pair on insert. A repeated delete is harmless. Neither operation creates a personal plan. |
+| Archive a Program or Workout | [`PlanMutations.archive_program` and `set_workout_archived`](../app/services/plan_mutations.py) commit before the redirect. Program archive includes any Run ending in the same commit. | An affected Active Session or stale Run raises a conflict before mutation. Request cleanup rolls back. Retry after resolving the conflict. |
+
+[Write locks](../app/services/user_writes.py) last until commit or rollback.
+SQLite serializes writers with a user self-update that preserves the login
+timestamp. PostgreSQL locks the user's row and restart also locks a Community
+listing when checking its current publication. Keep the explicit commits
+above. Moving them to cleanup would delay lock release or allow a success
+response before persistence. Cleanup after an explicit commit has no further
+workflow changes to save unless later code starts another write.
+
+The integration tests use real request cleanup with a disposable SQLite
+database. They fail the transaction just before database commit and read
+the result over a fresh connection. They also interrupt ASGI delivery as the
+redirect starts. At that point a failed sign-in leaves no new account,
+while the explicit restart, update, withdrawal, archive and bookmark writes
+survive. See [the HTTP fixtures](../tests/conftest.py) and
+[story coverage](story-coverage.md) for retry checks.
 
 ## Domain relationships
 
@@ -129,7 +164,7 @@ serialization. An Active Session blocks archiving its plan until the person
 finishes or abandons it. Finished Sessions remain readable. Restoring a Program
 makes its previously active Workouts available again and preserves separate
 Workout archives.
-[Plan archives](../app/services/plan_archives.py#L22) ·
+[Plan archives](../app/services/plan_mutations.py) ·
 [Session history decision](adr/0001-preserve-workout-session-history.md)
 
 ## Read the history

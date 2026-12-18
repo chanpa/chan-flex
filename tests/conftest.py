@@ -4,6 +4,7 @@ import subprocess
 import sys
 import base64
 import json
+from contextlib import contextmanager
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -14,6 +15,7 @@ from httpx import ASGITransport, AsyncClient
 from itsdangerous import TimestampSigner
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.db.base import Base
 from app.db.models import (
@@ -159,6 +161,64 @@ def app(db_session):
     application.dependency_overrides[get_db] = override_db
     yield application
     application.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture
+async def request_database(app, file_db_session, monkeypatch):
+    """Run real get_db cleanup and inspect each result on a fresh connection."""
+    sessions = async_sessionmaker(file_db_session.bind, expire_on_commit=False)
+    monkeypatch.delitem(app.dependency_overrides, get_db)
+    monkeypatch.setattr(app.state, "sessions", sessions)
+    observer = create_async_engine(file_db_session.bind.url, poolclass=NullPool)
+    try:
+        yield async_sessionmaker(observer)
+    finally:
+        await observer.dispose()
+
+
+@pytest.fixture
+def lose_redirect(app, request_database):
+    """Interrupt ASGI delivery after the handler has built its redirect."""
+
+    async def interrupted(scope, receive, send):
+        async def disconnect(message):
+            assert message["type"] == "http.response.start"
+            assert message["status"] in (303, 307)
+            raise ConnectionError("Lost redirect")
+
+        await app(scope, receive, disconnect)
+
+    async def request(client, method, url, **kwargs):
+        async with AsyncClient(
+            transport=ASGITransport(app=interrupted),
+            base_url=client.base_url,
+            cookies=client.cookies,
+        ) as disconnected:
+            with pytest.raises(ConnectionError, match="Lost redirect"):
+                await disconnected.request(method, url, **kwargs)
+
+    return request
+
+
+@pytest.fixture
+def fail_commit(request_database, file_db_session):
+    engine = file_db_session.bind.sync_engine
+
+    def interrupt(connection):
+        raise RuntimeError("Injected failure before database commit")
+
+    @contextmanager
+    def failure():
+        event.listen(engine, "commit", interrupt)
+        try:
+            with pytest.raises(
+                RuntimeError, match="Injected failure before database commit"
+            ):
+                yield
+        finally:
+            event.remove(engine, "commit", interrupt)
+
+    return failure
 
 
 @pytest_asyncio.fixture
