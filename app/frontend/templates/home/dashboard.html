@@ -51,9 +51,10 @@
         </div>
         <div class="card-stack">
             {% for item in followed_programs %}
-                {% set program = item.program %}
+                {% set status = item.status %}
+                {% set program = status.program %}
                 <article
-                    class="border border-theme {{ 'border-dashed' if program.run_paused else '' }}"
+                    class="border border-theme {{ 'border-dashed' if status.paused else '' }}"
                     aria-labelledby="dashboard-program-{{ program.id }}"
                 >
                     <header
@@ -156,7 +157,7 @@
                                 </li>
                             {% endfor %}
                         </ul>
-                    {% elif not program.run_paused %}
+                    {% elif not status.paused %}
                         <div class="p-4 sm:p-6">
                             <p class="text-muted mb-3">
                                 No workouts ready to start

@@ -24,6 +24,7 @@ from app.services.cardio_timers import (
     finish_timers,
     timer_snapshot,
 )
+from app.services.program_status import start_blocker
 from app.services.user_writes import lock_user_writes
 from app.services.workout_prescriptions import (
     capture_prescription,
@@ -110,15 +111,9 @@ class SessionWrites:
         if not workout:
             raise SessionWriteNotFound("Workout not found")
 
-        if not workout.is_available_in(program):
-            raise WorkoutUnavailable(
-                "This workout is archived or belongs to an archived program."
-            )
-
-        if program.run_paused:
-            raise WorkoutUnavailable("Resume this Program before starting a Workout.")
-        if program.following_paused:
-            raise WorkoutUnavailable("Follow this Program before starting a Workout.")
+        blocker = start_blocker(program, workout)
+        if blocker:
+            raise WorkoutUnavailable(blocker)
 
         active_sessions = await SessionRepository(self.db).get_active_for_user(user_id)
         for active_session in active_sessions:

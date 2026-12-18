@@ -2,6 +2,7 @@
 {% block title %}{{ program.name }} — ChanFlex{% endblock %}
 
 {% block content %}
+    {% set status = program_status(program, current_user.timezone) %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs">
             /
@@ -149,7 +150,7 @@
             </form>
         </details>
     {% endif %}
-    {% if not (archived_workouts or program.is_archived or program.following_paused or program.run_paused) and (workouts or program.schedule) %}
+    {% if not archived_workouts and status.training_open and (workouts or program.schedule) %}
         <details class="border border-theme p-4 mb-3">
             <summary class="display font-bold cursor-pointer">
                 Weekly schedule
@@ -207,7 +208,7 @@
                 <a class="btn-ghost" href="/programs">Done</a>
             </div>
         </section>
-    {% elif not program.is_archived and not program.following_paused %}
+    {% elif status.followed %}
         <div
             class="program-run-controls flex flex-wrap items-center gap-3 mb-6"
         >
@@ -216,7 +217,7 @@
                 method="post"
                 action="/programs/{{ program.id }}/complete/{{ run.id if run else 'new' }}"
             >
-                {% if run and run.started_on and program.duration_weeks and run.week(local_today(current_user.timezone),current_user.timezone) > program.duration_weeks %}
+                {% if status.duration_reached %}
                     <p class="accent-text mb-2">
                         Planned duration reached. Complete your Run or keep
                         training as long as you like.
@@ -258,7 +259,7 @@
     {% if workouts %}
         <div class="card-stack">
             {% for workout in workouts %}
-                {% set can_start = not program.is_archived and not program.following_paused and not program.run_paused and not workout.is_archived and workout.exercises %}
+                {% set can_start = status.can_start(workout) %}
                 <div
                     class="flex items-center gap-3 sm:gap-6 bg-surface px-4 sm:px-5"
                 >

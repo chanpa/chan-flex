@@ -423,3 +423,65 @@ async def test_rest_counts_full_local_days_in_this_run(
     assert (await client.post(url + "/archive")).status_code == 303
     assert (await client.post(url + "/restore")).status_code == 303
     assert advice not in (await client.get("/")).text
+
+
+@pytest.mark.asyncio
+async def test_run_controls_across_dashboard_program_and_saved_workout(
+    client, workout_with_exercise
+):
+    items = workout_with_exercise
+    program = f"/programs/{items['program'].id}"
+    workout = f"{program}/workouts/{items['workout'].id}"
+    start = f"{workout}/start"
+
+    async def expect_controls(label, *, can_start, action=None):
+        for path in ("/", program, workout):
+            response = await client.get(path)
+            assert response.status_code == 200
+            page = compact_html(response.text)
+            assert (f'action="{start}"' in page) == can_start
+            if path == workout and action != "resume":
+                assert label not in page
+                assert f"{program}/run/" not in page
+            else:
+                assert label in page
+                for control in ("pause", "resume"):
+                    assert (f"{program}/run/{control}" in page) == (control == action)
+
+    await expect_controls("Ready to start", can_start=True)
+    session = (await client.post(start)).headers["location"]
+    await expect_controls("Week 1 (provisional)", can_start=True)
+    assert (await client.post(f"{session}/finish")).status_code == 303
+    await expect_controls("In progress · Week 1", can_start=True, action="pause")
+    assert (await client.post(f"{program}/run/pause")).status_code == 303
+    stale = await client.post(start)
+    assert stale.status_code == 409
+    assert "Resume this Program" in stale.text
+    assert "dashboard-active-title" not in (await client.get("/")).text
+    await expect_controls("Paused · Week 1", can_start=False, action="resume")
+
+
+@pytest.mark.asyncio
+async def test_empty_and_archived_workouts_have_no_start_across_views(
+    client, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    program = items["program"]
+    url = f"/programs/{program.id}"
+    empty = await add_workout(db_session, program, "Empty", 2)
+    saved = f"{url}/workouts/{items['workout'].id}"
+
+    async def expect_no_start(workout, program_page):
+        for path in ("/", program_page, workout):
+            response = await client.get(path)
+            assert response.status_code == 200
+            assert f"{workout}/start" not in response.text
+
+    await expect_no_start(f"{url}/workouts/{empty.id}", url)
+    assert (await client.post(f"{saved}/archive")).status_code == 303
+    await expect_no_start(saved, f"{url}?archived_workouts=true")
+    assert (await client.post(f"{saved}/restore")).status_code == 303
+    assert (await client.post(f"{url}/archive")).status_code == 303
+    await expect_no_start(saved, url)
+    assert f"dashboard-program-{program.id}" not in (await client.get("/")).text
+    assert (await client.post(f"{saved}/start")).status_code == 409

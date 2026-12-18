@@ -70,7 +70,8 @@
                                 {% endfor %}
                             </div>
                         </a>
-                        {% with first_workout = workouts|selectattr('exercises')|first %}
+                        {% set status = program_status(program, current_user.timezone) %}
+                        {% with first_workout = status.first_start() %}
                             {% include "programs/_run.html" %}
                         {% endwith %}
                     </article>
