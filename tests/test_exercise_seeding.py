@@ -59,7 +59,7 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
     tmp_path, file_db_session, client, db_session
 ):
     # Seed a separate database so Follow must create every Exercise itself.
-    assert seed(tmp_path, "default") == report(80, 0)
+    assert seed(tmp_path, "default") == report(86, 0)
     seeded, _ = await ExerciseRepository(file_db_session).get_all(limit=100)
     listing = OfficialProgram(
         id="all-defaults",
@@ -91,7 +91,7 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
         }
 
     followed, total = await ExerciseRepository(db_session).get_all(limit=100)
-    assert total == 80
+    assert total == 86
     assert {row.name: catalog_fields(row) for row in followed} == {
         row.name: catalog_fields(row) for row in seeded
     }
@@ -148,7 +148,7 @@ async def test_first_selection_wins_and_reruns_preserve_ids(
     ("name", "runs"),
     [
         ("Barbell Bench Press", [("core", 11, 1), ("ppl", 20, 12)]),
-        ("Push-Up", [("default", 79, 1), ("default", 0, 80)]),
+        ("Push-Up", [("default", 85, 1), ("default", 0, 86)]),
     ],
 )
 async def test_existing_edited_exercise_keeps_its_workout_reference(
@@ -202,14 +202,14 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
 async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_database):
     database, output = reset_database
     assert [line for line in output.splitlines() if line.startswith("Done")] == [
-        report(80, 0),
+        report(86, 0),
     ]
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
     try:
         async with async_sessionmaker(engine)() as session:
             exercises, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 80
+            assert total == 86
             legacy = {**original_selection("ppl"), **original_selection("core")}
             saved = {exercise.name: exercise_fields(exercise) for exercise in exercises}
             assert {name: saved[name] for name in legacy} == legacy
@@ -260,10 +260,10 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
                 assert any(role == "primary" for _, role in fields["muscles"])
 
             ids_before = {exercise.name: exercise.id for exercise in exercises}
-        assert seed(database.parent, "default", database.name) == report(0, 80)
+        assert seed(database.parent, "default", database.name) == report(0, 86)
         async with async_sessionmaker(engine)() as session:
             reseeded, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 80
+            assert total == 86
             assert {exercise.name: exercise.id for exercise in reseeded} == ids_before
     finally:
         await engine.dispose()
@@ -273,7 +273,7 @@ async def test_default_equipment_and_free_weight_movements(tmp_path, file_db_ses
     seed(tmp_path, "default")
     rows, total = await ExerciseRepository(file_db_session).get_all(limit=100)
     by_name = {row.name: row for row in rows}
-    assert total == len(by_name) == 80
+    assert total == len(by_name) == 86
     assert all(row.requirements is not None for row in rows)
     for name, items in {
         "Pull-Up": ["pull_up_bar"],
@@ -287,6 +287,12 @@ async def test_default_equipment_and_free_weight_movements(tmp_path, file_db_ses
     }.items():
         assert by_name[name].requirements == items
     for name, primary, items in [
+        ("Underhand Barbell Row", "lats", ["barbell", "plates"]),
+        ("Barbell Rear Delt Row", "rear_delts", ["barbell", "plates"]),
+        ("Barbell Reverse Curl", "brachialis", ["barbell", "plates"]),
+        ("Lying Barbell Triceps Extension", "triceps", ["barbell", "plates", "bench"]),
+        ("Barbell Reverse Lunge", "quads", ["barbell", "plates", "rack"]),
+        ("Dumbbell Fly", "chest", ["dumbbell", "bench"]),
         ("Barbell Pullover", "lats", ["barbell", "plates", "bench"]),
         ("Dumbbell Pullover", "lats", ["dumbbell", "bench"]),
         ("Dumbbell Deadlift", "hamstrings", ["dumbbell"]),
@@ -342,9 +348,9 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
             ],
         )
     upgrade("head")
-    assert seed(tmp_path, "default") == report(77, 3)
+    assert seed(tmp_path, "default") == report(83, 3)
     upgrade("head")
-    assert seed(tmp_path, "default") == report(0, 80)
+    assert seed(tmp_path, "default") == report(0, 86)
     with sqlite3.connect(database) as db:
         corrected = "A single-leg exercise that uses a stable step or box to train the legs and hips."
         descriptions = dict(

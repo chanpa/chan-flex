@@ -4,6 +4,8 @@
 
 `test_active_session_saves_rapid_moves_in_order` chooses an alternative during a delayed save and checks that one chosen card remains after rollback and on a fresh page. The other card retains its unsaved note and focus during rollback. `test_dashboard_trains_across_two_programs` checks independent one- and two-day advice, paused and restarted Runs, early starts, Active Session priority, cross-Program guard and abandonment at 390 and 1280 px. `test_dashboard_trains_across_two_programs` finishes Day C while Day A stays scheduled and Day D becomes next. `test_dashboard_trains_across_two_programs` verifies a quick start resumes the same Workout and offers the existing session for a different Program. `test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` covers those rules from Workout pages. `test_mobile_mixed_session_records_repeated_cardio_and_strength` opens and reloads a mixed session with separate forms for repeated occurrences.
 
+`test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
+
 ## Other evidence and remaining checks
 
 `test_concurrent_start_blocks_completion` checks an Active Session prevents completion. `test_provisional_week_on_open_and_planned_program` checks provisional weeks, abandonment and deletion. `test_pause_guards_only_affected_training_and_keeps_rotation` checks direct starts and both detail pages while paused.
@@ -13,3 +15,5 @@
 `test_finish_retry_and_last_session_deletion_retain_established_run_date` abandons an initial attempt a week earlier, checks Ready to start, starts again and verifies the second start survives two Finish submissions and deletion. This exact retry sequence has HTTP coverage only.
 
 `test_run_controls_across_dashboard_program_and_saved_workout` loads a saved Workout with Start, pauses from the Program and submits the stale action. It checks the 409 Resume message, no Active Session on Dashboard reload and Resume on all three pages. `test_empty_and_archived_workouts_have_no_start_across_views` also verifies a direct start after Program archive returns 409. These stale submissions use HTTP only.
+
+`test_official_upgrade_review_preserves_history` starts before migration, resumes the same Session after upgrade and verifies the saved prescription and Run ID through both restart paths.

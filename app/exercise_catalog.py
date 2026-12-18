@@ -8,7 +8,7 @@ from app.db.models.exercise import (
     MuscleGroup,
     MuscleRole,
 )
-from app.equipment_requirements_v1 import REQUIREMENTS
+from app.equipment_requirements_v2 import REQUIREMENTS
 
 CORE_EXERCISES = [
     {
@@ -1244,6 +1244,60 @@ CARDIO_EXERCISES = [
 
 
 FREE_WEIGHT_EXERCISES = [
+    {
+        "name": "Dumbbell Fly",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.DUMBBELL,
+        "description": "A chest isolation lift on a flat bench.",
+        "instructions": "Lie on the bench holding light weights above your chest. Lower out to the sides with soft elbows and bring your hands back together.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.CHEST, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Barbell Reverse Lunge",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "A loaded backward step for the legs.",
+        "instructions": "Unrack the bar across your upper back. Step back, bend both knees and push through your front foot to stand.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.QUADS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Lying Barbell Triceps Extension",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "An elbow extension on a flat bench.",
+        "instructions": "Lie back and hold a light bar above your shoulders. Bend the elbows to lower behind your head and extend to return.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.TRICEPS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Barbell Reverse Curl",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "An overhand curl for the elbow flexors.",
+        "instructions": "Grip a light bar with palms down. Keep wrists straight and elbows close as you curl and lower.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.BRACHIALIS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Barbell Rear Delt Row",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "A wide row for the rear shoulders.",
+        "instructions": "Hinge forward with a wide overhand grip. Pull toward the upper chest with elbows wide and lower under control.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.REAR_DELTS, MuscleRole.PRIMARY)],
+    },
+    {
+        "name": "Underhand Barbell Row",
+        "category": ExerciseCategory.HYPERTROPHY,
+        "equipment": Equipment.BARBELL,
+        "description": "A bent-over row with a supinated grip.",
+        "instructions": "Hinge with soft knees and palms forward. Pull toward your waist with elbows tucked and lower slowly.",
+        "video_url": "",
+        "muscles": [(MuscleGroup.LATS, MuscleRole.PRIMARY)],
+    },
     {
         "name": "Barbell Pullover",
         "category": ExerciseCategory.HYPERTROPHY,

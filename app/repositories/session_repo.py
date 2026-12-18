@@ -104,11 +104,19 @@ class SessionRepository:
         return {row.id: row for row in rows}
 
     async def get_recent_workout_exercise_appearances(
-        self, workout_id: str, user_id: str, workout_exercise_ids: list[str]
+        self,
+        workout_id: str,
+        user_id: str,
+        workout_exercise_ids: list[str],
+        *,
+        by_finish: bool = False,
     ) -> dict[str, list[WorkoutExerciseAppearance]]:
         if not workout_exercise_ids:
             return {}
 
+        chronology = (
+            WorkoutSession.finished_at if by_finish else WorkoutSession.started_at
+        )
         # Dense rank gives every qualifying set in one appearance the same rank.
         ranked_sets = (
             select(
@@ -117,7 +125,7 @@ class SessionRepository:
                 func.dense_rank()
                 .over(
                     partition_by=SessionSet.workout_exercise_id,
-                    order_by=(WorkoutSession.started_at.desc(), WorkoutSession.id),
+                    order_by=(chronology.desc(), WorkoutSession.id),
                 )
                 .label("appearance_rank"),
             )
