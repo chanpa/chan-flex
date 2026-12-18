@@ -3,7 +3,6 @@
 {% block title %}{{ ws.workout.name }} — In Progress{% endblock %}
 
 {% block content %}
-    {% set use_timers = cardio_cards or pending %}
     <div class="top-container">
         <nav class="breadcrumbs">
             /
@@ -89,16 +88,16 @@
         class="space-y-4 sm:space-y-6"
         data-order-url="/sessions/{{ ws.id }}/order"
     >
-        {% for group in grouped %}
-            {% set choices = pending.get(group.workout_exercise_id) %}
-            {% set we = group.workout_exercise %}
-            {% set target = targets.get(group.workout_exercise_id) %}
-            {% set cardio = cardio_cards.get(group.workout_exercise_id) %}
+        {% for card in cards %}
+            {% set choices = card.choices %}
+            {% set we = card.workout_exercise %}
+            {% set target = card.target %}
+            {% set cardio = card.cardio %}
             <div
                 class="border border-theme"
-                id="exercise-{{ group.workout_exercise_id }}"
+                id="exercise-{{ card.workout_exercise_id }}"
                 data-exercise-card
-                data-exercise-id="{{ group.workout_exercise_id }}"
+                data-exercise-id="{{ card.workout_exercise_id }}"
             >
                 <div
                     class="flex items-center justify-between p-4 sm:p-5 card-header {% if choices %}
@@ -166,7 +165,7 @@
                             {% endif %}
                         </div>
                     {% endif %}
-                    {% if we and target and not cardio %}
+                    {% if we and target %}
                         <div class="text-right shrink-0">
                             <p class="display font-bold text-xl text-muted">
                                 {{ target.sets }}
@@ -178,17 +177,17 @@
                     {% endif %}
                 </div>
 
-                {% if target and target.notes and not cardio %}
+                {% if target and target.notes %}
                     <p class="text-sm break-words mb-3">{{ target.notes }}</p>
                 {% endif %}
-                {% if cardio and cardio.fields is defined %}
-                    {{ cardio_ui.active(cardio, ws.id, group.workout_exercise_id) }}
+                {% if cardio and cardio.editable %}
+                    {{ cardio_ui.active(cardio, ws.id, card.workout_exercise_id) }}
                 {% elif cardio %}
                     {{ cardio_ui.read_only(cardio) }}
                 {% endif %}
-                {% if group.sets %}
+                {% if card.sets %}
                     <div class="divide-y divide-[var(--border-subtle)]">
-                        {% for row in group.sets %}
+                        {% for row in card.sets %}
                             {% set s = row.set %}
                             {% set suggested_weight = row.suggested_weight %}
                             {% set suggested_reps = row.suggested_reps %}

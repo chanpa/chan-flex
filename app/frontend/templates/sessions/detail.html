@@ -95,9 +95,9 @@
     </section>
 
     <div class="card-stack">
-        {% for group in grouped %}
-            {% set we = group.workout_exercise %}
-            {% set cardio = cardio_cards.get(group.workout_exercise_id) %}
+        {% for card in cards %}
+            {% set we = card.workout_exercise %}
+            {% set cardio = card.cardio %}
             <div class="border border-theme">
                 <div
                     class="flex items-center justify-between p-4 sm:p-5 border-b border-subtle card-header"
@@ -109,7 +109,7 @@
                                 class="display font-bold text-lg sm:text-xl uppercase hover:[color:var(--accent)] transition-colors"
                                 >{{ we.exercise.name }}</a
                             >
-                            {% set target = targets.get(group.workout_exercise_id) %}
+                            {% set target = card.target %}
                             {% if target and target.sets %}
                                 <p class="text-sm text-muted">
                                     Target · {{ target.sets }} ×
@@ -125,7 +125,7 @@
                                 >Removed exercise</span
                             >
                         {% endif %}
-                        {% set exercise_comparison = comparisons.get(group.workout_exercise_id, []) %}
+                        {% set exercise_comparison = card.comparisons %}
                         {% if exercise_comparison %}
                             <div
                                 class="flex items-center flex-wrap gap-2 mt-2 text-xs"
@@ -139,7 +139,7 @@
                                 <span class="tag text-faint">vs prior</span>
                             </div>
                         {% endif %}
-                        {% set records = cardio_records.get(group.workout_exercise_id) if cardio else personal_records.get(we.exercise.id) if we else [] %}
+                        {% set records = card.records %}
                         {% if records %}
                             <ul
                                 class="mt-2 text-xs"
@@ -161,7 +161,7 @@
                         >
                     {% else %}
                         <span class="tag text-muted text-xs"
-                            >{{ group.sets | selectattr("completed") | list | length }}/{{ group.sets | length }}
+                            >{{ card.sets | selectattr("completed") | list | length }}/{{ card.sets | length }}
                             sets</span
                         >
                     {% endif %}
@@ -169,9 +169,9 @@
                 {% if cardio %}
                     {{ cardio_ui.read_only(cardio) }}
                 {% endif %}
-                {% if group.sets %}
+                {% if card.sets %}
                     <div class="divide-y divide-[var(--border-subtle)]">
-                        {% for s in group.sets %}
+                        {% for s in card.sets %}
                             <div
                                 class="flex items-center gap-4 sm:gap-6 px-4 sm:px-5 py-3 {% if not s.completed %}opacity-30{% endif %}"
                             >

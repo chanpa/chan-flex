@@ -7,3 +7,5 @@
 ## Other evidence and remaining checks
 
 Workout history tests check matching by Exercise and set.
+
+The workout history test `test_active_session_detail_assembles_suggestions_per_exercise_and_set` checks separate targets and prior values for repeated occurrences, including zero and fallback to prescribed reps. `test_mixed_session_cards_keep_each_occurrence_after_choice_and_reorder` verifies over HTTP that only the second strength occurrence suggests its prior 45 kg and six reps.

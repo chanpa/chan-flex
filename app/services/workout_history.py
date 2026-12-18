@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections import defaultdict
 from typing import TypedDict
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,19 +27,16 @@ from app.services.cardio_targets import (
     is_cardio_prescription,
 )
 from app.services.cardio_totals import cardio_totals
+from app.services.cardio_timers import timer_snapshot
+from app.services.progress import ProgressService
 from app.services.timezones import local_datetime
 from app.services.workout_prescriptions import (
+    Occurrence,
     cardio_occurrences,
     pending_choices,
     performance_order,
     prescribed_occurrences,
 )
-
-
-class SessionExerciseGroup[SetRow](TypedDict):
-    workout_exercise_id: str
-    workout_exercise: WorkoutExercise | None
-    sets: list[SetRow]
 
 
 class FinishedSessionSetRow(TypedDict):
@@ -66,24 +63,29 @@ class FinishedSessionTotals(TypedDict):
     cardio_calories_display: str | None
 
 
+class SessionCard(TypedDict):
+    workout_exercise_id: str
+    workout_exercise: WorkoutExercise | None
+    target: Occurrence | None
+    choices: list[Occurrence]
+    sets: list[ActiveSessionSetRow] | list[FinishedSessionSetRow]
+    comparisons: list[dict[str, str]]
+    records: list[dict]
+    cardio: dict | None
+
+
 class SessionDetail(TypedDict):
-    targets: dict[str, dict[str, object]]
-    pending: dict[str, list[dict[str, object]]]
     ws: WorkoutSession
-    grouped: (
-        list[SessionExerciseGroup[ActiveSessionSetRow]]
-        | list[SessionExerciseGroup[SessionSet]]
-        | list[SessionExerciseGroup[FinishedSessionSetRow]]
-    )
+    cards: list[SessionCard]
     totals: FinishedSessionTotals | None
-    prev_lookup: dict[tuple[str, int], SessionSet]
-    comparisons: dict[str, list[dict[str, str]]]
-    cardio_cards: dict[str, dict]
+    use_timers: bool
+    cardio_timers: dict[str, dict[str, int | str]]
 
 
 class WorkoutHistory:
     def __init__(self, db: AsyncSession):
         self.sessions = SessionRepository(db)
+        self.progress = ProgressService(db)
 
     async def workout_progress(self, workout: Workout, user_id: str) -> dict[str, dict]:
         appearances = await self.sessions.get_recent_workout_exercise_appearances(
@@ -114,7 +116,7 @@ class WorkoutHistory:
         }
 
     async def session_detail(
-        self, session_id: str, user_id: str
+        self, session_id: str, user_id: str, *, timezone_name: str | None = None
     ) -> SessionDetail | None:
         session = await self.sessions.get_by_id(session_id, user_id)
         if session is None:
@@ -126,69 +128,81 @@ class WorkoutHistory:
             exclude_session_id=session.id,
             before_finished_at=session.finished_at,
         )
-        targets = prescribed_occurrences(session)
-        grouped = (
-            _finished_session_groups(session)
-            if session.is_finished
-            else _active_session_groups(session, previous, targets)
-        )
-        pending = pending_choices(session)
-        cardio_cards = await self._cardio_cards(session)
-        occurrences = await self.sessions.get_occurrences(list(cardio_cards))
-        groups_by_id = {group["workout_exercise_id"]: group for group in grouped}
-        for key in (*cardio_cards, *pending):
-            groups_by_id.setdefault(
-                key,
-                {
-                    "workout_exercise_id": key,
-                    "workout_exercise": occurrences.get(key),
-                    "sets": [],
-                },
-            )
-        grouped = [
-            groups_by_id[key]
-            for key in performance_order(session)
-            if key in groups_by_id
-        ]
+        cards = await self._session_cards(session, previous, timezone_name)
         return {
-            "pending": pending,
             "ws": session,
-            "targets": targets,
-            "grouped": grouped,
+            "cards": cards,
             "totals": _finished_session_totals(session)
             if session.is_finished
             else None,
-            "prev_lookup": {
-                (session_set.workout_exercise_id, session_set.set_number): session_set
-                for session_set in (previous.sets if previous else [])
-            },
-            "comparisons": _build_session_comparisons(session, previous),
-            "cardio_cards": cardio_cards,
+            "use_timers": any(card["cardio"] or card["choices"] for card in cards),
+            "cardio_timers": {} if session.is_finished else timer_snapshot(session),
         }
 
-    async def _cardio_cards(self, session: WorkoutSession) -> dict[str, dict]:
+    async def _session_cards(
+        self,
+        session: WorkoutSession,
+        previous: WorkoutSession | None,
+        timezone_name: str | None,
+    ) -> list[SessionCard]:
+        targets = prescribed_occurrences(session)
+        pending = pending_choices(session)
+        sets = _sets_by_occurrence(session)
+        prior_sets = _sets_by_occurrence(previous)
         cardio = cardio_occurrences(session)
-        results = {
-            result.workout_exercise_id: result for result in session.cardio_results
-        }
-        previous = (
-            {}
-            if session.is_finished
-            else await self.sessions.get_recent_cardio_results(
+        results = {row.workout_exercise_id: row for row in session.cardio_results}
+        occurrences = await self.sessions.get_occurrences(
+            list(cardio.keys() | results.keys())
+        )
+        recent = {}
+        strength_records = {}
+        cardio_records = {}
+        if session.is_finished:
+            records = await self.progress.get_personal_records(
+                session.user_id, timezone_name=timezone_name, session_id=session.id
+            )
+            strength_records = records["for_session"]
+            cardio_records = records["for_session_occurrence"]
+        else:
+            recent = await self.sessions.get_recent_cardio_results(
                 session.user_id, list(cardio)
             )
-        )
-        cards = {
-            key: _cardio_card(snapshot, results.get(key), previous.get(key, [None])[0])
-            for key, snapshot in cardio.items()
-        }
-        # A recorded effort without its prescription is still readable on resume.
-        for key, result in results.items():
-            if key not in cards:
-                cards[key] = {
-                    "result": result,
-                    "saved_rows": cardio_result_rows(result, None),
+
+        cards: list[SessionCard] = []
+        for key in performance_order(session):
+            rows = sets.get(key, [])
+            choices = pending.get(key, [])
+            exercise = rows[0].workout_exercise if rows else occurrences.get(key)
+            target = targets.get(key)
+            prior = prior_sets.get(key, [])
+            effort = _cardio_card(
+                cardio.get(key), results.get(key), recent.get(key, [])
+            )
+            if not (rows or choices or effort):
+                continue
+            badges = []
+            if effort:
+                badges = cardio_records.get(key, [])
+            elif exercise:
+                badges = strength_records.get(exercise.exercise_id, [])
+            cards.append(
+                {
+                    "workout_exercise_id": key,
+                    "workout_exercise": exercise,
+                    "choices": choices,
+                    "target": None if effort else target,
+                    "cardio": effort,
+                    "sets": _finished_rows(rows)
+                    if session.is_finished
+                    else _active_rows(rows, prior, target),
+                    "comparisons": _compare_exercise_sets(
+                        _completed_sets(rows), _completed_sets(prior)
+                    )
+                    if session.is_finished
+                    else [],
+                    "records": badges,
                 }
+            )
         return cards
 
 
@@ -198,10 +212,20 @@ def _historical_cardio_rows(result: CardioResult) -> list[dict[str, str]]:
 
 
 def _cardio_card(
-    snapshot: CardioOccurrence,
+    snapshot: CardioOccurrence | None,
     result: CardioResult | None,
-    previous: CardioResult | None,
-) -> dict:
+    recent: list[CardioResult],
+) -> dict | None:
+    if snapshot is None:
+        # Keep recorded efforts readable without assuming current targets or units.
+        if result is None:
+            return None
+        return {
+            "editable": False,
+            "result": result,
+            "saved_rows": cardio_result_rows(result, None),
+        }
+    previous = recent[0] if recent else None
     units = snapshot.units
     targets = snapshot.targets
     fields = []
@@ -224,6 +248,7 @@ def _cardio_card(
             }
         )
     return {
+        "editable": True,
         "targets": cardio_measurement_rows(targets, units),
         "target_notes": snapshot.notes,
         "fields": fields,
@@ -234,14 +259,16 @@ def _cardio_card(
     }
 
 
-def _completed_sets(session_sets: Iterable[SessionSet], exercise_id: str):
-    return [
-        session_set
-        for session_set in session_sets
-        if session_set.workout_exercise_id == exercise_id
-        and session_set.completed
-        and session_set.reps_completed is not None
-    ]
+def _sets_by_occurrence(session: WorkoutSession | None) -> dict[str, list[SessionSet]]:
+    groups = defaultdict(list)
+    if session:
+        for row in session.sets:
+            groups[row.workout_exercise_id].append(row)
+    return groups
+
+
+def _completed_sets(rows: list[SessionSet]) -> list[SessionSet]:
+    return [row for row in rows if row.completed and row.reps_completed is not None]
 
 
 def _compare_exercise_sets(
@@ -269,23 +296,6 @@ def _compare_exercise_sets(
     label = f"Reps {direction} {abs(reps_change)}" if reps_change else "Reps same"
     items.append({"label": label, "direction": direction})
     return items
-
-
-def _build_session_comparisons(
-    current_session: WorkoutSession, previous_session: WorkoutSession | None
-) -> dict[str, list[dict[str, str]]]:
-    if not current_session.is_finished or previous_session is None:
-        return {}
-
-    exercise_ids = {s.workout_exercise_id for s in current_session.sets}
-    comparisons = {}
-    for exercise_id in exercise_ids:
-        current_sets = _completed_sets(current_session.sets, exercise_id)
-        previous_sets = _completed_sets(previous_session.sets, exercise_id)
-        items = _compare_exercise_sets(current_sets, previous_sets)
-        if items:
-            comparisons[exercise_id] = items
-    return comparisons
 
 
 def _build_exercise_progress(
@@ -368,94 +378,39 @@ def _finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
     }
 
 
-def _finished_session_groups(
-    session: WorkoutSession,
-) -> list[SessionExerciseGroup[FinishedSessionSetRow]]:
+def _finished_rows(rows: list[SessionSet]) -> list[FinishedSessionSetRow]:
     return [
         {
-            "workout_exercise_id": group["workout_exercise_id"],
-            "workout_exercise": group["workout_exercise"],
-            "sets": [
-                {
-                    "set_number": session_set.set_number,
-                    "completed": session_set.completed,
-                    "weight_display": _recorded_value_display(session_set.weight_kg),
-                    "reps_display": _recorded_value_display(session_set.reps_completed),
-                    "notes": session_set.notes,
-                }
-                for session_set in group["sets"]
-            ],
+            "set_number": row.set_number,
+            "completed": row.completed,
+            "weight_display": _recorded_value_display(row.weight_kg),
+            "reps_display": _recorded_value_display(row.reps_completed),
+            "notes": row.notes,
         }
-        for group in _group_session_sets(session)
+        for row in rows
     ]
 
 
-def _active_session_groups(
-    session: WorkoutSession,
-    previous: WorkoutSession | None,
-    targets: dict[str, dict[str, object]],
-) -> list[SessionExerciseGroup[ActiveSessionSetRow]]:
-    def prescribed_reps(row: WorkoutExercise | None) -> int | None:
-        if row is None:
-            return None
-        reps = targets.get(row.id, {}).get("reps")
-        return reps if isinstance(reps, int) else None
-
-    previous_sets = {
-        (session_set.workout_exercise_id, session_set.set_number): session_set
-        for session_set in (previous.sets if previous else [])
-    }
-    groups = _group_session_sets(session)
-    return [
-        {
-            "workout_exercise_id": group["workout_exercise_id"],
-            "workout_exercise": group["workout_exercise"],
-            "sets": [
-                {
-                    "set": session_set,
-                    "suggested_weight": (
-                        old.weight_kg
-                        if (
-                            old := previous_sets.get(
-                                (
-                                    session_set.workout_exercise_id,
-                                    session_set.set_number,
-                                )
-                            )
-                        )
-                        is not None
-                        else None
-                    ),
-                    "suggested_reps": (
-                        old.reps_completed
-                        if old is not None and old.reps_completed is not None
-                        else prescribed_reps(group["workout_exercise"])
-                    ),
-                }
-                for session_set in group["sets"]
-            ],
-        }
-        for group in groups
-    ]
+def _active_rows(
+    rows: list[SessionSet], prior: list[SessionSet], target: Occurrence | None
+) -> list[ActiveSessionSetRow]:
+    previous = {row.set_number: row for row in prior}
+    reps = target.get("reps") if target else None
+    prescribed_reps = reps if isinstance(reps, int) else None
+    suggestions: list[ActiveSessionSetRow] = []
+    for row in rows:
+        old = previous.get(row.set_number)
+        suggestions.append(
+            {
+                "set": row,
+                "suggested_weight": old.weight_kg if old else None,
+                "suggested_reps": old.reps_completed
+                if old and old.reps_completed is not None
+                else prescribed_reps,
+            }
+        )
+    return suggestions
 
 
 def _recorded_value_display(value: int | float | None) -> str:
     return "—" if value is None else str(value)
-
-
-def _group_session_sets(
-    session: WorkoutSession,
-) -> list[SessionExerciseGroup[SessionSet]]:
-    """Group numbered sets by occurrence before applying performance order."""
-    grouped_by_id: dict[str, SessionExerciseGroup[SessionSet]] = {}
-    for session_set in session.sets:
-        exercise_id = session_set.workout_exercise_id
-        if exercise_id not in grouped_by_id:
-            grouped_by_id[exercise_id] = {
-                "workout_exercise_id": exercise_id,
-                "workout_exercise": session_set.workout_exercise,
-                "sets": [],
-            }
-        grouped_by_id[exercise_id]["sets"].append(session_set)
-
-    return list(grouped_by_id.values())
