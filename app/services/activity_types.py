@@ -284,13 +284,3 @@ def measurement_display(
     unit = measurement_unit(measurement, activity_type)
     label = measurement_label(measurement)
     return f"{label} ({unit})" if unit and unit != "level" else label
-
-
-def supported_measurement_displays(
-    activity_type: ActivityType,
-    selected: Iterable[Measurement | str] | None = None,
-) -> list[str]:
-    return [
-        measurement_display(measurement, activity_type)
-        for measurement in supported_measurements(activity_type, selected)
-    ]

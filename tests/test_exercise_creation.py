@@ -141,6 +141,26 @@ async def test_standard_cardio_derives_measurements_without_equipment(client):
 
 
 @pytest.mark.asyncio
+async def test_swimming_search_and_detail_use_metres(client):
+    response = await client.post(
+        "/exercises",
+        data={
+            "name": "Pool intervals",
+            "exercise_type": "cardio",
+            "activity_type": "swimming",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    [exercise] = await find_exercises(client, "Pool intervals")
+    assert exercise["distance_unit"] == "m"
+    detail = await client.get(f"/exercises/{exercise['id']}")
+    assert detail.status_code == 200
+    assert "Distance (m)" in detail.text
+    assert "Distance (km)" not in detail.text
+
+
+@pytest.mark.asyncio
 async def test_cardio_rejects_unknown_duplicate_and_unsupported_measurements(client):
     unknown = await client.post(
         "/exercises",
