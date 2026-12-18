@@ -1,13 +1,11 @@
 from collections.abc import Awaitable, Callable, Iterable
-from datetime import UTC, date, datetime
+from datetime import date
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     Program,
-    ProgramRun,
-    User,
     Workout,
     WorkoutExercise,
     WorkoutSession,
@@ -22,6 +20,7 @@ from app.services.cardio_targets import (
     build_prescription,
     target_units,
 )
+from app.services.program_runs import end_run, ensure_open_run, matches_attempt
 from app.services.user_writes import lock_user_writes
 
 
@@ -232,38 +231,15 @@ class PlanMutations:
         program = await self._lock_owned_program(user_id, program_id)
         if program.is_archived:
             return
-        run = await ProgramRepository(self.db).get_open_run(program_id)
         if await self._has_active_session(program_id):
             raise PlanHasActiveSession(
                 "Finish or abandon the Active Session before completing this Run."
             )
-        if program.following_paused or run_id != (run.id if run else "new"):
+        if program.following_paused or not matches_attempt(program, run_id):
             raise PlanUnavailable("The current Run has changed.")
-        await self._end_run(user_id, program_id, run, completed=True)
+        await end_run(self.db, program, completed=True)
         program.is_archived = True
         await self.db.commit()
-
-    async def _end_run(
-        self,
-        user_id: str,
-        program_id: str,
-        run: ProgramRun | None,
-        *,
-        completed: bool = False,
-    ) -> None:
-        if run is None:
-            run = ProgramRun(program_id=program_id)
-            self.db.add(run)
-        user = await self.db.get(User, user_id)
-        run.end(
-            datetime.now(UTC).replace(tzinfo=None), user.timezone, completed=completed
-        )
-
-    @staticmethod
-    def _check_attempt(program: Program, expected_run: str | None) -> None:
-        run = program.current_run
-        if expected_run is not None and expected_run != (run.id if run else "new"):
-            raise PlanUnavailable("The current Run has changed.")
 
     async def _check_archive_allowed(
         self, program_id: str, workout_id: str | None = None
@@ -279,9 +255,10 @@ class PlanMutations:
         program = await self._lock_owned_program(user_id, program_id)
         if not program.is_archived:
             await self._check_archive_allowed(program_id)
-            self._check_attempt(program, expected_run)
+            if not matches_attempt(program, expected_run):
+                raise PlanUnavailable("The current Run has changed.")
             if not program.following_paused:
-                await self._end_run(user_id, program.id, program.current_run)
+                await end_run(self.db, program)
             program.is_archived = True
         await self.db.commit()
 
@@ -336,16 +313,16 @@ class PlanMutations:
             await self.db.commit()
             return
 
-        self._check_attempt(program, expected_run)
+        if not matches_attempt(program, expected_run):
+            raise PlanUnavailable("The current Run has changed.")
         if following:
-            self.db.add(ProgramRun(program_id=program_id))
+            await ensure_open_run(self.db, program)
         else:
             if await self._has_active_session(program_id):
                 raise PlanHasActiveSession(
                     "Finish or abandon the Active Session before stopping following."
                 )
-            run = await ProgramRepository(self.db).get_open_run(program_id)
-            await self._end_run(user_id, program_id, run)
+            await end_run(self.db, program)
         program.following_paused = not following
         await self.db.commit()
 
