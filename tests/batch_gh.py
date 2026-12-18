@@ -9,9 +9,9 @@ key = (
     if sys.argv[1] == "api"
     else sys.argv[1]
 )
+prs = db["pulls?state=all&per_page=100"][0]
 if "--method" in sys.argv:
     payload = json.load(sys.stdin)
-    prs = db["pulls?state=all&per_page=100"][0]
     if key == "pulls":
         import subprocess
 
@@ -55,6 +55,17 @@ if "--method" in sys.argv:
     pathlib.Path(__file__).with_name("responses").write_text(json.dumps(db))
     sys.exit(int(db.get("drop") == key))
 data = db[key]
+# Commit an edit after serving a snapshot, just before a possible PATCH.
+edit = db.get("edit")
+if edit and edit["after"] == key and len(prs) == 2:
+    data = json.loads(json.dumps(data))
+    if edit.get("skip"):
+        edit["skip"] -= 1
+    else:
+        target = db["issues/2"] if edit["issue"] else prs[-1]
+        target["body"] = edit["body"]
+        del db["edit"]
+    pathlib.Path(__file__).with_name("responses").write_text(json.dumps(db))
 print(
     json.dumps(
         data
