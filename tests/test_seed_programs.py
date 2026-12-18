@@ -28,8 +28,8 @@ from tests.html_helpers import compact_html
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def reseed_programs(database_url):
-    result = subprocess.run(
+def run_seed_programs(database_url):
+    return subprocess.run(
         [sys.executable, "-m", "seed_programs"],
         cwd=ROOT,
         env={**os.environ, "DATABASE_URL": database_url, "ENV": "dev"},
@@ -37,6 +37,10 @@ def reseed_programs(database_url):
         text=True,
         timeout=30,
     )
+
+
+def reseed_programs(database_url):
+    result = run_seed_programs(database_url)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -202,6 +206,36 @@ async def test_sample_and_followed_workouts_start_with_the_same_ordered_prescrip
                 (1, "Outdoor Walk"),
                 (2, "Walk and Bodyweight Strength"),
             ]
+
+
+async def test_sample_requires_exact_catalog_name_even_with_official_fallback(
+    anonymous_client, seeded_programs
+):
+    database_url, sessions = seeded_programs
+    await anonymous_client.get("/auth/login", follow_redirects=True)
+    programs = program_links(await anonymous_client.get("/programs"))
+    sample = programs.pop("Walk and Build")
+    async with sessions.begin() as db:
+        await db.delete(await db.get(Program, sample.rsplit("/", 1)[-1]))
+        walk = await db.scalar(
+            select(Exercise).where(Exercise.name == "Outdoor Walking")
+        )
+        walk.name = "Outdoor Walking (Official)"
+
+    failed = run_seed_programs(database_url)
+    assert failed.returncode == 1
+    assert "Seed the exercise catalog first. Missing: Outdoor Walking" in failed.stderr
+    assert program_links(await anonymous_client.get("/programs")) == programs
+
+    async with sessions.begin() as db:
+        (await db.get(Exercise, walk.id)).name = "Outdoor Walking"
+    reseed_programs(database_url)
+    assert (
+        program_links(await anonymous_client.get("/programs"))["Walk and Build"]
+        == sample
+    )
+    first, _ = workout_links(await anonymous_client.get(sample))
+    assert f'href="/exercises/{walk.id}"' in (await anonymous_client.get(first)).text
 
 
 async def test_reseeding_preserves_edited_walk_and_finished_cardio_result(
