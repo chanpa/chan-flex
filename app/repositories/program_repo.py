@@ -10,7 +10,6 @@ from app.db.models import (
     Workout,
     WorkoutExercise,
 )
-from app.db.models.program import open_run
 
 
 class ProgramRepository:
@@ -157,11 +156,6 @@ class ProgramRepository:
 
     async def last_closed_run_id(self, program_id: str) -> str | None:
         return await self.session.scalar(self._last_closed_run_query(program_id))
-
-    async def get_open_run(self, program_id: str) -> ProgramRun | None:
-        return await self.session.scalar(
-            select(ProgramRun).where(ProgramRun.program_id == program_id, open_run)
-        )
 
     async def create(
         self,

@@ -1,5 +1,7 @@
 import asyncio
 import re
+from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -59,11 +61,25 @@ async def test_finish_retry_and_last_session_deletion_retain_established_run_dat
     client, db_session, workout_with_exercise
 ):
     item = workout_with_exercise
-    started = await client.post(start_path(item["program"], item["workout"]))
+    start = start_path(item["program"], item["workout"])
+    first_url = (await client.post(start)).headers["location"]
+    first = await db_session.get(WorkoutSession, first_url.split("/")[-1])
+    run = await db_session.get(ProgramRun, first.program_run_id)
+    # Simulate a week between attempts even on databases with second precision.
+    first.started_at -= timedelta(days=7)
+    run.provisional_started_at = first.started_at
+    await db_session.commit()
+    assert (await client.post(f"{first_url}/abandon")).status_code == 303
+    detail = await client.get(f"/programs/{item['program'].id}")
+    assert "Ready to start" in compact_html(detail.text)
+
+    started = await client.post(start)
     session_url = started.headers["location"]
     session = await db_session.get(WorkoutSession, session_url.split("/")[-1])
-    run = await db_session.get(ProgramRun, session.program_run_id)
+    assert session.program_run_id == run.id
     began_at = session.started_at
+    await db_session.refresh(run)
+    assert run.provisional_started_at == began_at
 
     assert (
         await client.post(f"{session_url}/finish", data={"notes": "kept"})
@@ -79,7 +95,13 @@ async def test_finish_retry_and_last_session_deletion_retain_established_run_dat
     ).status_code == 303
     await db_session.refresh(run)
     assert run.started_on == began_at
-    assert await db_session.get(ProgramRun, run.id) is not None
+    progress = await client.get(
+        f"/progress/programs?program_id={item['program'].id}&run_id={run.id}"
+    )
+    local_start = began_at.replace(tzinfo=ZoneInfo("UTC")).astimezone(
+        ZoneInfo("Europe/Helsinki")
+    )
+    assert f"Run 1 · {local_start:%b %-d, %Y}" in compact_html(progress.text)
 
 
 @pytest.mark.asyncio

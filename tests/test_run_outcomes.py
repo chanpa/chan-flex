@@ -56,6 +56,18 @@ async def test_concurrent_start_blocks_completion(
     assert "Finish or abandon" in completion.text
 
 
+async def test_concurrent_completion_blocks_start(
+    client, workout_with_exercise, race_posts
+):
+    path = f"/programs/{workout_with_exercise['program'].id}"
+    start = f"{path}/workouts/{workout_with_exercise['workout'].id}/start"
+    completion, started = await race_posts(f"{path}/complete/new", start)
+    assert completion.status_code == 303
+    assert started.status_code == 409
+    assert "archived" in started.text
+    assert "Completed" in (await client.get("/programs?archived=true")).text
+
+
 @pytest.mark.parametrize("days, due", [(7, False), (13, False), (14, True), (70, True)])
 async def test_two_week_completion_is_only_a_suggestion(
     client, db_session, user, workout_with_exercise, days, due
@@ -158,8 +170,14 @@ async def test_old_stop_cannot_end_next_run(
 ):
     path = f"/programs/{workout_with_exercise['program'].id}"
     detail = (await client.get(path)).text
-    url = re.search(rf'action="({path}/{action}[^"]*)"', detail)[1]
-    assert (await client.post(url)).status_code == 303
-    assert (await client.post(f"{path}/{restart}")).status_code == 303
-    assert (await client.post(url)).status_code == 409
-    assert "Complete Run" in (await client.get(path)).text
+    for attempt in ("new", "restarted"):
+        url = re.search(rf'action="({path}/{action}[^"]*)"', detail)[1]
+        assert ("expected_run=new" in url) == (attempt == "new")
+        assert (await client.post(url)).status_code == 303
+        assert (await client.post(f"{path}/{restart}")).status_code == 303
+        detail = (await client.get(path)).text
+        current = re.search(rf'action="({path}/complete/[^"]+)"', detail)[1]
+        assert current != f"{path}/complete/new"
+        assert url not in detail
+        assert (await client.post(url)).status_code == 409
+        assert current in (await client.get(path)).text

@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     CardioResult,
-    ProgramRun,
     SessionSet,
     WorkoutSession,
 )
@@ -14,6 +13,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.session import CardioTimerChange, SessionSetLog
+from app.services import program_runs
 from app.services.cardio_results import (
     CardioOccurrence,
     parse_cardio_actuals,
@@ -134,20 +134,9 @@ class SessionWrites:
         if not exercises:
             raise WorkoutHasNoExercises("This workout has no exercises")
 
-        run = program.current_run
-        if run is None:
-            run = ProgramRun(program_id=program.id)
-            self.db.add(run)
-            self.db.expire(program, ["current_run"])
-            await self.db.flush()
-        session = WorkoutSession(
-            user_id=user_id, workout_id=workout_id, program_run_id=run.id
-        )
+        session = WorkoutSession(user_id=user_id, workout_id=workout_id)
         capture_prescription(session, exercises)
-        self.db.add(session)
-        await self.db.flush()
-        if run.started_on is None and run.provisional_started_at is None:
-            run.provisional_started_at = session.started_at
+        await program_runs.start_session(self.db, program, session)
         for occurrence in session.prescription:
             self._add_sets(session.id, occurrence)
         session_id = session.id
@@ -387,11 +376,7 @@ class SessionWrites:
         discard_pending_choices(session)
         session.notes = form.get("notes") or None
         session.finished_at = datetime.now(timezone.utc)
-        if session.program_run_id:
-            run = await self.db.get(ProgramRun, session.program_run_id)
-            if run and run.started_on is None:
-                run.started_on = session.started_at
-                run.provisional_started_at = None
+        await program_runs.finish_session(self.db, session)
         await self.db.commit()
 
     async def abandon(self, user_id: str, session_id: str) -> None:
@@ -399,19 +384,7 @@ class SessionWrites:
         session = await self._owned_session(user_id, session_id)
         if session.is_finished:
             raise SessionStateConflict("This session has already been finished.")
-        if session.program_run_id:
-            run = await self.db.get(ProgramRun, session.program_run_id)
-            if run and run.started_on is None:
-                remaining = await self.db.scalar(
-                    select(WorkoutSession.id)
-                    .where(
-                        WorkoutSession.program_run_id == run.id,
-                        WorkoutSession.id != session.id,
-                    )
-                    .limit(1)
-                )
-                if remaining is None:
-                    run.provisional_started_at = None
+        await program_runs.abandon_session(self.db, session)
         await self.db.delete(session)
         await self.db.commit()
 

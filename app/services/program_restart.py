@@ -2,11 +2,12 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityProgram, Program, ProgramRun
+from app.db.models import CommunityProgram, Program
 from app.repositories.program_repo import ProgramRepository
 from app.services.plan_mutations import PlanNotFound, PlanUnavailable
 from app.services.program_catalog import ProgramCatalog
 from app.services.program_following import apply_prescription
+from app.services.program_runs import ensure_open_run
 from app.services.restart_review import restart_review
 from app.services.user_writes import lock_user_writes
 
@@ -84,8 +85,8 @@ class ProgramRestart:
 
         program.is_archived = False
         program.following_paused = False
-        if program.current_run is None and ended_run:
-            db.add(ProgramRun(program_id=program.id))
+        if ended_run:
+            await ensure_open_run(db, program)
         return None
 
     async def _review_or_adopt(
