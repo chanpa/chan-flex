@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 import pytest
+from sqlalchemy import event
 
 from app.db.models import Exercise, ExerciseMuscle
 from app.db.models.exercise import (
@@ -467,9 +468,25 @@ async def test_other_cardio_exercise_stores_selected_supported_measurements(clie
     assert "Incline" not in page.text
 
 
-async def test_catalog_type_and_activity_filters_combine_with_search_equipment_and_pagination(
-    client, db_session
+@pytest.mark.parametrize("query", ["missing", "Match"])
+async def test_quick_search_skips_catalog_count(
+    client, db_session, filter_catalog, query
 ):
+    statements = []
+
+    @event.listens_for(db_session.bind.sync_engine, "before_cursor_execute")
+    def record_read(conn, cursor, statement, parameters, context, executemany):
+        if "exercises" in statement.lower():
+            statements.append(statement)
+
+    response = await client.get("/exercises/search", params={"q": query})
+    assert response.status_code == 200
+    assert statements
+    assert not any(re.search(r"\bcount\s*\(", sql, re.I) for sql in statements)
+
+
+@pytest.fixture
+async def filter_catalog(db_session):
     exercises = [
         Exercise(
             name=f"Filter Match Strength {index:02}",
@@ -523,6 +540,43 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     db_session.add_all(exercises)
     await db_session.commit()
 
+
+@pytest.mark.parametrize(
+    ("exercise_type", "search", "expected"),
+    [
+        ("strength", "mAtCh", [f"Filter Match Strength {i:02}" for i in range(10)]),
+        (
+            "cardio",
+            "mAtCh",
+            [
+                "Filter Match Cardio Walk 00",
+                "Filter Match Cardio Walk 01",
+                "Filter Match Treadmill",
+            ],
+        ),
+        ("cardio", "tReAd", ["Filter Match Treadmill"]),
+        ("cardio", "sTrEngTh", []),
+    ],
+)
+async def test_quick_search_matches_first_catalog_page(
+    client, filter_catalog, exercise_type, search, expected
+):
+    catalog = await client.get(
+        "/exercises", params={"type": exercise_type, "search": search, "limit": 10}
+    )
+    quick = await client.get(
+        "/exercises/search", params={"type": exercise_type, "q": search}
+    )
+    assert catalog.status_code == quick.status_code == 200
+    assert [item["name"] for item in quick.json()] == expected
+    assert [item["id"] for item in quick.json()] == re.findall(
+        r'href="/exercises/([0-9a-f-]{36})"', catalog.text
+    )
+
+
+async def test_catalog_type_and_activity_filters_combine_with_search_equipment_and_pagination(
+    client, filter_catalog
+):
     strength_page = await client.get(
         "/exercises",
         params={
@@ -530,6 +584,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
             "type": "strength",
             "muscle": "chest",
             "equipment": "barbell",
+            "activity_type": "walking",
         },
     )
     assert strength_page.status_code == 200
@@ -600,6 +655,8 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
             "search": "Filter Match",
             "type": "cardio",
             "activity_type": "walking",
+            "muscle": "chest",
+            "category": "strength",
             "limit": "1",
         },
     )
@@ -607,9 +664,12 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     assert cardio_next is not None
     cardio_next_url = html.unescape(cardio_next.group(1))
     cardio_query = parse_qs(cardio_next_url.split("?", 1)[1])
+    assert "muscle" not in cardio_query
+    assert "category" not in cardio_query
     assert cardio_query["type"] == ["cardio"]
     assert cardio_query["activity_type"] == ["walking"]
     paged_second = await client.get("/exercises" + cardio_next_url)
+    assert "2–2 of 2" in " ".join(paged_second.text.split())
     assert "Filter Match Cardio Walk 01" in paged_second.text
     assert "Filter Match Cardio Walk 00" not in paged_second.text
 
