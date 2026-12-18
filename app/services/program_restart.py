@@ -6,7 +6,7 @@ from app.db.models import Program
 from app.repositories.program_repo import ListingKey, ProgramRepository
 from app.services.plan_writes import PlanNotFound, PlanUnavailable
 from app.services.program_catalog import CatalogListing, ProgramCatalog
-from app.services.program_following import apply_prescription
+from app.services.personal_programs import apply_listing
 from app.services.program_lifecycle import restore_program
 from app.services.restart_review import restart_review
 from app.services.user_writes import lock_user_writes
@@ -91,6 +91,6 @@ class ProgramRestart:
         program.schedule = {}
         for workout in program.workouts:
             workout.is_archived = True
-        await apply_prescription(db, program, listing.snapshot, community=True)
+        await apply_listing(db, program, listing)
         program.source_revision = listing.revision
         return None

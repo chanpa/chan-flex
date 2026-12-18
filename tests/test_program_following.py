@@ -21,7 +21,7 @@ from app.db.models.exercise import (
 )
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
-from tests.html_helpers import publication_changes
+from tests.html_helpers import compact_html, publication_changes
 
 
 @pytest.fixture
@@ -263,6 +263,87 @@ def review_fields(response):
 def review_action(response):
     [action] = findall(r'action="([^"]+/restore\?ended_run=[^"]+)"', response.text)
     return action
+
+
+async def test_follow_and_adopt_preserve_repeated_exercise_and_alternative(
+    client, db_session, follower, community_listing, workout_with_exercise
+):
+    lift = workout_with_exercise["exercise"]
+    other = Exercise(name="Second lift", category=ExerciseCategory.STRENGTH)
+    db_session.add(other)
+
+    async def publish(revision, reps):
+        community_listing.revision = revision
+        community_listing.snapshot = {
+            **community_listing.snapshot,
+            "workouts": [
+                {
+                    "name": "Intervals",
+                    "notes": "Warm up first",
+                    "exercises": [
+                        {
+                            "name": lift.name,
+                            "sets": 3,
+                            "reps": reps,
+                            "notes": "Heavy",
+                            "alternatives": [
+                                {
+                                    "name": other.name,
+                                    "sets": 2,
+                                    "reps": 8,
+                                    "notes": "Easy",
+                                }
+                            ],
+                        },
+                        {
+                            "name": lift.name,
+                            "sets": 1,
+                            "reps": 12,
+                            "rest_seconds": 65,
+                            "notes": "Finish strong",
+                        },
+                    ],
+                }
+            ],
+        }
+        await db_session.commit()
+
+    async def check_workout(reps):
+        [url] = findall(
+            f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+        )
+        html = compact_html((await client.get(url)).text)
+        assert "Warm up first" in html
+        assert findall(r'href="/exercises/([a-f0-9-]+)"', html) == [
+            lift.id,
+            other.id,
+            lift.id,
+        ]
+        assert html.index(">Heavy<") < html.index(">or<") < html.index(">Easy<")
+        assert findall(r">([0-9]+)</p><p[^>]*>(?:sets|reps)</p>", html) == [
+            "3",
+            str(reps),
+            "2",
+            "8",
+            "1",
+            "12",
+        ]
+        assert html.index(">Easy<") < html.index(">Finish strong<")
+        assert "65s" in html
+        return url
+
+    await publish(1, 5)
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    original = await check_workout(5)
+    await publish(2, 6)
+    assert await check_workout(5) == original
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    review = await client.post(f"{copy}/restore")
+    adopted = await client.post(
+        review_action(review), data={**review_fields(review), "choice": "adopt"}
+    )
+    assert adopted.headers["location"] == copy
+    assert await check_workout(6) != original
 
 
 async def test_failed_adoption_preserves_plan_and_allows_exact_retry(
