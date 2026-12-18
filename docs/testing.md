@@ -281,7 +281,7 @@ closing. Repeat publish after interruption. It checks the remote branch,
 PR and checklist before continuing. A new revision needs fresh reviews,
 verification and evidence.
 
-GitHub [does not support conditional writes by default](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate).
+GitHub [does not support conditional writes by default](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests).
 Neither [issue updates](https://docs.github.com/en/rest/issues/issues#update-an-issue)
 nor [PR updates](https://docs.github.com/en/rest/pulls/pulls#update-a-pull-request)
 document a guard against a concurrent body edit. Another read can reveal
