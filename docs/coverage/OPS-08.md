@@ -225,5 +225,8 @@ and eligibility restored only after success.
 `test_legacy_interruption_pauses_overlap` check full status after PR
 reconciliation. While checks run or remain uncertain, status pauses the
 later worker and withholds the instruction to run verification again.
+The legacy case checks that a replacement attempt ID takes precedence
+even when older diagnostics remain. Recording success for the current
+head restores CI monitoring without a supersession warning.
 These rehearsals substitute
 GitHub and Make targets. Live checks and host power loss remain untested.

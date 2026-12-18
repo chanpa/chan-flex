@@ -534,17 +534,29 @@ def test_repeat_verification_pauses_overlap(repo, overlapping_worker, tmp_path):
         assert "Run verify" not in status
 
 
-def test_legacy_interruption_pauses_overlap(repo, overlapping_worker, tmp_path):
+@pytest.mark.parametrize("retain_attempts", [False, True])
+def test_legacy_interruption_pauses_overlap(
+    repo, overlapping_worker, tmp_path, retain_attempts
+):
     path = tmp_path / ".git/batches/100.json"
     data = json.loads(path.read_text())
     ticket = data["tickets"][1]
-    del ticket["verified"], ticket["attempts"]
+    del ticket["verified"]
+    if not retain_attempts:
+        del ticket["attempts"]
+    ticket["verification_attempt"] = "legacy-retry"
     path.write_text(json.dumps(data))
     status = repo(*BATCH, "status").stdout
     assert "Pause later worker #3" in status
-    assert "uncertain" in status
+    assert "Local verification legacy-retry uncertain" in status
     assert "Pause and confirm checks have stopped" in status
-    assert "Run verify" not in status
+    assert "run verify" not in status.lower()
+
+    ticket["verified"] = ticket["head"]
+    path.write_text(json.dumps(data))
+    status = repo(*BATCH, "status").stdout
+    assert "superseded" not in status
+    assert "Next: monitor CI" in status
 
 
 def test_failed_repeat_verification_revokes_eligibility(repo, published, tmp_path):

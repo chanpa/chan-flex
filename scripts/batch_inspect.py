@@ -92,17 +92,18 @@ def observe(ticket, prs, main, children, *, waiting):
 
 
 def verification_status(ticket):
-    if attempts := ticket.get("attempts"):
-        last = attempts[-1]
-        return last, attempt_outcome(ticket, last)
-    if ticket.get("verification_attempt") and not ticket.get("verified"):
-        return {"id": ticket["verification_attempt"]}, "uncertain"
+    current = ticket.get("verification_attempt")
+    attempts = ticket.get("attempts")
+    if attempts and attempts[-1]["id"] == current:
+        return attempts[-1], attempt_outcome(attempts[-1])
+    if current and ticket.get("verified") != ticket["head"]:
+        return {"id": current}, "uncertain"
+    if attempts and not current:
+        return attempts[-1], "superseded"
     return None, None
 
 
-def attempt_outcome(ticket, last):
-    if last["id"] != ticket.get("verification_attempt"):
-        return "superseded"
+def attempt_outcome(last):
     if "outcome" in last:
         return last["outcome"]
     try:
