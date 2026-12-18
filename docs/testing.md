@@ -227,3 +227,23 @@ networks, database files and image references after a failure or interruption.
 The daemon may keep build cache and shared base images. See
 [tag-push rehearsal](updates.md#rehearse-a-tag-push-ops-07) for the Chromium
 scenario and hosted checks.
+
+## Batch tooling
+
+Run `uv run pytest tests/test_workflow.py` to rehearse the
+[batch commands](../.agents/skills/implement-batch/SKILL.md) with temporary
+Git remotes, linked worktrees and a simulated GitHub CLI. No credentials
+are needed for these tests. For real batches use a full clone of
+chanpa/chan-flex with origin configured, authenticated gh and the normal
+local verification prerequisites. The CLI fetches Git refs and reads GitHub.
+Publication and merging remain manual.
+
+Put each closing keyword and issue reference on its own line in the PR
+description, for example `Closes #2`. The CLI ignores references embedded
+in prose. It expects merge commits containing the PR head and the CI
+workflow's verify check.
+Investigate ambiguous history manually. The audit requires a successful
+main push run for each exact merge SHA. It exits unsuccessfully on gaps.
+Verification runs make verify-local in the recorded worktree and sends
+its log to stderr. Keep the worktree clean. Cleanup uses git worktree
+remove without force, so save any ignored files you need first.

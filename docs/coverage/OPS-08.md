@@ -11,3 +11,19 @@
 For #225, `tests/test_workflow.py` checks story consistency, batch recovery, review invalidation and local verification reuse. The 37 race and transaction cases also passed on disposable PostgreSQL 17. Two deliberate Chromium failures using explicit and implicit contexts retained screenshots, traces, console and page errors. Two passing cases discarded their artifacts. Hosted failure upload remains untested.
 
 For the parallel CI split, pytest collection found 26 application journeys and 40 remaining cases. Their union matched all 66 browser tests without duplicates. The two jobs retain separate failure artifacts.
+
+For #245, the batch subprocess tests in `tests/test_workflow.py` passed.
+They cover ordered paged discovery, assignment and dependency reporting,
+manual and open PR blockers, linked checkout resume with preserved edits,
+changed or missing remote heads, integrated verification and repairs.
+They reject mismatched CI, missing verify checks and unresolved threads,
+and require main ancestry and issue closure before clean worktree removal.
+`test_failed_repeat_verification_revokes_eligibility` rejects a previously
+eligible head after a failed rerun. `test_cleanup_after_confirmed_merge_only`
+preserves untracked files hidden by Git configuration and ignored secrets and
+backups while allowing pytest cache removal.
+`test_ambiguous_closed_dependency_blocks_prepare` rejects two matching merges.
+`test_reconcile_queued_child_landed_after_init` resumes the queue only after
+confirming closure and a unique merge.
+The tests substitute GitHub CLI and a small verify-local target. A live
+batch with hosted checks remains pending.

@@ -7,17 +7,17 @@ Read AGENTS.md and docs/agents/issue-tracker.md. Act as coordinator. Respect the
 
 ## Start or resume
 
-Use `python3 scripts/batch.py PARENT show` from any worktree of this clone. State lives in the common Git directory under batches/PARENT.json. If absent, read the parent, page through `gh api --paginate repos/chanpa/chan-flex/issues/PARENT/sub_issues`, and confirm the requested order and scope. Check existing work and merged children before initializing the remaining queue once.
+Run these commands from any worktree of the same clone. Use Git, authenticated GitHub CLI with pagination and slurp support, Python 3 and the project prerequisites in docs/testing.md. The checkpoint lives in the common Git directory under batches/PARENT.json.
 
 ```sh
-python3 scripts/batch.py PARENT init FIRST SECOND THIRD
-python3 scripts/batch.py PARENT record FIRST queued --depends
-python3 scripts/batch.py PARENT record SECOND queued --depends FIRST
+python3 scripts/batch.py PARENT show
+# Only if absent, supply the explicitly requested order, including finished tickets.
+python3 scripts/batch.py PARENT init --github FIRST SECOND THIRD
 ```
 
-Append `--overlap` to init only for explicit permission to start during verification. Read each ticket and its `dependencies/blocked_by` endpoint before recording dependencies. Use an empty --depends for none. Verify external dependencies on main separately. Respect assignees and manual blockers. Never silently reorder.
+Append --overlap only for explicit permission. GitHub discovery pages through children and PRs, checks native dependencies, assignment and triage labels, and records verified merges. Read the issue and comments for manual blockers. Never silently reorder. Bare init remains an offline checkpoint command. Existing checkpoints work without reinitialization.
 
-On every resume, fetch origin, compare the checkpoint with `git worktree list --porcelain`, status, local and remote SHAs, open PRs and merged history. For each PR check `gh pr view PR --json state,headRefOid,baseRefName,mergeCommit,mergeable,reviewDecision,statusCheckRollup` and `gh run view RUN --json headSha,status,conclusion`. Recover missing observations before creating anything. Stop on unexplained divergence. Preserve existing edits.
+Repeat prepare with the same arguments to validate a prepared checkout. Use reconcile for a published ticket. If a queued child landed after initialization, run `python3 scripts/batch.py PARENT reconcile ISSUE` before preparing the next ticket. A closed issue or dependency needs exactly one linked merge with confirmed ancestry on main. Stop on unexplained differences, inspect Git worktrees and the live PR, and preserve edits. Only record a moved revision after accounting for its changes. Never overwrite or recreate a checkpoint to resume.
 
 ## Ticket session
 
@@ -33,7 +33,8 @@ If the skill is unavailable, record the blocker and pause the ticket. If fresh w
 
 Use `python3 scripts/batch.py PARENT record ISSUE STAGE` with these arguments at each handoff. Repeat the current stage with --note to record findings, decisions, fixes or interruptions. Use full SHAs.
 
-1. Prepare a clean worktree off latest origin/main. Record `implementing --branch BRANCH --worktree ABSOLUTE_PATH --base BASE --head HEAD`. Launch the ticket session above.
-2. After any earlier merge, have the ticket session integrate latest main and repeat review if the diff or base changed. Record `review --base BASE --head HEAD`. Use the session's independent reports for that exact base and head. Record each result with `review --standards pass` or `review --spec blocked --note "finding"`. Record optional suggestions separately. For blockers, integration changes or failed CI return to implementing, have the ticket session delegate fixes to a fresh implementer, record the fix and repeat both reviews on the updated head.
-3. After both pass, push the reviewed branch from a clean checkout. Open or update the PR with validation evidence. Find the CI run via `gh run list --event pull_request --commit HEAD`. Record `verifying --pr PR --run RUN`. Watch with `sh scripts/watch-ci.sh RUN`. Apply the tracker overlap rule. Pause any later worker before fixing this ticket.
-4. Confirm the run matches the PR head, all required checks passed, reviews are resolved and latest origin/main is an ancestor. With merge permission, use `gh pr merge PR --match-head-commit HEAD` with the repository's merge method. Confirm the merge commit is on fetched origin/main and verify issue closure. Record `merged --merge SHA`. Retain the checkpoint for resume. Clean up only owned, clean worktrees after verifying the merge. Check parent acceptance criteria after the final child.
+1. Run `python3 scripts/batch.py PARENT prepare ISSUE KIND ABSOLUTE_PATH` with the branch kind (for example feature) and a fresh path. This fetches main, refreshes blockers and open PRs and records the integration worktree. Launch the ticket session above.
+2. Integrate latest main after any earlier merge. Record `review --base BASE --head HEAD` and the independent results separately with `review --standards pass` and `review --spec pass`. Record blockers with blocked and --note, keeping optional suggestions separate. For repairs return to implementing, delegate fixes to a fresh implementer and repeat both reviews on the updated revision.
+3. Run `python3 scripts/batch.py PARENT verify ISSUE` for local checks. A rerun clears previous local verification before starting. Only after both reviews and verification pass, push the reviewed branch from a clean checkout. Open or update the PR with validation evidence and a separate Closes #ISSUE line. Run `python3 scripts/batch.py PARENT reconcile ISSUE` once the verify check appears to associate the PR and CI run. Watch with `sh scripts/watch-ci.sh RUN`. Follow the tracker overlap rule and pause later work for repairs.
+4. Run `python3 scripts/batch.py PARENT eligible ISSUE` immediately before merging. Only with maintainer permission use `gh pr merge PR --match-head-commit HEAD --merge`. Re-run reconcile to confirm ancestry and issue closure. From another checkout use `python3 scripts/batch.py PARENT cleanup ISSUE` only for an owned clean worktree. Inspect ignored files before cleanup. Cleanup treats root .venv, .uv-bin, .pytest_cache, .ruff_cache, node_modules, build, dist and wheels directories, cached Python bytecode and the generated story coverage report as disposable. Move any valuable files elsewhere. Other ignored files block removal. Retain the checkpoint.
+5. Run `python3 scripts/batch.py PARENT audit` after the final merge. Resolve gaps for every child, including earlier merges, and verify the parent criteria before closing it.

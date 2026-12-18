@@ -1,0 +1,475 @@
+"""Read GitHub observations and reconcile them with the local clone."""
+
+import json
+import re
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+
+REPO = "chanpa/chan-flex"
+
+
+def output(*cmd, cwd=None):
+    return subprocess.check_output(cmd, cwd=cwd, text=True).strip()
+
+
+def git(*args, cwd=None):
+    return output("git", *args, cwd=cwd)
+
+
+def api(path):
+    return json.loads(output("gh", "api", f"repos/{REPO}/{path}"))
+
+
+def pages(path):
+    data = json.loads(
+        output("gh", "api", f"repos/{REPO}/{path}", "--paginate", "--slurp")
+    )
+    return [row for page in data for row in page]
+
+
+def fetch():
+    git("fetch", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*")
+    return git("rev-parse", "origin/main")
+
+
+def ancestor(head, base="origin/main"):
+    return (
+        subprocess.run(["git", "merge-base", "--is-ancestor", head, base]).returncode
+        == 0
+    )
+
+
+def children(parent):
+    api(f"issues/{parent}")
+    return [i["number"] for i in pages(f"issues/{parent}/sub_issues")]
+
+
+def pulls():
+    return pages("pulls?state=all&per_page=100")
+
+
+def linked(pr, number):
+    return re.search(
+        rf"^[ \t]*(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+"
+        rf"(?:{REPO})?#{number}[ \t]*\r?$",
+        pr["body"] or "",
+        re.I | re.M,
+    )
+
+
+def landed(number, prs):
+    return [
+        p
+        for p in prs
+        if p["merged_at"]
+        and p["base"]["ref"] == "main"
+        and linked(p, number)
+        and ancestor(p["merge_commit_sha"])
+        and ancestor(p["head"]["sha"], p["merge_commit_sha"])
+    ]
+
+
+def inspect_issue(number, prs):
+    issue = api(f"issues/{number}")
+    deps = pages(f"issues/{number}/dependencies/blocked_by")
+    blockers = [f"Assigned to {a['login']}" for a in issue["assignees"]]
+    for label in issue.get("labels", []):
+        if label["name"] in {
+            "needs-info",
+            "needs-triage",
+            "ready-for-human",
+            "wontfix",
+            "blocked",
+        }:
+            blockers.append(label["name"])
+    for dep in deps:
+        if dep["state"] != "closed" or len(landed(dep["number"], prs)) != 1:
+            blockers.append(f"Dependency #{dep['number']} unresolved on main")
+    result = dict(
+        title=issue["title"], depends=[d["number"] for d in deps], blockers=blockers
+    )
+    matches = landed(number, prs)
+    if issue["state"] == "closed" and len(matches) == 1:
+        pr = matches[0]
+        result.update(
+            stage="merged",
+            pr=pr["number"],
+            merge=pr["merge_commit_sha"],
+            head=pr["head"]["sha"],
+        )
+    elif matches or issue["state"] != "open":
+        blockers.append("Check issue closure and merge ancestry")
+    return result
+
+
+def discover(parent, batch):
+    fetch()
+    scope = children(parent)
+    prs = pulls()
+    batch["open_prs"] = [p["number"] for p in prs if p["state"] == "open"]
+    for ticket in batch["tickets"]:
+        if ticket["issue"] not in scope:
+            raise ValueError(f"Not a child of #{parent}: #{ticket['issue']}")
+        ticket.update(inspect_issue(ticket["issue"], prs))
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def checkout(ticket, *, merged=False, published=False):
+    path = Path(ticket["worktree"])
+    branch = ticket["branch"]
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    require(
+        git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=path)
+        == common
+        and git("rev-parse", "--show-toplevel", cwd=path) == str(path),
+        "Wrong worktree",
+    )
+    require(git("branch", "--show-current", cwd=path) == branch, "Wrong branch")
+    require(
+        not git("status", "--porcelain", "--untracked-files=normal", cwd=path),
+        "Dirty worktree",
+    )
+    head = git("rev-parse", "HEAD", cwd=path)
+    require(head == ticket["head"], "Local head moved. Reconcile the checkpoint")
+    if merged:
+        return head
+    remote = git(
+        "for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"
+    )
+    require(
+        remote == head
+        or not published
+        and (
+            not remote
+            and not ticket.get("pr")
+            or remote
+            and remote == ticket.get("published_head")
+            and ancestor(remote, head)
+        ),
+        "Missing or divergent remote head",
+    )
+    return head
+
+
+def prepare(parent, batch, ticket, kind, path, update):
+    main = fetch()
+    number = ticket["issue"]
+    require(number in children(parent), "No longer a child")
+    prs = pulls()
+    info = inspect_issue(number, prs)
+    require(not info.get("stage"), "Already merged. Reconcile first")
+    require(not info["blockers"], ", ".join(info["blockers"]))
+    allowed = {ticket.get("pr")}
+    if batch["overlap"] and ticket["stage"] in ("queued", "implementing"):
+        allowed.update(t["pr"] for t in batch["tickets"] if t["stage"] == "verifying")
+    for pr in prs:
+        if pr["state"] == "open":
+            require(pr["number"] in allowed, f"Reconcile existing PR #{pr['number']}")
+    slug = re.sub("[^a-z0-9]+", "-", info["title"].lower()).strip("-")
+    require(
+        re.fullmatch("[a-z][a-z0-9-]*", kind) and slug, "Invalid branch kind or slug"
+    )
+    branch = f"{kind}/{number}-{slug}"
+    require(
+        path.is_absolute() and not path.is_symlink(), "Supply an absolute worktree path"
+    )
+    path = path.resolve()
+    if ticket["stage"] != "queued":
+        require(
+            ticket.get("branch") == branch and ticket.get("worktree") == str(path),
+            "Worktree or branch mismatch",
+        )
+        checkout(ticket)
+        return
+    local = git("for-each-ref", "--format=%(objectname)", f"refs/heads/{branch}")
+    require(
+        not git(
+            "for-each-ref", "--format=%(objectname)", f"refs/remotes/origin/{branch}"
+        ),
+        "Existing remote branch. Reconcile first",
+    )
+    update(
+        batch,
+        number,
+        "implementing",
+        dict(**info, branch=branch, worktree=str(path), head=main, base=main),
+    )
+    current = next(t for t in batch["tickets"] if t["issue"] == number)
+    if not local:
+        require(not path.exists(), "Worktree path already exists")
+        git("worktree", "add", "-b", branch, str(path), main)
+        current["owner"] = uuid.uuid4().hex
+        marker(path).write_text(current["owner"])
+    checkout(current)
+
+
+def integrated(ticket, *, published=False):
+    main = fetch()
+    head = checkout(ticket, published=published)
+    require(
+        main == ticket["base"] and head != main and ancestor(main, head),
+        "Review the integrated revision against latest main",
+    )
+    return head
+
+
+def verify(ticket):
+    require(
+        ticket["stage"] in ("review", "verifying"), "Record the review revision first"
+    )
+    head = integrated(ticket)
+    subprocess.run(
+        ["make", "verify-local"], cwd=ticket["worktree"], stdout=sys.stderr, check=True
+    )
+    integrated(ticket)
+    ticket["verified"] = head
+    ticket["history"].append(dict(stage=ticket["stage"], verified=head))
+
+
+def view(command, number, fields):
+    return json.loads(
+        output("gh", command, "view", str(number), "--repo", REPO, "--json", fields)
+    )
+
+
+def evidence(ticket, prs):
+    head = integrated(ticket, published=True)
+    require(ticket.get("verified") == head, "Missing local verification. Run verify")
+    active = [p for p in prs if p["state"] == "open"]
+    require(
+        len(active) == 1 and linked(active[0], ticket["issue"]),
+        "Expected one open PR closing this issue",
+    )
+    number = active[0]["number"]
+    require(ticket.get("pr", number) == number, "Recorded PR mismatch")
+    pr = view(
+        "pr",
+        number,
+        "number,state,headRefOid,headRefName,isCrossRepository,baseRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup",
+    )
+    require(
+        pr["state"] == "OPEN"
+        and pr["baseRefName"] == "main"
+        and not pr["isCrossRepository"]
+        and pr["headRefName"] == ticket["branch"]
+        and pr["headRefOid"] == head,
+        "PR head or base mismatch",
+    )
+    checks = pr["statusCheckRollup"] or []
+    verify = [c for c in checks if c.get("name") == "verify"]
+    require(len(verify) == 1, "Missing or ambiguous verify check")
+    match = re.match(
+        rf"https://github.com/{REPO}/actions/runs/(\d+)/",
+        verify[0].get("detailsUrl") or "",
+    )
+    require(match, "Missing CI run for verify")
+    run_id = int(match[1])
+    run = view("run", run_id, "databaseId,event,workflowName,headSha,status,conclusion")
+    require(
+        run["databaseId"] == run_id
+        and run["event"] == "pull_request"
+        and run["workflowName"] == "CI"
+        and run["headSha"] == head,
+        "CI run mismatch",
+    )
+    return number, run_id, run, pr
+
+
+def confirmed_merge(ticket, prs):
+    fetch()
+    matches = landed(ticket["issue"], prs)
+    require(len(matches) == 1, "Confirm PR merge ancestry on main")
+    pr = matches[0]
+    require(
+        pr["number"] == ticket.get("pr") and pr["head"]["sha"] == ticket["head"],
+        "Merged PR or head mismatch",
+    )
+    require(
+        api(f"issues/{ticket['issue']}")["state"] == "closed", "Confirm issue closure"
+    )
+    return pr["merge_commit_sha"]
+
+
+def marker(path):
+    return Path(git("rev-parse", "--absolute-git-dir", cwd=path)) / "batch-owner"
+
+
+def cleanup(ticket):
+    require(
+        ticket["stage"] == "merged" and ticket.get("owner"), "No owned merged worktree"
+    )
+    require(confirmed_merge(ticket, pulls()) == ticket["merge"], "Merge SHA changed")
+    path = ticket["worktree"]
+    checkout(ticket, merged=True)
+    require(marker(path).read_text() == ticket["owner"], "Worktree ownership changed")
+    require(not Path.cwd().is_relative_to(path), "Run cleanup from another worktree")
+    ignored = subprocess.check_output(
+        ["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard"],
+        cwd=path,
+    )
+    for name in ignored.split(b"\0"):
+        if name and not name.startswith(
+            (
+                b".venv/",
+                b".uv-bin/",
+                b".pytest_cache/",
+                b".ruff_cache/",
+                b"node_modules/",
+                b"build/",
+                b"dist/",
+                b"wheels/",
+            )
+        ):
+            require(
+                b"__pycache__" in name.split(b"/")
+                and name.endswith(b".pyc")
+                or name == b"docs/story-coverage.generated.md",
+                f"Ignored file requires inspection: {name!r}",
+            )
+    git("worktree", "remove", path)
+    ticket.pop("owner")
+
+
+def reconcile(parent, batch, ticket, update):
+    if ticket["stage"] == "queued":
+        number = ticket["issue"]
+        fetch()
+        require(number in children(parent), "No longer a child")
+        info = inspect_issue(number, pulls())
+        require(info.get("stage") == "merged", "Check issue closure and merge ancestry")
+        ticket.update(info)
+        ticket["history"].append(info)
+        return
+    prs = pulls()
+    if any(p["number"] == ticket.get("pr") and p["merged_at"] for p in prs):
+        merge = confirmed_merge(ticket, prs)
+        if ticket["stage"] != "merged":
+            update(batch, ticket["issue"], "merged", dict(merge=merge))
+        else:
+            require(ticket["merge"] == merge, "Merge SHA changed")
+        return
+    number, run_id, _, _ = evidence(ticket, prs)
+    update(
+        batch,
+        ticket["issue"],
+        "verifying",
+        dict(pr=number, run=run_id, published_head=ticket["head"]),
+    )
+
+
+def eligible(ticket):
+    require(
+        ticket["stage"] == "verifying"
+        and ticket.get("spec") == ticket.get("standards") == "pass",
+        "Missing current reviews",
+    )
+    number, run_id, run, pr = evidence(ticket, pulls())
+    require(
+        ticket["run"] == run_id
+        and run["status"] == "completed"
+        and run["conclusion"] == "success",
+        "CI run changed or unsuccessful",
+    )
+    for check in pr["statusCheckRollup"]:
+        if "conclusion" in check:
+            require(
+                check["status"] == "COMPLETED"
+                and (
+                    check["conclusion"] == "SUCCESS"
+                    or check["name"] != "verify"
+                    and check["conclusion"] == "SKIPPED"
+                ),
+                "Check pending or failed",
+            )
+        else:
+            require(check["state"] == "SUCCESS", "Status pending or failed")
+    query = """query($n:Int!,$endCursor:String){
+      repository(owner:"chanpa",name:"chan-flex"){pullRequest(number:$n){
+        reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{isResolved}}
+      }}
+    }"""
+    threads = json.loads(
+        output(
+            "gh",
+            "api",
+            "graphql",
+            "--paginate",
+            "--slurp",
+            "-F",
+            f"n={number}",
+            "-f",
+            f"query={query}",
+        )
+    )
+    require(
+        threads
+        and all(
+            t["isResolved"]
+            for page in threads
+            for t in page["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
+        ),
+        "Check unresolved review threads",
+    )
+    require(
+        pr["reviewDecision"] in ("", "APPROVED")
+        and pr["mergeable"] == "MERGEABLE"
+        and pr["mergeStateStatus"] == "CLEAN",
+        "PR is not clean and mergeable",
+    )
+
+
+def main_verified(sha):
+    runs = json.loads(
+        output(
+            "gh",
+            "run",
+            "list",
+            "--repo",
+            REPO,
+            "--workflow",
+            "ci.yml",
+            "--branch",
+            "main",
+            "--event",
+            "push",
+            "--commit",
+            sha,
+            "--limit",
+            "1",
+            "--json",
+            "headBranch,event,headSha,status,conclusion",
+        )
+    )
+    return runs and runs[0] == dict(
+        event="push",
+        headBranch="main",
+        headSha=sha,
+        status="completed",
+        conclusion="success",
+    )
+
+
+def audit(parent):
+    fetch()
+    prs = pulls()
+    scope = children(parent)
+    require(scope, "No children found")
+    failed = False
+    for number in scope:
+        issue = api(f"issues/{number}")
+        gaps = re.findall(r"^\s*[-*+]\s+\[ \].*$", issue["body"] or "", re.M)
+        matches = landed(number, prs)
+        if issue["state"] != "closed" or len(matches) != 1:
+            gaps.append("unresolved issue or merge on main")
+        if len(matches) == 1 and not main_verified(matches[0]["merge_commit_sha"]):
+            gaps.append("missing main verification")
+        print(f"#{number}", ", ".join(gaps) or "verified")
+        if gaps:
+            failed = True
+    require(not failed, "Audit gaps remain")

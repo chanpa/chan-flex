@@ -67,7 +67,7 @@ def update(batch, issue, stage, fields):
     if changed and stage in {"verifying", "merged"}:
         raise ValueError("Review the updated tree first")
     if changed or stage == "implementing":
-        for key in ("standards", "spec", "run"):
+        for key in ("standards", "spec", "run", "verified"):
             ticket.pop(key, None)
     if stage in {"verifying", "merged"} and not (
         ticket.get("pr")
@@ -81,14 +81,31 @@ def update(batch, issue, stage, fields):
     tickets[index] = ticket
 
 
+def save(path, batch):
+    with NamedTemporaryFile("w", dir=path.parent, delete=False) as tmp:
+        json.dump(batch, tmp, indent=2)
+        tmp.write("\n")
+    Path(tmp.name).replace(path)
+
+
 def main():
+    import batch_live as live
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("parent", type=int)
     commands = parser.add_subparsers(dest="action", required=True)
     init = commands.add_parser("init")
     init.add_argument("order", type=int, nargs="+")
     init.add_argument("--overlap", action="store_true")
+    init.add_argument("--github", action="store_true")
     commands.add_parser("show")
+    commands.add_parser("audit")
+    for command in ("verify", "reconcile", "eligible", "cleanup"):
+        commands.add_parser(command).add_argument("issue", type=int)
+    prepare = commands.add_parser("prepare")
+    prepare.add_argument("issue", type=int)
+    prepare.add_argument("kind")
+    prepare.add_argument("path", type=Path)
     record = commands.add_parser("record")
     record.add_argument("issue", type=int)
     record.add_argument("stage", choices=STAGES)
@@ -109,14 +126,48 @@ def main():
     with path.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
+            if args.action == "audit":
+                live.audit(args.parent)
+                return
             if args.action == "init":
                 if path.exists():
                     parser.error("Already initialized. Use show to resume")
                 batch = initialize(args.order, args.overlap)
+                if args.github:
+                    live.discover(args.parent, batch)
             else:
                 batch = json.loads(path.read_text())
                 if batch["version"] != 1:
                     parser.error("Unknown checkpoint version")
+                if args.action in (
+                    "prepare",
+                    "verify",
+                    "reconcile",
+                    "eligible",
+                    "cleanup",
+                ):
+                    ticket = next(
+                        (t for t in batch["tickets"] if t["issue"] == args.issue), None
+                    )
+                    live.require(ticket, "Unknown ticket")
+                    if args.action == "eligible":
+                        live.eligible(ticket)
+                        print(
+                            f"#{args.issue} eligible at {ticket['head']}. Maintainer permission required"
+                        )
+                        return
+                    elif args.action == "cleanup":
+                        live.cleanup(ticket)
+                    elif args.action == "reconcile":
+                        live.reconcile(args.parent, batch, ticket, update)
+                    elif args.action == "verify":
+                        if ticket.pop("verified", None):
+                            save(path, batch)
+                        live.verify(ticket)
+                    else:
+                        live.prepare(
+                            args.parent, batch, ticket, args.kind, args.path, update
+                        )
                 if args.action == "record":
                     fields = {
                         k: v
@@ -125,14 +176,11 @@ def main():
                         and k not in {"parent", "action", "issue", "stage"}
                     }
                     update(batch, args.issue, args.stage, fields)
-        except (ValueError, FileNotFoundError) as err:
+        except (ValueError, OSError, subprocess.CalledProcessError, KeyError) as err:
             parser.error(str(err))
-        output = json.dumps(batch, indent=2)
         if args.action != "show":
-            with NamedTemporaryFile("w", dir=folder, delete=False) as tmp:
-                tmp.write(output + "\n")
-            Path(tmp.name).replace(path)
-        print(output)
+            save(path, batch)
+        print(json.dumps(batch, indent=2))
 
 
 if __name__ == "__main__":
