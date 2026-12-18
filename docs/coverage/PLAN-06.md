@@ -14,4 +14,4 @@
 
 `test_program_restore_keeps_independent_workout_archive` reloads both Workout lists after a blocked archive, Finish, retry and restore. The previously available Workout returns to planning. The independently archived Workout still rejects starts until explicitly restored.
 
-`test_official_upgrade_review_preserves_history` verifies separate published and private changes, the Monday warning, retention on Keep, removal on adoption, and rejection after either a publication or private plan edit. SQLite HTTP coverage includes preview restore and direct restart. Browser adoption of an Official revision remains open.
+`test_official_upgrade_review_preserves_history` verifies separate published and private changes, the Monday warning, retention on Keep, removal on adoption, and rejection after either a publication or private plan edit. SQLite HTTP coverage includes preview restore and direct restart. At 390 and 1280 px, `test_past_programs` restores a revision 1 Official copy with Keep my plan, checks its edited name and earlier Session, then restarts another copy after the replacement warning and verifies adoption restores the published name.

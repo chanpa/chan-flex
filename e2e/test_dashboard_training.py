@@ -24,6 +24,16 @@ def seed_program(db, owner_id, exercise_id, name, sequence):
     return program.id
 
 
+async def finish_workout(page):
+    page.once("dialog", lambda dialog: dialog.accept())
+    await (
+        page.locator("#finish-form")
+        .get_by_role("button", name="Finish Workout")
+        .click()
+    )
+    await expect(page.get_by_role("region", name="Session totals")).to_be_visible()
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("width", [390, 1280], ids=["mobile", "desktop"])
 async def test_dashboard_trains_across_two_programs(browser_app, width):
@@ -75,12 +85,7 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
                 await expect(programs).to_be_visible()
 
             async def finish():
-                page.once("dialog", lambda dialog: dialog.accept())
-                await (
-                    page.locator("#finish-form")
-                    .get_by_role("button", name="Finish Workout")
-                    .click()
-                )
+                await finish_workout(page)
                 await dashboard()
 
             await dashboard()
@@ -379,12 +384,7 @@ async def test_pause_resume_current_programs(browser_app, width):
                     "el => getComputedStyle(el).color"
                 )
                 await start.click()
-                page.once("dialog", lambda dialog: dialog.accept())
-                await (
-                    page.locator("#finish-form")
-                    .get_by_role("button", name="Finish Workout")
-                    .click()
-                )
+                await finish_workout(page)
                 await page.goto(base)
                 next_label = await suggestion.get_attribute("aria-label")
                 await page.goto(base + "/programs")
