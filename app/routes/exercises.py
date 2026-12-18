@@ -21,11 +21,8 @@ from app.services.activity_types import (
     exercise_supported_measurements,
     measurement_display,
 )
-from app.services.cardio_targets import (
-    distance_unit,
-    target_measurements,
-)
 from app.services.muscles import MUSCLE_ROLE_COLORS
+from app.services.workout_views import workout_exercise_selection
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 
@@ -127,14 +124,10 @@ async def search_exercises(
     exercises, _ = await repo.get_all(search=q, exercise_type=exercise_type, limit=10)
     return [
         {
-            "id": e.id,
-            "name": e.name,
+            **workout_exercise_selection(e),
             "equipment": e.equipment.value if e.equipment else None,
             "category": e.category.value if e.category else None,
-            "exercise_type": e.exercise_type.value,
             "activity_type": e.activity_type.value if e.activity_type else None,
-            "target_measurements": [m.value for m in target_measurements(e)],
-            "distance_unit": distance_unit(e) if e.activity_type else None,
         }
         for e in exercises
     ]

@@ -439,3 +439,79 @@ async def test_rejection_during_drag_keeps_preview_until_drop(
         await expect(cards).to_contain_text(final)
         await page.reload()
         await expect(cards).to_contain_text(final)
+
+
+async def test_retry_swimming_alternative_after_invalid_distance(browser_app):
+    base = browser_app["base_url"]
+    program, workout, _ = prepare_workout(browser_app["database_url"], "Pool training")
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": 390, "height": 844})
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base,
+                    }
+                ]
+            )
+            await page.goto(f"{base}/programs/{program}/workouts/{workout}")
+            await prescribe(page, "Goblet Squat")
+            await prescribe(page, "Barbell Bench Press", alternative=True, sets=4)
+            rows = page.locator("[data-workout-exercise-id]")
+            edit = rows.last.get_by_role("link", name="Edit", exact=True)
+            await edit.click()
+            sets = page.get_by_label("Sets", exact=True)
+            await expect(sets).to_have_value("4")
+            await page.locator("#exercise-search").fill("Swimming")
+            await (
+                page.locator("#exercise-results")
+                .get_by_text("Swimming", exact=True)
+                .click()
+            )
+
+            async def expect_swimming():
+                await expect(page.locator("#selected-exercise-name")).to_have_text(
+                    "Swimming"
+                )
+                await expect(
+                    page.locator("#cardio-targets label:visible")
+                ).to_have_text(
+                    [
+                        "Duration (hh:mm:ss)",
+                        "Distance (m)",
+                        "Average heart rate (bpm)",
+                        "Calories (kcal)",
+                    ]
+                )
+                await expect(sets).to_be_disabled()
+                await expect(sets).to_be_hidden()
+
+            await expect_swimming()
+            distance = page.get_by_label("Distance (m)")
+            notes = page.get_by_label("Notes")
+            await distance.fill("0")
+            await notes.fill("Easy laps")
+            save = page.get_by_role("button", name="Save changes")
+            await save.click()
+            await expect(page.get_by_role("alert")).to_contain_text(
+                "Distance must be greater than zero"
+            )
+            await expect_swimming()
+            await expect(distance).to_have_value("0")
+            await expect(notes).to_have_value("Easy laps")
+            await distance.fill("500.5")
+            await save.click()
+            await expect(rows.last).to_contain_text("500.5 m")
+            await page.reload()
+            await expect(rows).to_have_count(2)
+            await expect(rows.first).to_contain_text("Goblet Squat")
+            await edit.click()
+            await expect_swimming()
+            await expect(distance).to_have_value("500.5")
+            await expect(notes).to_have_value("Easy laps")
+            await expect(sets).to_have_value("")
+        finally:
+            await browser.close()
