@@ -2,8 +2,10 @@
 
 ## Current browser evidence
 
-`test_adoption_retries_preserve_finished_session_and_old_workout` checks the same Program retains two Runs, one earlier session, the original prescription and 320 kg volume after duplicate confirmation. `e2e/test_cardio_plan_progress.py` opens a selected archived Run’s contributing session on phone and desktop. `test_session_history_links_summaries_deletion_and_empty_state` opens an Active Session and a Finished Session from history and follows the empty-history link as a user with no Sessions.
+`e2e/test_cardio_plan_progress.py` opens a selected archived Run’s contributing session on phone and desktop. `test_session_history_links_summaries_deletion_and_empty_state` opens an Active Session and a Finished Session from history and follows the empty-history link as a user with no Sessions.
 
 ## Other evidence and remaining checks
+
+`test_adoption_retries_preserve_finished_session_and_old_workout` checks the same Program retains two Runs, one earlier session, the original prescription and 320 kg volume after duplicate confirmation.
 
 `test_history_totals_keep_saved_cardio_after_replacing_targets_and_archiving` checks owner-only history and access. Existing simultaneous Active Sessions remain individually addressable. `tests/test_exercise_types.py::test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade` verifies exact owner/archive/session/prescription/strength-and-cardio-result preservation against the same fixture after each of two upgrades, one initial Run per Program with history, and no duplicates/orphans. Browser upgrade and untrained-Program migration coverage remain pending.

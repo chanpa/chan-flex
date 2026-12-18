@@ -28,7 +28,16 @@ Maintain one file per current product story ID. Add the file when the story is r
 
 Browse [evidence by story](coverage/) or run `make coverage` to generate
 `docs/story-coverage.generated.md` locally. Edit the individual files.
-Use `make check-coverage` to check IDs and both evidence sections.
+Use `make check-coverage` to check IDs and both evidence sections. Under
+Current browser evidence, cite Chromium tests from `e2e/` by name or by
+pytest path, such as `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`.
+Use the full path if a name occurs in both suites. Put unit and HTTP tests
+from `tests/` under Other evidence and remaining checks. Describe manual
+browser checks in prose or use a dash when there is no evidence.
+
+The checker reads Python definitions without running tests. It catches
+known tests in the wrong column. Reviewers still need to verify unfamiliar
+references, manual observations and the assertions behind each claim.
 
 
 The planning-to-recording journey starts with a UI-created Program and Workout, then starts and resumes that Workout in Chromium.

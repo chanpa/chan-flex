@@ -27,3 +27,8 @@ For #247, `test_audit_includes_previous_children_outside_scope` still
 reported missing main verification using simulated Actions responses.
 Only local checks gained cancellation. Hosted PR, main and release workflows
 are unchanged. Live release publication was outside this rehearsal.
+
+For #248, the existing coverage check in the source verification path
+passed locally after reclassifying the lower-level evidence. A disposable
+copy with an HTTP citation in OPS-08 browser evidence failed with exit
+status 2. Hosted verification and release publication were outside this check.
