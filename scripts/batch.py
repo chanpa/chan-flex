@@ -182,10 +182,14 @@ def save(path, batch):
     Path(tmp.name).replace(path)
 
 
+def finish_attempt(ticket, outcome):
+    ticket["attempts"][-1].update(outcome=outcome, ended=datetime.now(UTC).isoformat())
+
+
 def supersede(ticket):
     attempts = ticket.get("attempts")
     if attempts and "outcome" not in attempts[-1]:
-        attempts[-1].update(outcome="superseded", ended=datetime.now(UTC).isoformat())
+        finish_attempt(ticket, "superseded")
 
 
 def verify(path, lock, batch, ticket, live):
@@ -249,7 +253,7 @@ def run_attempt(path, lock, batch, ticket, live, log):
             fcntl.flock(lock, fcntl.LOCK_EX)
             latest, updated = current()
             check_order(latest, updated, "verifying")
-            head = live.integrated(updated)
+            head = live.integrated(updated, log=log)
             updated["verified"] = head
             updated["history"].append(dict(stage=updated["stage"], verified=head))
     except BaseException as exc:
@@ -257,16 +261,11 @@ def run_attempt(path, lock, batch, ticket, live, log):
         latest, updated = reload_ticket()
         if updated.get("verification_attempt") == attempt:
             cancelled = isinstance(exc, (ValueError, KeyboardInterrupt, SystemExit))
-            updated["attempts"][-1].update(
-                outcome="cancelled" if cancelled else "failed",
-                ended=datetime.now(UTC).isoformat(),
-            )
+            finish_attempt(updated, "cancelled" if cancelled else "failed")
             save(path, latest)
         append_log(log, f"\n{exc}\n".encode())
         raise
-    updated["attempts"][-1].update(
-        outcome="passed", ended=datetime.now(UTC).isoformat()
-    )
+    finish_attempt(updated, "passed")
     return latest
 
 
@@ -450,6 +449,11 @@ def main():
                     ):
                         live.check_preceding(preceding, live.pulls())
         except (ValueError, OSError, subprocess.CalledProcessError, KeyError) as err:
+            if args.action == "verify":
+                from verification import forward
+
+                forward(f"{parser.prog}: error: {err}\n".encode())
+                raise SystemExit(2) from err
             parser.error(str(err))
         if args.action != "show":
             save(path, batch)

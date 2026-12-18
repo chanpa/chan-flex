@@ -29,8 +29,20 @@ def pages(path):
     return [row for page in data for row in page]
 
 
-def fetch():
-    git("fetch", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*")
+def fetch(log=None):
+    args = ("fetch", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*")
+    if log is None:
+        git(*args)
+    else:
+        from verification import capture
+
+        with subprocess.Popen(
+            ["git", *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+        ) as process:
+            while chunk := process.stdout.read1(16384):
+                capture(log, chunk)
+            if process.wait():
+                raise subprocess.CalledProcessError(process.returncode, process.args)
     return git("rev-parse", "origin/main")
 
 
@@ -241,8 +253,8 @@ def prepare(parent, batch, ticket, kind, path, update, preceding):
     checkout(current)
 
 
-def integrated(ticket, *, published=False, observed_main=None):
-    main = observed_main or fetch()
+def integrated(ticket, *, published=False, observed_main=None, log=None):
+    main = observed_main or fetch(log)
     head = checkout(ticket, published=published)
     require(
         main == ticket["base"] and head != main and ancestor(main, head),
@@ -254,7 +266,7 @@ def integrated(ticket, *, published=False, observed_main=None):
 def verify(ticket, current, log):
     from verification import check_revision, supervise
 
-    head = integrated(ticket)
+    head = integrated(ticket, log=log)
 
     path = ticket["worktree"]
 

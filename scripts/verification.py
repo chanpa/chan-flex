@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from select import select
+from select import PIPE_BUF, select
 
 
 def git(path, *args):
@@ -90,9 +90,17 @@ def wait_for_checks(process, log, check):
 
 def capture(log, chunk):
     append_log(log, chunk)
-    with suppress(BrokenPipeError):
-        sys.stderr.buffer.write(chunk)
-        sys.stderr.buffer.flush()
+    forward(chunk)
+
+
+def forward(chunk):
+    # A writable pipe guarantees space for PIPE_BUF bytes. Drop live output
+    # under backpressure so cancellation never waits for a reader.
+    fd = sys.stderr.fileno()
+    with suppress(OSError):
+        while chunk and select([], [fd], [], 0)[1]:
+            written = os.write(fd, chunk[:PIPE_BUF])
+            chunk = chunk[written:]
 
 
 def run_checks(command, path, check, log, env):

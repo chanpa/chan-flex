@@ -212,6 +212,12 @@ the checkpoint and replacement log remain independent.
 details and unrelated process survival. `test_concurrent_review_survives_verification`
 and `test_stable_run_retains_concurrent_approval` check supersession,
 review preservation and successful attempt identity, revision and times.
+`test_blocking_review_stops_verbose_checks_with_unread_stderr` checks
+that a blocking review stops a verbose run before its stderr pipe is read
+and that the private log still includes the end of the output.
+`test_fetch_failure_keeps_private_git_diagnostic` checks that Git errors
+before and after Make survive restart in the log and stay out of both
+`show` and `status`.
 In `tests/test_workflow.py`, `test_failed_repeat_verification_revokes_eligibility`
 checks a 64 KiB log bound, private failure output retained through retry,
 and eligibility restored only after success. These rehearsals substitute

@@ -351,8 +351,10 @@ repeat verification. After success follow the remaining review and CI gates.
 `show` lists the last five attempts per ticket with reviewed base and head,
 identity, UTC timestamps, outcome when known and local log path. Starting
 a sixth drops the oldest entry and log. The owner-only logs under the common
-Git directory’s `batches/` keep the last 64 KiB of combined Make output
-and error details. They may contain secrets. Keep them private and redact
+Git directory’s `batches/` keep the last 64 KiB of combined Make output,
+Git fetch output and error details. Live output may skip chunks when stderr
+is full so verification can still stop promptly. Logs may contain secrets.
+Keep them private and redact
 any excerpts before sharing. The general review history is retained.
 
 A changed revision, a dirty checkout or a blocking review stops the owned

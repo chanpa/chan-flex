@@ -40,6 +40,7 @@ def checkout(tmp_path, monkeypatch):
 	@sh {ROOT}/scripts/verify-local.sh
 test test-e2e:
 	@echo $@ >> .git/log
+	@if test -f .git/noisy; then head -c 2097152 /dev/zero; echo tail-marker; fi
 	@if test -p .git/gate && test "$@" = test; then echo ready > .git/ready; read reply < .git/gate; fi
 """)
     run("git", "add", ".")
@@ -115,6 +116,16 @@ def test_cancel_before_release_and_verify_replacement(checkout):
     assert Path(".git/log").read_text().splitlines() == ["test", "test", "test-e2e"]
 
 
+def test_blocking_review_stops_verbose_checks_with_unread_stderr(checkout):
+    Path(".git/noisy").touch()
+    with waiting(*BATCH, "verify", "1"):
+        run(*BATCH, "record", "1", "review", "--spec", "blocked")
+    ticket = json.loads(run(*BATCH, "show"))["tickets"][0]
+    attempt = ticket["attempts"][-1]
+    assert attempt["outcome"] == "superseded"
+    assert b"tail-marker" in Path(attempt["log"]).read_bytes()
+
+
 def test_concurrent_review_survives_verification(checkout):
     with waiting(*BATCH, "verify", "1"):
         run(*BATCH, "record", "1", "review", "--standards", "pass")
@@ -157,6 +168,27 @@ def test_stable_run_retains_concurrent_approval(checkout):
     run(*BATCH, "record", "1", "review", "--spec", "blocked")
     status = run(*BATCH, "status")
     assert "superseded" in status and "passed" not in status
+
+
+@pytest.mark.parametrize("after_checks", [False, True])
+def test_fetch_failure_keeps_private_git_diagnostic(checkout, after_checks):
+    def break_remote():
+        run("git", "remote", "set-url", "origin", ".git/private-missing-repo")
+
+    if after_checks:
+        with waiting(*BATCH, "verify", "1"):
+            break_remote()
+            run("sh", "-c", "echo go > .git/gate")
+    else:
+        break_remote()
+        with pytest.raises(subprocess.CalledProcessError):
+            run(*BATCH, "verify", "1")
+
+    checkpoint = run(*BATCH, "show")
+    attempt = json.loads(checkpoint)["tickets"][0]["attempts"][-1]
+    assert attempt["outcome"] == "failed"
+    assert "private-missing-repo" in Path(attempt["log"]).read_text()
+    assert "private-missing-repo" not in checkpoint + run(*BATCH, "status")
 
 
 def test_final_fetch_rejects_cache_after_main_moves(checkout):
