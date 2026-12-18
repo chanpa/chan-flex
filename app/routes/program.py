@@ -3,18 +3,11 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import FormData
 
 from app.db.models.program import WEEKDAYS
-from app.db.models import (
-    CommunityProgram,
-    OfficialProgram,
-    Program,
-    User,
-)
-from app.db.models.saved_program import SavedProgram
+from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.program_repo import ProgramRepository
@@ -33,6 +26,7 @@ from app.services.program_catalog import (
     EXPERIENCE,
     GOALS,
     CatalogFilters,
+    CatalogListing,
     ProgramCatalog,
 )
 from app.services.program_following import follow_program
@@ -194,25 +188,17 @@ async def preview_catalog_program(
     current_user: User = Depends(require_current_user),
 ):
     listing = await require_catalog_listing(db, listing_id)
-    is_author = (
-        isinstance(listing, CommunityProgram) and listing.author_id == current_user.id
-    )
-    copies = (
-        []
-        if is_author
-        else await ProgramRepository(db).get_listing_copies(current_user.id, listing)
-    )
-    followed_program = next((copy for copy, _ in copies if not copy.is_archived), None)
+    actions = await ProgramCatalog(db).preview_actions(current_user.id, listing)
     preview = {
         "listing": listing,
-        "is_author": is_author,
-        "followed_copy": followed_program,
-        "archived_copies": [] if followed_program else copies,
+        "snapshot": listing.snapshot,
+        "actions": actions,
         "from_saved": from_saved,
         "saved": await SavedProgramRepository(db).contains(current_user.id, listing_id),
         "query_suffix": catalog_query_suffix(request),
     }
-    if isinstance(listing, CommunityProgram):
+    if listing.community:
+        followed_program = actions.followed_copy
         comparison = None
         if followed_program and followed_program.source_revision != listing.revision:
             comparison = publication_changes(listing, followed_program.source_revision)
@@ -221,9 +207,8 @@ async def preview_catalog_program(
             "programs/community_preview.html",
             {
                 **preview,
-                "snapshot": listing.snapshot,
                 "comparison": comparison,
-                "from_published": from_published and is_author,
+                "from_published": from_published and actions.is_author,
                 "reported": request.query_params.get("reported") == "true"
                 and await has_report(db, current_user.id, listing_id, listing.revision),
             },
@@ -266,9 +251,7 @@ async def unsave_program(
     return saved_program_redirect(request, listing_id)
 
 
-async def require_catalog_listing(
-    db: AsyncSession, listing_id: str
-) -> OfficialProgram | CommunityProgram:
+async def require_catalog_listing(db: AsyncSession, listing_id: str) -> CatalogListing:
     try:
         return await ProgramCatalog(db).public_listing(listing_id)
     except PlanNotFound as exc:
@@ -335,7 +318,7 @@ async def report_community_program(
             f'<main><h1>Publication unavailable</h1><p>This publication changed or was withdrawn. Return to Discover to choose an available Program.</p><a href="{href}">Return to Discover</a></main>',
             status_code=409,
         )
-    if listing.author_id == current_user.id:
+    if listing.is_author(current_user.id):
         raise HTTPException(
             status_code=403, detail="Authors cannot report their own listing"
         )
@@ -355,26 +338,6 @@ async def published_programs(
     current_user: User = Depends(require_current_user),
 ):
     listings = await ProgramCatalog(db).by_author(current_user.id)
-    # Derive current totals from canonical bookmarks and followed copies so that
-    # retries and lifecycle changes cannot drift a stored counter.
-    for listing in listings:
-        listing.saves_count = (
-            await db.scalar(
-                select(func.count(func.distinct(SavedProgram.user_id))).where(
-                    SavedProgram.listing_id == listing.id
-                )
-            )
-            or 0
-        )
-        listing.followers_count = (
-            await db.scalar(
-                select(func.count(func.distinct(Program.user_id))).where(
-                    Program.source_community_id == listing.id,
-                    Program.is_archived.is_(False),
-                )
-            )
-            or 0
-        )
     return render(
         request,
         "programs/published.html",

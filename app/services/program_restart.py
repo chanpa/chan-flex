@@ -2,29 +2,14 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityProgram, Program
-from app.repositories.program_repo import ProgramRepository
+from app.db.models import Program
+from app.repositories.program_repo import ListingKey, ProgramRepository
 from app.services.plan_writes import PlanNotFound, PlanUnavailable
-from app.services.program_catalog import ProgramCatalog
+from app.services.program_catalog import CatalogListing, ProgramCatalog
 from app.services.program_following import apply_prescription
 from app.services.program_lifecycle import restore_program
 from app.services.restart_review import restart_review
 from app.services.user_writes import lock_user_writes
-
-
-async def _check_followed_copy(repo: ProgramRepository, program: Program) -> None:
-    if program.source_listing_id is not None:
-        followed = await repo.get_followed_copy(
-            program.user_id, program.source_listing_id
-        )
-    elif program.source_community_id:
-        followed = await repo.get_followed_community_copy(
-            program.user_id, program.source_community_id
-        )
-    else:
-        return
-    if followed:
-        raise PlanUnavailable("You already follow another copy of this Program.")
 
 
 @dataclass(frozen=True)
@@ -61,7 +46,7 @@ class ProgramRestart:
             preview = await catalog.public_listing(self.listing_id, for_update=True)
 
         program = await repo.get_for_publication(
-            self.program_id, user_id, from_listing=preview
+            self.program_id, user_id, from_listing=preview.key if preview else None
         )
         if program is None:
             raise PlanNotFound("Program not found")
@@ -72,12 +57,14 @@ class ProgramRestart:
         if self.ended_run is not None and self.ended_run != ended_run:
             raise PlanUnavailable("The archived Run has changed.")
 
-        await _check_followed_copy(repo, program)
+        key = ListingKey.from_copy(program)
+        if key and await repo.get_followed_copy(user_id, key):
+            raise PlanUnavailable("You already follow another copy of this Program.")
         if self.choice != "keep":
-            listing = preview if isinstance(preview, CommunityProgram) else None
-            if program.source_community_id and listing is None:
-                listing = await catalog.public_community(
-                    program.source_community_id, for_update=True
+            listing = None
+            if key and key.source == "community":
+                listing = preview or await catalog.public_community(
+                    key.id, for_update=True
                 )
             review = await self._review_or_adopt(db, program, ended_run, listing)
             if review:
@@ -91,7 +78,7 @@ class ProgramRestart:
         db: AsyncSession,
         program: Program,
         ended_run: str | None,
-        listing: CommunityProgram | None,
+        listing: CatalogListing | None,
     ) -> RestartReview | None:
         update = restart_review(program, ended_run, listing)
         if self.choice != "adopt":

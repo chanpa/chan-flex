@@ -1,30 +1,30 @@
 <div class="flex flex-wrap items-center gap-3 my-6">
     {% include "programs/_save_action.html" %}
-    {% if is_author %}
-        {% if listing.source_program_id %}
+    {% if actions.is_author %}
+        {% if listing.community.original_program_id %}
             <a
                 class="btn-primary"
-                href="/programs/{{ listing.source_program_id }}"
+                href="/programs/{{ listing.community.original_program_id }}"
                 >Open your Program</a
             >
         {% endif %}
-    {% elif followed_copy %}
-        <a class="btn-primary" href="/programs/{{ followed_copy.id }}"
+    {% elif actions.followed_copy %}
+        <a class="btn-primary" href="/programs/{{ actions.followed_copy.id }}"
             >Already following · Open your Program</a
         >
     {% else %}
         <form method="post" action="/programs/discover/{{ listing.id }}/follow">
             <button type="submit" class="btn-primary">
-                {{ "Start fresh" if archived_copies else "Follow Program" }}
+                {{ "Start fresh" if actions.archived_copies else "Follow Program" }}
             </button>
         </form>
     {% endif %}
 </div>
 
-{% if archived_copies %}
+{% if actions.archived_copies %}
     <h2 class="display font-bold text-xl mb-2">Your archived copies</h2>
     <ul class="space-y-3 mb-4">
-        {% for copy, ended_run in archived_copies %}
+        {% for copy, ended_run in actions.archived_copies %}
             <li class="flex flex-wrap items-center gap-2">
                 <a class="btn-ghost" href="/programs/{{ copy.id }}"
                     >Copy {{ loop.revindex }} ·

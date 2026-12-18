@@ -2,11 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.base import new_uuid
-from app.db.models import (
-    CommunityProgram,
-    Exercise,
-    Program,
-)
+from app.db.models import Exercise, Program
 from app.db.models.exercise import ExerciseType
 from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.repositories.exercise_repo import ExerciseRepository
@@ -21,44 +17,26 @@ from app.services.workout_prescriptions import build_workouts, prescribed_exerci
 async def follow_program(db: AsyncSession, user_id: str, listing_id: str) -> str:
     await lock_user_writes(db, user_id)
     listing = await ProgramCatalog(db).public_listing(listing_id, for_update=True)
-    community = isinstance(listing, CommunityProgram)
-    if community and listing.author_id == user_id:
-        if listing.source_program_id is None:
+    if listing.is_author(user_id):
+        if listing.community.original_program_id is None:
             raise PlanUnavailable("The original Program is unavailable.")
-        return listing.source_program_id
+        return listing.community.original_program_id
 
-    programs = ProgramRepository(db)
-    existing = (
-        await programs.get_followed_community_copy(user_id, listing_id)
-        if community
-        else await programs.get_followed_copy(user_id, listing_id)
-    )
+    existing = await ProgramRepository(db).get_followed_copy(user_id, listing.key)
     if existing is not None:
         await db.commit()
         return existing
 
-    snapshot = (
-        listing.snapshot
-        if community
-        else {
-            "name": listing.name,
-            "description": listing.description,
-            "progression": listing.progression,
-            "rest_days": listing.rest_days,
-            "duration_weeks": listing.duration_weeks,
-            "workouts": listing.workouts,
-        }
-    )
-
     program = Program(
         id=new_uuid(),
         user_id=user_id,
-        source_listing_id=None if community else listing.id,
-        source_community_id=listing.id if community else None,
+        **listing.key.copy_fields,
         source_revision=listing.revision,
     )
     db.add(program)
-    await apply_prescription(db, program, snapshot, community=community)
+    await apply_prescription(
+        db, program, listing.snapshot, community=listing.community is not None
+    )
     program_id = program.id
     await db.commit()
     return program_id

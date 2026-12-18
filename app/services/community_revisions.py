@@ -5,7 +5,7 @@ from itertools import zip_longest
 
 from app.db.models import CommunityProgram
 from app.db.models.official_program import published_positions
-from app.services.program_catalog import EXPERIENCE, GOALS
+from app.services.program_catalog import EXPERIENCE, GOALS, CatalogListing
 from app.services.workout_prescriptions import published_cardio_targets
 
 
@@ -60,10 +60,10 @@ class PublicationChanges:
 
 
 def publication_changes(
-    listing: CommunityProgram, revision: int | None
+    listing: CatalogListing, revision: int | None
 ) -> PublicationChanges:
     prior = next(
-        (row for row in listing.revisions if row.get("revision") == revision),
+        (row for row in listing.community.revisions if row.get("revision") == revision),
         None,
     )
     if prior is None:
@@ -75,7 +75,9 @@ def publication_changes(
             lines.append(f"{label}: Earlier value unavailable")
             continue
         before = prior[key]
-        after = getattr(listing, key)
+        after = listing.author if key == "display_name" else getattr(listing, key)
+        if isinstance(after, tuple):
+            after = list(after)
         if before != after:
             lines.append(f"{label}: {_display(key, before)} → {_display(key, after)}")
     # Older snapshots can omit details saved on the same revision.

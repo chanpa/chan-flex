@@ -5,7 +5,7 @@ from itertools import groupby
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityProgram, OfficialProgram, Program, WorkoutExercise
+from app.db.models import CommunityProgram, Program, WorkoutExercise
 from app.repositories.program_repo import ProgramRepository
 from app.services.cardio_targets import target_units
 from app.services.community_revisions import capture_revision
@@ -122,20 +122,13 @@ class CommunityPublications:
         )
         if not program or program.is_archived:
             raise PlanNotFound("Program not found")
-        listing = await ProgramCatalog(self.db).publication(self.author_id, program_id)
+        catalog = ProgramCatalog(self.db)
+        listing = await catalog.publication(self.author_id, program_id)
         snapshot = snapshot_program(program)
-        if program.source_listing_id:
-            official = await self.db.get(OfficialProgram, program.source_listing_id)
-            if official:
-                snapshot["source_name"] = official.name
-                return PublicationPreview(snapshot, listing, official.id, "Chan Flex")
-        elif program.source_community_id:
-            source = await self.db.get(CommunityProgram, program.source_community_id)
-            if source:
-                snapshot["source_name"] = source.name
-                return PublicationPreview(
-                    snapshot, listing, source.id, source.display_name
-                )
+        source = await catalog.variation_source(program)
+        if source:
+            snapshot["source_name"] = source.name
+            return PublicationPreview(snapshot, listing, source.id, source.author)
         return PublicationPreview(snapshot, listing)
 
     async def _reviewed_preview(

@@ -18,9 +18,7 @@
         <h1 class="display text-3xl sm:text-4xl font-bold">
             {{ listing.name }}
         </h1>
-        <p class="font-semibold">
-            Community Program by {{ listing.display_name }}
-        </p>
+        <p class="font-semibold">Community Program by {{ listing.author }}</p>
         {% include "programs/_snapshot_rest_days.html" %}
         {% if listing.description %}
             <p class="leading-relaxed whitespace-pre-line">
@@ -49,10 +47,10 @@
             <span>Revision {{ listing.revision }}</span>
         </div>
     </header>
-    {% if listing.source_catalog_listing_id %}
+    {% if listing.community.source_catalog_listing_id %}
         <p>
             Variation based on {{ listing.snapshot.source_name }} by
-            {{ listing.source_author }}
+            {{ listing.community.source_author }}
         </p>
     {% endif %}
     {% if comparison %}
