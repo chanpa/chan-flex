@@ -278,9 +278,38 @@ heading or fence could hide an open item. Only CR, LF and CRLF start
 new lines. Unicode separators remain part of the text.
 A gap leaves the checkbox alone, appears in User story validation and prevents automatic
 closing. Repeat publish after interruption. It checks the remote branch,
-PR and checklist before continuing. Coordinate concurrent edits because
-GitHub body updates replace the whole field. Investigate conflicts before
-continuing. A new revision needs fresh reviews, verification and evidence.
+PR and checklist before continuing. A new revision needs fresh reviews,
+verification and evidence.
+
+GitHub [does not support conditional writes by default](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests).
+Neither [issue updates](https://docs.github.com/en/rest/issues/issues#update-an-issue)
+nor [PR updates](https://docs.github.com/en/rest/pulls/pulls#update-a-pull-request)
+document a guard against a concurrent body edit. Another read can reveal
+drift but cannot prevent an overwrite. Publish can push the reviewed branch
+and create a PR. It never replaces an existing body. The [merge SHA
+guard](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request)
+protects the head only.
+
+When a body needs manual resolution, run
+`python3 scripts/batch.py PARENT show` and find the ticket. Compare
+`original_issue` with `pending_issue` and `original_pr` with `pending_body`
+against the live text. A new PR has no original body. If the PR was
+edited before the first read, publish saves the revised proposal before
+stopping without a push. After a lost create response, use the submitted
+description in `original_pr` as the comparison point for that edit. Coordinate with
+other editors and apply only the reviewed changes on GitHub. Preserve
+unrelated notes and tasks. If criteria were added, removed or revised,
+reassess the checklist and supply evidence for the entire live list in
+order. Use null for gaps. Run publish again to see the revised proposal.
+A report with unchanged criterion text and order still requires the
+original or proposed checkbox marks. To keep new PR prose, include it
+in the report summary or story validation and match the rendered
+description exactly. Repeat
+publish with the reconciled report. Publication stays pending until the
+CLI confirms the PR identity and text, reviewed revision and checklist.
+After a lost create response, repeat publish to find the existing PR.
+Reconcile and eligibility check the remote evidence again because the
+reads cannot lock both bodies.
 
 Repeat `reconcile ISSUE` until current CI appears. A partial publication
 can discover CI for its recorded PR while the body and revision still
