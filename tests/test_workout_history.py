@@ -325,6 +325,28 @@ async def test_history_pages_use_their_own_session_chronology(
     assert 'placeholder="9"' in active_detail.text
 
 
+async def test_weight_only_suggestion_stays_on_the_logged_set(
+    client, workout_with_exercise
+):
+    item = workout_with_exercise
+    start = f"/programs/{item['program'].id}/workouts/{item['workout'].id}/start"
+    session = (await client.post(start)).headers["location"]
+    page = await client.get(session)
+    _, second = re.findall(r'data-set-url="([^"]+)"', page.text)
+    logged = await client.post(
+        f"{second}/log", data={"weight_kg": 75, "reps_completed": ""}
+    )
+    assert logged.status_code == 200
+    assert (await client.post(f"{session}/finish")).status_code == 303
+
+    next_session = await client.post(start, follow_redirects=True)
+    assert re.findall(r'data-suggestion="([\d.]+)"', next_session.text) == [
+        "8",
+        "75.0",
+        "8",
+    ]
+
+
 async def test_active_session_detail_assembles_suggestions_per_exercise_and_set(
     db_session, user, workout_with_exercise
 ):

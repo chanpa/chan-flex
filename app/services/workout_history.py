@@ -138,7 +138,7 @@ class WorkoutHistory:
                 session.workout_id,
                 user_id,
                 list(_sets_by_occurrence(session)),
-                by_finish=True,
+                for_suggestions=True,
             )
             prior_sets = {key: visits[0].sets for key, visits in appearances.items()}
         cards = await self._session_cards(session, prior_sets, timezone_name)

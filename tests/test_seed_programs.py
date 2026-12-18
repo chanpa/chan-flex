@@ -32,6 +32,16 @@ from tests.html_helpers import compact_html
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def run_migration(database_url, action, target):
+    subprocess.run(
+        [sys.executable, "-m", "alembic", action, target],
+        cwd=ROOT,
+        env={**os.environ, "DATABASE_URL": database_url},
+        check=True,
+        timeout=30,
+    )
+
+
 def run_seed_programs(database_url):
     return subprocess.run(
         [sys.executable, "-m", "seed_programs"],
@@ -876,13 +886,7 @@ async def test_upgrade_from_curated_catalog_before_community_merge(seeded_progra
         ("stamp", "20261216_curated_official_programs"),
         ("upgrade", "head"),
     ):
-        subprocess.run(
-            [sys.executable, "-m", "alembic", action, target],
-            cwd=ROOT,
-            env={**os.environ, "DATABASE_URL": database_url},
-            check=True,
-            timeout=30,
-        )
+        run_migration(database_url, action, target)
 
     async with sessions.begin() as session:
         await session.execute(text("SELECT source_community_id FROM programs LIMIT 1"))
@@ -1009,13 +1013,8 @@ async def test_official_revisions_survive_migration_round_trip(seeded_programs):
 
     before = await listings()
     assert len(before) == 10
-    for action, target in [("downgrade", "20261218_requirements"), ("upgrade", "head")]:
-        subprocess.run(
-            [sys.executable, "-m", "alembic", action, target],
-            cwd=ROOT,
-            env={**os.environ, "DATABASE_URL": database_url},
-            check=True,
-        )
+    run_migration(database_url, "downgrade", "20261218_requirements")
+    run_migration(database_url, "upgrade", "head")
     after = await listings()
     for key, expected in before.items():
         assert after[key] == expected, key
@@ -1062,19 +1061,9 @@ async def test_official_upgrade_review_preserves_history(
                 text("UPDATE alembic_version SET version_num = '20261218_requirements'")
             )
     else:
-        subprocess.run(
-            [sys.executable, "-m", "alembic", "downgrade", "20261218_requirements"],
-            cwd=ROOT,
-            env={**os.environ, "DATABASE_URL": database_url},
-            check=True,
-        )
+        run_migration(database_url, "downgrade", "20261218_requirements")
     for _ in range(2):
-        subprocess.run(
-            [sys.executable, "-m", "alembic", "upgrade", "head"],
-            cwd=ROOT,
-            env={**os.environ, "DATABASE_URL": database_url},
-            check=True,
-        )
+        run_migration(database_url, "upgrade", "head")
     assert (
         f'href="{preview}?from_saved=true"'
         in (await client.get("/programs/saved")).text
