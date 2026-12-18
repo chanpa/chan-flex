@@ -77,11 +77,8 @@ def waiting(*command, success=False):
     ready = os.open(".git/ready", os.O_RDWR | os.O_NONBLOCK)
     with (
         subprocess.Popen(["cat"], stdin=subprocess.PIPE) as unrelated,
-        subprocess.Popen(
-            command,
-            stderr=subprocess.PIPE,
-            start_new_session=True,
-        ) as checks,
+        # Keep the supervisor in pytest's group so outer cancellation reaches it.
+        subprocess.Popen(command, stderr=subprocess.PIPE) as checks,
     ):
         try:
             assert select.select([ready], [], [], 10)[0]
