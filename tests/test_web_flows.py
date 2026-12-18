@@ -4,11 +4,12 @@ from datetime import datetime
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 from itsdangerous import TimestampSigner
 from sqlalchemy import select
 
+from app.application import create_app
 from app.auth import google
-from app.auth.adapters import GoogleAuthAdapter, get_auth_adapter
 from app.db.models import (
     Exercise,
     ExerciseMuscle,
@@ -20,6 +21,7 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
+from app.dependencies import get_db
 
 
 async def test_landing_page_and_protected_routes(anonymous_client, client):
@@ -398,12 +400,25 @@ async def test_custom_exercises_are_shared_across_users(
     )
 
 
-async def test_google_login_replaces_pre_authentication_session(
-    anonymous_client, monkeypatch, user
-):
+@pytest.fixture
+async def google_client(app, monkeypatch):
     monkeypatch.setenv("AUTH_PROVIDER", "google")
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "first-client")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "first-secret")
+    google_app = create_app()
+    google_app.dependency_overrides[get_db] = app.dependency_overrides[get_db]
+    async with AsyncClient(
+        transport=ASGITransport(app=google_app), base_url="http://testserver"
+    ) as client:
+        yield client
 
-    async def exchange_code(_code):
+
+async def test_google_login_replaces_pre_authentication_session(
+    google_client, monkeypatch, user
+):
+    async def exchange_code(_code, settings):
+        assert settings.client_id == "first-client"
+        assert settings.client_secret == "first-secret"
         return {"access_token": "test-access-token"}
 
     async def get_user_info(_access_token):
@@ -417,16 +432,17 @@ async def test_google_login_replaces_pre_authentication_session(
     monkeypatch.setattr(google, "handle_google_callback", exchange_code)
     monkeypatch.setattr(google, "get_google_user", get_user_info)
 
-    login = await anonymous_client.get("/auth/login", follow_redirects=False)
+    login = await google_client.get("/auth/login", follow_redirects=False)
     oauth_state = parse_qs(urlparse(login.headers["location"]).query)["state"][0]
-    callback = await anonymous_client.get(
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "changed-secret")
+    callback = await google_client.get(
         "/auth/callback/google",
         params={"code": "test-code", "state": oauth_state},
         follow_redirects=False,
     )
 
     assert login.status_code == callback.status_code == 307
-    encoded_session = anonymous_client.cookies.get("session")
+    encoded_session = google_client.cookies.get("session")
     assert encoded_session is not None
     signed = TimestampSigner("test-secret-key").unsign(encoded_session)
     session_data = json.loads(base64.b64decode(signed))
@@ -473,11 +489,22 @@ async def test_local_login_uses_fixed_user_and_logout_clears_session(
     assert (await anonymous_client.get("/", follow_redirects=False)).status_code == 200
 
 
-def test_production_auth_defaults_to_google(monkeypatch):
-    monkeypatch.delenv("AUTH_PROVIDER", raising=False)
-    monkeypatch.setenv("ENV", "production")
-
-    assert isinstance(get_auth_adapter(), GoogleAuthAdapter)
+async def test_production_auth_defaults_to_google(monkeypatch, production):
+    for key, value in production.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("AUTH_PROVIDER")
+    application = create_app()
+    monkeypatch.setenv("ENV", "dev")
+    async with AsyncClient(
+        transport=ASGITransport(app=application),
+        base_url="https://flex.chanpalizer.com",
+    ) as client:
+        login = await client.get("/auth/login")
+        target = urlparse(login.headers["location"])
+        assert target.hostname == "accounts.google.com"
+        assert parse_qs(target.query)["redirect_uri"] == [production["REDIRECT_URI"]]
+        assert "secure" in login.headers["set-cookie"].lower()
+        assert (await client.get("https://other.test/auth/login")).status_code == 400
 
 
 def test_production_rejects_local_auth(monkeypatch):
@@ -485,7 +512,7 @@ def test_production_rejects_local_auth(monkeypatch):
     monkeypatch.setenv("ENV", "production")
 
     with pytest.raises(RuntimeError, match="cannot be enabled in production"):
-        get_auth_adapter()
+        create_app()
 
 
 async def test_removing_exercise_preserves_past_session_details(
@@ -694,3 +721,71 @@ async def test_invalid_workout_and_set_values_return_422(
         data={"weight_kg": "heavy", "reps_completed": "eight"},
     )
     assert invalid_set_log.status_code == 422
+
+
+async def test_login_and_session_are_isolated_between_apps(
+    anonymous_client, app, monkeypatch
+):
+    login = await anonymous_client.get("/auth/login")
+    monkeypatch.setenv("SECRET_KEY", "another-session-key")
+    monkeypatch.setenv("AUTH_PROVIDER", "google")
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "second-client")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "second-secret")
+    monkeypatch.setenv("REDIRECT_URI", "https://second.test/callback")
+    second = create_app()
+    second.dependency_overrides[get_db] = app.dependency_overrides[get_db]
+
+    async with AsyncClient(
+        transport=ASGITransport(app=second), base_url="http://testserver"
+    ) as other:
+        redirect = await other.get("/auth/login")
+        query = parse_qs(urlparse(redirect.headers["location"]).query)
+        assert query["client_id"] == ["second-client"]
+        assert query["redirect_uri"] == ["https://second.test/callback"]
+
+        dashboard = await anonymous_client.get(
+            login.headers["location"], follow_redirects=True
+        )
+        assert "Local Developer" in dashboard.text
+        other.cookies.clear()
+        other.cookies.set("session", anonymous_client.cookies["session"])
+        assert (await other.get("/programs")).status_code == 403
+
+
+async def test_health_checks_use_each_apps_database(monkeypatch, tmp_path):
+    async def check(app):
+        async with (
+            app.router.lifespan_context(app),
+            AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://testserver"
+            ) as client,
+        ):
+            assert (await client.get("/healthz")).json() == {"status": "ok"}
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path}/first.db")
+    first = create_app()
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path}/second.db")
+    second = create_app()
+    await check(first)
+    assert (tmp_path / "first.db").is_file()
+    assert not (tmp_path / "second.db").exists()
+    await check(second)
+    assert (tmp_path / "second.db").is_file()
+
+
+async def test_local_sign_in_keeps_identity_on_errors_with_app_database(
+    file_db_session, monkeypatch
+):
+    monkeypatch.setenv("DATABASE_URL", str(file_db_session.bind.url))
+    application = create_app()
+    async with (
+        application.router.lifespan_context(application),
+        AsyncClient(
+            transport=ASGITransport(app=application), base_url="http://testserver"
+        ) as client,
+    ):
+        login = await client.get("/auth/login", follow_redirects=True)
+        assert "Local Developer" in login.text
+        missing = await client.get("/missing-page")
+        assert missing.status_code == 404
+        assert "Local Developer" in missing.text

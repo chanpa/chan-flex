@@ -1,6 +1,6 @@
 import asyncio
 from datetime import datetime
-from app.db import AsyncSessionLocal
+from app.db.cli import AsyncSessionLocal
 from app.db.models import (
     User,
     Program,

@@ -8,7 +8,6 @@ from pathlib import Path
 
 import httpx
 import uvicorn
-from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
@@ -16,9 +15,12 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from alembic import command
+from app.config import load_settings
 
-def database_url(*, initialize=False):
-    url = make_url(os.environ["DATABASE_URL"])
+
+def database_url(value, *, initialize=False):
+    url = make_url(value)
     if url.drivername == "sqlite+aiosqlite":
         path = Path(url.database or "")
         if not path.is_absolute() or url.query:
@@ -74,24 +76,11 @@ def main():
         "action", choices=("init", "migrate", "check", "health", "serve")
     )
     action = parser.parse_args().action
-    required = {
-        "ENV": "production",
-        "AUTH_PROVIDER": "google",
-        "REDIRECT_URI": "https://flex.chanpalizer.com/auth/callback/google",
-    }
-    for key, expected in required.items():
-        if os.getenv(key) != expected:
-            raise SystemExit(f"Require {key}={expected}")
-    for key in (
-        "GOOGLE_CLIENT_ID",
-        "GOOGLE_CLIENT_SECRET",
-        "SECRET_KEY",
-        "ADMIN_EMAIL",
-        "DATABASE_URL",
-    ):
-        if not os.getenv(key, "").strip():
-            raise SystemExit(f"Missing {key}")
-    url = database_url(initialize=action == "init")
+    try:
+        settings = load_settings(require_production=True)
+    except RuntimeError as error:
+        raise SystemExit(str(error)) from None
+    url = database_url(settings.database_url, initialize=action == "init")
     config = Config("alembic.ini")
     tables, revisions = asyncio.run(schema(url))
     if action == "init":
@@ -115,7 +104,9 @@ def main():
         if response.raise_for_status().json() != {"status": "ok"}:
             raise SystemExit("Unexpected health response")
     if action == "serve":
-        uvicorn.run("app.main:app", host="0.0.0.0", port=8001)
+        from app.application import create_app
+
+        uvicorn.run(create_app(settings), host="0.0.0.0", port=8001)
 
 
 if __name__ == "__main__":

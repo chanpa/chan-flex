@@ -23,7 +23,7 @@ def get_session_id(request: Request):
 @router.get("/login")
 async def login(request: Request, adapter: AuthAdapter = Depends(get_auth_adapter)):
     session_id = get_session_id(request)
-    state = generate_state(session_id)
+    state = generate_state(session_id, request.app.state.settings.secret_key)
     request.session["oauth_state"] = state
 
     return RedirectResponse(adapter.get_login_url(state))
@@ -46,7 +46,7 @@ async def callback_google(
     if state != stored_state:
         raise HTTPException(status_code=400, detail="State mismatch")
 
-    if not verify_state(state, session_id):
+    if not verify_state(state, session_id, request.app.state.settings.secret_key):
         raise HTTPException(status_code=400, detail="Invalid or expired state")
 
     del request.session["oauth_state"]

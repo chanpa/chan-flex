@@ -13,7 +13,7 @@ sessions over time. [Planning models](../app/db/models/program.py) ·
   exercise, program, workout, and session routes. Route handlers process forms
   and render Jinja templates. Successful planning changes, starts, and finishes
   redirect with HTTP 303. Exercise search and set logging return JSON for the
-  browser scripts. [Application setup](../app/main.py#L40) ·
+  browser scripts. [Application setup](../app/application.py) ·
   [Route registration](../app/routes/__init__.py) ·
   [Template rendering](../app/frontend/__init__.py) ·
   [Exercise search](../app/routes/exercises.py#L61) ·
@@ -30,7 +30,7 @@ sessions over time. [Planning models](../app/db/models/program.py) ·
   [Program lookup](../app/repositories/program_repo.py#L27) ·
   [Workout lookup](../app/repositories/workout_repo.py#L19) ·
   [Session lookup](../app/repositories/session_repo.py#L23) ·
-  [Database setup](../app/db/__init__.py) · [Migrations](../alembic/env.py)
+  [Database sessions](../app/dependencies.py) · [Migrations](../alembic/env.py)
 - **Read models.** The dashboard service composes counts and recent activity
   from repositories. Workout and session routes use WorkoutHistory for comparisons and
   Session Set grouping. Workout views build the muscle map.

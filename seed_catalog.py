@@ -3,7 +3,7 @@
 import argparse
 import asyncio
 
-from app.db import AsyncSessionLocal
+from app.db.cli import AsyncSessionLocal
 from app.exercise_catalog import SELECTIONS
 from app.repositories.exercise_repo import ExerciseRepository
 
