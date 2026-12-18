@@ -13,3 +13,5 @@
 `test_official_upgrade_review_preserves_history` verifies the 65 kg squat, captured prescription and prior Run ID survive both Keep and Adopt. This uses SQLite and HTTP.
 
 `test_progress_tracks_performed_alternatives_across_plan_edits` excludes untouched strength and Cardio defaults from detail and skipped work, then reopens earlier saved targets. Empty default history has HTTP coverage only.
+
+`test_setup_defaults_resume_switch_and_remember_only_compatible_work` checks that neither the untouched Barbell lift nor a Skipped label appears in Finished Session detail over HTTP.

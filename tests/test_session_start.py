@@ -15,6 +15,7 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
+from app.db.models.exercise import Equipment
 from app.dependencies import get_db
 from tests.html_helpers import compact_html, selection_id
 
@@ -540,3 +541,79 @@ async def test_remembered_occurrence_survives_moves_skips_and_abandonment_until_
     _, page = await start()
     assert page.count("data-pending-choice") == 2
     assert "data-set-url=" not in page
+
+
+async def test_setup_defaults_resume_switch_and_remember_only_compatible_work(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    path = start_path(item["program"], item["workout"])
+    settings = f"/programs/{item['program'].id}/setup"
+    first = item["workout_exercise"]
+    options = [
+        WorkoutExercise(
+            workout_id=first.workout_id,
+            exercise=Exercise(
+                name=name,
+                category=item["exercise"].category,
+                equipment=Equipment.DUMBBELL,
+                requirements=items,
+            ),
+            position=1,
+            option_index=index,
+            sets=1,
+            reps=9,
+        )
+        for index, (name, items) in enumerate(
+            [
+                ("Unknown", None),
+                ("Press", ["dumbbell", "bench"]),
+                ("Curl", ["dumbbell"]),
+            ],
+            1,
+        )
+    ]
+    db_session.add_all(options)
+    await db_session.commit()
+    unknown, press, curl = options
+    await client.post(settings, data={"setup": "barbell"})
+    manual = (await client.post(path)).headers["location"]
+    assert "data-pending-choice" in (await client.get(manual)).text
+    await client.post(manual + "/abandon")
+    item["exercise"].requirements = ["barbell", "plates"]
+    await db_session.commit()
+
+    async def start(expected):
+        url = (await client.post(path)).headers["location"]
+        page = (await client.get(url)).text
+        assert re.findall(r'data-exercise-id="([^"]+)"', page) == [expected.id]
+        return url, page
+
+    await client.post(settings, data={"setup": "dumbbell"})
+    url, page = await start(press)
+    assert unknown.id in page and first.id in page
+    assert (
+        await client.post(
+            url + "/choose",
+            data={
+                "option_id": curl.id,
+                "previous_id": press.id,
+                "selection_id": selection_id(page, press.id),
+            },
+        )
+    ).status_code == 303
+    _, page = await start(curl)
+    set_url = re.search(r'data-set-url="([^"]+)"', page)[1]
+    await client.post(set_url + "/log", data={"weight_kg": 12})
+    await client.post(settings, data={"setup": "barbell"})
+    assert (await start(curl))[0] == url
+    await client.post(url + "/finish")
+    url, page = await start(first)
+    assert 'placeholder="12.0"' not in page
+    await client.post(url + "/finish")
+    history = await client.get(url)
+    assert history.status_code == 200
+    assert "Regression Exercise" not in history.text and "Skipped" not in history.text
+    await client.post(settings, data={"setup": "dumbbell"})
+    _, page = await start(curl)
+    assert 'placeholder="12.0"' in page

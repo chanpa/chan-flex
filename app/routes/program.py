@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import FormData
@@ -20,6 +20,7 @@ from app.services.community_publication import (
 )
 from app.services.community_reports import has_report, submit_report
 from app.services.community_revisions import publication_changes
+from app.services.equipment import SETUP_LABELS
 from app.services.plan_mutations import InvalidProgramSetting, PlanMutations
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
 from app.services.program_catalog import (
@@ -148,6 +149,7 @@ async def discover_programs(
                 if any(item.source == key for item in catalog)
             ],
         ),
+        ("setup", "Equipment setup", SETUP_LABELS.items()),
         ("experience", "Experience", EXPERIENCE.items()),
         ("frequency", "Sessions per week", [(str(n), n) for n in range(1, 8)]),
         (
@@ -190,6 +192,8 @@ async def preview_catalog_program(
     listing = await require_catalog_listing(db, listing_id)
     actions = await ProgramCatalog(db).preview_actions(current_user.id, listing)
     preview = {
+        "setup": request.query_params.get("setup"),
+        "setup_labels": SETUP_LABELS,
         "listing": listing,
         "snapshot": listing.snapshot,
         "actions": actions,
@@ -279,14 +283,36 @@ def saved_program_redirect(request: Request, listing_id: str) -> RedirectRespons
     )
 
 
-@router.post("/discover/{listing_id}/follow")
-async def follow_official_program(
-    listing_id: str,
+def private_setup(setup: str = Form("")) -> str | None:
+    if setup and setup not in SETUP_LABELS:
+        raise HTTPException(status_code=422, detail="Invalid equipment setup")
+    return setup or None
+
+
+@router.post("/{program_id}/setup")
+async def change_setup(
+    program_id: str,
+    setup: str | None = Depends(private_setup),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
-        program_id = await follow_program(db, current_user.id, listing_id)
+        await PlanMutations(db).set_setup(current_user.id, program_id, setup)
+    except PlanNotFound as exc:
+        await db.rollback()
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
+
+
+@router.post("/discover/{listing_id}/follow")
+async def follow_official_program(
+    listing_id: str,
+    setup: str | None = Depends(private_setup),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        program_id = await follow_program(db, current_user.id, listing_id, setup)
     except PlanNotFound as exc:
         await db.rollback()
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -496,6 +522,8 @@ async def get_program(
             "program": program,
             "workouts": workouts,
             "archived_workouts": archived_workouts,
+            "setup_labels": SETUP_LABELS,
+            "setup": program.equipment_setup,
             "outcome": await repo.last_ended_run(program.id)
             if program.is_archived
             else None,

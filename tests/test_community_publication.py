@@ -463,6 +463,9 @@ async def test_publication_excludes_personal_selections_and_training(
     assert logged.status_code == 200
     assert (await client.post(f"{session}/finish")).status_code == 303
 
+    assert (
+        await client.post(f"{program}/setup", data={"setup": "dumbbell"})
+    ).status_code == 303
     update = await client.get(url)
     assert "Private set note" not in update.text
     assert "Slow tempo" in update.text
@@ -491,12 +494,16 @@ async def test_publication_excludes_personal_selections_and_training(
     assert latest.revisions[-1]["revision"] == 2
     assert latest.revisions[-1]["snapshot"] == before_training
 
+    assert (
+        await client.post(f"{program}/setup", data={"setup": ""})
+    ).status_code == 303
     own = (await client.post(f"{program}/workouts/{workout.id}/start")).headers[
         "location"
     ]
     assert "data-switch-choice" in (await client.get(own)).text
     copy = (await anonymous_client.post(f"{public_url}/follow")).headers["location"]
     detail = await anonymous_client.get(copy)
+    assert not findall(r'<option\s+value="dumbbell"\s+selected', detail.text)
     [workout_url] = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)
     start_copy = await anonymous_client.post(f"{workout_url}/start")
     fresh = await anonymous_client.get(start_copy.headers["location"])

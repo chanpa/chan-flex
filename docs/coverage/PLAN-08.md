@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It combines search and a preset, clears filters and follows Full Body A/B from the filtered URL.
+
 `test_official_program_discovery_from_programs` upgrades a SQLite installation with an existing account, creates a new account through local sign-in, and browses all ten badged Chan Flex previews with both accounts at desktop and mobile widths. The new account keeps an empty Programs list and cannot access the existing account’s private Program. At each width the journey combines author search with four sessions per week, opens the two-Workout Upper / Lower preview, restores the query and clears an empty result.
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
@@ -12,8 +14,10 @@
 
 In `test_preview_offers_only_my_copies` the Official preview excludes another account’s current copy while offering both personal archives. This cross-account case has HTTP coverage only. The Program Catalog supplies the same listing identity and prescription to Discover, preview and Follow.
 
-`test_upgrade_preserves_custom_and_provisions_defaults_once` checks stored requirements on Beginner 5×5 after upgrade. The Official case of `test_verified_requirements_per_option` verifies a legacy Pull-Up needs a bar, incomplete and contradictory options stay unknown and a confirmed empty list remains distinct. Discover still filters by category. Equipment presets are tracked in #269. Custom treadmill choices show unknown for an empty list or a different machine and show Treadmill for a correct list. The same preview rejects incomplete requirements despite case and spacing differences. A lowercase legacy pull-up without a list remains unknown.
+`test_upgrade_preserves_custom_and_provisions_defaults_once` checks stored requirements on Beginner 5×5 after upgrade. The Official case of `test_verified_requirements_per_option` verifies a legacy Pull-Up needs a bar, incomplete and contradictory options stay unknown and a confirmed empty list remains distinct. Custom treadmill choices show unknown for an empty list or a different machine and show Treadmill for a correct list. The same preview rejects incomplete requirements despite case and spacing differences. A lowercase legacy pull-up without a list remains unknown.
 
 `test_every_official_position_fits_one_complete_setup` verifies each setup separately, original ordering, bench pairs, pulldown and row variants, unique lifts within each day, per-option targets and Beginner 5×5 including the single deadlift set. `test_setups_reject_mixed_paths_and_extra_equipment` rejects mixed-only paths, unknown requirements, pull-up bars, steps, cables and machines.
 
 `test_official_revisions_survive_migration_round_trip` compares the IDs, current revisions, published snapshots and revision histories of all ten unmodified Official listings before and after a SQLite downgrade and re-upgrade. `test_official_update_renders_offline_sql` checks both directions for SQLite and PostgreSQL, including restoration before the history column is dropped. Live PostgreSQL migration remains open.
+
+`test_setup_filters_require_one_verified_option_at_every_position` checks both publication sources over HTTP. Pull-Up alone, unknown requirements and mixed-only Workouts fail. Custom alternatives with verified requirements qualify both setups. A category match on a different option cannot satisfy the filter.

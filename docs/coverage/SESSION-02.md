@@ -13,3 +13,5 @@ The workout history test `test_active_session_detail_assembles_suggestions_per_e
 `test_power_loads_survive_switching_lifts_and_training_days` records 75 kg on Lower Power, 25 kg on a different choice and 55 kg for the same lift on Lower Hypertrophy. Returning to the original lift on Lower Power suggests 75 kg.
 
 `test_power_loads_survive_switching_lifts_and_training_days` switches from a remembered Dumbbell lift to Barbell and checks the 75 kg suggestion excludes 25 and 55 kg from other occurrences. The three-load comparison uses HTTP only.
+
+`test_setup_defaults_resume_switch_and_remember_only_compatible_work` checks that only the compatible remembered Curl suggests its prior 12 kg. The Barbell default has no such suggestion. Covered over HTTP.

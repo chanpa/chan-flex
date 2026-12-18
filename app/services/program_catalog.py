@@ -10,7 +10,8 @@ from app.equipment_requirements_v1 import official_workouts
 from app.repositories.program_repo import ListingKey, ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.services.plan_writes import PlanNotFound
-from app.services.published_workouts import position_equipment
+from app.services.equipment import fits_setup
+from app.services.published_workouts import PublishedOption, published_workouts
 
 GOALS = {
     "strength": "Strength",
@@ -80,8 +81,12 @@ class CatalogListing:
         return self.community is not None and self.community.author_id == user_id
 
     @cached_property
-    def position_equipment(self) -> tuple[frozenset[str | None], ...]:
-        return position_equipment(self.snapshot)
+    def positions(self) -> list[list[PublishedOption]]:
+        return [
+            choices
+            for workout in published_workouts(self.snapshot)
+            for choices in workout.positions
+        ]
 
     @classmethod
     def from_official(cls, program: OfficialProgram) -> "CatalogListing":
@@ -134,7 +139,11 @@ class CatalogListing:
     @property
     def equipment(self) -> frozenset[str]:
         return frozenset(
-            item for choices in self.position_equipment for item in choices if item
+            item
+            for choices in self.positions
+            for option in choices
+            for item in option.equipment
+            if item
         )
 
     @property
@@ -318,6 +327,7 @@ class CatalogFilters:
     experience: str
     frequency: str
     equipment: frozenset[str]
+    setup: str
     duration: str
 
     @classmethod
@@ -329,6 +339,7 @@ class CatalogFilters:
             experience=query.get("experience", ""),
             frequency=query.get("frequency", ""),
             equipment=frozenset(filter(None, query.getlist("equipment"))),
+            setup=query.get("setup", ""),
             duration=query.get("duration", ""),
         )
 
@@ -342,6 +353,7 @@ class CatalogFilters:
                 self.experience,
                 self.frequency,
                 self.equipment,
+                self.setup,
                 self.duration,
             )
         )
@@ -360,11 +372,19 @@ class CatalogFilters:
                 and self.frequency in map(str, range(frequency[0], frequency[1] + 1))
             )
             and (
-                not self.equipment
-                or all(
-                    None in choices or not self.equipment.isdisjoint(choices)
-                    for choices in listing.position_equipment
+                not (self.setup or self.equipment)
+                or bool(listing.positions)
+                and all(
+                    any(self.accepts(option) for option in choices)
+                    for choices in listing.positions
                 )
             )
             and (not self.duration or self.duration == listing.duration)
+        )
+
+    def accepts(self, option: PublishedOption) -> bool:
+        return (not self.setup or fits_setup(self.setup, option.requirements)) and (
+            not self.equipment
+            or None in option.equipment
+            or not self.equipment.isdisjoint(option.equipment)
         )

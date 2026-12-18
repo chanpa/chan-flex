@@ -39,6 +39,11 @@ class PlanMutations:
     def __init__(self, db: AsyncSession):
         self.db = db
 
+    async def set_setup(self, user_id: str, program_id: str, setup: str | None) -> None:
+        program = await lock_owned_program(self.db, user_id, program_id)
+        program.equipment_setup = setup
+        await self.db.commit()
+
     async def set_schedule(
         self, user_id: str, program_id: str, assignments: Iterable[tuple[str, object]]
     ) -> None:

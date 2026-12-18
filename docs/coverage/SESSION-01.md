@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It starts Full Body A with the matching Bench Press ready, switches to the other lift and resumes after reload.
+
 `test_active_session_saves_rapid_moves_in_order` chooses an alternative during a delayed save and checks that one chosen card remains after rollback and on a fresh page. The other card retains its unsaved note and focus during rollback. `test_dashboard_trains_across_two_programs` checks independent one- and two-day advice, paused and restarted Runs, early starts, Active Session priority, cross-Program guard and abandonment at 390 and 1280 px. `test_dashboard_trains_across_two_programs` finishes Day C while Day A stays scheduled and Day D becomes next. `test_dashboard_trains_across_two_programs` verifies a quick start resumes the same Workout and offers the existing session for a different Program. `test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` covers those rules from Workout pages. `test_mobile_mixed_session_records_repeated_cardio_and_strength` opens and reloads a mixed session with separate forms for repeated occurrences.
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
@@ -21,3 +23,5 @@
 `test_follow_choose_resume_and_switch_options` resumes the captured Cycling option after a plan edit and starts again with two Dumbbell Bench Press sets ready. The removed and re-added Cycling option remains unresolved. Chromium covers 390 and 1280 px.
 
 `test_single_performance_does_not_choose_for_a_new_group` logs a single lift and adds an alternative. The next start offers both choices without generating sets. Older snapshots without captured group IDs cannot distinguish a single lift from a selection and supply no preference. This case has HTTP coverage only.
+
+`test_setup_defaults_resume_switch_and_remember_only_compatible_work` checks manual choice with no match, first compatible default, switching, resume after a preference change and priority for a compatible Remembered choice over an earlier option. These preference changes use HTTP.

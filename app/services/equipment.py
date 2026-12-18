@@ -5,6 +5,19 @@ from dataclasses import dataclass
 from app.db.models.exercise import Exercise
 from app.exercise_catalog import DEFAULT_EXERCISES
 
+SETUPS = {
+    "barbell": frozenset({"barbell", "plates", "rack", "bench"}),
+    "dumbbell": frozenset({"dumbbell", "bench"}),
+}
+SETUP_LABELS = {key: f"{key.capitalize()} setup" for key in SETUPS}
+
+
+def fits_setup(setup: str, requirements: frozenset[str] | None) -> bool:
+    return (
+        setup in SETUPS and requirements is not None and requirements <= SETUPS[setup]
+    )
+
+
 MACHINES = {
     "calf_raise": "Calf raise machine",
     "elliptical": "Elliptical",

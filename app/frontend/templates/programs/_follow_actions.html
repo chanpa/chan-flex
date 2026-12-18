@@ -1,3 +1,6 @@
+{% if not actions.is_author and not actions.followed_copy and setup in setup_labels %}
+    {% include "programs/_setup.html" %}
+{% endif %}
 <div class="flex flex-wrap items-center gap-3 my-6">
     {% include "programs/_save_action.html" %}
     {% if actions.is_author %}
@@ -13,7 +16,11 @@
             >Already following · Open your Program</a
         >
     {% else %}
-        <form method="post" action="/programs/discover/{{ listing.id }}/follow">
+        <form
+            id="setup-form"
+            method="post"
+            action="/programs/discover/{{ listing.id }}/follow"
+        >
             <button type="submit" class="btn-primary">
                 {{ "Start fresh" if actions.archived_copies else "Follow Program" }}
             </button>
