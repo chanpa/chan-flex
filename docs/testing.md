@@ -238,8 +238,10 @@ chanpa/chan-flex with origin configured, authenticated gh and the normal
 local verification prerequisites. The CLI fetches Git refs and reads GitHub.
 Publication and merging remain manual.
 
-The CLI expects the tracker’s closing keywords in PR descriptions, merge
-commits containing the PR head, and the CI workflow's verify check.
+Put each closing keyword and issue reference on its own line in the PR
+description, for example `Closes #2`. The CLI ignores references embedded
+in prose. It expects merge commits containing the PR head and the CI
+workflow's verify check.
 Investigate ambiguous history manually. The audit requires a successful
 main push run for each exact merge SHA. It exits unsuccessfully on gaps.
 Verification runs make verify-local in the recorded worktree and sends

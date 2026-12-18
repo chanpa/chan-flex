@@ -52,9 +52,10 @@ def pulls():
 
 def linked(pr, number):
     return re.search(
-        rf"\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+(?:{REPO})?#{number}\b",
+        rf"^[ \t]*(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+"
+        rf"(?:{REPO})?#{number}[ \t]*\r?$",
         pr["body"] or "",
-        re.I,
+        re.I | re.M,
     )
 
 

@@ -174,6 +174,19 @@ print(json.dumps(data if "--paginate" in sys.argv or "list" in sys.argv else dat
     return db, save
 
 
+def test_discovery_only_links_standalone_closing_lines(repo, tracker):
+    db, save = tracker
+    db["pulls?state=all&per_page=100"][0][0]["body"] = (
+        "This PR does not close #2.\r\nCloses #1\r\nValidation passed."
+    )
+    save()
+    first, second = json.loads(repo(*BATCH, "init", "--github", "1", "2").stdout)[
+        "tickets"
+    ]
+    assert first["stage"] == "merged" and first["pr"] == 9
+    assert second["blockers"] == []
+
+
 def test_discovery_preserves_scope_and_surfaces_blockers(repo, tracker):
     db, save = tracker
     db["issues/2"]["assignees"] = [{"login": "alice"}]
