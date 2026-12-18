@@ -17,3 +17,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_follow_and_adopt_preserve_repeated_exercise_and_alternative` reloads the Community Workout after Follow, publication and Adopt. It checks the same Exercise link on either side of the alternative, ordered notes, rest and separate targets. The original Workout keeps 3 × 5 until Adopt replaces it with a new Workout prescribing 3 × 6. This combined journey uses HTTP on SQLite only. Personal Program creation chooses which Exercise IDs to reuse or create before installing Workouts. Follow and Adopt pass the listing and retain their own locking and source attribution.
 
 `test_official_upgrade_review_preserves_history` checks the existing plan, session and Run stay intact across repeat upgrades. `test_sample_and_followed_workouts_start_with_the_same_ordered_prescriptions` compares new followers’ captured options against every fresh sample.
+
+`test_publication_excludes_personal_selections_and_training` starts the author’s next Workout with a switch available and a separate follower’s copy with options open and no generated sets. This two-account check uses HTTP.

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from itertools import groupby
 
-from sqlalchemy import func, select
+from sqlalchemy import JSON, case, func, select, true, type_coerce
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -40,6 +40,7 @@ class SessionRepository:
     async def get_by_id(self, session_id: str, user_id: str) -> WorkoutSession | None:
         result = await self.session.execute(
             self._base_query()
+            .execution_options(populate_existing=True)
             .options(
                 selectinload(WorkoutSession.cardio_results),
             )
@@ -49,6 +50,70 @@ class SessionRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def performed_options(
+        self, user_id: str, workout_id: str
+    ) -> list[tuple[str, list[str]]]:
+        """Rank only work captured in an alternative group, including removed choices."""
+
+        def efforts(model):
+            return (
+                select(
+                    model.workout_exercise_id,
+                    model.session_id,
+                    WorkoutSession.finished_at,
+                )
+                .join(WorkoutSession, WorkoutSession.id == model.session_id)
+                .where(
+                    WorkoutSession.user_id == user_id,
+                    WorkoutSession.workout_id == workout_id,
+                    WorkoutSession.finished_at.is_not(None),
+                )
+            )
+
+        work = (
+            efforts(SessionSet)
+            .where(SessionSet.completed.is_(True))
+            .union(efforts(CardioResult))
+            .subquery()
+        )
+        # Expand in SQL so only the latest group IDs per performed option
+        # cross the database boundary. Legacy snapshots may contain JSON null.
+        snapshot = WorkoutSession.prescription
+        if self.session.get_bind().dialect.name == "postgresql":
+            rows = func.json_array_elements(
+                case((func.json_typeof(snapshot) == "array", snapshot))
+            ).table_valued("value")
+        else:
+            rows = func.json_each(snapshot).table_valued("value")
+        option = type_coerce(rows.c.value, JSON)
+        siblings = option["alternative_ids"]
+        ranked = (
+            select(
+                work,
+                siblings.label("siblings"),
+                func.row_number()
+                .over(
+                    partition_by=work.c.workout_exercise_id,
+                    order_by=(work.c.finished_at.desc(), work.c.session_id),
+                )
+                .label("rank"),
+            )
+            .select_from(work)
+            .join(WorkoutSession, WorkoutSession.id == work.c.session_id)
+            .join(rows, true())
+            .where(
+                option["workout_exercise_id"].as_string() == work.c.workout_exercise_id,
+                siblings[1].as_string().is_not(None),
+            )
+            .subquery()
+        )
+        latest = await self.session.execute(
+            select(ranked.c.workout_exercise_id, ranked.c.siblings)
+            .where(ranked.c.rank == 1)
+            .order_by(ranked.c.finished_at.desc(), ranked.c.session_id)
+        )
+        return [(key, group) for key, group in latest if group]
 
     async def get_recent_cardio_results(
         self, user_id: str, occurrence_ids: list[str], *, limit: int = 1

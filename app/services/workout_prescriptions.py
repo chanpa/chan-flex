@@ -3,6 +3,7 @@
 from datetime import datetime
 from itertools import groupby
 from operator import itemgetter
+from uuid import uuid4
 
 from app.db.models import WorkoutExercise, WorkoutSession
 from app.db.models.exercise import ActivityType
@@ -64,6 +65,10 @@ def capture_prescription(
     session.pending_choices = pending or None
 
 
+def current_selection_id(session: WorkoutSession, occurrence_id: str) -> str | None:
+    return prescribed_occurrences(session).get(occurrence_id, {}).get("selection_id")
+
+
 def prescribed_occurrences(session: WorkoutSession) -> dict[str, Occurrence]:
     """Starting facts by Workout Exercise ID, independent of performance order."""
     return {
@@ -93,7 +98,18 @@ def cardio_occurrences(session: WorkoutSession) -> dict[str, CardioOccurrence]:
 
 
 def pending_choices(session: WorkoutSession) -> dict[str, list[Occurrence]]:
-    return {} if session.is_finished else (session.pending_choices or {})
+    selected = prescribed_occurrences(session)
+    return {
+        key: options
+        for key, options in (session.pending_choices or {}).items()
+        if key not in selected and not session.is_finished
+    }
+
+
+def performed(session: WorkoutSession) -> set[str]:
+    return {row.workout_exercise_id for row in session.sets if row.completed} | {
+        result.workout_exercise_id for result in session.cardio_results
+    }
 
 
 def _pending_options(session: WorkoutSession):
@@ -140,30 +156,86 @@ def performance_order(session: WorkoutSession) -> list[str]:
     return sorted(order, key=lambda key: times.get(key, datetime.max))
 
 
-def choose_occurrence(session: WorkoutSession, option_id: str) -> Occurrence | None:
+def remember_choices(
+    session: WorkoutSession, history: list[tuple[str, list[str]]]
+) -> None:
+    groups = {
+        option["workout_exercise_id"]: key for key, option in _pending_options(session)
+    }
+    unresolved = set(groups.values())
+    for key, siblings in history:
+        if not unresolved:
+            break
+        # The latest performed option may have been removed. Its captured
+        # siblings still identify the group and prevent reviving an older choice.
+        for sibling in siblings:
+            group = groups.get(sibling)
+            if group in unresolved:
+                unresolved.remove(group)
+                if groups.get(key) == group:
+                    choose_occurrence(session, key, remembered=True)
+                break
+
+
+def choose_occurrence(
+    session: WorkoutSession,
+    option_id: str,
+    previous_id: str | None = None,
+    *,
+    remembered: bool = False,
+) -> Occurrence | None:
     for group_id, option in _pending_options(session):
         if option["workout_exercise_id"] != option_id:
             continue
+        selected = prescribed_occurrences(session)
+        current = group_id if group_id in selected else None
+        if (
+            current != previous_id
+            or current == option_id
+            or current in performed(session)
+        ):
+            return None
+        selected.pop(current, None)
         occurrence = dict(option)
         del occurrence["name"]
+        occurrence["selection_id"] = str(uuid4())
+        occurrence["alternative_ids"] = [
+            row["workout_exercise_id"] for row in session.pending_choices[group_id]
+        ]
+        if remembered:
+            occurrence["remembered"] = True
         session.exercise_order = [
             option_id if key == group_id else key for key in performance_order(session)
         ]
         session.prescription = sorted(
-            [*(session.prescription or []), occurrence], key=itemgetter("position")
+            [*selected.values(), occurrence], key=itemgetter("position")
         )
         pending = dict(session.pending_choices)
-        del pending[group_id]
+        pending[option_id] = pending.pop(group_id)
         session.pending_choices = pending or None
         return occurrence
     return None
 
 
-def discard_pending_choices(session: WorkoutSession) -> None:
+def discard_pending_choices(
+    session: WorkoutSession, recorded_timer: str | None
+) -> None:
     if session.pending_choices:
+        unresolved = set(pending_choices(session))
+        completed = performed(session)
+        for row in session.prescription or []:
+            key = row["workout_exercise_id"]
+            if row.get("remembered") and key not in completed and key != recorded_timer:
+                unresolved.add(key)
         session.exercise_order = [
-            key
-            for key in performance_order(session)
-            if key not in session.pending_choices
+            key for key in performance_order(session) if key not in unresolved
+        ]
+        session.sets = [
+            row for row in session.sets if row.workout_exercise_id not in unresolved
+        ]
+        session.prescription = [
+            row
+            for row in session.prescription
+            if row["workout_exercise_id"] not in unresolved
         ]
         session.pending_choices = None

@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.db.models import (
+    Exercise,
     Program,
     ProgramRun,
     SessionSet,
@@ -15,7 +16,7 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.dependencies import get_db
-from tests.html_helpers import compact_html
+from tests.html_helpers import compact_html, selection_id
 
 
 def start_path(program, workout):
@@ -349,10 +350,27 @@ async def test_choose_from_original_options_after_start_and_finish_without_choos
     async def choose(option_id):
         return await client.post(f"{url}/choose", data={"option_id": option_id})
 
+    async def switch(previous, option, page):
+        return await client.post(
+            f"{url}/choose",
+            data={
+                "previous_id": previous.id,
+                "option_id": option.id,
+                "selection_id": selection_id(page, previous.id),
+            },
+        )
+
     assert (await choose("unknown")).status_code == 409
     assert (await choose(other.id)).status_code == 303
     assert (await choose(first.id)).status_code == 409
     assert (await choose(other.id)).status_code == 409
+    initial = (await client.get(url)).text
+    stale = re.search(r'data-set-url="([^"]+)"', initial)[1]
+    assert (await switch(other, first, initial)).status_code == 303
+    assert (await switch(other, first, initial)).status_code == 409
+    assert (await switch(first, other, (await client.get(url)).text)).status_code == 303
+    assert (await switch(other, first, initial)).status_code == 409
+    assert (await client.post(f"{stale}/log")).status_code == 404
     active = await client.get(url)
     assert item["exercise"].name in active.text
     assert "Slow tempo" in active.text
@@ -364,6 +382,7 @@ async def test_choose_from_original_options_after_start_and_finish_without_choos
         f"{set_urls[0]}/log", data={"reps_completed": 10, "notes": "Chosen effort"}
     )
     assert logged.status_code == 200
+    assert (await switch(other, first, active.text)).status_code == 409
     assert (await client.post(f"{url}/finish")).status_code == 303
     history = await client.get(url)
     assert item["exercise"].name in history.text
@@ -408,3 +427,116 @@ async def test_legacy_session_never_suggests_current_plan_reps(
     history = await client.get(url)
     assert item["exercise"].name in history.text
     assert "Target ·" not in history.text
+
+
+@pytest.mark.asyncio
+async def test_single_performance_does_not_choose_for_a_new_group(
+    client, db_session, workout_with_exercise
+):
+    item = workout_with_exercise
+    path = start_path(item["program"], item["workout"])
+    url = (await client.post(path)).headers["location"]
+    set_url = re.search(r'data-set-url="([^"]+)"', (await client.get(url)).text)[1]
+    assert (
+        await client.post(f"{set_url}/log", data={"weight_kg": 12})
+    ).status_code == 200
+    assert (await client.post(f"{url}/finish")).status_code == 303
+    row = item["workout_exercise"]
+    db_session.add(
+        WorkoutExercise(
+            workout_id=row.workout_id,
+            exercise_id=row.exercise_id,
+            position=1,
+            option_index=1,
+            sets=2,
+            reps=8,
+        )
+    )
+    await db_session.commit()
+    later = (await client.post(path)).headers["location"]
+    page = (await client.get(later)).text
+    assert "data-pending-choice" in page
+    assert "data-set-url=" not in page
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reset", ["remove", "replace"])
+async def test_remembered_occurrence_survives_moves_skips_and_abandonment_until_reset(
+    client, db_session, workout_with_exercise, reset
+):
+    item = workout_with_exercise
+    path = start_path(item["program"], item["workout"])
+    plan = path.removesuffix("/start")
+    first = item["workout_exercise"]
+
+    def repeat(position, index):
+        return WorkoutExercise(
+            workout_id=first.workout_id,
+            exercise_id=first.exercise_id,
+            position=position,
+            option_index=index,
+            sets=1,
+            reps=9,
+        )
+
+    latest, spare, same, other = repeat(1, 1), repeat(1, 2), repeat(2, 0), repeat(2, 1)
+    db_session.add_all([latest, spare, same, other])
+    await db_session.commit()
+
+    async def start():
+        url = (await client.post(path)).headers["location"]
+        return url, (await client.get(url)).text
+
+    async def attempt(option, previous=None, *, log=True, abandon=False):
+        url, page = await start()
+        data = {"option_id": option.id}
+        if previous:
+            assert f'id="exercise-{previous.id}"' in page
+            assert (
+                page.count("data-switch-choice") == 1
+                and page.count("data-pending-choice") == 1
+            )
+            data["previous_id"] = previous.id
+            data["selection_id"] = selection_id(page, previous.id)
+        assert (await client.post(f"{url}/choose", data=data)).status_code == 303
+        if log:
+            set_url = re.search(
+                r'data-set-url="([^"]+)"', (await client.get(url)).text
+            )[1]
+            assert (
+                await client.post(f"{set_url}/log", data={"weight_kg": 12})
+            ).status_code == 200
+        action = "abandon" if abandon else "finish"
+        assert (await client.post(f"{url}/{action}")).status_code == 303
+
+    await attempt(first)
+    await attempt(latest, first)
+    await attempt(spare, latest, log=False)
+    await attempt(first, latest, abandon=True)
+    option_url = f"{plan}/exercises/{latest.id}"
+    assert (await client.post(f"{option_url}/move/down")).status_code == 303
+    edit = {
+        "exercise_id": first.exercise_id,
+        "edit_id": latest.id,
+        "sets": 4,
+        "reps": 13,
+    }
+    assert (await client.post(f"{plan}/exercises", data=edit)).status_code == 303
+    url, page = await start()
+    assert re.findall(r'data-exercise-id="([^"]+)"', page) == [same.id, latest.id]
+    assert page.count("data-set-url=") == 4
+    assert (await client.post(f"{url}/abandon")).status_code == 303
+    if reset == "remove":
+        assert (await client.post(f"{option_url}/delete")).status_code == 303
+    else:
+        exercise = item["exercise"]
+        replacement = Exercise(
+            name="Replacement", category=exercise.category, equipment=exercise.equipment
+        )
+        db_session.add(replacement)
+        await db_session.commit()
+        edit["exercise_id"] = replacement.id
+        assert (await client.post(f"{plan}/exercises", data=edit)).status_code == 303
+    _, page = await start()
+    assert page.count("data-pending-choice") == 2
+    assert "data-set-url=" not in page

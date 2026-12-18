@@ -36,6 +36,7 @@ from app.services.workout_prescriptions import (
     cardio_occurrences,
     pending_choices,
     performance_order,
+    performed,
     prescribed_occurrences,
 )
 
@@ -70,6 +71,8 @@ class SessionCard(TypedDict):
     workout_exercise: WorkoutExercise | None
     target: Occurrence | None
     choices: list[Occurrence]
+    selection_id: str | None
+    switches: list[Occurrence]
     sets: list[ActiveSessionSetRow] | list[FinishedSessionSetRow]
     comparisons: list[dict[str, str]]
     records: list[dict]
@@ -148,7 +151,9 @@ class WorkoutHistory:
             "totals": _finished_session_totals(session)
             if session.is_finished
             else None,
-            "use_timers": any(card["cardio"] or card["choices"] for card in cards),
+            "use_timers": any(
+                card["cardio"] or card["choices"] or card["switches"] for card in cards
+            ),
             "cardio_timers": {} if session.is_finished else timer_snapshot(session),
         }
 
@@ -160,6 +165,7 @@ class WorkoutHistory:
     ) -> list[SessionCard]:
         targets = prescribed_occurrences(session)
         pending = pending_choices(session)
+        locked = performed(session)
         sets = _sets_by_occurrence(session)
         cardio = cardio_occurrences(session)
         results = {row.workout_exercise_id: row for row in session.cardio_results}
@@ -204,6 +210,14 @@ class WorkoutHistory:
                     "completion_index": positions.get(key),
                     "workout_exercise": exercise,
                     "choices": choices,
+                    "selection_id": target.get("selection_id") if target else None,
+                    "switches": [
+                        option
+                        for option in (session.pending_choices or {}).get(key, [])
+                        if option["workout_exercise_id"] != key
+                    ]
+                    if target and key not in locked and not session.is_finished
+                    else [],
                     "target": None if effort else target,
                     "cardio": effort,
                     "sets": _finished_rows(rows)
