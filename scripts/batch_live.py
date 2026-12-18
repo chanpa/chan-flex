@@ -136,7 +136,9 @@ def checkout(ticket, *, merged=False, published=False):
         "Dirty worktree",
     )
     head = git("rev-parse", "HEAD", cwd=path)
-    require(head == ticket["head"], "Local head moved. Reconcile the checkpoint")
+    require(
+        head == ticket["head"], f"Local head moved to {head}. Reconcile the checkpoint"
+    )
     if merged:
         return head
     remote = git(
@@ -233,22 +235,28 @@ def integrated(ticket, *, published=False):
     head = checkout(ticket, published=published)
     require(
         main == ticket["base"] and head != main and ancestor(main, head),
-        "Review the integrated revision against latest main",
+        f"Review the integrated revision against latest main {main} and verify again (head {head})",
     )
     return head
 
 
-def verify(ticket):
-    require(
-        ticket["stage"] in ("review", "verifying"), "Record the review revision first"
-    )
+def verify(ticket, current):
+    from verification import check_revision, supervise
+
     head = integrated(ticket)
-    subprocess.run(
-        ["make", "verify-local"], cwd=ticket["worktree"], stdout=sys.stderr, check=True
+
+    path = ticket["worktree"]
+
+    def check():
+        current()
+        check_revision(path, head, ticket["branch"], ticket["base"])
+
+    return supervise(
+        ["make", "verify-local"],
+        path,
+        check,
+        stdout=sys.stderr,
     )
-    integrated(ticket)
-    ticket["verified"] = head
-    ticket["history"].append(dict(stage=ticket["stage"], verified=head))
 
 
 def view(command, number, fields):

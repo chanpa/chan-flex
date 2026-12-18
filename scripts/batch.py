@@ -5,6 +5,7 @@ import fcntl
 import json
 import re
 import subprocess
+import uuid
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -144,7 +145,7 @@ def update(batch, issue, stage, fields, *, allow_overlap=False):
         or stage == "implementing"
         or any(fields[k] == "blocked" for k in decisions)
     ):
-        for key in ("standards", "spec", "run", "verified"):
+        for key in ("standards", "spec", "run", "verified", "verification_attempt"):
             ticket.pop(key, None)
     if stage in {"verifying", "merged"} and not (
         ticket.get("pr") and ticket.get("run") and approved(old)
@@ -176,6 +177,39 @@ def save(path, batch):
         json.dump(batch, tmp, indent=2)
         tmp.write("\n")
     Path(tmp.name).replace(path)
+
+
+def verify(path, lock, batch, ticket, live):
+    live.require(
+        ticket["stage"] in ("review", "verifying"), "Record the review revision first"
+    )
+    attempt = uuid.uuid4().hex
+    ticket.pop("verified", None)
+    ticket["verification_attempt"] = attempt
+    save(path, batch)
+    fcntl.flock(lock, fcntl.LOCK_UN)
+
+    def current():
+        latest = json.loads(path.read_text())
+        updated = next(t for t in latest["tickets"] if t["issue"] == ticket["issue"])
+        live.require(
+            updated.get("verification_attempt") == attempt
+            and all(
+                updated.get(k) == ticket[k]
+                for k in ("branch", "worktree", "base", "head", "stage")
+            ),
+            f"Review superseded. Check base {updated['base']} and head {updated['head']} before verifying again",
+        )
+        return latest, updated
+
+    with live.verify(ticket, current):
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        latest, updated = current()
+        check_order(latest, updated, "verifying")
+        head = live.integrated(updated)
+        updated["verified"] = head
+        updated["history"].append(dict(stage=updated["stage"], verified=head))
+    return latest
 
 
 def main():
@@ -273,9 +307,7 @@ def main():
                     elif args.action == "reconcile":
                         live.reconcile(args.parent, batch, ticket, update)
                     elif args.action == "verify":
-                        if ticket.pop("verified", None):
-                            save(path, batch)
-                        live.verify(ticket)
+                        batch = verify(path, lock, batch, ticket, live)
                     else:
                         preceding = check_order(
                             batch, ticket, "implementing", args.allow_overlap
