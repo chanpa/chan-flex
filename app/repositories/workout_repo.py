@@ -37,18 +37,6 @@ class WorkoutRepository:
         result = await self.session.execute(query)
         return result.scalar_one_or_none()
 
-    async def get_exercises(self, workout_id: str) -> list[WorkoutExercise]:
-        result = await self.session.execute(
-            select(WorkoutExercise)
-            .where(
-                WorkoutExercise.workout_id == workout_id,
-                WorkoutExercise.is_archived.is_(False),
-            )
-            .options(selectinload(WorkoutExercise.exercise))
-            .order_by(WorkoutExercise.position, WorkoutExercise.option_index)
-        )
-        return result.scalars().all()
-
     async def get_workout_count(self, user_id: str) -> int:
         return await self.session.scalar(
             select(func.count(Workout.id))
@@ -59,37 +47,6 @@ class WorkoutRepository:
                 Workout.is_archived.is_(False),
             )
         )
-
-    async def add_exercise(
-        self,
-        workout_id: str,
-        exercise_id: str,
-        sets: int | None,
-        reps: int | None,
-        rest_seconds: int | None,
-        notes: str | None,
-        targets: dict[str, int | float] | None = None,
-        *,
-        position: int | None = None,
-        option_index: int = 0,
-    ) -> WorkoutExercise:
-        if position is None:
-            rows = await self.get_exercises(workout_id)
-            position = rows[-1].position + 1 if rows else 1
-        we = WorkoutExercise(
-            workout_id=workout_id,
-            exercise_id=exercise_id,
-            position=position,
-            option_index=option_index,
-            sets=sets,
-            reps=reps,
-            rest_seconds=rest_seconds,
-            targets=targets,
-            notes=notes,
-        )
-        self.session.add(we)
-        await self.session.flush()
-        return we
 
     async def create(
         self,
@@ -109,28 +66,11 @@ class WorkoutRepository:
         await self.session.refresh(workout)
         return workout
 
-    async def remove_exercise(self, workout_exercise_id: str, workout_id: str) -> bool:
-        result = await self.session.execute(
-            select(WorkoutExercise).where(
-                WorkoutExercise.id == workout_exercise_id,
-                WorkoutExercise.workout_id == workout_id,
-                WorkoutExercise.is_archived.is_(False),
-            )
-        )
-        we = result.scalar_one_or_none()
-        if not we:
-            return False
-        if await self._referenced_by_session(workout_exercise_id, workout_id):
-            we.is_archived = True
+    async def remove_exercise(self, option: WorkoutExercise) -> None:
+        if await self._referenced_by_session(option.id, option.workout_id):
+            option.is_archived = True
         else:
-            await self.session.delete(we)
-        await self.session.flush()
-        positions = {}
-        for exercise in await self.get_exercises(workout_id):
-            exercise.position = positions.setdefault(
-                exercise.position, len(positions) + 1
-            )
-        return True
+            await self.session.delete(option)
 
     async def _referenced_by_session(
         self, workout_exercise_id: str, workout_id: str

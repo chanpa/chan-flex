@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.db.models import OfficialProgram, Program, User
+from app.db.models import OfficialProgram, Program, User, WorkoutExercise
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.workout_repo import WorkoutRepository
@@ -172,9 +172,15 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
         user.id,
     )
     assert original_id is not None
-    prescription = await workouts.add_exercise(
-        workout.id, original_id, sets=3, reps=8, rest_seconds=90, notes=None
+    prescription = WorkoutExercise(
+        workout_id=workout.id,
+        exercise_id=original_id,
+        position=1,
+        sets=3,
+        reps=8,
+        rest_seconds=90,
     )
+    file_db_session.add(prescription)
     await file_db_session.commit()
 
     for selection, added, skipped in runs:
