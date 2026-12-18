@@ -750,3 +750,21 @@ async def test_health_checks_use_each_apps_database(monkeypatch, tmp_path):
     assert not (tmp_path / "second.db").exists()
     await check(second)
     assert (tmp_path / "second.db").is_file()
+
+
+async def test_local_sign_in_keeps_identity_on_errors_with_app_database(
+    file_db_session, monkeypatch
+):
+    monkeypatch.setenv("DATABASE_URL", str(file_db_session.bind.url))
+    application = create_app()
+    async with (
+        application.router.lifespan_context(application),
+        AsyncClient(
+            transport=ASGITransport(app=application), base_url="http://testserver"
+        ) as client,
+    ):
+        login = await client.get("/auth/login", follow_redirects=True)
+        assert "Local Developer" in login.text
+        missing = await client.get("/missing-page")
+        assert missing.status_code == 404
+        assert "Local Developer" in missing.text

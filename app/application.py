@@ -1,6 +1,7 @@
 import inspect
 import logging
 from contextlib import asynccontextmanager, contextmanager
+from functools import partial
 from pathlib import Path
 
 from fastapi import Depends, FastAPI
@@ -52,7 +53,9 @@ async def _error_page_database(provider):
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     current_user = None
     if request.scope.get("session", {}).get("user_id"):
-        database_dependency = request.app.dependency_overrides.get(get_db, get_db)
+        database_dependency = request.app.dependency_overrides.get(
+            get_db, partial(get_db, request)
+        )
         try:
             async with _error_page_database(database_dependency) as db:
                 current_user = await get_current_user(request, db)
