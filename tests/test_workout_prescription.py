@@ -19,6 +19,7 @@ from app.db.models.exercise import (
     ExerciseType,
 )
 from app.dependencies import get_db
+from tests.html_helpers import compact_html
 
 
 def prescription(page):
@@ -461,6 +462,111 @@ async def test_move_and_remove_keep_positions_together(client, workout_with_exer
     assert [n for n, _ in prescription(await client.get(url))] == [1, 2, 2, 2]
     assert (await client.post(f"{path}/delete")).status_code == 303
     assert [n for n, _ in prescription(await client.get(url))] == [1, 2, 2]
+
+
+def strength_option(workout, name, position, index=0):
+    return WorkoutExercise(
+        workout_id=workout.id,
+        exercise=Exercise(name=name, category=ExerciseCategory.STRENGTH),
+        position=position,
+        option_index=index,
+        sets=3,
+        reps=12,
+    )
+
+
+async def test_move_group_then_remove_each_option_after_start(
+    client, db_session, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    first = workout_with_exercise["workout_exercise"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    alternative = strength_option(workout, "Press", 1, 1)
+    db_session.add_all(
+        [
+            alternative,
+            strength_option(workout, "Squat", 2),
+            strength_option(workout, "Row", 3),
+        ]
+    )
+    await db_session.commit()
+    first_url = f"{url}/exercises/{first.id}"
+    alternative_id = alternative.id
+    other_url = f"{url}/exercises/{alternative_id}"
+
+    async def reload():
+        db_session.expire_all()
+        return prescription(await client.get(url))
+
+    assert (await client.post(f"{other_url}/move/down")).status_code == 303
+    assert await reload() == [
+        (1, "Squat"),
+        (2, "Regression Exercise"),
+        (2, "Press"),
+        (3, "Row"),
+    ]
+    session_url = (await client.post(f"{url}/start")).headers["location"]
+    assert (await client.post(f"{first_url}/delete")).status_code == 303
+    assert await reload() == [(1, "Squat"), (2, "Press"), (3, "Row")]
+    assert (await client.post(f"{other_url}/delete")).status_code == 303
+    assert await reload() == [(1, "Squat"), (2, "Row")]
+    chosen = await client.post(
+        f"{session_url}/choose", data={"option_id": alternative_id}
+    )
+    assert chosen.status_code == 303
+    assert f'id="exercise-{alternative_id}"' in (await client.get(session_url)).text
+
+
+async def test_replace_middle_option_after_start_keeps_original_history(
+    client, db_session, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    original = strength_option(workout, "Overhead Press", 1, 1)
+    last = strength_option(workout, "Bench Press", 1, 2)
+    replacement = Exercise(name="Floor Press", category=ExerciseCategory.STRENGTH)
+    db_session.add_all([original, last, replacement])
+    await db_session.commit()
+    original_id = original.id
+    session_url = (await client.post(f"{url}/start")).headers["location"]
+    edited = await client.post(
+        f"{url}/exercises",
+        data={
+            "edit_id": original_id,
+            "exercise_id": replacement.id,
+            "sets": 4,
+            "reps": 5,
+        },
+    )
+    assert edited.status_code == 303
+    db_session.expire_all()
+    detail = await client.get(url)
+    assert prescription(detail) == [
+        (1, "Regression Exercise"),
+        (1, "Floor Press"),
+        (1, "Bench Press"),
+    ]
+    assert re.findall(
+        r'data-strength-target="(?:sets|reps)"><p[^>]*>(\d+)</p>',
+        compact_html(detail.text),
+    ) == ["2", "8", "4", "5", "3", "12"]
+    chosen = await client.post(f"{session_url}/choose", data={"option_id": original_id})
+    assert chosen.status_code == 303
+    active = await client.get(session_url)
+    set_urls = re.findall(r'data-set-url="([^"]+)"', active.text)
+    assert len(set_urls) == 3
+    logged = await client.post(
+        f"{set_urls[0]}/log", data={"reps_completed": 11, "notes": "Standing press"}
+    )
+    assert logged.status_code == 200
+    assert (await client.post(f"{session_url}/finish")).status_code == 303
+    db_session.expire_all()
+    history = compact_html((await client.get(session_url)).text)
+    assert "Standing press" in history
+    assert "Overhead Press" in history
+    assert "3 × 12" in history
+    assert "Floor Press" not in history
+    assert "4 × 5" not in history
 
 
 async def test_resume_from_detail_needs_no_new_choice(client, workout_with_exercise):

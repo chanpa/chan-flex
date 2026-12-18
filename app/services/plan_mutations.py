@@ -6,24 +6,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import (
     Program,
     Workout,
-    WorkoutExercise,
     WorkoutSession,
 )
 from app.db.models.program import WEEKDAYS
-from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
-from app.services.cardio_targets import (
-    PrescriptionValues,
-    build_prescription,
-    target_units,
-)
 from app.services.plan_writes import (
     PlanNotFound,
     PlanUnavailable,
     PlanHasActiveSession,
     lock_owned_program,
 )
+from app.services.workout_editing import WorkoutEditor
 
 
 class InvalidProgramSetting(Exception):
@@ -39,26 +33,6 @@ class InvalidWorkout(Exception):
 class InvalidWorkoutExercise(Exception):
     def __init__(self, message: str):
         super().__init__(message)
-
-
-def _find_anchor(rows: list[WorkoutExercise], anchor_id: str) -> WorkoutExercise:
-    for row in rows:
-        if row.id == anchor_id:
-            return row
-    raise PlanNotFound("Exercise not found in workout")
-
-
-def _edit_prescription(row: WorkoutExercise, prescription: PrescriptionValues) -> None:
-    if row.measurement_units is not None and prescription.targets:
-        # A copied target can have an unknown unit. Only new measurements get defaults.
-        added = prescription.targets.keys() - (row.targets or {}).keys()
-        row.measurement_units = (
-            target_units(row.exercise, added) | row.measurement_units
-        )
-    row.sets = prescription.sets
-    row.reps = prescription.reps
-    row.rest_seconds = prescription.rest_seconds
-    row.targets = prescription.targets
 
 
 class PlanMutations:
@@ -124,58 +98,12 @@ class PlanMutations:
         workout_id: str,
         read_exercise: Callable[[], Awaitable[WorkoutExerciseCreate]],
     ) -> None:
-        await self._lock_editable_workout(user_id, program_id, workout_id)
+        editor = await self._lock_editable_workout(user_id, program_id, workout_id)
         try:
             values = await read_exercise()
+            await editor.prescribe(values)
         except ValueError as exc:
             raise InvalidWorkoutExercise(str(exc)) from exc
-
-        exercise = await ExerciseRepository(self.db).get_by_id(values.exercise_id)
-        if exercise is None:
-            raise PlanNotFound("Exercise not found")
-
-        try:
-            prescription = build_prescription(exercise, values)
-        except ValueError as exc:
-            raise InvalidWorkoutExercise(str(exc)) from exc
-
-        repo = WorkoutRepository(self.db)
-        position = None
-        option_index = 0
-        anchor_id = values.edit_id or values.alternative_to
-        if anchor_id:
-            rows = await repo.get_exercises(workout_id)
-            anchor = _find_anchor(rows, anchor_id)
-            position = anchor.position
-            if values.edit_id:
-                if values.alternative_to:
-                    raise InvalidWorkoutExercise(
-                        "Choose either edit or add alternative."
-                    )
-                if anchor.exercise_id == exercise.id:
-                    _edit_prescription(anchor, prescription)
-                    anchor.notes = values.notes
-                    await self.db.commit()
-                    return
-                # A replacement needs a new identity for historical results.
-                option_index = anchor.option_index
-                anchor.is_archived = True
-            else:
-                option_index = 1 + max(
-                    row.option_index for row in rows if row.position == position
-                )
-
-        await repo.add_exercise(
-            position=position,
-            option_index=option_index,
-            workout_id=workout_id,
-            exercise_id=values.exercise_id,
-            sets=prescription.sets,
-            reps=prescription.reps,
-            rest_seconds=prescription.rest_seconds,
-            notes=values.notes,
-            targets=prescription.targets,
-        )
         await self.db.commit()
 
     async def move_position(
@@ -187,19 +115,8 @@ class PlanMutations:
         *,
         up: bool,
     ) -> None:
-        await self._lock_editable_workout(user_id, program_id, workout_id)
-        rows = await WorkoutRepository(self.db).get_exercises(workout_id)
-        anchor = _find_anchor(rows, anchor_id)
-        positions = list(dict.fromkeys(row.position for row in rows))
-        current = anchor.position
-        target = positions.index(current) + (-1 if up else 1)
-        if 0 <= target < len(positions):
-            other = positions[target]
-            for row in rows:
-                if row.position == current:
-                    row.position = other
-                elif row.position == other:
-                    row.position = current
+        editor = await self._lock_editable_workout(user_id, program_id, workout_id)
+        editor.move(anchor_id, up=up)
         await self.db.commit()
 
     async def remove_exercise(
@@ -209,12 +126,8 @@ class PlanMutations:
         workout_id: str,
         workout_exercise_id: str,
     ) -> None:
-        await self._lock_editable_workout(user_id, program_id, workout_id)
-        removed = await WorkoutRepository(self.db).remove_exercise(
-            workout_exercise_id, workout_id
-        )
-        if not removed:
-            raise PlanNotFound("Exercise not found in workout")
+        editor = await self._lock_editable_workout(user_id, program_id, workout_id)
+        await editor.remove(workout_exercise_id)
         await self.db.commit()
 
     async def set_workout_archived(
@@ -236,11 +149,12 @@ class PlanMutations:
 
     async def _lock_editable_workout(
         self, user_id: str, program_id: str, workout_id: str
-    ) -> None:
+    ) -> WorkoutEditor:
         program = await lock_owned_program(self.db, user_id, program_id)
         workout = await self._get_workout(workout_id, program_id)
         if not workout.is_available_in(program):
             raise PlanUnavailable("Restore the plan before editing it.")
+        return WorkoutEditor(self.db, workout)
 
     async def _lock_program_for_settings(
         self, user_id: str, program_id: str

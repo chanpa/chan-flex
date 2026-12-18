@@ -106,7 +106,7 @@ class SessionWrites:
             raise SessionWriteNotFound("Program not found")
 
         workouts = WorkoutRepository(self.db)
-        workout = await workouts.get_by_id(workout_id, program_id)
+        workout = await workouts.get_by_id(workout_id, program_id, fresh=True)
         if not workout:
             raise SessionWriteNotFound("Workout not found")
 
@@ -130,7 +130,7 @@ class SessionWrites:
             await self.db.commit()
             raise ActiveSessionsExist(active_sessions)
 
-        exercises = await workouts.get_exercises(workout_id)
+        exercises = workout.exercises
         if not exercises:
             raise WorkoutHasNoExercises("This workout has no exercises")
 
