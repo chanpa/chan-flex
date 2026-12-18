@@ -270,7 +270,7 @@ async def test_update_and_withdraw_require_current_review(
     ("origin", "author"), [("community", "Coach Lee"), ("official", "Chan Flex")]
 )
 async def test_publish_followed_variation(
-    client, db_session, user, login_as, origin, author
+    client, anonymous_client, db_session, user, login_as, origin, author
 ):
     plan = {
         "name": "Foundation",
@@ -367,9 +367,48 @@ async def test_publish_followed_variation(
     assert listing.snapshot["workouts"][0]["notes"] == "Stretch afterwards"
     assert listing.source_author == author
 
+    copy.workouts[0].notes = "Personal reminder"
+    await db_session.commit()
+    login_as(anonymous_client, user.id)
+    public = await anonymous_client.get(f"/programs/discover/{listing.id}")
+    assert public.status_code == 200
+    assert credit in compact_html(public.text)
+    assert "Coach Taylor" in public.text
+    assert "Stretch afterwards" in public.text
+    assert "Personal reminder" not in public.text
+
+
+async def test_publication_metadata_errors_require_a_current_preview(
+    client, published_program
+):
+    url, listing_id, _ = published_program
+    preview = await client.get(url)
+    valid = publication_data_with_preview_digest(preview.text)
+    invalid = {
+        "display_name": " ",
+        "goal": ["unknown"],
+        "experience": "unknown",
+        "weekly_frequency": "many",
+        "preview_digest": valid["preview_digest"],
+    }
+    rejected = await client.post(url, data=invalid)
+    assert rejected.status_code == 422
+    assert "Choose a public author name" in rejected.text
+    assert "Choose at least one training goal" in rejected.text
+    assert "Choose an experience level" in rejected.text
+    assert "Choose 1 to 7 sessions per week" in rejected.text
+    assert preview_digest(rejected.text) == valid["preview_digest"]
+
+    assert (await client.post(url, data=valid)).status_code == 303
+    stale = await client.post(url, data=invalid)
+    assert stale.status_code == 409
+    assert "Review a fresh preview" in stale.text
+    public = await client.get(f"/programs/discover/{listing_id}")
+    assert "Revision 2" in public.text
+
 
 async def test_publication_excludes_personal_selections_and_training(
-    client, db_session, workout_with_exercise
+    client, anonymous_client, db_session, workout_with_exercise, login_as
 ):
     workout = workout_with_exercise["workout"]
     option = WorkoutExercise(
@@ -391,6 +430,12 @@ async def test_publication_excludes_personal_selections_and_training(
     assert (await client.post(url, data=form)).status_code == 303
     listing = await db_session.scalar(select(CommunityProgram))
     before_training = listing.snapshot
+    viewer = User(google_id="viewer", email="viewer@example.test")
+    db_session.add(viewer)
+    await db_session.commit()
+    login_as(anonymous_client, viewer.id)
+    public_url = f"/programs/discover/{listing.id}"
+    assert (await anonymous_client.post(f"{public_url}/save")).status_code == 303
     form = publication_data_with_preview_digest((await client.get(url)).text)
 
     start = await client.post(f"{program}/workouts/{workout.id}/start")
@@ -414,6 +459,25 @@ async def test_publication_excludes_personal_selections_and_training(
     await db_session.refresh(listing)
     assert listing.revision == 2
     assert listing.snapshot == before_training
+
+    withdraw = f"/programs/published/{listing.id}/withdraw"
+    assert (await client.post(withdraw, data={"revision": "2"})).status_code == 303
+    assert "Unavailable" in (await anonymous_client.get("/programs/saved")).text
+    republish = publication_data_with_preview_digest((await client.get(url)).text)
+    assert (await client.post(url, data=republish)).status_code == 303
+
+    saved = await anonymous_client.get("/programs/saved")
+    assert f'href="{public_url}?from_saved=true"' in saved.text
+    public = await anonymous_client.get(public_url)
+    assert public.status_code == 200
+    assert "Revision 3" in public.text
+    assert "Coach Jo" in public.text
+    assert "Slow tempo" in public.text
+    assert "Private set note" not in public.text
+    latest = await reload_publication(db_session)
+    assert latest.snapshot == before_training
+    assert latest.revisions[-1]["revision"] == 2
+    assert latest.revisions[-1]["snapshot"] == before_training
 
 
 async def test_publication_preview_is_snapshot_and_published_is_owner_only(
