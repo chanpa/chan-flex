@@ -271,6 +271,9 @@ can discover CI for its recorded PR while the body and revision still
 match. Fill the gaps and repeat publish before overlap or merge eligibility.
 CI discovery cannot refresh publication evidence. Republish whenever the
 reviewed head or base changes, even if the CI run is green.
+If the same head was reviewed against an earlier base, reconciliation
+requires a new CI run that GitHub associates with this PR, head and base.
+If GitHub omits that association, review, verify and publish a new head.
 
 Only with separate
 maintainer permission use `merge ISSUE --authorize-merge --head HEAD`

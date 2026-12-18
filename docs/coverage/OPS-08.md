@@ -94,7 +94,10 @@ push against the original remote commit.
 `test_partial_publication_discovers_ci_only` finds the recorded PR run,
 blocks overlap and merge, and rejects an edited PR.
 `test_repaired_head_requires_fresh_publication` blocks stale evidence after
-either the head or base changes, even with green CI. `test_unknown_remote_branch`
+either the head or base changes, even with green CI. After republication
+on the same head, it rejects the recorded run and delayed CI with a
+missing or stale base association, then accepts CI for the new base.
+`test_unknown_remote_branch`
 blocks an unexplained remote ref. `test_delayed_ci_and_lost_merge` rejects
 old CI, unresolved threads and missing or mismatched authorization, then
 confirms one merge after a lost response. Live GitHub and simultaneous

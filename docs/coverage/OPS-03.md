@@ -41,6 +41,8 @@ Live hosted verification and tag publication remain outside this rehearsal.
 For #249, `test_repaired_head_requires_fresh_publication` simulates green CI
 after a manual push and again after main advances. In both cases the CLI
 rejects eligibility and merge with evidence for the previous revision.
+After republishing on the new base, the CLI still rejects the old run
+and restores eligibility with a new run tied to the current PR and base.
 
 For #249, `test_publication_drift_blocks_ci_eligibility_and_overlap`
 rejects eligibility despite green CI when a managed PR loses validation

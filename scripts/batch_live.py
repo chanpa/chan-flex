@@ -323,6 +323,30 @@ def current_publication(ticket):
     )
 
 
+def check_run_base(ticket, number, run_id):
+    # History entries are changes. Older verification and CI entries omit base.
+    base = None
+    reused_head = False
+    for event in ticket["history"]:
+        base = event.get("base", base)
+        if not base or base == ticket["base"]:
+            continue
+        require(event.get("run") != run_id, "CI run belongs to a previous base")
+        if ticket["head"] in (event.get("head"), event.get("verified")):
+            reused_head = True
+    if reused_head:
+        run = api(f"actions/runs/{run_id}")
+        require(
+            any(
+                pr["number"] == number
+                and pr["head"]["sha"] == ticket["head"]
+                and pr["base"]["sha"] == ticket["base"]
+                for pr in run.get("pull_requests", [])
+            ),
+            "Cannot confirm CI for this base. Review and publish a new head",
+        )
+
+
 def evidence(ticket, prs, *, allow_pending=False):
     require("pending_body" not in ticket, "Finish publication for this revision")
     head = integrated(ticket, published=True)
@@ -387,6 +411,7 @@ def evidence(ticket, prs, *, allow_pending=False):
         and run["headSha"] == head,
         "CI run mismatch",
     )
+    check_run_base(ticket, number, run_id)
     if not verify:
         require(run["status"] in {"queued", "in_progress"}, "Missing verify check")
     return number, run_id, run, pr

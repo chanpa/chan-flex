@@ -1086,9 +1086,35 @@ def test_repaired_head_requires_fresh_publication(
     repo(*BATCH, "record", "2", "review", "--spec", "pass")
     repo(*BATCH, "record", "2", "review", "--standards", "pass")
     repo(*BATCH, "verify", "2")
-    repo(*BATCH, "reconcile", "2")
+    reconcile = (*BATCH, "reconcile", "2")
+    assert "CI" in repo(*reconcile, check=False).stderr
     assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
     assert "publication" in repo(*merge, check=False).stderr
+    old_base = report["base"]
+    report["base"] = base
+    publication[-1].write_text(json.dumps(report))
+    repo(*publication)
+    assert "CI" in repo(*reconcile, check=False).stderr
+    assert repo(*BATCH, "eligible", "2", check=False).returncode
+    assert repo(*merge, check=False).returncode
+
+    db = json.loads(path.read_text())
+    db["run"]["databaseId"] = 51
+    job = db["pr"]["statusCheckRollup"][0]
+    job["detailsUrl"] = "https://github.com/chanpa/chan-flex/actions/runs/51/job/510"
+    db["actions/runs/51"] = dict(pull_requests=[])
+    path.write_text(json.dumps(db))
+    assert "CI" in repo(*reconcile, check=False).stderr
+    association = dict(number=10, head=dict(sha=head), base=dict(sha=old_base))
+    db["actions/runs/51"]["pull_requests"].append(association)
+    path.write_text(json.dumps(db))
+    assert "CI" in repo(*reconcile, check=False).stderr
+    db["run"]["databaseId"] = 52
+    job["detailsUrl"] = "https://github.com/chanpa/chan-flex/actions/runs/52/job/520"
+    db["actions/runs/52"] = dict(pull_requests=[dict(association, base=dict(sha=base))])
+    path.write_text(json.dumps(db))
+    repo(*reconcile)
+    repo(*BATCH, "eligible", "2")
 
 
 def test_partial_publication_discovers_ci_only(repo, publication, tmp_path, reviewed):
