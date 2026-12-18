@@ -1676,17 +1676,28 @@ def test_issue_edit_during_publication(repo, publication, tracker, tmp_path, cha
     assert json.loads(path.read_text())["writes"] == ["pulls"]
 
 
-def test_pr_edit_during_publication(repo, publication, tracker, tmp_path, reviewed):
+@pytest.mark.parametrize("timing", ["during", "before", "lost"])
+def test_pr_edit_during_publication(
+    repo, publication, tracker, tmp_path, reviewed, timing
+):
     db, save = tracker
     db["issues/2"]["body"] = HEADING + DONE
+    if timing == "lost":
+        db["drop"] = "pulls"
     save()
-    repo(*publication)
+    if timing == "lost":
+        assert repo(*publication, check=False).returncode
+    else:
+        repo(*publication)
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
     pulls = "pulls?state=all&per_page=100"
     original = latest_pr(db)["body"]
     edited = "Contributor note " + original
-    db["edit"] = dict(after=pulls, issue=False, body=edited, skip=1)
+    if timing == "during":
+        db["edit"] = dict(after=pulls, issue=False, body=edited, skip=1)
+    else:
+        latest_pr(db)["body"] = edited
     report = json.loads(publication[-1].read_text())
     report["criteria"]["Tested"] = "Manual run returned 200"
     publication[-1].write_text(json.dumps(report))
@@ -1696,9 +1707,10 @@ def test_pr_edit_during_publication(repo, publication, tracker, tmp_path, review
     assert latest_pr(remote)["body"] == edited
     assert remote["writes"] == ["pulls"]
     assert result.returncode and "manual" in result.stderr
-    pending = pending_ticket(tmp_path)
-    assert "PR changed" in result.stderr
+    pending = json.loads(repo(*BATCH, "show").stdout)["tickets"][1]
+    assert "PR changed" in result.stderr and "show" in result.stderr
     assert pending["original_pr"] == original
+    assert "Manual run returned 200" in pending["pending_body"]
     assert "Closes #2" in pending["pending_body"]
     assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
     assert "PR changed" in repo(*publication, check=False).stderr

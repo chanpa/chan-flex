@@ -293,7 +293,10 @@ protects the head only.
 When a body needs manual resolution, run
 `python3 scripts/batch.py PARENT show` and find the ticket. Compare
 `original_issue` with `pending_issue` and `original_pr` with `pending_body`
-against the live text. A new PR has no original body. Coordinate with
+against the live text. A new PR has no original body. If the PR was
+edited before the first read, publish saves the revised proposal before
+stopping without a push. After a lost create response, use the submitted
+description in `original_pr` as the comparison point for that edit. Coordinate with
 other editors and apply only the reviewed changes on GitHub. Preserve
 unrelated notes and tasks. If criteria were added, removed or revised,
 reassess the checklist and supply evidence for the entire live list in

@@ -173,8 +173,11 @@ injects prose or adds, removes or renames a criterion after the checklist
 read. The edit survives, the original and proposed text remain available
 after restart, and eligibility fails. Stale reports fail on changed criteria.
 Revised evidence and manual reconciliation complete publication with only
-one PR creation and no merge. `test_pr_edit_during_publication` preserves revised PR
-text, blocks completion and eligibility, then accepts the manually reconciled
+one PR creation and no merge. `test_pr_edit_during_publication` preserves PR
+edits during publication and before the first read, including after a lost
+create response. It checks that `show` retains the prior description and
+revised evidence across retries, blocks completion and eligibility,
+then accepts the manually reconciled
 report and body with only one create and no merge.
 `test_pr_changed_at_checklist_confirmation` rejects a late PR change before
 recording evidence. `test_resume_writes_with_human_edits` recovers from a lost
