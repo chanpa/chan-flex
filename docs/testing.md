@@ -235,8 +235,52 @@ Run `uv run pytest tests/test_workflow.py` to rehearse the
 Git remotes, linked worktrees and a simulated GitHub CLI. No credentials
 are needed for these tests. For real batches use a full clone of
 chanpa/chan-flex with origin configured, authenticated gh and the normal
-local verification prerequisites. The CLI fetches Git refs and reads GitHub.
-Publication and merging remain manual.
+local verification prerequisites. Only the coordinator should run the GitHub write commands below with
+current permission. Keep the report outside the worktree.
+
+After both reviews and verification, run
+`python3 scripts/batch.py PARENT publish ISSUE --evidence FILE`.
+Supply JSON with full reviewed SHAs, a summary, story IDs with validation
+results and every acceptance item in order, copying its exact text after
+the checkbox. Use a specific assertion or observed manual result.
+The coordinator judges the evidence. Use `null` for a gap.
+
+```json
+{
+  "base": "FULL_BASE_SHA",
+  "head": "FULL_HEAD_SHA",
+  "summary": "Resume publication",
+  "stories": "OPS-08 — the interrupted publication test found one PR.",
+  "criteria": {
+    "Reuse an existing PR.": "test_resume_writes_with_human_edits recorded one PR creation.",
+    "Verify the deployment.": null
+  }
+}
+```
+
+The supported issue format is one `- [ ] text` or `- [x] text` per line
+under `## Acceptance criteria` until the next heading. A gap leaves the
+checkbox alone, appears in User story validation and prevents automatic
+closing. Repeat publish after interruption. It checks the remote branch,
+PR and checklist before continuing. Coordinate concurrent edits because
+GitHub body updates replace the whole field. Investigate conflicts before
+continuing. A new revision needs fresh reviews, verification and evidence.
+
+Repeat `reconcile ISSUE` until current CI appears. A partial publication
+can discover CI for its recorded PR while the body and revision still
+match. Fill the gaps and repeat publish before overlap or merge eligibility.
+CI discovery cannot refresh publication evidence. Republish whenever the
+reviewed head or base changes, even if the CI run is green.
+If the same head was reviewed against an earlier base, reconciliation
+requires a new CI run that GitHub associates with this PR, head and base.
+If GitHub omits that association, review, verify and publish a new head.
+
+Only with separate
+maintainer permission use `merge ISSUE --authorize-merge --head HEAD`
+for a completed publication. If the result is uncertain, repeat reconcile
+to confirm the merged head on main and issue closure before cleanup.
+Legacy manual PRs still use the existing eligibility and reconciliation
+commands.
 
 Put each closing keyword and issue reference on its own line in the PR
 description, for example `Closes #2`. The CLI ignores references embedded

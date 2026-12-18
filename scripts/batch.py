@@ -229,6 +229,13 @@ def main():
     commands.add_parser("audit")
     for command in ("verify", "reconcile", "eligible", "cleanup"):
         commands.add_parser(command).add_argument("issue", type=int)
+    merge = commands.add_parser("merge")
+    merge.add_argument("issue", type=int)
+    merge.add_argument("--authorize-merge", action="store_true", required=True)
+    merge.add_argument("--head", required=True)
+    publish = commands.add_parser("publish")
+    publish.add_argument("issue", type=int)
+    publish.add_argument("--evidence", required=True, type=Path)
     prepare = commands.add_parser("prepare")
     prepare.add_argument("issue", type=int)
     prepare.add_argument("kind")
@@ -283,6 +290,8 @@ def main():
                         dict(overlap=batch["overlap"], note=args.note)
                     )
                 if args.action in (
+                    "merge",
+                    "publish",
                     "prepare",
                     "verify",
                     "reconcile",
@@ -293,9 +302,24 @@ def main():
                         (t for t in batch["tickets"] if t["issue"] == args.issue), None
                     )
                     live.require(ticket, "Unknown ticket")
-                    if args.action in {"verify", "eligible"}:
+                    if args.action in {"verify", "eligible", "publish", "merge"}:
                         check_order(batch, ticket, "verifying")
-                    if args.action == "eligible":
+                    if args.action == "merge":
+                        import batch_publish
+
+                        live.require(approved(ticket), "Missing current reviews")
+                        batch_publish.merge(ticket, args.head)
+                        live.reconcile(args.parent, batch, ticket, update)
+                    elif args.action == "publish":
+                        import batch_publish
+
+                        live.require(approved(ticket), "Missing current reviews")
+                        batch_publish.publish(
+                            ticket,
+                            json.loads(args.evidence.read_text()),
+                            lambda: save(path, batch),
+                        )
+                    elif args.action == "eligible":
                         live.require(approved(ticket), "Missing current reviews")
                         live.eligible(ticket)
                         print(

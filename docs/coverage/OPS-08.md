@@ -81,3 +81,32 @@ in this story’s browser column failed the check and named the correction.
 The corrected repository passed `make check-coverage` and `make coverage`
 generated all 51 rows. Reviewers still verify the actual assertions and
 manual evidence.
+
+For #249, the local CLI tests in `tests/test_workflow.py` use a bare Git
+remote and a stateful GitHub substitute. `test_partial_publication` checks
+a gap, no closing reference and unchanged unrelated boxes.
+`test_resume_writes_with_human_edits` observes one PR after dropped create,
+update and checklist responses, retains an unrelated issue edit and stops on
+a changed PR. `test_conflicting_publication` rejects changed criteria,
+identities and stale reports. `test_repair_after_lost_push` requires fresh
+reviews and evidence after a head change and retries a failed replacement
+push against the original remote commit.
+`test_partial_publication_discovers_ci_only` finds the recorded PR run,
+blocks overlap and merge, and rejects an edited PR.
+`test_repaired_head_requires_fresh_publication` blocks stale evidence after
+either the head or base changes, even with green CI. After republication
+on the same head, it rejects the recorded run and delayed CI with a
+missing or stale base association, then accepts CI for the new base.
+`test_unknown_remote_branch`
+blocks an unexplained remote ref. `test_delayed_ci_and_lost_merge` rejects
+old CI, unresolved threads and missing or mismatched authorization, then
+confirms one merge after a lost response. Live GitHub and simultaneous
+edits during a body write remain untested.
+
+For #249, `test_publication_drift_blocks_ci_eligibility_and_overlap` accepts
+an unrelated issue note and blocks all three gates after PR edits, a fork
+change, changed or unchecked criteria, or issue closure.
+`test_partial_publication_discovers_ci_only` also rejects an unchecked
+verified criterion. `test_pending_publication_blocks_reconciliation`
+requires publication to resume after a lost checklist response and
+confirms the retry performs no extra writes.

@@ -151,7 +151,12 @@ def checkout(ticket, *, merged=False, published=False):
             not remote
             and not ticket.get("pr")
             or remote
-            and remote == ticket.get("published_head")
+            and remote
+            in (
+                ticket.get("published_head"),
+                ticket.get("pending_head"),
+                ticket.get("before_push"),
+            )
             and ancestor(remote, head)
         ),
         "Missing or divergent remote head",
@@ -160,6 +165,7 @@ def checkout(ticket, *, merged=False, published=False):
 
 
 def check_preceding(preceding, prs):
+    require_publication(preceding)
     pr, run_id, run, details = evidence(preceding, prs, allow_pending=True)
     require(
         run_id == preceding["run"]
@@ -265,28 +271,112 @@ def view(command, number, fields):
     )
 
 
+def checklist(body, criteria):
+    lines = body.splitlines(keepends=True)
+    active = False
+    found = []
+    marks = []
+    for i, line in enumerate(lines):
+        if line.startswith("#"):
+            active = line.strip() == "## Acceptance criteria"
+        elif active and line.strip():
+            match = re.fullmatch(r"- \[([ xX])\] (.+)", line.rstrip("\r\n"))
+            require(match, "Expected one checklist item per criterion")
+            text = match[2]
+            found.append(text)
+            marks.append(match[1])
+            if criteria.get(text) and match[1] == " ":
+                lines[i] = line.replace("[ ]", "[x]", 1)
+    require(found and found == list(criteria), "Acceptance criteria changed")
+    return marks, "".join(lines)
+
+
+def issue_state(ticket, criteria):
+    issue = api(f"issues/{ticket['issue']}")
+    require(issue["state"] == "open", "Issue closed")
+    marks, updated = checklist(issue["body"], criteria)
+    require(marks in ticket.get("expected_marks", [marks]), "Criterion changed")
+    return marks, updated, updated != issue["body"]
+
+
+def check_pr_identity(ticket, pr, *, before_push=False):
+    valid = [ticket["head"]]
+    if before_push:
+        valid.extend([ticket.get("published_head"), ticket.get("pending_head")])
+    require(
+        pr["number"] == ticket.get("pr", pr["number"])
+        and pr["state"] == "open"
+        and pr["title"] == ticket["title"]
+        and pr["base"]["ref"] == "main"
+        and pr["head"]["ref"] == ticket["branch"]
+        and pr["head"]["sha"] in valid
+        and (pr["head"]["repo"] or {}).get("full_name") == REPO,
+        "PR identity changed",
+    )
+
+
+def current_publication(ticket):
+    return (
+        not ticket.get("pending_body")
+        and ticket.get("evidence_head") == ticket["head"]
+        and ticket.get("evidence_base") == ticket["base"]
+    )
+
+
+def check_run_base(ticket, number, run_id):
+    # History entries are changes. Older verification and CI entries omit base.
+    base = None
+    reused_head = False
+    for event in ticket["history"]:
+        base = event.get("base", base)
+        if not base or base == ticket["base"]:
+            continue
+        require(event.get("run") != run_id, "CI run belongs to a previous base")
+        if ticket["head"] in (event.get("head"), event.get("verified")):
+            reused_head = True
+    if reused_head:
+        run = api(f"actions/runs/{run_id}")
+        require(
+            any(
+                pr["number"] == number
+                and pr["head"]["sha"] == ticket["head"]
+                and pr["base"]["sha"] == ticket["base"]
+                for pr in run.get("pull_requests", [])
+            ),
+            "Cannot confirm CI for this base. Review and publish a new head",
+        )
+
+
 def evidence(ticket, prs, *, allow_pending=False):
+    require("pending_body" not in ticket, "Finish publication for this revision")
     head = integrated(ticket, published=True)
     require(ticket.get("verified") == head, "Missing local verification. Run verify")
     active = [p for p in prs if p["state"] == "open"]
-    require(
-        len(active) == 1 and linked(active[0], ticket["issue"]),
-        "Expected one open PR closing this issue",
-    )
-    number = active[0]["number"]
+    require(len(active) == 1, "Expected one open PR")
+    candidate = active[0]
+    number = candidate["number"]
     require(ticket.get("pr", number) == number, "Recorded PR mismatch")
+    if "criteria" in ticket:
+        check_pr_identity(ticket, candidate)
+        require(candidate["body"] == ticket["publication_body"], "PR changed")
+        issue_state(ticket, ticket["criteria"])
+    if "criteria" in ticket and not all(ticket["criteria"].values()):
+        require(allow_pending and current_publication(ticket), "Partial PR changed")
+    else:
+        require(linked(candidate, ticket["issue"]), "Expected PR closing this issue")
     pr = view(
         "pr",
         number,
         "number,state,headRefOid,headRefName,isCrossRepository,baseRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup",
     )
     require(
-        pr["state"] == "OPEN"
+        pr["number"] == number
+        and pr["state"] == "OPEN"
         and pr["baseRefName"] == "main"
         and not pr["isCrossRepository"]
         and pr["headRefName"] == ticket["branch"]
         and pr["headRefOid"] == head,
-        "PR head or base mismatch",
+        "PR head or base mismatch, or unexpected PR number",
     )
     checks = pr["statusCheckRollup"] or []
     verify = [c for c in checks if c.get("name") == "verify"]
@@ -321,6 +411,7 @@ def evidence(ticket, prs, *, allow_pending=False):
         and run["headSha"] == head,
         "CI run mismatch",
     )
+    check_run_base(ticket, number, run_id)
     if not verify:
         require(run["status"] in {"queued", "in_progress"}, "Missing verify check")
     return number, run_id, run, pr
@@ -408,7 +499,16 @@ def reconcile(parent, batch, ticket, update):
     )
 
 
+def require_publication(ticket):
+    if "criteria" in ticket or "pending_body" in ticket:
+        require(
+            current_publication(ticket) and all(ticket["criteria"].values()),
+            "Finish publication for this revision",
+        )
+
+
 def eligible(ticket):
+    require_publication(ticket)
     require(
         ticket["stage"] == "verifying",
         "Missing current reviews",
