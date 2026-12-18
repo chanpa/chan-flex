@@ -156,6 +156,8 @@ only the open criterion and succeeds once publication checks it.
 `test_invalid_criteria` verifies both commands diagnose missing, empty,
 repeated or ambiguous sections, duplicate or blank items, fenced examples
 and unsupported lines without GitHub writes.
+`test_inline_code_cannot_hide_unchecked_criterion` verifies that publication
+rejects evidence matching only a fenced example without writing to GitHub.
 `test_complete_criteria_still_require_order_and_verified_merge` rejects
 reordered evidence before writing. `test_conflicting_publication` rejects
 changed criterion text. These CLI rehearsals use simulated GitHub responses.

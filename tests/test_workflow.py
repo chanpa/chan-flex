@@ -908,6 +908,24 @@ HEADING = "## Acceptance criteria\n"
 DONE = "- [x] Ready\n- [x] Tested\n"
 
 
+def test_inline_code_cannot_hide_unchecked_criterion(
+    repo, publication, tracker, audit_closed, tmp_path
+):
+    db, save = tracker
+    body = (
+        "```inline```\n\n## Acceptance criteria\n1. [ ] Real\n\n"
+        "## Example\n```\n" + HEADING + DONE + "## Notes\n```\n"
+    )
+    db["issues/2"]["body"] = body
+    save()
+    publish = repo(*publication, check=False)
+    audit = audit_closed(body)
+    assert audit.returncode and "Real" in audit.stdout
+    assert publish.returncode and "Acceptance criteria changed" in publish.stderr
+    result = json.loads((tmp_path / "responses").read_text())
+    assert result["issues/2"]["body"] == body and "writes" not in result
+
+
 @pytest.mark.parametrize(
     "body, diagnostic",
     [

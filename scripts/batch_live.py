@@ -288,8 +288,10 @@ def acceptance_items(lines):
                 fence = None
             continue
         if not active and (opening := re.match(r"^ {0,3}(`{3,}|~{3,})", line)):
-            fence = opening[1]
-            continue
+            # A backtick fence cannot have backticks in its info string.
+            if opening[1].startswith("~") or "`" not in line[opening.end() :]:
+                fence = opening[1]
+                continue
         if line.rstrip() == heading:
             require(not seen, f"Repeated {heading} on line {i + 1}")
             seen = active = True

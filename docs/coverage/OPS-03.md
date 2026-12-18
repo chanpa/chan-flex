@@ -70,5 +70,7 @@ in `tests/test_workflow.py` audits a closed child with a single merge on
 a temporary main branch. It accepts a successful push run on that commit,
 then rejects an open issue, a second matching merge, a successful run on
 another SHA and a missing run. `test_ordered_criteria` checks that an open
-numbered item blocks verification even with a successful run. GitHub and
+numbered item blocks verification even with a successful run.
+`test_inline_code_cannot_hide_unchecked_criterion` confirms audit reports
+the open item between inline code and a fenced example. GitHub and
 Actions were simulated. Hosted checks and release publication remain untested.
