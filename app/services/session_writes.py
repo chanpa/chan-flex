@@ -31,6 +31,7 @@ from app.services.workout_prescriptions import (
     cardio_occurrences,
     choose_occurrence,
     discard_pending_choices,
+    remember_choices,
 )
 
 
@@ -101,21 +102,27 @@ class SessionWrites:
         if not exercises:
             raise WorkoutHasNoExercises("This workout has no exercises")
 
-        session = WorkoutSession(user_id=user_id, workout_id=workout_id)
+        session = WorkoutSession(
+            user_id=user_id, workout_id=workout_id, sets=[], cardio_results=[]
+        )
         capture_prescription(session, exercises)
+        if session.pending_choices:
+            history = await SessionRepository(self.db).performed_options(
+                user_id, workout_id, {row.id for row in exercises}
+            )
+            remember_choices(session, history)
         await program_runs.start_session(self.db, program, session)
         for occurrence in session.prescription:
-            self._add_sets(session.id, occurrence)
+            self._add_sets(session, occurrence)
         session_id = session.id
         await self.db.commit()
         return session_id
 
-    def _add_sets(self, session_id: str, occurrence: dict[str, object]) -> None:
+    def _add_sets(self, session: WorkoutSession, occurrence: dict[str, object]) -> None:
         count = occurrence["sets"]
-        if isinstance(count, int):
-            self.db.add_all(
+        if isinstance(count, int) and occurrence.get("targets") is None:
+            session.sets.extend(
                 SessionSet(
-                    session_id=session_id,
                     workout_exercise_id=occurrence["workout_exercise_id"],
                     set_number=number,
                     completed=False,
@@ -123,15 +130,30 @@ class SessionWrites:
                 for number in range(1, count + 1)
             )
 
-    async def choose(self, user_id: str, session_id: str, option_id: str) -> None:
+    async def choose(
+        self,
+        user_id: str,
+        session_id: str,
+        option_id: str,
+        previous_id: str | None = None,
+        timer_revision: int = 0,
+    ) -> None:
         await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         if session.is_finished:
             raise SessionStateConflict("This session has already been finished.")
-        occurrence = choose_occurrence(session, option_id)
+        timer = (session.cardio_timers or {}).get(previous_id)
+        if timer_revision != (timer["revision"] if timer else 0):
+            raise SessionStateConflict("The timer changed. Review it before switching.")
+        occurrence = choose_occurrence(session, option_id, previous_id)
         if occurrence is None:
             raise SessionStateConflict("This option is no longer available.")
-        self._add_sets(session_id, occurrence)
+        if previous_id:
+            discard_timer(session, previous_id)
+            session.sets = [
+                row for row in session.sets if row.workout_exercise_id != previous_id
+            ]
+        self._add_sets(session, occurrence)
         await self.db.commit()
 
     async def reorder_exercises(
@@ -312,7 +334,7 @@ class SessionWrites:
             saved.duration_seconds = duration
             saved.measurements = {}
 
-        discard_pending_choices(session)
+        discard_pending_choices(session, recorded[0] if recorded else None)
         session.notes = form.get("notes") or None
         session.finished_at = datetime.now(timezone.utc)
         await program_runs.finish_session(self.db, session)

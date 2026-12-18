@@ -11,3 +11,5 @@
 `test_mixed_session_cards_keep_each_occurrence_after_choice_and_reorder` chooses an option, reorders, logs a repeated lift and finishes. After a plan edit, history retains the chosen 12 reps, shows the completed lift last with its own comparison and note, and omits recording, ordering and choice controls. This combined case runs over HTTP only.
 
 `test_official_upgrade_review_preserves_history` verifies the 65 kg squat, captured prescription and prior Run ID survive both Keep and Adopt. This uses SQLite and HTTP.
+
+`test_progress_tracks_performed_alternatives_across_plan_edits` excludes untouched strength and Cardio defaults from detail and skipped work, then reopens earlier saved targets. Empty default history has HTTP coverage only.

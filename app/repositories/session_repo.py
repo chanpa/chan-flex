@@ -40,6 +40,7 @@ class SessionRepository:
     async def get_by_id(self, session_id: str, user_id: str) -> WorkoutSession | None:
         result = await self.session.execute(
             self._base_query()
+            .execution_options(populate_existing=True)
             .options(
                 selectinload(WorkoutSession.cardio_results),
             )
@@ -49,6 +50,66 @@ class SessionRepository:
             )
         )
         return result.scalar_one_or_none()
+
+    async def performed_options(
+        self, user_id: str, workout_id: str, current_ids: set[str]
+    ) -> list[tuple[str, list[str]]]:
+        """Latest finish per occurrence. Only removed options need historical snapshots."""
+
+        def efforts(model):
+            return (
+                select(
+                    model.workout_exercise_id,
+                    model.session_id,
+                    WorkoutSession.finished_at,
+                )
+                .join(WorkoutSession, WorkoutSession.id == model.session_id)
+                .where(
+                    WorkoutSession.user_id == user_id,
+                    WorkoutSession.workout_id == workout_id,
+                    WorkoutSession.finished_at.is_not(None),
+                )
+            )
+
+        work = (
+            efforts(SessionSet)
+            .where(SessionSet.completed.is_(True))
+            .union(efforts(CardioResult))
+            .subquery()
+        )
+        ranked = select(
+            work,
+            func.row_number()
+            .over(
+                partition_by=work.c.workout_exercise_id,
+                order_by=(work.c.finished_at.desc(), work.c.session_id),
+            )
+            .label("rank"),
+        ).subquery()
+        latest = (
+            await self.session.execute(
+                select(ranked.c.workout_exercise_id, ranked.c.session_id)
+                .where(ranked.c.rank == 1)
+                .order_by(ranked.c.finished_at.desc(), ranked.c.session_id)
+            )
+        ).all()
+        removed = {session_id for key, session_id in latest if key not in current_ids}
+        siblings = {}
+        if removed:
+            records = await self.session.execute(
+                select(WorkoutSession.id, WorkoutSession.prescription).where(
+                    WorkoutSession.id.in_(removed), WorkoutSession.user_id == user_id
+                )
+            )
+            for session_id, snapshot in records:
+                for row in snapshot or []:
+                    if "alternative_ids" in row:
+                        siblings[session_id, row["workout_exercise_id"]] = row[
+                            "alternative_ids"
+                        ]
+        return [
+            (key, siblings.get((session_id, key), [key])) for key, session_id in latest
+        ]
 
     async def get_recent_cardio_results(
         self, user_id: str, occurrence_ids: list[str], *, limit: int = 1

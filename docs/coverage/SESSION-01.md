@@ -17,3 +17,5 @@
 `test_run_controls_across_dashboard_program_and_saved_workout` loads a saved Workout with Start, pauses from the Program and submits the stale action. It checks the 409 Resume message, no Active Session on Dashboard reload and Resume on all three pages. `test_empty_and_archived_workouts_have_no_start_across_views` also verifies a direct start after Program archive returns 409. These stale submissions use HTTP only.
 
 `test_official_upgrade_review_preserves_history` starts before migration, resumes the same Session after upgrade and verifies the saved prescription and Run ID through both restart paths.
+
+`test_follow_choose_resume_and_switch_options` resumes the captured Cycling option after a plan edit and starts again with two Dumbbell Bench Press sets ready. The removed and re-added Cycling option remains unresolved. Chromium covers 390 and 1280 px.

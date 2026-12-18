@@ -17,3 +17,5 @@ In `tests/test_workout_submissions.py`, the prescription cases of `test_only_edi
 `test_quick_search_matches_first_catalog_page` compares the picker with the first ten catalog results by ID and order for Strength, Cardio, mixed-case text and no matches. `test_quick_search_skips_catalog_count` observes SQLite reads for both populated and empty searches and checks that neither counts Exercises. The browser journeys exercise selection without comparing every result across views.
 
 `test_sample_and_followed_workouts_start_with_the_same_ordered_prescriptions` compares pending options, notes and targets too. `test_edit_alternative_validates_and_preserves_its_position` covers the shared editing flow. Editing a specific Official free-weight option remains untested in a browser.
+
+`test_remembered_occurrence_survives_moves_skips_and_abandonment_until_reset` moves a group of repeated movements, changes the remembered option to four sets and verifies removal and replacement each reopen the group despite an older performed option. These two reset paths have HTTP coverage only.

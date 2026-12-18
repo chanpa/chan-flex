@@ -1129,6 +1129,7 @@ async def test_power_loads_survive_switching_lifts_and_training_days(
         await client.post("/programs/discover/power-hypertrophy-upper-lower/follow")
     ).headers["location"]
     _, power, _, hypertrophy = workout_links(await client.get(copy))
+    previous = {}
     for day, lift, weight in [
         (power, "Barbell Calf Raise", 75),
         (power, "Standing Dumbbell Calf Raise", 25),
@@ -1140,9 +1141,13 @@ async def test_power_loads_survive_switching_lifts_and_training_days(
         option = re.search(
             rf'name="option_id"\s+value="([^"]+)"\s*>\s*{lift}\s*<', pending.text
         ).group(1)
-        chosen = await client.post(
-            f"{url}/choose", data={"option_id": option}, follow_redirects=True
-        )
+        data = {"option_id": option}
+        if day in previous:
+            data["previous_id"] = previous[day]
+            assert f'id="exercise-{previous[day]}"' in pending.text
+        chosen = await client.post(f"{url}/choose", data=data, follow_redirects=True)
+        assert chosen.status_code == 200
+        previous[day] = option
         if weight is None:
             assert 'placeholder="75.0"' in chosen.text
             assert (

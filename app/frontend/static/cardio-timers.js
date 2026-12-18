@@ -45,6 +45,8 @@ function updateClocks() {
 function showTimers(snapshot) {
   for (const [id, { card, controls }] of timerCards) {
     const timer = snapshot[id];
+    if (timer) controls.dataset.timerRevision = timer.revision;
+    else delete controls.dataset.timerRevision;
     const duration = card.querySelector("[data-cardio-url]").elements.duration;
     if (timer?.state === "stopped" && timer.revision !== timers[id]?.revision) {
       duration.value = formatDuration(timer.elapsed_ms);

@@ -59,15 +59,18 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     db_session.add_all([seated, cycling, walking])
     await db_session.commit()
 
-    async def start(strength, cardio):
+    async def start(strength, cardio, previous=(None, None)):
         response = await client.post(f"{path}/start")
         assert response.status_code == 303
         url = response.headers["location"]
         pending = await client.get(url)
-        assert "data-set-url=" not in pending.text
-        assert "Seated press" in pending.text and "Walk" in pending.text
-        for option in (cardio, strength):
-            chosen = await client.post(f"{url}/choose", data={"option_id": option.id})
+        assert pending.text.count("data-set-url=") == int(previous[0] is not None)
+        for option, prior in zip((strength, cardio), previous, strict=True):
+            data = {"option_id": option.id}
+            if prior:
+                assert f'id="exercise-{prior.id}"' in pending.text
+                data["previous_id"] = prior.id
+            chosen = await client.post(f"{url}/choose", data=data)
             assert chosen.status_code == 303
         return url
 
@@ -82,6 +85,12 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
             f"{url}/cardio/{cardio.id}/log", data={"duration": seconds}
         )
         assert saved.status_code == 200
+        other = walking if cardio == cycling else cycling
+        assert (
+            await client.post(
+                f"{url}/choose", data={"option_id": other.id, "previous_id": cardio.id}
+            )
+        ).status_code == 409
         assert (await client.post(f"{url}/finish")).status_code == 303
         return compact_html((await client.get(url)).text)
 
@@ -101,6 +110,25 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     assert (
         await client.post(f"{first}/cardio/{walking.id}/log", data={"duration": 600})
     ).status_code == 404
+    timer = f"{first}/cardio/{cycling.id}/timer"
+    assert (
+        await client.post(timer, json={"action": "start", "revision": 0})
+    ).status_code == 200
+    switch = {"option_id": walking.id, "previous_id": cycling.id}
+    assert (await client.post(f"{first}/choose", data=switch)).status_code == 409
+    switch["timer_revision"] = 1
+    assert (await client.post(f"{first}/choose", data=switch)).status_code == 303
+    assert (
+        await client.post(f"{first}/cardio/{cycling.id}/log", data={"duration": 10})
+    ).status_code == 404
+    assert (
+        await client.post(
+            f"{first}/choose", data={"option_id": cycling.id, "previous_id": walking.id}
+        )
+    ).status_code == 303
+    assert (
+        await client.post(timer, json={"action": "start", "revision": 0})
+    ).status_code == 200
     history = await finish(first, 20, cycling, 1140)
     assert "1 × 6" in history and "Skipped" not in history
     assert "Regression Exercise" not in history
@@ -114,10 +142,19 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
         assert search.status_code == 200
         assert f"No Exercises match “{unchosen.name}”" in search.text
 
-    second = await start(original, walking)
+    untouched = (await client.post(f"{path}/start")).headers["location"]
+    active = await client.get(untouched)
+    assert 'data-suggestion="20' in active.text
+    assert f"/cardio/{cycling.id}" in active.text
+    assert (await client.post(f"{untouched}/finish")).status_code == 303
+    blank = (await client.get(untouched)).text
+    assert (
+        "Seated press" not in blank and "Bike" not in blank and "Skipped" not in blank
+    )
+    second = await start(original, walking, (seated, cycling))
     other = await finish(second, 50, walking, 540)
     assert "Seated press" not in other
-    third = await start(seated, cycling)
+    third = await start(seated, cycling, (original, walking))
     improved = await finish(third, 25, cycling, 1260)
     assert "1 × 11" in improved
     assert "previous best" in improved and "20 kg" in improved
