@@ -99,3 +99,11 @@ blocks an unexplained remote ref. `test_delayed_ci_and_lost_merge` rejects
 old CI, unresolved threads and missing or mismatched authorization, then
 confirms one merge after a lost response. Live GitHub and simultaneous
 edits during a body write remain untested.
+
+For #249, `test_publication_drift_blocks_ci_eligibility_and_overlap` accepts
+an unrelated issue note and blocks all three gates after PR edits, a fork
+change, changed or unchecked criteria, or issue closure.
+`test_partial_publication_discovers_ci_only` also rejects an unchecked
+verified criterion. `test_pending_publication_blocks_reconciliation`
+requires publication to resume after a lost checklist response and
+confirms the retry performs no extra writes.

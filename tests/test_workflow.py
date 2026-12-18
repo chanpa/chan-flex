@@ -1116,6 +1116,80 @@ def test_partial_publication_discovers_ci_only(repo, publication, tmp_path, revi
     repo(*BATCH, "overlap", "enable")
     prepare = (*BATCH, "prepare", "3", "feature", tmp_path / "later", "--allow-overlap")
     assert "publication" in repo(*prepare, check=False).stderr
+    issue = db["issues/2"]
+    body = issue["body"]
+    issue["body"] = body.replace("[x]", "[ ]")
+    path.write_text(json.dumps(db))
+    assert "Criterion" in repo(*reconcile, check=False).stderr
+    issue["body"] = body
     pr["body"] += "Human edit"
     path.write_text(json.dumps(db))
     assert repo(*reconcile, check=False).returncode
+
+
+def test_publication_drift_blocks_ci_eligibility_and_overlap(
+    repo, publication, tmp_path, reviewed
+):
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    repo(*publication)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    pr = db["pulls?state=all&per_page=100"][0][-1]
+    green_ci(db, reviewed, pr["head"]["ref"])
+    issue = db["issues/2"]
+    issue["body"] += "\r\nA human note"
+    db["issues/100/sub_issues"].append([dict(number=3)])
+    db["issues/3"] = dict(issue, number=3)
+    db["issues/3/dependencies/blocked_by"] = [[]]
+    path.write_text(json.dumps(db))
+    repo(*BATCH, "reconcile", "2")
+    repo(*BATCH, "eligible", "2")
+    checkpoint = tmp_path / ".git/batches/100.json"
+    batch = json.loads(checkpoint.read_text())
+    batch["tickets"].append(dict(stage="queued", issue=3, history=[]))
+    checkpoint.write_text(json.dumps(batch))
+    repo(*BATCH, "overlap", "enable")
+    for obj, key, value, error in [
+        (pr, "body", "Closes #2", "PR"),
+        (pr, "title", "Renamed", "PR"),
+        (db["pr"], "number", 19, "PR"),
+        (pr["head"]["repo"], "full_name", "fork/chan-flex", "PR"),
+        (issue, "body", issue["body"].replace("Ready", "Changed"), "criteria"),
+        (issue, "body", issue["body"].replace("[x]", "[ ]"), "Criterion"),
+        (issue, "state", "closed", "Issue closed"),
+    ]:
+        old = obj[key]
+        obj[key] = value
+        path.write_text(json.dumps(db))
+        for command in [
+            ("reconcile", "2"),
+            ("eligible", "2"),
+            ("prepare", "3", "feature", tmp_path / "later", "--allow-overlap"),
+        ]:
+            result = repo(*BATCH, *command, check=False)
+            assert result.returncode and error in result.stderr, (key, command, result)
+        assert json.loads(path.read_text()) == db
+        obj[key] = old
+
+
+def test_pending_publication_blocks_reconciliation(
+    repo, publication, tmp_path, reviewed
+):
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    db["drop"] = "issues/2"
+    path.write_text(json.dumps(db))
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    assert repo(*publication, check=False).returncode
+    db = json.loads(path.read_text())
+    pr = db["pulls?state=all&per_page=100"][0][-1]
+    green_ci(db, reviewed, pr["head"]["ref"])
+    path.write_text(json.dumps(db))
+    assert "publication" in repo(*BATCH, "reconcile", "2", check=False).stderr
+    repo(*publication)
+    repo(*BATCH, "reconcile", "2")
+    assert json.loads(path.read_text()) == db

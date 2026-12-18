@@ -4,7 +4,17 @@ import json
 import re
 import subprocess
 
-from batch_live import REPO, eligible, api, git, integrated, pulls, require
+from batch_live import (
+    REPO,
+    check_pr_identity,
+    eligible,
+    checklist,
+    issue_state,
+    git,
+    integrated,
+    pulls,
+    require,
+)
 
 
 def write(method, path, **payload):
@@ -23,26 +33,6 @@ def write(method, path, **payload):
         text=True,
         check=True,
     )
-
-
-def checklist(body, criteria):
-    lines = body.splitlines(keepends=True)
-    active = False
-    found = []
-    marks = []
-    for i, line in enumerate(lines):
-        if line.startswith("#"):
-            active = line.strip() == "## Acceptance criteria"
-        elif active and line.strip():
-            match = re.fullmatch(r"- \[([ xX])\] (.+)", line.rstrip("\r\n"))
-            require(match, "Expected one checklist item per criterion")
-            text = match[2]
-            found.append(text)
-            marks.append(match[1])
-            if criteria.get(text) and match[1] == " ":
-                lines[i] = line.replace("[ ]", "[x]", 1)
-    require(found and found == list(criteria), "Acceptance criteria changed")
-    return marks, "".join(lines)
 
 
 def description(ticket, report):
@@ -93,28 +83,8 @@ def current_pr(ticket, *, before_push=False):
         return None
     require(len(candidates) == 1, "Missing or ambiguous PR")
     pr = candidates[0]
-    valid = [ticket["head"]]
-    if before_push:
-        valid.extend([ticket.get("published_head"), ticket.get("pending_head")])
-    require(
-        pr["number"] == ticket.get("pr", pr["number"])
-        and pr["state"] == "open"
-        and pr["title"] == ticket["title"]
-        and pr["base"]["ref"] == "main"
-        and pr["head"]["ref"] == ticket["branch"]
-        and pr["head"]["sha"] in valid
-        and (pr["head"]["repo"] or {}).get("full_name") == REPO,
-        "PR identity changed",
-    )
+    check_pr_identity(ticket, pr, before_push=before_push)
     return pr
-
-
-def issue_state(ticket, criteria):
-    issue = api(f"issues/{ticket['issue']}")
-    require(issue["state"] == "open", "Issue closed")
-    marks, updated = checklist(issue["body"], criteria)
-    require(marks in ticket.get("expected_marks", [marks]), "Criterion changed")
-    return marks, updated, updated != issue["body"]
 
 
 def publish(ticket, report, save):

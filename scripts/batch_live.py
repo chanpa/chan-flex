@@ -271,6 +271,50 @@ def view(command, number, fields):
     )
 
 
+def checklist(body, criteria):
+    lines = body.splitlines(keepends=True)
+    active = False
+    found = []
+    marks = []
+    for i, line in enumerate(lines):
+        if line.startswith("#"):
+            active = line.strip() == "## Acceptance criteria"
+        elif active and line.strip():
+            match = re.fullmatch(r"- \[([ xX])\] (.+)", line.rstrip("\r\n"))
+            require(match, "Expected one checklist item per criterion")
+            text = match[2]
+            found.append(text)
+            marks.append(match[1])
+            if criteria.get(text) and match[1] == " ":
+                lines[i] = line.replace("[ ]", "[x]", 1)
+    require(found and found == list(criteria), "Acceptance criteria changed")
+    return marks, "".join(lines)
+
+
+def issue_state(ticket, criteria):
+    issue = api(f"issues/{ticket['issue']}")
+    require(issue["state"] == "open", "Issue closed")
+    marks, updated = checklist(issue["body"], criteria)
+    require(marks in ticket.get("expected_marks", [marks]), "Criterion changed")
+    return marks, updated, updated != issue["body"]
+
+
+def check_pr_identity(ticket, pr, *, before_push=False):
+    valid = [ticket["head"]]
+    if before_push:
+        valid.extend([ticket.get("published_head"), ticket.get("pending_head")])
+    require(
+        pr["number"] == ticket.get("pr", pr["number"])
+        and pr["state"] == "open"
+        and pr["title"] == ticket["title"]
+        and pr["base"]["ref"] == "main"
+        and pr["head"]["ref"] == ticket["branch"]
+        and pr["head"]["sha"] in valid
+        and (pr["head"]["repo"] or {}).get("full_name") == REPO,
+        "PR identity changed",
+    )
+
+
 def current_publication(ticket):
     return (
         not ticket.get("pending_body")
@@ -280,40 +324,35 @@ def current_publication(ticket):
 
 
 def evidence(ticket, prs, *, allow_pending=False):
+    require("pending_body" not in ticket, "Finish publication for this revision")
     head = integrated(ticket, published=True)
     require(ticket.get("verified") == head, "Missing local verification. Run verify")
     active = [p for p in prs if p["state"] == "open"]
     require(len(active) == 1, "Expected one open PR")
     candidate = active[0]
     number = candidate["number"]
+    require(ticket.get("pr", number) == number, "Recorded PR mismatch")
+    if "criteria" in ticket:
+        check_pr_identity(ticket, candidate)
+        require(candidate["body"] == ticket["publication_body"], "PR changed")
+        issue_state(ticket, ticket["criteria"])
     if "criteria" in ticket and not all(ticket["criteria"].values()):
-        require(
-            allow_pending
-            and current_publication(ticket)
-            and number == ticket.get("pr")
-            and candidate["title"] == ticket["title"]
-            and candidate["body"] == ticket["publication_body"]
-            and candidate["base"]["ref"] == "main"
-            and candidate["head"]["ref"] == ticket["branch"]
-            and candidate["head"]["sha"] == head
-            and (candidate["head"]["repo"] or {}).get("full_name") == REPO,
-            "Partial PR changed",
-        )
+        require(allow_pending and current_publication(ticket), "Partial PR changed")
     else:
         require(linked(candidate, ticket["issue"]), "Expected PR closing this issue")
-    require(ticket.get("pr", number) == number, "Recorded PR mismatch")
     pr = view(
         "pr",
         number,
         "number,state,headRefOid,headRefName,isCrossRepository,baseRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup",
     )
     require(
-        pr["state"] == "OPEN"
+        pr["number"] == number
+        and pr["state"] == "OPEN"
         and pr["baseRefName"] == "main"
         and not pr["isCrossRepository"]
         and pr["headRefName"] == ticket["branch"]
         and pr["headRefOid"] == head,
-        "PR head or base mismatch",
+        "PR head or base mismatch, or unexpected PR number",
     )
     checks = pr["statusCheckRollup"] or []
     verify = [c for c in checks if c.get("name") == "verify"]
