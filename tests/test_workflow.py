@@ -126,6 +126,81 @@ def test_story_evidence(tmp_path):
         render(tmp_path)
 
 
+@pytest.fixture
+def browser_story(tmp_path):
+    docs = tmp_path / "docs"
+    (docs / "coverage").mkdir(parents=True)
+    (docs / "product-spec.md").write_text("| A-01 | story |\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_session.py").write_text(
+        "async def test_http(): pass\n"
+        "def test_shared(): pass\n"
+        "class TestSession:\n    def test_unit(self): pass\n"
+    )
+    (tmp_path / "e2e").mkdir()
+    (tmp_path / "e2e/test_session.py").write_text(
+        "def test_browser(): pass\ndef test_shared(): pass\n"
+    )
+
+    def table(evidence):
+        (docs / "coverage/A-01.md").write_text(
+            f"# A-01\n## Current browser evidence\n{evidence}\n"
+            "## Other evidence and remaining checks\n`test_http`"
+        )
+        return render(docs)
+
+    return table
+
+
+def test_browser_evidence_rejects_http(browser_story):
+    with pytest.raises(ValueError, match="A-01.*test_http.*Other evidence"):
+        browser_story("Checked `test_http`.")
+
+
+def test_browser_evidence_requires_qualification(browser_story):
+    with pytest.raises(ValueError, match="A-01.*test_shared.*qualify"):
+        browser_story("`test_shared`")
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "tests/test_session.py::test_shared",
+        "tests/test_session.py",
+        "tests.test_session.test_shared",
+        "test_http",
+        "tests/test_session.py::TestSession::test_unit",
+    ],
+)
+def test_browser_evidence_checks_explicit_references(browser_story, reference):
+    with pytest.raises(ValueError, match=f"A-01.*{reference}.*Other evidence"):
+        browser_story(f"Checked {reference}.")
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "`test_browser`",
+        "`e2e/test_session.py::test_shared`",
+        "Manually opened the session on mobile.",
+        "—",
+    ],
+)
+def test_browser_evidence_preserves_journeys_and_manual_checks(
+    browser_story, reference
+):
+    assert f"| {reference} | `test_http` |" in browser_story(reference)
+
+
+@pytest.mark.parametrize(
+    "reference",
+    ["e2e/test_session.py::test_http", "tests/test_session.py::test_browser"],
+)
+def test_browser_evidence_rejects_wrong_qualification(browser_story, reference):
+    with pytest.raises(ValueError, match=f"A-01.*{reference}"):
+        browser_story(f"`{reference}`")
+
+
 BATCH = ["python3", ROOT / "scripts/batch.py", "100"]
 
 

@@ -70,3 +70,14 @@ prevents reuse after a remote change detected at completion.
 `test_stable_run_retains_concurrent_approval` retains both approval and success.
 The rehearsal substitutes tool versions and test targets. It does not time
 a real Chromium cancellation or exercise a live remote.
+
+For #248, `test_browser_evidence_checks_explicit_references` in
+`tests/test_workflow.py` rejects HTTP and unit references in the browser
+column. `test_browser_evidence_requires_qualification` flags a shared name,
+and `test_browser_evidence_preserves_journeys_and_manual_checks` retains
+a qualified Chromium journey, manual observations and a dash. In a copy
+of these docs, inserting `test_openapi_exposes_exercise_and_program_catalog_routes`
+in this story’s browser column failed the check and named the correction.
+The corrected repository passed `make check-coverage` and `make coverage`
+generated all 51 rows. Reviewers still verify the actual assertions and
+manual evidence.

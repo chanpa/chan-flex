@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-Browser checks in `test_progress_visuals.py` and `test_cardio_exercise_progress.py` verify single-line tooltips and stars replacing dots on strength and cardio records. `e2e/test_progress_workout_journey.py::test_personal_records_agree_across_exercise_overview_and_finished_session` verifies a recent record on Overview, a gold accessible Exercise chart marker and matching Finished Session badges. `e2e/test_application_journeys.py::test_overview_statistics_compare_custom_period_with_previous_week` verifies Overview counts records earned in the selected local range. See PROGRESS-11 for the equivalent cardio journey.
+Browser checks in `test_progress_visuals.py` and `e2e/test_cardio_exercise_progress.py` verify single-line tooltips and stars replacing dots on strength and cardio records. `e2e/test_progress_workout_journey.py::test_personal_records_agree_across_exercise_overview_and_finished_session` verifies a recent record on Overview, a gold accessible Exercise chart marker and matching Finished Session badges. `e2e/test_application_journeys.py::test_overview_statistics_compare_custom_period_with_previous_week` verifies Overview counts records earned in the selected local range. See PROGRESS-11 for the equivalent cardio journey.
 
 ## Other evidence and remaining checks
 
