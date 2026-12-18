@@ -227,6 +227,11 @@ async def test_update_and_withdraw_require_current_review(
     unavailable = await anonymous_client.get("/programs/saved")
     assert "Unavailable" in unavailable.text
     assert bookmark not in unavailable.text
+    assert f'action="{public}/unsave"' in unavailable.text
+    managed = compact_html((await client.get("/programs/published")).text)
+    assert "Withdrawn" in managed and "Review and republish" in managed
+    assert f'href="{url}"' in managed and public not in managed
+    assert "1 save · 1 current follower" in managed
     assert snapshot["workouts"][0]["name"] not in unavailable.text
     assert snapshot["name"] in (await anonymous_client.get(copy)).text
 
@@ -255,6 +260,12 @@ async def test_update_and_withdraw_require_current_review(
     republished = await anonymous_client.get(bookmark)
     assert republished.status_code == 200
     assert "New plan" in republished.text
+    assert f'href="{copy}"' in republished.text
+    author_program = url.removesuffix("/publish")
+    author_preview = (await client.get(public)).text
+    assert f'href="{author_program}"' in author_preview and copy not in author_preview
+    assert f'action="{public}/follow"' not in author_preview
+    assert (await client.post(f"{public}/follow")).headers["location"] == author_program
     assert (await anonymous_client.post(f"{public}/follow")).headers["location"] == copy
     assert snapshot["name"] in (await anonymous_client.get(copy)).text
     listing = await reload_publication(db_session)

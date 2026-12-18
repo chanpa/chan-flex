@@ -1,12 +1,14 @@
 from dataclasses import dataclass
+from functools import cached_property
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import QueryParams
 
-from app.db.models import CommunityProgram, OfficialProgram
+from app.db.models import CommunityProgram, OfficialProgram, Program, SavedProgram
 from app.db.models.official_program import published_positions
 from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
+from app.repositories.program_repo import ListingKey, ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.services.plan_writes import PlanNotFound
 
@@ -56,17 +58,42 @@ def available_choices(workouts: list[dict]) -> tuple[frozenset[str | None], ...]
 
 
 @dataclass(frozen=True)
+class CommunityDetails:
+    author_id: str
+    original_program_id: str | None
+    source_catalog_listing_id: str | None
+    source_author: str | None
+    revisions: list[dict]
+
+
+@dataclass(frozen=True)
 class CatalogListing:
-    id: str
+    key: ListingKey
     name: str
     description: str
-    source: str
-    author: str | None
+    author: str
+    revision: int
+    snapshot: dict
     goals: tuple[str, ...]
     experience: str | None
     weekly_frequency: tuple[int, int] | None
     duration_weeks: int | None
-    position_equipment: tuple[frozenset[str | None], ...]
+    community: CommunityDetails | None = None
+
+    @property
+    def id(self) -> str:
+        return self.key.id
+
+    @property
+    def source(self) -> str:
+        return self.key.source
+
+    def is_author(self, user_id: str) -> bool:
+        return self.community is not None and self.community.author_id == user_id
+
+    @cached_property
+    def position_equipment(self) -> tuple[frozenset[str | None], ...]:
+        return available_choices(self.snapshot["workouts"])
 
     @classmethod
     def from_official(cls, program: OfficialProgram) -> "CatalogListing":
@@ -74,31 +101,45 @@ class CatalogListing:
             program.id, ((), None, None)
         )
         return cls(
-            id=program.id,
+            revision=program.revision,
             name=program.name,
             description=program.description,
-            source="official",
+            key=ListingKey("official", program.id),
             author="Chan Flex",
             goals=goals,
             experience=experience,
             weekly_frequency=frequency,
             duration_weeks=program.duration_weeks,
-            position_equipment=available_choices(program.workouts),
+            snapshot={
+                "name": program.name,
+                "description": program.description,
+                "progression": program.progression,
+                "rest_days": program.rest_days,
+                "duration_weeks": program.duration_weeks,
+                "workouts": program.workouts,
+            },
         )
 
     @classmethod
     def from_community(cls, program: CommunityProgram) -> "CatalogListing":
         return cls(
-            id=program.id,
+            revision=program.revision,
             name=program.name,
             description=program.description,
-            source="community",
+            key=ListingKey("community", program.id),
+            community=CommunityDetails(
+                author_id=program.author_id,
+                original_program_id=program.source_program_id,
+                source_catalog_listing_id=program.source_catalog_listing_id,
+                source_author=program.source_author,
+                revisions=program.revisions,
+            ),
             author=program.display_name,
             goals=tuple(program.goals),
             experience=program.experience,
             weekly_frequency=tuple(program.weekly_frequency),
             duration_weeks=program.duration_weeks,
-            position_equipment=available_choices(program.snapshot["workouts"]),
+            snapshot=program.snapshot,
         )
 
     @property
@@ -133,30 +174,64 @@ _COMMUNITY = select(CommunityProgram).execution_options(populate_existing=True)
 _PUBLIC_COMMUNITY = CommunityProgram.withdrawn.is_(False)
 
 
+@dataclass(frozen=True)
+class PreviewActions:
+    is_author: bool
+    followed_copy: Program | None
+    archived_copies: list[tuple[Program, str | None]]
+
+
 class ProgramCatalog:
     def __init__(self, db: AsyncSession):
         self.db = db
 
     async def public_listing(
         self, listing_id: str, *, for_update: bool = False
-    ) -> OfficialProgram | CommunityProgram:
+    ) -> CatalogListing:
         official = await self.db.scalar(
             _OFFICIAL.where(OfficialProgram.id == listing_id)
         )
         if official is not None:
-            return official
+            return CatalogListing.from_official(official)
         community = await self.public_community(listing_id, for_update=for_update)
         if community is None:
             raise PlanNotFound("Program not found")
         return community
 
+    async def preview_actions(
+        self, user_id: str, listing: CatalogListing
+    ) -> PreviewActions:
+        if listing.is_author(user_id):
+            return PreviewActions(True, None, [])
+        copies = await ProgramRepository(self.db).get_listing_copies(
+            user_id, listing.key
+        )
+        followed = next((copy for copy, _ in copies if not copy.is_archived), None)
+        return PreviewActions(False, followed, [] if followed else copies)
+
     async def public_community(
         self, listing_id: str, *, for_update: bool = False
-    ) -> CommunityProgram | None:
+    ) -> CatalogListing | None:
         query = _COMMUNITY.where(CommunityProgram.id == listing_id, _PUBLIC_COMMUNITY)
         if for_update:
             query = query.with_for_update()
-        return await self.db.scalar(query)
+        row = await self.db.scalar(query)
+        return CatalogListing.from_community(row) if row else None
+
+    async def variation_source(self, program: Program) -> CatalogListing | None:
+        # Credit the original even if it is no longer publicly discoverable.
+        key = ListingKey.from_copy(program)
+        if key is None:
+            return None
+        if key.source == "official":
+            official = await self.db.scalar(
+                _OFFICIAL.where(OfficialProgram.id == key.id)
+            )
+            return CatalogListing.from_official(official) if official else None
+        community = await self.db.scalar(
+            _COMMUNITY.where(CommunityProgram.id == key.id)
+        )
+        return CatalogListing.from_community(community) if community else None
 
     async def saved(
         self, user_id: str
@@ -198,13 +273,25 @@ class ProgramCatalog:
         )
 
     async def by_author(self, author_id: str) -> list[CommunityProgram]:
-        return list(
-            await self.db.scalars(
-                _COMMUNITY.where(CommunityProgram.author_id == author_id).order_by(
-                    CommunityProgram.name
-                )
-            )
+        # Derive totals from current bookmarks and copies, including during withdrawal.
+        saves = select(func.count(func.distinct(SavedProgram.user_id))).where(
+            SavedProgram.listing_id == CommunityProgram.id
         )
+        followers = select(func.count(func.distinct(Program.user_id))).where(
+            Program.source_community_id == CommunityProgram.id,
+            Program.is_archived.is_(False),
+        )
+        rows = await self.db.execute(
+            _COMMUNITY.add_columns(saves.scalar_subquery(), followers.scalar_subquery())
+            .where(CommunityProgram.author_id == author_id)
+            .order_by(CommunityProgram.name)
+        )
+        listings = []
+        for listing, save_count, follower_count in rows:
+            listing.saves_count = save_count
+            listing.followers_count = follower_count
+            listings.append(listing)
+        return listings
 
     async def publication_statuses(
         self, author_id: str, program_ids: list[str]

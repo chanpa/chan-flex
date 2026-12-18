@@ -2,7 +2,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityProgram, CommunityReport
+from app.db.models import CommunityReport
+from app.services.program_catalog import CatalogListing
 
 
 async def has_report(
@@ -17,7 +18,7 @@ async def has_report(
 
 
 async def submit_report(
-    db: AsyncSession, reporter_id: str, listing: CommunityProgram, reason: str
+    db: AsyncSession, reporter_id: str, listing: CatalogListing, reason: str
 ) -> bool:
     listing_id, revision = listing.id, listing.revision
     db.add(
@@ -29,15 +30,17 @@ async def submit_report(
             snapshot={
                 "name": listing.name,
                 "description": listing.description,
-                "display_name": listing.display_name,
+                "display_name": listing.author,
                 "goals": listing.goals,
                 "experience": listing.experience,
                 "weekly_frequency": listing.weekly_frequency,
                 "duration_weeks": listing.duration_weeks,
-                "source_author": listing.source_author
-                or ("Chan Flex" if listing.source_catalog_listing_id else None),
+                "source_author": listing.community.source_author
+                or (
+                    "Chan Flex" if listing.community.source_catalog_listing_id else None
+                ),
                 "source_name": (listing.snapshot or {}).get("source_name"),
-                "source_catalog_listing_id": listing.source_catalog_listing_id,
+                "source_catalog_listing_id": listing.community.source_catalog_listing_id,
                 "snapshot": listing.snapshot,
             },
         )

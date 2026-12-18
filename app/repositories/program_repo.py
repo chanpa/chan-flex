@@ -1,15 +1,37 @@
+from dataclasses import dataclass
+from typing import Literal
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.models import (
-    CommunityProgram,
-    OfficialProgram,
     Program,
     ProgramRun,
     Workout,
     WorkoutExercise,
 )
+
+
+@dataclass(frozen=True)
+class ListingKey:
+    source: Literal["official", "community"]
+    id: str
+
+    @classmethod
+    def from_copy(cls, program: Program) -> "ListingKey | None":
+        if program.source_listing_id is not None:
+            return cls("official", program.source_listing_id)
+        if program.source_community_id is not None:
+            return cls("community", program.source_community_id)
+        return None
+
+    @property
+    def copy_fields(self) -> dict[str, str]:
+        column = (
+            "source_community_id" if self.source == "community" else "source_listing_id"
+        )
+        return {column: self.id}
 
 
 class ProgramRepository:
@@ -51,39 +73,20 @@ class ProgramRepository:
             await self.session.scalars(query.order_by(Program.created_at.desc()))
         )
 
-    async def get_followed_copy(self, user_id: str, listing_id: str) -> str | None:
+    async def get_followed_copy(self, user_id: str, listing: ListingKey) -> str | None:
         return await self.session.scalar(
-            select(Program.id).where(
-                Program.user_id == user_id,
-                Program.source_listing_id == listing_id,
-                Program.is_archived.is_(False),
+            select(Program.id).filter_by(
+                user_id=user_id, is_archived=False, **listing.copy_fields
             )
         )
-
-    async def get_followed_community_copy(
-        self, user_id: str, listing_id: str
-    ) -> str | None:
-        return await self.session.scalar(
-            select(Program.id).where(
-                Program.user_id == user_id,
-                Program.source_community_id == listing_id,
-                Program.is_archived.is_(False),
-            )
-        )
-
-    @staticmethod
-    def _listing_filter(listing: OfficialProgram | CommunityProgram):
-        if isinstance(listing, CommunityProgram):
-            return Program.source_community_id == listing.id
-        return Program.source_listing_id == listing.id
 
     async def get_listing_copies(
-        self, user_id: str, listing: OfficialProgram | CommunityProgram
+        self, user_id: str, listing: ListingKey
     ) -> list[tuple[Program, str | None]]:
         ended_run = self._last_closed_run_query(Program.id).scalar_subquery()
         copies = await self.session.execute(
             select(Program, ended_run)
-            .where(Program.user_id == user_id, self._listing_filter(listing))
+            .filter_by(user_id=user_id, **listing.copy_fields)
             .order_by(Program.created_at.desc(), Program.id)
         )
         return list(copies.tuples())
@@ -102,13 +105,13 @@ class ProgramRepository:
         program_id: str,
         user_id: str,
         *,
-        from_listing: OfficialProgram | CommunityProgram | None = None,
+        from_listing: ListingKey | None = None,
     ) -> Program | None:
         query = self._base_query(include_exercises=True).where(
             *self._ownership_filters(program_id, user_id)
         )
         if from_listing is not None:
-            query = query.where(self._listing_filter(from_listing))
+            query = query.filter_by(**from_listing.copy_fields)
         return await self.session.scalar(
             query.execution_options(populate_existing=True)
         )

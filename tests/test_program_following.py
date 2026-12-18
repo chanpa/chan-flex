@@ -157,6 +157,34 @@ def preview_restore_form(preview, copy):
     return action, dict(findall(r'name="([^"]+)"\s+value="([^"]+)"', form))
 
 
+async def test_preview_offers_only_my_copies(
+    client, db_session, login_as, anonymous_client, catalog_listing, two_archived_copies
+):
+    other = User(google_id="other", email="other@example.test")
+    db_session.add(other)
+    await db_session.commit()
+    login_as(anonymous_client, other.id)
+    follow = follow_url(catalog_listing)
+    foreign = (await anonymous_client.post(follow)).headers["location"]
+
+    url = f"/programs/discover/{catalog_listing.id}"
+    preview = (await client.get(url)).text
+    assert foreign not in preview
+    assert "Start fresh" in preview
+    assert preview.count("Restore copy") == 2
+    for copy, _, _ in two_archived_copies:
+        assert f'href="{copy}"' in preview
+        preview_restore_form(preview, copy)
+
+    current = (await client.post(follow)).headers["location"]
+    assert current != foreign
+    preview = (await client.get(url)).text
+    assert f'href="{current}"' in preview and "Already following" in preview
+    assert foreign not in preview and follow not in preview
+    assert all(copy not in preview for copy, _, _ in two_archived_copies)
+    assert (await client.post(follow)).headers["location"] == current
+
+
 async def test_old_catalog_preview_cannot_restore_a_later_run(client, catalog_listing):
     copy = (await client.post(follow_url(catalog_listing))).headers["location"]
     assert (await client.post(f"{copy}/archive")).status_code == 303
