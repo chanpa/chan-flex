@@ -3,11 +3,11 @@
 import argparse
 import fcntl
 import json
+import os
 import re
 import subprocess
 import sys
 import uuid
-from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -193,43 +193,41 @@ def supersede(ticket):
         finish_attempt(ticket, "superseded")
 
 
-@contextmanager
-def attempt_log(path, ticket):
-    prefix = f"{path.stem}-{ticket['issue']}-"
-    with NamedTemporaryFile(
-        dir=path.parent, prefix=prefix, suffix=".log", delete=False
-    ) as log:
-        fcntl.flock(log, fcntl.LOCK_EX)
-        yield log
+def private_log(name, flags):
+    return os.open(name, flags, 0o600)
 
 
 def verify(path, lock, batch, ticket, live):
     live.require(
         ticket["stage"] in ("review", "verifying"), "Record the review revision first"
     )
-    with attempt_log(path, ticket) as log:
-        supersede(ticket)
-        attempt = uuid.uuid4().hex
-        ticket.pop("verified", None)
-        ticket["verification_attempt"] = attempt
-        ticket.setdefault("attempts", []).append(
-            dict(
-                id=attempt,
-                log=log.name,
-                base=ticket["base"],
-                head=ticket["head"],
-                started=datetime.now(UTC).isoformat(),
-            )
+    supersede(ticket)
+    attempt = uuid.uuid4().hex
+    name = path.with_name(f"{path.stem}-{ticket['issue']}-{attempt}.log")
+    ticket.pop("verified", None)
+    ticket["verification_attempt"] = attempt
+    ticket.setdefault("attempts", []).append(
+        dict(
+            id=attempt,
+            log=str(name),
+            base=ticket["base"],
+            head=ticket["head"],
+            started=datetime.now(UTC).isoformat(),
         )
-        expired = ticket["attempts"][:-5]
-        ticket["attempts"] = ticket["attempts"][-5:]
-        save(path, batch)
-        for entry in expired:
-            old = Path(entry["log"])
-            if old.parent == path.parent and old.match(
-                f"{path.stem}-{ticket['issue']}-*.log"
-            ):
-                old.unlink(missing_ok=True)
+    )
+    expired = ticket["attempts"][:-5]
+    ticket["attempts"] = ticket["attempts"][-5:]
+    # Keep each log referenced across interruption. Remove expired files
+    # before dropping their paths and checkpoint the new path before creation.
+    for entry in expired:
+        old = Path(entry["log"])
+        if old.parent == path.parent and old.match(
+            f"{path.stem}-{ticket['issue']}-*.log"
+        ):
+            old.unlink(missing_ok=True)
+    save(path, batch)
+    with open(name, "x+b", opener=private_log) as log:
+        fcntl.flock(log, fcntl.LOCK_EX)
         fcntl.flock(lock, fcntl.LOCK_UN)
 
         def reload_ticket():

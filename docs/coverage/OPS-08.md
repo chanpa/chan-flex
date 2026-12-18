@@ -205,7 +205,10 @@ in temporary repositories. `test_restart_after_coordinator_exit` checks
 running and uncertain status from a linked worktree across SIGKILL,
 including retry advice and unchanged checkpoint bytes.
 `test_bounded_attempts_after_legacy_interruption` checks legacy recovery
-and five private logs after six runs. `test_late_result_after_retry`
+and five private logs after six runs. `test_interrupted_log_retention`
+kills the sixth verifier just before removing the oldest log. A retry
+leaves exactly the five recorded logs and preserves an unrelated file.
+`test_late_result_after_retry`
 resumes a suspended verifier after replacement success and checks that
 the checkpoint and replacement log remain independent.
 `test_cancel_before_release_and_verify_replacement` checks cancellation

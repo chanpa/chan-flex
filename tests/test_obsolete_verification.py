@@ -259,3 +259,31 @@ def test_bounded_attempts_after_legacy_interruption(checkout):
     assert len(ticket["attempts"]) == 5
     assert not logs[0].exists()
     assert all(log.is_file() and log.stat().st_mode & 0o077 == 0 for log in logs[1:])
+
+
+def test_interrupted_log_retention(checkout):
+    Path(".git/gate").unlink()
+    for _ in range(5):
+        ticket = json.loads(run(*BATCH, "verify", "1"))["tickets"][0]
+    oldest = ticket["attempts"][0]["log"]
+    directory = Path(oldest).parent
+    unrelated = directory / "100-1-notes.log"
+    unrelated.write_text("keep")
+    Path(".git/sitecustomize.py").write_text(f"""
+import os, signal, sys
+
+def interrupt(event, args):
+    if event == "os.remove" and args[0] == {oldest!r}:
+        os.kill(os.getpid(), signal.SIGKILL)
+
+sys.addaudithook(interrupt)
+""")
+    interrupted = subprocess.run(
+        [*BATCH, "verify", "1"], env=dict(os.environ, PYTHONPATH=".git"), timeout=10
+    )
+    assert interrupted.returncode == -signal.SIGKILL
+    retry = json.loads(run(*BATCH, "verify", "1"))["tickets"][0]
+    retained = {Path(entry["log"]) for entry in retry["attempts"]}
+    assert len(retained) == 5
+    assert set(directory.glob("*.log")) == retained | {unrelated}
+    assert unrelated.read_text() == "keep"
