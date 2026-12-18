@@ -29,6 +29,12 @@ def awaiting_reconciliation(ticket):
     )
 
 
+def missing_evidence(ticket):
+    return live.current_publication(ticket) and not all(
+        ticket.get("criteria", {}).values()
+    )
+
+
 def ci(ticket, prs, main):
     _, run_id, run, details = live.evidence(
         ticket, prs, allow_pending=True, observed_main=main
@@ -68,7 +74,10 @@ def observe(ticket, prs, main, children):
         if ticket["stage"] == "verifying" or awaiting_reconciliation(ticket):
             blockers.extend(ci(ticket, prs, main))
             live.require(not ticket.get("reviews_stale"), "stale reviews")
-            live.require_publication(ticket)
+            if missing_evidence(ticket):
+                blockers.append("missing evidence for acceptance criteria")
+            else:
+                live.require_publication(ticket)
         else:
             live.checkout(ticket)
         if "blocked" in (ticket.get("standards"), ticket.get("spec")):
@@ -170,6 +179,12 @@ def status(parent, batch, *, worker=None):
         print(
             f"Next: Pause for coordinator to check drift and resolve blockers, then {instruction}"
         )
+    elif (
+        first["stage"] == "verifying" or awaiting_reconciliation(first)
+    ) and missing_evidence(first):
+        print(
+            "Next: Pause for coordinator to resolve blockers, fill evidence gaps and repeat publish"
+        )
     elif paused:
         print("Next: Pause and reconcile before continuing")
     elif first["stage"] == "verifying":
@@ -186,7 +201,12 @@ def status(parent, batch, *, worker=None):
         if first.get("reviews_stale"):
             print("Next: complete independent Standards and Spec reviews")
         elif first.get("verified") != first["head"]:
-            print("Next: run verify on the reviewed head")
+            if first.get("verification_attempt"):
+                print(
+                    "Next: Pause and confirm checks have stopped before retrying verify"
+                )
+            else:
+                print("Next: run verify on the reviewed head")
         else:
             print("Next: coordinator can publish with current evidence")
     else:

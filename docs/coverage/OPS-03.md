@@ -60,3 +60,7 @@ and a changed PR body between managed publication and reconciliation.
 For #250, `test_repaired_head_requires_fresh_publication` checks that
 status requests reviews, verification and publication in order when main
 advances without changing the PR head.
+
+`test_inspection_during_verification` runs status during local checks
+after both reviews pass. It confirms the coordinator is told to check
+that verification has stopped before retrying.

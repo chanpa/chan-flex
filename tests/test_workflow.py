@@ -1173,6 +1173,9 @@ def test_partial_publication_discovers_ci_only(repo, publication, tmp_path, revi
     reconcile = (*BATCH, "reconcile", "2")
     ticket = json.loads(repo(*reconcile).stdout)["tickets"][1]
     assert (ticket["pr"], ticket["run"]) == (10, 50)
+    report, action = repo(*BATCH, "status").stdout.split("Next: ")
+    assert "CI 50 success" in report and "missing evidence" in report
+    assert "fill" in action and "publish" in action
     assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
     merge = (*BATCH, "merge", "2", "--head", reviewed, "--authorize-merge")
     assert "publication" in repo(*merge, check=False).stderr
@@ -1406,6 +1409,15 @@ def test_inspection_next_action_tracks_review_gates(repo, prepared):
     assert "implement" in action()
     repo(*BATCH, "record", "2", "review")
     assert "review" in action()
+
+
+def test_inspection_during_verification(repo, reviewed, tmp_path):
+    make = tmp_path / "make"
+    make.write_text(f'#!/bin/sh\npython3 "{ROOT}/scripts/batch.py" 100 status\n')
+    make.chmod(0o755)
+    output = repo(*BATCH, "verify", "2").stderr
+    action = output.split("Next: ")[-1]
+    assert "Pause" in action and "stopped" in action and "verify" in action
 
 
 def test_inspection_next_action_after_reviews(repo, reviewed):

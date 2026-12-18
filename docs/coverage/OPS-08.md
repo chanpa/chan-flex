@@ -143,3 +143,7 @@ or verification is missing.
 `test_inspection_overlap_and_failed_checks` checks that a dirty later
 checkout pauses its handoff while the earlier green PR retains its
 eligibility instruction.
+
+`test_partial_publication_discovers_ci_only` checks that status reports
+green CI alongside missing evidence after reconciliation and directs
+the coordinator to fill the gaps and repeat publication.
