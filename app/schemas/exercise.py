@@ -14,7 +14,7 @@ from app.services.activity_types import (
     store_supported_measurements,
     supported_measurements,
 )
-from app.services.equipment import parse_requirements
+from app.services.equipment import EquipmentContext, parse_requirements
 
 
 class MuscleSchema(BaseModel):
@@ -181,7 +181,10 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
 
     try:
         exercise.requirements = parse_requirements(
-            _selected_values(form, "requirements"), equipment, name
+            _selected_values(form, "requirements"),
+            EquipmentContext(
+                name, equipment, activity_type.value if activity_type else None
+            ),
         )
     except ValueError as exc:
         return exercise, {"requirements": str(exc)}

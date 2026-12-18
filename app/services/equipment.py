@@ -1,5 +1,7 @@
 """Equipment items are separate from browsing categories."""
 
+from dataclasses import dataclass
+
 from app.equipment_requirements_v1 import REQUIREMENTS
 
 MACHINES = {
@@ -44,18 +46,44 @@ ITEMS = {
 }
 
 
+NONE = "none"
+REQUIREMENT_OPTIONS = {**ITEMS, NONE: "No extra equipment"}
+
+ACTIVITY_ITEMS = {
+    "treadmill": "treadmill",
+    "cycling": "bicycle",
+    "stationary_cycling": "stationary_bike",
+    "rowing": "rowing_machine",
+    "swimming": "pool",
+    "elliptical": "elliptical",
+    "stair_climbing": "stair_climber",
+    "jump_rope": "jump_rope",
+}
+
+
+@dataclass(frozen=True)
+class EquipmentContext:
+    name: str
+    category: str | None
+    activity_type: str | None
+
+
 def describe_requirements(items: list[str] | None) -> str:
     if items is None:
         return "Requirements unknown"
-    return ", ".join(ITEMS[item] for item in items) or "No extra equipment"
+    return ", ".join(ITEMS[item] for item in items) or REQUIREMENT_OPTIONS[NONE]
 
 
-def valid_requirements(values: object, category: str | None, name: str) -> bool:
+def valid_requirements(values: object, context: EquipmentContext) -> bool:
     if not isinstance(values, list) or not all(
         isinstance(v, str) and v in ITEMS for v in values
     ):
         return False
-    if not set(REQUIREMENTS.get(name, [])).issubset(values):
+    category = context.category
+    required = ACTIVITY_ITEMS.get(context.activity_type)
+    if required and required not in values:
+        return False
+    if not set(REQUIREMENTS.get(context.name, [])).issubset(values):
         return False
     if len(set(values)) != len(values):
         return False
@@ -75,14 +103,14 @@ def valid_requirements(values: object, category: str | None, name: str) -> bool:
 
 
 def parse_requirements(
-    values: list[str], category: str | None, name: str
+    values: list[str], context: EquipmentContext
 ) -> list[str] | None:
-    if not values or values == ["unknown"]:
+    if not values:
         return None
-    if values == ["none"]:
+    if values == [NONE]:
         values = []
-    if not valid_requirements(values, category, name):
+    if not valid_requirements(values, context):
         raise ValueError(
-            "Check required equipment. Include the equipment category and all accessories, or leave blank if unknown."
+            "Check required equipment. Select all items the exercise needs, including accessories, or leave blank if unknown."
         )
     return values

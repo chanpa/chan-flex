@@ -7,7 +7,11 @@ from app.db.models import Workout, WorkoutExercise
 from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
 from app.services.cardio_results import cardio_measurement_rows
 from app.services.cardio_targets import CardioValue, target_units
-from app.services.equipment import describe_requirements, valid_requirements
+from app.services.equipment import (
+    EquipmentContext,
+    describe_requirements,
+    valid_requirements,
+)
 
 
 @dataclass(frozen=True)
@@ -62,7 +66,9 @@ def _option(row: dict) -> PublishedOption:
 
     items = row.get("requirements")
     requirements = None
-    if valid_requirements(items, row.get("equipment"), name):
+    if valid_requirements(
+        items, EquipmentContext(name, row.get("equipment"), row.get("activity_type"))
+    ):
         requirements = frozenset(items)
 
     targets = row.get("targets")
@@ -130,6 +136,9 @@ def _snapshot_position(options: list[WorkoutExercise]) -> dict:
             "measurement_units": _publication_units(item),
             "notes": item.notes or "",
             "requirements": item.exercise.requirements,
+            "activity_type": item.exercise.activity_type.value
+            if item.exercise.activity_type
+            else None,
             "equipment": item.exercise.equipment.value
             if item.exercise.equipment
             else None,

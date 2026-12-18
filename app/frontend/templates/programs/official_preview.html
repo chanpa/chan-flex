@@ -46,39 +46,36 @@
                 <ol class="list-decimal pl-5 space-y-3">
                     {% for choices in workout.positions %}
                         <li>
-                            {% for exercise in choices %}
+                            {% for item in choices %}
                                 {% if not loop.first %}
                                     <p class="text-muted">or</p>
                                 {% endif %}
-                                <h3 class="font-bold">{{ exercise.name }}</h3>
-                                {% if exercise.targets is not none %}
+                                <h3 class="font-bold">{{ item.name }}</h3>
+                                {% if item.targets is not none %}
                                     <ul class="text-sm text-muted">
-                                        {% for target in exercise.cardio_targets %}
+                                        {% for target in item.cardio_targets %}
                                             <li>{{ target }}</li>
                                         {% endfor %}
                                     </ul>
                                 {% else %}
                                     <p class="text-sm text-muted">
-                                        {{ exercise.sets }}
-                                        {{ 'set' if exercise.sets == 1 else 'sets' }}
-                                        × {{ exercise.reps }}
-                                        {{ 'rep' if exercise.reps == 1 else 'reps' }}
-                                        {% if exercise.rest_seconds is not none %}
-                                            · {{ exercise.rest_seconds }}s rest
+                                        {{ item.sets }}
+                                        {{ 'set' if item.sets == 1 else 'sets' }}
+                                        × {{ item.reps }}
+                                        {{ 'rep' if item.reps == 1 else 'reps' }}
+                                        {% if item.rest_seconds is not none %}
+                                            · {{ item.rest_seconds }}s rest
                                         {% endif %}
                                     </p>
                                 {% endif %}
-                                {% if exercise.notes %}
+                                {% if item.notes %}
                                     <p
                                         class="text-muted whitespace-pre-line text-sm"
                                     >
-                                        {{ exercise.notes }}
+                                        {{ item.notes }}
                                     </p>
                                 {% endif %}
-                                <p class="text-sm text-muted">
-                                    Required equipment ·
-                                    {{ exercise.requirements_label }}
-                                </p>
+                                {% include "programs/_required_equipment.html" %}
                             {% endfor %}
                         </li>
                     {% endfor %}

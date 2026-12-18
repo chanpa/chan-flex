@@ -21,7 +21,13 @@ from app.services.activity_types import (
     exercise_supported_measurements,
     measurement_display,
 )
-from app.services.equipment import ITEMS, describe_requirements, parse_requirements
+from app.services.equipment import (
+    NONE,
+    REQUIREMENT_OPTIONS,
+    EquipmentContext,
+    describe_requirements,
+    parse_requirements,
+)
 from app.services.muscles import MUSCLE_ROLE_COLORS
 from app.services.workout_views import workout_exercise_selection
 
@@ -30,7 +36,7 @@ router = APIRouter(prefix="/exercises", tags=["exercises"])
 
 def _equipment_context(selected):
     return {
-        "requirement_options": {**ITEMS, "none": "No extra equipment"},
+        "requirement_options": REQUIREMENT_OPTIONS,
         "selected_requirements": selected,
     }
 
@@ -151,7 +157,7 @@ async def get_exercise(
 def _detail(request, current_user, exercise, error=None, selected=None):
     if selected is None:
         selected = (
-            ["none"] if exercise.requirements == [] else exercise.requirements or []
+            [NONE] if exercise.requirements == [] else exercise.requirements or []
         )
     muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
     for exercise_muscle in exercise.muscles:
@@ -250,8 +256,11 @@ async def edit_equipment(
     try:
         exercise.requirements = parse_requirements(
             selected,
-            exercise.equipment.value if exercise.equipment else None,
-            exercise.name,
+            EquipmentContext(
+                exercise.name,
+                exercise.equipment.value if exercise.equipment else None,
+                exercise.activity_type.value if exercise.activity_type else None,
+            ),
         )
     except ValueError as exc:
         return _detail(request, current_user, exercise, str(exc), selected)

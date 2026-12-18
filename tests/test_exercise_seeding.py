@@ -303,7 +303,8 @@ async def test_default_equipment_and_free_weight_movements(tmp_path, file_db_ses
         assert [primary, "primary"] in exercise_fields(row)["muscles"]
 
 
-def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path):
+@pytest.mark.parametrize("customized", [False, True])
+def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customized):
     import sqlite3
 
     database = tmp_path / "test.db"
@@ -325,11 +326,36 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path):
         VALUES ('seed','Pull-Up','STRENGTH','BODYWEIGHT',NULL,'2026-01-01'),
                ('custom','Push-Up','STRENGTH','BODYWEIGHT','user','2026-01-01');
         """)
+        old = "A single-leg exercise that uses a stable box or bench to train the legs and hips."
+        edited = "Use the step by the door."
+        db.executemany(
+            """INSERT INTO exercises (id,name,category,equipment,created_by,created_at,description)
+            VALUES (?,?,'STRENGTH','DUMBBELL',?,'2026-01-01',?)""",
+            [
+                ("step", "Dumbbell Step-Up", "user" if customized else None, old),
+                (
+                    "alias",
+                    "Dumbbell Step-Up (Official)",
+                    None,
+                    edited if customized else old,
+                ),
+            ],
+        )
     upgrade("head")
-    assert seed(tmp_path, "default") == report(78, 2)
+    assert seed(tmp_path, "default") == report(77, 3)
     upgrade("head")
     assert seed(tmp_path, "default") == report(0, 80)
     with sqlite3.connect(database) as db:
+        corrected = "A single-leg exercise that uses a stable step or box to train the legs and hips."
+        descriptions = dict(
+            db.execute(
+                "SELECT id,description FROM exercises WHERE id IN ('step','alias')"
+            )
+        )
+        assert descriptions == {
+            "step": old if customized else corrected,
+            "alias": edited if customized else corrected,
+        }
         assert db.execute(
             "SELECT requirements FROM exercises WHERE id='custom'"
         ).fetchone() == (None,)

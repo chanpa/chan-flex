@@ -1117,6 +1117,22 @@ async def test_verified_requirements_per_option(client, db_session, catalog_list
                         {"name": "Barbell Bench Press", "equipment": "machine"},
                         {"name": "Unverified custom", "equipment": None},
                         {
+                            "name": "Custom intervals",
+                            "activity_type": "treadmill",
+                            "requirements": [],
+                        },
+                        {
+                            "name": "Custom hills",
+                            "activity_type": "treadmill",
+                            "equipment": "machine",
+                            "requirements": ["elliptical"],
+                        },
+                        {
+                            "name": "Custom sprints",
+                            "activity_type": "treadmill",
+                            "requirements": ["treadmill"],
+                        },
+                        {
                             "name": "Dumbbell Step-Up",
                             "equipment": "dumbbell",
                             "requirements": ["dumbbell"],
@@ -1146,5 +1162,6 @@ async def test_verified_requirements_per_option(client, db_session, catalog_list
     await db_session.commit()
     preview = await client.get(f"/programs/discover/{listing.id}")
     assert ("Pull-up bar" in preview.text) == official
-    assert preview.text.count("Requirements unknown") == (6 if official else 7)
+    assert preview.text.count("Requirements unknown") == (8 if official else 9)
+    assert preview.text.count("Treadmill") == 1
     assert preview.text.count("No extra equipment") == 1

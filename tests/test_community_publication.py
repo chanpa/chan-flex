@@ -1420,6 +1420,8 @@ async def test_cardio_choices_match_across_previews_and_follow(
     discover = "/programs/discover?source=community&equipment="
     first, second = listing.snapshot["workouts"][0]["exercises"]
     assert first["equipment"] == "machine"
+    assert first["activity_type"] == "treadmill"
+    assert first["alternatives"][0]["activity_type"] == "cycling"
     assert first["alternatives"][0]["equipment"] == "resistance_band"
     assert second["equipment"] == "other"
     # Each choice works with its own equipment alongside the required ride.

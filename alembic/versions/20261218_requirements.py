@@ -19,6 +19,7 @@ def upgrade() -> None:
         "exercises",
         sa.column("name"),
         sa.column("equipment"),
+        sa.column("description"),
         sa.column("created_by"),
         sa.column("requirements"),
     )
@@ -33,6 +34,20 @@ def upgrade() -> None:
             )
             .values(requirements=op.inline_literal(json.dumps(REQUIREMENTS[name])))
         )
+
+    op.execute(
+        exercises.update()
+        .where(
+            exercises.c.created_by.is_(None),
+            exercises.c.name.in_(["Dumbbell Step-Up", "Dumbbell Step-Up (Official)"]),
+            exercises.c.equipment == "DUMBBELL",
+            exercises.c.description
+            == "A single-leg exercise that uses a stable box or bench to train the legs and hips.",
+        )
+        .values(
+            description="A single-leg exercise that uses a stable step or box to train the legs and hips."
+        )
+    )
 
     # Offline deployments use the same frozen map when reading Official v1.
     if context.is_offline_mode():
