@@ -1,24 +1,23 @@
-{% if not program.is_archived and not program.following_paused %}
-    {% set run = program.current_run %}
-    {% set week = run.week(local_today(current_user.timezone), current_user.timezone) if run else none %}
+{% if status.followed and (not paused_only or status.paused) %}
+    {% set week = status.week %}
     <div
         class="run-status flex-wrap items-center justify-between gap-3 p-4 border-t border-subtle"
     >
         <div class="min-w-0">
             <p
-                class="tag {{ 'paused-run' if program.run_paused else 'ready-run' if not week else 'accent-text' }}"
+                class="tag {{ 'paused-run' if status.paused else 'ready-run' if not week else 'accent-text' }}"
             >
                 {% if not week %}
                     Ready to start
                 {% else %}
-                    {{ 'Paused' if program.run_paused else 'In progress' }}
+                    {{ 'Paused' if status.paused else 'In progress' }}
                     · Week
-                    {{ week }}{{ ' of ' ~ program.duration_weeks if program.duration_weeks else '' }}{{ ' (provisional)' if not run.started_on else '' }}
+                    {{ week }}{{ ' of ' ~ program.duration_weeks if program.duration_weeks else '' }}{{ ' (provisional)' if status.provisional else '' }}
                 {% endif %}
             </p>
-            {% if week and (not compact_header or not run.started_on) %}
+            {% if week and (not compact_header or status.provisional) %}
                 <p class="text-muted text-sm">
-                    {{ 'Pausing keeps your place.' if run.started_on else 'Finish or abandon your session before pausing.' }}
+                    {{ 'Pausing keeps your place.' if status.established else 'Finish or abandon your session before pausing.' }}
                 </p>
             {% elif first_workout is defined and first_workout %}
                 <p
@@ -29,7 +28,7 @@
                 </p>
             {% endif %}
         </div>
-        {% if not week and first_workout is defined and first_workout %}
+        {% if first_workout is defined and first_workout %}
             <form
                 method="post"
                 action="/programs/{{ program.id }}/workouts/{{ first_workout.id }}/start"
@@ -42,13 +41,13 @@
                     Start
                 </button>
             </form>
-        {% elif run and run.started_on %}
+        {% elif status.run_action %}
             <form
                 method="post"
-                action="/programs/{{ program.id }}/run/{{ 'resume' if program.run_paused else 'pause' }}?return_to={{ request.url.path }}"
+                action="/programs/{{ program.id }}/run/{{ status.run_action }}?return_to={{ request.url.path }}"
             >
                 <button class="btn-ghost" type="submit">
-                    {{ 'Resume' if program.run_paused else 'Pause' }}
+                    {{ status.run_action|capitalize }}
                 </button>
             </form>
         {% endif %}

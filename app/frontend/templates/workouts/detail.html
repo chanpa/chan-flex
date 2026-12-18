@@ -74,9 +74,11 @@
                 </div>
             {% endif %}
         </div>
-        {% if program.run_paused %}{% include "programs/_run.html" %}{% endif %}
-        {% set can_start = available and workout.exercises and not program.following_paused and not program.run_paused %}
-        {% if can_start %}
+        {% set status = program_status(program, current_user.timezone) %}
+        {% with paused_only=true %}
+            {% include "programs/_run.html" %}
+        {% endwith %}
+        {% if status.can_start(workout) %}
             <form
                 method="post"
                 action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"

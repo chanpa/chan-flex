@@ -9,12 +9,13 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.services.program_status import ProgramStatus
 from app.services.timezones import local_datetime, local_today
 
 
 @dataclass(frozen=True)
 class FollowedProgram:
-    program: Program
+    status: ProgramStatus
     workouts: list[tuple[int, Workout]]
     next_workout_id: str | None
     scheduled_workout_id: str | None = None
@@ -27,8 +28,9 @@ def _followed_program(
     today: date,
     timezone_name: str | None,
 ) -> FollowedProgram:
-    if program.run_paused:
-        return FollowedProgram(program, [], None)
+    status = ProgramStatus(program, timezone_name, today)
+    if not status.training_open:
+        return FollowedProgram(status, [], None)
     last_workout_id, finished_at = last_finish or (None, None)
     finished = local_datetime(finished_at, timezone_name)
     suggested_return = None
@@ -40,7 +42,7 @@ def _followed_program(
     trainable = [
         (workout.day_number or position, workout)
         for position, workout in enumerate(program.available_workouts, start=1)
-        if workout.exercises
+        if status.can_start(workout)
     ]
     next_position = next(
         (
@@ -60,7 +62,7 @@ def _followed_program(
         None,
     )
     return FollowedProgram(
-        program,
+        status,
         trainable,
         next_id,
         (program.schedule or {}).get(WEEKDAYS[today.weekday()]),
