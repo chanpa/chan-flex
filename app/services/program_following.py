@@ -12,7 +12,7 @@ from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.services.activity_types import exercise_supported_measurements
-from app.services.plan_mutations import PlanUnavailable
+from app.services.plan_writes import PlanUnavailable
 from app.services.program_catalog import ProgramCatalog
 from app.services.user_writes import lock_user_writes
 from app.services.workout_prescriptions import build_workouts, prescribed_exercise_names

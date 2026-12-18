@@ -80,6 +80,11 @@ async def test_program_restore_keeps_independent_workout_archive(
     independent_path = f"{program_path}/workouts/{independent.id}"
 
     assert (await client.post(f"{independent_path}/archive")).status_code == 303
+    started = await client.post(f"{workout_path}/start")
+    session_path = started.headers["location"]
+    assert (await client.post(f"{program_path}/archive")).status_code == 409
+    assert program.name in (await client.get("/programs")).text
+    assert (await client.post(f"{session_path}/finish")).status_code == 303
     assert (await client.post(f"{program_path}/archive")).status_code == 303
     assert program.name not in (await client.get("/programs")).text
     assert program.name not in (await client.get("/")).text

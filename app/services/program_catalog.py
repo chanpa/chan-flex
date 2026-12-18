@@ -8,7 +8,7 @@ from app.db.models import CommunityProgram, OfficialProgram
 from app.db.models.official_program import published_positions
 from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
 from app.repositories.saved_program_repo import SavedProgramRepository
-from app.services.plan_mutations import PlanNotFound
+from app.services.plan_writes import PlanNotFound
 
 GOALS = {
     "strength": "Strength",

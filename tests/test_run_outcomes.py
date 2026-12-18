@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.db.models import Program, ProgramRun
+from app.db.models import OfficialProgram, Program, ProgramRun
 
 
 @pytest.fixture
@@ -163,18 +163,47 @@ async def test_old_restart_cannot_restore_a_later_archive(
 
 
 @pytest.mark.parametrize(
-    "action,restart", [("archive", "restore"), ("following/stop", "following/start")]
+    "copy,action,restart",
+    [
+        (False, "archive", "restore"),
+        (False, "following/stop", "following/start"),
+        (True, "archive", "restore"),
+    ],
 )
 async def test_old_stop_cannot_end_next_run(
-    client, workout_with_exercise, action, restart
+    client, db_session, workout_with_exercise, copy, action, restart
 ):
     path = f"/programs/{workout_with_exercise['program'].id}"
+    if copy:
+        db_session.add(
+            OfficialProgram(
+                id="starter",
+                name="Starter",
+                description="",
+                progression="",
+                workouts=[],
+            )
+        )
+        await db_session.commit()
+        path = (await client.post("/programs/discover/starter/follow")).headers[
+            "location"
+        ]
+        assert (await client.post(f"{path}/following/stop")).status_code == 409
+    link = f'href="{path}"'
     detail = (await client.get(path)).text
     for attempt in ("new", "restarted"):
         url = re.search(rf'action="({path}/{action}[^"]*)"', detail)[1]
         assert ("expected_run=new" in url) == (attempt == "new")
         assert (await client.post(url)).status_code == 303
+        assert link not in (await client.get("/programs")).text
+        mine = (await client.get("/programs/mine")).text
+        past = (await client.get("/programs?archived=true")).text
+        assert (link in mine) == (action == "following/stop")
+        assert (link in past) == (action == "archive")
         assert (await client.post(f"{path}/{restart}")).status_code == 303
+        assert link in (await client.get("/programs")).text
+        assert link not in (await client.get("/programs?archived=true")).text
+        assert (link in (await client.get("/programs/mine")).text) == (not copy)
         detail = (await client.get(path)).text
         current = re.search(rf'action="({path}/complete/[^"]+)"', detail)[1]
         assert current != f"{path}/complete/new"

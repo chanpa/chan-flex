@@ -1,5 +1,4 @@
 import re
-from typing import Literal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -28,13 +27,8 @@ from app.services.community_publication import (
 )
 from app.services.community_reports import has_report, submit_report
 from app.services.community_revisions import publication_changes
-from app.services.plan_mutations import (
-    InvalidProgramSetting,
-    PlanHasActiveSession,
-    PlanMutations,
-    PlanNotFound,
-    PlanUnavailable,
-)
+from app.services.plan_mutations import InvalidProgramSetting, PlanMutations
+from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
 from app.services.program_catalog import (
     EXPERIENCE,
     GOALS,
@@ -42,6 +36,11 @@ from app.services.program_catalog import (
     ProgramCatalog,
 )
 from app.services.program_following import follow_program
+from app.services.program_lifecycle import (
+    FollowingAction,
+    PauseAction,
+    ProgramLifecycle,
+)
 from app.services.program_restart import ProgramRestart
 from app.services.timezones import local_today
 
@@ -562,16 +561,16 @@ async def get_program(
 @router.post("/{program_id}/run/{action}")
 async def change_run_pause(
     program_id: str,
-    action: Literal["pause", "resume"],
+    action: PauseAction,
     return_to: str = "/programs",
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanMutations(db).set_run_paused(
+        await ProgramLifecycle(db).change_run_pause(
             current_user.id,
             program_id,
-            paused=action == "pause",
+            action=action,
             today=local_today(current_user.timezone),
         )
     except PlanNotFound as exc:
@@ -588,16 +587,16 @@ async def change_run_pause(
 @router.post("/{program_id}/following/{action}")
 async def change_program_following(
     program_id: str,
-    action: Literal["start", "stop"],
+    action: FollowingAction,
     expected_run: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanMutations(db).set_following(
+        await ProgramLifecycle(db).change_following(
             current_user.id,
             program_id,
-            following=action == "start",
+            action=action,
             expected_run=expected_run,
         )
     except PlanNotFound as exc:
@@ -615,7 +614,7 @@ async def complete_program(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanMutations(db).complete_run(current_user.id, program_id, run_id)
+        await ProgramLifecycle(db).complete_run(current_user.id, program_id, run_id)
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except (PlanUnavailable, PlanHasActiveSession) as exc:
@@ -632,7 +631,7 @@ async def archive_program(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        await PlanMutations(db).archive_program(
+        await ProgramLifecycle(db).archive_program(
             current_user.id, program_id, expected_run=expected_run
         )
     except PlanNotFound as exc:

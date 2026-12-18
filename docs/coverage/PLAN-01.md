@@ -7,3 +7,5 @@
 ## Other evidence and remaining checks
 
 `test_created_program_can_stop_following_without_archiving` checks the Active Session guard, visibility in My Programs, editing while stopped, retained history, and a fresh Run when following resumes.
+
+`test_old_stop_cannot_end_next_run` reloads Current, My Programs and Past Programs after stopping and restarting. A stopped original stays in My Programs only. Following it again returns it to Current with a new completion URL. This comparison with a catalog copy has HTTP coverage only.
