@@ -10,7 +10,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.services.cardio_targets import target_units
 from app.services.community_revisions import capture_revision
 from app.services.plan_writes import PlanNotFound, PlanUnavailable
-from app.services.program_catalog import ProgramCatalog
+from app.services.program_catalog import EXPERIENCE, GOALS, ProgramCatalog
 from app.services.user_writes import lock_user_writes
 
 
@@ -22,7 +22,7 @@ def _publication_units(item: WorkoutExercise) -> dict[str, str] | None:
     return target_units(item.exercise, item.targets)
 
 
-def snapshot_position(options: list[WorkoutExercise]) -> dict:
+def _snapshot_position(options: list[WorkoutExercise]) -> dict:
     first, *alternatives = [
         {
             "name": item.exercise.name,
@@ -56,7 +56,7 @@ def snapshot_program(program: Program) -> dict:
                 "day_number": workout.day_number,
                 "notes": workout.notes or "",
                 "exercises": [
-                    snapshot_position(list(options))
+                    _snapshot_position(list(options))
                     for _, options in groupby(
                         workout.exercises, key=lambda row: row.position
                     )
@@ -90,7 +90,13 @@ class PublicationDetails:
     display_name: str
     goals: list[str]
     experience: str
-    frequency: int
+    frequency: str
+
+
+@dataclass(frozen=True)
+class PublicationCorrection:
+    preview: PublicationPreview
+    errors: dict[str, str]
 
 
 class CommunityPublications:
@@ -132,7 +138,7 @@ class CommunityPublications:
                 )
         return PublicationPreview(snapshot, listing)
 
-    async def reviewed_preview(
+    async def _reviewed_preview(
         self, program_id: str, digest: str
     ) -> PublicationPreview:
         preview = await self.preview(program_id)
@@ -144,9 +150,30 @@ class CommunityPublications:
 
     async def confirm(
         self, program_id: str, digest: str, details: PublicationDetails
-    ) -> None:
-        await lock_user_writes(self.db, self.author_id)
-        preview = await self.reviewed_preview(program_id, digest)
+    ) -> PublicationCorrection | None:
+        goals = [goal for goal in details.goals if goal in GOALS]
+        display_name = details.display_name.strip()
+        errors = {}
+        if not display_name:
+            errors["display_name"] = "Choose a public author name"
+        if not goals:
+            errors["goal"] = "Choose at least one training goal"
+        if details.experience not in EXPERIENCE:
+            errors["experience"] = "Choose an experience level"
+        try:
+            frequency = int(details.frequency)
+            if not 1 <= frequency <= 7:
+                raise ValueError
+        except ValueError:
+            frequency = 0
+            errors["weekly_frequency"] = "Choose 1 to 7 sessions per week"
+
+        if not errors:
+            await lock_user_writes(self.db, self.author_id)
+        preview = await self._reviewed_preview(program_id, digest)
+        if errors:
+            return PublicationCorrection(preview, errors)
+
         listing = preview.listing
         if listing:
             listing.revisions = [
@@ -163,11 +190,12 @@ class CommunityPublications:
         listing.name = preview.snapshot["name"]
         listing.description = preview.snapshot["description"]
         listing.duration_weeks = preview.snapshot["duration_weeks"]
-        listing.goals = details.goals
+        listing.goals = goals
         listing.experience = details.experience
-        listing.weekly_frequency = [details.frequency, details.frequency]
-        listing.display_name = details.display_name
+        listing.weekly_frequency = [frequency, frequency]
+        listing.display_name = display_name
         listing.source_catalog_listing_id = preview.source_id
         listing.source_author = preview.source_author
         listing.withdrawn = False
         await self.db.commit()
+        return None

@@ -479,32 +479,16 @@ async def publish_program(
     current_user: User = Depends(require_current_user),
 ):
     form = await request.form()
-    goals = [goal for goal in form.getlist("goal") if goal in GOALS]
-    experience = str(form.get("experience", ""))
-    display_name = str(form.get("display_name", "")).strip()
-    frequency_raw = str(form.get("weekly_frequency", ""))
-    errors = {}
-    if not display_name:
-        errors["display_name"] = "Choose a public author name"
-    if not goals:
-        errors["goal"] = "Choose at least one training goal"
-    if experience not in EXPERIENCE:
-        errors["experience"] = "Choose an experience level"
+    details = PublicationDetails(
+        display_name=str(form.get("display_name", "")),
+        goals=[str(goal) for goal in form.getlist("goal")],
+        experience=str(form.get("experience", "")),
+        frequency=str(form.get("weekly_frequency", "")),
+    )
     try:
-        frequency = int(frequency_raw)
-        if not 1 <= frequency <= 7:
-            raise ValueError
-    except ValueError:
-        frequency = 0
-        errors["weekly_frequency"] = "Choose 1 to 7 sessions per week"
-    publications = CommunityPublications(db, current_user.id)
-    digest = str(form.get("preview_digest", ""))
-    try:
-        if not errors:
-            details = PublicationDetails(display_name, goals, experience, frequency)
-            await publications.confirm(program_id, digest, details)
-            return RedirectResponse("/programs/published", status_code=303)
-        preview = await publications.reviewed_preview(program_id, digest)
+        correction = await CommunityPublications(db, current_user.id).confirm(
+            program_id, str(form.get("preview_digest", "")), details
+        )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanUnavailable as exc:
@@ -515,8 +499,10 @@ async def publish_program(
             f"/programs/{program_id}/publish",
             "Review a fresh preview",
         )
+    if correction is None:
+        return RedirectResponse("/programs/published", status_code=303)
     return render_publication_preview(
-        request, current_user, preview, form=form, errors=errors
+        request, current_user, correction.preview, form=form, errors=correction.errors
     )
 
 
