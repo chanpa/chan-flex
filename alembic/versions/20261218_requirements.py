@@ -23,6 +23,7 @@ def upgrade() -> None:
         sa.column("created_by"),
         sa.column("requirements"),
     )
+    equipment = sa.cast(exercises.c.equipment, sa.Text)
     for name, category in PUBLISHED_EQUIPMENT.items():
         # Include the fallback name used when following after a name collision.
         op.execute(
@@ -30,7 +31,7 @@ def upgrade() -> None:
             .where(
                 exercises.c.created_by.is_(None),
                 exercises.c.name.in_([name, f"{name} (Official)"]),
-                exercises.c.equipment == (category.upper() if category else None),
+                equipment == (category.upper() if category else None),
             )
             .values(requirements=op.inline_literal(json.dumps(REQUIREMENTS[name])))
         )
@@ -40,7 +41,7 @@ def upgrade() -> None:
         .where(
             exercises.c.created_by.is_(None),
             exercises.c.name.in_(["Dumbbell Step-Up", "Dumbbell Step-Up (Official)"]),
-            exercises.c.equipment == "DUMBBELL",
+            equipment == "DUMBBELL",
             exercises.c.description
             == "A single-leg exercise that uses a stable box or bench to train the legs and hips.",
         )
