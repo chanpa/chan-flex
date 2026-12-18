@@ -29,6 +29,7 @@ from app.services.cardio_targets import (
 from app.services.cardio_totals import cardio_totals
 from app.services.cardio_timers import timer_snapshot
 from app.services.progress import ProgressService
+from app.services.session_order import completion_positions
 from app.services.timezones import local_datetime
 from app.services.workout_prescriptions import (
     Occurrence,
@@ -64,6 +65,7 @@ class FinishedSessionTotals(TypedDict):
 
 
 class SessionCard(TypedDict):
+    completion_index: int | None
     workout_exercise_id: str
     workout_exercise: WorkoutExercise | None
     target: Occurrence | None
@@ -168,6 +170,7 @@ class WorkoutHistory:
                 session.user_id, list(cardio)
             )
 
+        positions = {} if session.is_finished else completion_positions(session)
         cards: list[SessionCard] = []
         for key in performance_order(session):
             rows = sets.get(key, [])
@@ -188,6 +191,7 @@ class WorkoutHistory:
             cards.append(
                 {
                     "workout_exercise_id": key,
+                    "completion_index": positions.get(key),
                     "workout_exercise": exercise,
                     "choices": choices,
                     "target": None if effort else target,

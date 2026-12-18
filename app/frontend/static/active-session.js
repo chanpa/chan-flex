@@ -119,11 +119,10 @@ function savedCompletionIndex(response) {
 function moveCompletedExercise(record, completionIndex) {
   const exercise = record.closest("[data-exercise-card]");
   const focused = document.activeElement;
-  if (Number.isInteger(completionIndex)) {
-    exercise.dataset.completionIndex = completionIndex;
-  }
+  if (!Number.isInteger(completionIndex) || exercise.hasAttribute("data-completed"))
+    return;
+  exercise.dataset.completionIndex = completionIndex;
   markCompletedExercise(exercise);
-  if (!exercise.hasAttribute("data-completed")) return;
   // The server assigns the position under the session write lock, so a
   // response delivered late can insert its card ahead of a newer completion.
   const following = exerciseCards().find(
@@ -232,12 +231,6 @@ function initializeCardioForm(form) {
 }
 
 function markCompletedExercise(exercise) {
-  if (
-    exercise.hasAttribute("data-completed") ||
-    exercise.querySelector(`${setRowSelector}:not([data-completed]), ${cardioFormSelector}:not([data-completed])`)
-  )
-    return;
-
   exercise.setAttribute("data-completed", "");
   const handle = exercise.querySelector(".drag-handle");
   if (handle) {
@@ -272,6 +265,8 @@ async function chooseExercise(event) {
     const keepFocus = form.contains(document.activeElement);
     card.id = chosen.id;
     card.dataset.exerciseId = option;
+    if (chosen.hasAttribute("data-completion-index"))
+      card.dataset.completionIndex = chosen.dataset.completionIndex;
     card.replaceChildren(...chosen.childNodes);
     initializeExercise(card);
     if (keepFocus) card.querySelector("input:enabled")?.focus();
@@ -293,17 +288,12 @@ function initializeExercise(card) {
     initializeCardioForm(form);
     form.dispatchEvent(new Event("cardio-ready", { bubbles: true }));
   }
-  markCompletedExercise(card);
+  if (card.hasAttribute("data-completion-index")) markCompletedExercise(card);
 }
 
 const exerciseCards = () =>
   Array.from(exerciseList.querySelectorAll("[data-exercise-card]"));
 exerciseCards().forEach(initializeExercise);
-exerciseCards()
-  .filter((card) => card.hasAttribute("data-completed"))
-  .forEach((card, index) => {
-    card.dataset.completionIndex = index;
-  });
 
 function initializeExerciseOrder() {
   const status = document.getElementById("exercise-order-status");
