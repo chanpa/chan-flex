@@ -13,3 +13,5 @@
 `test_same_name_reminders_credit_selected_day` verifies that finishing the second same-name copy moves only that reminder to Upcoming. This case uses HTTP.
 
 `test_catalog_credits_only_chosen_schedule` checks both due dates after independent training and a three-day advance for only the chosen Program. `test_catalog_workout_actions` repeats this choice at 390 and 1280 pixels and verifies one Upcoming and one Due. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_tendon_placement` sets three-day and five-day intervals for Knee in two Programs. A standalone finish leaves both due on March 23. Choosing Upper / Lower moves only its reminder to March 28. Both finishes preserve every next Regular Workout.
