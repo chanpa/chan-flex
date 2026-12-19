@@ -9,6 +9,7 @@ from app.db.models.exercise import (
     MuscleRole,
 )
 from app.equipment_requirements_v2 import REQUIREMENTS
+from app.isometric_exercises import HOLDS
 
 CORE_EXERCISES = [
     {
@@ -1429,6 +1430,7 @@ DEFAULT_EXERCISES = [
     *(_exercise_data(row) for row in EXPANDED_EXERCISES),
     *(_exercise_data(row) for row in CARDIO_EXERCISES),
     *(_exercise_data(row) for row in FREE_WEIGHT_EXERCISES),
+    *(hold.definition() for hold in HOLDS),
 ]
 DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
 SELECTIONS = {

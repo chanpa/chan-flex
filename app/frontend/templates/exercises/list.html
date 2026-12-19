@@ -73,6 +73,41 @@
                     {% endfor %}
                 </select>
             </div>
+            {% if not personal %}
+                {% for key, label, options, selected in [("body_area", "Body area", body_areas, filters.body_area), ("tendon", "Tendon target", tendons, filters.tendon)] %}
+                    <div class="w-full sm:w-44">
+                        <label
+                            for="filter-{{ key }}"
+                            class="tag text-muted block mb-1.5"
+                            >{{ label }}</label
+                        >
+                        <select
+                            id="filter-{{ key }}"
+                            name="{{ key }}"
+                            class="select-field"
+                        >
+                            <option value="">All</option>
+                            {% for option in options %}
+                                <option
+                                    value="{{ option }}"
+                                    {% if selected == option %}selected{% endif %}
+                                >
+                                    {{ option }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endfor %}
+                <label class="tag text-muted flex items-center gap-2">
+                    <input
+                        type="checkbox"
+                        name="isometric"
+                        value="true"
+                        {% if filters.isometric %}checked{% endif %}
+                    />
+                    Isometric
+                </label>
+            {% endif %}
         {% endif %}
         {% if not filters.type or filters.type.value != "strength" %}
             <div class="w-full sm:w-44">
@@ -114,7 +149,7 @@
             <button type="submit" class="btn-primary flex-1 sm:flex-none">
                 Filter
             </button>
-            {% if filters.search or filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type %}
+            {% if filters.search or filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type or filters.isometric or filters.body_area or filters.tendon %}
                 <a
                     href="{{ request.url.path }}"
                     class="btn-ghost flex-1 sm:flex-none text-center"
@@ -195,7 +230,7 @@
             >
                 {% if has_prev %}
                     <a
-                        href="?offset={{ offset - limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}"
+                        href="?offset={{ offset - limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}{% if filters.isometric %}&isometric=true{% endif %}{% if filters.body_area %}&body_area={{ filters.body_area | urlencode }}{% endif %}{% if filters.tendon %}&tendon={{ filters.tendon | urlencode }}{% endif %}"
                         class="btn-ghost"
                         >← Prev</a
                     >
@@ -208,7 +243,7 @@
                 >
                 {% if has_next %}
                     <a
-                        href="?offset={{ offset + limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}"
+                        href="?offset={{ offset + limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}{% if filters.isometric %}&isometric=true{% endif %}{% if filters.body_area %}&body_area={{ filters.body_area | urlencode }}{% endif %}{% if filters.tendon %}&tendon={{ filters.tendon | urlencode }}{% endif %}"
                         class="btn-ghost"
                         >Next →</a
                     >

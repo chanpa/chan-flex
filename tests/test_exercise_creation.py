@@ -1099,3 +1099,90 @@ async def test_private_hold_has_distinct_measurement(client):
     item = (await find_exercises(client, "Curl Hold"))[0]
     detail = await client.get("/exercises/" + item["id"])
     assert "Measured in seconds" in detail.text
+
+
+async def test_discover_and_prescribe_official_hold(
+    client, db_session, workout_with_exercise
+):
+    from app.exercise_catalog import DEFAULT_EXERCISES
+    from app.repositories.exercise_repo import ExerciseRepository
+    from app.services.exercise_revisions import official_id
+    from tests.test_exercise_seeding import HOLD_REQUIREMENTS
+
+    repository = ExerciseRepository(db_session)
+    for definition in DEFAULT_EXERCISES:
+        await repository.create(
+            dict(definition, id=official_id(definition["name"])), None
+        )
+    await db_session.commit()
+    name = "Dumbbell Curl Hold"
+    form = exercise_form() | dict(name=name, strength_unit="seconds")
+    private = await client.post("/exercises", data=form)
+    assert private.status_code == 303
+    (personal,) = [
+        item for item in await find_exercises(client, name) if item["private"]
+    ]
+    private_detail = (await client.get("/exercises/" + personal["id"])).text
+    assert (
+        "Measured in seconds" in private_detail
+        and "Tendon target:" not in private_detail
+    )
+    assert "Use a low incline" in private_detail
+
+    async def results(**params):
+        response = await client.get("/exercises", params={"limit": 100, **params})
+        assert response.status_code == 200
+        return set(re.findall(r"<h2[^>]*>\s*([^<]+?)\s*</h2>", response.text))
+
+    assert await results(isometric=True) == HOLD_REQUIREMENTS.keys() | {
+        "Plank",
+        "Side Plank",
+    }
+    assert await results(body_area="Knee") == {
+        "Wall Sit",
+        "Spanish Squat Hold",
+        "Leg Extension Hold",
+    }
+    assert await results(tendon="Common flexor") == {
+        "Dumbbell Wrist Flexion Hold",
+        "Self-Resisted Wrist Flexion",
+    }
+    assert await results(
+        tendon="Achilles",
+        muscle="calf",
+        equipment="dumbbell",
+        isometric=True,
+        body_area="Lower leg",
+    ) == {"Dumbbell Calf Raise Hold"}
+    assert not await results(tendon="Achilles", body_area="Knee")
+    for movement in HOLD_REQUIREMENTS:
+        detail = (await client.get("/exercises/" + official_id(movement))).text
+        for label in (
+            "Body area:",
+            "Tendon target:",
+            "Start:",
+            "Resistance:",
+            "Breathing:",
+            "Avoid:",
+            "Easier:",
+            "Harder:",
+            "Measured in seconds",
+        ):
+            assert label in detail, movement
+        if movement.startswith("Wall"):
+            assert "sturdy wall" in detail
+    matches = await find_exercises(client, "Pushdown")
+    assert {row["name"] for row in matches} == {
+        "Tricep Pushdown",
+        "Cable Triceps Pushdown Hold",
+    }
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    (hold,) = [row for row in matches if row.get("strength_unit") == "seconds"]
+    assert hold["name"] == "Cable Triceps Pushdown Hold"
+    target = dict(exercise_id=hold["id"], sets=3, seconds=30)
+    assert (await client.post(url + "/exercises", data=target)).status_code == 303
+    detail = (await client.get(url)).text
+    assert "Cable Triceps Pushdown Hold" in detail and "30 seconds" in " ".join(
+        re.sub("<[^>]+>", " ", detail).split()
+    )

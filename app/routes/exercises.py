@@ -19,6 +19,7 @@ from app.db.models.exercise import (
 )
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.isometric_exercises import HOLDS
 from app.repositories.exercise_repo import ExerciseFilters, ExerciseRepository
 from app.schemas.exercise import parse_exercise_form, selected_values, video_url_error
 from app.services.activity_types import (
@@ -105,6 +106,8 @@ async def list_exercises(
             "has_next": offset + limit < total,
             "has_prev": offset > 0,
             "filters": filters,
+            "body_areas": sorted({hold.focus.area for hold in HOLDS}),
+            "tendons": sorted({hold.focus.tendon for hold in HOLDS}),
             "muscle_groups": list(MuscleGroup),
             "equipment_list": list(Equipment),
             "categories": list(ExerciseCategory),

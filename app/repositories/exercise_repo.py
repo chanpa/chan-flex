@@ -6,6 +6,8 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.isometric_exercises import HOLDS
+from app.services.exercise_revisions import official_id
 from app.db.models import Exercise, ExerciseMuscle
 from app.db.models.exercise import (
     ActivityType,
@@ -24,12 +26,17 @@ class ExerciseFilters:
     muscle: MuscleGroup | None = None
     category: ExerciseCategory | None = None
     activity_type: ActivityType | None = None
+    isometric: bool = False
+    body_area: str | None = None
+    tendon: str | None = None
 
     def __post_init__(self):
         if self.type is ExerciseType.STRENGTH:
             self.activity_type = None
         elif self.type is ExerciseType.CARDIO:
             self.muscle = self.category = None
+            self.isometric = False
+            self.body_area = self.tendon = None
 
 
 def visible_to(user_id: str):
@@ -42,6 +49,16 @@ class ExerciseRepository:
 
     def _matching(self, filters: ExerciseFilters, scope):
         query = select(Exercise).where(scope)
+        if filters.isometric or filters.body_area or filters.tendon:
+            names = [
+                hold.name
+                for hold in HOLDS
+                if (not filters.body_area or filters.body_area == hold.focus.area)
+                and (not filters.tendon or filters.tendon == hold.focus.tendon)
+            ]
+            if not filters.body_area and not filters.tendon:
+                names.extend(("Plank", "Side Plank"))
+            query = query.where(Exercise.id.in_([official_id(name) for name in names]))
         if filters.muscle:
             query = query.join(ExerciseMuscle).where(
                 ExerciseMuscle.muscle == filters.muscle

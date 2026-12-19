@@ -57,6 +57,7 @@ ITEMS = {
     "trap_bar": "Trap bar",
     "step": "Step",
     "cable": "Cable station",
+    "cable_handle": "Single cable handle",
     "rope_attachment": "Rope attachment",
     "pushdown_attachment": "Pushdown bar or rope",
     "lat_pulldown": "Lat pulldown station",
