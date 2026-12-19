@@ -52,6 +52,12 @@ files first. Keep the requested order. Keep at most one worker implementing and 
 verifying. Pause the worker if the preceding PR needs repairs. A dependency
 must land on main before work starts. Keep shared or conflicting edits serial.
 
+Use [private worker reports and phase handoffs](../testing.md#worker-reports-and-phase-handoffs)
+for long batches. Keep the coordinator conversation to decisions, short
+outcomes and report paths. Delegate CI diagnosis to a fresh read-only worker.
+Use a fresh coordinator at each agreed phase boundary and recheck the
+checkpoint against live state. Preserve the requested order across parents.
+
 Merge the preceding PR as soon as checks, review and permission allow.
 Before publishing the next ticket, fetch and integrate the latest origin/main,
 resolve conflicts and run both reviews and focused verification on that tree.

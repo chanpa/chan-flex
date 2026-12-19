@@ -590,7 +590,9 @@ def test_failed_repeat_verification_revokes_eligibility(repo, published, tmp_pat
         "#!/bin/sh\nhead -c 90000 /dev/zero\necho private-error >&2\nexit 1\n"
     )
     make.chmod(0o755)
-    assert repo(*BATCH, "verify", "2", check=False).returncode
+    failed = repo(*BATCH, "verify", "2", "--compact", check=False)
+    assert failed.returncode and "private-error" not in failed.stderr
+    assert "Verification log:" in failed.stderr and len(failed.stderr) < 1000
     assert (
         "Missing local verification"
         in repo(*BATCH, "eligible", "2", check=False).stderr
@@ -1579,6 +1581,11 @@ def test_inspection_scoped_handoff(repo, tracker, tmp_path):
         "repair diff",
         "follow-ups",
         "focused tests",
+        "reports 2",
+        "summary 2",
+        "standards.md",
+        "spec.md",
+        "evidence.json",
         "Standards",
         "Spec",
         "coordinator",
@@ -2174,3 +2181,121 @@ def test_compact_mutations(repo, reviewed):
     compact = repo(*bad, "--compact", check=False)
     assert compact.returncode == default.returncode != 0
     assert "Invalid stage" in compact.stderr and not compact.stdout
+
+
+def test_private_revision_reports_and_short_summary(repo, reviewed, prepared, tmp_path):
+    before = repo(*BATCH, "show").stdout
+    folder = Path(repo(*BATCH, "reports", "2", cwd=prepared).stdout.strip())
+    assert folder.is_relative_to(tmp_path / ".git/batches")
+    assert folder.stat().st_mode & 0o077 == 0
+    folder.chmod(0o755)
+    assert repo(*BATCH, "reports", "2", check=False).returncode
+    folder.chmod(0o700)
+    assert folder == Path(repo(*BATCH, "reports", "2").stdout.strip())
+    base = repo("git", "rev-parse", "origin/main").stdout.strip()
+    evidence = folder / "evidence.json"
+    evidence.write_text(
+        json.dumps(
+            dict(
+                base=base,
+                head=reviewed,
+                summary="Feature",
+                stories="long body" * 1000,
+                criteria={"Ready": "ready"},
+            )
+        )
+    )
+    for axis in ("standards", "spec"):
+        (folder / f"{axis}.md").write_text(
+            f"pass\n{base} {reviewed}\n" + "detail " * 10000
+        )
+    result = repo(*BATCH, "summary", "2").stdout
+    assert reviewed in result and base in result and str(folder) in result
+    assert "standards=pass" in result and "spec=pass" in result
+    assert "detail" not in result and "long body" not in result
+    assert repo(*BATCH, "show").stdout == before
+    (folder / "spec.md").write_text(f"pass            {base} {reviewed}\n")
+    assert repo(*BATCH, "summary", "2", check=False).returncode
+    (folder / "spec.md").write_text(f"pass\n{base} {reviewed}   {base}\n")
+    assert "spec revision mismatch" in repo(*BATCH, "summary", "2", check=False).stderr
+    (folder / "spec.md").write_text(f"pass\n{base} {base}\n")
+    assert "spec revision mismatch" in repo(*BATCH, "summary", "2", check=False).stderr
+    evidence.write_text(json.dumps(dict(base=base, head=base)))
+    assert "revision mismatch" in repo(*BATCH, "summary", "2", check=False).stderr
+    repo(*BATCH, "record", "2", "implementing")
+    repo("git", "commit", "--allow-empty", "-m", "repair", cwd=prepared)
+    head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
+    repo(*BATCH, "record", "2", "review", "--head", head)
+    assert folder != Path(repo(*BATCH, "reports", "2").stdout.strip())
+    assert folder.exists()
+
+
+def test_phase_handoff_checks_order_and_preserves_checkpoints(repo, tracker, tmp_path):
+    repo(*BATCH, "init", "--github", "1", "2")
+    other = [*BATCH[:-1], "101"]
+    repo(*other, "init", "3", "4")
+    before = [repo(*cmd, "show").stdout for cmd in (BATCH, other)]
+    cmd = (*BATCH, "phase", "1", "--next-parent", "101", "--next-issue")
+    assert repo(*cmd, "4", check=False).returncode
+    assert repo(*BATCH, "phase", "2", "--next-issue", "2", check=False).returncode
+    path = Path(repo(*cmd, "3", "--note", "Hold shared files").stdout.strip())
+    snapshot = json.loads(path.read_text())
+    assert snapshot["completed"]["issue"] == 1
+    assert snapshot["next"]["issue"] == 3 and snapshot["next"]["parent"] == 101
+    assert snapshot["note"] == "Hold shared files"
+    assert "history" not in path.read_text() and path.stat().st_mode & 0o077 == 0
+    assert [repo(*cmd, "show").stdout for cmd in (BATCH, other)] == before
+    same = repo(*BATCH, "phase", "1", "--next-issue", "2")
+    assert json.loads(Path(same.stdout.strip()).read_text())["next"]["parent"] == 100
+
+
+def test_compact_verification_keeps_diagnostics(repo, reviewed):
+    result = repo(*BATCH, "verify", "2", "--compact")
+    assert not result.stderr and "ran-local" not in result.stdout
+    ticket = json.loads(repo(*BATCH, "show").stdout)["tickets"][1]
+    assert "ran-local" in Path(ticket["attempts"][-1]["log"]).read_text()
+
+
+def test_diagnosis_is_scoped_and_read_only(repo, published):
+    assert repo(*BATCH, "diagnose", "2", check=False).returncode
+    repo(*BATCH, "reconcile", "2")
+    before = repo(*BATCH, "show").stdout
+    prompt = repo(*BATCH, "diagnose", "2").stdout
+    assert "gh run view 50" in prompt and "PR #10" in prompt
+    assert "read-only" in prompt and "ci-50.md" in prompt
+    assert json.loads(before)["tickets"][1]["head"] in prompt
+    assert repo(*BATCH, "show").stdout == before
+
+
+def test_quiet_ci_watch_omits_progress_and_leaves_logs_for_diagnosis(repo, tmp_path):
+    gh = tmp_path / "gh"
+    gh.write_text("""#!/bin/sh
+[ "$1 $2 $3" = "run view 500" ] && [ "$4" = "--json" ] || exit 2
+if [ -e unavailable ]; then echo "lookup failed" >&2; exit 1; fi
+echo "hint: watch checks" >&2
+if [ -e failed ]; then echo failed; else echo success; fi
+""")
+    gh.chmod(0o755)
+    cmd = ["sh", ROOT / "scripts/watch-ci.sh", "500", "--quiet"]
+    passed = repo(*cmd)
+    assert passed.stdout == "CI 500 passed\n" and not passed.stderr
+    (tmp_path / "failed").touch()
+    failure = repo(*cmd, check=False)
+    assert failure.returncode and "Pause overlap" in failure.stderr
+    (tmp_path / "unavailable").touch()
+    missing = repo(*cmd, check=False)
+    assert missing.returncode and "lookup failed" in missing.stderr
+    assert not failure.stdout
+
+
+def test_compact_command_retains_long_errors(tmp_path, monkeypatch):
+    from scripts import batch_live
+
+    monkeypatch.setattr(batch_live, "diagnostics", tmp_path, raising=False)
+    with pytest.raises(ValueError) as failure:
+        batch_live.output(
+            "sh", "-c", "echo first-error >&2; printf '%02000d' 1 >&2; exit 1"
+        )
+    (log,) = tmp_path.glob("command-*.log")
+    assert str(log) in str(failure.value) and len(str(failure.value)) < 1200
+    assert log.read_text().startswith("first-error") and log.stat().st_mode & 0o077 == 0

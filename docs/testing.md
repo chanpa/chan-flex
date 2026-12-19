@@ -112,7 +112,10 @@ visual comparisons. Match `test.txt` to the failure and open its zip locally
 with `uv run playwright show-trace PATH.zip`. Traces may contain test cookies.
 
 For a CI run, use `sh scripts/watch-ci.sh RUN_ID`. It prints a compact
-status and selected failure lines. The Progress visual checks compare the
+status and selected failure lines. Coordinators use `sh scripts/watch-ci.sh RUN_ID --quiet`
+to print only the outcome. A failed job exits early even when other jobs
+are still running. A lookup error also exits unsuccessfully. Confirm live
+status before classifying a failure. The Progress visual checks compare the
 tab strip with Overview in the same browser, then check rendered chart
 geometry and colors. Pytest keeps the tab images in its temporary directory.
 
@@ -302,6 +305,51 @@ Add `--compact` to a mutation, for example
 result and a suggested next step from the checkpoint. Use `status` for
 live blockers. Scripts can omit the flag for the original JSON, and
 `show` always returns the full checkpoint. Errors keep their exit status.
+Compact verification keeps the bounded log on disk and prints its path
+on failure. Filter large checkpoints locally before sending any excerpts.
+
+Compact mode saves long Git and GitHub command errors in owner-only
+`batches/command-*.log` files under the common Git directory and prints
+the path with the error excerpt. Keep these diagnostics local.
+
+### Worker reports and phase handoffs
+
+After recording the exact review revision, run the following from any
+linked checkout. The commands read recorded state and never approve work.
+
+```sh
+python3 scripts/batch.py PARENT reports ISSUE
+python3 scripts/batch.py PARENT summary ISSUE
+```
+
+The first command creates and prints a private directory under the common
+Git directory at `batches/reports/PARENT/ISSUE/BASE/HEAD`. Use `umask 077`.
+Write the [publication evidence](#publication-evidence) to `evidence.json`.
+Save independent reports as `standards.md` and `spec.md`. Start each with
+`pass` or `blocked` on line one and the full base and head commit IDs on
+line two separated by a single space. Put the detailed findings, regression
+evidence and optional suggestions below. Keep credentials and raw logs out.
+The second command checks the report revisions and evidence format. Send its
+two lines and at most one short blocker or follow-up to the coordinator.
+Inspect findings by path as needed. The coordinator must still check live
+state, judge the evidence, record both decisions and run verification.
+
+On a failed watch, pause overlap. While the ticket is still verifying,
+`python3 scripts/batch.py PARENT diagnose ISSUE` prints a prompt for a fresh
+read-only CI worker. Confirm the run belongs to the reviewed PR head.
+Write redacted findings and reproduction steps to `ci-RUN.md` in the same
+directory. Report the job, cause or uncertainty and path in three lines.
+Only the coordinator changes the ticket stage or delegates repairs.
+
+At a phase boundary, use
+`python3 scripts/batch.py PARENT phase LAST --next-parent NEXT_PARENT --next-issue NEXT --note "Remaining order and constraints"`.
+Omit `--next-parent` for the same parent. The command checks the completed
+prefix and first unfinished ticket of the target checkpoint, then prints
+the path of a private handoff file. Each handoff retains the merge SHA,
+checkpoint paths, next ticket and up to 500 characters of recovery notes.
+Keep the agreed roadmap order across parents. The file captures observations
+only. A fresh coordinator rechecks live status, permissions, stop points
+and worktrees before continuing. These files survive ticket cleanup.
 
 The simulated GitHub trace for #262 counts one read per returned page
 (including one for an empty list) or individual CLI lookup. The fixture
@@ -323,6 +371,8 @@ checks open PRs and closed PRs for the branch and confirms the result
 again after reading the checklist. Audit, closed dependencies, closed
 issues and discovery without a recorded PR can still require full history.
 These are simulated reads, not network timings or actual HTTP totals.
+
+### Publication evidence
 
 After both reviews and verification, run
 `python3 scripts/batch.py PARENT publish ISSUE --evidence FILE`.
@@ -410,7 +460,7 @@ workflow's verify check.
 Investigate ambiguous history manually. The audit requires a successful
 main push run for each exact merge SHA. It exits unsuccessfully on gaps.
 Verification runs `make verify-focused BASE=BASE_SHA` in the recorded worktree and sends
-its log to stderr. Keep the worktree clean. Local verification polls the
+its log to stderr unless `--compact` is set. Keep the worktree clean. Local verification polls the
 branch, HEAD and working tree every half second. Batch verification also
 checks the recorded revision, review invalidation and local origin/main.
 It fetches before and after the checks, so a change only on the server
