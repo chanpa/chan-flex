@@ -342,3 +342,105 @@ async def test_separate_rep_suggestions_are_private_and_follow_each_side(
         r'data-suggestion="([^"]+)"', (await client.get(again)).text
     )
     assert suggestions == ["10.0", "7", "12.0", "9"]
+
+
+async def test_hold_timer_reviews_each_side(client, workout_with_exercise, monkeypatch):
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    await client.post(
+        "/exercises",
+        data=exercise_form() | dict(name="Leg hold", strength_unit="seconds"),
+    )
+    hold = (await find_exercises(client, "Leg hold"))[0]
+    await client.post(
+        url + "/exercises",
+        data=dict(exercise_id=hold["id"], sets=1, seconds=4, side="separate"),
+    )
+    session = (await client.post(url + "/start")).headers["location"]
+    rep, *_, left, right = re.findall(
+        r'data-set-url="([^"]+)"', (await client.get(session)).text
+    )
+    clock = 1_800_000_000_000
+    monkeypatch.setattr("app.services.cardio_timers.time_ns", lambda: clock * 1_000_000)
+    start = dict(action="start", revision=0)
+    assert (await client.post(rep + "/timer", json=start)).status_code == 404
+    response = await client.post(left + "/timer", json=start)
+    assert response.status_code == 200
+    (key,) = response.json()["timers"]
+    clock += 8500
+    switched = await client.post(right + "/timer", json=start | dict(preparation=0))
+    assert switched.json()["timers"][key] == dict(
+        state="paused", elapsed_ms=5500, revision=2
+    )
+    clock += 9000
+    assert (
+        await client.post(left + "/timer", json=dict(action="stop", revision=1))
+    ).status_code == 409
+    await client.post(left + "/timer", json=dict(action="resume", revision=2))
+    clock += 1000
+    review = dict(timer_occurrence=key, timer_revision=3, timer_choice="record")
+    assert (await client.post(session + "/finish", data=review)).status_code == 409
+    stopped = await client.post(left + "/timer", json=dict(action="stop", revision=3))
+    assert stopped.json()["timers"][key]["elapsed_ms"] == 6500
+    assert (
+        await client.post(
+            left + "/log", data=dict(duration_seconds=7, timer_revision=2)
+        )
+    ).status_code == 409
+    saved = await client.post(
+        left + "/log", data=dict(duration_seconds=6, timer_revision=4)
+    )
+    assert saved.json()["duration_seconds"] == 6
+    assert (await client.post(left + "/timer", json=start)).status_code == 409
+    assert (await client.post(session + "/finish")).status_code == 303
+    assert "6 seconds" in " ".join((await client.get(session)).text.split())
+
+
+async def test_private_hold_timer_switch(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    from app.db.models import User
+    from tests.html_helpers import selection_id
+
+    visitor = User(
+        google_id="visitor",
+        email="visitor@example.test",
+        email_verified=True,
+        name="Visitor",
+    )
+    db_session.add(visitor)
+    await db_session.commit()
+    login_as(anonymous_client, visitor.id)
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    anchor = workout_with_exercise["workout_exercise"].id
+    await client.post(
+        "/exercises",
+        data=exercise_form() | dict(name="Leg hold", strength_unit="seconds"),
+    )
+    hold = (await find_exercises(client, "Leg hold"))[0]
+    await client.post(
+        url + "/exercises",
+        data=dict(exercise_id=hold["id"], sets=2, seconds=4, alternative_to=anchor),
+    )
+    session = (await client.post(url + "/start")).headers["location"]
+    _, option = re.findall(
+        r'name="option_id"\s+value="([^"]+)"', (await client.get(session)).text
+    )
+    await client.post(session + "/choose", data=dict(option_id=option))
+    active = (await client.get(session)).text
+    first, second = re.findall(r'data-set-url="([^"]+)"', active)
+    selection = selection_id(active, option)
+    start = dict(action="start", revision=0, selection_id=selection)
+    assert (
+        await anonymous_client.post(first + "/timer", json=start)
+    ).status_code == 404
+    for row in (first, second):
+        assert (await client.post(row + "/timer", json=start)).status_code == 200
+    switch = dict(option_id=anchor, previous_id=option, selection_id=selection)
+    assert (await client.post(session + "/choose", data=switch)).status_code == 409
+    assert (
+        await client.post(session + "/choose", data=switch | dict(timer_revision=3))
+    ).status_code == 303
+    assert (await client.post(first + "/timer", json=start)).status_code == 404
+    assert (await client.post(session + "/finish")).status_code == 303

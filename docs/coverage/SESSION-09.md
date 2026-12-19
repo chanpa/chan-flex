@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_mobile_hold_and_cardio` starts cardio to pause a resumed hold, then starts the opposite side to pause cardio.
+
 The mixed mobile session switches between repeated timers, reloads while running, navigates away while paused, then resumes and stops to review the duration.
 
 ## Other evidence and remaining checks

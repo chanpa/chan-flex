@@ -24,6 +24,7 @@ function initializeSetRow(row) {
   const button = row.querySelector("[data-set-action]");
   const fields = row.querySelectorAll("input[name]");
   const status = row.querySelector('[role="status"]');
+  if (row.querySelector("[data-hold-timer]")) row.dispatchEvent(new Event("hold-ready", { bubbles: true }));
   let action = row.hasAttribute("data-completed") ? "edit" : "log";
   let pending = false;
 
@@ -50,6 +51,8 @@ function initializeSetRow(row) {
 
     const logging = action === "log";
     const form = new FormData();
+    const revision = row.querySelector("[data-timer-revision]")?.dataset.timerRevision;
+    if (revision) form.set("timer_revision", revision);
     for (const field of fields) {
       const value = field.value || (logging ? field.dataset.suggestion : "");
       if (value) form.append(field.name, value);
@@ -113,6 +116,7 @@ function initializeSetRow(row) {
     button.removeAttribute("aria-disabled");
     status.textContent = "Saved.";
     if (logging && saved.completed) {
+      row.dispatchEvent(new CustomEvent("hold-completed", {detail: saved.completed_at}));
       moveCompletedExercise(row, completionIndex);
     }
   });
@@ -258,7 +262,8 @@ async function chooseExercise(event) {
   const card = form.closest("[data-exercise-card]");
   const body = new FormData(form, event.submitter);
   const inputs = card.querySelectorAll("input:not([type=hidden]), textarea");
-  const revision = card.querySelector("[data-timer-revision]")?.dataset.timerRevision;
+  const revision = Array.from(card.querySelectorAll("[data-timer-revision]"))
+    .reduce((sum, controls) => sum + Number(controls.dataset.timerRevision), 0);
   if (card.dataset.selectionId) body.set("selection_id", card.dataset.selectionId);
   if (revision) body.set("timer_revision", revision);
   if (body.has("previous_id") &&
@@ -286,6 +291,8 @@ async function chooseExercise(event) {
     // Each order tracks the card for this position, even across a choice.
     const keepFocus = form.contains(document.activeElement);
     card.querySelector(cardioFormSelector)?.dispatchEvent(new Event("cardio-completed"));
+    for (const row of card.querySelectorAll(setRowSelector))
+      row.dispatchEvent(new Event("hold-completed"));
     card.id = chosen.id;
     card.dataset.exerciseId = option;
     card.dataset.selectionId = chosen.dataset.selectionId;

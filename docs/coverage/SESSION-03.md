@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_mobile_hold_and_cardio` reviews stopped seconds before any rest appears, enters 8 seconds and 12 kg, double-clicks Complete and sees rest, saved values and partial completion after reload.
+
 `test_choice_and_completion_while_drag_and_first_set_replies_wait` runs in desktop Chromium. The final set locks the Exercise immediately while the first set reply waits. Both Edit actions are available after delivery.
 
 Active Session browser journey covers save, lost response, retry and reload; `test_set_suggestions_validation_finish_and_abandon_paths` verifies zero remains distinct from omitted values and recovers from rejected negative weight. The mixed mobile session verifies that weight and reps still save alongside separate cardio results.

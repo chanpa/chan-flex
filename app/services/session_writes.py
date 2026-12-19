@@ -164,14 +164,23 @@ class SessionWrites:
             raise SessionStateConflict("This session has already been finished.")
         if previous_id:
             _check_selection(session, previous_id, selection_id)
-        timer = (session.cardio_timers or {}).get(previous_id)
-        if timer_revision != (timer["revision"] if timer else 0):
+        # Before the first save, every change increases this sum. Switching
+        # after a save is already forbidden by the selection lock.
+        previous_timers = {
+            key: timer
+            for key, timer in (session.cardio_timers or {}).items()
+            if key == previous_id or key.startswith(f"hold:{previous_id}:")
+        }
+        if timer_revision != sum(
+            timer["revision"] for timer in previous_timers.values()
+        ):
             raise SessionStateConflict("The timer changed. Review it before switching.")
         occurrence = choose_occurrence(session, option_id, previous_id)
         if occurrence is None:
             raise SessionStateConflict("This option is no longer available.")
         if previous_id:
-            discard_timer(session, previous_id)
+            for key in previous_timers:
+                discard_timer(session, key)
             session.sets = [
                 row for row in session.sets if row.workout_exercise_id != previous_id
             ]
@@ -278,6 +287,19 @@ class SessionWrites:
         await self.db.commit()
         return timer_snapshot(session)
 
+    async def change_hold_timer(
+        self, user_id: str, session_id: str, set_id: str, change: CardioTimerChange
+    ):
+        session, row = await self._locked_set(user_id, session_id, set_id)
+        occurrence = row.workout_exercise_id
+        if not prescribed_occurrences(session).get(occurrence, {}).get("seconds"):
+            raise SessionWriteNotFound()
+        if session.is_finished or row.completed:
+            raise SessionStateConflict("This hold is already finished.")
+        change_timer(session, f"hold:{occurrence}:{row.id}", change)
+        await self.db.commit()
+        return timer_snapshot(session)
+
     async def log_set(
         self,
         user_id: str,
@@ -295,7 +317,18 @@ class SessionWrites:
         if session.is_finished:
             raise SessionWriteNotFound()
 
-        self._apply_set_values(session, session_set, await read_log())
+        values = await read_log()
+        key = f"hold:{exercise_id}:{set_id}"
+        timer = (session.cardio_timers or {}).get(key)
+        if values.timer_revision != (timer["revision"] if timer else 0) or (
+            timer and timer["state"] != "stopped"
+        ):
+            raise SessionStateConflict(
+                "Refresh and stop the current hold before saving."
+            )
+        self._apply_set_values(session, session_set, values)
+        if timer:
+            discard_timer(session, key)
         session_set.completed = True
         session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         completion_index = session_order.place_after_log(session, exercise_id)

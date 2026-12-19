@@ -24,6 +24,11 @@ def _elapsed_ms(timer: CardioTimerState, now_ms: int) -> int:
     )
 
 
+def _occurrence(key: str) -> str:
+    # Each Session Set row identifies a numbered set and prescribed side.
+    return key.split(":")[1] if key.startswith("hold:") else key
+
+
 def timer_snapshot(
     session: WorkoutSession, now_ms: int | None = None
 ) -> dict[str, dict[str, int | str]]:
@@ -39,7 +44,7 @@ def timer_snapshot(
     }
     for occurrence_id, timer in snapshot.items():
         if timer["state"] == "running":
-            if selection := current_selection_id(session, occurrence_id):
+            if selection := current_selection_id(session, _occurrence(occurrence_id)):
                 timer["selection_id"] = selection
     return snapshot
 
@@ -76,7 +81,7 @@ def change_timer(
         "stop": ("running", "paused"),
     }
     now = _now_ms()
-    if change.selection_id != current_selection_id(session, occurrence_id):
+    if change.selection_id != current_selection_id(session, _occurrence(occurrence_id)):
         raise CardioTimerConflict(
             "The selection changed. Refresh the session.", session, now
         )
@@ -94,7 +99,10 @@ def change_timer(
             "revision": revision + 1,
             "elapsed_ms": current["elapsed_ms"]
             if current and change.action == "resume"
-            else 0,
+            # Negative elapsed tracks remaining preparation across pauses.
+            else (
+                -change.preparation * 1000 if occurrence_id.startswith("hold:") else 0
+            ),
             "started_ms": now,
         }
     elif current is not None:
@@ -120,12 +128,17 @@ def finish_timers(session: WorkoutSession, form: Mapping) -> tuple[str, int] | N
         occurrence_id, timer = running
         if (
             choice not in ("record", "discard")
-            or form.get("selection_id") != current_selection_id(session, occurrence_id)
+            or form.get("selection_id")
+            != current_selection_id(session, _occurrence(occurrence_id))
             or form.get("timer_occurrence") != occurrence_id
             or form.get("timer_revision") != str(timer["revision"])
         ):
             raise CardioTimerConflict(
                 "Choose whether to record or discard the running timer.", session, now
+            )
+        if choice == "record" and occurrence_id.startswith("hold:"):
+            raise CardioTimerConflict(
+                "Stop and review this hold before recording it.", session, now
             )
         if choice == "record":
             duration = _elapsed_ms(timer, now) // 1000
