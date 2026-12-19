@@ -267,7 +267,7 @@ def verify(path, lock, batch, ticket, live):
                 finish_attempt(updated, "cancelled" if cancelled else "failed")
                 save(path, latest)
             append_log(log, f"\n{exc}\n".encode())
-            if live.quiet:
+            if live.diagnostics:
                 from verification import forward
 
                 forward(f"Verification log: {name}\n".encode())
@@ -378,11 +378,6 @@ def main():
             )
     batch_context.commands(commands)
     args = parser.parse_args()
-    if getattr(args, "compact", False):
-        import verification
-
-        live.quiet = True
-        verification.quiet = True
     if args.action == "record":
         for name in REVIEWS:
             decisions = getattr(args, name)
@@ -394,6 +389,11 @@ def main():
         ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True
     ).strip()
     folder = Path(common) / "batches"
+    if getattr(args, "compact", False):
+        import verification
+
+        verification.quiet = True
+        live.diagnostics = folder
     path = folder / f"{args.parent}.json"
     if args.action in {"reports", "summary", "diagnose", "phase"}:
         try:

@@ -1,6 +1,7 @@
 """Small coordinator handoffs derived from checkpoints, never approval records."""
 
 import json
+import os
 import re
 from tempfile import NamedTemporaryFile
 
@@ -75,6 +76,13 @@ def reports(path, ticket):
     )
     folder = path.parent / "reports" / path.stem / str(ticket["issue"]) / base / head
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = folder.lstat()
+    require(
+        folder.resolve() == folder
+        and info.st_uid == os.getuid()
+        and not info.st_mode & 0o077,
+        "Expected a private owner-only report directory",
+    )
     return folder
 
 
@@ -88,7 +96,8 @@ def summary(folder, ticket):
         with (folder / f"{axis}.md").open() as report:
             decision = report.readline(16).strip()
             require(
-                report.readline(84).strip() == f"{ticket['base']} {ticket['head']}",
+                report.readline(84).removesuffix("\n")
+                == f"{ticket['base']} {ticket['head']}",
                 f"{axis} revision mismatch",
             )
         require(decision in {"pass", "blocked"}, f"Invalid {axis} report verdict")

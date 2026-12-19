@@ -308,6 +308,10 @@ live blockers. Scripts can omit the flag for the original JSON, and
 Compact verification keeps the bounded log on disk and prints its path
 on failure. Filter large checkpoints locally before sending any excerpts.
 
+Compact mode saves long Git and GitHub command errors in owner-only
+`batches/command-*.log` files under the common Git directory and prints
+the path with the error excerpt. Keep these diagnostics local.
+
 ### Worker reports and phase handoffs
 
 After recording the exact review revision, run the following from any

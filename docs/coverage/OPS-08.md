@@ -309,3 +309,5 @@ in the diagnosis prompt. `test_quiet_ci_watch_omits_progress_and_leaves_logs_for
 exercises both outcomes with a simulated CLI. Quiet watches of hosted
 runs 50509140122 and 50132014029 returned one line each and distinct
 success and failure exit statuses.
+
+`test_compact_command_retains_long_errors` checks the private log preserves the first error even when the coordinator sees only the tail.

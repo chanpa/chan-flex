@@ -2188,6 +2188,9 @@ def test_private_revision_reports_and_short_summary(repo, reviewed, prepared, tm
     folder = Path(repo(*BATCH, "reports", "2", cwd=prepared).stdout.strip())
     assert folder.is_relative_to(tmp_path / ".git/batches")
     assert folder.stat().st_mode & 0o077 == 0
+    folder.chmod(0o755)
+    assert repo(*BATCH, "reports", "2", check=False).returncode
+    folder.chmod(0o700)
     assert folder == Path(repo(*BATCH, "reports", "2").stdout.strip())
     base = repo("git", "rev-parse", "origin/main").stdout.strip()
     evidence = folder / "evidence.json"
@@ -2211,6 +2214,8 @@ def test_private_revision_reports_and_short_summary(repo, reviewed, prepared, tm
     assert "standards=pass" in result and "spec=pass" in result
     assert "detail" not in result and "long body" not in result
     assert repo(*BATCH, "show").stdout == before
+    (folder / "spec.md").write_text(f"pass\n{base} {reviewed}   {base}\n")
+    assert "spec revision mismatch" in repo(*BATCH, "summary", "2", check=False).stderr
     (folder / "spec.md").write_text(f"pass\n{base} {base}\n")
     assert "spec revision mismatch" in repo(*BATCH, "summary", "2", check=False).stderr
     evidence.write_text(json.dumps(dict(base=base, head=base)))
@@ -2274,3 +2279,16 @@ if [ -e failed ]; then echo failed; else echo success; fi
     failure = repo(*cmd, check=False)
     assert failure.returncode and "Pause overlap" in failure.stderr
     assert not failure.stdout
+
+
+def test_compact_command_retains_long_errors(tmp_path, monkeypatch):
+    from scripts import batch_live
+
+    monkeypatch.setattr(batch_live, "diagnostics", tmp_path, raising=False)
+    with pytest.raises(ValueError) as failure:
+        batch_live.output(
+            "sh", "-c", "echo first-error >&2; printf '%02000d' 1 >&2; exit 1"
+        )
+    (log,) = tmp_path.glob("command-*.log")
+    assert str(log) in str(failure.value) and len(str(failure.value)) < 1200
+    assert log.read_text().startswith("first-error") and log.stat().st_mode & 0o077 == 0

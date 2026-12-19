@@ -6,9 +6,10 @@ import re
 import subprocess
 import uuid
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 REPO = "chanpa/chan-flex"
-quiet = False
+diagnostics = None
 
 
 def output(*cmd, cwd=None):
@@ -17,10 +18,17 @@ def output(*cmd, cwd=None):
         cwd=cwd,
         text=True,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE if quiet else None,
+        stderr=subprocess.PIPE if diagnostics else None,
     )
     if result.returncode and result.stderr:
-        raise ValueError(result.stderr.strip()[-1000:])
+        if len(result.stderr) <= 1000:
+            raise ValueError(result.stderr.strip())
+        diagnostics.mkdir(exist_ok=True)
+        with NamedTemporaryFile(
+            mode="w", dir=diagnostics, prefix="command-", suffix=".log", delete=False
+        ) as log:
+            log.write(result.stderr)
+        raise ValueError(f"{result.stderr[-800:].strip()}\nCommand log: {log.name}")
     result.check_returncode()
     return result.stdout.strip()
 
