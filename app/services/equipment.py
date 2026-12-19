@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from app.db.models.exercise import Exercise
-from app.exercise_catalog import DEFAULT_EXERCISES
+from app.equipment_requirements_v2 import REQUIREMENTS
 
 RESISTANCE_MACHINES = {
     "calf_raise": "Calf raise machine",
@@ -57,6 +57,7 @@ ITEMS = {
     "trap_bar": "Trap bar",
     "step": "Step",
     "cable": "Cable station",
+    "cable_handle": "Single cable handle",
     "rope_attachment": "Rope attachment",
     "pushdown_attachment": "Pushdown bar or rope",
     "lat_pulldown": "Lat pulldown station",
@@ -122,10 +123,9 @@ def _validation_name(name: str) -> str:
     return " ".join(name.split()).casefold()
 
 
-# Recognizing a movement can rule out incomplete lists, never prove provenance.
+# Keep legacy name checks stable as new Official Exercises join the catalog.
 _REQUIRED_ITEMS = {
-    _validation_name(row["name"]): frozenset(row["requirements"])
-    for row in DEFAULT_EXERCISES
+    _validation_name(name): frozenset(items) for name, items in REQUIREMENTS.items()
 }
 
 

@@ -7,7 +7,7 @@ from html import unescape
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.db.models import (
@@ -21,7 +21,10 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
+from app.db.models.exercise import ExerciseMuscle
 from app.dependencies import get_db
+from app.isometric_exercises import HOLDS
+from app.services.exercise_revisions import official_id
 from app.official_program_templates_v2 import PROGRAMS
 from app.repositories.program_repo import ProgramRepository
 from app.services.community_publication import snapshot_program
@@ -78,6 +81,19 @@ async def seeded_programs(reset_database, app, monkeypatch):
         yield database_url, sessions
     finally:
         await engine.dispose()
+
+
+@pytest.fixture
+async def programs_before_holds(seeded_programs):
+    """Recreate the earlier catalog before crossing the timed-strength downgrade guard."""
+    _, sessions = seeded_programs
+    ids = [official_id(hold.name) for hold in HOLDS]
+    async with sessions.begin() as db:
+        await db.execute(
+            delete(ExerciseMuscle).where(ExerciseMuscle.exercise_id.in_(ids))
+        )
+        await db.execute(delete(Exercise).where(Exercise.id.in_(ids)))
+    return seeded_programs
 
 
 def program_links(page):
@@ -554,9 +570,9 @@ async def test_official_previews_are_available_without_personal_copies(
 
 
 async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
-    seeded_programs,
+    programs_before_holds,
 ):
-    database_url, sessions = seeded_programs
+    database_url, sessions = programs_before_holds
     downgrade = subprocess.run(
         [sys.executable, "-m", "alembic", "downgrade", "20261216_official_programs"],
         cwd=ROOT,
@@ -904,8 +920,10 @@ async def test_two_accounts_follow_and_edit_independently(
     assert (await anonymous_client.get(first_copy)).status_code == 404
 
 
-async def test_upgrade_from_curated_catalog_before_community_merge(seeded_programs):
-    database_url, sessions = seeded_programs
+async def test_upgrade_from_curated_catalog_before_community_merge(
+    programs_before_holds,
+):
+    database_url, sessions = programs_before_holds
     # Catalog downgrades retain listings. Recreate the original curated head
     # with those listings present but without the community branch.
     for action, target in (
@@ -1027,8 +1045,8 @@ async def test_every_official_position_fits_one_complete_setup(
                             )
 
 
-async def test_official_revisions_survive_migration_round_trip(seeded_programs):
-    database_url, sessions = seeded_programs
+async def test_official_revisions_survive_migration_round_trip(programs_before_holds):
+    database_url, sessions = programs_before_holds
 
     async def listings():
         async with sessions() as db:
@@ -1049,10 +1067,10 @@ async def test_official_revisions_survive_migration_round_trip(seeded_programs):
 
 @pytest.mark.parametrize("choice", ["keep", "adopt"])
 async def test_official_upgrade_review_preserves_history(
-    anonymous_client, seeded_programs, choice
+    anonymous_client, programs_before_holds, choice
 ):
     client = anonymous_client
-    database_url, sessions = seeded_programs
+    database_url, sessions = programs_before_holds
     await client.get("/auth/login", follow_redirects=True)
     key = "beginner-5x5"
     preview = f"/programs/discover/{key}"

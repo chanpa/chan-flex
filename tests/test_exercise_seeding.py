@@ -59,8 +59,8 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
     tmp_path, file_db_session, client, db_session
 ):
     # Seed a separate database so Follow must create every Exercise itself.
-    assert seed(tmp_path, "default") == report(86, 0)
-    seeded, _ = await ExerciseRepository(file_db_session).get_all(limit=100)
+    assert seed(tmp_path, "default") == report(107, 0)
+    seeded, _ = await ExerciseRepository(file_db_session).get_all(limit=150)
     listing = OfficialProgram(
         id="all-defaults",
         name="All defaults",
@@ -90,8 +90,8 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
             "created_by": exercise.created_by,
         }
 
-    followed, total = await ExerciseRepository(db_session).get_all(limit=100)
-    assert total == 86
+    followed, total = await ExerciseRepository(db_session).get_all(limit=150)
+    assert total == 107
     assert {row.name: catalog_fields(row) for row in followed} == {
         row.name: catalog_fields(row) for row in seeded
     }
@@ -148,7 +148,7 @@ async def test_first_selection_wins_and_reruns_preserve_ids(
     ("name", "runs"),
     [
         ("Barbell Bench Press", [("core", 12, 0), ("ppl", 20, 12)]),
-        ("Push-Up", [("default", 86, 0), ("default", 0, 86)]),
+        ("Push-Up", [("default", 107, 0), ("default", 0, 107)]),
     ],
 )
 async def test_existing_edited_exercise_keeps_its_workout_reference(
@@ -202,14 +202,14 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
 async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_database):
     database, output = reset_database
     assert [line for line in output.splitlines() if line.startswith("Done")] == [
-        report(86, 0),
+        report(107, 0),
     ]
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
     try:
         async with async_sessionmaker(engine)() as session:
-            exercises, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 86
+            exercises, total = await ExerciseRepository(session).get_all(limit=150)
+            assert total == 107
             legacy = {**original_selection("ppl"), **original_selection("core")}
             saved = {exercise.name: exercise_fields(exercise) for exercise in exercises}
             assert {name: saved[name] for name in legacy} == legacy
@@ -260,10 +260,10 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
                 assert any(role == "primary" for _, role in fields["muscles"])
 
             ids_before = {exercise.name: exercise.id for exercise in exercises}
-        assert seed(database.parent, "default", database.name) == report(0, 86)
+        assert seed(database.parent, "default", database.name) == report(0, 107)
         async with async_sessionmaker(engine)() as session:
-            reseeded, total = await ExerciseRepository(session).get_all(limit=100)
-            assert total == 86
+            reseeded, total = await ExerciseRepository(session).get_all(limit=150)
+            assert total == 107
             assert {exercise.name: exercise.id for exercise in reseeded} == ids_before
     finally:
         await engine.dispose()
@@ -271,9 +271,9 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
 
 async def test_default_equipment_and_free_weight_movements(tmp_path, file_db_session):
     seed(tmp_path, "default")
-    rows, total = await ExerciseRepository(file_db_session).get_all(limit=100)
+    rows, total = await ExerciseRepository(file_db_session).get_all(limit=150)
     by_name = {row.name: row for row in rows}
-    assert total == len(by_name) == 86
+    assert total == len(by_name) == 107
     assert (
         by_name["Plank"].strength_unit
         == by_name["Side Plank"].strength_unit
@@ -382,9 +382,9 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
         ]
     # SQLite can commit column drops before an older downgrade refuses.
     upgrade("head")
-    assert seed(tmp_path, "default") == report(83, 3)
+    assert seed(tmp_path, "default") == report(104, 3)
     upgrade("head")
-    assert seed(tmp_path, "default") == report(0, 86)
+    assert seed(tmp_path, "default") == report(0, 107)
     with sqlite3.connect(database) as db:
         corrected = "A single-leg exercise that uses a stable step or box to train the legs and hips."
         descriptions = dict(
@@ -521,4 +521,54 @@ def test_plank_upgrade_ignores_unrelated_legacy_names(tmp_path, with_originals):
         assert (
             db.execute("SELECT * FROM exercise_muscles ORDER BY exercise_id").fetchall()
             == muscles
+        )
+
+
+HOLD_REQUIREMENTS = {
+    "Leg Extension Hold": ["leg_extension"],
+    "Wall Sit": [],
+    "Spanish Squat Hold": ["resistance_band", "band_anchor"],
+    "Standing Calf Raise Hold": [],
+    "Single-Leg Calf Raise Hold": [],
+    "Dumbbell Calf Raise Hold": ["dumbbell"],
+    "Bent-Knee Calf Raise Hold": [],
+    "Seated Calf Raise Hold": ["seated_calf_raise"],
+    "Push-Up Hold": [],
+    "Wall Press Hold": [],
+    "Dumbbell Bench Press Hold": ["dumbbell", "bench"],
+    "Wall External Rotation Hold": [],
+    "Cable External Rotation Hold": ["cable", "cable_handle"],
+    "Dumbbell Curl Hold": ["dumbbell"],
+    "Cable Curl Hold": ["cable", "cable_handle"],
+    "Self-Resisted Curl Hold": [],
+    "Dumbbell Wrist Extension Hold": ["dumbbell"],
+    "Self-Resisted Wrist Extension": [],
+    "Dumbbell Wrist Flexion Hold": ["dumbbell"],
+    "Self-Resisted Wrist Flexion": [],
+    "Cable Triceps Pushdown Hold": ["cable", "pushdown_attachment"],
+}
+
+
+async def test_official_holds(tmp_path, file_db_session):
+    from app.services.equipment import fits_setup
+    from app.services.exercise_revisions import official_id
+
+    seed(tmp_path, "default")
+    rows, _ = await ExerciseRepository(file_db_session).get_all(limit=150)
+    timed = {row.name: row for row in rows if row.strength_unit == "seconds"}
+    assert timed.keys() == HOLD_REQUIREMENTS.keys() | {"Plank", "Side Plank"}
+    for name, items in HOLD_REQUIREMENTS.items():
+        row = timed[name]
+        assert row.id == official_id(name)
+        assert row.requirements == items
+        assert fits_setup("bodyweight", frozenset(items)) == (not items)
+        assert fits_setup("barbell", frozenset(items)) == (not items)
+        assert fits_setup("dumbbell", frozenset(items)) == (
+            not items or name.startswith("Dumbbell")
+        )
+        assert fits_setup("resistance_bands", frozenset(items)) == (
+            not items or name == "Spanish Squat Hold"
+        )
+        assert fits_setup("full_gym", frozenset(items)) == (
+            not name.startswith(("Cable", "Spanish"))
         )
