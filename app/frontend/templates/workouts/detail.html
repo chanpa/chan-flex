@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-    {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
+    {% set parent = '/programs/' ~ program.id if program else '/workouts?archived=true' if workout.is_archived else '/workouts' %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             /

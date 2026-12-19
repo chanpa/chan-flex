@@ -121,6 +121,7 @@ def build_add_exercise_form(
     if isinstance(selected_exercise, WorkoutExercise):
         row = selected_exercise
         selection = workout_exercise_selection(prescribed_exercise(row))
+        selection["private"] = row.exercise.is_shared is False
         units = row.measurement_units
         if units is not None and (
             "distance" in units or "distance" in (row.targets or {})

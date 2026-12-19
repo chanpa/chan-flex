@@ -1,3 +1,5 @@
+import html
+import json
 import os
 import re
 import sqlite3
@@ -119,6 +121,7 @@ async def test_library_workout_is_private_and_restores_with_edits(
     assert (await client.post(path + "/archive")).status_code == 303
     assert path not in (await client.get("/workouts")).text
     assert path in (await client.get("/workouts?archived=true")).text
+    assert 'href="/workouts?archived=true"' in (await client.get(path)).text
     assert (await client.post(path + "/restore")).status_code == 303
     detail = (await client.get(path)).text
     assert "Core balance" in detail and "Before breakfast" in detail
@@ -213,6 +216,46 @@ async def test_review_adopts_alternative_in_one_program_with_schedule_choice_and
     assert f'id="exercise-{chosen}"' in active and active.count("data-set-url=") == 3
 
 
+async def test_saved_alternative_editor_distinguishes_private_exercise(
+    client, db_session, workout_with_exercise, user
+):
+    shared = workout_with_exercise["exercise"]
+    private = Exercise(name=shared.name, is_shared=False, created_by=user.id)
+    db_session.add(private)
+    await db_session.commit()
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    original = f"/programs/{program.id}/workouts/{workout.id}"
+
+    async def options(path):
+        return re.findall(
+            r'data-workout-exercise-id="([^"]+)"', (await client.get(path)).text
+        )
+
+    (primary,) = await options(original)
+    added = await client.post(
+        original + "/exercises",
+        data={
+            "alternative_to": primary,
+            "exercise_id": private.id,
+            "sets": 2,
+            "reps": 8,
+        },
+    )
+    assert added.status_code == 303
+    saved = (await client.post(original + "/save")).headers["location"]
+    catalog, alternative = await options(saved)
+    for option, exercise, expected in [
+        (catalog, shared, False),
+        (alternative, private, True),
+    ]:
+        page = await client.get(saved, params={"edit_id": option})
+        selected = re.search(r'data-selected="([^"]+)"', page.text)[1]
+        selection = json.loads(html.unescape(selected))
+        assert selection["id"] == exercise.id
+        assert selection["private"] is expected
+
+
 async def test_review_same_name_replacement(
     client, db_session, workout_with_exercise, user
 ):
@@ -284,6 +327,10 @@ async def test_preview_duplicate_library_workouts_before_copying(
         label = f"Press ({number})"
         assert label in page.text
         assert f'href="{path}"' in page.text and f"Preview {label}" in page.text
+    await client.post("/workouts", data={"name": "Press (1)"})
+    page = await client.get(f"/programs/{program}/workouts/new")
+    for number in (1, 2, 3):
+        assert page.text.count(f"Preview Press ({number})") == 1
 
 
 def test_offline_downgrade_keeps_history_when_library_blocks_it():

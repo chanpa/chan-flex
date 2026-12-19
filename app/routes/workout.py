@@ -1,5 +1,5 @@
+from collections import Counter
 from contextlib import contextmanager
-from itertools import groupby
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -38,6 +38,11 @@ router = APIRouter(prefix="/workouts", tags=["workouts"])
 library_router = APIRouter(tags=["workouts"])
 
 
+def program_path(program_id: str) -> str:
+    """Declare the required path parameter only on the Program mount."""
+    return program_id
+
+
 def _program_id(request: Request) -> str | None:
     return request.path_params.get("program_id")
 
@@ -54,12 +59,25 @@ async def _library_choices(db, user_id, program):
         return []
     choices = []
     library = await WorkoutRepository(db).library(user_id)
-    for name, group in groupby(library, key=lambda workout: workout.name):
-        matches = list(group)
-        for index, workout in enumerate(matches, 1):
-            label = f"{name} ({index})" if len(matches) > 1 else name
-            choices.append((workout.id, label))
+    names = Counter(workout.name for workout in library)
+    numbers = Counter()
+    for workout in library:
+        name = label = workout.name
+        if names[name] > 1:
+            while label in names:
+                numbers[name] += 1
+                label = f"{name} ({numbers[name]})"
+        choices.append((workout.id, label))
     return choices
+
+
+async def _owned_program(db, program_id, user_id):
+    if not program_id:
+        return None
+    program = await ProgramRepository(db).get_owned_program(program_id, user_id)
+    if not program:
+        raise HTTPException(status_code=404, detail="Program not found")
+    return program
 
 
 @contextmanager
@@ -285,13 +303,7 @@ async def get_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    program = (
-        await ProgramRepository(db).get_owned_program(program_id, current_user.id)
-        if program_id
-        else None
-    )
-    if program_id and not program:
-        raise HTTPException(status_code=404, detail="Program not found")
+    program = await _owned_program(db, program_id, current_user.id)
 
     workout = await WorkoutRepository(db).get_by_id(
         workout_id, program_id, user_id=current_user.id, fresh=True
@@ -386,15 +398,11 @@ async def add_exercise(
     except PlanUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except InvalidWorkoutExercise as exc:
-        program = (
-            await ProgramRepository(db).get_owned_program(program_id, current_user.id)
-            if program_id
-            else None
-        )
+        program = await _owned_program(db, program_id, current_user.id)
         workout = await WorkoutRepository(db).get_by_id(
             workout_id, program_id, user_id=current_user.id
         )
-        if (program_id and not program) or not workout:
+        if not workout:
             raise HTTPException(status_code=404, detail="Workout not found") from exc
         selected = None
         form = submission.form

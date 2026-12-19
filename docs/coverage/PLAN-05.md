@@ -14,4 +14,4 @@
 
 `test_old_stop_cannot_end_next_run` checks through HTTP that an Official copy rejects the original-only Stop endpoint, moves to the Programs archive on archive and returns to Current on restore. Old forms return 409 and leave the current completion URL unchanged for both origins. `test_program_restore_keeps_independent_workout_archive` checks that an Active Session blocks archive, Current still shows the Program, and finishing allows the retry.
 
-`test_library_workout_is_private_and_restores_with_edits` checks archive filtering. `test_save_and_copy_workout_preserves_order_targets_and_private_edits` verifies an archived source cannot be copied and existing placements keep their prescriptions.
+`test_library_workout_is_private_and_restores_with_edits` checks archive filtering and the breadcrumb back to archived Workouts. `test_save_and_copy_workout_preserves_order_targets_and_private_edits` verifies an archived source cannot be copied and existing placements keep their prescriptions.
