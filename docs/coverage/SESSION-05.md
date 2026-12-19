@@ -15,3 +15,5 @@
 `test_finish_refresh_after_another_tab_times_a_different_option` leaves Outdoor Walking running in another tab. Trying to discard Cycling in the original tab keeps a draft duration visible and warns that refreshing will discard unsaved entries. After choosing Refresh session, the user can review Outdoor Walking and discard its timer to finish.
 
 `test_setup_defaults_resume_switch_and_remember_only_compatible_work` finishes an untouched Barbell default and finds no skipped work. The previous Curl remains remembered. Covered over HTTP.
+
+`test_remember_partial_hold_across_target_edits` counts a right-only result once on finish. Skipping the next remembered option omits it from history and keeps it for the next start. This case has local SQLite coverage. Live PostgreSQL remains unverified.

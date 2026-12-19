@@ -23,6 +23,9 @@ class PublishedOption:
     activity_type: str | None
     sets: int | None
     reps: int | None
+    seconds: int | None
+    side: str
+    load_kg: float | None
     rest_seconds: int | None
     notes: str | None
     targets: dict[str, CardioValue] | None
@@ -60,6 +63,9 @@ class PublishedOption:
             self.requirements,
             self.sets,
             self.reps,
+            self.seconds,
+            self.side,
+            self.load_kg,
             self.rest_seconds,
             self.notes or "",
             self.targets or {},
@@ -97,6 +103,9 @@ def _option(row: dict) -> PublishedOption:
         ),
         sets=row.get("sets"),
         reps=row.get("reps"),
+        seconds=row.get("seconds"),
+        side=row.get("side", "together"),
+        load_kg=row.get("load_kg"),
         rest_seconds=row.get("rest_seconds"),
         notes=row.get("notes"),
         targets=targets,
@@ -161,6 +170,9 @@ def _snapshot_option(item: WorkoutExercise, releases: dict) -> dict:
         "exercise": exercise,
         "sets": item.sets,
         "reps": item.reps,
+        **({"seconds": item.seconds} if item.seconds else {}),
+        **({"side": item.side} if item.side != "together" else {}),
+        **({"load_kg": item.load_kg} if item.load_kg is not None else {}),
         "rest_seconds": item.rest_seconds,
         "targets": item.targets,
         "measurement_units": _publication_units(item),
@@ -210,6 +222,9 @@ def build_workouts(
                     option_index=index,
                     sets=option.sets,
                     reps=option.reps,
+                    seconds=option.seconds,
+                    load_kg=option.load_kg,
+                    side=option.side,
                     rest_seconds=option.rest_seconds,
                     notes=option.notes,
                     targets=option.targets,

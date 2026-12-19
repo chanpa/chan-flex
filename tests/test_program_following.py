@@ -1747,8 +1747,8 @@ async def test_review_shows_changed_alternative_requirements(
         assert "Description: Press from the floor" in adoption
         return
     assert [line for line in changes if "alternative" in line] == [
-        "Removed: Workout 1 · Day · 1 alternative 1 · Floor press · 2 sets × 5 reps · Requirements unknown",
-        "Added: Workout 1 · Day · 1 alternative 1 · Floor press · 2 sets × 5 reps · Adjustable bench",
+        "Removed: Workout 1 · Day · 1 alternative 1 · Floor press · 2 sets × 5 reps · Together · Requirements unknown",
+        "Added: Workout 1 · Day · 1 alternative 1 · Floor press · 2 sets × 5 reps · Together · Adjustable bench",
     ]
     assert "Adjustable bench" in adoption and "Requirements unknown" in adoption
 

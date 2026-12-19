@@ -109,6 +109,22 @@
 
             {% include "exercises/_requirements.html" %}
             <div data-strength-only {% if not is_strength %}hidden{% endif %}>
+                <label for="strength_unit" class="tag text-muted"
+                    >Measured in</label
+                >
+                <select
+                    id="strength_unit"
+                    class="select-field"
+                    name="strength_unit"
+                >
+                    <option value="reps">Reps</option>
+                    <option
+                        value="seconds"
+                        {% if form and form.strength_unit == "seconds" %}selected{% endif %}
+                    >
+                        Seconds
+                    </option>
+                </select>
                 <label class="tag text-muted block mb-2" for="category"
                     >Category</label
                 >

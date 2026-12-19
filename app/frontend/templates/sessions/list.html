@@ -29,9 +29,9 @@
                         >
                             {{ ws.display_workout_name }}
                         </h2>
-                        {% set completed = ws.sets | selectattr("completed") | list %}
+                        {% set completed = ws.completed_set_count %}
                         <p class="tag text-faint text-xs mt-1">
-                            {{ completed | length }} sets
+                            {{ completed }} set{{ "s" if completed != 1 }}
                             completed{% if ws.duration_minutes %}
                                 · {{ ws.duration_minutes }} min
                             {% endif %}

@@ -19,3 +19,7 @@
 `test_restart_and_adoption_keep_reviewed_alternatives_and_records` exercises both sources. A change to an alternative’s Exercise type rejects adoption and preserves the original Workout. After adoption a 45 kg set beats the prior 40 kg best while history keeps the earlier name. `test_finished_session_keeps_name_and_progress_after_rename` checks the previous label in history and the performance under the new label in Progress.
 
 `test_cardio_choices_match_across_previews_and_follow` checks Finished Session detail keeps a swimming target of 500 unitless when its source supplied no distance unit.
+
+`test_plank_review_preserves_rep_history` checks seven recorded Plank reps survive explicit review and a new 25-second left-only target. The separate hold browser test checks corrected seconds and a missing right side. Chromium’s `test_separate_plank_correction` checks the 30-second Side Plank editor, left correction to 32 seconds after reload and the missing right side at 390 and 1280 px. `test_plank_upgrade_retains_rep_targets_and_results` upgrades SQLite, retains eight prescribed and seven recorded reps and verifies both timed catalog entries. Live PostgreSQL and physical phones remain unverified.
+
+After Finish, `test_separate_hold_prescription` returns to Sessions and checks zero completed sets for Left alone. `test_official_timed_plank_and_two_sides` returns to the same list and checks one completed set for both sides.

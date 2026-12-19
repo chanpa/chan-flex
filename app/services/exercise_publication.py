@@ -62,6 +62,7 @@ class Release:
             "equipment",
             "requirements",
             "category",
+            "strength_unit",
             "exercise_type",
             "activity_type",
             "supported_measurements",

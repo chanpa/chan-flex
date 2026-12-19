@@ -1,0 +1,5 @@
+{% macro target_label(item) -%}
+    {{ item.seconds or item.reps }}
+    {{ "seconds" if item.seconds else ("rep" if item.reps == 1 else "reps") }}{{ " · " ~ item.load_kg ~ " kg" if item.load_kg is defined and item.load_kg is not none else "" }}
+    · {{ item.side | default("together") | title }}
+{%- endmacro %}

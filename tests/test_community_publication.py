@@ -1876,3 +1876,63 @@ async def test_exercise_consent_across_alternatives(
     assert (await client.post(url, data=corrected)).status_code == 303
     assert "New cue" not in (await reader.get(public)).text
     assert (await reader.post(public + "/follow")).status_code == 303
+
+
+async def test_timed_choice_publication_and_review(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    from app.db.models import Exercise
+    from app.db.models.exercise import Equipment, ExerciseCategory
+
+    program = workout_with_exercise["program"]
+    option = WorkoutExercise(
+        workout_id=workout_with_exercise["workout"].id,
+        position=1,
+        option_index=1,
+        exercise=Exercise(
+            name="Curl Hold",
+            strength_unit="seconds",
+            equipment=Equipment.DUMBBELL,
+            category=ExerciseCategory.STRENGTH,
+        ),
+        sets=1,
+        reps=None,
+        seconds=35,
+        side="separate",
+        load_kg=10,
+        rest_seconds=30,
+    )
+    follower = User(google_id="hold-follower", email="hold@example.test")
+    db_session.add_all([option, follower])
+    await db_session.commit()
+    publish = f"/programs/{program.id}/publish"
+
+    async def release():
+        page = await client.get(publish)
+        assert f"{option.seconds} seconds" in compact_html(page.text)
+        assert (
+            await client.post(
+                publish, data=publication_data_with_preview_digest(page.text)
+            )
+        ).status_code == 303
+
+    await release()
+    listing = await db_session.scalar(select(CommunityProgram))
+    login_as(anonymous_client, follower.id)
+    url = f"/programs/discover/{listing.id}"
+    preview = compact_html((await anonymous_client.get(url)).text)
+    assert "35 seconds" in preview and "10.0 kg" in preview and "Separate" in preview
+    copy = (await anonymous_client.post(url + "/follow")).headers["location"]
+    workout = findall(
+        f'href="({copy}/workouts/[a-f0-9-]+)"', (await anonymous_client.get(copy)).text
+    )[0]
+    session = (await anonymous_client.post(workout + "/start")).headers["location"]
+    option.seconds = 48
+    option.side = "right"
+    option.load_kg = 12
+    await db_session.commit()
+    await release()
+    review = compact_html((await anonymous_client.get(url)).text)
+    assert "48 seconds" in review and "Right" in review and "35 seconds" in review
+    active = compact_html((await anonymous_client.get(session)).text)
+    assert "35 seconds" in active and "Separate" in active and "10.0 kg" in active

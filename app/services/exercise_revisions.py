@@ -27,7 +27,11 @@ def measurements(exercise: Exercise) -> list[str]:
         for item in exercise_supported_measurements(
             exercise.activity_type, exercise.supported_measurements
         )
-    ] or (["reps"] if exercise.exercise_type.value == "strength" else ["duration"])
+    ] or (
+        [exercise.strength_unit or "reps"]
+        if exercise.exercise_type.value == "strength"
+        else ["duration"]
+    )
 
 
 def reviewed_exercise(
@@ -58,7 +62,7 @@ def reviewed_exercise(
         "units": {
             key: measurement_unit(Measurement(key), exercise.activity_type)
             for key in supported
-            if key != "reps"
+            if key not in ("seconds", "reps")
         },
         "muscles": {m.muscle.value: m.role.value for m in exercise.muscles},
     }
@@ -72,6 +76,8 @@ def reviewed_exercise(
 
 def official_id(name: str) -> str:
     """Reserve the initial seed identity even on databases seeded after upgrade."""
+    if name in ("Plank", "Side Plank"):
+        return str(uuid5(NAMESPACE_URL, f"chan-flex/exercises/v2/{name}"))
     return str(uuid5(NAMESPACE_URL, f"chan-flex/exercises/v1/{name}"))
 
 
@@ -93,6 +99,7 @@ def prescribed_exercise(row: WorkoutExercise) -> Exercise:
     return Exercise(
         id=row.exercise_id,
         name=details["name"],
+        strength_unit="seconds" if details["measurements"] == ["seconds"] else "reps",
         public_author=details.get("author"),
         exercise_type=ExerciseType(details["exercise_type"]),
         category=ExerciseCategory(details["category"]) if details["category"] else None,

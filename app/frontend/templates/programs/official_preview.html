@@ -63,8 +63,8 @@
                                     <p class="text-sm text-muted">
                                         {{ item.sets }}
                                         {{ 'set' if item.sets == 1 else 'sets' }}
-                                        × {{ item.reps }}
-                                        {{ 'rep' if item.reps == 1 else 'reps' }}
+                                        ×
+                                        {% from "_strength.html" import target_label %}{{ target_label(item) }}
                                         {% if item.rest_seconds is not none %}
                                             · {{ item.rest_seconds }}s rest
                                         {% endif %}

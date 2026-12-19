@@ -27,6 +27,9 @@ class WorkoutExerciseCreate(BaseModel):
     alternative_to: str | None = None
     sets: int | None = None
     reps: int | None = None
+    seconds: int | None = None
+    load_kg: float | None = None
+    side: str = "together"
     rest_seconds: int | None = None
     notes: str | None = None
     targets: dict[str, str] = Field(default_factory=dict)
@@ -47,6 +50,8 @@ class WorkoutExerciseCreate(BaseModel):
             return int(text)
 
         try:
+            seconds = optional_int("seconds")
+            load = float(form["load_kg"]) if form.get("load_kg") else None
             sets = optional_int("sets")
             reps = optional_int("reps")
             rest_seconds = optional_int("rest_seconds")
@@ -60,6 +65,9 @@ class WorkoutExerciseCreate(BaseModel):
             edit_id=form.get("edit_id") or None,
             alternative_to=form.get("alternative_to") or None,
             sets=sets,
+            seconds=seconds,
+            load_kg=load,
+            side=form.get("side", "together"),
             reps=reps,
             rest_seconds=rest_seconds,
             notes=notes,

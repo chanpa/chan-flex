@@ -311,7 +311,7 @@
                             <div class="flex items-center gap-3 mt-1">
                                 {% set done = ws.sets | selectattr("completed") | list %}
                                 <span class="tag text-faint text-xs"
-                                    >{{ done | length }} sets</span
+                                    >{{ ws.completed_set_count }} sets</span
                                 >
                                 {% if ws.duration_minutes %}
                                     <span class="tag text-faint text-xs"

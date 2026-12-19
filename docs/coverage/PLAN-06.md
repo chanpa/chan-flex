@@ -23,3 +23,5 @@
 `test_review_shows_changed_alternative_requirements` checks that the preview, restart review and adoption comparison show an alternative changing from unknown requirements to an adjustable bench even when its Exercise revision stays the same. It also checks a description-only edit appears in the review.
 
 `test_library_workout_is_private_and_restores_with_edits` restores the edited name and notes. `test_saved_workout_restores_equipment_and_refuses_foreign_copy` restores the original equipment and denies another account access to copy, save, review and adoption.
+
+`test_official_timed_plank_and_two_sides` compares the old 20-second prescription with 45 seconds, Left and 5 kg on restore. This case has local SQLite coverage. Live PostgreSQL remains unverified.

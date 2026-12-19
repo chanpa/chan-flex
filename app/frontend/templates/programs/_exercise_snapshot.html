@@ -6,7 +6,10 @@
             · {{ item.cardio_targets | join(" · ") }}
             {% if item.notes %}·{% endif %}
         {% else %}
-            {% if item.sets %}— {{ item.sets }} sets × {{ item.reps }} reps{% endif %}
+            {% if item.sets %}
+                — {{ item.sets }} sets ×
+                {% from "_strength.html" import target_label %}{{ target_label(item) }}
+            {% endif %}
             {% if item.rest_seconds is not none %}
                 · {{ item.rest_seconds }}s rest
             {% endif %}

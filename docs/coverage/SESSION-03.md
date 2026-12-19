@@ -11,3 +11,5 @@ Active Session browser journey covers save, lost response, retry and reload; `te
 —
 
 `test_choose_from_original_options_after_start_and_finish_without_choosing` switches twice before logging and rejects another switch after the first of three sets. The HTTP check also verifies a discarded set cannot be logged.
+
+`test_separate_hold_prescription` rejects zero, decimal seconds and reps on a hold, then saves the left side independently. Chromium’s `test_separate_plank_correction` checks the 30-second Side Plank editor, left correction to 32 seconds after reload and the missing right side at 390 and 1280 px. Live PostgreSQL and physical phones remain unverified.

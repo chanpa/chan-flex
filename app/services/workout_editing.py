@@ -144,5 +144,8 @@ def _edit_prescription(row: WorkoutExercise, prescription: PrescriptionValues) -
         )
     row.sets = prescription.sets
     row.reps = prescription.reps
+    row.seconds = prescription.seconds
+    row.load_kg = prescription.load_kg
+    row.side = prescription.side
     row.rest_seconds = prescription.rest_seconds
     row.targets = prescription.targets

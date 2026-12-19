@@ -1089,3 +1089,13 @@ async def test_adopt_reviewed_exercise(client, workout_with_exercise):
     )
     assert "Incline Dumbbell Press" in progress.text and "42" in progress.text
     assert "Incline Dumbbell Press" in (await client.get(session)).text
+
+
+async def test_private_hold_has_distinct_measurement(client):
+    form = exercise_form()
+    form.update(name="Curl Hold", strength_unit="seconds")
+    response = await client.post("/exercises", data=form)
+    assert response.status_code == 303
+    item = (await find_exercises(client, "Curl Hold"))[0]
+    detail = await client.get("/exercises/" + item["id"])
+    assert "Measured in seconds" in detail.text

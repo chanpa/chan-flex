@@ -33,6 +33,7 @@ from app.services.workout_prescriptions import (
     discard_pending_choices,
     current_selection_id,
     preselect_choices,
+    prescribed_occurrences,
 )
 
 
@@ -137,9 +138,15 @@ class SessionWrites:
                 SessionSet(
                     workout_exercise_id=occurrence["workout_exercise_id"],
                     set_number=number,
+                    side=side,
                     completed=False,
                 )
                 for number in range(1, count + 1)
+                for side in (
+                    ("left", "right")
+                    if occurrence.get("side") == "separate"
+                    else (occurrence.get("side", "together"),)
+                )
             )
 
     async def choose(
@@ -288,7 +295,7 @@ class SessionWrites:
         if session.is_finished:
             raise SessionWriteNotFound()
 
-        self._apply_set_values(session_set, await read_log())
+        self._apply_set_values(session, session_set, await read_log())
         session_set.completed = True
         session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         completion_index = session_order.place_after_log(session, exercise_id)
@@ -308,7 +315,7 @@ class SessionWrites:
         if not session_set.completed:
             raise SessionWriteNotFound()
 
-        self._apply_set_values(session_set, await read_edit())
+        self._apply_set_values(session, session_set, await read_edit())
         await self.db.commit()
         return session_set
 
@@ -327,7 +334,18 @@ class SessionWrites:
         return session, session_set
 
     @staticmethod
-    def _apply_set_values(session_set: SessionSet, values: SessionSetLog) -> None:
+    def _apply_set_values(
+        session: WorkoutSession, session_set: SessionSet, values: SessionSetLog
+    ) -> None:
+        target = prescribed_occurrences(session).get(
+            session_set.workout_exercise_id, {}
+        )
+        timed = target.get("seconds") is not None
+        if timed != (values.duration_seconds is not None) or (
+            timed and values.reps_completed is not None
+        ):
+            raise ValueError("Record the set in its prescribed unit.")
+        session_set.duration_seconds = values.duration_seconds
         session_set.weight_kg = values.weight_kg
         session_set.reps_completed = values.reps_completed
         session_set.notes = values.notes

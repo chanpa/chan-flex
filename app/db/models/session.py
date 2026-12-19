@@ -62,7 +62,7 @@ class WorkoutSession(Base):
     sets: Mapped[list["SessionSet"]] = relationship(
         back_populates="session",
         cascade="all, delete-orphan",
-        order_by="SessionSet.workout_exercise_id, SessionSet.set_number",
+        order_by="SessionSet.workout_exercise_id, SessionSet.set_number, SessionSet.side",
     )
     cardio_results: Mapped[list["CardioResult"]] = relationship(
         back_populates="session", cascade="all, delete-orphan"
@@ -75,6 +75,17 @@ class WorkoutSession(Base):
     @property
     def is_finished(self) -> bool:
         return self.finished_at is not None
+
+    @property
+    def completed_set_count(self) -> int:
+        """Both sides must be recorded to complete one separately trained set."""
+        numbers = {(row.workout_exercise_id, row.set_number) for row in self.sets}
+        missing = {
+            (row.workout_exercise_id, row.set_number)
+            for row in self.sets
+            if not row.completed
+        }
+        return len(numbers - missing)
 
     @property
     def duration_minutes(self) -> int | None:
@@ -97,6 +108,8 @@ class SessionSet(Base):
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    side: Mapped[str] = mapped_column(String(8), server_default="together")
+    duration_seconds: Mapped[int | None]
     reps_completed: Mapped[int | None] = mapped_column(Integer, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 

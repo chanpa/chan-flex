@@ -65,14 +65,14 @@
         {% if totals.duration_minutes is not none %}
             {{ summary_stat(totals.duration_minutes, 'Elapsed minutes') }}
         {% endif %}
-        {% if totals.completed_set_count %}
+        {% if totals.completed_set_count or totals.has_reps %}
             <div
                 role="group"
                 aria-label="Strength totals"
                 class="flex flex-wrap gap-4 sm:gap-8"
             >
                 {{ summary_stat(totals.completed_set_count, 'Sets done') }}
-                {{ summary_stat(totals.total_reps, 'Total reps') }}
+                {% if totals.has_reps %}{{ summary_stat(totals.total_reps, 'Total reps') }}{% endif %}
                 {% if totals.volume_display is not none %}
                     {{ summary_stat(totals.volume_display, 'Total kg lifted') }}
                 {% endif %}
@@ -115,7 +115,7 @@
                                 {% endif %}
                                 <p class="text-sm text-muted">
                                     Target · {{ target.sets }} ×
-                                    {{ target.reps }}
+                                    {% from "_strength.html" import target_label %}{{ target_label(target) }}
                                     {% if target.rest_seconds is not none %}
                                         · {{ target.rest_seconds }}s rest
                                     {% endif %}
@@ -164,7 +164,7 @@
                     {% else %}
                         <span class="tag text-muted text-xs"
                             >{{ card.sets | selectattr("completed") | list | length }}/{{ card.sets | length }}
-                            sets</span
+                            {{ "sides" if card.target and card.target.side=="separate" else "sets" }}</span
                         >
                     {% endif %}
                 </div>
@@ -175,47 +175,60 @@
                     <div class="divide-y divide-[var(--border-subtle)]">
                         {% for s in card.sets %}
                             <div
-                                class="flex items-center gap-4 sm:gap-6 px-4 sm:px-5 py-3 {% if not s.completed %}opacity-30{% endif %}"
+                                class="flex flex-wrap items-center gap-4 sm:gap-6 px-4 sm:px-5 py-3 {% if not s.completed and s.set_number not in card.partial %}opacity-30{% endif %}"
                             >
                                 <span
                                     class="display font-bold text-lg text-faint w-4 shrink-0"
                                     >{{ s.set_number }}</span
                                 >
-                                <div
-                                    class="flex-1 flex items-center gap-4 sm:gap-8"
-                                >
-                                    <div>
-                                        <p
-                                            class="display font-bold text-xl sm:text-2xl"
+                                {% if s.side != "together" %}
+                                    <span
+                                        >{{ s.side | title }}{{ ' · Partial · Missing' if not s.completed and s.set_number in card.partial else '' }}</span
+                                    >
+                                {% endif %}
+                                {% if s.completed or not (card.target and card.target.seconds) %}
+                                    <div
+                                        class="flex-1 flex items-center gap-4 sm:gap-8"
+                                    >
+                                        <div>
+                                            <p
+                                                class="display font-bold text-xl sm:text-2xl"
+                                            >
+                                                {{ s.weight_display }}<span
+                                                    class="text-sm text-faint"
+                                                >
+                                                    kg</span
+                                                >
+                                            </p>
+                                        </div>
+                                        <span class="display text-faint"
+                                            >×</span
                                         >
-                                            {{ s.weight_display }}<span
-                                                class="text-sm text-faint"
+                                        <div>
+                                            <p
+                                                class="display font-bold text-xl sm:text-2xl"
                                             >
-                                                kg</span
+                                                {% if s.duration_seconds %}
+                                                    {{ s.duration_seconds }}
+                                                    seconds
+                                                {% else %}
+                                                    {{ s.reps_display }}<span
+                                                        class="text-sm text-faint"
+                                                    >
+                                                        reps</span
+                                                    >
+                                                {% endif %}
+                                            </p>
+                                        </div>
+                                        {% if s.notes %}
+                                            <p
+                                                class="tag text-muted text-xs hidden sm:block"
                                             >
-                                        </p>
+                                                {{ s.notes }}
+                                            </p>
+                                        {% endif %}
                                     </div>
-                                    <span class="display text-faint">×</span>
-                                    <div>
-                                        <p
-                                            class="display font-bold text-xl sm:text-2xl"
-                                        >
-                                            {{ s.reps_display }}<span
-                                                class="text-sm text-faint"
-                                            >
-                                                reps</span
-                                            >
-                                        </p>
-                                    </div>
-                                    {% if s.notes %}
-                                        <p
-                                            class="tag text-muted text-xs hidden sm:block"
-                                        >
-                                            {{ s.notes }}
-                                        </p>
-                                    {% endif %}
-                                </div>
-                                {% if s.completed %}
+                                {% endif %}{% if s.completed %}
                                     <span class="accent-text shrink-0">✓</span>
                                 {% else %}
                                     <span class="text-faint shrink-0">—</span>

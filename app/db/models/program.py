@@ -7,6 +7,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Float,
     Index,
     Integer,
     String,
@@ -264,6 +265,9 @@ class WorkoutExercise(Base):
     option_index: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     sets: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=3)
     reps: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=10)
+    seconds: Mapped[int | None]
+    load_kg: Mapped[float | None] = mapped_column(Float)
+    side: Mapped[str] = mapped_column(String(8), server_default="together")
     rest_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     targets: Mapped[dict[str, int | float] | None] = mapped_column(
         JSON(none_as_null=True), nullable=True

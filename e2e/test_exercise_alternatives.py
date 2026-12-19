@@ -46,6 +46,7 @@ def prepare_workout(database_url, name, *, personal=False):
                                 "instructions",
                                 "activity_type",
                                 "exercise_type",
+                                "strength_unit",
                                 "category",
                             )
                             if key in definition
@@ -927,3 +928,38 @@ async def test_reuse_workout_and_review_library_changes(browser_app):
         await expect(
             page.get_by_text("Dumbbell Bench Press", exact=True)
         ).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_separate_plank_correction(browser_app, width):
+    async with private_workout(browser_app, f"Plank {width}") as (page, _):
+        await page.set_viewport_size({"width": width, "height": 844})
+        await page.locator("#exercise-search").fill("Side Plank")
+        await (
+            page.locator("#exercise-results")
+            .get_by_text("Side Plank", exact=True)
+            .click()
+        )
+        await expect(page.locator("#target-reps")).to_be_hidden()
+        await page.locator("#target-seconds").fill("30")
+        await page.locator("#target-sets").fill("1")
+        await page.locator("#target-side").select_option("separate")
+        await page.locator("#target-load").fill("5")
+        await page.get_by_role("button", name="Add to Workout").click()
+        await page.get_by_role("button", name="Start").click()
+        left = page.locator("[data-set-url]").filter(has_text="Left")
+        await left.get_by_label("seconds").fill("28")
+        await left.get_by_role("button", name="Complete set 1").click()
+        await expect(left).to_contain_text("Partial")
+        await left.get_by_role("button", name="Edit set 1").click()
+        await left.get_by_label("seconds").fill("32")
+        await left.get_by_role("button", name="Save set 1").click()
+        await expect(left.get_by_role("button", name="Edit set 1")).to_be_visible()
+        await page.reload()
+        await expect(left.get_by_label("seconds")).to_have_value("32")
+        await page.get_by_role("button", name="Finish Workout").last.click()
+        await expect(page.get_by_text("32 seconds", exact=True)).to_be_visible()
+        await expect(page.get_by_text("Right · Partial · Missing")).to_be_visible()
+        assert await page.evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth"
+        )

@@ -9,3 +9,5 @@ Existing strength journeys exercise edit, retry and stale edit; the mixed mobile
 Strength and cardio integration tests check original completion time, delayed Log retries after correction, and both commit orders against Finish.
 
 `test_choose_from_original_options_after_start_and_finish_without_choosing` submits an obsolete switch and gets 409, then switches back and receives 404 for the original set URL. The delayed requests are simulated over HTTP.
+
+`test_separate_hold_prescription` corrects 25 to 33 seconds with the same completion time and retries the original log without undoing the edit. Chromium’s `test_separate_plank_correction` checks the 30-second Side Plank editor, left correction to 32 seconds after reload and the missing right side at 390 and 1280 px. Live PostgreSQL and physical phones remain unverified.

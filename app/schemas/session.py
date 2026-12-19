@@ -4,7 +4,8 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 
 class SessionSetLog(BaseModel):
-    weight_kg: float | None = Field(default=None, ge=0)
+    weight_kg: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    duration_seconds: int | None = Field(default=None, gt=0)
     reps_completed: int | None = Field(default=None, ge=0)
     notes: str | None = None
 
@@ -21,6 +22,9 @@ class SessionSetLog(BaseModel):
         try:
             return cls(
                 weight_kg=form.get("weight_kg"),
+                duration_seconds=int(form["duration_seconds"])
+                if form.get("duration_seconds")
+                else None,
                 reps_completed=form.get("reps_completed"),
                 notes=form.get("notes") or None,
             )

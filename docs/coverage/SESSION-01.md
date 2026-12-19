@@ -27,3 +27,5 @@
 `test_single_performance_does_not_choose_for_a_new_group` logs a single lift and adds an alternative. The next start offers both choices without generating sets. Older snapshots without captured group IDs cannot distinguish a single lift from a selection and supply no preference. This case has HTTP coverage only.
 
 `test_setup_defaults_resume_switch_and_remember_only_compatible_work` checks manual choice with no match, first compatible default, switching, resume after a preference change and priority for a compatible Remembered choice over an earlier option. These preference changes use HTTP.
+
+`test_remember_partial_hold_across_target_edits` chooses after editing the plan and verifies the original 15 seconds, 10 kg and two sides. A later start uses 40 seconds, 15 kg and Right. This case has local SQLite coverage. Live PostgreSQL remains unverified.

@@ -209,7 +209,13 @@
                                                     <a
                                                         class="btn-ghost text-xs px-3 py-2"
                                                         href="?edit_id={{ we.id }}#exercise-editor"
-                                                        >Edit</a
+                                                        >{% if row.plank %}
+                                                            Review
+                                                            {{ row.plank }}
+                                                            target
+                                                        {% else %}
+                                                            Edit
+                                                        {% endif %}</a
                                                     >
                                                     {% if first_choice %}
                                                         {% for direction in ("up", "down") %}
@@ -397,18 +403,21 @@
                                         >
                                         <div
                                             class="text-center"
-                                            data-strength-target="reps"
+                                            data-strength-target="{{ 'seconds' if we.seconds else 'reps' }}"
                                         >
                                             <p
                                                 class="display font-bold text-xl sm:text-2xl"
                                             >
-                                                {{ we.reps }}
+                                                {{ we.seconds or we.reps }}
                                             </p>
                                             <p class="tag text-faint text-xs">
-                                                reps
+                                                {{ "seconds" if we.seconds else "reps" }}
                                             </p>
                                         </div>
-                                        {% if we.rest_seconds %}
+                                        <p class="tag text-muted">
+                                            {{ we.side | title }}{{ " · " ~ we.load_kg ~ " kg" if we.load_kg is not none else "" }}
+                                        </p>
+                                        {% if we.rest_seconds is not none %}
                                             <div
                                                 class="text-center"
                                                 data-strength-target="rest"
@@ -523,6 +532,19 @@
                 {% endif %}
             </div>
             <p class="text-sm text-muted mb-2">
+                {% if add_form and add_form.timed_plank %}
+                    Review {{ add_form.timed_plank.name }} target. Keep
+                    {{ add_form['values']['reps'] }} reps or enter new seconds
+                    for future sessions. Earlier results stay in reps.
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        data-plank="{{ add_form.timed_plank | tojson | forceescape }}"
+                        onclick="selectExercise(JSON.parse(this.dataset.plank),true);document.getElementById('target-seconds').focus()"
+                    >
+                        Use seconds
+                    </button>
+                {% endif %}
                 Search by Exercise name or public author.
             </p>
             <div class="exercise-search-wrapper mb-3 sm:mb-4">
@@ -635,6 +657,53 @@
                         />
                     </div>
                     <div>
+                        <label for="target-seconds" class="tag text-muted"
+                            >Seconds</label
+                        ><input
+                            id="target-seconds"
+                            type="number"
+                            min="1"
+                            required
+                            name="seconds"
+                            class="input-field"
+                            value="{{ add_form['values']['seconds'] if add_form else '' }}"
+                            data-default=""
+                        />
+                    </div>
+                    <div>
+                        <label for="target-load" class="tag text-muted"
+                            >Load (kg)</label
+                        ><input
+                            id="target-load"
+                            type="number"
+                            min="0"
+                            step="any"
+                            name="load_kg"
+                            class="input-field"
+                            value="{{ add_form['values']['load_kg'] if add_form else '' }}"
+                            data-default=""
+                        />
+                    </div>
+                    <div>
+                        <label for="target-side" class="tag text-muted"
+                            >Sides</label
+                        ><select
+                            class="select-field"
+                            name="side"
+                            id="target-side"
+                            data-default="together"
+                        >
+                            {% for side in ['together','left','right','separate'] %}
+                                <option
+                                    value="{{ side }}"
+                                    {% if add_form and add_form['values']['side']==side %}selected{% endif %}
+                                >
+                                    {{ side | title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
                         <label
                             for="target-rest"
                             class="tag text-muted block mb-1.5 text-xs"
@@ -646,7 +715,7 @@
                             value="{{ add_form['values']['rest_seconds'] if add_form else strength_defaults.rest_seconds }}"
                             data-default="{{ strength_defaults.rest_seconds }}"
                             min="0"
-                            step="15"
+                            step="1"
                             class="input-field text-center"
                         />
                     </div>
@@ -813,7 +882,9 @@
                                     ? (
                                           exercise.activity_type || "cardio"
                                       ).replaceAll("_", " ")
-                                    : exercise.category;
+                                    : exercise.strength_unit === "seconds"
+                                      ? "Seconds"
+                                      : exercise.category;
                             if (exercise.equipment) details.append(equipment);
                             details.append(type);
                             button.append(label, details);
@@ -842,8 +913,14 @@
                 const strengthTargets =
                     document.getElementById("strength-targets");
                 strengthTargets.classList.toggle("hidden", cardio);
-                for (const input of strengthTargets.querySelectorAll("input")) {
-                    input.disabled = cardio;
+                for (const input of strengthTargets.querySelectorAll(
+                    "input,select",
+                )) {
+                    const wrongUnit =
+                        ["seconds", "reps"].includes(input.name) &&
+                        input.name !== (exercise.strength_unit || "reps");
+                    input.parentElement.hidden = wrongUnit;
+                    input.disabled = cardio || wrongUnit;
                     if (!restore) input.value = input.dataset.default;
                 }
                 const cardioTargets = document.getElementById("cardio-targets");
