@@ -267,6 +267,10 @@ def verify(path, lock, batch, ticket, live):
                 finish_attempt(updated, "cancelled" if cancelled else "failed")
                 save(path, latest)
             append_log(log, f"\n{exc}\n".encode())
+            if live.quiet:
+                from verification import forward
+
+                forward(f"Verification log: {name}\n".encode())
             raise
         finish_attempt(updated, "passed")
         return latest
@@ -285,6 +289,8 @@ def compact_result(args, batch):
     result = f"#{args.issue} {args.action} succeeded ({stage})"
     if ticket.get("pr"):
         result += f" PR #{ticket['pr']}"
+    if ticket.get("run"):
+        result += f" CI {ticket['run']}"
     if not active:
         step = f"audit #{args.parent}"
     elif stage == "merged":
@@ -317,6 +323,7 @@ def compact_result(args, batch):
 def main():
     sys.dont_write_bytecode = True
     import batch_live as live
+    import batch_context
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("parent", type=int)
@@ -369,7 +376,13 @@ def main():
                 action="store_true",
                 help="Summarize the saved change and next step instead of printing JSON",
             )
+    batch_context.commands(commands)
     args = parser.parse_args()
+    if getattr(args, "compact", False):
+        import verification
+
+        live.quiet = True
+        verification.quiet = True
     if args.action == "record":
         for name in REVIEWS:
             decisions = getattr(args, name)
@@ -382,6 +395,12 @@ def main():
     ).strip()
     folder = Path(common) / "batches"
     path = folder / f"{args.parent}.json"
+    if args.action in {"reports", "summary", "diagnose", "phase"}:
+        try:
+            batch_context.run(args, path)
+        except (ValueError, KeyError, OSError, TypeError) as exc:
+            parser.error(str(exc))
+        return
     if args.action in {"status", "handoff"}:
         import batch_inspect
 

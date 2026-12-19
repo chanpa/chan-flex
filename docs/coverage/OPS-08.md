@@ -292,3 +292,20 @@ retains normal checks for empty, unknown and mixed changes.
 The [mixed PR run](https://github.com/chanpa/chan-flex/actions/runs/50508283872)
 for #310 passed source, both Chromium groups, PostgreSQL, image and verify
 after the scope check. The local commit hook passed 156 checks on that revision.
+
+For #313, `test_private_revision_reports_and_short_summary` checks that
+large reports stay in a private directory shared across worktrees. It rejects
+stale evidence and review SHAs and keeps earlier revisions after repairs.
+`test_phase_handoff_checks_order_and_preserves_checkpoints` checks same-parent
+and cross-parent handoffs, rejects skipped tickets and verifies that the
+checkpoints are unchanged. `test_inspection_scoped_handoff` checks the worker
+instructions. Fresh session creation remains a coordinator responsibility.
+
+`test_compact_verification_keeps_diagnostics` checks silent success with a
+retained log. `test_failed_repeat_verification_revokes_eligibility` checks
+that compact failure points to private diagnostics and revokes eligibility.
+`test_diagnosis_is_scoped_and_read_only` checks the recorded run and head
+in the diagnosis prompt. `test_quiet_ci_watch_omits_progress_and_leaves_logs_for_diagnosis`
+exercises both outcomes with a simulated CLI. Quiet watches of hosted
+runs 50509140122 and 50132014029 returned one line each and distinct
+success and failure exit statuses.

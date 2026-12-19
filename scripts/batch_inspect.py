@@ -326,6 +326,12 @@ the supplied base. For a bounded repair with both reports on the same base, use
 the prior reviewed ancestor as the fixed point. Review the repair diff, original
 findings and affected behavior on both axes. Otherwise repeat full reviews.
 Record minor suggestions as follow-ups.
-Return base and head SHAs, test evidence and independent Standards and Spec reports.
+Notify the coordinator on integration with the full base and head. Once the coordinator
+records review, use python3 scripts/batch.py {args.parent} reports {args.issue} for the private directory.
+Save evidence.json per docs/testing.md and independent Standards and Spec reports
+in standards.md and spec.md. Line one is pass or blocked. Line two is the full
+base SHA, one space and the full head SHA. Write findings below.
+Return only the two lines from python3 scripts/batch.py {args.parent} summary {args.issue}
+and at most one short blocker or follow-up line. Keep raw logs out of chat.
 Leave pushes, PR creation and updates, issue closure and merging to main to the coordinator.
 If a required skill or fresh worker is unavailable, pause and report the blocker.""")

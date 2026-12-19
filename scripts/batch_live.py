@@ -8,10 +8,21 @@ import uuid
 from pathlib import Path
 
 REPO = "chanpa/chan-flex"
+quiet = False
 
 
 def output(*cmd, cwd=None):
-    return subprocess.check_output(cmd, cwd=cwd, text=True).strip()
+    result = subprocess.run(
+        cmd,
+        cwd=cwd,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE if quiet else None,
+    )
+    if result.returncode and result.stderr:
+        raise ValueError(result.stderr.strip()[-1000:])
+    result.check_returncode()
+    return result.stdout.strip()
 
 
 def git(*args, cwd=None):
