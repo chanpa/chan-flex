@@ -11,12 +11,36 @@ Run `sh scripts/install-git-hooks.sh` once per clone. Git resolves
 PATH or installed nvm versions. For interactive shell activation, review
 `.envrc` and run `direnv allow` if you use direnv.
 
+## Documentation-only changes
+
+Commits, branch pushes and batch verification skip tests when every changed
+path is one of the following.
+
+- `README.md`, `GLOSSARY.md` or `AGENTS.md` at the repository root
+- A file ending in `.md` anywhere under `docs/` or `.agents/skills/`
+
+For `docs/product-spec.md` or `docs/coverage/` edits, the lightweight
+story consistency check still runs. Stage each story with its evidence.
+The commit hook checks a snapshot of the index, so an untracked file
+cannot satisfy a new story. The branch check considers the entire diff,
+including deleted paths and the original names of renamed files. A final
+docs commit on a branch with code changes still leaves the branch subject
+to normal checks.
+
+On pull requests and pushes to main, the `reuse` job classifies the diff.
+For documentation alone, `verify` requires the classification to succeed
+and the source, browser, image and PostgreSQL jobs to be skipped. Empty or
+unavailable diffs select normal checks. Release tags always use the
+[release verification rules](releases.md#release-and-retrieve).
+
+## Code and mixed changes
+
 Pre-commit runs `make check-commit` for coverage consistency, Ruff, a health
 check, staged Python tests and focused suites selected by changed app paths.
 Frontend changes also run CSS and template checks.
 
-Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`
-or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
+Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`,
+`scripts/check-focused.sh`, `scripts/change_scope.py` or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
 and `tests/test_obsolete_verification.py`. Additions, edits, deletions and
 either side of a rename count. Each selected file runs once in the hook’s
 health and staged test invocation. Staged deletions are omitted from that
@@ -44,19 +68,36 @@ Use `make check-html` to check templates. Run
 
 The CSS check compares a temporary Tailwind build with the staged stylesheet.
 If they differ, run `make css` and stage the resulting CSS with the template changes.
-Push branches from a clean checkout of the commit being pushed. Pre-push
-runs `make verify-local` for both `make test` and `make test-e2e`. Successful
-results are shared across worktrees under the common Git directory in
-`verified/`, keyed by the Git tree (including lockfiles), OS, kernel,
-architecture and Python, uv, Node and npm versions. Use
-`FORCE_VERIFY=1 make verify-local` after changing local system dependencies.
-Hosted PR and main runs always execute both suites. The image smoke test,
+
+Push branches from a clean checkout of the commit being pushed. Fetch
+`origin/main` before starting work. Pre-push uses the merge base with
+`origin/main`. Batch verification supplies the reviewed base directly.
+To reproduce either run, use `make verify-focused BASE="$(git merge-base HEAD origin/main)"`.
+
+This checks coverage consistency, Ruff, formatting and health. The committed
+diff selects migration tests for Alembic, database and versioned catalog
+inputs under `app/`, plus privacy and ownership tests for application, migration and seed changes. Selection
+includes deletions and both sides of renames. Run the specific tests for
+your behavior as you work, including any affected browser journey. For data
+and access changes, also run the relevant migration and privacy cases if the
+path or test name falls outside the selectors in `scripts/check-focused.sh`.
+Use the commit hook results for checks already run on the same code.
+
+Use `make verify-local` for an optional full local run of `make test` and
+`make test-e2e`. Successful results are shared across worktrees under the
+common Git directory in `verified/`, keyed by mode, focused base, Git tree
+(including lockfiles), OS, kernel, architecture and Python, uv, Node and
+npm versions. Use `FORCE_VERIFY=1` with either command after changing local
+system dependencies.
+
+Hosted PR and main runs with code changes execute both suites. The image smoke test,
 PostgreSQL, source checks and two Chromium groups can run concurrently.
 The journeys group runs `e2e/test_application_journeys.py`. The remaining
 group runs `e2e --ignore=e2e/test_application_journeys.py` so new files
 are included automatically. The combined `verify` check requires all groups.
-Only a protected tag with confirmed main verification for the same SHA can
-skip the source and browser jobs. Image and PostgreSQL checks still run.
+A protected release tag can reuse successful source and browser jobs from
+a verified main push of the exact tagged commit. Image and PostgreSQL
+checks still run for tags.
 
 The default suite uses SQLite. For the same race and request transaction
 cases on PostgreSQL, point `CHANFLEX_TEST_POSTGRES_URL` at a disposable
@@ -71,7 +112,10 @@ visual comparisons. Match `test.txt` to the failure and open its zip locally
 with `uv run playwright show-trace PATH.zip`. Traces may contain test cookies.
 
 For a CI run, use `sh scripts/watch-ci.sh RUN_ID`. It prints a compact
-status and selected failure lines. The Progress visual checks compare the
+status and selected failure lines. Coordinators use `sh scripts/watch-ci.sh RUN_ID --quiet`
+to print only the outcome. A failed job exits early even when other jobs
+are still running. A lookup error also exits unsuccessfully. Confirm live
+status before classifying a failure. The Progress visual checks compare the
 tab strip with Overview in the same browser, then check rendered chart
 geometry and colors. Pytest keeps the tab images in its temporary directory.
 
@@ -261,6 +305,51 @@ Add `--compact` to a mutation, for example
 result and a suggested next step from the checkpoint. Use `status` for
 live blockers. Scripts can omit the flag for the original JSON, and
 `show` always returns the full checkpoint. Errors keep their exit status.
+Compact verification keeps the bounded log on disk and prints its path
+on failure. Filter large checkpoints locally before sending any excerpts.
+
+Compact mode saves long Git and GitHub command errors in owner-only
+`batches/command-*.log` files under the common Git directory and prints
+the path with the error excerpt. Keep these diagnostics local.
+
+### Worker reports and phase handoffs
+
+After recording the exact review revision, run the following from any
+linked checkout. The commands read recorded state and never approve work.
+
+```sh
+python3 scripts/batch.py PARENT reports ISSUE
+python3 scripts/batch.py PARENT summary ISSUE
+```
+
+The first command creates and prints a private directory under the common
+Git directory at `batches/reports/PARENT/ISSUE/BASE/HEAD`. Use `umask 077`.
+Write the [publication evidence](#publication-evidence) to `evidence.json`.
+Save independent reports as `standards.md` and `spec.md`. Start each with
+`pass` or `blocked` on line one and the full base and head commit IDs on
+line two separated by a single space. Put the detailed findings, regression
+evidence and optional suggestions below. Keep credentials and raw logs out.
+The second command checks the report revisions and evidence format. Send its
+two lines and at most one short blocker or follow-up to the coordinator.
+Inspect findings by path as needed. The coordinator must still check live
+state, judge the evidence, record both decisions and run verification.
+
+On a failed watch, pause overlap. While the ticket is still verifying,
+`python3 scripts/batch.py PARENT diagnose ISSUE` prints a prompt for a fresh
+read-only CI worker. Confirm the run belongs to the reviewed PR head.
+Write redacted findings and reproduction steps to `ci-RUN.md` in the same
+directory. Report the job, cause or uncertainty and path in three lines.
+Only the coordinator changes the ticket stage or delegates repairs.
+
+At a phase boundary, use
+`python3 scripts/batch.py PARENT phase LAST --next-parent NEXT_PARENT --next-issue NEXT --note "Remaining order and constraints"`.
+Omit `--next-parent` for the same parent. The command checks the completed
+prefix and first unfinished ticket of the target checkpoint, then prints
+the path of a private handoff file. Each handoff retains the merge SHA,
+checkpoint paths, next ticket and up to 500 characters of recovery notes.
+Keep the agreed roadmap order across parents. The file captures observations
+only. A fresh coordinator rechecks live status, permissions, stop points
+and worktrees before continuing. These files survive ticket cleanup.
 
 The simulated GitHub trace for #262 counts one read per returned page
 (including one for an empty list) or individual CLI lookup. The fixture
@@ -282,6 +371,8 @@ checks open PRs and closed PRs for the branch and confirms the result
 again after reading the checklist. Audit, closed dependencies, closed
 issues and discovery without a recorded PR can still require full history.
 These are simulated reads, not network timings or actual HTTP totals.
+
+### Publication evidence
 
 After both reviews and verification, run
 `python3 scripts/batch.py PARENT publish ISSUE --evidence FILE`.
@@ -368,8 +459,8 @@ in prose. It expects merge commits containing the PR head and the CI
 workflow's verify check.
 Investigate ambiguous history manually. The audit requires a successful
 main push run for each exact merge SHA. It exits unsuccessfully on gaps.
-Verification runs make verify-local in the recorded worktree and sends
-its log to stderr. Keep the worktree clean. Local verification polls the
+Verification runs `make verify-focused BASE=BASE_SHA` in the recorded worktree and sends
+its log to stderr unless `--compact` is set. Keep the worktree clean. Local verification polls the
 branch, HEAD and working tree every half second. Batch verification also
 checks the recorded revision, review invalidation and local origin/main.
 It fetches before and after the checks, so a change only on the server
@@ -401,8 +492,9 @@ final validation add a shared cache entry. The pre-push hook still applies.
 Cleanup uses git worktree
 remove without force, so save any ignored files you need first.
 
-Exercise overlap with `overlap enable` and `overlap disable` on a disposable
-batch. Check `show` from a linked worktree for the change history. Even
+For authorized overlap, pass `--overlap` at initialization or use
+`overlap enable` on an existing checkpoint. Use `overlap disable` for serial work.
+Check `show` from a linked worktree for the change history. Even
 when enabled, a later worker needs current permission and an explicit
 `--allow-overlap` on prepare and record while its predecessor verifies.
 A blocked decision, changed base or head, or return to implementing clears

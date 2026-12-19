@@ -91,3 +91,10 @@ main CI. Status resolves the closed dependency and flags a second matching
 merge on that page. `test_delayed_ci_and_lost_merge` changes the PR body
 after review thread checks and confirms the authorized merge stops before
 writing. These simulations do not exercise live GitHub or release tags.
+
+For #310, the aggregate job shell passed a local matrix of 1,296 combinations
+of ref type, scope, reuse, lookup and downstream results. Documentation-only
+success requires classification and four skipped job groups on a non-tag
+ref. The tag lookup with simulated GitHub responses accepted a successful
+main run with source, both browser groups and verify. Skipped, missing or
+failed suites led to full checks. No release tag was created.

@@ -262,3 +262,52 @@ checks a failed cancellation suite leaves HEAD unchanged.
 health checks without adding batch tests.
 All nine hook cases passed. The two real suites passed separately
 (135 cases). Hosted CI and a live push were outside this rehearsal.
+
+For #308, `test_branch_push_checks_committed_scope_and_separates_cache`
+uses a real Git checkout and recording uv to check an earlier commit on
+the branch, changed bases, health, privacy and migration selection, and a
+failed migration retry when only a versioned catalog input changed.
+`test_verify_requires_integrated_head` checks that
+the batch supplies the reviewed base. The cancellation suite checks
+that a moved main invalidates the focused result and
+`test_focused_cache_never_substitutes_for_full_verification` verifies that
+a matching focused run still leaves both full suites to run on demand.
+
+`test_inspection_scoped_handoff` checks the repair review and follow-up
+instructions. `test_overlap_prepare_checks_preceding_ci` checks the
+independent worker prompt during CI and blocks failed checks and requested
+changes. These are simulated GitHub checks. Independence and the scope of
+a repair still require reviewer judgment. A local rehearsal against the
+changes from the parent of `bb4acc8` through `afbde53` passed four health,
+24 migration and 27 access-related tests.
+
+For #310, `test_docs_only_commit_and_push_skip_tests` exercises both hooks
+with a real Git index and a recording uv. Root documentation, nested guides
+and skill Markdown skip the test tools. `test_story_edits_require_coverage_without_running_tests`
+rejects missing, untracked and malformed evidence. It accepts matching
+staged evidence even with a conflicting unstaged edit. `test_mixed_and_renamed_paths_still_test` preserves checks
+when moving code into docs. `test_documentation_scope_rejects_uncertain_or_unlisted_changes`
+retains normal checks for empty, unknown and mixed changes.
+
+The [mixed PR run](https://github.com/chanpa/chan-flex/actions/runs/50508283872)
+for #310 passed source, both Chromium groups, PostgreSQL, image and verify
+after the scope check. The local commit hook passed 156 checks on that revision.
+
+For #313, `test_private_revision_reports_and_short_summary` checks that
+large reports stay in a private directory shared across worktrees. It rejects
+stale evidence and review SHAs and keeps earlier revisions after repairs.
+`test_phase_handoff_checks_order_and_preserves_checkpoints` checks same-parent
+and cross-parent handoffs, rejects skipped tickets and verifies that the
+checkpoints are unchanged. `test_inspection_scoped_handoff` checks the worker
+instructions. Fresh session creation remains a coordinator responsibility.
+
+`test_compact_verification_keeps_diagnostics` checks silent success with a
+retained log. `test_failed_repeat_verification_revokes_eligibility` checks
+that compact failure points to private diagnostics and revokes eligibility.
+`test_diagnosis_is_scoped_and_read_only` checks the recorded run and head
+in the diagnosis prompt. `test_quiet_ci_watch_omits_progress_and_leaves_logs_for_diagnosis`
+exercises both outcomes with a simulated CLI. Quiet watches of hosted
+runs 50509140122 and 50132014029 returned one line each and distinct
+success and failure exit statuses.
+
+`test_compact_command_retains_long_errors` checks the private log preserves the first error even when the coordinator sees only the tail.

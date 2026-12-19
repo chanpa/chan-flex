@@ -46,15 +46,28 @@ overlapping edits and keep each worker's scope clear.
 ### Explicit batch exception
 
 Use the [implement-batch skill](../../.agents/skills/implement-batch/SKILL.md)
-for ordered batches. Give each ticket a fresh session. Only when the user
-authorizes overlap, start one independent ticket while the preceding PR is
-pushed and waiting on CI. Keep at most one worker implementing and one PR
+for ordered batches. Give each ticket a fresh session. When the user authorizes overlap, start the next independent ticket as
+soon as the preceding PR has a CI run. Check live dependencies and shared
+files first. Keep the requested order. Keep at most one worker implementing and one PR
 verifying. Pause the worker if the preceding PR needs repairs. A dependency
 must land on main before work starts. Keep shared or conflicting edits serial.
 
+Use [private worker reports and phase handoffs](../testing.md#worker-reports-and-phase-handoffs)
+for long batches. Keep the coordinator conversation to decisions, short
+outcomes and report paths. Delegate CI diagnosis to a fresh read-only worker.
+Use a fresh coordinator at each agreed phase boundary and recheck the
+checkpoint against live state. Preserve the requested order across parents.
+
 Merge the preceding PR as soon as checks, review and permission allow.
 Before publishing the next ticket, fetch and integrate the latest origin/main,
-resolve conflicts and repeat both reviews and full verification on that tree.
+resolve conflicts and run both reviews and focused verification on that tree.
+Review the complete diff initially and whenever the base changes. For a
+bounded repair on the same base with both prior reports, have both reviewers
+check the diff since the reviewed ancestor, the findings and affected behavior.
+Record fresh decisions for the exact revision. Treat minor suggestions as
+follow-ups. Hosted CI runs the full regression suites for code and mixed changes.
+[Documentation-only changes](../testing.md#documentation-only-changes)
+still require a successful `verify` result.
 Before each merge confirm the current PR head includes latest main, both
 Standards and Spec reviews have no blockers, and all required checks are green
 for that head. Reintegrate and repeat if either ref moves. Batch permission

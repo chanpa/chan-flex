@@ -11,6 +11,9 @@ from tempfile import TemporaryDirectory
 from select import PIPE_BUF, select
 
 
+quiet = False
+
+
 def git(path, *args):
     return subprocess.check_output(["git", *args], cwd=path, text=True).strip()
 
@@ -90,7 +93,8 @@ def wait_for_checks(process, log, check):
 
 def capture(log, chunk):
     append_log(log, chunk)
-    forward(chunk)
+    if not quiet:
+        forward(chunk)
 
 
 def forward(chunk):
@@ -138,7 +142,7 @@ if __name__ == "__main__":
 
     try:
         check()
-        with supervise(["sh", sys.argv[1]], path, check):
+        with supervise(["sh", *sys.argv[1:]], path, check):
             pass
     except (ValueError, OSError, subprocess.CalledProcessError) as err:
         sys.exit(str(err))
