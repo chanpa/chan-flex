@@ -169,10 +169,19 @@ test-postgres: check-uv
 	@test -n "$$CHANFLEX_TEST_POSTGRES_URL" || { echo "Set CHANFLEX_TEST_POSTGRES_URL to a disposable database"; exit 1; }
 	uv run --locked pytest --postgres -q
 
-check-commit: check-coverage
+.PHONY: check-quality check-focused verify-focused
+check-quality: check-coverage
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
+
+check-commit: check-quality
 	bash scripts/check-commit.sh
+
+check-focused: check-quality
+	sh scripts/check-focused.sh "$(BASE)"
+
+verify-focused: check-uv check-node
+	sh scripts/verify-local.sh "$(BASE)"
 
 verify-local: check-uv check-node
 	sh scripts/verify-local.sh

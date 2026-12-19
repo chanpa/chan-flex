@@ -14,7 +14,7 @@ declare -A targets=()
 # Treat a rename as deletion plus addition so either path can trigger batch checks.
 while IFS= read -r -d '' status && IFS= read -r -d '' path; do
     case "$path" in
-        scripts/batch*.py|scripts/verification.py|scripts/verify-local.sh|tests/batch_gh.py)
+        scripts/batch*.py|scripts/verification.py|scripts/verify-local.sh|scripts/check-focused.sh|tests/batch_gh.py)
             select_test tests/test_workflow.py
             select_test tests/test_obsolete_verification.py ;;
     esac

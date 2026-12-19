@@ -138,7 +138,7 @@ if __name__ == "__main__":
 
     try:
         check()
-        with supervise(["sh", sys.argv[1]], path, check):
+        with supervise(["sh", *sys.argv[1:]], path, check):
             pass
     except (ValueError, OSError, subprocess.CalledProcessError) as err:
         sys.exit(str(err))

@@ -11,5 +11,6 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     verify=yes
 done
 if [ "$verify" = yes ]; then
-    make verify-local
+    base=$(git merge-base HEAD origin/main)
+    make verify-focused BASE="$base"
 fi
