@@ -3,25 +3,30 @@
 import argparse
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 
-def scope(paths):
-    if not paths:
-        return "full"
-    coverage = False
-    for path in paths:
-        if path in (b"README.md", b"GLOSSARY.md", b"AGENTS.md"):
-            continue
-        if not path.startswith((b"docs/", b".agents/skills/")) or not path.endswith(
-            b".md"
-        ):
-            return "full"
-        if path == b"docs/product-spec.md" or path.startswith(b"docs/coverage/"):
-            coverage = True
-    return "coverage" if coverage else "docs"
+def documentation(path):
+    if path in (b"README.md", b"GLOSSARY.md", b"AGENTS.md"):
+        return True
+    return path.startswith((b"docs/", b".agents/skills/")) and path.endswith(b".md")
 
 
-def changed_scope(revisions):
+def check_coverage(staged):
+    command = [sys.executable, "scripts/story_coverage.py", "--check"]
+    if not staged:
+        subprocess.run(command, check=True)
+        return
+    # Untracked evidence and unstaged edits must not change the commit decision.
+    with TemporaryDirectory() as snapshot:
+        subprocess.run(
+            ["git", "checkout-index", "--all", f"--prefix={snapshot}/"], check=True
+        )
+        subprocess.run(command, cwd=snapshot, check=True)
+
+
+def changed_scope(args):
+    revisions = ["--cached"] if args.cached else [args.base, "HEAD"]
     diff = subprocess.run(
         [
             "git",
@@ -35,9 +40,15 @@ def changed_scope(revisions):
         ],
         stdout=subprocess.PIPE,
     )
-    if diff.returncode:
+    if diff.returncode or not diff.stdout:
         return "full"
-    return scope(diff.stdout.split(b"\0")[:-1])
+    paths = diff.stdout.split(b"\0")[:-1]
+    docs_only = all(map(documentation, paths))
+    if (args.cached or docs_only) and any(
+        p == b"docs/product-spec.md" or p.startswith(b"docs/coverage/") for p in paths
+    ):
+        check_coverage(args.cached)
+    return "docs" if docs_only else "full"
 
 
 if __name__ == "__main__":
@@ -45,10 +56,4 @@ if __name__ == "__main__":
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--cached", action="store_true")
     source.add_argument("--base")
-    args = parser.parse_args()
-    result = changed_scope(["--cached"] if args.cached else [args.base, "HEAD"])
-    if result == "coverage":
-        subprocess.run(
-            [sys.executable, "scripts/story_coverage.py", "--check"], check=True
-        )
-    print(result)
+    print(changed_scope(parser.parse_args()))

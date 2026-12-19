@@ -19,7 +19,7 @@ if [ "$#" -gt 0 ]; then
     git merge-base --is-ancestor "$base" HEAD
     scope=$(python3 "$(dirname "$0")/change_scope.py" --base "$base")
     case "$scope" in
-        docs|coverage)
+        docs)
             echo "Documentation only. Skipping focused tests."
             exit 0 ;;
     esac

@@ -134,7 +134,8 @@ def test_unstaged_batch_change_keeps_focused_checks(checkout):
     ]
 
 
-def test_branch_push_checks_committed_scope_and_separates_cache(checkout, monkeypatch):
+@pytest.fixture
+def push(checkout, monkeypatch):
     for key in ("CI", "FORCE_VERIFY"):
         monkeypatch.delenv(key, raising=False)
     for name in ("verification.py", "verify-local.sh", "check-focused.sh"):
@@ -155,6 +156,10 @@ def test_branch_push_checks_committed_scope_and_separates_cache(checkout, monkey
         )
         return Path(".git/calls").read_text()
 
+    return push
+
+
+def test_branch_push_checks_committed_scope_and_separates_cache(push, monkeypatch):
     def commit_file(path):
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -183,12 +188,7 @@ def test_branch_push_checks_committed_scope_and_separates_cache(checkout, monkey
     assert "upgrade" in push()
 
 
-def test_docs_only_commit_and_push_skip_tests(checkout, monkeypatch):
-    for name in ("verification.py", "verify-local.sh", "check-focused.sh"):
-        shutil.copy(ROOT / "scripts" / name, "scripts")
-    git("add", "scripts")
-    git("commit", "-qm", "tools")
-    git("update-ref", "refs/remotes/origin/main", "HEAD")
+def test_docs_only_commit_and_push_skip_tests(push, monkeypatch):
     for path in (
         "README.md",
         "GLOSSARY.md",
@@ -202,14 +202,7 @@ def test_docs_only_commit_and_push_skip_tests(checkout, monkeypatch):
     monkeypatch.setenv("FAIL_SUITE", HEALTH)
     subprocess.run([ROOT / ".githooks/pre-commit"], check=True)
     git("commit", "-qm", "docs")
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    subprocess.run(
-        [ROOT / ".githooks/pre-push"],
-        input=f"refs/heads/topic {head} refs/heads/topic {'0' * 40}\n",
-        text=True,
-        check=True,
-    )
-    assert not Path("calls").exists()
+    assert push() == ""
 
 
 def test_mixed_and_renamed_paths_still_test(checkout):
@@ -242,7 +235,10 @@ def test_story_edits_require_coverage_without_running_tests(checkout):
         "# EX-01\n\n## Current browser evidence\n\nPending.\n\n"
         "## Other evidence and remaining checks\n\nPending.\n"
     )
+    # The untracked file must not satisfy the staged story.
+    assert subprocess.run([hook]).returncode
     git("add", "docs")
+    evidence.write_text("unstaged invalid edit")
     subprocess.run([hook], check=True)
     git("commit", "-qm", "story")
     evidence.write_text("invalid")

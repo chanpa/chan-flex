@@ -284,7 +284,7 @@ changes from the parent of `bb4acc8` through `afbde53` passed four health,
 For #310, `test_docs_only_commit_and_push_skip_tests` exercises both hooks
 with a real Git index and a recording uv. Root documentation, nested guides
 and skill Markdown skip the test tools. `test_story_edits_require_coverage_without_running_tests`
-rejects missing and malformed evidence and accepts a matching story and
-coverage file. `test_mixed_and_renamed_paths_still_test` preserves checks
+rejects missing, untracked and malformed evidence. It accepts matching
+staged evidence even with a conflicting unstaged edit. `test_mixed_and_renamed_paths_still_test` preserves checks
 when moving code into docs. `test_documentation_scope_rejects_uncertain_or_unlisted_changes`
 retains normal checks for empty, unknown and mixed changes.

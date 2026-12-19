@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 scope=$(python3 scripts/change_scope.py --cached)
-if [[ $scope == docs || $scope == coverage ]]; then
+if [[ $scope == docs ]]; then
     echo "Documentation only. Skipping commit tests."
     exit 0
 fi
