@@ -32,4 +32,4 @@
 
 `test_fixed_dates_actions_and_restart` restores a snoozed placement and checks its preferred placement. `test_review_supplementary_defaults` checks old and new rules and both adoption choices on a second account. These comparisons use HTTP.
 
-`test_manual_placement_preview_and_review` compares Before and After for a manual recommendation. `test_review_supplementary_defaults` follows a pre-schedule snapshot, verifies retaining or resetting a private date, and prevents transfer to ambiguous duplicates. Both use HTTP.
+`test_manual_placement_preview_and_review` compares Before and After for a manual recommendation. `test_review_supplementary_defaults` follows a pre-schedule Barbell Bench Press with a dumbbell alternative, verifies retaining or resetting a private date when copying reorders both equipment lists, and prevents transfer to ambiguous duplicates. Both use HTTP.

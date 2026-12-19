@@ -13,6 +13,20 @@ from app.services.restart_review import restart_review
 from app.services.user_writes import lock_user_writes
 
 
+def _prescription(value):
+    # Copies sort equipment requirements. Position and alternative order matter.
+    if isinstance(value, list):
+        return [_prescription(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            key: sorted(item)
+            if key == "requirements" and isinstance(item, list)
+            else _prescription(item)
+            for key, item in value.items()
+        }
+    return value
+
+
 def _previous_placements(
     program: Program, listing: CatalogListing
 ) -> dict[str, Workout]:
@@ -36,12 +50,13 @@ def _previous_placements(
     personal = [snapshot_workout(w, {}) for w in active]
 
     def unique_match(plan, target):
+        prescription = _prescription(target["exercises"])
         matches = [
             row
             for row in plan
             if row.get("role") == "supplementary"
             and row["name"] == target["name"]
-            and row["exercises"] == target["exercises"]
+            and _prescription(row["exercises"]) == prescription
         ]
         return matches[0] if len(matches) == 1 else None
 

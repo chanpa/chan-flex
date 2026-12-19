@@ -1173,19 +1173,12 @@ async def test_publish_preview_loads_uncached_exercises(
     assert exercise_name in preview.text
 
 
-async def test_publication_preserves_choices_until_follower_starts_fresh(
-    client, anonymous_client, db_session, workout_with_exercise, login_as
-):
-    from re import findall
-
-    from sqlalchemy import select
-
+def bench_press_alternative(workout_with_exercise):
     from app.db.models import Exercise, WorkoutExercise
     from app.db.models.exercise import Equipment, ExerciseCategory
 
-    program = workout_with_exercise["program"]
     workout_with_exercise["exercise"].name = "Barbell Bench Press"
-    choice = WorkoutExercise(
+    return WorkoutExercise(
         workout_id=workout_with_exercise["workout"].id,
         exercise=Exercise(
             name="Custom dumbbell press",
@@ -1199,6 +1192,17 @@ async def test_publication_preserves_choices_until_follower_starts_fresh(
         reps=6,
         notes="Original choice",
     )
+
+
+async def test_publication_preserves_choices_until_follower_starts_fresh(
+    client, anonymous_client, db_session, workout_with_exercise, login_as
+):
+    from re import findall
+
+    from sqlalchemy import select
+
+    program = workout_with_exercise["program"]
+    choice = bench_press_alternative(workout_with_exercise)
     follower = User(google_id="choice-follower", email="choice@example.test")
     db_session.add_all([choice, follower])
     await db_session.commit()
@@ -2023,6 +2027,10 @@ async def test_review_supplementary_defaults(
 ):
     legacy = revision != "current"
     items = workout_with_exercise
+    if legacy:
+        items["exercise"].requirements = ["barbell", "plates", "rack", "bench"]
+        db_session.add(bench_press_alternative(items))
+        await db_session.commit()
     url = f"/programs/{items['program'].id}"
     placement = f"{url}/workouts/{items['workout'].id}"
     await client.post(
