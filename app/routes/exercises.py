@@ -88,6 +88,9 @@ async def list_exercises(
     current_user: User = Depends(require_current_user),
 ):
     personal = request.url.path.endswith("/mine")
+    if personal:
+        filters.isometric = False
+        filters.body_area = filters.tendon = None
     exercises, total = await ExerciseRepository(db).get_all(
         filters,
         owner_id=current_user.id if personal else None,
@@ -345,7 +348,9 @@ async def create_exercise(
             f"{prefix}/workouts/{workout_id}?{urlencode(params)}#exercise-editor",
             status_code=303,
         )
-    library = request.url.replace(path="/exercises/mine").remove_query_params("offset")
+    library = request.url.replace(path="/exercises/mine").remove_query_params(
+        ["offset", "isometric", "body_area", "tendon"]
+    )
     return RedirectResponse(
         library.path + (f"?{library.query}" if library.query else ""), status_code=303
     )

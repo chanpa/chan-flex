@@ -1859,3 +1859,24 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
         )
     ).status_code == 409
     assert "First interval" in (await client.get(copies[1])).text
+
+
+async def test_reviewed_bodyweight_hold_keeps_its_setup(
+    client, db_session, community_listing
+):
+    option = {
+        "name": "Leg Extension Hold",
+        "equipment": "bodyweight",
+        "requirements": [],
+        "sets": 1,
+        "seconds": 30,
+    }
+    community_listing.snapshot = {
+        **community_listing.snapshot,
+        "workouts": [{"name": "Training", "exercises": [option]}],
+    }
+    await db_session.commit()
+    url = f"/programs/discover/{community_listing.id}"
+    assert "No extra equipment" in (await client.get(url)).text
+    discover = await client.get("/programs/discover?setup=bodyweight")
+    assert url + "?" in discover.text

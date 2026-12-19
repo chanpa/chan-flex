@@ -1186,3 +1186,19 @@ async def test_discover_and_prescribe_official_hold(
     assert "Cable Triceps Pushdown Hold" in detail and "30 seconds" in " ".join(
         re.sub("<[^>]+>", " ", detail).split()
     )
+
+
+async def test_private_hold_can_confirm_no_extra_equipment(client):
+    name = "Leg Extension Hold"
+    form = exercise_form() | dict(
+        name=name, equipment="bodyweight", strength_unit="seconds"
+    )
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    (personal,) = await find_exercises(client, name)
+    url = "/exercises/" + personal["id"]
+    edit = await client.post(url + "/equipment", data={"requirements": "none"})
+    assert edit.status_code == 303
+    assert (
+        "Required equipment</strong> · No extra equipment"
+        in (await client.get(url)).text
+    )
