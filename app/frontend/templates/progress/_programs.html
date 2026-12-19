@@ -276,7 +276,7 @@
                                 <a
                                     class="progress-link"
                                     href="/sessions/{{ session.id }}"
-                                    >{{ session.workout.name }}</a
+                                    >{{ session.workout_name or session.workout.name }}</a
                                 ><time class="text-faint text-sm"
                                     >{{ focus_session_dates[session.id].strftime('%b %-d, %Y') }}</time
                                 >

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "exercises/_source.html" import reviewed_details %}
+{% block title %}Review source changes — ChanFlex{% endblock %}
+{% block content %}
+    <h1 class="display font-bold text-3xl mb-4">Review source changes</h1>
+    <p>
+        {{ 'The Library source has changed.' if updated else 'The source is still at the copied revision.' }}
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-4">
+        {% for label,workout,rows in versions %}
+            <section class="border border-theme p-4 break-words min-w-0">
+                <h2 class="tag accent-text">{{ label }}</h2>
+                <h3 class="display text-xl font-bold">{{ workout.name }}</h3>
+                {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
+                {% for position,options in rows | groupby("workout_exercise.position") %}
+                    <div class="mt-4">
+                        {% for row in options %}
+                            {% set we=row.workout_exercise %}
+                            <p>
+                                <strong
+                                    >{{ position ~ '.' if loop.first else 'or' }}
+                                    {{ we.prescribed_name }}</strong
+                                >
+                            </p>
+                            {% if row.is_cardio %}
+                                {% for target in row.targets %}
+                                    {{ target.label }}
+                                    {{ target.display }}
+                                {% endfor %}
+                            {% else %}
+                                {{ we.sets }}
+                                sets × {{ we.reps }} reps
+                                {% if we.rest_seconds is not none %}
+                                    · {{ we.rest_seconds }}s rest
+                                {% endif %}
+                            {% endif %}
+                            {% if we.notes %}<p>{{ we.notes }}</p>{% endif %}
+                            {% if row.requirements %}
+                                <p>{{ row.requirements }}</p>
+                            {% elif row.exercise.equipment %}
+                                <p>{{ row.exercise.equipment.value }}</p>
+                            {% endif %}
+                            {{ reviewed_details(we.reviewed_exercise) }}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p>No Exercises</p>
+                {% endfor %}
+            </section>
+        {% endfor %}
+    </div>
+    <p class="mb-4">
+        Adopting replaces this Workout’s name, notes and prescription, including
+        your edits. Your schedule, session history and other copies stay
+        unchanged.
+    </p>
+    <form method="post" action="{{ path }}/adopt" class="flex flex-wrap gap-3">
+        <input type="hidden" name="review" value="{{ review }}" />
+        <a href="{{ path }}" class="btn-ghost">Keep my copy</a>
+        <button class="btn-primary">Adopt source changes</button>
+    </form>
+{% endblock %}

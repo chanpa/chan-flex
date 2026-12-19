@@ -11,3 +11,5 @@
 In `tests/test_workout_prescription.py`, `test_move_group_then_remove_each_option_after_start` reloads Workout detail after moving a group via its second option and after each removal. Both options appear between Squat and Row at position 2, then only Press remains there, then Row becomes position 2. `test_replace_middle_option_after_start_keeps_original_history` verifies the middle choice changes without disturbing its neighbors or their targets. These edit sequences have HTTP coverage only.
 
 `test_local_sign_in_can_open_and_start_ordered_sample_workouts` opens all 26 sample Workouts and checks the first press, pull, reps and rest. `test_official_upgrade_review_preserves_history` checks Goblet Squat appears in the personal Workout only after adoption.
+
+`test_reuse_workout_and_review_library_changes` saves a placement, adds its copy to a Program and confirms the new alternative appears only after review and adoption. `test_review_adopts_alternative_in_one_program_with_schedule_choice_and_history` rejects stale confirmation, checks the other Program and verifies that the remembered alternative starts with three sets and the weekday assignment survives.

@@ -39,6 +39,7 @@ class WorkoutSession(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
+    workout_name: Mapped[str | None] = mapped_column(String(100))
     program_run_id: Mapped[str | None] = mapped_column(
         ForeignKey("program_runs.id"), nullable=True
     )

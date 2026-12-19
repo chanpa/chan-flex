@@ -61,5 +61,7 @@ def register_routes(app: FastAPI):
     app.include_router(exercises.router)
     app.include_router(progress.router)
     app.include_router(program.router)
+    app.include_router(workout.library_router)
+    app.include_router(workout.router, prefix="/programs/{program_id}")
     app.include_router(workout.router)
     app.include_router(sessions.router)

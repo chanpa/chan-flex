@@ -897,3 +897,33 @@ async def test_matching_private_and_shared_walks(browser_app):
         await page.get_by_role("link", name="Outdoor Walking Private").click()
         await expect(page.get_by_role("heading", name=name)).to_be_visible()
         await expect(page.get_by_text("Private", exact=True)).to_be_visible()
+
+
+async def test_reuse_workout_and_review_library_changes(browser_app):
+    base = browser_app["base_url"]
+    async with private_workout(browser_app, "Reusable presses") as (page, program):
+        await prescribe(page, "Barbell Bench Press")
+        await page.get_by_role("button", name="Save to Library").click()
+        await expect(page).to_have_url(re.compile(r"/workouts/[a-f0-9-]+$"))
+        source = page.url
+        await page.goto(f"{base}/programs/{program}")
+        await page.locator(f'a[href="/programs/{program}/workouts/new"]').first.click()
+        await page.get_by_label("Library Workout").select_option(
+            label="Press squat and move"
+        )
+        await page.get_by_role("button", name="Add editable copy").click()
+        await expect(page.get_by_text("Review source changes")).to_be_visible()
+        placement = page.url
+        await page.goto(source)
+        await prescribe(page, "Dumbbell Bench Press", alternative=True)
+        await page.goto(placement)
+        await expect(
+            page.get_by_text("Dumbbell Bench Press", exact=True)
+        ).to_have_count(0)
+        await page.get_by_text("Review source changes").click()
+        await expect(page.get_by_text("or Dumbbell Bench Press")).to_be_visible()
+        await page.get_by_role("button", name="Adopt source changes").click()
+        await expect(page).to_have_url(placement)
+        await expect(
+            page.get_by_text("Dumbbell Bench Press", exact=True)
+        ).to_be_visible()

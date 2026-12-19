@@ -11,3 +11,5 @@
 `test_official_upgrade_review_preserves_history` compares the original session prescription before and after each restart choice. `test_progress_tracks_performed_alternatives_across_plan_edits` checks prescription changes across switches. The chart after an Official upgrade has no dedicated browser check.
 
 `test_progress_tracks_performed_alternatives_across_plan_edits` inserts an untouched Finish between performed attempts and checks exactly two Exercise changes, the expected target changes and recorded durations. This comparison uses HTTP only.
+
+`test_review_adopts_alternative_in_one_program_with_schedule_choice_and_history` reopens a finished attempt after a rename and alternative edit, verifies the original notes and absence of the new name, then starts the same remembered choice with updated sets.

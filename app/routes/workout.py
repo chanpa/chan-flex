@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -20,6 +20,7 @@ from app.services.plan_mutations import (
     PlanMutations,
 )
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
+from app.services.workout_copies import WorkoutCopies, revision
 from app.services.workout_editing import check_selection
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_views import (
@@ -29,7 +30,59 @@ from app.services.workout_views import (
     build_workout_muscle_colors,
 )
 
-router = APIRouter(prefix="/programs/{program_id}/workouts", tags=["workouts"])
+router = APIRouter(prefix="/workouts", tags=["workouts"])
+
+
+library_router = APIRouter(tags=["workouts"])
+
+
+def _program_id(request: Request) -> str | None:
+    return request.path_params.get("program_id")
+
+
+ProgramId = Annotated[str | None, Depends(_program_id)]
+
+
+def _collection(program_id: str | None):
+    return f"/programs/{program_id}/workouts" if program_id else "/workouts"
+
+
+@library_router.get("/workouts", response_class=HTMLResponse)
+async def library_workouts(
+    request: Request,
+    archived: bool = False,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    workouts = await WorkoutRepository(db).library(current_user.id, archived)
+    return render(
+        request,
+        "workouts/list.html",
+        {"workouts": workouts, "archived": archived},
+        current_user=current_user,
+        active_page="library",
+    )
+
+
+@router.post("/{workout_id}/edit")
+async def edit_workout(
+    request: Request,
+    program_id: ProgramId,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanMutations(db).edit_workout(
+            current_user.id, program_id, workout_id, await _read_submission(request)
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except InvalidWorkout as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return RedirectResponse(f"{_collection(program_id)}/{workout_id}", 303)
 
 
 STRENGTH_DEFAULTS = {"sets": "3", "reps": "10", "rest_seconds": "90"}
@@ -88,17 +141,117 @@ async def _render_workout_detail(
     )
 
 
-@router.get("/new", response_class=HTMLResponse)
-async def new_workout_form(
+@library_router.post("/programs/{program_id}/workouts/{workout_id}/save")
+async def save_workout(
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        copy = await WorkoutCopies(db).copy(
+            current_user.id, program_id, workout_id, to_library=True
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return RedirectResponse(f"/workouts/{copy}", 303)
+
+
+@library_router.post("/programs/{program_id}/workouts/copy")
+async def copy_workout(
     request: Request,
     program_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    program = await ProgramRepository(db).get_by_id(program_id, current_user.id)
-    if not program:
+    source_id = str((await request.form()).get("source_id", ""))
+    try:
+        copy = await WorkoutCopies(db).copy(
+            current_user.id, program_id, source_id, to_library=False
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return RedirectResponse(f"{_collection(program_id)}/{copy}", 303)
+
+
+@library_router.get(
+    "/programs/{program_id}/workouts/{workout_id}/review", response_class=HTMLResponse
+)
+async def review_workout(
+    request: Request,
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        review = await WorkoutCopies(db).review(current_user.id, program_id, workout_id)
+    except PlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return render(
+        request,
+        "workouts/review.html",
+        {
+            "path": f"{_collection(program_id)}/{workout_id}",
+            "review": review.token,
+            "versions": [
+                (
+                    "Your placement",
+                    review.placement,
+                    build_prescription_rows(review.placement.exercises),
+                ),
+                (
+                    "Library source",
+                    review.source,
+                    build_prescription_rows(review.source.exercises),
+                ),
+            ],
+            "updated": revision(review.source) != review.placement.source_revision,
+        },
+        current_user=current_user,
+        active_page="library",
+    )
+
+
+@library_router.post("/programs/{program_id}/workouts/{workout_id}/adopt")
+async def adopt_workout(
+    request: Request,
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        token = str((await request.form()).get("review", ""))
+        await WorkoutCopies(db).adopt(current_user.id, program_id, workout_id, token)
+    except PlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return RedirectResponse(f"{_collection(program_id)}/{workout_id}", 303)
+
+
+@router.get("/new", response_class=HTMLResponse)
+async def new_workout_form(
+    request: Request,
+    program_id: ProgramId,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    program = (
+        await ProgramRepository(db).get_by_id(program_id, current_user.id)
+        if program_id
+        else None
+    )
+    if program_id and not program:
         raise HTTPException(status_code=404, detail="Program not found")
-    if program.is_archived:
+    if program and program.is_archived:
         raise HTTPException(status_code=409, detail="This program is archived.")
 
     return render(
@@ -106,6 +259,9 @@ async def new_workout_form(
         "workouts/new.html",
         {
             "program": program,
+            "library": await WorkoutRepository(db).library(current_user.id)
+            if program
+            else [],
         },
         current_user=current_user,
         active_page="library",
@@ -115,16 +271,22 @@ async def new_workout_form(
 @router.get("/{workout_id}", response_class=HTMLResponse)
 async def get_workout(
     request: Request,
-    program_id: str,
+    program_id: ProgramId,
     workout_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    program = await ProgramRepository(db).get_owned_program(program_id, current_user.id)
-    if not program:
+    program = (
+        await ProgramRepository(db).get_owned_program(program_id, current_user.id)
+        if program_id
+        else None
+    )
+    if program_id and not program:
         raise HTTPException(status_code=404, detail="Program not found")
 
-    workout = await WorkoutRepository(db).get_by_id(workout_id, program_id, fresh=True)
+    workout = await WorkoutRepository(db).get_by_id(
+        workout_id, program_id, user_id=current_user.id, fresh=True
+    )
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
 
@@ -163,7 +325,7 @@ async def get_workout(
 @router.post("", response_class=HTMLResponse)
 async def create_workout(
     request: Request,
-    program_id: str,
+    program_id: ProgramId,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -182,6 +344,9 @@ async def create_workout(
             "workouts/new.html",
             {
                 "program": exc.program,
+                "library": await WorkoutRepository(db).library(current_user.id)
+                if exc.program
+                else [],
                 "errors": {"name": str(exc)},
                 "form": submission.form,
             },
@@ -191,14 +356,14 @@ async def create_workout(
         )
 
     return RedirectResponse(
-        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+        url=f"{_collection(program_id)}/{workout_id}", status_code=303
     )
 
 
 @router.post("/{workout_id}/exercises", response_class=HTMLResponse)
 async def add_exercise(
     request: Request,
-    program_id: str,
+    program_id: ProgramId,
     workout_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
@@ -213,11 +378,15 @@ async def add_exercise(
     except PlanUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except InvalidWorkoutExercise as exc:
-        program = await ProgramRepository(db).get_owned_program(
-            program_id, current_user.id
+        program = (
+            await ProgramRepository(db).get_owned_program(program_id, current_user.id)
+            if program_id
+            else None
         )
-        workout = await WorkoutRepository(db).get_by_id(workout_id, program_id)
-        if not program or not workout:
+        workout = await WorkoutRepository(db).get_by_id(
+            workout_id, program_id, user_id=current_user.id
+        )
+        if (program_id and not program) or not workout:
             raise HTTPException(status_code=404, detail="Workout not found") from exc
         selected = None
         form = submission.form
@@ -254,7 +423,7 @@ async def add_exercise(
         )
 
     return RedirectResponse(
-        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+        url=f"{_collection(program_id)}/{workout_id}", status_code=303
     )
 
 
@@ -263,7 +432,7 @@ async def add_exercise(
 )
 async def adopt_exercise(
     request: Request,
-    program_id: str,
+    program_id: ProgramId,
     workout_id: str,
     workout_exercise_id: str,
     db: AsyncSession = Depends(get_db),
@@ -283,7 +452,7 @@ async def adopt_exercise(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return RedirectResponse(
-        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+        url=f"{_collection(program_id)}/{workout_id}", status_code=303
     )
 
 
@@ -291,7 +460,7 @@ async def adopt_exercise(
     "/{workout_id}/exercises/{workout_exercise_id}/delete", response_class=HTMLResponse
 )
 async def remove_exercise(
-    program_id: str,
+    program_id: ProgramId,
     workout_id: str,
     workout_exercise_id: str,
     db: AsyncSession = Depends(get_db),
@@ -307,13 +476,13 @@ async def remove_exercise(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return RedirectResponse(
-        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+        url=f"{_collection(program_id)}/{workout_id}", status_code=303
     )
 
 
 @router.post("/{workout_id}/exercises/{workout_exercise_id}/move/{direction}")
 async def move_position(
-    program_id: str,
+    program_id: ProgramId,
     workout_id: str,
     workout_exercise_id: str,
     direction: Literal["up", "down"],
@@ -333,14 +502,14 @@ async def move_position(
     except PlanUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return RedirectResponse(
-        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+        url=f"{_collection(program_id)}/{workout_id}", status_code=303
     )
 
 
 @router.post("/{workout_id}/delete", include_in_schema=False)
 @router.post("/{workout_id}/archive", response_class=HTMLResponse)
 async def archive_workout(
-    program_id: str,
+    program_id: ProgramId,
     workout_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
@@ -353,12 +522,14 @@ async def archive_workout(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanHasActiveSession as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
+    return RedirectResponse(
+        url=f"/programs/{program_id}" if program_id else "/workouts", status_code=303
+    )
 
 
 @router.post("/{workout_id}/restore", response_class=HTMLResponse)
 async def restore_workout(
-    program_id: str,
+    program_id: ProgramId,
     workout_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
@@ -370,5 +541,5 @@ async def restore_workout(
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return RedirectResponse(
-        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+        url=f"{_collection(program_id)}/{workout_id}", status_code=303
     )

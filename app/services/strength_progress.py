@@ -3,7 +3,7 @@ from decimal import Decimal
 from itertools import groupby
 from operator import attrgetter
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.db.models import (
     Exercise,
@@ -154,7 +154,9 @@ async def strength_exercise_history(db, user_id, exercise_id, timezone_name):
         .where(Exercise.id == exercise_id)
         .add_columns(
             Workout.id.label("workout_id"),
-            Workout.name.label("workout_name"),
+            func.coalesce(WorkoutSession.workout_name, Workout.name).label(
+                "workout_name"
+            ),
             Program.id.label("program_id"),
             Program.name.label("program_name"),
             SessionSet.workout_exercise_id,

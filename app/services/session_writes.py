@@ -111,7 +111,11 @@ class SessionWrites:
             raise WorkoutHasNoExercises("This workout has no exercises")
 
         session = WorkoutSession(
-            user_id=user_id, workout_id=workout_id, sets=[], cardio_results=[]
+            user_id=user_id,
+            workout_id=workout_id,
+            workout_name=workout.name,
+            sets=[],
+            cardio_results=[],
         )
         capture_prescription(session, exercises)
         if session.pending_choices:

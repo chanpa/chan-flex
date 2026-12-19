@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -92,3 +94,107 @@ async def test_rejected_workout_creation_leaves_program_unchanged(
         assert program.name in response.text
     workouts = (await db_session.scalars(select(Workout.id))).all()
     assert workouts == [existing.id]
+
+
+async def test_library_workout_is_private_and_restores_with_edits(
+    client, db_session, login_as
+):
+    assert "/workouts" in (await client.get("/programs")).text
+    assert (await client.post("/workouts", data={"name": " "})).status_code == 422
+    created = await client.post("/workouts", data={"name": "Daily balance"})
+    path = created.headers["location"]
+    assert path in (await client.get("/workouts")).text
+    assert "Daily balance" not in (await client.get("/programs")).text
+    assert (
+        await client.post(
+            path + "/edit", data={"name": "Core balance", "notes": "Before breakfast"}
+        )
+    ).status_code == 303
+    assert (await client.post(path + "/archive")).status_code == 303
+    assert path not in (await client.get("/workouts")).text
+    assert path in (await client.get("/workouts?archived=true")).text
+    assert (await client.post(path + "/restore")).status_code == 303
+    detail = (await client.get(path)).text
+    assert "Core balance" in detail and "Before breakfast" in detail
+    assert '/start"' not in detail
+    other = User(google_id="other", email="other@test.com")
+    db_session.add(other)
+    await db_session.commit()
+    client.cookies.clear()
+    login_as(client, other.id)
+    assert path not in (await client.get("/workouts")).text
+    assert (await client.get(path)).status_code == 404
+    for action in ("archive", "restore", "edit", "exercises"):
+        assert (await client.post(f"{path}/{action}")).status_code == 404
+
+
+async def test_review_adopts_alternative_in_one_program_with_schedule_choice_and_history(
+    client, workout_with_exercise
+):
+    exercise = workout_with_exercise["exercise"].id
+    source = (await client.post("/workouts", data={"name": "Press"})).headers[
+        "location"
+    ]
+
+    async def options(path):
+        return re.findall(
+            r'data-workout-exercise-id="([^"]+)"', (await client.get(path)).text
+        )
+
+    async def prescribe(**fields):
+        form = {"exercise_id": exercise, "sets": 1, "reps": 7, **fields}
+        assert (await client.post(source + "/exercises", data=form)).status_code == 303
+
+    await prescribe()
+    await prescribe(alternative_to=(await options(source))[0], notes="Short sets")
+    alternative = (await options(source))[1]
+
+    async def place(title):
+        program = (await client.post("/programs", data={"name": title})).headers[
+            "location"
+        ]
+        placed = await client.post(
+            program + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+        )
+        return program, placed.headers["location"]
+
+    program, first = await place("Home")
+    _, second = await place("Away")
+    assert (
+        await client.post(program + "/schedule", data={"Monday": first.split("/")[-1]})
+    ).status_code == 303
+    chosen = (await options(first))[1]
+    attempt = (await client.post(first + "/start")).headers["location"]
+    assert (
+        await client.post(attempt + "/choose", data={"option_id": chosen})
+    ).status_code == 303
+    log = re.search(r'data-set-url="([^"]+)"', (await client.get(attempt)).text)[1]
+    assert (
+        await client.post(log + "/log", data={"weight_kg": 12, "reps_completed": 7})
+    ).status_code == 200
+    await client.post(attempt + "/finish")
+    await prescribe(edit_id=alternative, sets=3, notes="Long sets")
+    assert "Long sets" not in (await client.get(first)).text
+
+    async def review():
+        page = await client.get(first + "/review")
+        assert page.status_code == 200
+        assert "Long sets" in page.text and "Short sets" in page.text
+        return {"review": re.search(r'name="review"\s+value="([^"]+)"', page.text)[1]}
+
+    stale = await review()
+    await client.post(source + "/edit", data={"name": "Updated press"})
+    assert (await client.post(first + "/adopt", data=stale)).status_code == 409
+    assert (await client.post(first + "/adopt", data=await review())).status_code == 303
+    assert "Long sets" in (await client.get(first)).text
+    assert "Short sets" in (await client.get(second)).text
+    assert re.search(
+        f'value="{first.split("/")[-1]}"\\s+selected', (await client.get(program)).text
+    )
+    past = (await client.get(attempt)).text
+    assert (
+        "Short sets" in past and "Long sets" not in past and "Updated press" not in past
+    )
+    again = (await client.post(first + "/start")).headers["location"]
+    active = (await client.get(again)).text
+    assert f'id="exercise-{chosen}"' in active and active.count("data-set-url=") == 3

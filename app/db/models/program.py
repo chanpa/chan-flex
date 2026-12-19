@@ -3,6 +3,7 @@ from datetime import date, datetime
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -190,7 +191,15 @@ class Workout(Base):
     __tablename__ = "workouts"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-    program_id: Mapped[str] = mapped_column(ForeignKey("programs.id"), nullable=False)
+    __table_args__ = (
+        CheckConstraint(
+            "(program_id IS NULL) <> (library_user_id IS NULL)", name="ck_workout_owner"
+        ),
+    )
+    program_id: Mapped[str | None] = mapped_column(ForeignKey("programs.id"))
+    library_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    source_workout_id: Mapped[str | None] = mapped_column(String(36))
+    source_revision: Mapped[str | None] = mapped_column(String(64))
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     day_number: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(Text)
@@ -198,7 +207,7 @@ class Workout(Base):
         Boolean, default=False, server_default=false()
     )
 
-    program: Mapped[Program] = relationship(back_populates="workouts")
+    program: Mapped[Program | None] = relationship(back_populates="workouts")
     exercises: Mapped[list["WorkoutExercise"]] = relationship(
         back_populates="workout",
         order_by=lambda: (WorkoutExercise.position, WorkoutExercise.option_index),
@@ -218,8 +227,8 @@ class Workout(Base):
     def has_alternatives(self) -> bool:
         return self.position_count < len(self.exercises)
 
-    def is_available_in(self, program: Program) -> bool:
-        return not (program.is_archived or self.is_archived)
+    def is_available_in(self, program: Program | None) -> bool:
+        return not self.is_archived and (program is None or not program.is_archived)
 
 
 class WorkoutExercise(Base):
@@ -242,6 +251,7 @@ class WorkoutExercise(Base):
         return self.exercise.name
 
     published_equipment: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    source_option_id: Mapped[str | None] = mapped_column(String(36))
     option_index: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     sets: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=3)
     reps: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=10)

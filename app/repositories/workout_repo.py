@@ -25,13 +25,34 @@ class WorkoutRepository:
             .selectinload(Exercise.muscles),
         )
 
+    async def library(self, user_id: str, archived: bool = False):
+        return (
+            await self.session.scalars(
+                select(Workout)
+                .where(
+                    Workout.library_user_id == user_id,
+                    Workout.is_archived.is_(archived),
+                )
+                .order_by(Workout.name, Workout.id)
+            )
+        ).all()
+
     async def get_by_id(
-        self, workout_id: str, program_id: str, *, fresh: bool = False
+        self,
+        workout_id: str,
+        program_id: str | None,
+        *,
+        user_id: str | None = None,
+        fresh: bool = False,
     ) -> Workout | None:
         query = self._base_query().where(
             Workout.id == workout_id,
             Workout.program_id == program_id,
         )
+        if program_id is None:
+            if user_id is None:
+                return None
+            query = query.where(Workout.library_user_id == user_id)
         if fresh:
             query = query.execution_options(populate_existing=True)
         result = await self.session.execute(query)

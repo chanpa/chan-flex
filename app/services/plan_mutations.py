@@ -12,11 +12,12 @@ from app.db.models.program import WEEKDAYS
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate, WorkoutSubmission
 from app.services.plan_writes import (
+    PlanHasActiveSession,
     PlanNotFound,
     PlanUnavailable,
-    PlanHasActiveSession,
     lock_owned_program,
 )
+from app.services.user_writes import lock_user_writes
 from app.services.workout_editing import WorkoutEditor
 
 
@@ -25,7 +26,7 @@ class InvalidProgramSetting(Exception):
 
 
 class InvalidWorkout(Exception):
-    def __init__(self, program: Program, message: str):
+    def __init__(self, program: Program | None, message: str):
         super().__init__(message)
         self.program = program
 
@@ -71,14 +72,36 @@ class PlanMutations:
         program.rest_days = int(value) if value else None
         await self.db.commit()
 
+    async def _lock_owner(self, user_id: str, program_id: str | None) -> Program | None:
+        if program_id is None:
+            await lock_user_writes(self.db, user_id)
+            return None
+        return await lock_owned_program(self.db, user_id, program_id)
+
+    async def edit_workout(
+        self,
+        user_id: str,
+        program_id: str | None,
+        workout_id: str,
+        submission: WorkoutSubmission,
+    ):
+        editor = await self._lock_editable_workout(user_id, program_id, workout_id)
+        try:
+            values = WorkoutCreate.from_form(submission.fields())
+        except ValueError as exc:
+            raise InvalidWorkout(None, str(exc)) from exc
+        editor.workout.name = values.name
+        editor.workout.notes = values.notes
+        await self.db.commit()
+
     async def create_workout(
         self,
         user_id: str,
-        program_id: str,
+        program_id: str | None,
         submission: WorkoutSubmission,
     ) -> str:
-        program = await lock_owned_program(self.db, user_id, program_id)
-        if program.is_archived:
+        program = await self._lock_owner(user_id, program_id)
+        if program and program.is_archived:
             raise PlanUnavailable("This program is archived.")
 
         try:
@@ -86,12 +109,15 @@ class PlanMutations:
         except ValueError as exc:
             raise InvalidWorkout(program, str(exc)) from exc
 
-        workout = await WorkoutRepository(self.db).create(
+        workout = Workout(
+            library_user_id=None if program else user_id,
             program_id=program_id,
             name=values.name,
-            day_number=len(program.workouts) + 1,
+            day_number=len(program.workouts) + 1 if program else None,
             notes=values.notes,
         )
+        self.db.add(workout)
+        await self.db.flush()
         workout_id = workout.id
         await self.db.commit()
         return workout_id
@@ -99,7 +125,7 @@ class PlanMutations:
     async def append_exercise(
         self,
         user_id: str,
-        program_id: str,
+        program_id: str | None,
         workout_id: str,
         submission: WorkoutSubmission,
     ) -> None:
@@ -114,7 +140,7 @@ class PlanMutations:
     async def adopt_exercise(
         self,
         user_id: str,
-        program_id: str,
+        program_id: str | None,
         workout_id: str,
         option_id: str,
         revision: str,
@@ -126,7 +152,7 @@ class PlanMutations:
     async def move_position(
         self,
         user_id: str,
-        program_id: str,
+        program_id: str | None,
         workout_id: str,
         anchor_id: str,
         *,
@@ -139,7 +165,7 @@ class PlanMutations:
     async def remove_exercise(
         self,
         user_id: str,
-        program_id: str,
+        program_id: str | None,
         workout_id: str,
         workout_exercise_id: str,
     ) -> None:
@@ -148,10 +174,10 @@ class PlanMutations:
         await self.db.commit()
 
     async def set_workout_archived(
-        self, user_id: str, program_id: str, *, workout_id: str, archived: bool
+        self, user_id: str, program_id: str | None, *, workout_id: str, archived: bool
     ) -> None:
-        await lock_owned_program(self.db, user_id, program_id)
-        workout = await self._get_workout(workout_id, program_id)
+        await self._lock_owner(user_id, program_id)
+        workout = await self._get_workout(user_id, workout_id, program_id)
         if archived and not workout.is_archived:
             active = select(WorkoutSession.id).where(
                 WorkoutSession.workout_id == workout.id,
@@ -165,10 +191,10 @@ class PlanMutations:
         await self.db.commit()
 
     async def _lock_editable_workout(
-        self, user_id: str, program_id: str, workout_id: str
+        self, user_id: str, program_id: str | None, workout_id: str
     ) -> WorkoutEditor:
-        program = await lock_owned_program(self.db, user_id, program_id)
-        workout = await self._get_workout(workout_id, program_id)
+        program = await self._lock_owner(user_id, program_id)
+        workout = await self._get_workout(user_id, workout_id, program_id)
         if not workout.is_available_in(program):
             raise PlanUnavailable("Restore the plan before editing it.")
         return WorkoutEditor(self.db, workout)
@@ -181,9 +207,11 @@ class PlanMutations:
             raise PlanNotFound("Program not found")
         return program
 
-    async def _get_workout(self, workout_id: str, program_id: str) -> Workout:
+    async def _get_workout(
+        self, user_id: str, workout_id: str, program_id: str | None
+    ) -> Workout:
         workout = await WorkoutRepository(self.db).get_by_id(
-            workout_id, program_id, fresh=True
+            workout_id, program_id, user_id=user_id, fresh=True
         )
         if workout is None:
             raise PlanNotFound("Workout not found")

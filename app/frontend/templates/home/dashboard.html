@@ -29,7 +29,7 @@
                 {% for session in active_sessions %}
                     <div class="flex items-center justify-between gap-3">
                         <p class="display font-bold break-words min-w-0">
-                            {{ session.workout.name }}
+                            {{ session.workout_name or session.workout.name }}
                         </p>
                         <a
                             class="btn-primary shrink-0"
@@ -306,7 +306,7 @@
                             <h3
                                 class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate"
                             >
-                                {{ ws.workout.name }}
+                                {{ ws.workout_name or ws.workout.name }}
                             </h3>
                             <div class="flex items-center gap-3 mt-1">
                                 {% set done = ws.sets | selectattr("completed") | list %}

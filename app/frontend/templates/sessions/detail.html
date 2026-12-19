@@ -9,7 +9,7 @@
     </div>
 {% endmacro %}
 {% block title %}
-    {{ ws.workout.name }}
+    {{ ws.workout_name or ws.workout.name }}
     —
     {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%b %d, %Y') }}
 {% endblock %}
@@ -33,7 +33,7 @@
             <a
                 href="/programs/{{ ws.workout.program_id }}/workouts/{{ ws.workout.id }}"
                 class="hover:[color:var(--accent)] transition-colors"
-                >{{ ws.workout.name }}</a
+                >{{ ws.workout_name or ws.workout.name }}</a
             >
         </h1>
         {% if ws.notes %}
@@ -108,6 +108,11 @@
                             {{ session_exercise_link(card, "text-lg sm:text-xl") }}
                             {% set target = card.target %}
                             {% if target and target.sets %}
+                                {% if target.notes %}
+                                    <p class="text-sm text-muted">
+                                        {{ target.notes }}
+                                    </p>
+                                {% endif %}
                                 <p class="text-sm text-muted">
                                     Target · {{ target.sets }} ×
                                     {{ target.reps }}
