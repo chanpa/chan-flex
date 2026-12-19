@@ -109,13 +109,7 @@ class PlanMutations:
         except ValueError as exc:
             raise InvalidWorkout(program, str(exc)) from exc
 
-        workout = Workout(
-            library_user_id=None if program else user_id,
-            program_id=program_id,
-            name=values.name,
-            day_number=len(program.workouts) + 1 if program else None,
-            notes=values.notes,
-        )
+        workout = Workout.create(user_id, program, name=values.name, notes=values.notes)
         self.db.add(workout)
         await self.db.flush()
         workout_id = workout.id

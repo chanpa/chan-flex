@@ -9,7 +9,7 @@
     </div>
 {% endmacro %}
 {% block title %}
-    {{ ws.workout_name or ws.workout.name }}
+    {{ ws.display_workout_name }}
     —
     {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%b %d, %Y') }}
 {% endblock %}
@@ -33,7 +33,7 @@
             <a
                 href="/programs/{{ ws.workout.program_id }}/workouts/{{ ws.workout.id }}"
                 class="hover:[color:var(--accent)] transition-colors"
-                >{{ ws.workout_name or ws.workout.name }}</a
+                >{{ ws.display_workout_name }}</a
             >
         </h1>
         {% if ws.notes %}

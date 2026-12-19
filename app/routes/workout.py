@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+from itertools import groupby
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -45,6 +47,29 @@ ProgramId = Annotated[str | None, Depends(_program_id)]
 
 def _collection(program_id: str | None):
     return f"/programs/{program_id}/workouts" if program_id else "/workouts"
+
+
+async def _library_choices(db, user_id, program):
+    if not program:
+        return []
+    choices = []
+    library = await WorkoutRepository(db).library(user_id)
+    for name, group in groupby(library, key=lambda workout: workout.name):
+        matches = list(group)
+        for index, workout in enumerate(matches, 1):
+            label = f"{name} ({index})" if len(matches) > 1 else name
+            choices.append((workout.id, label))
+    return choices
+
+
+@contextmanager
+def _copy_errors():
+    try:
+        yield
+    except PlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @library_router.get("/workouts", response_class=HTMLResponse)
@@ -117,6 +142,7 @@ async def _render_workout_detail(
         "workouts/detail.html",
         {
             "program": program,
+            "collection": _collection(workout.program_id),
             "workout": workout,
             "available": workout.is_available_in(program),
             "muscle_colors": muscle_colors,
@@ -148,14 +174,10 @@ async def save_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    try:
+    with _copy_errors():
         copy = await WorkoutCopies(db).copy(
             current_user.id, program_id, workout_id, to_library=True
         )
-    except PlanNotFound as exc:
-        raise HTTPException(404, str(exc)) from exc
-    except PlanUnavailable as exc:
-        raise HTTPException(409, str(exc)) from exc
     return RedirectResponse(f"/workouts/{copy}", 303)
 
 
@@ -167,14 +189,10 @@ async def copy_workout(
     current_user: User = Depends(require_current_user),
 ):
     source_id = str((await request.form()).get("source_id", ""))
-    try:
+    with _copy_errors():
         copy = await WorkoutCopies(db).copy(
             current_user.id, program_id, source_id, to_library=False
         )
-    except PlanNotFound as exc:
-        raise HTTPException(404, str(exc)) from exc
-    except PlanUnavailable as exc:
-        raise HTTPException(409, str(exc)) from exc
     return RedirectResponse(f"{_collection(program_id)}/{copy}", 303)
 
 
@@ -188,12 +206,8 @@ async def review_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    try:
+    with _copy_errors():
         review = await WorkoutCopies(db).review(current_user.id, program_id, workout_id)
-    except PlanNotFound as exc:
-        raise HTTPException(404, str(exc)) from exc
-    except PlanUnavailable as exc:
-        raise HTTPException(409, str(exc)) from exc
     return render(
         request,
         "workouts/review.html",
@@ -227,13 +241,9 @@ async def adopt_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    try:
+    with _copy_errors():
         token = str((await request.form()).get("review", ""))
         await WorkoutCopies(db).adopt(current_user.id, program_id, workout_id, token)
-    except PlanNotFound as exc:
-        raise HTTPException(404, str(exc)) from exc
-    except PlanUnavailable as exc:
-        raise HTTPException(409, str(exc)) from exc
     return RedirectResponse(f"{_collection(program_id)}/{workout_id}", 303)
 
 
@@ -259,9 +269,8 @@ async def new_workout_form(
         "workouts/new.html",
         {
             "program": program,
-            "library": await WorkoutRepository(db).library(current_user.id)
-            if program
-            else [],
+            "collection": _collection(program_id),
+            "library": await _library_choices(db, current_user.id, program),
         },
         current_user=current_user,
         active_page="library",
@@ -344,9 +353,8 @@ async def create_workout(
             "workouts/new.html",
             {
                 "program": exc.program,
-                "library": await WorkoutRepository(db).library(current_user.id)
-                if exc.program
-                else [],
+                "collection": _collection(program_id),
+                "library": await _library_choices(db, current_user.id, exc.program),
                 "errors": {"name": str(exc)},
                 "form": submission.form,
             },

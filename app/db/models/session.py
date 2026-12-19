@@ -69,6 +69,10 @@ class WorkoutSession(Base):
     )
 
     @property
+    def display_workout_name(self) -> str:
+        return self.workout_name or self.workout.name
+
+    @property
     def is_finished(self) -> bool:
         return self.finished_at is not None
 

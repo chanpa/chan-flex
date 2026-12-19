@@ -1,10 +1,14 @@
+import os
 import re
+import subprocess
+import sys
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.db.models import Program, User, Workout
+from app.db.models import Exercise, Program, User, Workout
+from app.db.models.exercise import Equipment
 from app.dependencies import get_db
 from app.repositories.program_repo import ProgramRepository
 
@@ -206,3 +210,76 @@ async def test_review_adopts_alternative_in_one_program_with_schedule_choice_and
     again = (await client.post(first + "/start")).headers["location"]
     active = (await client.get(again)).text
     assert f'id="exercise-{chosen}"' in active and active.count("data-set-url=") == 3
+
+
+async def test_review_same_name_replacement(
+    client, db_session, workout_with_exercise, user
+):
+    shared = workout_with_exercise["exercise"]
+    shared.public_author = "Avery"
+    shared.instructions = "Grip the bar"
+    private = Exercise(
+        name=shared.name,
+        is_shared=False,
+        created_by=user.id,
+        equipment=Equipment.DUMBBELL,
+        instructions="Press each side",
+    )
+    db_session.add(private)
+    await db_session.commit()
+    workouts = f"/programs/{workout_with_exercise['program'].id}/workouts"
+    original = f"{workouts}/{workout_with_exercise['workout'].id}"
+    source = (await client.post(original + "/save")).headers["location"]
+    placement = (
+        await client.post(workouts + "/copy", data={"source_id": source.split("/")[-1]})
+    ).headers["location"]
+    option = re.search(
+        r'data-workout-exercise-id="([^"]+)"', (await client.get(source)).text
+    )[1]
+    edited = await client.post(
+        source + "/exercises",
+        data={"exercise_id": private.id, "edit_id": option, "sets": 2, "reps": 8},
+    )
+    assert edited.status_code == 303
+    page = await client.get(placement + "/review")
+    current, proposed = page.text.split("Library source</h2>")
+    assert "barbell" in current and "Requirements unknown" in current
+    assert "dumbbell" in proposed
+    assert "Grip the bar" in current and "Press each side" in proposed
+    assert "Regression Exercise · By Avery" in current
+    assert "Regression Exercise" in proposed and ">Private<" in proposed
+
+
+@pytest.mark.parametrize("url", ["sqlite://", "postgresql://"])
+@pytest.mark.parametrize("direction", ["upgrade", "downgrade"])
+def test_workout_migration_offline_sql(url, direction):
+    revisions = ["20261219_sharing", "20261219_workouts"]
+    if direction == "downgrade":
+        revisions.reverse()
+    sql = subprocess.check_output(
+        [sys.executable, "-m", "alembic", direction, ":".join(revisions), "--sql"],
+        env={**os.environ, "DATABASE_URL": url},
+        text=True,
+    )
+    assert "workout_name" in sql and "source_option_id" in sql
+    if direction == "upgrade":
+        assert "ck_workout_owner" in sql and "UPDATE workout_sessions" in sql
+    else:
+        assert "program_id" in sql and "NOT NULL" in sql
+
+
+async def test_preview_duplicate_library_workouts_before_copying(
+    client, workout_with_exercise
+):
+    paths = []
+    for notes in ["Light", "Heavy"]:
+        response = await client.post(
+            "/workouts", data={"name": "Press", "notes": notes}
+        )
+        paths.append(response.headers["location"])
+    program = workout_with_exercise["program"].id
+    page = await client.get(f"/programs/{program}/workouts/new")
+    for number, path in enumerate(sorted(paths), 1):
+        label = f"Press ({number})"
+        assert label in page.text
+        assert f'href="{path}"' in page.text and f"Preview {label}" in page.text

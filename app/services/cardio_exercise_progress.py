@@ -51,7 +51,7 @@ async def cardio_exercise_history(db, user_id, exercise, timezone_name):
                 "date": local_finished.date(),
                 "finished_at": session.finished_at,
                 "workout_id": workout.id,
-                "workout_name": session.workout_name or workout.name,
+                "workout_name": session.display_workout_name,
                 "program_id": program.id,
                 "program_name": program.name,
                 **_aggregate_efforts(selected, exercise.activity_type),

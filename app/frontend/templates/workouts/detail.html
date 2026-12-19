@@ -8,7 +8,6 @@
 
 {% block content %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
-    {% set collection = parent ~ '/workouts' if program else parent %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             /

@@ -27,7 +27,7 @@
                         <h2
                             class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate"
                         >
-                            {{ ws.workout_name or ws.workout.name }}
+                            {{ ws.display_workout_name }}
                         </h2>
                         {% set completed = ws.sets | selectattr("completed") | list %}
                         <p class="tag text-faint text-xs mt-1">

@@ -219,6 +219,15 @@ class Workout(Base):
         foreign_keys=lambda: [WorkoutExercise.workout_id],
     )
 
+    @classmethod
+    def create(cls, user_id: str, program: Program | None, **fields) -> "Workout":
+        return cls(
+            library_user_id=None if program else user_id,
+            program_id=program.id if program else None,
+            day_number=len(program.workouts) + 1 if program else None,
+            **fields,
+        )
+
     @property
     def position_count(self) -> int:
         return len({row.position for row in self.exercises})

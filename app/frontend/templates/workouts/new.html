@@ -3,7 +3,6 @@
 
 {% block content %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
-    {% set collection = parent ~ '/workouts' if program else parent %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
@@ -43,15 +42,23 @@
                             name="source_id"
                             required
                         >
-                            {% for source in library %}
-                                <option value="{{ source.id }}">
-                                    {{ source.name }}
+                            {% for source_id,label in library %}
+                                <option value="{{ source_id }}">
+                                    {{ label }}
                                 </option>
                             {% endfor %}
                         </select></label
                     >
                     <button class="btn-primary">Add editable copy</button>
                 </form>
+                <details class="mt-4">
+                    <summary>Preview Library Workouts</summary>
+                    {% for source_id,label in library %}
+                        <a class="block" href="/workouts/{{ source_id }}"
+                            >Preview {{ label }}</a
+                        >
+                    {% endfor %}
+                </details>
             {% else %}
                 <a class="btn-ghost" href="/workouts/new"
                     >Create a Library Workout</a

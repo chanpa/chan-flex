@@ -101,10 +101,9 @@ class WorkoutCopies:
         source = await self._source(
             user_id, workout_id, program_id if to_library else None
         )
-        copy = Workout(
-            library_user_id=user_id if to_library else None,
-            program_id=None if to_library else program_id,
-            day_number=None if to_library else len(program.workouts) + 1,
+        copy = Workout.create(
+            user_id,
+            None if to_library else program,
             name=source.name,
             notes=source.notes,
             source_workout_id=source.id,

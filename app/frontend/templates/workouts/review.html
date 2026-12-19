@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "exercises/_source.html" import reviewed_details %}
+{% from "exercises/_source.html" import exercise_label, private_label, reviewed_details %}
 {% block title %}Review source changes — ChanFlex{% endblock %}
 {% block content %}
     <h1 class="display font-bold text-3xl mb-4">Review source changes</h1>
@@ -19,8 +19,9 @@
                             <p>
                                 <strong
                                     >{{ position ~ '.' if loop.first else 'or' }}
-                                    {{ we.prescribed_name }}</strong
+                                    {{ exercise_label(we.prescribed_name, row.exercise.public_author) }}</strong
                                 >
+                                {{ private_label(we.exercise) }}
                             </p>
                             {% if row.is_cardio %}
                                 {% for target in row.targets %}
@@ -37,10 +38,13 @@
                             {% if we.notes %}<p>{{ we.notes }}</p>{% endif %}
                             {% if row.requirements %}
                                 <p>{{ row.requirements }}</p>
-                            {% elif row.exercise.equipment %}
-                                <p>{{ row.exercise.equipment.value }}</p>
                             {% endif %}
-                            {{ reviewed_details(we.reviewed_exercise) }}
+                            {% if row.exercise.equipment %}
+                                <p>
+                                    {{ row.exercise.equipment.value | replace("_", " ") }}
+                                </p>
+                            {% endif %}
+                            {{ reviewed_details(we.reviewed_exercise if we.published_equipment else we.exercise) }}
                         {% endfor %}
                     </div>
                 {% else %}
