@@ -2,8 +2,8 @@
 {% block title %}Exercises — ChanFlex{% endblock %}
 
 {% block content %}
+    {% from "exercises/_navigation.html" import query_suffix with context %}
     {% from "components/collections.html" import discover %}
-    {% set query_suffix = "?" ~ request.url.query if request.url.query else "" %}
     {{ discover("Exercises",query_suffix) }}
 
     <form

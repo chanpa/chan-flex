@@ -240,7 +240,7 @@ async def save_program(
     await require_catalog_listing(db, listing_id)
     await SavedProgramRepository(db).save(current_user.id, listing_id)
     await db.commit()
-    return saved_program_redirect(request, listing_id)
+    return catalog_preview_redirect(request, listing_id)
 
 
 @router.post("/discover/{listing_id}/unsave")
@@ -254,7 +254,7 @@ async def unsave_program(
         raise HTTPException(status_code=404, detail="Program not found")
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
-    return saved_program_redirect(request, listing_id)
+    return catalog_preview_redirect(request, listing_id)
 
 
 async def require_catalog_listing(db: AsyncSession, listing_id: str) -> CatalogListing:
@@ -269,20 +269,22 @@ def catalog_query_suffix(request: Request) -> str:
         [
             (key, value)
             for key, value in request.query_params.multi_items()
-            if key != "archived"
+            if key not in {"archived", "reported"}
         ]
     )
     return f"?{query}" if query else ""
 
 
-def saved_program_redirect(request: Request, listing_id: str) -> RedirectResponse:
+def catalog_preview_redirect(
+    request: Request, listing_id: str, *, reported: bool = False
+) -> RedirectResponse:
     preview_path = request.url_for(
         "preview_catalog_program", listing_id=listing_id
     ).path
-    return RedirectResponse(
-        preview_path + catalog_query_suffix(request),
-        status_code=303,
-    )
+    suffix = catalog_query_suffix(request)
+    if reported:
+        suffix += "&reported=true" if suffix else "?reported=true"
+    return RedirectResponse(preview_path + suffix, status_code=303)
 
 
 def private_setup(setup: str = Form("")) -> str | None:
@@ -354,9 +356,7 @@ async def report_community_program(
         raise HTTPException(
             status_code=503, detail="We couldn't save your report. Please try again."
         )
-    return RedirectResponse(
-        f"/programs/discover/{listing_id}?reported=true", status_code=303
-    )
+    return catalog_preview_redirect(request, listing_id, reported=True)
 
 
 @router.get("/published", response_class=HTMLResponse)

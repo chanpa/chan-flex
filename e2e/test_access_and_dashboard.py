@@ -27,6 +27,9 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await page.goto(base_url)
             await page.get_by_role("link", name="Sign in with Google").click()
             await expect(page.get_by_role("heading", name="Local")).to_be_visible()
+            breadcrumb = page.locator('main > nav[aria-label="Breadcrumb"]:first-child')
+            await expect(breadcrumb).to_have_text("/ Dashboard")
+            await expect(breadcrumb).to_be_visible()
             links = ["Dashboard", "Library", "Progress", "Sessions", "Discover"]
             await expect(page.locator("header nav:visible a")).to_have_text(links)
             await expect(page.locator('header nav a[href="/settings"]')).to_have_count(
@@ -87,6 +90,10 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await expect(
                 mobile_menu.get_by_role("link", name="Progress")
             ).to_be_visible()
+            await mobile_menu.get_by_role("link", name="Dashboard").click()
+            await expect(breadcrumb).to_be_visible()
+            await expect(breadcrumb).to_have_text("/ Dashboard")
+            await page.locator('button[onclick="toggleMobileMenu()"]').click()
             await mobile_menu.get_by_role("link", name="Progress").click()
             await expect(page).to_have_url(f"{base_url}/progress")
 

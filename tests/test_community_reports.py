@@ -1,7 +1,9 @@
-import pytest
 import os
 import subprocess
 import sys
+from html import escape
+
+import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy import select, text
 from app.db.base import Base
@@ -320,3 +322,29 @@ async def test_operator_cli_reads_frozen_report_from_disposable_database(tmp_pat
     assert report["snapshot"]["goals"] == ["strength"]
     assert report["snapshot"]["source_author"] == "Chan Flex"
     assert report["snapshot"]["snapshot"]["workouts"][0]["name"] == "Frozen workout"
+
+
+@pytest.mark.parametrize(
+    ("origin", "return_path"),
+    [
+        (
+            "?search=Shared&frequency=3",
+            "/programs/discover?search=Shared&amp;frequency=3",
+        ),
+        ("?from_saved=true", "/programs/saved"),
+    ],
+)
+async def test_report_returns_to_original_collection(
+    client, listing, origin, return_path
+):
+    preview = f"/programs/discover/{listing.id}"
+    action = f"{preview}/report{origin}"
+    page = await client.get(preview + origin)
+    assert f'action="{escape(action)}"' in page.text
+
+    result = await client.post(
+        action, data={"revision": 1, "reason": "Unsafe"}, follow_redirects=True
+    )
+    assert "Report submitted" in result.text
+    breadcrumb = result.text.split('aria-label="Breadcrumb"')[1].split("</nav>")[0]
+    assert f'href="{return_path}"' in breadcrumb

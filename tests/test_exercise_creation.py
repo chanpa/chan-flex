@@ -1,6 +1,7 @@
 import asyncio
 import re
 from contextlib import AsyncExitStack
+from html import escape
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -442,3 +443,44 @@ async def test_cardio_requirements_follow_activity_without_category(
     saved = await client.post(url + "/equipment", data={"requirements": item})
     assert saved.status_code == 303
     assert re.search(rf'value="{item}"\s+checked', (await client.get(url)).text)
+
+
+async def test_equipment_correction_keeps_exercise_filters(client):
+    await client.post("/exercises", data=exercise_form())
+    (item,) = await find_exercises(client, "Incline")
+    url = f"/exercises/{item['id']}"
+    filters = "?search=Incline&type=strength&limit=1"
+    action = f"{url}/equipment{filters}"
+    detail = await client.get(url + filters)
+    assert f'action="{escape(action)}"' in detail.text
+
+    invalid = await client.post(action, data={"requirements": "bogus"})
+    assert invalid.status_code == 422
+    assert f'action="{escape(action)}"' in invalid.text
+    assert (
+        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in invalid.text
+    )
+
+    saved = await client.post(
+        action, data={"requirements": ["dumbbell", "bench"]}, follow_redirects=True
+    )
+    assert saved.url.path == url
+    assert (
+        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in saved.text
+    )
+
+
+async def test_new_exercise_keeps_catalog_filters(client):
+    filters = "?search=Incline&type=strength&limit=1"
+    action = "/exercises" + filters
+    new = await client.get("/exercises/new" + filters)
+    assert f'action="{escape(action)}"' in new.text
+    invalid = await client.post(action, data={})
+    assert invalid.status_code == 422
+    assert f'action="{escape(action)}"' in invalid.text
+    assert (
+        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in invalid.text
+    )
+    saved = await client.post(action, data=exercise_form())
+    assert saved.status_code == 303
+    assert saved.headers["location"] == action

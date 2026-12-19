@@ -238,7 +238,12 @@ async def create_exercise(
 
     await db.commit()
 
-    return RedirectResponse(url="/exercises", status_code=303)
+    return _exercise_redirect(request, "/exercises")
+
+
+def _exercise_redirect(request: Request, path: str) -> RedirectResponse:
+    suffix = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(url=path + suffix, status_code=303)
 
 
 @router.post("/{exercise_id}/equipment")
@@ -261,4 +266,4 @@ async def edit_equipment(
     except ValueError as exc:
         return _detail(request, current_user, exercise, str(exc), selected)
     await db.commit()
-    return RedirectResponse(url=f"/exercises/{exercise_id}", status_code=303)
+    return _exercise_redirect(request, f"/exercises/{exercise_id}")
