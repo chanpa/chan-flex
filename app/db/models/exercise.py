@@ -101,13 +101,16 @@ class Exercise(Base):
     is_archived: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()
     )
+    source_id: Mapped[str | None] = mapped_column(String(36), unique=True)
+    public_author: Mapped[str | None] = mapped_column(String(100))
+    revisions: Mapped[list[dict] | None] = mapped_column(JSON)
     __table_args__ = (
         Index(
             "uq_shared_name",
             "name",
             unique=True,
-            sqlite_where=text("is_shared"),
-            postgresql_where=text("is_shared"),
+            sqlite_where=text("is_shared AND source_id IS NULL"),
+            postgresql_where=text("is_shared AND source_id IS NULL"),
         ),
         Index(
             "uq_personal_name",
@@ -142,6 +145,10 @@ class Exercise(Base):
     muscles: Mapped[list["ExerciseMuscle"]] = relationship(back_populates="exercise")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
 
+    @property
+    def revision_number(self) -> int:
+        return len(self.revisions or [])
+
 
 class ExerciseMuscle(Base):
     __tablename__ = "exercise_muscles"
@@ -151,3 +158,11 @@ class ExerciseMuscle(Base):
     muscle: Mapped[MuscleGroup] = mapped_column(Enum(MuscleGroup), primary_key=True)
     role: Mapped[MuscleRole] = mapped_column(Enum(MuscleRole), nullable=False)
     exercise: Mapped[Exercise] = relationship(back_populates="muscles")
+
+
+class SavedExercise(Base):
+    __tablename__ = "saved_exercises"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    exercise_id: Mapped[str] = mapped_column(
+        ForeignKey("exercises.id"), primary_key=True
+    )

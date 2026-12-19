@@ -33,12 +33,14 @@ def measurements(exercise: Exercise) -> list[str]:
 def reviewed_exercise(
     exercise: Exercise,
     *,
+    listing_id: str | None = None,
+    author: str | None = None,
     published_name: str | None = None,
     published_equipment: str | None = None,
 ) -> dict:
     supported = measurements(exercise)
     details = {
-        "id": exercise.id,
+        "id": listing_id or exercise.id,
         "name": published_name or exercise.name,
         "instructions": exercise.instructions,
         "description": exercise.description,
@@ -60,6 +62,8 @@ def reviewed_exercise(
         },
         "muscles": {m.muscle.value: m.role.value for m in exercise.muscles},
     }
+    if author or exercise.public_author:
+        details["author"] = author or exercise.public_author
     details["revision"] = hashlib.sha256(
         json.dumps(details, sort_keys=True).encode()
     ).hexdigest()
@@ -89,6 +93,7 @@ def prescribed_exercise(row: WorkoutExercise) -> Exercise:
     return Exercise(
         id=row.exercise_id,
         name=details["name"],
+        public_author=details.get("author"),
         exercise_type=ExerciseType(details["exercise_type"]),
         category=ExerciseCategory(details["category"]) if details["category"] else None,
         equipment=Equipment(details["equipment"]) if details["equipment"] else None,

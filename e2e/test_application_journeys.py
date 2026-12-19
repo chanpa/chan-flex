@@ -997,9 +997,15 @@ async def test_create_and_inspect_private_exercise(browser_app):
             email_verified=True,
             name="Other Playwright User",
         )
-        db.add(other_user)
+        workout = Workout(
+            program_id=browser_app["program_id"],
+            name="Published Exercise Workout",
+            day_number=2,
+        )
+        db.add_all([other_user, workout])
         db.flush()
         other_user_id = other_user.id
+        workout_id = workout.id
         db.commit()
     engine.dispose()
 
@@ -1199,6 +1205,69 @@ async def test_create_and_inspect_private_exercise(browser_app):
                 second_page.get_by_role("link", name="Community Single Leg RDL")
             ).to_have_count(0)
             assert (await second_page.goto(page.url)).status == 404
+            draft = page.url.split("?")[0]
+            filters = "?search=Single&category=hypertrophy&offset=20"
+            await page.goto(draft + filters)
+            await page.set_viewport_size({"width": 390, "height": 844})
+            await page.get_by_label("Public author name").fill("Coach R")
+            await page.get_by_role("button", name="Preview publication").click()
+            await expect(page.get_by_text("Slow hinge")).to_be_visible()
+            preview_nav = page.get_by_role("navigation", name="Breadcrumb")
+            await expect(
+                preview_nav.get_by_role("link", name="Exercises")
+            ).to_have_attribute("href", "/exercises/mine" + filters)
+            await page.get_by_role("link", name="Cancel").click()
+            await expect(page).to_have_url(draft + filters)
+            await page.get_by_label("Public author name").fill("Coach R")
+            await page.get_by_role("button", name="Preview publication").click()
+            await page.get_by_role("button", name="Publish Exercise").click()
+            listing = page.url
+            program = browser_app["base_url"] + "/programs/" + browser_app["program_id"]
+            await page.goto(f"{program}/workouts/{workout_id}")
+            await page.get_by_placeholder("Search exercises...").fill("Coach R")
+            await page.locator("#exercise-results").get_by_text("By Coach R").click()
+            await page.get_by_role("button", name="Add to Workout").click()
+            await expect(
+                page.get_by_role("link", name="Community Single Leg RDL · By Coach R")
+            ).to_be_visible()
+            await second_page.goto(listing)
+            await expect(
+                second_page.get_by_text("By Coach R", exact=False)
+            ).to_be_visible()
+            await second_page.get_by_role("button", name="Save Exercise").click()
+            await second_page.get_by_text("Report Exercise").click()
+            await second_page.get_by_label("Reason").fill("Private feedback")
+            await second_page.get_by_role(
+                "button", name="Submit private report"
+            ).click()
+            await expect(second_page.get_by_text("Report received")).to_be_visible()
+            await page.goto(draft)
+            await page.get_by_role("button", name="Withdraw Exercise").click()
+            await second_page.goto(browser_app["base_url"] + "/programs/saved")
+            await (
+                second_page.get_by_role("navigation", name="Content type")
+                .get_by_role("link", name="Exercises")
+                .click()
+            )
+            await expect(second_page.get_by_text("Unavailable")).to_be_visible()
+            published_draft = draft + "?from_published=true"
+            await page.goto(published_draft)
+            await page.get_by_role("button", name="Preview publication").click()
+            await expect(
+                preview_nav.get_by_role("link", name="Published")
+            ).to_have_attribute("href", "/exercises/published")
+            await page.get_by_role("link", name="Cancel").click()
+            await expect(page).to_have_url(published_draft)
+            await page.get_by_role("button", name="Preview publication").click()
+            await page.get_by_role("button", name="Republish Exercise").click()
+            await expect(page).to_have_url(listing + "?from_published=true")
+            await second_page.reload()
+            await second_page.get_by_role("link", name="View Exercise").click()
+            await expect(second_page).to_have_url(listing + "?from_saved=true")
+            await second_page.get_by_role("button", name="Remove from Saved").click()
+            await expect(second_page).to_have_url(
+                browser_app["base_url"] + "/exercises/saved"
+            )
         finally:
             await browser.close()
 
@@ -3113,6 +3182,11 @@ async def test_exercise_bookmark_and_filtered_return(browser_app, width):
             await page.goto(filtered)
             await page.get_by_role("link", name="Playwright Bench Press").click()
             await expect(breadcrumb).to_contain_text("Discover")
+            filtered_detail = page.url
+            await page.get_by_role("button", name="Save Exercise").click()
+            await page.get_by_role("button", name="Remove from Saved").click()
+            await expect(page).to_have_url(filtered_detail)
+            await expect(breadcrumb).to_contain_text("Discover")
             await breadcrumb.get_by_role("link", name="Exercises").click()
             await expect(page).to_have_url(filtered)
             await expect(page.locator("#filter-type")).to_have_value("strength")
@@ -3122,5 +3196,105 @@ async def test_exercise_bookmark_and_filtered_return(browser_app, width):
             assert await page.evaluate(
                 "document.documentElement.scrollWidth <= window.innerWidth"
             )
+        finally:
+            await browser.close()
+
+
+async def test_program_exercise_approval(browser_app):
+    base = browser_app["base_url"]
+    program = base + "/programs/" + browser_app["program_id"]
+    workout = program + "/workouts/" + browser_app["workout_id"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            context = await browser.new_context(viewport={"width": 390, "height": 844})
+            await context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base,
+                    }
+                ]
+            )
+            page = await context.new_page()
+            await page.goto(workout)
+            anchor = await page.locator(
+                "[data-workout-exercise-id]"
+            ).first.get_attribute("data-workout-exercise-id")
+            for name in ("Pool swim", "Lake swim"):
+                await page.request.post(
+                    base + "/exercises",
+                    form={
+                        "name": name,
+                        "exercise_type": "cardio",
+                        "activity_type": "swimming",
+                        "instructions": "Gentle kick",
+                    },
+                )
+                [private] = await (
+                    await page.request.get(base + "/exercises/search?q=" + name)
+                ).json()
+                assert (
+                    await page.request.post(
+                        workout + "/exercises",
+                        form={
+                            "exercise_id": private["id"],
+                            "duration": "00:10:00",
+                            "alternative_to": anchor,
+                        },
+                    )
+                ).ok
+            await page.goto(program + "/publish")
+            await page.get_by_label("Public author name").fill("Swim coach")
+            await page.get_by_label("Publish Pool swim").check()
+            preview = page.get_by_role("button", name="Preview all publications")
+            await preview.click()
+            await expect(page.get_by_label("Publish Lake swim")).to_be_focused()
+            await page.get_by_label("Publish Lake swim").check()
+            await preview.click()
+            await expect(
+                page.get_by_role("heading", name="Publish Pool swim · By Swim coach")
+            ).to_be_visible()
+            await page.get_by_role("link", name="Cancel").click()
+            assert all(
+                item["private"]
+                for item in await (
+                    await page.request.get(base + "/exercises/search?q=swim")
+                ).json()
+            )
+            await page.goto(program + "/publish")
+            await page.get_by_role("link", name="Replace Lake swim").click()
+            await expect(
+                page.get_by_role("heading", name="Edit Exercise")
+            ).to_be_visible()
+            await page.goto(program + "/publish")
+            await page.get_by_label("Public author name").fill("Swim coach")
+            await page.get_by_label("Publish Pool swim").check()
+            await page.get_by_label("Publish Lake swim").check()
+            await preview.click()
+            await page.get_by_label("Strength").check()
+            await page.get_by_label("Experience").select_option("intermediate")
+            await page.get_by_label("Sessions per week").fill("3")
+            await page.get_by_role("button", name="Confirm publication").click()
+            await (
+                page.get_by_role("navigation", name="Content type")
+                .get_by_role("link", name="Exercises")
+                .click()
+            )
+            for name in ("Pool swim", "Lake swim"):
+                await expect(
+                    page.get_by_role("listitem")
+                    .filter(has_text=name)
+                    .get_by_role("link", name="Manage publication")
+                ).to_be_visible()
+            await page.get_by_role("link", name="Manage publication").first.click()
+            published = page.get_by_role("navigation", name="Breadcrumb").get_by_role(
+                "link", name="Published Exercises"
+            )
+            await expect(published).to_be_visible()
+            await page.get_by_role("link", name="View listing").click()
+            await published.click()
+            await expect(page).to_have_url(base + "/exercises/published")
         finally:
             await browser.close()

@@ -1,4 +1,4 @@
-"""Print private Community Program reports for authorized server operators."""
+"""Print private Community Program and Exercise reports for authorized server operators."""
 
 import asyncio
 import json

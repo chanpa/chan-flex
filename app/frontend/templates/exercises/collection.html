@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ destination }} Exercises — ChanFlex{% endblock %}
+{% block content %}
+    {% include 'programs/_navigation.html' %}
+    <h1 class="display text-3xl font-bold mb-6">{{ destination }} Exercises</h1>
+    <ul>
+        {% for movement in movements %}
+            <li class="border-t border-theme py-4 wrap-anywhere">
+                <strong>{{ movement.name }}</strong> ·
+                {{ movement.public_author or ('Community' if movement.created_by else 'Official') }}
+                {% if destination == 'Published' %}
+                    · Revision {{ movement.revisions|length }} ·
+                    {{ 'Withdrawn' if movement.is_archived else 'Published' }}
+                    <a
+                        class="btn-ghost"
+                        href="/exercises/{{ movement.source_id }}?from_published=true"
+                        >Manage publication</a
+                    >
+                {% elif movement.is_archived %}
+                    · Unavailable
+                    <form
+                        action="/exercises/{{ movement.id }}/unsave?from_saved=true"
+                        method="post"
+                    >
+                        <button class="btn-ghost">Remove</button>
+                    </form>
+                {% else %}
+                    <a
+                        class="btn-ghost"
+                        href="/exercises/{{ movement.id }}?from_saved=true"
+                        >View Exercise</a
+                    >
+                {% endif %}
+            </li>
+        {% else %}
+            <li>No {{ destination|lower }} Exercises yet.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

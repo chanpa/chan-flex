@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Preview Exercise — ChanFlex{% endblock %}
+{% block content %}
+    {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
+    {{ breadcrumb("Preview Exercise") }}
+    <h1 class="display text-3xl font-bold my-4">Preview Community Exercise</h1>
+    <p class="mb-4">
+        This revision will be visible in Discover. Existing copies keep their
+        reviewed details.
+    </p>
+    {% include "exercises/_release.html" %}
+    <form
+        method="post"
+        action="/exercises/{{ release.draft.id }}/publish{{ query_suffix }}"
+        class="mt-4"
+    >
+        <input type="hidden" name="display_name" value="{{ release.author }}" />
+        <input
+            type="hidden"
+            name="preview_digest"
+            value="{{ release.digest }}"
+        />
+        <button class="btn-primary">{{ release.action }} Exercise</button>
+        <a
+            class="btn-ghost"
+            href="/exercises/{{ release.draft.id }}{{ query_suffix }}"
+            >Cancel</a
+        >
+    </form>
+{% endblock %}

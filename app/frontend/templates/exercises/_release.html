@@ -1,0 +1,22 @@
+<section class="border border-theme p-5 space-y-3 wrap-anywhere">
+    <h2 class="display text-xl font-bold">
+        {{ release.action }} {{ release.draft.name }} · By {{ release.author }}
+    </h2>
+    {% set movement=release.details %}
+    <p>
+        {{ movement.exercise_type }} ·
+        {{ movement.activity_type or movement.category }} ·
+        {{ movement.equipment or 'No equipment' }}
+    </p>
+    <p>
+        Required equipment ·
+        {{ 'Unknown' if movement.requirements is none else movement.requirements|join(', ') or 'None' }}
+    </p>
+    <p>Measurements · {{ movement.measurements|join(', ') }}</p>
+    {% for muscle, role in movement.muscles.items() %}
+        <p>{{ muscle }} · {{ role }}</p>
+    {% endfor %}
+    {% for value in [movement.description,movement.instructions,movement.video_url] if value %}
+        <p class="whitespace-pre-line">{{ value }}</p>
+    {% endfor %}
+</section>

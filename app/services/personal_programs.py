@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -125,6 +125,7 @@ async def _install_workouts(
         exercise = existing.get(key)
         if (
             not exercise
+            or exercise.is_archived
             or not compatible(exercise, details)
             or (
                 not option.exercise
@@ -158,10 +159,13 @@ async def _install_workouts(
 async def _resolve_exercise_ids(
     db: AsyncSession, names: set[str], source: Source
 ) -> dict[str, str]:
+    # A name alone cannot identify a Community publication.
+    legacy_or_seed = and_(Exercise.is_shared, Exercise.source_id.is_(None))
     if source == "sample":
         exercises = await db.execute(
             select(Exercise.name, Exercise.id).where(
-                Exercise.is_shared, Exercise.name.in_(names)
+                legacy_or_seed,
+                Exercise.name.in_(names),
             )
         )
         exercise_ids = dict(exercises.all())
@@ -180,7 +184,10 @@ async def _resolve_exercise_ids(
     shared_names = await db.scalars(select(Exercise.name).where(Exercise.is_shared))
     matching = [name for name in shared_names if name.casefold() in folded]
     found = await db.scalars(
-        select(Exercise).where(Exercise.is_shared, Exercise.name.in_(matching))
+        select(Exercise).where(
+            legacy_or_seed,
+            Exercise.name.in_(matching),
+        )
     )
     existing = {exercise.name: exercise for exercise in found}
     exercise_ids = {}
@@ -218,7 +225,8 @@ async def _resolve_exercise_ids(
                         break
                     concurrent = await db.scalar(
                         select(Exercise).where(
-                            Exercise.is_shared, Exercise.name == candidate
+                            legacy_or_seed,
+                            Exercise.name == candidate,
                         )
                     )
                     if concurrent and _matches_seed(concurrent, definition):

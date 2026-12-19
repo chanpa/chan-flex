@@ -54,12 +54,24 @@
             {% endfor %}
         </section>
     {% endfor %}
-    <form method="post" class="mt-8 border-t border-theme pt-6 space-y-6">
+    {% for release in preview.releases %}{% include 'exercises/_release.html' %}{% endfor %}
+    <form
+        method="post"
+        action="/programs/{{ request.path_params.program_id }}/publish"
+        class="mt-8 border-t border-theme pt-6 space-y-6"
+    >
         <input
             type="hidden"
             name="preview_digest"
             value="{{ preview.digest }}"
         />
+        {% for release in preview.releases %}
+            <input
+                type="hidden"
+                name="publish_exercise"
+                value="{{ release.draft.id }}"
+            />
+        {% endfor %}
         <h2 class="display text-xl font-bold">Publication details</h2>
         <div>
             <label class="block font-semibold mb-2" for="display-name"
@@ -70,7 +82,8 @@
                 aria-describedby="author-name-help"
                 class="input-field"
                 name="display_name"
-                value="{{ form.get('display_name', '') if form else (publication.display_name if publication else '') }}"
+                {% if preview.releases %}readonly{% endif %}
+                value="{{ preview.releases[0].author if preview.releases else form.get('display_name', '') if form else (publication.display_name if publication else '') }}"
                 required
             />
             <p id="author-name-help" class="mt-2 text-sm text-muted">
@@ -142,5 +155,12 @@
                 Confirm publication
             {% endif %}
         </button>
+        {% if preview.releases %}
+            <a
+                class="btn-ghost"
+                href="/programs/{{ request.path_params.program_id }}"
+                >Cancel</a
+            >
+        {% endif %}
     </form>
 {% endblock %}

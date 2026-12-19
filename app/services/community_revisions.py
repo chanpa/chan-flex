@@ -150,6 +150,8 @@ def _workout_changes(
 
 def _prescription(row: PublishedOption, previous: PublishedOption | None) -> str:
     details = [row.name]
+    if row.exercise and row.exercise.get("author"):
+        details.append(f"By {row.exercise['author']}")
     if row.sets:
         details.append(f"{row.sets} sets × {row.reps} reps")
     if row.rest_seconds is not None:

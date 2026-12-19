@@ -424,6 +424,7 @@ async def withdraw_publication(
     return RedirectResponse("/programs/published", status_code=303)
 
 
+@router.post("/{program_id}/publish/preview", response_class=HTMLResponse)
 @router.get("/{program_id}/publish", response_class=HTMLResponse)
 async def publish_preview(
     request: Request,
@@ -432,7 +433,12 @@ async def publish_preview(
     current_user: User = Depends(require_current_user),
 ):
     try:
-        preview = await CommunityPublications(db, current_user.id).preview(program_id)
+        form = await request.form()
+        preview = await CommunityPublications(db, current_user.id).preview(
+            program_id,
+            tuple(form.getlist("publish_exercise")),
+            str(form.get("display_name", "")).strip(),
+        )
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanUnavailable as exc:
@@ -497,6 +503,7 @@ async def publish_program(
         goals=[str(goal) for goal in form.getlist("goal")],
         experience=str(form.get("experience", "")),
         frequency=str(form.get("weekly_frequency", "")),
+        approved=tuple(form.getlist("publish_exercise")),
     )
     try:
         correction = await CommunityPublications(db, current_user.id).confirm(

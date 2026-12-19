@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "exercises/_source.html" import private_label %}
+{% from "exercises/_source.html" import session_exercise_link %}
 {% import "sessions/_cardio.html" as cardio_ui %}
 {% import "progress/_record.html" as record_ui %}
 {% macro summary_stat(value, label) %}
@@ -105,12 +105,7 @@
                 >
                     <div>
                         {% if we %}
-                            <a
-                                href="/exercises/{{ we.exercise.id }}"
-                                class="display font-bold text-lg sm:text-xl uppercase hover:[color:var(--accent)] transition-colors"
-                                >{{ card.prescribed_name or we.prescribed_name }}</a
-                            >
-                            {{ private_label(we.exercise) }}
+                            {{ session_exercise_link(card, "text-lg sm:text-xl") }}
                             {% set target = card.target %}
                             {% if target and target.sets %}
                                 <p class="text-sm text-muted">

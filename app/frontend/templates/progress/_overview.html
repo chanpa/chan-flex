@@ -1,3 +1,4 @@
+{% from "exercises/_source.html" import exercise_label %}
 {% import "progress/_frequency_chart.html" as chart %}
 <div id="progress-view">
     {% if recent_records %}
@@ -24,7 +25,7 @@
                         <a
                             class="progress-link"
                             href="/sessions/{{ record.session_id }}"
-                            >{{ record.exercise_name }}</a
+                            >{{ exercise_label(record.exercise_name, record.author) }}</a
                         >
                         <span
                             >{{ record.label }} record:

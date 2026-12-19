@@ -34,5 +34,5 @@
 {% if destination == "Programs" %}
     {{ tabs("Program filter", [('Unarchived', '/programs/mine'), ('Archived', '/programs?archived=true')], 'Archived' if archived else 'Unarchived') }}
 {% elif destination in ("Saved", "Published") %}
-    {{ tabs("Content type", [('Programs', '/programs/saved' if destination == 'Saved' else '/programs/published')], 'Programs') }}
+    {{ tabs("Content type", [('Programs', '/programs/saved' if destination == 'Saved' else '/programs/published'), ('Exercises', '/exercises/saved' if destination == 'Saved' else '/exercises/published')], content_type or 'Programs') }}
 {% endif %}

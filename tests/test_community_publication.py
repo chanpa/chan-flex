@@ -1776,3 +1776,103 @@ async def add_private_alternative(client, workout_with_exercise):
         },
     )
     assert added.status_code == 303
+
+
+async def test_exercise_consent_across_alternatives(
+    client,
+    published_program,
+    workout_with_exercise,
+    anonymous_client,
+    login_as,
+    db_session,
+):
+    visitor = User(google_id="visitor", email="visitor@example.test")
+    db_session.add(visitor)
+    await db_session.commit()
+    await db_session.refresh(visitor)
+    login_as(anonymous_client, visitor.id)
+    reader = anonymous_client
+    url, listing_id, _ = published_program
+    public = f"/programs/discover/{listing_id}"
+    await add_private_alternative(client, workout_with_exercise)
+    [private] = (await client.get("/exercises/search?q=Private")).json()
+    path = "/exercises/" + private["id"]
+    choices = {"publish_exercise": private["id"], "display_name": "Coach Jo"}
+    preview = await client.post(url + "/preview", data=choices)
+    assert "Secret cue" in preview.text and "Coach Jo" in preview.text
+    data = {**choices, **publication_data_with_preview_digest(preview.text)}
+    assert (
+        await client.post(url, data={**data, "publish_exercise": ""})
+    ).status_code == 409
+    assert (
+        await client.post(url, data={**data, "display_name": "Someone else"})
+    ).status_code == 409
+    await client.post(
+        path + "/edit",
+        data={
+            "instructions": "New cue",
+            "description": "Swim slowly",
+            "video_url": "https://example.test/swim",
+        },
+    )
+    assert (await client.post(url, data=data)).status_code == 409
+    assert "Private swim" not in (await reader.get("/exercises")).text
+    assert "Private swim" not in (await reader.get(public)).text
+    preview = await client.post(url + "/preview", data=choices)
+    data.update(publication_data_with_preview_digest(preview.text))
+    assert (await client.post(url, data=data)).status_code == 303
+    assert "New cue" in (await reader.get(public)).text
+    [shared] = (await reader.get("/exercises/search?q=Private")).json()
+    assert shared["author"] == "Coach Jo"
+    copy = (await reader.post(public + "/follow")).headers["location"]
+    workout = findall(
+        r'href="(' + copy + r'/workouts/[a-f0-9-]+)"', (await reader.get(copy)).text
+    )[0]
+    assert "New cue" in (await reader.get(workout)).text
+    variation = publication_data_with_preview_digest(
+        (await reader.get(copy + "/publish")).text
+    )
+    assert (
+        await client.post(path + "/withdraw", data={"revision": 1})
+    ).status_code == 303
+    for page in (workout, public):
+        details = (await reader.get(page)).text
+        assert "New cue" in details and "Swim slowly" in details
+        assert 'href="https://example.test/swim"' in details
+    assert (await reader.post(copy + "/publish", data=variation)).status_code == 409
+    assert "Replace Private swim" in compact_html(
+        (await reader.get(copy + "/publish")).text
+    )
+    assert (await client.post(url + "/preview", data=choices)).status_code == 409
+    assert "New cue" in (await reader.get(public)).text
+    newcomer = User(google_id="newcomer", email="newcomer@example.test")
+    db_session.add(newcomer)
+    await db_session.commit()
+    await db_session.refresh(newcomer)
+    reader.cookies.clear()
+    login_as(reader, newcomer.id)
+    assert (await reader.post(public + "/follow")).status_code == 409
+    workout = workout_with_exercise["workout"]
+    editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    [_, option] = findall(
+        r'href="\?edit_id=([^#]+)#exercise-editor"', (await client.get(editor)).text
+    )
+    [replacement] = (await client.get("/exercises/search?q=Regression")).json()
+    assert (
+        await client.post(
+            editor + "/exercises",
+            data={
+                "edit_id": option,
+                "exercise_id": replacement["id"],
+                "sets": "2",
+                "reps": "8",
+            },
+        )
+    ).status_code == 303
+    stale = await client.post(url, data=data)
+    assert stale.status_code == 409
+    assert "Review a fresh preview" in stale.text
+    corrected = publication_data_with_preview_digest((await client.get(url)).text)
+    assert (await client.post(url, data=corrected)).status_code == 303
+    assert "New cue" not in (await reader.get(public)).text
+    assert (await reader.post(public + "/follow")).status_code == 303

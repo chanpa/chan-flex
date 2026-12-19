@@ -5,7 +5,7 @@ from itertools import groupby
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Workout, WorkoutExercise
+from app.db.models import Exercise, Workout, WorkoutExercise
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutExerciseCreate
@@ -15,7 +15,14 @@ from app.services.cardio_targets import (
     target_units,
 )
 from app.services.exercise_revisions import prescribed_exercise
-from app.services.plan_writes import PlanNotFound
+from app.services.plan_writes import PlanNotFound, PlanUnavailable
+
+
+def check_selection(exercise: Exercise, revision: object) -> None:
+    if exercise.revisions and revision != str(exercise.revision_number):
+        raise PlanUnavailable(
+            "Review the current Exercise before adding it to this Workout."
+        )
 
 
 class WorkoutEditor:
@@ -56,6 +63,24 @@ class WorkoutEditor:
             self.groups.pop(index)
         self._number_positions(range(1, len(self.groups) + 1))
 
+    def adopt(self, option_id: str, revision: str):
+        _, option = self._find(option_id)
+        exercise = option.exercise
+        if (
+            not exercise.revisions
+            or exercise.is_archived
+            or str(exercise.revision_number) != revision
+        ):
+            raise PlanUnavailable("Review the current Exercise before adopting.")
+        self._retain(option, exercise.revisions[-1])
+
+    @staticmethod
+    def _retain(option: WorkoutExercise, details: dict):
+        option.published_equipment = {
+            "exercise": details,
+            "requirements": details["requirements"],
+        }
+
     async def prescribe(self, values: WorkoutExerciseCreate, user_id: str) -> None:
         original = self._find(values.edit_id)[1] if values.edit_id else None
         if original and original.exercise_id == values.exercise_id:
@@ -66,8 +91,11 @@ class WorkoutEditor:
             )
             if exercise is None or exercise.is_archived:
                 raise PlanNotFound("Exercise not found")
+            check_selection(exercise, values.exercise_revision)
         prescription = build_prescription(exercise, values)
         option = self._option_for(values)
+        if option is not original and exercise.revisions:
+            self._retain(option, exercise.revisions[-1])
         _edit_prescription(option, prescription)
         option.notes = values.notes
 

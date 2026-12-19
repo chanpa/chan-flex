@@ -4,10 +4,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import User
+from app.db.models import User, CommunityReport, Exercise
 from app.db.models.exercise import (
+    SavedExercise,
     ActivityType,
     Equipment,
     ExerciseCategory,
@@ -25,6 +27,7 @@ from app.services.activity_types import (
     exercise_supported_measurements,
     measurement_display,
 )
+from app.services.community_reports import has_report, file_report
 from app.services.equipment import (
     NONE,
     REQUIREMENT_OPTIONS,
@@ -32,6 +35,8 @@ from app.services.equipment import (
     describe_requirements,
     parse_requirements,
 )
+from app.services.exercise_publication import publication, Release
+from app.services.user_writes import lock_user_writes
 from app.services.muscles import MUSCLE_ROLE_COLORS
 from app.services.workout_views import workout_exercise_selection
 
@@ -149,6 +154,38 @@ async def new_exercise_form(
     )
 
 
+@router.get("/saved", response_class=HTMLResponse)
+@router.get("/published", response_class=HTMLResponse)
+async def exercise_collection(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    saved = request.url.path.endswith("/saved")
+    query = (
+        select(Exercise).where(Exercise.is_shared).order_by(Exercise.name, Exercise.id)
+    )
+    if saved:
+        query = query.join(SavedExercise).where(
+            SavedExercise.user_id == current_user.id
+        )
+    else:
+        query = query.where(
+            Exercise.created_by == current_user.id, Exercise.source_id.is_not(None)
+        )
+    return render(
+        request,
+        "exercises/collection.html",
+        {
+            "destination": "Saved" if saved else "Published",
+            "content_type": "Exercises",
+            "movements": (await db.scalars(query)).all(),
+        },
+        current_user=current_user,
+        active_page="library",
+    )
+
+
 @router.get("/{exercise_id}", response_class=HTMLResponse)
 async def get_exercise(
     request: Request,
@@ -158,10 +195,22 @@ async def get_exercise(
 ):
     repo = ExerciseRepository(db)
     exercise = await repo.get_by_id(exercise_id, current_user.id)
-    if not exercise:
+    if not exercise or (exercise.is_shared and exercise.is_archived):
         raise HTTPException(status_code=404, detail="Exercise not found")
 
-    return _detail(request, current_user, exercise)
+    if exercise.is_shared:
+        key = (current_user.id, exercise_id)
+        return _detail(
+            request,
+            current_user,
+            exercise,
+            saved=await db.get(SavedExercise, key),
+            reported=exercise.revisions
+            and await has_report(db, *key, exercise.revision_number),
+        )
+    return _detail(
+        request, current_user, exercise, listing=await publication(db, exercise.id)
+    )
 
 
 def _detail(
@@ -172,9 +221,17 @@ def _detail(
     selected=None,
     attempted_equipment=None,
     *,
+    saved=None,
+    reported=None,
+    listing=None,
     draft=None,
     edit_error=None,
 ):
+    from_published = (
+        request.query_params.get("from_published") == "true"
+        and exercise.created_by == current_user.id
+        and bool(listing or exercise.source_id)
+    )
     equipment = exercise.equipment.value if exercise.equipment else ""
     if selected is None:
         selected = (
@@ -198,6 +255,10 @@ def _detail(
         status_code=422 if error or edit_error else 200,
         context={
             "exercise": exercise,
+            "listing": listing,
+            "from_published": from_published,
+            "saved": saved,
+            "reported": reported,
             "requirements_label": describe_requirements(exercise.requirements),
             "equipment_error": error,
             "edit_error": edit_error,
@@ -214,7 +275,11 @@ def _detail(
             ),
         },
         current_user=current_user,
-        active_page="discover" if exercise.is_shared else "library",
+        active_page="discover"
+        if exercise.is_shared
+        and not from_published
+        and request.query_params.get("from_saved") != "true"
+        else "library",
     )
 
 
@@ -301,6 +366,7 @@ async def edit_equipment(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    await lock_user_writes(db, current_user.id)
     exercise = await _personal_exercise(db, exercise_id, current_user)
     form = await request.form()
     selected = form.getlist("requirements")
@@ -323,9 +389,131 @@ async def edit_equipment(
             EquipmentContext(context.name, category or None, context.activity_type),
         )
     except ValueError as exc:
-        return _detail(request, current_user, exercise, str(exc), selected, category)
+        return _detail(
+            request,
+            current_user,
+            exercise,
+            str(exc),
+            selected,
+            category,
+            listing=await publication(db, exercise.id),
+        )
     exercise.equipment = Equipment(category) if category else None
     exercise.requirements = requirements
+    await db.commit()
+    return _exercise_redirect(request, f"/exercises/{exercise_id}")
+
+
+@router.post("/{exercise_id}/publish/preview")
+@router.post("/{exercise_id}/publish")
+async def publish_exercise(
+    request: Request,
+    exercise_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    await lock_user_writes(db, current_user.id)
+    exercise = await _personal_exercise(db, exercise_id, current_user)
+    name = str(form.get("display_name", "")).strip()
+    if not 1 <= len(name) <= 100:
+        raise HTTPException(422, "Choose a public name up to 100 characters.")
+    release = Release(exercise, await publication(db, exercise_id), name)
+    from_published = (
+        bool(release.listing) and request.query_params.get("from_published") == "true"
+    )
+    if request.url.path.endswith("/preview"):
+        return render(
+            request,
+            "exercises/publish.html",
+            {
+                "release": release,
+                "from_published": from_published,
+            },
+            current_user=current_user,
+            active_page="library",
+        )
+    if form.get("preview_digest") != release.digest:
+        raise HTTPException(409, "Exercise or listing changed. Review a new preview.")
+    listing = release.apply(db)
+    url = f"/exercises/{listing.id}" + (
+        "?from_published=true" if from_published else ""
+    )
+    await db.commit()
+    return RedirectResponse(url, 303)
+
+
+@router.post("/{exercise_id}/withdraw")
+async def withdraw_exercise(
+    request: Request,
+    exercise_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    await lock_user_writes(db, current_user.id)
+    await _personal_exercise(db, exercise_id, current_user)
+    listing = await publication(db, exercise_id)
+    if (
+        not listing
+        or listing.is_archived
+        or form.get("revision") != str(listing.revision_number)
+    ):
+        raise HTTPException(409, "Review the current publication before withdrawing.")
+    listing.is_archived = True
+    await db.commit()
+    return RedirectResponse("/exercises/published", 303)
+
+
+async def _active_catalog_exercise(db: AsyncSession, exercise_id: str) -> Exercise:
+    exercise = await ExerciseRepository(db).get_by_id(exercise_id)
+    if not exercise or exercise.is_archived:
+        raise HTTPException(404, "Exercise not found")
+    return exercise
+
+
+@router.post("/{exercise_id}/save")
+@router.post("/{exercise_id}/unsave")
+@router.post("/{exercise_id}/report")
+async def catalog_action(
+    request: Request,
+    exercise_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    key = (current_user.id, exercise_id)
+    if request.url.path.endswith("/report"):
+        exercise = await _active_catalog_exercise(db, exercise_id)
+        if exercise.created_by == current_user.id:
+            raise HTTPException(403, "Authors cannot report their own listing")
+        revision = exercise.revision_number
+        if not revision or str(revision) != form.get("revision"):
+            raise HTTPException(409, "Review the current revision before reporting.")
+        reason = str(form.get("reason", "")).strip()
+        if not reason:
+            raise HTTPException(422, "Enter a reason.")
+        report = CommunityReport(
+            reporter_id=current_user.id,
+            listing_id=exercise_id,
+            revision=revision,
+            reason=reason,
+            snapshot={"kind": "exercise", **exercise.revisions[-1]},
+        )
+        if not await file_report(db, report):
+            raise HTTPException(503, "We couldn't save your report. Please try again.")
+        return _exercise_redirect(request, f"/exercises/{exercise_id}")
+    await lock_user_writes(db, current_user.id)
+    if request.url.path.endswith("/unsave"):
+        if bookmark := await db.get(SavedExercise, key):
+            await db.delete(bookmark)
+        await db.commit()
+        if request.query_params.get("from_saved") == "true":
+            return RedirectResponse("/exercises/saved", 303)
+        return _exercise_redirect(request, f"/exercises/{exercise_id}")
+    await _active_catalog_exercise(db, exercise_id)
+    if not await db.get(SavedExercise, key):
+        db.add(SavedExercise(user_id=current_user.id, exercise_id=exercise_id))
     await db.commit()
     return _exercise_redirect(request, f"/exercises/{exercise_id}")
 
@@ -338,6 +526,7 @@ async def manage_personal_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    await lock_user_writes(db, current_user.id)
     exercise = await _personal_exercise(db, exercise_id, current_user)
     if action == "edit":
         form = await request.form()
@@ -348,7 +537,12 @@ async def manage_personal_exercise(
             )
         if message := video_url_error(form.get("video_url")):
             return _detail(
-                request, current_user, exercise, draft=form, edit_error=message
+                request,
+                current_user,
+                exercise,
+                draft=form,
+                edit_error=message,
+                listing=await publication(db, exercise.id),
             )
         exercise.description = form.get("description") or None
         exercise.instructions = form.get("instructions") or None

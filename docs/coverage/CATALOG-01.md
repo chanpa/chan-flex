@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_program_exercise_approval` opens Manage publication from Published Exercises, checks its breadcrumb, opens View listing and follows the breadcrumb back to Published Exercises.
+
+`test_create_and_inspect_private_exercise` saves another author’s Exercise, sees Unavailable under Saved → Exercises and opens the republished listing from the same bookmark. Removing it there returns to Saved Exercises. `test_exercise_bookmark_and_filtered_return` removes a bookmark in Discover and follows the breadcrumb to the same filtered results on mobile and desktop.
+
 `test_official_program_discovery_from_programs` checks Programs is selected in Saved and Published, opens a saved listing, removes it and follows Discover Programs from empty Saved at 390px and 1280px.
 
 ## Other evidence and remaining checks
@@ -11,3 +15,5 @@
 `test_update_and_withdraw_require_current_review` checks the same listing across three separate HTTP requests during withdrawal. Discover omits it, Saved retains a Remove action with no preview link, and Published shows the author a republish link, one save and one follower. After republication, the original bookmark opens the updated listing and links to the follower’s prior copy. The Program Catalog derives the author’s counts independently of public visibility. The exact counts during withdrawal have SQLite HTTP coverage only.
 
 `test_official_upgrade_review_preserves_history` saves Beginner 5×5 before upgrading, checks the same saved link after two upgrades and finds Goblet Squat at that address while the personal Workout remains unchanged.
+
+`test_exercise_bookmarks_and_reports` checks separate accounts, Official and Community bookmarks, updated cues, withdrawal, republication and removal.

@@ -2,9 +2,12 @@ import hashlib
 import json
 from dataclasses import dataclass
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.db.models import CommunityProgram, Program
+from app.db.models import CommunityProgram, Program, Exercise
+from app.services.exercise_publication import Release, publication
 from app.repositories.program_repo import ProgramRepository
 from app.services.community_revisions import capture_revision
 from app.services.plan_writes import PlanNotFound, PlanUnavailable
@@ -14,15 +17,17 @@ from app.services.user_writes import lock_user_writes
 
 
 class PrivateExercises(PlanUnavailable):
-    def __init__(self, choices: list[tuple[str, str, str]], *, has_listing: bool):
+    def __init__(self, choices, drafts, *, has_listing: bool):
         super().__init__(
-            "Replace each private Exercise with a shared Exercise before publishing."
+            "Approve publication of each private Exercise or replace it in the Workout with a catalog Exercise. Withdrawn Exercises must be replaced."
         )
         self.choices = choices
+        self.drafts = drafts
         self.has_listing = has_listing
 
 
-def snapshot_program(program: Program) -> dict:
+def snapshot_program(program: Program, releases: tuple[Release, ...] = ()) -> dict:
+    reviewed = {release.draft.id: release.details for release in releases}
     return {
         "name": program.name,
         "description": program.description or "",
@@ -30,7 +35,7 @@ def snapshot_program(program: Program) -> dict:
         "rest_days": program.rest_days,
         "duration_weeks": program.duration_weeks,
         "workouts": [
-            snapshot_workout(workout)
+            snapshot_workout(workout, reviewed)
             for workout in program.workouts
             if not workout.is_archived
         ],
@@ -43,10 +48,12 @@ class PublicationPreview:
     listing: CommunityProgram | None
     source_id: str | None = None
     source_author: str | None = None
+    releases: tuple[Release, ...] = ()
 
     @property
     def digest(self) -> str:
         content = [self.snapshot, self.source_id, self.source_author]
+        content.extend(r.digest for r in self.releases)
         if self.listing:
             content.extend(
                 [self.listing.id, self.listing.revision, self.listing.withdrawn]
@@ -60,6 +67,7 @@ class PublicationDetails:
     goals: list[str]
     experience: str
     frequency: str
+    approved: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -85,7 +93,14 @@ class CommunityPublications:
         listing.withdrawn = True
         await self.db.commit()
 
-    async def preview(self, program_id: str) -> PublicationPreview:
+    async def preview(
+        self,
+        program_id: str,
+        approved: tuple[str, ...] = (),
+        author: str = "",
+        *,
+        lock: bool = False,
+    ) -> PublicationPreview:
         program = await ProgramRepository(self.db).get_for_publication(
             program_id, self.author_id
         )
@@ -93,25 +108,76 @@ class CommunityPublications:
             raise PlanNotFound("Program not found")
         catalog = ProgramCatalog(self.db)
         listing = await catalog.publication(self.author_id, program_id)
-        private = [
-            (workout.id, item.id, item.exercise.name)
-            for workout in program.available_workouts
-            for item in workout.exercises
-            if not item.exercise.is_shared
+        options = [
+            (w.id, item) for w in program.available_workouts for item in w.exercises
         ]
-        if private:
-            raise PrivateExercises(private, has_listing=listing is not None)
-        snapshot = snapshot_program(program)
+        if lock:
+            # Serialize redistribution against withdrawal by other authors.
+            await self.db.execute(
+                select(Exercise)
+                .where(
+                    Exercise.id.in_([item.exercise_id for _, item in options]),
+                    Exercise.source_id.is_not(None),
+                )
+                .options(selectinload(Exercise.muscles))
+                .order_by(Exercise.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        choices = []
+        drafts = {}
+        blocked = False
+        for workout_id, item in options:
+            exercise = item.exercise
+            if exercise.is_shared and not exercise.is_archived:
+                continue
+            choices.append(
+                (
+                    workout_id,
+                    item.id,
+                    item.prescribed_name,
+                    (item.reviewed_exercise or {}).get("author"),
+                )
+            )
+            if exercise.is_shared or exercise.created_by != self.author_id:
+                blocked = True
+                continue
+            if exercise.id not in drafts:
+                release = Release(
+                    exercise, await publication(self.db, exercise.id), author
+                )
+                if release.listing and release.listing.is_archived:
+                    blocked = True
+                else:
+                    drafts[exercise.id] = release
+        if approved and not choices:
+            raise PlanUnavailable("The Program no longer contains private Exercises.")
+        if (
+            blocked
+            or sorted(approved) != sorted(drafts)
+            or (drafts and not 1 <= len(author) <= 100)
+        ):
+            raise PrivateExercises(
+                choices,
+                () if blocked else drafts.values(),
+                has_listing=listing is not None,
+            )
+        releases = tuple(drafts.values())
+        snapshot = snapshot_program(program, releases)
         source = await catalog.variation_source(program)
         if source:
             snapshot["source_name"] = source.name
-            return PublicationPreview(snapshot, listing, source.id, source.author)
-        return PublicationPreview(snapshot, listing)
+            return PublicationPreview(
+                snapshot, listing, source.id, source.author, releases
+            )
+        return PublicationPreview(snapshot, listing, releases=releases)
 
     async def _reviewed_preview(
-        self, program_id: str, digest: str
+        self, program_id: str, digest: str, details: PublicationDetails
     ) -> PublicationPreview:
-        preview = await self.preview(program_id)
+        preview = await self.preview(
+            program_id, details.approved, details.display_name.strip(), lock=True
+        )
         if digest != preview.digest:
             raise PlanUnavailable(
                 "Program or listing changed. Review a fresh preview before publishing."
@@ -140,10 +206,12 @@ class CommunityPublications:
 
         if not errors:
             await lock_user_writes(self.db, self.author_id)
-        preview = await self._reviewed_preview(program_id, digest)
+        preview = await self._reviewed_preview(program_id, digest, details)
         if errors:
             return PublicationCorrection(preview, errors)
 
+        for release in preview.releases:
+            release.apply(self.db)
         listing = preview.listing
         if listing:
             listing.revisions = [

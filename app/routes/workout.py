@@ -20,6 +20,7 @@ from app.services.plan_mutations import (
     PlanMutations,
 )
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
+from app.services.workout_editing import check_selection
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_views import (
     build_add_exercise_form,
@@ -232,6 +233,15 @@ async def add_exercise(
                 selected = await ExerciseRepository(db).get_by_id(
                     str(form["exercise_id"]), current_user.id
                 )
+                # Parsing errors can precede the editor's revision check. Never
+                # refresh the selection silently when redisplaying the form.
+                if selected:
+                    try:
+                        check_selection(selected, form.get("exercise_revision"))
+                    except PlanUnavailable as conflict:
+                        raise HTTPException(
+                            status_code=409, detail=str(conflict)
+                        ) from conflict
         return await _render_workout_detail(
             request,
             db,
@@ -242,6 +252,35 @@ async def add_exercise(
             errors={"targets": str(exc)},
             add_form=build_add_exercise_form(form, selected),
         )
+
+    return RedirectResponse(
+        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+    )
+
+
+@router.post(
+    "/{workout_id}/exercises/{workout_exercise_id}/adopt", response_class=HTMLResponse
+)
+async def adopt_exercise(
+    request: Request,
+    program_id: str,
+    workout_id: str,
+    workout_exercise_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanMutations(db).adopt_exercise(
+            current_user.id,
+            program_id,
+            workout_id,
+            workout_exercise_id,
+            str((await request.form()).get("revision", "")),
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return RedirectResponse(
         url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303

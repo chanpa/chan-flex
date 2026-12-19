@@ -1,5 +1,5 @@
 {% import "progress/_dates.html" as axis %}
-{% from "exercises/_source.html" import private_label %}
+{% from "exercises/_source.html" import exercise_label, private_label %}
 {% import "progress/_record.html" as record_ui %}
 {% macro marker(point, records) %}
     <g
@@ -172,7 +172,7 @@
                                     <a
                                         class="progress-link"
                                         href="{{ progress_nav.exercise_url(item.id) }}"
-                                        >{{ item.name }}
+                                        >{{ exercise_label(item.name, item.public_author) }}
                                         {{ private_label(item) }}</a
                                     >
                                 </li>
@@ -194,6 +194,7 @@
                     </p>
                 {% endif %}
             {% else %}
+                {% set display_name = exercise_label(exercise.name, exercise.public_author) %}
                 <div
                     class="flex flex-wrap items-end justify-between gap-3 mb-5"
                 >
@@ -207,7 +208,7 @@
                             id="exercise-progress-title"
                             class="display text-2xl sm:text-3xl font-bold"
                         >
-                            {{ exercise.name }}
+                            {{ display_name }}
                         </h2>
                     </div>
                     <p class="tag text-muted">
@@ -263,7 +264,7 @@
                                     aria-labelledby="exercise-chart-title exercise-chart-desc"
                                     preserveAspectRatio="none"
                                 >
-                                    {% set chart_title = metric_label ~ ' for ' ~ exercise.name %}
+                                    {% set chart_title = metric_label ~ ' for ' ~ display_name %}
                                     <title id="exercise-chart-title">
                                         {{- chart_title -}}
                                     </title>
@@ -398,7 +399,7 @@
                     <div class="overflow-x-auto">
                         <table class="progress-table w-full">
                             <caption class="sr-only">
-                                {{ exercise.name }}
+                                {{ display_name }}
                                 {{ 'efforts' if is_cardio else 'sets' }}
                                 by Finished Session
                             </caption>
@@ -557,7 +558,7 @@
                     </div>
                 {% else %}
                     <p class="text-muted p-5 text-center">
-                        No qualifying {{ exercise.name }} sessions match these
+                        No qualifying {{ display_name }} sessions match these
                         filters. Choose a wider date range or clear a Program or
                         Workout filter.
                     </p>

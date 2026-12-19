@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "exercises/_source.html" import private_label %}
+{% from "exercises/_source.html" import exercise_label, exercise_link, reviewed_details %}
 {% from "sessions/_cardio.html" import measurements %}
 {% block title %}{{ workout.name }} — {{ program.name }}{% endblock %}
 
@@ -133,12 +133,8 @@
                                         <div
                                             class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-1"
                                         >
-                                            <a
-                                                href="/exercises/{{ we.exercise.id }}"
-                                                class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors min-w-0 break-words"
-                                                >{{ we.prescribed_name }}</a
-                                            >
-                                            {{ private_label(we.exercise) }}
+                                            {% set label = exercise_label(we.prescribed_name, row.exercise.public_author) %}
+                                            {{ exercise_link(we.exercise, label, "text-lg sm:text-2xl min-w-0 break-words") }}
                                             {% if available %}
                                                 <div
                                                     class="flex flex-wrap items-center gap-2"
@@ -213,13 +209,13 @@
                                         <form
                                             method="post"
                                             action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
-                                            data-exercise-name="{{ we.prescribed_name }}"
+                                            data-exercise-name="{{ label }}"
                                             onsubmit="return confirm(`Remove ${this.dataset.exerciseName}?`)"
                                             class="shrink-0"
                                         >
                                             <button
                                                 type="submit"
-                                                aria-label="Remove {{ we.prescribed_name }}"
+                                                aria-label="Remove {{ label }}"
                                                 class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
                                             >
                                                 ×
@@ -227,17 +223,35 @@
                                         </form>
                                     {% endif %}
                                 </div>
+                                {% if available and we.exercise.revisions and not we.exercise.is_archived and we.reviewed_exercise and we.exercise.revisions[-1].revision != we.reviewed_exercise.revision %}
+                                    <form
+                                        method="post"
+                                        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/adopt"
+                                        class="mb-4"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="revision"
+                                            value="{{ we.exercise.revisions|length }}"
+                                        />
+                                        <a
+                                            class="btn-ghost"
+                                            href="/exercises/{{ we.exercise.id }}"
+                                            >Review current Exercise</a
+                                        >
+                                        <button class="btn-primary">
+                                            Adopt revision
+                                            {{ we.exercise.revisions|length }}
+                                        </button>
+                                    </form>
+                                {% endif %}
                                 {% if row.requirements %}
                                     <p class="text-sm text-muted">
                                         Required equipment ·
                                         {{ row.requirements }}
                                     </p>
                                 {% endif %}
-                                {% if we.reviewed_exercise and we.reviewed_exercise.instructions %}
-                                    <p>
-                                        {{ we.reviewed_exercise.instructions }}
-                                    </p>
-                                {% endif %}
+                                {{ reviewed_details(we.reviewed_exercise) }}
                                 {% if not row.is_cardio %}
                                     <div class="flex gap-1.5 flex-wrap mb-3">
                                         {% for m in row.exercise.muscles %}{% if m.role.value == "primary" %}
@@ -446,6 +460,9 @@
                     >
                 {% endif %}
             </div>
+            <p class="text-sm text-muted mb-2">
+                Search by Exercise name or public author.
+            </p>
             <div class="exercise-search-wrapper mb-3 sm:mb-4">
                 <input
                     type="text"
@@ -491,6 +508,11 @@
                     type="hidden"
                     name="exercise_id"
                     id="selected-exercise-id"
+                />
+                <input
+                    type="hidden"
+                    name="exercise_revision"
+                    id="selected-exercise-revision"
                 />
                 <div
                     class="flex items-center gap-3 mb-4 p-3 bg-elevated border border-theme"
@@ -706,10 +728,12 @@
                                 "display font-bold uppercase text-sm sm:text-base truncate";
                             name.textContent = exercise.name;
                             label.append(name);
-                            if (exercise.private) {
+                            if (exercise.private || exercise.author) {
                                 const source = document.createElement("span");
                                 source.className = "tag text-muted";
-                                source.textContent = "Private";
+                                source.textContent = exercise.author
+                                    ? "By " + exercise.author
+                                    : "Private";
                                 label.append(source);
                             }
                             const details = document.createElement("div");
@@ -745,8 +769,12 @@
                 const cardio = exercise.exercise_type === "cardio";
                 document.getElementById("selected-exercise-id").value =
                     exercise.id;
+                document.getElementById("selected-exercise-revision").value =
+                    exercise.revision || "";
                 document.getElementById("selected-exercise-name").textContent =
-                    exercise.name;
+                    exercise.author
+                        ? exercise.name + " by " + exercise.author
+                        : exercise.name;
                 document.getElementById("selected-private").hidden =
                     !exercise.private;
                 const strengthTargets =
@@ -783,6 +811,8 @@
             }
             function clearSelection() {
                 document.getElementById("selected-exercise-id").value = "";
+                document.getElementById("selected-exercise-revision").value =
+                    "";
                 document.getElementById("selected-exercise-name").textContent =
                     "";
                 document

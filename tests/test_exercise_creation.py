@@ -1,7 +1,8 @@
 import asyncio
+import json
 import re
 from contextlib import AsyncExitStack
-from html import escape
+from html import escape, unescape
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -10,7 +11,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.application import create_app
 from app.db.base import Base
-from app.db.models import User
+from app.db.models import Exercise, User
 from app.dependencies import get_db
 
 
@@ -729,3 +730,347 @@ async def test_long_video_keeps_edit_draft_and_saved_details_separate(client):
         )
     ).status_code == 303
     assert "Draft cue" in (await client.get(url)).text
+
+
+def publication_token(response):
+    assert response.status_code == 200
+    return re.search(r'name="preview_digest"\s+value="([^"]+)"', response.text)[1]
+
+
+async def test_find_author_beyond_picker_limit(client, db_session):
+    db_session.add_all(
+        [
+            Exercise(
+                id=f"listing-{i:02}",
+                name="Floor Press",
+                source_id=f"draft-{i}",
+                public_author=f"Coach {i:02}",
+            )
+            for i in range(11)
+        ]
+    )
+    await db_session.commit()
+    first = await find_exercises(client, "Floor Press")
+    assert len(first) == 10 and all(item["author"] != "Coach 10" for item in first)
+    [match] = await find_exercises(client, "Floor Press by Coach 10")
+    assert match["id"] == "listing-10" and match["author"] == "Coach 10"
+
+
+async def test_exercise_release_consent(client, anonymous_client, login_as, db_session):
+    visitor = User(google_id="visitor", email="visitor@example.test")
+    db_session.add(visitor)
+    await db_session.commit()
+    await db_session.refresh(visitor)
+    login_as(anonymous_client, visitor.id)
+    for author, name in [(client, "Coach A"), (anonymous_client, "Coach B")]:
+        await author.post("/exercises", data=exercise_form())
+        [mine] = [e for e in await find_exercises(author, "Incline") if e["private"]]
+        path = "/exercises/" + mine["id"]
+        url = path + "/publish"
+        data = {"display_name": name}
+        preview = await author.post(url + "/preview", data=data)
+        assert name in preview.text and "Lower slowly" in preview.text
+        data["preview_digest"] = publication_token(preview)
+        await author.post(path + "/edit", data={"instructions": "Slow descent"})
+        assert (await author.post(url, data=data)).status_code == 409
+        data["preview_digest"] = publication_token(
+            await author.post(url + "/preview", data=data)
+        )
+        published = await author.post(url, data=data)
+        assert published.status_code == 303
+        listing = published.headers["location"]
+        for action, invalid in [
+            ("/edit", {"video_url": "https://example.test/".ljust(501, "x")}),
+            ("/equipment", {"equipment": "invalid"}),
+        ]:
+            error = await author.post(path + action, data=invalid)
+            assert error.status_code == 422
+            assert "Withdraw Exercise" in error.text and f'value="{name}"' in error.text
+            assert f'href="{listing}"' in error.text
+        await author.post(path + "/edit", data={"instructions": "Secret draft"})
+        page = await client.get(listing)
+        assert "Slow descent" in page.text and "Secret draft" not in page.text
+        assert "visitor@example.test" not in page.text
+    [match] = await find_exercises(client, "coach b")
+    assert match["author"] == "Coach B" and match["id"] == listing.split("/")[-1]
+    results = await client.get("/exercises?search=Incline")
+    assert "Coach A" in results.text and "Coach B" in results.text
+    assert (await client.post(url + "/preview", data=data)).status_code == 404
+
+
+async def publish_exercise(client, path, name="Coach"):
+    form = {"display_name": name}
+    form["preview_digest"] = publication_token(
+        await client.post(path + "/publish/preview", data=form)
+    )
+    return (await client.post(path + "/publish", data=form)).headers["location"]
+
+
+async def repeat_reviewed_exercise(client, workout, form, targets):
+    editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    await client.post("/exercises", data=form)
+    [mine] = await find_exercises(client, form["name"].strip())
+    for author in ("First Coach", "Second Coach"):
+        await publish_exercise(client, "/exercises/" + mine["id"], author)
+        [option] = await find_exercises(client, author)
+        added = await client.post(
+            editor + "/exercises",
+            data={
+                "exercise_id": option["id"],
+                "exercise_revision": option["revision"],
+                **targets,
+            },
+        )
+        assert added.status_code == 303
+    return editor
+
+
+@pytest.mark.parametrize("combined", [False, True])
+async def test_strength_record_credits_only_unambiguous_completed_positions(
+    client, workout_with_exercise, combined
+):
+    editor = await repeat_reviewed_exercise(
+        client,
+        workout_with_exercise["workout"],
+        exercise_form(),
+        {"sets": "1", "reps": "8"},
+    )
+    for weight in ("40", "45"):
+        session = (await client.post(editor + "/start")).headers["location"]
+        active = (await client.get(session)).text
+        first, second = re.findall(r'data-set-url="([^"]+)"', active)[-2:]
+        positions = [first, second] if combined and weight == "45" else [second]
+        for url in positions:
+            result = await client.post(
+                url + "/log", data={"reps_completed": "8", "weight_kg": weight}
+            )
+            assert result.status_code == 200
+        assert (await client.post(session + "/finish")).status_code == 303
+    overview = await client.get("/progress")
+    assert "Incline Dumbbell Press · By First Coach</a" not in overview.text
+    if combined:
+        assert "Incline Dumbbell Press</a" in overview.text
+        assert "Incline Dumbbell Press · By Second Coach</a" not in overview.text
+    else:
+        assert "Incline Dumbbell Press · By Second Coach</a" in overview.text
+
+
+async def test_cardio_record_credits_the_reviewed_occurrence(
+    client, workout_with_exercise
+):
+    editor = await repeat_reviewed_exercise(
+        client,
+        workout_with_exercise["workout"],
+        cardio_form(),
+        {"duration": "00:01:00"},
+    )
+    session = (await client.post(editor + "/start")).headers["location"]
+    active = (await client.get(session)).text
+    first, second = re.findall(r'data-cardio-url="([^"]+)"', active)
+    for url, duration in [(first, "60"), (second, "90")]:
+        result = await client.post(url + "/log", data={"duration": duration})
+        assert result.status_code == 200
+    assert (await client.post(session + "/finish")).status_code == 303
+    overview = await client.get("/progress")
+    assert "Custom Rowing Machine · By Second Coach</a" in overview.text
+
+
+async def test_same_name_session_choices(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    visitor = User(google_id="visitor", email="visitor@example.test")
+    db_session.add(visitor)
+    await db_session.commit()
+    await db_session.refresh(visitor)
+    login_as(anonymous_client, visitor.id)
+    workout = workout_with_exercise["workout"]
+    editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    anchor = workout_with_exercise["workout_exercise"]
+    for author, name in [(client, "Coach A"), (anonymous_client, "Coach B")]:
+        await author.post("/exercises", data=exercise_form())
+        [mine] = [e for e in await find_exercises(author, "Incline") if e["private"]]
+        path = "/exercises/" + mine["id"]
+        await publish_exercise(author, path, name)
+        [option] = await find_exercises(client, "Incline Dumbbell Press by " + name)
+        data = {
+            "exercise_id": option["id"],
+            "exercise_revision": option["revision"],
+            "sets": "1",
+            "reps": "8",
+            "alternative_to": anchor.id,
+        }
+        assert (await client.post(editor + "/exercises", data=data)).status_code == 303
+    session = (await client.post(editor + "/start")).headers["location"]
+    await publish_exercise(anonymous_client, path, "New name")
+    choices = (await client.get(session)).text
+    by_author = {
+        author: option_id
+        for option_id, author in re.findall(
+            r'name="option_id"\s+value="([^"]+)"\s*>\s*Incline Dumbbell Press · By (Coach [AB])',
+            choices,
+        )
+    }
+    assert set(by_author) == {"Coach A", "Coach B"}
+    chosen = by_author["Coach B"]
+    await client.post(session + "/choose", data={"option_id": chosen})
+    active = (await client.get(session)).text
+    set_url = re.search(r'data-set-url="([^"]+)"', active)[1]
+    result = await client.post(
+        set_url + "/log", data={"reps_completed": "8", "weight_kg": "42"}
+    )
+    assert result.status_code == 200
+    assert (await client.post(session + "/finish")).status_code == 303
+    finished = (await client.get(session)).text
+    for page in (active, finished):
+        assert "Incline Dumbbell Press · By Coach B</a" in page
+        assert "New name" not in page
+    assert "42" in finished and "Coach A" not in finished
+    progress = await client.get(f"/progress/exercises?exercise_id={option['id']}")
+    assert "Incline Dumbbell Press · By New name" in progress.text
+    editing = await client.get(editor + "?edit_id=" + chosen)
+    selected = re.search(r'data-selected="([^"]+)"', editing.text)[1]
+    assert json.loads(unescape(selected))["author"] == "Coach B"
+    next_session = (await client.post(editor + "/start")).headers["location"]
+    active = (await client.get(next_session)).text
+    set_url = re.search(r'data-set-url="([^"]+)"', active)[1]
+    await client.post(set_url + "/log", data={"reps_completed": "8", "weight_kg": "45"})
+    await client.post(next_session + "/finish")
+    overview = await client.get("/progress")
+    assert "Incline Dumbbell Press · By Coach B</a" in overview.text
+    await anonymous_client.post(path + "/withdraw", data={"revision": 2})
+    blocked = await client.get(f"/programs/{workout.program_id}/publish")
+    assert "Replace Incline Dumbbell Press · By Coach B" in blocked.text
+
+
+async def test_exercise_bookmarks_and_reports(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    visitor = User(google_id="visitor", email="visitor@example.test")
+    db_session.add(visitor)
+    await db_session.commit()
+    await db_session.refresh(visitor)
+    login_as(anonymous_client, visitor.id)
+    await client.post("/exercises", data=exercise_form())
+    [mine] = await find_exercises(client, "Incline")
+    path = "/exercises/" + mine["id"]
+
+    listing = await publish_exercise(client, path)
+    reader = anonymous_client
+    [official] = [
+        e
+        for e in await find_exercises(reader, "")
+        if "/exercises/" + e["id"] != listing
+    ]
+    source = "/exercises/" + official["id"]
+    for url in (source, listing):
+        assert (await reader.post(url + "/save")).status_code == 303
+        assert url in (await reader.get("/exercises/saved")).text
+        assert url not in (await client.get("/exercises/saved")).text
+    report = {"revision": "1", "reason": "Private concern"}
+    assert (await client.post(listing + "/report", data=report)).status_code == 403
+    assert (
+        "Report received"
+        in (
+            await reader.post(listing + "/report", data=report, follow_redirects=True)
+        ).text
+    )
+    assert "Private concern" not in (await client.get(listing)).text
+    assert "Coach" in (await client.get("/exercises/published")).text
+    assert (await reader.post(path + "/withdraw", data=report)).status_code == 404
+    await client.post(path + "/edit", data={"instructions": "Pause at top"})
+    assert await publish_exercise(client, path) == listing
+    assert "Pause at top" in (await reader.get(listing)).text
+    assert (await reader.post(listing + "/report", data=report)).status_code == 409
+    assert (await client.post(path + "/withdraw", data=report)).status_code == 409
+    assert (
+        await client.post(path + "/withdraw", data={"revision": 2})
+    ).status_code == 303
+    assert (await reader.get(listing)).status_code == 404
+    assert await find_exercises(reader, "Incline") == []
+    assert "Incline" not in (await reader.get("/exercises")).text
+    assert "Unavailable" in (await reader.get("/exercises/saved")).text
+    assert await publish_exercise(client, path) == listing
+    assert listing in (await reader.get("/exercises/saved")).text
+    for url in (source, listing):
+        assert (await reader.post(url + "/unsave")).status_code == 303
+        assert url not in (await reader.get("/exercises/saved")).text
+
+
+async def test_adopt_reviewed_exercise(client, workout_with_exercise):
+    workout = workout_with_exercise["workout"]
+    editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    await client.post("/exercises", data=exercise_form())
+    [mine] = await find_exercises(client, "Incline")
+    path = "/exercises/" + mine["id"]
+
+    listing = await publish_exercise(client, path)
+    [selection] = [
+        e for e in await find_exercises(client, "Incline") if e.get("author")
+    ]
+    prescription = {"exercise_id": selection["id"], "sets": "1", "reps": "8"}
+    assert (
+        await client.post(editor + "/exercises", data=prescription)
+    ).status_code == 409
+    prescription["exercise_revision"] = selection["revision"]
+    assert (
+        await client.post(editor + "/exercises", data=prescription)
+    ).status_code == 303
+    session = (await client.post(editor + "/start")).headers["location"]
+    active = await client.get(session)
+    set_url = re.findall(r'data-set-url="([^"]+)"', active.text)[-1]
+    assert (
+        await client.post(
+            set_url + "/log", data={"weight_kg": "42", "reps_completed": "8"}
+        )
+    ).status_code == 200
+    await client.post(
+        path + "/edit",
+        data={
+            "instructions": "Pause at top",
+            "description": "Use a bench",
+            "video_url": "https://example.test/bench",
+        },
+    )
+    await publish_exercise(client, path)
+    option = re.search(
+        r'href="\?edit_id=([^#]+)#exercise-editor"', (await client.get(editor)).text
+    )[1]
+    invalid = await client.post(
+        editor + "/exercises", data={**prescription, "sets": "oops"}
+    )
+    assert invalid.status_code == 409
+    for edit_id in ("", option):
+        stale = await client.post(
+            editor + "/exercises", data={**prescription, "edit_id": edit_id}
+        )
+        assert stale.status_code == 409
+    page = await client.get(editor)
+    assert "Lower slowly" in page.text
+    assert (
+        "Use a low incline" in page.text
+        and 'href="https://example.test/press"' in page.text
+    )
+    assert "Use a bench" not in page.text
+    adopt = re.search(r'action="([^"]+/adopt)"', page.text)[1]
+    assert (await client.post(adopt, data={"revision": "1"})).status_code == 409
+    assert (await client.post(adopt, data={"revision": "2"})).status_code == 303
+    updated = await client.get(editor)
+    assert "Pause at top" in updated.text and "Lower slowly" not in updated.text
+    assert (
+        await client.post(path + "/withdraw", data={"revision": 2})
+    ).status_code == 303
+    resumed = await client.get(session)
+    assert "Lower slowly" in resumed.text and "Pause at top" not in resumed.text
+    assert (await client.post(session + "/finish")).status_code == 303
+    for response in (resumed, await client.get(session)):
+        assert "Unavailable" in response.text
+        assert f'href="{listing}"' not in response.text
+    withdrawn = await client.get(editor)
+    for response in (updated, withdrawn):
+        assert "Pause at top" in response.text and "Use a bench" in response.text
+        assert 'href="https://example.test/bench"' in response.text
+    progress = await client.get(
+        f"/progress/exercises?exercise_id={prescription['exercise_id']}&range=all"
+    )
+    assert "Incline Dumbbell Press" in progress.text and "42" in progress.text
+    assert "Incline Dumbbell Press" in (await client.get(session)).text

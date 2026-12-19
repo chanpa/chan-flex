@@ -21,7 +21,8 @@ async def submit_report(
     db: AsyncSession, reporter_id: str, listing: CatalogListing, reason: str
 ) -> bool:
     listing_id, revision = listing.id, listing.revision
-    db.add(
+    return await file_report(
+        db,
         CommunityReport(
             reporter_id=reporter_id,
             listing_id=listing_id,
@@ -43,8 +44,17 @@ async def submit_report(
                 "source_catalog_listing_id": listing.community.source_catalog_listing_id,
                 "snapshot": listing.snapshot,
             },
-        )
+        ),
     )
+
+
+async def file_report(db: AsyncSession, report: CommunityReport) -> bool:
+    reporter_id, listing_id, revision = (
+        report.reporter_id,
+        report.listing_id,
+        report.revision,
+    )
+    db.add(report)
     try:
         await db.commit()
     except IntegrityError:
