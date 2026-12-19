@@ -17,3 +17,5 @@
 `test_hold_workload` checks 52 seconds for the contributing week on Program progress. This series has ASGI coverage only.
 
 `test_manual_supplementary_start_keeps_captured_role` retains the qualifying pre-start session in weekly totals. `test_optional_run_activity_and_access` verifies a Sunday Run start and denies another account access to the Finished Session. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_standalone_progress_across_local_weeks` counts only one Program attempt alongside three independent finishes.

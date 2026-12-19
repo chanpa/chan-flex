@@ -1,9 +1,8 @@
 import re
-from datetime import datetime
 
 from freezegun import freeze_time
 
-from app.db.models import SessionSet, WorkoutSession, User
+from app.db.models import User
 
 
 async def optional(client, workout):
@@ -145,24 +144,10 @@ async def test_count_sources_partial_and_standalone(
         all_plans = await copy(other)
         chooser = (await client.get(source)).text
         assert same + "/start" in chooser and all_plans + "/start" in chooser
-        # A retained Standalone Session has no Run or placement role.
-        source_set = re.search(
-            r"/exercises/([a-f0-9-]+)/", (await client.get(source)).text
-        )[1]
-        db_session.add(
-            WorkoutSession(
-                user_id=user.id,
-                workout_id=source.split("/")[-1],
-                started_at=datetime(2026, 3, 23, 13),
-                finished_at=datetime(2026, 3, 23, 13),
-                sets=[
-                    SessionSet(
-                        workout_exercise_id=source_set, set_number=1, completed=True
-                    )
-                ],
-            )
-        )
-        await db_session.commit()
+        assert source + "/start" in chooser
+        independent = await finish(client, source)
+        assert "Standalone Session" in (await client.get(independent)).text
+        assert "Ready to start" in (await client.get(plan)).text
         await finish(client, regular, empty=True)
         assert "Due " not in (await client.get("/")).text
         clock.tick(1)

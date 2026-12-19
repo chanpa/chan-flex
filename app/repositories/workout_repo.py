@@ -1,4 +1,4 @@
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only, selectinload
 
@@ -12,6 +12,13 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.services.workout_prescriptions import references_occurrence
+
+
+def owned_workouts(statement, user_id: str):
+    """Include both Library Workouts and Program placements in a Workout query."""
+    return statement.outerjoin(Program, Program.id == Workout.program_id).where(
+        or_(Program.user_id == user_id, Workout.library_user_id == user_id)
+    )
 
 
 class WorkoutRepository:

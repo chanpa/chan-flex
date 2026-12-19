@@ -15,3 +15,5 @@ The mixed mobile session switches between repeated timers, reloads while running
 `test_progress_tracks_performed_alternatives_across_plan_edits` starts Cycling twice around a switch to Walking. The first timer’s Pause, switch and confirmed Finish requests all return 409 even at the same timer revision. The Pause conflict includes the current running timer and unchanged revision.
 
 `test_late_timer_snapshot_preserves_new_selection_duration` delays a second timer’s successful Start response until after switching away and back. Chromium shows the second timer running and keeps the new duration. `test_stale_timer_controls_and_finish_review_after_reselection` switches away and back in another tab. The stale Pause resets the first clock to Ready and keeps the entered duration on a different effort stopped in the other tab.
+
+`test_cardio_timer_reopens_and_excludes_paused_time` resumes both Library and Program timers with 12.5 seconds paused and stops at 20 seconds.

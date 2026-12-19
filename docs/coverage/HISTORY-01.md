@@ -9,3 +9,5 @@
 `test_adoption_retries_preserve_finished_session_and_old_workout` checks the same Program retains two Runs, one earlier session, the original prescription and 320 kg volume after duplicate confirmation.
 
 `test_history_totals_keep_saved_cardio_after_replacing_targets_and_archiving` checks owner-only history and access. Existing simultaneous Active Sessions remain individually addressable. `tests/test_exercise_types.py::test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade` verifies exact owner/archive/session/prescription/strength-and-cardio-result preservation against the same fixture after each of two upgrades, one initial Run per Program with history, and no duplicates/orphans. Browser upgrade and untrained-Program migration coverage remain pending.
+
+`test_private_standalone_resume_and_archived_workout_history` finds the attempt in Sessions after Library archival and hides it from another account.

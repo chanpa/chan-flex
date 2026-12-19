@@ -21,3 +21,5 @@
 `test_setup_defaults_resume_switch_and_remember_only_compatible_work` finishes an untouched Barbell default and finds no skipped work. The previous Curl remains remembered. Covered over HTTP.
 
 `test_remember_partial_hold_across_target_edits` counts a right-only result once on finish. Skipping the next remembered option omits it from history and keeps it for the next start. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_private_standalone_resume_and_archived_workout_history` finishes with one skipped set and keeps the original private notes through a second Finish.

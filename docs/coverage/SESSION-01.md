@@ -35,3 +35,5 @@
 `test_remember_partial_hold_across_target_edits` chooses after editing the plan and verifies the original 15 seconds, 10 kg and two sides. A later start uses 40 seconds, 15 kg and Right. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_manual_supplementary_start_keeps_captured_role` blocks a competing start, preserves the captured role through reclassification and clears the abandoned provisional date. `test_optional_run_activity_and_access` blocks starts during pause. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_private_standalone_resume_and_archived_workout_history` reopens the same two sets after adding another Exercise. `test_simultaneous_starts_create_at_most_one_active_session` races Library and Program requests and checks one redirect and one Resume conflict.

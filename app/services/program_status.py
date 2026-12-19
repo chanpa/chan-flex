@@ -4,8 +4,10 @@ from app.db.models import Program, Workout
 from app.services.timezones import local_today
 
 
-def start_blocker(program: Program, workout: Workout) -> str | None:
+def start_blocker(program: Program | None, workout: Workout) -> str | None:
     """Check availability before resuming or creating a Session."""
+    if program is None:
+        return "This workout is archived." if workout.is_archived else None
     if not workout.is_available_in(program):
         return "This workout is archived or belongs to an archived program."
     if program.run_paused:

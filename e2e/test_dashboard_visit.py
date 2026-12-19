@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db.models import Program, Workout, SessionSet, WorkoutSession
+from app.db.models import Program
 from test_dashboard_training import seed_program, finish_workout
 
 
@@ -83,21 +83,15 @@ async def test_dashboard_visit(browser_app):
                     has_text="Arrange visit with " + name
                 )
 
-            with Session(engine) as db:
-                library = db.get(Workout, source)
-                independent = WorkoutSession(
-                    user_id=owner,
-                    workout_id=source,
-                    sets=[
-                        SessionSet(
-                            workout_exercise_id=library.exercises[0].id, set_number=1
-                        )
-                    ],
-                )
-                db.add(independent)
-                db.commit()
-                await page.goto(f"{url}/sessions/{independent.id}")
+            await page.goto(f"{url}/workouts/{source}")
+            for width in (1280, 390):
+                await page.set_viewport_size({"width": width, "height": 844})
+                await expect(button("Start independently")).to_be_visible()
+            await button("Start independently").click()
             await qualify()
+            await expect(
+                page.get_by_text("Standalone Session", exact=True)
+            ).to_be_visible()
             await page.goto(url)
             await expect(reminders.get_by_text("Due ", exact=False)).to_have_count(2)
             await expect(reminders.get_by_text("Upcoming")).to_have_count(0)

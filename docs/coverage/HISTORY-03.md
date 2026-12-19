@@ -11,3 +11,5 @@
 `test_manual_supplementary_start_keeps_captured_role` deletes the empty Thursday finish and keeps Wednesday’s start date while removing rest advice. Local checks use SQLite. Live PostgreSQL remains unverified.
 
 `test_interval_across_midnight_and_clock_change` deletes an early finish and checks the previous interval returns. `test_count_sources_partial_and_standalone` deletes the counted effort and checks the deferred suggestion disappears. Both use HTTP.
+
+`test_standalone_progress_across_local_weeks` deletes the final attempt, gets a 404 and sees frequency drop from four to three.

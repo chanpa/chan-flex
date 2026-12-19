@@ -15,3 +15,5 @@ Strength and cardio integration tests check original completion time, delayed Lo
 `test_separate_hold_prescription` corrects 25 to 33 seconds with the same completion time and retries the original log without undoing the edit. Chromium’s `test_separate_plank_correction` checks the 30-second Side Plank editor, left correction to 32 seconds after reload and the missing right side at 390 and 1280 px. Live PostgreSQL and physical phones remain unverified.
 
 `test_private_cardio_rating` checks correction from 10 through a cleared value to zero, rejects invalid ratings and blocks changes after finish. Clearing has ASGI coverage only.
+
+`test_cardio_duplicate_save_and_delayed_retry_preserve_correction` checks that the original save cannot overwrite a correction in either a Program or Library session.

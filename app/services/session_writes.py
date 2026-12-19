@@ -101,14 +101,17 @@ class SessionWrites:
             )
         if queue:
             program_id, workout_id = queue[0]["program"], queue[0]["workout"]
-        program = await ProgramRepository(self.db).get_by_id(
-            program_id, user_id, fresh=True
-        )
-        if not program:
-            raise SessionWriteNotFound("Program not found")
+        program = None
+        if program_id is not None:
+            program = await ProgramRepository(self.db).get_by_id(
+                program_id, user_id, fresh=True
+            )
+            if not program:
+                raise SessionWriteNotFound("Program not found")
 
-        workouts = WorkoutRepository(self.db)
-        workout = await workouts.get_by_id(workout_id, program_id, fresh=True)
+        workout = await WorkoutRepository(self.db).get_by_id(
+            workout_id, program_id, user_id=user_id, fresh=True
+        )
         if not workout:
             raise SessionWriteNotFound("Workout not found")
 
@@ -146,8 +149,17 @@ class SessionWrites:
             history = await SessionRepository(self.db).performed_options(
                 user_id, workout_id
             )
-            preselect_choices(session, history, exercises, program.equipment_setup)
-        await program_runs.start_session(self.db, program, session)
+            preselect_choices(
+                session,
+                history,
+                exercises,
+                program.equipment_setup if program else None,
+            )
+        if program:
+            await program_runs.start_session(self.db, program, session)
+        else:
+            self.db.add(session)
+            await self.db.flush()
         for occurrence in session.prescription:
             self._add_sets(session, occurrence)
         session_id = session.id

@@ -15,3 +15,5 @@
 `test_progress_tracks_performed_alternatives_across_plan_edits` rejects a late Cardio log after switching, rejects switching after a saved result and preselects the performed Cardio occurrence on the next start. Late requests use HTTP only.
 
 `test_progress_tracks_performed_alternatives_across_plan_edits` switches from Cycling to Walking and back. The discarded Cycling form cannot save or edit the new result. A correction from the resumed selection appears in history. This replay uses HTTP only.
+
+`test_previous_cardio_result_is_per_occurrence_and_skips_empty_attempts` checks separate earlier results after a skipped attempt from Library and from a Program.

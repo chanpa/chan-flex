@@ -17,3 +17,5 @@
 `test_remember_partial_hold_across_target_edits` checks two qualifying attempts, a target change, no reps or volume and completed set counts of zero and one. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_hold_workload` selects total hold time on Workout progress and checks 52 seconds for a two-sided attempt. This series has ASGI coverage only.
+
+`test_private_standalone_resume_and_archived_workout_history` opens the archived Library Workout’s progress and finds the finished attempt.

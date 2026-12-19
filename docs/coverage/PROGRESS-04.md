@@ -11,3 +11,5 @@ The narrow-screen Chromium journey switches the selected Exercise chart from wei
 `test_mixed_hold_keeps_rep_volume_estimate_and_cardio_minutes` checks a loaded hold leaves 150 kg of volume, five reps, a 35 kg estimate and ten minutes of Cardio, while adding a completed set. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_hold_records` adds 33 seconds from a partial set without increasing completed sets. `test_remember_partial_hold_across_target_edits` verifies no volume or rep totals. These checks use ASGI and service tests.
+
+`test_standalone_progress_across_local_weeks` checks a 35 kg record for the lift in a mixed Standalone Session.

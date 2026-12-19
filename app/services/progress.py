@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.repositories.exercise_repo import visible_to
+from app.repositories.workout_repo import owned_workouts
 from app.db.models import (
     Exercise,
     Program,
@@ -802,11 +803,7 @@ class ProgressService:
         )
         programs = list(programs_result)
         program_ids = {program.id for program in programs}
-        workouts_statement = (
-            select(Workout)
-            .join(Program, Program.id == Workout.program_id)
-            .where(Program.user_id == user_id)
-        )
+        workouts_statement = owned_workouts(select(Workout), user_id)
         if program_id in program_ids:
             workouts_statement = workouts_statement.where(
                 Workout.program_id == program_id
@@ -1101,10 +1098,8 @@ class ProgressService:
             metric = "volume"
 
         workouts_result = await self.session.scalars(
-            select(Workout)
-            .join(Program)
+            owned_workouts(select(Workout), user_id)
             .options(selectinload(Workout.program))
-            .where(Program.user_id == user_id)
             .order_by(Program.name, Workout.day_number, Workout.name, Workout.id)
         )
         workouts = list(workouts_result)

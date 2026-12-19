@@ -21,3 +21,5 @@
 `test_official_timed_plank_and_two_sides` checks the completion index after the second side. The separate hold test checks there is no index after just one side. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 After Finish, `test_separate_hold_prescription` returns to Sessions and checks zero completed sets for Left alone. `test_official_timed_plank_and_two_sides` returns to the same list and checks one completed set for both sides.
+
+`test_mixed_order_retains_completed_positions_and_abandon_discards_results` moves Library exercises and verifies that resume retains their completion order after a correction.

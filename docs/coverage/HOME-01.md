@@ -21,3 +21,5 @@
 `test_oldest_first_manual_archive_and_no_invented_history` compares due dates and verifies one start per placement. `test_manage_supplementary_reminder` expands Upcoming and disables a deferred reminder. Overdue ordering is covered through HTTP.
 
 `test_same_name_reminders_credit_selected_day` checks visible day numbers and distinct Start labels for two same-name copies due together. Finishing Day 3 leaves Day 2 due. This case uses HTTP.
+
+`test_standalone_progress_across_local_weeks` checks the Sunday dashboard count and Wednesday rest advice after Monday independent training. Chromium’s `test_dashboard_visit` leaves Lift next and both Supplementary copies due.
