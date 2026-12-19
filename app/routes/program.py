@@ -64,7 +64,7 @@ async def list_programs(
             else {},
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -88,7 +88,7 @@ async def created_programs(
             "publications": publications,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -102,7 +102,7 @@ async def new_program_form(
         "programs/new.html",
         {},
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -123,7 +123,7 @@ async def saved_programs(
             "sources": {"official": "Official", "community": "Community"},
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -176,7 +176,7 @@ async def discover_programs(
             "sources": sources,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="discover",
     )
 
 
@@ -217,14 +217,16 @@ async def preview_catalog_program(
                 and await has_report(db, current_user.id, listing_id, listing.revision),
             },
             current_user=current_user,
-            active_page="programs",
+            active_page="library"
+            if from_saved or (from_published and actions.is_author)
+            else "discover",
         )
     return render(
         request,
         "programs/official_preview.html",
         preview,
         current_user=current_user,
-        active_page="programs",
+        active_page="library" if from_saved else "discover",
     )
 
 
@@ -369,7 +371,7 @@ async def published_programs(
         "programs/published.html",
         {"listings": listings},
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -391,7 +393,7 @@ def publication_conflict(
             "recovery_label": recovery_label,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
         status_code=409,
     )
 
@@ -455,7 +457,7 @@ def render_publication_preview(
             "form": form,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
         status_code=422 if errors else 200,
     )
 
@@ -531,7 +533,7 @@ async def get_program(
             "weekdays": WEEKDAYS,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -653,7 +655,7 @@ async def restore_program(
                 "stale": review.stale,
             },
             current_user=current_user,
-            active_page="programs",
+            active_page="library",
             status_code=409 if review.stale else 200,
         )
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
@@ -676,7 +678,7 @@ async def create_program(
                 "form": form,
             },
             current_user=current_user,
-            active_page="programs",
+            active_page="library",
             status_code=422,
         )
 

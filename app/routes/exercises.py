@@ -101,7 +101,7 @@ async def list_exercises(
             },
         },
         current_user=current_user,
-        active_page="exercises",
+        active_page="discover",
     )
 
 
@@ -135,7 +135,7 @@ async def new_exercise_form(
         template="exercises/new.html",
         context=_new_exercise_context(),
         current_user=current_user,
-        active_page="exercises",
+        active_page="discover",
     )
 
 
@@ -189,7 +189,7 @@ def _detail(request, current_user, exercise, error=None, selected=None):
             ),
         },
         current_user=current_user,
-        active_page="exercises",
+        active_page="discover",
     )
 
 
@@ -214,7 +214,7 @@ async def create_exercise(
                 "muscle_rows": body.muscles if body else [None],
             },
             current_user=current_user,
-            active_page="exercises",
+            active_page="discover",
             status_code=422,
         )
 
@@ -232,7 +232,7 @@ async def create_exercise(
                 "muscle_rows": body.muscles,
             },
             current_user=current_user,
-            active_page="exercises",
+            active_page="discover",
             status_code=409,
         )
 

@@ -43,6 +43,7 @@ async def root(
         request,
         "home/dashboard.html",
         dashboard_data,
+        active_page="dashboard",
         current_user=current_user,
     )
 

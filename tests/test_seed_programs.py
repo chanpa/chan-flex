@@ -782,7 +782,17 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
     client = anonymous_client
     preview = "/programs/discover/full-body-ab"
     saved = "/programs/saved"
-    assert (await client.get(saved)).status_code == 403
+    for path in (
+        "/programs",
+        "/programs/mine",
+        "/programs?archived=true",
+        saved,
+        "/programs/published",
+        "/programs/discover",
+        preview,
+        "/exercises",
+    ):
+        assert (await client.get(path)).status_code == 403
     assert (await client.post(f"{preview}/save")).status_code == 403
 
     await client.get("/auth/login", follow_redirects=True)
@@ -801,7 +811,7 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
     assert 'href="/programs/discover"' in archived_view.text
     assert f'href="{preview}?from_saved=true"' in archived_view.text
     archived_detail = await client.get(f"{preview}?from_saved=true&archived=true")
-    assert f'href="{saved}">Saved for later' in compact_html(archived_detail.text)
+    assert f'href="{saved}">Saved</a>' in compact_html(archived_detail.text)
     assert program_links(await client.get("/programs")) == owner_programs
 
     await client.post("/auth/logout")
@@ -810,7 +820,8 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
     assert "No saved Programs yet" in (await client.get(saved)).text
     for _ in range(2):
         assert (await client.post(f"{preview}/unsave")).status_code == 303
-    assert program_links(await client.get("/programs")) == {}
+    for path in ("/programs", "/programs/mine", "/programs?archived=true"):
+        assert program_links(await client.get(path)) == {}
 
     await client.post("/auth/logout")
     client.cookies.clear()  # Remove the synthetic visitor cookie from login_as.

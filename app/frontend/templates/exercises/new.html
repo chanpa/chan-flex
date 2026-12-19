@@ -9,9 +9,13 @@
     {% set is_other = is_cardio and selected_activity == "other" %}
 
     <div class="top-container">
-        <nav class="breadcrumbs">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            / <a href="/programs/discover">Discover</a>
             /
-            <a href="/exercises">Exercises</a>
+            <a
+                href="/exercises{% if request.url.query %}?{{ request.url.query }}{% endif %}"
+                >Exercises</a
+            >
             /
             <span class="breadcrumb-active">New exercise</span>
         </nav>

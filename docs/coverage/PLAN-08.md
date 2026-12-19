@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_official_program_discovery_from_programs` checks Discover opens on Programs beside Exercises, lists ten Official results and restores search and weekly frequency after saving at both widths.
+
 `test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It combines search and a preset, clears filters and follows Full Body A/B from the filtered URL.
 
 `test_official_program_discovery_from_programs` upgrades a SQLite installation with an existing account, creates a new account through local sign-in, and browses all ten badged Chan Flex previews with both accounts at desktop and mobile widths. The new account keeps an empty Programs list and cannot access the existing account’s private Program. At each width the journey combines author search with four sessions per week, opens the two-Workout Upper / Lower preview, restores the query and clears an empty result.

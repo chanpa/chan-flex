@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_official_program_discovery_from_programs` opens Library on Current, follows Create to /programs/new and checks Programs has a direct New Program action at 390px and 1280px.
+
 `test_ui_screenshots` compares all three states in both themes and widths. `test_pause_resume_current_programs` verifies Start matches the dashboard suggestion, distinct ready and active colors, planned weeks beside the counts, aligned desktop headings and dividers and dashed paused cards at both widths. `test_pause_resume_current_programs` checks Ready to start, Week 1, paused-last order and Resume on a personal Program and Official copy at 390px and 1280px. `test_person_can_create_and_reopen_a_prescribed_workout` creates a Program from Programs, enters description and duration, and sees its detail page. `test_contextual_progress_shortcuts_and_return_navigation` opens its filtered Program Progress tab and returns.
 
 ## Other evidence and remaining checks
@@ -10,6 +12,6 @@
 
 `test_pause_guards_only_affected_training_and_keeps_rotation` checks through HTTP that pausing returns to the Program and resuming with an external return URL redirects to `/programs`.
 
-`test_created_program_can_stop_following_without_archiving` checks the Active Session guard, visibility in My Programs, editing while stopped, retained history, and a fresh Run when following resumes.
+`test_created_program_can_stop_following_without_archiving` checks the Active Session guard, visibility in Programs, editing while stopped, retained history, and a fresh Run when following resumes.
 
-`test_old_stop_cannot_end_next_run` reloads Current, My Programs and Past Programs after stopping and restarting. A stopped original stays in My Programs only. Following it again returns it to Current with a new completion URL. This comparison with a catalog copy has HTTP coverage only.
+`test_old_stop_cannot_end_next_run` reloads Current, Programs and the Programs archive after stopping and restarting. A stopped original stays in Programs only. Following it again returns it to Current with a new completion URL. This comparison with a catalog copy has HTTP coverage only.

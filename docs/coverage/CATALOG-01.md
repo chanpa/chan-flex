@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-—
+`test_official_program_discovery_from_programs` checks Programs is selected in Saved and Published, opens a saved listing, removes it and follows Discover Programs from empty Saved at 390px and 1280px.
 
 ## Other evidence and remaining checks
 

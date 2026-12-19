@@ -78,7 +78,7 @@ async def _render_workout_detail(
             ],
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
         status_code=status_code,
     )
 
@@ -103,7 +103,7 @@ async def new_workout_form(
             "program": program,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -169,7 +169,7 @@ async def create_workout(
                 "form": submission.form,
             },
             current_user=current_user,
-            active_page="programs",
+            active_page="library",
             status_code=422,
         )
 

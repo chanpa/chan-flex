@@ -1,31 +1,29 @@
+{% from "components/collections.html" import tabs %}
 <div class="top-container">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-        / <a href="/programs">Programs</a> /
+        / <a href="/programs">Library</a> /
         <span class="breadcrumb-active" aria-current="page"
             >{{ destination }}</span
         >
     </nav>
-</div>
-<nav
-    class="flex flex-wrap items-center gap-2 mb-6 sm:mb-8"
-    aria-label="Program destinations"
->
-    {%
-        for label, href in [
-            ('Current', '/programs'),
-            ('My Programs', '/programs/mine'),
-            ('Saved for later', '/programs/saved'),
-            ('Past Programs', '/programs?archived=true'),
-            ('Published', '/programs/published'),
-            ('Discover', '/programs/discover'),
-        ]
-    %}
-        <a
-            href="{{ href }}"
-            class="{{ 'btn-ghost-accent' if destination == label else 'btn-ghost' }}"
-            {% if destination == label %}aria-current="page"{% endif %}
-            >{{ label }}</a
+    {% if destination == "Current" %}
+        <details class="relative">
+            <summary class="btn-primary cursor-pointer">Create</summary>
+            <div
+                class="absolute right-0 mt-2 z-10 bg-surface border border-theme p-2 whitespace-nowrap"
+            >
+                <a class="btn-ghost block" href="/programs/new">New Program</a>
+            </div>
+        </details>
+    {% elif destination == "Programs" %}
+        <a href="/programs/new" class="btn-primary whitespace-nowrap"
+            >New Program</a
         >
-    {% endfor %}
-    <a href="/programs/new" class="btn-primary">New Program</a>
-</nav>
+    {% endif %}
+</div>
+{{ tabs("Library destinations", [('Current', '/programs'), ('Programs', '/programs/mine'), ('Saved', '/programs/saved'), ('Published', '/programs/published')], destination) }}
+{% if destination == "Programs" %}
+    {{ tabs("Program filter", [('Unarchived', '/programs/mine'), ('Archived', '/programs?archived=true')], 'Archived' if archived else 'Unarchived') }}
+{% elif destination in ("Saved", "Published") %}
+    {{ tabs("Content type", [('Programs', '/programs/saved' if destination == 'Saved' else '/programs/published')], 'Programs') }}
+{% endif %}

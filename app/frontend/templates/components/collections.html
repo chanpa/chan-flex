@@ -1,0 +1,34 @@
+{% macro tabs(name, destinations, current) %}
+    <nav
+        class="flex flex-wrap items-center gap-2 mb-6 sm:mb-8"
+        aria-label="{{ name }}"
+    >
+        {% for label, href in destinations %}
+            <a
+                href="{{ href }}"
+                class="{{ 'btn-ghost-accent' if current == label else 'btn-ghost' }}"
+                {% if current == label %}aria-current="page"{% endif %}
+                >{{ label }}</a
+            >
+        {% endfor %}
+    </nav>
+{% endmacro %}
+
+{% macro discover(destination, query_suffix="") %}
+    <div class="top-container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            / <a href="/programs/discover">Discover</a> /
+            <span class="breadcrumb-active" aria-current="page"
+                >{{ destination }}</span
+            >
+        </nav>
+        {% if destination == 'Exercises' %}
+            <a
+                href="/exercises/new{{ query_suffix }}"
+                class="btn-primary whitespace-nowrap"
+                >New Exercise</a
+            >
+        {% endif %}
+    </div>
+    {{ tabs("Discover destinations", [('Programs', '/programs/discover'), ('Exercises', '/exercises')], destination) }}
+{% endmacro %}
