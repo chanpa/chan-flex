@@ -3,9 +3,9 @@ import base64
 import json
 import re
 from contextlib import asynccontextmanager
-from itsdangerous import TimestampSigner
 
 import pytest
+from itsdangerous import TimestampSigner
 from playwright.async_api import async_playwright, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -43,6 +43,7 @@ def prepare_workout(database_url, name, *, personal=False):
                             for key in (
                                 "name",
                                 "equipment",
+                                "instructions",
                                 "activity_type",
                                 "exercise_type",
                                 "category",
@@ -158,6 +159,9 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             await prescribe(page, "Cycling", alternative=True, duration="00:20:00")
             await page.goto(f"{base}/programs/{program_id}/publish")
             await expect(page.get_by_text("or", exact=True)).to_have_count(3)
+            await expect(
+                page.get_by_text("Unrack and lower the bar", exact=False)
+            ).to_be_visible()
             await page.get_by_label("Public author name").fill("Coach")
             await page.get_by_label("Strength", exact=True).check()
             await page.get_by_label("Sessions per week").fill("3")
@@ -172,6 +176,9 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             )
             await page.get_by_role("link", name=re.compile(name)).click()
             await expect(page.get_by_text("or", exact=True)).to_have_count(3)
+            await expect(
+                page.get_by_text("Unrack and lower the bar", exact=False)
+            ).to_be_visible()
             await page.get_by_role("button", name="Follow Program").click()
             await expect(
                 page.get_by_role("button", name="Start Press squat and move")
@@ -181,6 +188,7 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
             ).click()
             positions = page.locator("[data-workout-position]")
             await expect(positions).to_have_count(3)
+            await expect(positions.first).to_contain_text("Unrack and lower the bar")
             await expect(
                 positions.first.locator("[data-workout-exercise-id]")
             ).to_have_count(2)

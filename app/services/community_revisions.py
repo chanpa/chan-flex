@@ -131,16 +131,24 @@ def _workout_changes(
         if workout.notes and notes_changed:
             lines.append(f"{title} · Notes: {workout.notes}")
         for (position, index), row in options.items():
-            if row.same_prescription(other.get((position, index))):
+            previous = other.get((position, index))
+            if row.same_prescription(previous):
                 continue
             label = f"{title} · {position}"
             if index:
                 label += f" alternative {index}"
-            lines.append(f"{label} · {_prescription(row)}")
+            prescription = _prescription(row, previous)
+            if (
+                action == "Added"
+                and previous
+                and prescription == _prescription(previous, row)
+            ):
+                prescription += " · Different Exercise revision"
+            lines.append(f"{label} · {prescription}")
     return lines
 
 
-def _prescription(row: PublishedOption) -> str:
+def _prescription(row: PublishedOption, previous: PublishedOption | None) -> str:
     details = [row.name]
     if row.sets:
         details.append(f"{row.sets} sets × {row.reps} reps")
@@ -149,4 +157,30 @@ def _prescription(row: PublishedOption) -> str:
     details.extend(row.cardio_targets)
     if row.notes:
         details.append(row.notes)
+    if previous and row.requirements != previous.requirements:
+        details.append(row.requirements_label)
+    prior = previous.exercise if previous else None
+    instructions = row.exercise and row.exercise["instructions"]
+    if instructions and (not prior or instructions != prior["instructions"]):
+        details.append(instructions)
+    if row.exercise and prior:
+        for field, label in (
+            ("description", "Description"),
+            ("video_url", "Video"),
+            ("exercise_type", "Type"),
+            ("category", "Category"),
+            ("activity_type", "Activity"),
+            ("equipment", "Equipment"),
+            ("measurements", "Measurements"),
+            ("units", "Units"),
+            ("muscles", "Muscles"),
+        ):
+            value = row.exercise[field]
+            if value == prior[field]:
+                continue
+            if isinstance(value, dict):
+                value = ", ".join(f"{key} ({item})" for key, item in value.items())
+            elif isinstance(value, list):
+                value = ", ".join(value)
+            details.append(f"{label}: {value or 'None'}")
     return " · ".join(details)

@@ -11,3 +11,9 @@ Names are unique within each person's own Exercises. Two people may choose the s
 Before publishing a Program or Workout, review every private Exercise, including alternatives. Offer explicit Exercise publication, replacement with a catalog Exercise or cancellation. Recheck at confirmation. Publishing a Program may include the reviewed content of a personal Workout without creating a separate Workout listing.
 
 Withdrawal preserves existing copies and history. Require a replacement before a new revision can redistribute withdrawn content.
+
+## Shared references implemented in #293
+
+The visibility marker preserves all existing shared contributions, including those with a creator. Shared queries exclude private rows. The name constraint separates shared and private names during the transition. Personal creation and author-scoped uniqueness remain future work.
+
+The shared Exercise ID identifies the movement. A digest of the reviewed content distinguishes revisions under that identity. Reject references whose type, activity or supported measurements no longer agree. A new movement needs a new ID even when it uses the same units. Names are display labels after resolution.

@@ -202,6 +202,7 @@ async def test_started_session_keeps_original_workout_prescription(
         {
             "workout_exercise_id": original.id,
             "exercise_id": original.exercise_id,
+            "name": "Regression Exercise",
             "position": 1,
             "sets": 2,
             "reps": 8,
@@ -216,6 +217,7 @@ async def test_started_session_keeps_original_workout_prescription(
         {
             "workout_exercise_id": second.id,
             "exercise_id": second_exercise.id,
+            "name": "Second Movement",
             "position": 2,
             "sets": 3,
             "reps": 5,
@@ -377,6 +379,7 @@ class TestPrescriptionRace:
                 {
                     "workout_exercise_id": original_id,
                     "exercise_id": workout_with_exercise["exercise"].id,
+                    "name": "Regression Exercise",
                     "position": 1,
                     "sets": 2,
                     "reps": 8,
@@ -394,6 +397,7 @@ class TestPrescriptionRace:
                     {
                         "workout_exercise_id": added.id,
                         "exercise_id": exercise_id,
+                        "name": "Second Movement",
                         "position": 2,
                         "sets": 3,
                         "reps": 5,
@@ -581,3 +585,25 @@ async def test_resume_from_detail_needs_no_new_choice(client, workout_with_exerc
     assert (await client.post(f"{url}/start")).headers["location"] == started.headers[
         "location"
     ]
+
+
+async def test_finished_session_keeps_name_and_progress_after_rename(
+    client, db_session, workout_with_exercise
+):
+    source = workout_with_exercise
+    lift = source["exercise"]
+    workout = f"/programs/{source['program'].id}/workouts/{source['workout'].id}"
+    session = (await client.post(workout + "/start")).headers["location"]
+    set_id = re.search('data-set-url="([^"]+)"', (await client.get(session)).text)[1]
+    assert (
+        await client.post(
+            set_id + "/log", data={"weight_kg": "42", "reps_completed": "8"}
+        )
+    ).status_code == 200
+    assert (await client.post(session + "/finish")).status_code == 303
+    lift.name = "Corrected press"
+    await db_session.commit()
+    detail = (await client.get(session)).text
+    assert "Regression Exercise" in detail
+    progress = (await client.get(f"/progress/exercises?exercise_id={lift.id}")).text
+    assert "Corrected press" in progress and "42" in progress

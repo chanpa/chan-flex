@@ -11,3 +11,7 @@ Compare successive attempts at the same Workout using their original prescriptio
 This duplicates some planning data. It avoids keeping a complete version history of every plan edit and preserves facts that would otherwise be permanently lost after editing a plan.
 
 [ADR 0004](0004-cardio-results.md) extends the snapshot to preserve occurrence type, supported cardio measurements, units and targets. Historical strength-style prescriptions for legacy Cardio Exercises retain their original sets, reps and rest; they supply no evidence of a cardio target.
+
+## Reviewed Exercises
+
+Capture the prescribed name at session start, including every pending alternative. Keep the chosen option’s reviewed details and units when recording work. Use the Exercise ID for records across compatible renames. Older sessions without a captured name can display only the available Exercise label.

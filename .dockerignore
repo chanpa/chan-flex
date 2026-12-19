@@ -4,6 +4,7 @@
 !package.json
 !package-lock.json
 !alembic.ini
+!alembic/identity_v1.json
 !alembic/**/*.py
 !app/**/*.py
 !app/frontend/input_styles.css

@@ -721,3 +721,142 @@ def test_upgrade_keeps_legacy_ties_as_separate_exercises(tmp_path):
         assert db.execute(
             "SELECT position FROM workout_exercises WHERE workout_id='w' ORDER BY id"
         ).fetchall() == [(1,), (2,), (3,)]
+
+
+def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
+    import json
+
+    database = tmp_path / "references.db"
+    _run_alembic(database, "upgrade", "20261219_shared")
+    with sqlite3.connect(database) as db:
+        db.execute(
+            """INSERT INTO exercises(id,name,is_shared,instructions,created_at) VALUES ('decoy','Press',0,'Secret',CURRENT_TIMESTAMP)"""
+        )
+        db.execute("""INSERT INTO exercises(id,name,exercise_type,activity_type,created_at)
+            VALUES ('Run','Run','CARDIO','RUNNING',CURRENT_TIMESTAMP)""")
+        for name in ("Press", "Row", "ROW"):
+            db.execute(
+                "INSERT INTO exercises(id,name,created_at) VALUES (?,?,CURRENT_TIMESTAMP)",
+                (name, name),
+            )
+        db.execute("UPDATE exercises SET equipment='BARBELL' WHERE id='Press'")
+        db.execute("""INSERT INTO exercises(id,name,exercise_type,activity_type,equipment,created_at)
+            VALUES ('walk','Treadmill Walking (Official)','CARDIO','TREADMILL','MACHINE',CURRENT_TIMESTAMP)""")
+        key, workouts = db.execute(
+            "SELECT id, workouts FROM official_programs LIMIT 1"
+        ).fetchone()
+        alias = {"name": "Day", "exercises": [{"name": "Treadmill Walking"}]}
+        db.execute(
+            "UPDATE official_programs SET workouts=? WHERE id=?",
+            (json.dumps([alias, *json.loads(workouts)]), key),
+        )
+        snapshot = {
+            "workouts": [
+                {
+                    "name": "Day",
+                    "exercises": [
+                        {
+                            "name": "PRESS",
+                            "alternatives": [
+                                {"name": "Run", "equipment": "machine"},
+                                {"name": "Run", "equipment": "obsolete"},
+                                {"name": "Press", "equipment": "dumbbell"},
+                                {"name": "Missing"},
+                                {"name": "Row"},
+                                {
+                                    "name": "Run",
+                                    "targets": {"distance": 500},
+                                    "measurement_units": {"distance": "m"},
+                                },
+                                {
+                                    "name": "Run",
+                                    "activity_type": "running",
+                                    "targets": {"distance": 500},
+                                    "measurement_units": {"distance": "m"},
+                                },
+                            ],
+                        }
+                    ],
+                }
+            ]
+        }
+        db.execute(
+            """INSERT INTO community_programs
+            (id,author_id,display_name,name,description,goals,experience,weekly_frequency,snapshot)
+            VALUES ('legacy','owner','Coach','Plan','','[]','beginner','[1,1]',?)""",
+            (json.dumps(snapshot),),
+        )
+    _run_alembic(database, "upgrade", "head")
+    with sqlite3.connect(database) as db:
+        plan = json.loads(
+            db.execute("SELECT snapshot FROM community_programs").fetchone()[0]
+        )
+        choice = plan["workouts"][0]["exercises"][0]
+        assert choice["exercise"]["id"] == "Press"
+        assert choice["exercise"]["name"] == "PRESS"
+        assert "Secret" not in str(plan)
+        assert choice["exercise"]["revision"]
+        run, *unresolved = choice["alternatives"]
+        assert run["exercise"]["equipment"] == "machine"
+        assert all(item.get("unresolved") for item in unresolved)
+        official = json.loads(
+            db.execute(
+                "SELECT workouts FROM official_programs WHERE id=?", (key,)
+            ).fetchone()[0]
+        )
+        walk = official[0]["exercises"][0]["exercise"]
+        assert (walk["id"], walk["name"]) == ("walk", "Treadmill Walking")
+        for workout in official:
+            for row in workout["exercises"]:
+                for option in [row, *row.get("alternatives", [])]:
+                    assert option["exercise"]["id"] and option["exercise"]["revision"]
+
+
+def test_upgrade_preserves_pre_setup_copies_after_catalog_rename(tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.db.models import WorkoutExercise
+    from app.services.workout_views import build_prescription_rows
+
+    database = tmp_path / "copies.db"
+    _run_alembic(database, "upgrade", "20261218_free_weights")
+    with sqlite3.connect(database) as db:
+        db.execute("""INSERT INTO exercises(id,name,instructions,requirements,created_at)
+            VALUES ('e','Press','Stay tall','[]',CURRENT_TIMESTAMP)""")
+        for plan, official, community in (
+            ("official", "source", None),
+            ("community", None, "source"),
+            ("personal", None, None),
+        ):
+            db.execute(
+                """INSERT INTO programs
+                (id,user_id,name,created_at,updated_at,is_archived,source_listing_id,source_community_id)
+                VALUES (?,'owner','Plan',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,0,?,?)""",
+                (plan, official, community),
+            )
+            db.execute(
+                """INSERT INTO workouts(id,program_id,name,day_number,is_archived)
+                VALUES (?,?,'Day',1,0)""",
+                (plan, plan),
+            )
+            db.execute(
+                """INSERT INTO workout_exercises
+                (id,workout_id,exercise_id,position,sets,reps,is_archived)
+                VALUES (?,?,'e',1,3,10,0)""",
+                (plan, plan),
+            )
+    _run_alembic(database, "upgrade", "head")
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "UPDATE exercises SET name='New press', instructions='New cue' WHERE id='e'"
+        )
+    with Session(create_engine(f"sqlite:///{database}")) as session:
+        for copy in ("official", "community"):
+            (row,) = build_prescription_rows([session.get(WorkoutExercise, copy)])
+            assert row["exercise"].name == "Press"
+            assert (
+                row["workout_exercise"].reviewed_exercise["instructions"] == "Stay tall"
+            )
+            assert row["requirements"] == "Requirements unknown"
+        assert session.get(WorkoutExercise, "personal").prescribed_name == "New press"

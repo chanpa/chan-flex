@@ -12,17 +12,22 @@ from app.services.equipment import (
     describe_requirements,
     valid_requirements,
 )
+from app.services.exercise_revisions import reviewed_exercise
 
 
 @dataclass(frozen=True)
 class PublishedOption:
     name: str
+    exercise: dict | None
+    unresolved: bool
+    activity_type: str | None
     sets: int | None
     reps: int | None
     rest_seconds: int | None
     notes: str | None
     targets: dict[str, CardioValue] | None
     measurement_units: dict[str, str] | None
+    saved_equipment: str | None
     equipment: tuple[str | None, ...]
     requirements: frozenset[str] | None
 
@@ -39,13 +44,20 @@ class PublishedOption:
 
     def same_prescription(self, other: PublishedOption | None) -> bool:
         return (
-            other is not None and self._training_details() == other._training_details()
+            other is not None
+            and (
+                not self.exercise
+                or not other.exercise
+                or self.exercise["revision"] == other.exercise["revision"]
+            )
+            and self._training_details() == other._training_details()
         )
 
     def _training_details(self) -> tuple:
-        # Revision comparisons ignore equipment and equivalent empty values.
+        # Older snapshots can omit empty values.
         return (
             self.name,
+            self.requirements,
             self.sets,
             self.reps,
             self.rest_seconds,
@@ -78,12 +90,18 @@ def _option(row: dict) -> PublishedOption:
         units = {}
     return PublishedOption(
         name=name,
+        exercise=row.get("exercise"),
+        unresolved=row.get("unresolved", False),
+        activity_type=row.get(
+            "activity_type", (row.get("exercise") or {}).get("activity_type")
+        ),
         sets=row.get("sets"),
         reps=row.get("reps"),
         rest_seconds=row.get("rest_seconds"),
         notes=row.get("notes"),
         targets=targets,
         measurement_units=units,
+        saved_equipment=row.get("equipment"),
         equipment=equipment,
         requirements=requirements,
     )
@@ -133,18 +151,19 @@ def _snapshot_position(options: list[WorkoutExercise]) -> dict:
 
 
 def _snapshot_option(item: WorkoutExercise) -> dict:
-    context = EquipmentContext.from_exercise(item.exercise)
+    exercise = item.reviewed_exercise or reviewed_exercise(item.exercise)
     return {
-        "name": context.name,
+        "name": exercise["name"],
+        "exercise": exercise,
         "sets": item.sets,
         "reps": item.reps,
         "rest_seconds": item.rest_seconds,
         "targets": item.targets,
         "measurement_units": _publication_units(item),
         "notes": item.notes or "",
-        "requirements": item.exercise.requirements,
-        "activity_type": context.activity_type,
-        "equipment": context.category,
+        "requirements": (item.published_equipment or exercise)["requirements"],
+        "activity_type": exercise["activity_type"],
+        "equipment": exercise["equipment"],
     }
 
 
@@ -160,17 +179,10 @@ def snapshot_workout(workout: Workout) -> dict:
     }
 
 
-def prescribed_exercise_names(workouts: list[PublishedWorkout]) -> set[str]:
-    return {
-        option.name
-        for workout in workouts
-        for choices in workout.positions
-        for option in choices
-    }
-
-
 def build_workouts(
-    program_id: str, workouts: list[PublishedWorkout], exercise_ids: dict[str, str]
+    program_id: str,
+    workouts: list[PublishedWorkout],
+    legacy: dict[tuple[str, str | None], dict],
 ) -> list[Workout]:
     return [
         Workout(
@@ -180,11 +192,15 @@ def build_workouts(
             notes=workout.notes,
             exercises=[
                 WorkoutExercise(
-                    exercise_id=exercise_ids[option.name],
+                    exercise_id=(
+                        option.exercise or legacy[option.name, option.saved_equipment]
+                    )["id"],
                     published_equipment={
+                        "exercise": option.exercise
+                        or legacy[option.name, option.saved_equipment],
                         "requirements": sorted(option.requirements)
                         if option.requirements is not None
-                        else None
+                        else None,
                     },
                     position=position,
                     option_index=index,

@@ -160,14 +160,14 @@
                                 <a
                                     href="/exercises/{{ we.exercise.id }}"
                                     class="display font-bold text-xl sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors"
-                                    >{{ we.exercise.name }}</a
+                                    >{{ card.prescribed_name or we.prescribed_name }}</a
                                 >
                                 <div class="flex gap-2 mt-1 flex-wrap">
-                                    {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
+                                    {% for muscle in card.primary_muscles %}
                                         <span class="tag accent-text text-xs"
-                                            >{{ m.muscle.value | replace("_", " ") }}</span
+                                            >{{ muscle | replace("_", " ") }}</span
                                         >
-                                    {% endif %}{% endfor %}
+                                    {% endfor %}
                                 </div>
                             {% else %}
                                 <span
@@ -191,6 +191,11 @@
 
                 {% if card.switches %}
                     {{ choice_form(card.switches, card.workout_exercise_id) }}
+                {% endif %}
+                {% if we and we.reviewed_exercise and we.reviewed_exercise.instructions %}
+                    <p class="text-sm break-words mb-3">
+                        {{ we.reviewed_exercise.instructions }}
+                    </p>
                 {% endif %}
                 {% if target and target.notes %}
                     <p class="text-sm break-words mb-3">{{ target.notes }}</p>

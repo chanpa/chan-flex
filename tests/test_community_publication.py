@@ -1,3 +1,5 @@
+import json
+from html import unescape
 from re import findall, sub
 
 import pytest
@@ -1334,6 +1336,18 @@ async def test_editing_followed_walk_adds_only_new_target_units(
         .where(Workout.program_id == program.rsplit("/", 1)[-1])
     )
     workout = f"{program}/workouts/{row.workout_id}"
+    editor = await client.get(f"{workout}?edit_id={row.id}")
+    invalid = await client.post(
+        f"{workout}/exercises",
+        data={"edit_id": row.id, "exercise_id": row.exercise_id, "distance": -1},
+    )
+    assert editor.status_code == 200
+    assert invalid.status_code == 422
+    for response in (editor, invalid):
+        (selected,) = findall(r'data-selected="([^"]+)"', response.text)
+        assert json.loads(unescape(selected))["distance_unit"] == (
+            expected_distance.removeprefix("5").strip() or None
+        )
     edited = await client.post(
         f"{workout}/exercises",
         data={
@@ -1446,18 +1460,20 @@ async def test_cardio_choices_match_across_previews_and_follow(
     first, second = listing.snapshot["workouts"][0]["exercises"]
     assert first["equipment"] == "machine"
     assert first["activity_type"] == "treadmill"
-    assert first["alternatives"][0]["activity_type"] == "cycling"
-    assert first["alternatives"][0]["equipment"] == "resistance_band"
+    assert first["alternatives"][0]["activity_type"] == "swimming"
+    assert first["alternatives"][0]["equipment"] is None
     assert second["equipment"] == "other"
-    # Each choice works with its own equipment alongside the required ride.
+    # The catalog correction cannot silently change the published filters.
+    result = await anonymous_client.get(discover + "machine&equipment=other")
+    assert listing.name in result.text
     for equipment in ("machine", "resistance_band"):
-        result = await anonymous_client.get(discover + equipment + "&equipment=other")
-        assert listing.name in result.text
-    for equipment in ("other", "machine", "resistance_band"):
         assert (
             listing.name not in (await anonymous_client.get(discover + equipment)).text
         )
     check_options((await anonymous_client.get(public)).text)
+    assert (await anonymous_client.post(f"{public}/follow")).status_code == 409
+    swimming.activity_type = ActivityType.SWIMMING
+    await db_session.commit()
     copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
 
     # Reload the follower's own sharing preview to check the copied order,
@@ -1466,9 +1482,13 @@ async def test_cardio_choices_match_across_previews_and_follow(
     check_options(copied.text)
     ordered = " ".join(sub(r"<[^>]*>|·", " ", copied.text).split())
     assert (
-        "Steady effort Required equipment Treadmill or Swimming "
-        f"{swim_target} Easy lengths Required equipment Requirements unknown Cycling Duration 1:30 Cool down Required equipment Bicycle"
-    ) in ordered
+        ordered.index("Steady effort")
+        < ordered.index("or Swimming")
+        < ordered.index("Easy lengths")
+        < ordered.index("Cool down")
+    )
+    for item in ("Treadmill", "Pool", "Bicycle"):
+        assert f"Required equipment {item}" in ordered
 
     rows = (
         await db_session.scalars(
@@ -1490,6 +1510,18 @@ async def test_cardio_choices_match_across_previews_and_follow(
         (option["targets"], option.get("measurement_units", {}), option["notes"])
         for option in (walk, swim, ride)
     ]
+
+    workout_url = f"{copy}/workouts/{rows[1].workout_id}"
+    started = await anonymous_client.post(f"{workout_url}/start")
+    session = started.headers["location"]
+    training = await anonymous_client.post(
+        f"{session}/choose", data={"option_id": rows[1].id}, follow_redirects=True
+    )
+    expected = f"<dd>{swim_target.removeprefix('Distance ')}</dd>"
+    assert expected in training.text
+    assert "Distance (m)" in training.text
+    assert (await anonymous_client.post(f"{session}/finish")).status_code == 303
+    assert expected in (await anonymous_client.get(session)).text
 
     # Removing the Workout puts all three prescriptions in the restart review.
     workout = await db_session.scalar(

@@ -25,3 +25,13 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_publication_excludes_personal_selections_and_training` starts the author’s next Workout with a switch available and a separate follower’s copy with options open and no generated sets. This two-account check uses HTTP.
 
 `test_setup_is_private_to_a_personal_program` changes the suggestion on Follow, rejects invalid and cross-account changes, preserves a later change through repeat Follow and clears it. These cases use HTTP.
+
+`test_upgrade_only_binds_unique_shared_exercises` checks Official options and alternatives carry IDs and revisions. It checks a Community choice ignores a same-name private row and leaves missing and ambiguous alternatives unresolved. `test_restart_and_adoption_keep_reviewed_alternatives_and_records` checks both sources retain cues, unknown requirements and separate option links across follow, restore and adoption. Live PostgreSQL upgrade remains unverified.
+
+`test_official_follow_rejects_two_compatible_seed_rows` rejects an ambiguous Official alias. `test_legacy_cardio_cannot_bind_to_wrong_activity_or_measurement` rejects metre targets for cycling even with no activity or a matching one. `test_edit_copied_swim_keeps_reviewed_units` adds a 500 m target after the catalog changes to cycling and verifies the sharing preview.
+
+`test_upgrade_preserves_pre_setup_copies_after_catalog_rename` upgrades SQLite from before equipment setup. After a catalog rename and instruction edit, both Official and Community copies retain their original name and cue with unknown requirements. A personal Workout still follows the catalog.
+
+`test_upgrade_only_binds_unique_shared_exercises` and `test_legacy_equipment_and_case_survive_community_follow` reject a dumbbell option matched to a barbell Exercise and retain published capitalization with a verified shared ID. The upgrade and `test_follow_resolves_cardio_when_the_published_name_is_taken` keep the Official alias out of the prescribed label. `test_review_shows_changed_alternative_requirements` checks the preview and restart review show the same equipment change.
+
+`test_upgrade_only_binds_unique_shared_exercises` retains a saved machine category when the catalog has none and rejects an obsolete category. `test_republish_legacy_machine_with_unknown_requirements` follows a Community plan and verifies the republished option and reviewed Exercise both retain machine while requirements stay unknown. `test_legacy_follow_rejects_unicode_casefold_collision` rejects a follow with shared Straße and STRASSE matches.

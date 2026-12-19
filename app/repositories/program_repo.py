@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.models import (
+    Exercise,
     Program,
     ProgramRun,
     Workout,
@@ -43,7 +44,9 @@ class ProgramRepository:
             Workout.exercises.and_(WorkoutExercise.is_archived.is_(False))
         )
         if include_exercises:
-            items = items.joinedload(WorkoutExercise.exercise)
+            items = items.joinedload(WorkoutExercise.exercise).selectinload(
+                Exercise.muscles
+            )
         return select(Program).options(items, selectinload(Program.current_run))
 
     @staticmethod

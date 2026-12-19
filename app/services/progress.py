@@ -800,7 +800,11 @@ class ProgressService:
                 selected_workout_id = ""
 
         selected_exercise = (
-            await self.session.get(Exercise, exercise_id) if exercise_id else None
+            await self.session.scalar(
+                select(Exercise).where(Exercise.id == exercise_id, Exercise.is_shared)
+            )
+            if exercise_id
+            else None
         )
         if selected_exercise and query.strip():
             if query.strip().casefold() not in selected_exercise.name.casefold():
@@ -1376,7 +1380,7 @@ def _cardio_target_signature(row):
     targets = row.get("targets")
     if not isinstance(targets, dict):
         return None
-    units = row.get("measurement_units") or {}
+    units = row.get("target_units", row.get("measurement_units") or {})
     return {name: (value, units.get(name)) for name, value in targets.items()}
 
 

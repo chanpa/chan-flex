@@ -28,6 +28,7 @@ from app.services.cardio_targets import (
 )
 from app.services.cardio_timers import timer_snapshot
 from app.services.cardio_totals import cardio_totals
+from app.services.exercise_revisions import prescribed_exercise
 from app.services.progress import ProgressService
 from app.services.session_order import completion_positions
 from app.services.timezones import local_datetime
@@ -69,6 +70,8 @@ class SessionCard(TypedDict):
     completion_index: int | None
     workout_exercise_id: str
     workout_exercise: WorkoutExercise | None
+    prescribed_name: str | None
+    primary_muscles: list[str]
     target: Occurrence | None
     choices: list[Occurrence]
     selection_id: str | None
@@ -209,6 +212,14 @@ class WorkoutHistory:
                     "workout_exercise_id": key,
                     "completion_index": positions.get(key),
                     "workout_exercise": exercise,
+                    "primary_muscles": [
+                        m.muscle.value
+                        for m in prescribed_exercise(exercise).muscles
+                        if m.role.value == "primary"
+                    ]
+                    if exercise and not session.is_finished
+                    else [],
+                    "prescribed_name": target.get("name") if target else None,
                     "choices": choices,
                     "selection_id": target.get("selection_id") if target else None,
                     "switches": [
@@ -277,7 +288,7 @@ def _cardio_card(
         )
     return {
         "editable": True,
-        "targets": cardio_measurement_rows(targets, units),
+        "targets": cardio_measurement_rows(targets, snapshot.target_units),
         "target_notes": snapshot.notes,
         "fields": fields,
         "result": result,

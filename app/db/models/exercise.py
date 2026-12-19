@@ -3,12 +3,15 @@ from datetime import datetime
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Enum,
     ForeignKey,
     String,
     Text,
+    UniqueConstraint,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -89,7 +92,13 @@ class Equipment(enum.Enum):
 class Exercise(Base):
     __tablename__ = "exercises"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-    name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    is_shared: Mapped[bool] = mapped_column(
+        Boolean, server_default=true(), default=True
+    )
+    __table_args__ = (
+        UniqueConstraint("name", "is_shared", name="uq_exercise_visibility"),
+    )
     description: Mapped[str | None] = mapped_column(Text)
     exercise_type: Mapped[ExerciseType] = mapped_column(
         Enum(ExerciseType),

@@ -19,3 +19,9 @@ Authors can see aggregate saves and current followers. Keep individual identitie
 People automatically follow Programs they create. They can follow several Programs, with at most one followed copy per catalog listing, even across publication updates. The [one Active Session rule](0001-preserve-workout-session-history.md) still applies across all Programs.
 
 When someone stops following a Program, the existing archive rules apply. When returning to a listing with an archived copy, a person can restore their copy or start fresh from the latest publication.
+
+## Exercise references
+
+Each published option carries the shared Exercise ID, a content digest identifying its reviewed revision and the reviewed fields. Preserve them on the personal Workout and any published variation. Validate every option before installing the Workouts in the same transaction as the Run, schedule and revision changes. A missing, private or incompatible reference blocks the entire replacement.
+
+During online upgrade, bind name-only Community choices once to unique shared matches. Mark uncertain choices unresolved even if a future contribution reuses the name. For Official choices, use a compatible Chan Flex row or reserve the initial seed ID from the original catalog key so provisioning can follow publication. The stored ID survives subsequent renames.

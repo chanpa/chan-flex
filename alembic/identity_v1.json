@@ -1,0 +1,2219 @@
+{
+  "rules": {
+    "walking": {
+      "duration": "hh:mm:ss",
+      "distance": "km",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "running": {
+      "duration": "hh:mm:ss",
+      "distance": "km",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "treadmill": {
+      "duration": "hh:mm:ss",
+      "distance": "km",
+      "incline": "%",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "cycling": {
+      "duration": "hh:mm:ss",
+      "distance": "km",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "stationary_cycling": {
+      "duration": "hh:mm:ss",
+      "distance": "km",
+      "resistance": "level",
+      "power": "W",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "rowing": {
+      "duration": "hh:mm:ss",
+      "distance": "m",
+      "power": "W",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "swimming": {
+      "duration": "hh:mm:ss",
+      "distance": "m",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "elliptical": {
+      "duration": "hh:mm:ss",
+      "distance": "km",
+      "resistance": "level",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "stair_climbing": {
+      "duration": "hh:mm:ss",
+      "floors": "floors",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "jump_rope": {
+      "duration": "hh:mm:ss",
+      "jumps": "jumps",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    },
+    "other": {
+      "duration": "hh:mm:ss",
+      "distance": "km",
+      "incline": "%",
+      "resistance": "level",
+      "power": "W",
+      "floors": "floors",
+      "jumps": "jumps",
+      "heart_rate": "bpm",
+      "calories": "kcal"
+    }
+  },
+  "seeds": {
+    "Barbell Bench Press": {
+      "id": "b1a7cb5e-4406-5cfc-800f-59a9e7aabda7",
+      "name": "Barbell Bench Press",
+      "instructions": "Lie flat on the bench with eyes under the bar\nGrip the bar slightly wider than shoulder width\nUnrack and lower the bar to your lower chest with control\nPress back up to full extension, keeping shoulders packed",
+      "description": "The foundational horizontal pressing movement for chest, shoulder, and tricep development.",
+      "video_url": "https://www.youtube.com/watch?v=vcBig73ojpE",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary",
+        "front_delts": "secondary",
+        "triceps": "secondary"
+      },
+      "revision": "c1821c12da3eff69c40e91f4cc36e7fcb800b6ab91edc2c0ed4ede29b31ff9b8"
+    },
+    "Barbell Squat": {
+      "id": "73102d64-810f-5ae9-85ef-2748cc4743aa",
+      "name": "Barbell Squat",
+      "instructions": "Bar rests on upper traps, feet shoulder width apart\nBrace core and initiate with hips back and down\nDescend until hips are at or below parallel\nDrive through full foot to stand, keeping chest up",
+      "description": "The king of lower body exercises. Builds quad, glute, and overall leg mass and strength.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "secondary",
+        "hamstrings": "tertiary",
+        "adductors": "tertiary"
+      },
+      "revision": "c5df2ecfacb1184a8e4b83fd1dd1cd7633544c6620ea02cff65cdc2c8d8b4154"
+    },
+    "Deadlift": {
+      "id": "50add08e-2211-5476-887c-4d51e5b362fe",
+      "name": "Deadlift",
+      "instructions": "Stand with bar over mid-foot, hip width stance\nHinge down and grip just outside legs\nCreate tension by pushing the floor away, not pulling the bar\nLock out hips and knees at the top, lower with control",
+      "description": "The ultimate posterior chain compound lift. Builds total body strength and muscle.",
+      "video_url": "https://www.youtube.com/watch?v=AweC3UaM14o",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "hamstrings": "primary",
+        "glutes": "primary",
+        "quads": "secondary",
+        "lats": "secondary",
+        "traps": "secondary",
+        "spine_erectors": "tertiary"
+      },
+      "revision": "295e3d8a036511bba9b8569583421b845c5e8f0a8a791f56406b5b1bb6055522"
+    },
+    "Overhead Press": {
+      "id": "cf37b24f-9cc5-5df6-87d2-0fa35b8348d7",
+      "name": "Overhead Press",
+      "instructions": "Stand with bar at collarbone height, grip just outside shoulders\nBrace core and glutes\nPress bar overhead to full lockout\nLower back to starting position with control",
+      "description": "A vertical pressing movement that builds shoulder mass and overhead strength.",
+      "video_url": "https://www.youtube.com/watch?v=G2qpTG1Eh40",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "front_delts": "primary",
+        "side_delts": "secondary",
+        "triceps": "secondary",
+        "traps": "tertiary"
+      },
+      "revision": "563a0fecb40cf4f5b372717029ac92847e4424dac8053a91fd67d96d25a36997"
+    },
+    "Barbell Row": {
+      "id": "1dc1d027-bfaa-59a3-b49e-c9255f78174f",
+      "name": "Barbell Row",
+      "instructions": "Hinge at hips until torso is roughly parallel to floor\nGrip bar just outside legs with overhand grip\nPull bar to lower chest/upper abdomen\nControl the descent — don't just drop it",
+      "description": "A heavy compound rowing movement for building thickness and strength across the back.",
+      "video_url": "https://www.youtube.com/watch?v=6FZHJGzMFEc",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "rhomboids": "secondary",
+        "rear_delts": "secondary",
+        "biceps": "secondary",
+        "traps": "tertiary"
+      },
+      "revision": "227e9dea3d4425fbb08469d7a037c246870ec6095434cbad1d8d961ade09dff1"
+    },
+    "Romanian Deadlift": {
+      "id": "89d0ef4b-286b-55a1-bce1-aa3102b0fd82",
+      "name": "Romanian Deadlift",
+      "instructions": "Stand holding bar at hips with overhand grip\nHinge at hips, pushing them back as bar travels down the legs\nFeel the hamstring stretch, then drive hips forward to stand\nKeep bar close, back flat throughout",
+      "description": "A hip hinge movement that builds hamstring and glute strength through a long range of motion.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "hamstrings": "primary",
+        "glutes": "secondary",
+        "spine_erectors": "tertiary"
+      },
+      "revision": "0b5162c8f0387b38e08fb20ef720c4bfaff545abea7c517310874cd4d97baba5"
+    },
+    "Hip Thrust": {
+      "id": "ad8ae394-c115-542f-9d30-9b18d27bdd59",
+      "name": "Hip Thrust",
+      "instructions": "Sit with upper back against bench, bar across hips\nFeet flat on floor, shoulder width apart\nDrive hips up to full extension, squeezing glutes hard at the top\nLower with control until hips nearly touch floor",
+      "description": "The most effective glute isolation exercise, loading the glutes at peak contraction.",
+      "video_url": "https://www.youtube.com/watch?v=xDmFkJxPzeM",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "glutes": "primary",
+        "hamstrings": "secondary",
+        "adductors": "tertiary"
+      },
+      "revision": "8e9904fae71ca02ba99744ebee92d1fd969c38bd2b4280dab47a0b3838c0632a"
+    },
+    "Incline Dumbbell Press": {
+      "id": "d3ba0314-1537-5341-88d6-c6a541102d80",
+      "name": "Incline Dumbbell Press",
+      "instructions": "Set bench to 30–45 degrees\nHold dumbbells at shoulder height\nPress up and slightly inward to full extension\nLower with control through full range",
+      "description": "Targets the upper chest with dumbbells on an incline bench for a fuller range of motion.",
+      "video_url": "https://www.youtube.com/watch?v=5CECBjd7HLQ",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary",
+        "front_delts": "secondary",
+        "triceps": "secondary"
+      },
+      "revision": "78f22c215e9436f7a5596e9ba774b381b414101ddebbca29eb12246d4156db98"
+    },
+    "Bulgarian Split Squat": {
+      "id": "38807330-1a3c-504e-a44d-28e90524d774",
+      "name": "Bulgarian Split Squat",
+      "instructions": "Rest rear foot on bench, hold dumbbells at sides\nLower front leg until rear knee nearly touches the floor\nFront shin stays relatively vertical\nDrive through front heel to stand",
+      "description": "A unilateral leg exercise that builds quad and glute strength while improving balance.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "secondary",
+        "hamstrings": "tertiary",
+        "adductors": "tertiary"
+      },
+      "revision": "6e5cacf68c0c0764a8c03da56fc54e4cae4c48d9a76546b10f689cff24b3b63f"
+    },
+    "Lateral Raise": {
+      "id": "83d9349d-bb47-5f1a-ba1f-8f37d4330ea2",
+      "name": "Lateral Raise",
+      "instructions": "Hold dumbbells at sides with a slight elbow bend\nRaise arms out to the sides to shoulder height\nPause briefly at the top\nLower with control — don't let them drop",
+      "description": "An isolation exercise for the side delts that widens the shoulder silhouette.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "side_delts": "primary",
+        "front_delts": "tertiary"
+      },
+      "revision": "05fd8e5c0b657b1233054701ebd6475add1768b96fd535b2b3ce27260cd4a9b4"
+    },
+    "Pull-Up": {
+      "id": "bf9d0b03-9088-57ac-aa4c-9b47e8c5762e",
+      "name": "Pull-Up",
+      "instructions": "Hang from bar with overhand grip, slightly wider than shoulders\nDepress and retract shoulder blades to initiate\nPull until chin clears the bar\nLower with full control to a dead hang",
+      "description": "A foundational upper body pulling movement that builds width and strength across the back.",
+      "video_url": "https://www.youtube.com/watch?v=iWpoegdfgtc",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [
+        "pull_up_bar"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "biceps": "secondary",
+        "rear_delts": "secondary",
+        "rhomboids": "tertiary"
+      },
+      "revision": "d98e59a6fa1d05056b38c0924b8a9272c26129e5714544dee9f9d673a656d3a5"
+    },
+    "Face Pull": {
+      "id": "6bc7ae41-2ebd-5919-b094-2c812cec518d",
+      "name": "Face Pull",
+      "instructions": "Set cable to face height with rope attachment\nGrip rope with thumbs facing you\nPull to face, separating hands and externally rotating at the top\nHold briefly at end range, control back",
+      "description": "A rear delt and external rotation exercise that is essential for shoulder health and posture.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "cable",
+      "requirements": [
+        "cable",
+        "rope_attachment"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "rear_delts": "primary",
+        "rhomboids": "secondary",
+        "traps": "secondary"
+      },
+      "revision": "3059609ddcb61bb5ebbb69391e246f0c456390aaf5c5313b5bbd9bf6cb54b1d5"
+    },
+    "Incline Barbell Bench Press": {
+      "id": "1ec211fa-d268-5111-9a80-bc4bc650bae3",
+      "name": "Incline Barbell Bench Press",
+      "instructions": "Set bench to 30–45 degrees\nGrip slightly wider than shoulder width\nLower bar to upper chest\nPress back to full extension",
+      "description": "An incline variation that shifts emphasis to the upper chest and front delts.",
+      "video_url": "https://www.youtube.com/watch?v=lJ2o89kcnxY",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary",
+        "front_delts": "secondary",
+        "triceps": "secondary"
+      },
+      "revision": "88b73f1173380afc6eeda939596fc875703facdfe419e1aba70d888f83627e20"
+    },
+    "Dumbbell Bench Press": {
+      "id": "01bf1e6f-8bf8-50ea-9b6e-46bc143d2776",
+      "name": "Dumbbell Bench Press",
+      "instructions": "Lie flat on bench holding dumbbells at chest height\nPress up and slightly inward to full extension\nLower with control through full range of motion\nKeep shoulders retracted throughout",
+      "description": "A chest press using dumbbells allowing greater range of motion and independent arm movement.",
+      "video_url": "https://www.youtube.com/watch?v=YQ2s_Y7g5Qk",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary",
+        "front_delts": "secondary",
+        "triceps": "secondary"
+      },
+      "revision": "82640514db60c692cda5a24d1f031c3683c76c16e88085e586c4cd9a4e918b10"
+    },
+    "Dumbbell Shoulder Press": {
+      "id": "27ea6ad4-f62a-5b23-8870-fe45ed7ed012",
+      "name": "Dumbbell Shoulder Press",
+      "instructions": "Hold dumbbells at shoulder height, palms facing forward\nPress up to full extension\nLower with control back to shoulder height\nKeep core braced throughout",
+      "description": "A seated or standing overhead press with dumbbells for shoulder development.",
+      "video_url": "https://www.youtube.com/watch?v=HzIiNhHhhtA",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "front_delts": "primary",
+        "side_delts": "secondary",
+        "triceps": "secondary"
+      },
+      "revision": "8b840e9bac9e10533087707a098167118034b4c62d4f47765bd4e186bce49835"
+    },
+    "Cable Lateral Raise": {
+      "id": "ad3fb184-2b63-5f4d-8a5b-2578254a4b2d",
+      "name": "Cable Lateral Raise",
+      "instructions": "Set cable to lowest position, hold handle with cross-body arm\nRaise arm out to the side to shoulder height\nControl the descent\nComplete reps then switch sides",
+      "description": "A lateral raise using a cable for constant tension throughout the range of motion.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "cable",
+      "requirements": [
+        "cable"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "side_delts": "primary"
+      },
+      "revision": "bbbdcf3072e7a26894fce15b2c5a236eded6db9d4afdb27a2719439e98668aa9"
+    },
+    "Tricep Pushdown": {
+      "id": "a6715439-e685-520d-a346-8ebc2f12cf20",
+      "name": "Tricep Pushdown",
+      "instructions": "Set cable to high position with rope or bar attachment\nGrip attachment, tuck elbows to sides\nExtend arms to full lockout\nControl the return",
+      "description": "A cable isolation exercise for the triceps using a rope or bar attachment.",
+      "video_url": "https://www.youtube.com/watch?v=6Fzep104f0s",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "cable",
+      "requirements": [
+        "cable",
+        "pushdown_attachment"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "triceps": "primary"
+      },
+      "revision": "442f909e7dd8005b4f00c229ddc64488eeeeab0af452af726952520179f9c851"
+    },
+    "Overhead Tricep Extension": {
+      "id": "04032561-d307-50bc-b6a7-6d62e076e505",
+      "name": "Overhead Tricep Extension",
+      "instructions": "Hold one dumbbell with both hands overhead\nLower behind head by bending at the elbows\nExtend back to full lockout\nKeep upper arms close to head throughout",
+      "description": "A tricep isolation exercise that places the long head under a full stretch.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "triceps": "primary"
+      },
+      "revision": "2e5e892041d9cf9abf310b69444a64aeabc3b3d09b3d2506edc1a5b17d98037a"
+    },
+    "Chest Fly": {
+      "id": "9b25e59d-149f-5843-a3b1-3d5243607e1d",
+      "name": "Chest Fly",
+      "instructions": "Set cables to high position, stand in the middle\nWith slight elbow bend, bring hands together in front of chest\nControl the stretch as you open back out\nFocus on squeezing the chest at the top",
+      "description": "A cable fly that isolates the chest through a wide arc with constant tension.",
+      "video_url": "https://www.youtube.com/watch?v=4mfLHnFL0Uw",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "cable",
+      "requirements": [
+        "dual_cable"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary",
+        "front_delts": "tertiary"
+      },
+      "revision": "a1777283274644652f8aefd638c91b965a5a35a80de32363605b55dd2077900f"
+    },
+    "Chin-Up": {
+      "id": "48d98731-3133-5471-95b8-4bb08b0a5519",
+      "name": "Chin-Up",
+      "instructions": "Hang from bar with supinated grip, shoulder width\nPull until chin clears the bar\nFocus on driving elbows down and back\nLower with full control",
+      "description": "An underhand grip pull-up variation with greater bicep involvement.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [
+        "pull_up_bar"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "biceps": "primary",
+        "rear_delts": "tertiary"
+      },
+      "revision": "054a0e26976cc8c9859350fd10c71093fef3da8f846e62d09d7953ef1e8c1d6b"
+    },
+    "Seated Cable Row": {
+      "id": "68419b14-990d-5345-afd5-a0976421963a",
+      "name": "Seated Cable Row",
+      "instructions": "Sit at cable row station, feet on platform\nGrip handle, sit tall with slight forward lean\nPull handle to abdomen, driving elbows back\nControl forward to full stretch before next rep",
+      "description": "A cable row that allows constant tension and a full stretch at the bottom.",
+      "video_url": "https://www.youtube.com/watch?v=UCXxvVItLoM",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "cable",
+      "requirements": [
+        "cable_row"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "rhomboids": "secondary",
+        "rear_delts": "secondary",
+        "biceps": "secondary"
+      },
+      "revision": "b40c50b04e8e287cb1b336354176ae7b2c69709aed708dfb04a2e18396a220c2"
+    },
+    "Lat Pulldown": {
+      "id": "9b4afe15-4a1c-5536-aee3-6885f4650c08",
+      "name": "Lat Pulldown",
+      "instructions": "Grip bar wider than shoulders, sit with thighs under pads\nLean back slightly and depress shoulder blades\nPull bar to upper chest, driving elbows down\nControl the return to full arm extension",
+      "description": "A cable pulldown targeting the lats, great for building width.",
+      "video_url": "https://www.youtube.com/watch?v=EUIri47Epcg",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "cable",
+      "requirements": [
+        "lat_pulldown"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "biceps": "secondary",
+        "rear_delts": "tertiary"
+      },
+      "revision": "0fede3425633be393672d156fa6cabceb6805375bff88dae5e81311c46537ec9"
+    },
+    "Single Arm Dumbbell Row": {
+      "id": "f1d39f3e-2385-5375-9409-c94a69bfa02d",
+      "name": "Single Arm Dumbbell Row",
+      "instructions": "Place one knee and hand on bench for support\nHold dumbbell in opposite hand, arm extended\nPull dumbbell to hip, driving elbow back\nLower with full control to full stretch",
+      "description": "A unilateral row that allows heavy loading and a full range of motion.",
+      "video_url": "https://www.youtube.com/watch?v=DMo3HJoawrU",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "rhomboids": "secondary",
+        "rear_delts": "secondary",
+        "biceps": "secondary"
+      },
+      "revision": "1a847b4bb9360bd593f8629047910c7b139dffff6cd53406d0e09aea185d1432"
+    },
+    "Barbell Curl": {
+      "id": "b788bb70-284f-5332-b841-9b09ef18df82",
+      "name": "Barbell Curl",
+      "instructions": "Stand holding barbell with supinated grip, shoulder width\nCurl bar to shoulder height, keeping elbows tucked\nSqueeze at the top\nLower with control to full extension",
+      "description": "A classic bicep mass builder using a barbell for heavy loading.",
+      "video_url": "https://www.youtube.com/watch?v=JnLFSFurrqQ",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "biceps": "primary",
+        "brachialis": "secondary",
+        "forearms": "tertiary"
+      },
+      "revision": "da81d714b90cbb16964a2856067edf53c9b43bb5337d531458f2b05ff1bcd494"
+    },
+    "Dumbbell Curl": {
+      "id": "265205f8-199c-5b53-a9b1-45d3b619f01f",
+      "name": "Dumbbell Curl",
+      "instructions": "Hold dumbbells at sides with neutral grip\nCurl up while rotating palms to face ceiling\nSqueeze at top\nLower with full control",
+      "description": "A unilateral bicep curl allowing independent arm training and supination.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "biceps": "primary",
+        "brachialis": "secondary"
+      },
+      "revision": "41323b29ed90fe9d73d0537d0887f2dcb4478265da2b767a130700ee5a2506c0"
+    },
+    "Hammer Curl": {
+      "id": "bcbde64d-be97-5b5c-a355-fa3def24abf3",
+      "name": "Hammer Curl",
+      "instructions": "Hold dumbbells with neutral grip (palms facing each other)\nCurl without rotating the wrist\nSqueeze at the top\nLower with control",
+      "description": "A neutral grip curl targeting the brachialis and brachioradialis alongside the bicep.",
+      "video_url": "https://www.youtube.com/watch?v=XOEL4MgekYE",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "brachialis": "primary",
+        "biceps": "secondary",
+        "forearms": "secondary"
+      },
+      "revision": "940fabb222f55adfd407f6cf5239b4f4a2fcf7525aa2f94cef6b8761c0218cc8"
+    },
+    "Leg Press": {
+      "id": "016e0f2a-d38d-5104-aa69-f61ffb00c4bf",
+      "name": "Leg Press",
+      "instructions": "Sit in machine with feet shoulder width on platform\nRelease safety and lower sled until knees reach 90 degrees\nPress through full foot back to near lockout\nDon't lock knees fully at the top",
+      "description": "A machine-based quad dominant compound movement allowing heavy loading without spinal compression.",
+      "video_url": "https://www.youtube.com/watch?v=yZmx_Ac3880",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "machine",
+      "requirements": [
+        "leg_press"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "secondary",
+        "hamstrings": "tertiary",
+        "adductors": "tertiary"
+      },
+      "revision": "fd0477cc51178e12a9679dff017d2d8cf4ad320af7c59da830d9dd4f3a2aff3f"
+    },
+    "Hack Squat": {
+      "id": "b22e0292-df2c-5ac0-8f8b-634ebe75fa23",
+      "name": "Hack Squat",
+      "instructions": "Position back against pad, feet shoulder width on platform\nRelease safety and descend until thighs are parallel\nPress through heels back to start\nKeep lower back pressed against pad throughout",
+      "description": "A machine squat that isolates the quads with less lower back involvement.",
+      "video_url": "https://www.youtube.com/watch?v=rYgNArpwE7E",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "machine",
+      "requirements": [
+        "hack_squat"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "secondary",
+        "adductors": "tertiary"
+      },
+      "revision": "e8fd34a21286fd9f1ccc3d7f0ab9829962e94b3d87af688580ec583072ae9bfc"
+    },
+    "Leg Curl": {
+      "id": "12759a16-ceb3-59f9-9f1e-466236a74f9e",
+      "name": "Leg Curl",
+      "instructions": "Lie face down on machine, pad resting on lower calves\nCurl heels toward glutes through full range\nHold briefly at top\nLower with control",
+      "description": "A machine isolation exercise for the hamstrings.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "machine",
+      "requirements": [
+        "leg_curl"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "hamstrings": "primary",
+        "glutes": "tertiary"
+      },
+      "revision": "2bde2a93077f34bf259e79d9e28ecb0f482b6fd6a8e15cb523793fe9a3613e9c"
+    },
+    "Leg Extension": {
+      "id": "56ecd520-b613-51c0-80e4-5774a16790c0",
+      "name": "Leg Extension",
+      "instructions": "Sit in machine with pad resting on lower shins\nExtend legs to full lockout\nHold briefly at top, squeezing quads\nLower with control",
+      "description": "A machine isolation exercise for the quadriceps.",
+      "video_url": "https://www.youtube.com/watch?v=m0FOpMEgero",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "machine",
+      "requirements": [
+        "leg_extension"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary"
+      },
+      "revision": "eb0f88bb883a54e9ff96d7c5cd5247831b665fe4d73113f20bacf53746114d7c"
+    },
+    "Calf Raise": {
+      "id": "16a3b42b-1337-5f51-a1d9-1114ed577381",
+      "name": "Calf Raise",
+      "instructions": "Stand on platform with heels hanging off edge\nRaise onto toes as high as possible\nHold briefly at top\nLower heels below platform level for full stretch",
+      "description": "A calf isolation exercise targeting the gastrocnemius and soleus.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "machine",
+      "requirements": [
+        "calf_raise"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "calf": "primary",
+        "achilles": "secondary"
+      },
+      "revision": "a6de677637770aa8a655f5ed82b4c69c84bc4df0755723ef926ac123088aeb81"
+    },
+    "Walking Lunge": {
+      "id": "5179a4e4-e4d9-5ab3-8021-85f7cd0cdcc2",
+      "name": "Walking Lunge",
+      "instructions": "Hold dumbbells at sides, stand tall\nStep forward and lower back knee toward floor\nPush through front heel and step forward into next rep\nKeep torso upright throughout",
+      "description": "A dynamic unilateral leg exercise building quad, glute and balance.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "secondary",
+        "hamstrings": "tertiary",
+        "adductors": "tertiary"
+      },
+      "revision": "aae2b4eff886b98728dbf5fb02863bbcd5fc6490824c2883c6cef7c3c6725622"
+    },
+    "Push-Up": {
+      "id": "8ec731b2-48ec-5057-b426-82de8c07b832",
+      "name": "Push-Up",
+      "instructions": "Start with your hands just outside shoulder width and your body in a straight line.\nBend your elbows to bring your chest close to the floor.\nPress the floor away until your arms straighten.",
+      "description": "A floor press that trains the chest, shoulders and triceps while the trunk stays braced.",
+      "video_url": "https://www.youtube.com/watch?v=mm6_WcoCVTA",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary",
+        "triceps": "secondary",
+        "front_delts": "secondary",
+        "abs": "tertiary"
+      },
+      "revision": "1dc6970395e79fc3d466a2ec02e0e8bb655ca69a9962757bcbf5a01e3554cf52"
+    },
+    "Parallel Bar Dip": {
+      "id": "364958fe-77e3-5bdd-b621-e6679741df4e",
+      "name": "Parallel Bar Dip",
+      "instructions": "Support yourself on straight arms with the bars at your sides.\nLean slightly forward and lower with control to a comfortable depth.\nPress back up without swinging.",
+      "description": "A bodyweight press using parallel bars that works the chest and triceps.",
+      "video_url": "https://www.youtube.com/watch?v=4LA1kF7yCGo",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [
+        "parallel_bars"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary",
+        "triceps": "primary",
+        "front_delts": "secondary"
+      },
+      "revision": "f15d527e39fea2be85974372b940d07ca1aea794cac142be65df92ad6657fb0f"
+    },
+    "Close-Grip Bench Press": {
+      "id": "e16b2eba-4bda-5860-aa07-ecedee239962",
+      "name": "Close-Grip Bench Press",
+      "instructions": "Lie on the bench and grip the bar about shoulder-width apart.\nLower the bar to your lower chest with your wrists stacked over your forearms.\nPress it back up while keeping your feet planted.",
+      "description": "A bench press variation that emphasizes the triceps with a narrower grip.",
+      "video_url": "https://www.youtube.com/watch?v=FiQUzPtS90E",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "triceps": "primary",
+        "chest": "secondary",
+        "front_delts": "secondary"
+      },
+      "revision": "b52650e1a1fd88229b972713781dc25ee72c06e03324cc67f1b2a88d744efdf3"
+    },
+    "Machine Chest Press": {
+      "id": "edd057e2-311e-5fe4-8c31-c68ad77e34eb",
+      "name": "Machine Chest Press",
+      "instructions": "Set the seat so the handles line up with your mid-chest.\nKeep your back against the pad and press the handles forward.\nReturn slowly until your chest feels a comfortable stretch.",
+      "description": "A seated chest press that follows the path set by the machine.",
+      "video_url": "https://www.youtube.com/watch?v=NwzUje3z0qY",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "machine",
+      "requirements": [
+        "machine_chest_press"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary",
+        "triceps": "secondary",
+        "front_delts": "secondary"
+      },
+      "revision": "bf9b98606d346145e60be8659dab43c36264656b8eb89ea8b32e710adc741cc9"
+    },
+    "Skull Crusher": {
+      "id": "0050f21e-de89-5d5e-94f4-865544e32b96",
+      "name": "Skull Crusher",
+      "instructions": "Lie on a bench and hold an EZ bar above your chest with your arms extended.\nBend your elbows to bring the bar near or just behind your head.\nStraighten your elbows while keeping your upper arms steady.",
+      "description": "A lying elbow extension that isolates the triceps.",
+      "video_url": "https://www.youtube.com/watch?v=l3rHYPtMUo8",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "ez_bar",
+        "plates",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "triceps": "primary"
+      },
+      "revision": "8dfb35b9ba62a90cfc13ebd6d104466383e4469c1232613ce75b4fce3e0004e4"
+    },
+    "Dumbbell Reverse Fly": {
+      "id": "86c01c26-a886-5e20-be18-0d3090704bfe",
+      "name": "Dumbbell Reverse Fly",
+      "instructions": "Hinge forward and let the dumbbells hang below your shoulders.\nWith a slight elbow bend, raise the dumbbells out to the sides.\nLower them slowly while holding your torso still.",
+      "description": "A bent-over raise for the rear shoulders and upper back.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "rear_delts": "primary",
+        "rhomboids": "secondary",
+        "traps": "secondary"
+      },
+      "revision": "13d268bd17c21cdd9654b8d6d199cdaef3620f37b54066b2f57145386a1f0977"
+    },
+    "Dumbbell Shrug": {
+      "id": "bea04e32-ab3e-5cbe-bb72-aeb42663708c",
+      "name": "Dumbbell Shrug",
+      "instructions": "Stand with the dumbbells hanging at your sides.\nLift both shoulders toward your ears without rolling them.\nPause briefly and lower your shoulders with control.",
+      "description": "A shoulder elevation that targets the upper trapezius.",
+      "video_url": "https://www.youtube.com/watch?v=_t3lrPI6Ns4",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "traps": "primary",
+        "forearms": "secondary"
+      },
+      "revision": "984b1c4b5da7e17145db9b2733035e4f780b683fa90b33d2fa5e2c7cfabf9270"
+    },
+    "Farmer's Walk": {
+      "id": "45994583-4678-506a-98b2-b696935d1baf",
+      "name": "Farmer's Walk",
+      "instructions": "Hold a dumbbell at each side and stand tall.\nWalk with even steps while keeping the weights from swinging.\nPut the weights down with control at the end of the carry.",
+      "description": "A loaded carry that trains grip, upper-back strength and trunk stability.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "forearms": "primary",
+        "traps": "primary",
+        "abs": "secondary",
+        "obliques": "secondary"
+      },
+      "revision": "ffdf3fd88ceecfeb5914f2f19eeaebca0a3ee575203dd69dba715c75cd029c2f"
+    },
+    "Front Squat": {
+      "id": "034eefb8-7e01-5e71-b78b-74788d202e2e",
+      "name": "Front Squat",
+      "instructions": "Rest the bar across your front shoulders and lift your elbows.\nBrace and bend your knees and hips to descend between your feet.\nDrive through your whole foot to stand while keeping your elbows lifted.",
+      "description": "A barbell squat with the load supported across the front of the shoulders.",
+      "video_url": "https://www.youtube.com/watch?v=v-mQm_droHg",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "secondary",
+        "abs": "tertiary",
+        "spine_erectors": "tertiary"
+      },
+      "revision": "f46c8c45fc49a34d74664163ebd0c816e4cc10419bf7e5a04a07d5c1f3ac88b8"
+    },
+    "Trap Bar Deadlift": {
+      "id": "d6ecc639-0f51-5923-a0f0-1c49a250afb6",
+      "name": "Trap Bar Deadlift",
+      "instructions": "Stand in the center of the bar and grip the handles evenly.\nBrace with your arms straight and push through your feet to stand.\nBend your knees and hips to return the bar to the floor.",
+      "description": "A deadlift performed inside a hexagonal bar using a neutral grip.",
+      "video_url": "https://www.youtube.com/watch?v=v709aJKv-gM",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "trap_bar",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "primary",
+        "hamstrings": "secondary",
+        "spine_erectors": "secondary",
+        "forearms": "tertiary"
+      },
+      "revision": "cea0b2ab6ccfe2330846b50870afc9da420cbd4246665f9575ff342c0336363e"
+    },
+    "Sumo Deadlift": {
+      "id": "fe74998a-4e20-5f24-bb06-aba3bbaa71ec",
+      "name": "Sumo Deadlift",
+      "instructions": "Set your feet wide with your toes turned out and the bar over midfoot.\nGrip inside your knees, brace your torso and push the floor away.\nStand tall, then guide the bar back to the floor.",
+      "description": "A wide-stance barbell deadlift with the hands between the knees.",
+      "video_url": "https://www.youtube.com/watch?v=pfSMst14EFk",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "glutes": "primary",
+        "quads": "primary",
+        "adductors": "secondary",
+        "hamstrings": "secondary",
+        "spine_erectors": "tertiary"
+      },
+      "revision": "6e790f17f5d04ef2dccc3bdfeed1d2e32e7044d04e887081a312de733ff76e22"
+    },
+    "Barbell Good Morning": {
+      "id": "18ca1e9e-377d-5be4-9ecf-ebc5634ea208",
+      "name": "Barbell Good Morning",
+      "instructions": "Set a light bar across your upper back and soften your knees.\nPush your hips back while keeping your spine steady.\nStop when you feel a hamstring stretch, then drive your hips forward to stand.",
+      "description": "A barbell hip hinge loaded across the upper back.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "hamstrings": "primary",
+        "glutes": "primary",
+        "spine_erectors": "secondary"
+      },
+      "revision": "6cae86702c01ea2ad06e3ae1464dec58475e7eb9cc535a15e79a55cb6e9219f5"
+    },
+    "Dumbbell Romanian Deadlift": {
+      "id": "5c0c6fc7-5f51-53b0-b073-3fda234abf2e",
+      "name": "Dumbbell Romanian Deadlift",
+      "instructions": "Stand with the dumbbells in front of your thighs and soften your knees.\nPush your hips back and keep the weights close as they travel down your legs.\nReturn to standing once you reach a comfortable hamstring stretch.",
+      "description": "A dumbbell hip hinge for the hamstrings and glutes.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "hamstrings": "primary",
+        "glutes": "primary",
+        "spine_erectors": "secondary"
+      },
+      "revision": "f3f027b54ed5bebf866b164d38b919eeae5da1058d6a3cfb103de59bfa9fbecf"
+    },
+    "Goblet Squat": {
+      "id": "c6422aa3-2976-5e1c-a000-9f5d3c7207e0",
+      "name": "Goblet Squat",
+      "instructions": "Hold one end of the dumbbell with both hands against your chest.\nBend at the knees and hips while keeping your heels grounded.\nPush through your whole foot to return to standing.",
+      "description": "A front-loaded squat with one dumbbell held against the chest.",
+      "video_url": "https://www.youtube.com/watch?v=lrqtGXD32FA",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "primary",
+        "abs": "secondary",
+        "adductors": "secondary"
+      },
+      "revision": "14f0751bae0447979d1ee483f4204130091a256735b3e6230444e8553a4613b5"
+    },
+    "Bodyweight Squat": {
+      "id": "c856c0b8-394e-5cd1-9dd4-6948567977f4",
+      "name": "Bodyweight Squat",
+      "instructions": "Stand with your feet about shoulder-width apart.\nBend your knees and hips and sit down between your feet.\nKeep your feet flat as you stand back up.",
+      "description": "An unloaded squat that trains the legs and hips.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "primary",
+        "adductors": "secondary",
+        "abs": "secondary"
+      },
+      "revision": "3b6a0766e3bd6fb2899967e4f77e29bf2e6d3756ab7ecdaf63c31ddd492402db"
+    },
+    "Dumbbell Reverse Lunge": {
+      "id": "b504ed9d-da05-522e-9a64-3e18c95fc081",
+      "name": "Dumbbell Reverse Lunge",
+      "instructions": "Stand tall with a dumbbell in each hand and step one foot back.\nBend both knees until your back knee nearly reaches the floor.\nPress through your front foot to stand and bring your feet together.",
+      "description": "A single-leg movement performed by stepping backward with dumbbells at your sides.",
+      "video_url": "https://www.youtube.com/watch?v=D-c2CWwEweo",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "primary",
+        "hamstrings": "secondary",
+        "adductors": "secondary"
+      },
+      "revision": "c7c6f305b6bb3e48234d3a5082f87c3018c9176810b72923490e1ef0baa4f77b"
+    },
+    "Dumbbell Step-Up": {
+      "id": "ad038b6c-927c-51ea-8fd8-a1913ebf3520",
+      "name": "Dumbbell Step-Up",
+      "instructions": "Hold dumbbells at your sides and place one whole foot on the platform.\nDrive through that foot to stand on top with minimal push from the trailing leg.\nLower under control and repeat on the other side.",
+      "description": "A single-leg exercise that uses a stable step or box to train the legs and hips.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "step"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary",
+        "glutes": "primary",
+        "hamstrings": "secondary"
+      },
+      "revision": "c850ad426e98d35d7c22f166aa15c91de6931f978fe2924c640e386732352dd0"
+    },
+    "Glute Bridge": {
+      "id": "f7c1718c-2a05-543e-b690-f7e5a0a176b9",
+      "name": "Glute Bridge",
+      "instructions": "Lie on your back with knees bent and feet flat.\nPress into the floor and lift your hips until your shoulders, hips and knees align.\nLower slowly while keeping your ribs down.",
+      "description": "A floor-based hip extension that works the glutes.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "glutes": "primary",
+        "hamstrings": "secondary",
+        "abs": "secondary"
+      },
+      "revision": "53462931053540648db79bcc35474bdb4b5d79b4b3c691f09327a9275b4cc627"
+    },
+    "Seated Leg Curl": {
+      "id": "ac21ae5a-a0cf-59b2-9eed-1dac608fae05",
+      "name": "Seated Leg Curl",
+      "instructions": "Line your knees up with the machine pivot and secure the thigh pad.\nCurl the lower pad down and back by bending your knees.\nLet your legs straighten slowly without lifting your hips.",
+      "description": "A machine exercise that trains knee flexion with the hips in a seated position.",
+      "video_url": "https://www.youtube.com/watch?v=Orxowest56U",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "machine",
+      "requirements": [
+        "seated_leg_curl"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "hamstrings": "primary",
+        "calf": "secondary"
+      },
+      "revision": "ee77a133a89d973a7f962f24bbb8eb896c78b9f5df004c1cf9eebff4c21ca627"
+    },
+    "Seated Calf Raise": {
+      "id": "66dbfa89-48df-592f-993b-a1086e07465c",
+      "name": "Seated Calf Raise",
+      "instructions": "Place the balls of your feet on the platform and set the pad across your thighs.\nPress through your forefeet to lift your heels as high as you can control.\nLower your heels below the platform for a comfortable stretch.",
+      "description": "A seated calf raise with bent knees that emphasizes the soleus.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "machine",
+      "requirements": [
+        "seated_calf_raise"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "calf": "primary"
+      },
+      "revision": "76297a17ec13ca7e43082fc6ef026c01f5a6a750edadfd2c9e6446f09e0fe4cb"
+    },
+    "Kettlebell Swing": {
+      "id": "cc0190e5-e827-5ef3-8437-9a0ef15b6e85",
+      "name": "Kettlebell Swing",
+      "instructions": "Start with the bell on the floor ahead of you and hinge to take a two-handed grip.\nHike it between your legs and quickly extend your hips to send it toward chest height.\nLet it swing back between your legs and hinge again.",
+      "description": "A two-handed kettlebell swing powered by hip extension.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "kettlebell",
+      "requirements": [
+        "kettlebell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "glutes": "primary",
+        "hamstrings": "primary",
+        "abs": "secondary",
+        "spine_erectors": "secondary",
+        "forearms": "tertiary"
+      },
+      "revision": "e1248a0c6339d2ab249dd3432b7add0c7da601bb6990fbecb2ec09d83760e267"
+    },
+    "Plank": {
+      "id": "8ac86bc8-418f-52fa-9953-bb69db2edb3b",
+      "name": "Plank",
+      "instructions": "Set your forearms on the floor with elbows below your shoulders.\nExtend your legs and brace so your ribs and pelvis stay aligned.\nBreathe evenly while holding your body steady.",
+      "description": "An isometric hold that trains the trunk to resist extension.",
+      "video_url": "https://www.youtube.com/watch?v=Ff4_A3y7JR0",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "abs": "primary",
+        "obliques": "secondary",
+        "glutes": "secondary"
+      },
+      "revision": "f7433da7fac68eade2b5bbfeed758156d809e2d25c0f2b63d82b427b3a256470"
+    },
+    "Side Plank": {
+      "id": "5dd40d02-7ab6-543e-a48e-7dd3f3155719",
+      "name": "Side Plank",
+      "instructions": "Lie on your side with your elbow directly below your shoulder.\nStack your feet and lift your hips to form a straight line.\nKeep breathing while holding the position, then switch sides.",
+      "description": "A side-supported hold that trains the trunk to resist bending sideways.",
+      "video_url": "https://www.youtube.com/watch?v=KzEakx0Oja8",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "obliques": "primary",
+        "abs": "secondary",
+        "glutes": "secondary"
+      },
+      "revision": "7694a2c0a09ca008bb418611b20c6441f86c8a2118b6d59eb62d3fdceadbf8b3"
+    },
+    "Dead Bug": {
+      "id": "057fa7ff-76ee-54ff-a1c8-f7f6afd28f74",
+      "name": "Dead Bug",
+      "instructions": "Lie on your back with your arms up and your knees bent above your hips.\nExtend one leg and the opposite arm while keeping your lower back steady.\nReturn to the start and repeat with the other arm and leg.",
+      "description": "A floor exercise that trains trunk control while the arms and legs move.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "abs": "primary",
+        "obliques": "secondary"
+      },
+      "revision": "e41ba737e0f7eb8eed406ac6512d1f57afd9af6b2daae3cdae4cb7cc05d74952"
+    },
+    "Bird Dog": {
+      "id": "f85cda73-c70a-5e33-840e-397b7eecc725",
+      "name": "Bird Dog",
+      "instructions": "Start on your hands and knees with your trunk braced.\nExtend one leg and the opposite arm without turning your hips.\nReturn slowly and repeat on the other side.",
+      "description": "A quadruped exercise for hip and trunk stability.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "spine_erectors": "primary",
+        "abs": "primary",
+        "glutes": "secondary",
+        "obliques": "secondary"
+      },
+      "revision": "3a90f8ee2d92063b56d3aa9e1a28c5c30d5d0c8e069906f2d100e120d145a134"
+    },
+    "Crunch": {
+      "id": "63d1342d-66f7-5eb1-882d-3df814a2b07f",
+      "name": "Crunch",
+      "instructions": "Lie on your back with knees bent and feet flat.\nCurl your ribs toward your pelvis until your shoulder blades lift slightly.\nLower slowly without pulling on your neck.",
+      "description": "A short-range trunk curl that targets the abdominals.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "abs": "primary"
+      },
+      "revision": "6efc6c0adeda5ee01a84965716bd02ac506e04c31880db99e0265160b45c8075"
+    },
+    "Hanging Knee Raise": {
+      "id": "9d926310-12ae-556e-a21f-35a1eb6e886a",
+      "name": "Hanging Knee Raise",
+      "instructions": "Hang from a pull-up bar and let your body settle.\nBend your knees toward your chest and curl your pelvis up slightly.\nLower slowly without swinging.",
+      "description": "A hanging exercise that combines knee lift with a pelvic curl.",
+      "video_url": "https://www.youtube.com/watch?v=RD_A-Z15ER4",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [
+        "pull_up_bar"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "abs": "primary",
+        "hipflexors": "secondary",
+        "forearms": "tertiary"
+      },
+      "revision": "3b75fca37c269279c79da6a4eb9fd2ef115f89bf054bc840ab11adf0292aa11f"
+    },
+    "Barbell Ab Rollout": {
+      "id": "5d196144-85d6-5048-babe-7d6becf69912",
+      "name": "Barbell Ab Rollout",
+      "instructions": "Kneel behind a barbell loaded with round plates and grip it at shoulder width.\nRoll forward only as far as you can without arching your lower back.\nPull the bar back to the starting position with control.",
+      "description": "A kneeling rollout that trains the trunk to resist extension.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "abs": "primary",
+        "obliques": "secondary",
+        "lats": "secondary"
+      },
+      "revision": "37453b549222900873396fec4691be1f3c95cf68ee8d248d1f5936c99d2f37c5"
+    },
+    "Outdoor Walking": {
+      "id": "d5d0c807-f4b4-5c0e-9b24-38c756a1e38a",
+      "name": "Outdoor Walking",
+      "instructions": "Choose a route with a safe, continuous path.\nStart at an easy pace and let your arms swing naturally.\nKeep breathing comfortable and finish with a short cool-down.",
+      "description": "A steady walk outdoors at a comfortable, conversational effort.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "walking",
+      "equipment": null,
+      "requirements": [],
+      "measurements": [
+        "duration",
+        "distance",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "km",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "1b6467634666d3a1cffd0455cbb7cf09d80dbd8f1fff73eeccb8ed2cf709eba8"
+    },
+    "Outdoor Running": {
+      "id": "b16bc07e-af90-5191-a782-06189fd4910f",
+      "name": "Outdoor Running",
+      "instructions": "Begin with a few minutes of easy walking or jogging.\nSettle into a sustainable pace and keep your stride relaxed.\nSlow to a walk for the final few minutes.",
+      "description": "A continuous run outdoors, recorded by duration and distance.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "running",
+      "equipment": null,
+      "requirements": [],
+      "measurements": [
+        "duration",
+        "distance",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "km",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "86038959c4d168ddb57dcb651215108d2b9d1031777019d57002ac561c45f6ab"
+    },
+    "Treadmill Walking": {
+      "id": "deafe70f-154f-50f3-a618-8f22b0d31bee",
+      "name": "Treadmill Walking",
+      "instructions": "Set a comfortable walking speed before stepping on the belt.\nStand tall and keep a light hold on the rails only if needed.\nAdjust incline gradually and walk easy for the final minute.",
+      "description": "A controlled walk on a treadmill, with optional incline.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "treadmill",
+      "equipment": "machine",
+      "requirements": [
+        "treadmill"
+      ],
+      "measurements": [
+        "duration",
+        "distance",
+        "incline",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "km",
+        "incline": "%",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "63ec0266cf4f9b835acc3bccea9f6ff674d22c60f494c7458eb55511dffa6ec8"
+    },
+    "Treadmill Running": {
+      "id": "7ebbe7ac-4248-585d-bcd7-ded2f230118e",
+      "name": "Treadmill Running",
+      "instructions": "Start with an easy walk and build to a running pace.\nRun tall with a short, quiet stride and avoid gripping the rails.\nLower the speed gradually for a walking cool-down.",
+      "description": "A sustained run on a treadmill, with optional incline.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "treadmill",
+      "equipment": "machine",
+      "requirements": [
+        "treadmill"
+      ],
+      "measurements": [
+        "duration",
+        "distance",
+        "incline",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "km",
+        "incline": "%",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "49c2c3d25dcb8e79f2b595f82b74d9386a86604e7a4239fcb7ed1dee08538ba5"
+    },
+    "Cycling": {
+      "id": "1f945bcf-4852-5360-b3fb-0a73abff1e15",
+      "name": "Cycling",
+      "instructions": "Set the saddle so your knee stays slightly bent at the bottom of the stroke.\nPedal smoothly and keep a relaxed grip on the bars.\nEase off for the last few minutes before stopping.",
+      "description": "Riding a bicycle outdoors, recorded by duration and distance.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "cycling",
+      "equipment": "other",
+      "requirements": [
+        "bicycle"
+      ],
+      "measurements": [
+        "duration",
+        "distance",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "km",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "4bdeda2776e0355c309060dd9d1428b9fe4130aa5c8dfbf691a0b21f76a198e3"
+    },
+    "Stationary Cycling": {
+      "id": "269e3938-d8c0-512a-bcc1-afeee0444090",
+      "name": "Stationary Cycling",
+      "instructions": "Adjust the saddle and handlebars before starting.\nWarm up at an easy resistance, then settle into a steady cadence.\nReduce resistance for a short cool-down.",
+      "description": "A bike-machine effort with optional resistance and power readings.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "stationary_cycling",
+      "equipment": "machine",
+      "requirements": [
+        "stationary_bike"
+      ],
+      "measurements": [
+        "duration",
+        "distance",
+        "resistance",
+        "power",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "km",
+        "resistance": "level",
+        "power": "W",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "61fadd6fb6b8380e074e4946d783d8b64af5314f965f7dfad5e525506c50dc8b"
+    },
+    "Rowing": {
+      "id": "ba80dcd9-826d-5890-a99e-bb32322fcff3",
+      "name": "Rowing",
+      "instructions": "Start with the legs, then swing the torso and finish with the arms.\nReverse the order on the recovery and keep the stroke smooth.\nFinish with several minutes of easy rowing.",
+      "description": "A rowing-machine effort measured in metres, with optional power.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "rowing",
+      "equipment": "machine",
+      "requirements": [
+        "rowing_machine"
+      ],
+      "measurements": [
+        "duration",
+        "distance",
+        "power",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "m",
+        "power": "W",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "e6bf624cbc708b6a46aa30bc825f327b60922e73b4f3b122e49ade775b171699"
+    },
+    "Swimming": {
+      "id": "2390309b-a72e-5a16-880e-494b9ee9072d",
+      "name": "Swimming",
+      "instructions": "Warm up with an easy length or two.\nSwim at a sustainable effort and keep your breathing rhythmic.\nFinish with an easy length to cool down.",
+      "description": "A swim recorded in metres, with optional average heart rate.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "swimming",
+      "equipment": null,
+      "requirements": [
+        "pool"
+      ],
+      "measurements": [
+        "duration",
+        "distance",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "m",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "43eea8311d2b42b8a35182a218d57dd7ecaed7beb12b3520603b2d6a2e698280"
+    },
+    "Elliptical": {
+      "id": "5f94eddb-e97d-5c48-b330-506d254a9f7d",
+      "name": "Elliptical",
+      "instructions": "Step on and begin with a gentle stride.\nStand tall and drive through the whole foot without leaning on the handles.\nLower the resistance for the final minute.",
+      "description": "A low-impact machine effort with optional resistance.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "elliptical",
+      "equipment": "machine",
+      "requirements": [
+        "elliptical"
+      ],
+      "measurements": [
+        "duration",
+        "distance",
+        "resistance",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "distance": "km",
+        "resistance": "level",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "08b0fc9076113d9122eefa7c48c4d8f328535b51502b52767e0cfb35d3969067"
+    },
+    "Stair Climbing": {
+      "id": "33d90789-e887-55d0-9ad3-0965c5677dda",
+      "name": "Stair Climbing",
+      "instructions": "Start at a slow step rate and stand upright.\nUse the rails lightly for balance rather than support.\nSlow down for the final minute before stepping off.",
+      "description": "A stair-climber effort recorded by duration and floors climbed.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "stair_climbing",
+      "equipment": "machine",
+      "requirements": [
+        "stair_climber"
+      ],
+      "measurements": [
+        "duration",
+        "floors",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "floors": "floors",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "f3672b13018be6c82d536fcf2bcf75981c7a204aa954f1998909893b35f1be25"
+    },
+    "Jump Rope": {
+      "id": "370e5a2a-0f36-570e-b0bf-11c5f0956eed",
+      "name": "Jump Rope",
+      "instructions": "Hold the handles with relaxed elbows and keep the rope close to your sides.\nJump just high enough to clear the rope and land softly.\nTake short rests as needed and finish with easy walking.",
+      "description": "Skipping with a rope, recorded by duration and jumps.",
+      "video_url": "",
+      "exercise_type": "cardio",
+      "category": null,
+      "activity_type": "jump_rope",
+      "equipment": "other",
+      "requirements": [
+        "jump_rope"
+      ],
+      "measurements": [
+        "duration",
+        "jumps",
+        "heart_rate",
+        "calories"
+      ],
+      "units": {
+        "duration": "hh:mm:ss",
+        "jumps": "jumps",
+        "heart_rate": "bpm",
+        "calories": "kcal"
+      },
+      "muscles": {},
+      "revision": "9da9315f2d49ee32aa52f7ad5dcf74d6ad4fa236f703e880ffedc9aa0c38fe51"
+    },
+    "Dumbbell Fly": {
+      "id": "d426dafe-2b9d-5ff3-816d-5e71b0f32a47",
+      "name": "Dumbbell Fly",
+      "instructions": "Lie on the bench holding light weights above your chest. Lower out to the sides with soft elbows and bring your hands back together.",
+      "description": "A chest isolation lift on a flat bench.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "chest": "primary"
+      },
+      "revision": "ec07df4df42f4ce568038e15d8d6071a8311f1ada5629cbf2106727f5a700ffb"
+    },
+    "Barbell Reverse Lunge": {
+      "id": "2b5a3fcb-64d6-501c-ba36-5d109b77e45a",
+      "name": "Barbell Reverse Lunge",
+      "instructions": "Unrack the bar across your upper back. Step back, bend both knees and push through your front foot to stand.",
+      "description": "A loaded backward step for the legs.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "quads": "primary"
+      },
+      "revision": "972b0ad2fde94c23e95dfc8468d9493e2d819d10f2ca1f81e34e85e5235c2cd0"
+    },
+    "Lying Barbell Triceps Extension": {
+      "id": "4bf436be-ca34-5c4c-872b-3d9db162ff1b",
+      "name": "Lying Barbell Triceps Extension",
+      "instructions": "Lie back and hold a light bar above your shoulders. Bend the elbows to lower behind your head and extend to return.",
+      "description": "An elbow extension on a flat bench.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "triceps": "primary"
+      },
+      "revision": "111219b5faae00c2fc2cb1c42398080959ed2c3ff40e60e01ded5207000121e9"
+    },
+    "Barbell Reverse Curl": {
+      "id": "54c07e56-d11e-5596-a0c3-c6d9fd15eb4a",
+      "name": "Barbell Reverse Curl",
+      "instructions": "Grip a light bar with palms down. Keep wrists straight and elbows close as you curl and lower.",
+      "description": "An overhand curl for the elbow flexors.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "brachialis": "primary"
+      },
+      "revision": "b1948371886d575a302977eec57fb75915b70ddd2013478369ca0aa22ad63967"
+    },
+    "Barbell Rear Delt Row": {
+      "id": "772e4f1e-7f57-54c2-990c-09afd2298a9b",
+      "name": "Barbell Rear Delt Row",
+      "instructions": "Hinge forward with a wide overhand grip. Pull toward the upper chest with elbows wide and lower under control.",
+      "description": "A wide row for the rear shoulders.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "rear_delts": "primary"
+      },
+      "revision": "8639e5cb7d6b983a60b5064621a6ecbf69cf9b7e33f0dd0597308db3dcd7b580"
+    },
+    "Underhand Barbell Row": {
+      "id": "d1c4fa8f-331a-5398-b5e5-802ffbe2b9bc",
+      "name": "Underhand Barbell Row",
+      "instructions": "Hinge with soft knees and palms forward. Pull toward your waist with elbows tucked and lower slowly.",
+      "description": "A bent-over row with a supinated grip.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary"
+      },
+      "revision": "62da14a7be7763e98ec8b44b2f653bb8d9df35d5cc63a99e653e793f535810f8"
+    },
+    "Barbell Pullover": {
+      "id": "c4cbbf46-2832-5bc7-a491-f0a978a34555",
+      "name": "Barbell Pullover",
+      "instructions": "Lie on a flat bench holding the bar above your chest. Keep elbows slightly bent as you lower it behind your head, then pull it back above your chest.",
+      "description": "A straight-arm pull for the back.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "chest": "secondary",
+        "triceps": "secondary"
+      },
+      "revision": "02b9777cc9f9e33d1a8928f6cb182dde13143839aa2c940ceb27e3c72bcc2f3b"
+    },
+    "Dumbbell Pullover": {
+      "id": "e7706cab-dabd-5bc8-a063-339f384fa4c9",
+      "name": "Dumbbell Pullover",
+      "instructions": "Lie on a bench holding one dumbbell with both hands. Lower it behind your head with a slight elbow bend and pull it back over your chest.",
+      "description": "A single dumbbell pull through shoulder extension.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "chest": "secondary",
+        "triceps": "secondary"
+      },
+      "revision": "52cee79b391e6d3da27dffec79eeab6b5f0a553acb455b2993167bc29ce62f12"
+    },
+    "Dumbbell Deadlift": {
+      "id": "6b1f83b6-a7c9-56ee-a745-d2e04e1c9e11",
+      "name": "Dumbbell Deadlift",
+      "instructions": "Stand between the dumbbells. Bend your hips and knees to grip them, brace and push through your feet to stand. Reverse the movement under control.",
+      "description": "A two-dumbbell lift from the floor.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "strength",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "hamstrings": "primary",
+        "glutes": "primary",
+        "quads": "secondary",
+        "spine_erectors": "secondary"
+      },
+      "revision": "c3121abb88c1c85d06fa7b9efb9d816ceeaaf1697467106c71cff42938b8996d"
+    },
+    "Barbell Calf Raise": {
+      "id": "68a3f4e2-60ff-5b2d-bb52-53beade4f100",
+      "name": "Barbell Calf Raise",
+      "instructions": "Unrack the bar across your upper back. Rise onto the balls of your feet, pause and lower your heels to the floor.",
+      "description": "Standing calf work on level ground.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates",
+        "rack"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "calf": "primary"
+      },
+      "revision": "c92a542481659d5de2bd389e349733f16b737e24031e9a9b0da6a5b5f7ce634d"
+    },
+    "Standing Dumbbell Calf Raise": {
+      "id": "e6bab6bc-1a33-5aee-ad6d-2f0ec1d9bfa9",
+      "name": "Standing Dumbbell Calf Raise",
+      "instructions": "Hold a dumbbell in each hand and stand tall. Raise your heels, pause at the top and lower slowly to the floor.",
+      "description": "A floor calf raise with weights at your sides.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "calf": "primary"
+      },
+      "revision": "7b77d8c1403414791d3ef00a2ff96b35e0227a489bb8a68ee6c8e57aa54c2453"
+    },
+    "Chest-Supported Dumbbell Row": {
+      "id": "f986d410-e21c-5467-890a-c37f76fdcbeb",
+      "name": "Chest-Supported Dumbbell Row",
+      "instructions": "Lie chest down on an incline bench holding the dumbbells below your shoulders. Pull your elbows toward your hips, pause and lower slowly.",
+      "description": "A supported row for the upper back.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "lats": "primary",
+        "rhomboids": "primary",
+        "rear_delts": "secondary",
+        "biceps": "secondary",
+        "traps": "secondary"
+      },
+      "revision": "fbac57484ff3491faef242168a31f4515aa5d2419d2852002b9e8c8b96591701"
+    },
+    "Hamstring Walkout": {
+      "id": "708256d6-f7be-5fc1-8b3c-92119352d7d7",
+      "name": "Hamstring Walkout",
+      "instructions": "Lie on your back with knees bent. Lift your hips and take small steps away with your heels. Walk them back while keeping your hips up.",
+      "description": "A bridge with alternating heel steps.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "bodyweight",
+      "requirements": [],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "hamstrings": "primary",
+        "glutes": "secondary"
+      },
+      "revision": "afd4de8814162e59e446c213d5fbf91d1f6b9859961a87ddf001c887cade6f24"
+    },
+    "Barbell Upright Row": {
+      "id": "2d9a6e8c-baea-5229-9283-8683cfec48fb",
+      "name": "Barbell Upright Row",
+      "instructions": "Hold the bar with a wide overhand grip. Lead with your elbows up to a comfortable height below your shoulders and lower slowly.",
+      "description": "A standing pull for shoulders and upper traps.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "barbell",
+      "requirements": [
+        "barbell",
+        "plates"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "side_delts": "primary",
+        "traps": "primary",
+        "biceps": "secondary"
+      },
+      "revision": "97af32a2ef5369d934944cfbb9f6b2b46c64f96383d4076b84be8d365e8bb5b7"
+    },
+    "Dumbbell Skull Crusher": {
+      "id": "45019f6a-b609-54eb-bd1e-4ff5018e2a3a",
+      "name": "Dumbbell Skull Crusher",
+      "instructions": "Lie on a flat bench with dumbbells above your shoulders. Bend your elbows to lower the weights beside your head and extend them to return.",
+      "description": "A lying elbow extension using two dumbbells.",
+      "video_url": "",
+      "exercise_type": "strength",
+      "category": "hypertrophy",
+      "activity_type": null,
+      "equipment": "dumbbell",
+      "requirements": [
+        "dumbbell",
+        "bench"
+      ],
+      "measurements": [
+        "reps"
+      ],
+      "units": {},
+      "muscles": {
+        "triceps": "primary"
+      },
+      "revision": "3fe78668c77082eae1c59151cd52a89029b0b38c3a8a0392750fae9d2da7635c"
+    }
+  }
+}

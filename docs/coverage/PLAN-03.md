@@ -19,3 +19,7 @@ In `tests/test_workout_submissions.py`, the prescription cases of `test_only_edi
 `test_sample_and_followed_workouts_start_with_the_same_ordered_prescriptions` compares pending options, notes and targets too. `test_edit_alternative_validates_and_preserves_its_position` covers the shared editing flow. Editing a specific Official free-weight option remains untested in a browser.
 
 `test_remembered_occurrence_survives_moves_skips_and_abandonment_until_reset` moves a group of repeated movements, changes the remembered option to four sets and verifies removal and replacement each reopen the group despite an older performed option. These two reset paths have HTTP coverage only.
+
+`test_edit_copied_swim_keeps_reviewed_units` checks a duration-only swim still gets metres for a new distance after a catalog change to cycling.
+
+`test_editing_followed_walk_adds_only_new_target_units` checks the editor selection on GET and after an invalid POST. A saved mile label survives, an existing distance with unknown units stays unlabeled and a new distance defaults to kilometres when no label was saved. This check uses HTTP.

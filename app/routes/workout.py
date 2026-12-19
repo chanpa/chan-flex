@@ -205,9 +205,17 @@ async def add_exercise(
         selected = None
         form = submission.form
         if form and form.get("exercise_id"):
-            selected = await ExerciseRepository(db).get_by_id(
-                str(form.get("exercise_id"))
-            )
+            for row in workout.exercises:
+                if (
+                    row.id == form.get("edit_id")
+                    and row.exercise_id == form["exercise_id"]
+                ):
+                    selected = row
+                    break
+            else:
+                selected = await ExerciseRepository(db).get_by_id(
+                    str(form["exercise_id"])
+                )
         return await _render_workout_detail(
             request,
             db,
