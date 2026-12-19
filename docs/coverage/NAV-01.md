@@ -8,7 +8,7 @@
 
 ## Other evidence and remaining checks
 
-`test_equipment_correction_keeps_exercise_filters` and `test_new_exercise_keeps_catalog_filters` verify search, type and limit survive validation errors, corrected submissions and redirects. `test_report_returns_to_original_collection` verifies that the report confirmation links back to filtered Discover results or Saved, depending on where the preview opened. These form submissions have HTTP coverage.
+`test_equipment_correction_keeps_exercise_filters` and `test_new_exercise_keeps_catalog_filters` verify search, type and limit survive validation errors, corrected submissions and redirects. The latter also checks that New Exercise tells users the Exercise is shared with all signed-in users both on opening the filtered form and after a validation error. `test_report_returns_to_original_collection` verifies that the report confirmation links back to filtered Discover results or Saved, depending on where the preview opened. These form submissions have HTTP coverage.
 
 In `tests/test_http_errors.py`, `test_signed_in_person_sees_navigation_on_not_found_page` checks the 404 shows the account name and logout action and releases the lookup session. `test_method_not_allowed_page_preserves_allow_header` checks a signed-in POST to `/healthz` still renders 405 with `Allow: GET` when the database is unavailable. Error-page navigation has HTTP coverage only.
 

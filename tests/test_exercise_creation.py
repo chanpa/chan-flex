@@ -474,9 +474,11 @@ async def test_new_exercise_keeps_catalog_filters(client):
     filters = "?search=Incline&type=strength&limit=1"
     action = "/exercises" + filters
     new = await client.get("/exercises/new" + filters)
+    assert "Shared with all signed-in users" in new.text
     assert f'action="{escape(action)}"' in new.text
     invalid = await client.post(action, data={})
     assert invalid.status_code == 422
+    assert "Shared with all signed-in users" in invalid.text
     assert f'action="{escape(action)}"' in invalid.text
     assert (
         'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in invalid.text
