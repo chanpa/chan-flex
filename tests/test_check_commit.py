@@ -47,6 +47,7 @@ done
 """)
     uv.chmod(0o755)
     git("init", "-q")
+    git("config", "commit.gpgSign", "false")
     git("config", "core.hooksPath", "/dev/null")
     git("config", "user.name", "Test")
     git("config", "user.email", "test@example.test")
