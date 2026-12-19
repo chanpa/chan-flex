@@ -17,3 +17,5 @@
 `test_follow_choose_resume_and_switch_options` keeps squat entries during a choice, cancels switching with 37 kg intact and confirms a switch in the same card. Chromium checks both widths. Late order replies are covered separately by `test_choice_and_completion_while_drag_and_first_set_replies_wait`.
 
 `test_follow_choose_resume_and_switch_options` delays a confirmed switch in Chromium at 390 and 1280 px. Duration stays read-only and Pause stays disabled until the request fails, then both controls recover.
+
+`test_official_timed_plank_and_two_sides` checks the completion index after the second side. The separate hold test checks there is no index after just one side. This case has local SQLite coverage. Live PostgreSQL remains unverified.

@@ -11,3 +11,5 @@
 `test_finish_retry_and_last_session_deletion_retain_established_run_date` reloads Program Progress after deleting the only Finished Session and checks that the Run selector displays the second attempt’s local start date. The full abandon, retry and deletion sequence has HTTP coverage only.
 
 `test_swim_efforts_after_plan_change_keep_original_units_across_progress` reloads an archived Workout after the Exercise changes to cycling. Weekly totals include 150 m, 0.1 km and 100 m as 0.35 km. All 440 seconds count, including 50 seconds without a known distance unit. This historical data case has service coverage only.
+
+`test_remember_partial_hold_across_target_edits` checks one qualifying Program session for a single saved side. Supplementary schedules are outside this issue. This case has local SQLite coverage. Live PostgreSQL remains unverified.

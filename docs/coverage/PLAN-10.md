@@ -33,3 +33,5 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_same_name_session_choices` checks the replacement link names the reviewed author of a withdrawn alternative after a public name change.
 
 `test_republish_legacy_machine_with_unknown_requirements` republishes an older copy with an unknown machine and a cable alternative whose reviewed rope requirement differs from the catalog. The published preview retains the rope and Full gym results exclude the variation. This case has HTTP coverage only.
+
+`test_timed_choice_publication_and_review` checks the owner preview before each publication and verifies the 35-second alternative reaches a follower. This case has local SQLite coverage. Live PostgreSQL remains unverified.

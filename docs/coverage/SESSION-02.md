@@ -15,3 +15,5 @@ The workout history test `test_active_session_detail_assembles_suggestions_per_e
 `test_power_loads_survive_switching_lifts_and_training_days` switches from a remembered Dumbbell lift to Barbell and checks the 75 kg suggestion excludes 25 and 55 kg from other occurrences. The three-load comparison uses HTTP only.
 
 `test_setup_defaults_resume_switch_and_remember_only_compatible_work` checks that only the compatible remembered Curl suggests its prior 12 kg. The Barbell default has no such suggestion. Covered over HTTP.
+
+`test_remember_partial_hold_across_target_edits` checks the prior right-side load appears with no reps field. `test_separate_rep_suggestions_are_private_and_follow_each_side` verifies separate 10 kg × 7 and 12 kg × 9 suggestions on restart and denies another account’s log. This case has local SQLite coverage. Live PostgreSQL remains unverified.

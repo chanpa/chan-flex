@@ -31,3 +31,5 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 `test_upgrade_only_binds_unique_shared_exercises` leaves metre targets unresolved when the shared Exercise uses kilometres, both with and without a matching activity. `test_cardio_choices_match_across_previews_and_follow` checks missing, partial and empty unit maps keep a 500 distance target unitless through training and history while the recording field shows metres.
 
 `test_setup_filters_require_one_verified_option_at_every_position[official]` checks that separate choices meeting the category and setup cannot qualify a position together. It rejects a lone Pull-Up, unknown requirements and a cable movement needing a rope under all three new setups. Bodyweight, bands with anchors and resistance machines each have positive cases. The category combinations have HTTP coverage only.
+
+`test_official_timed_plank_and_two_sides` checks a fixture Official preview shows 20 seconds, 3 kg and Separate. This case has local SQLite coverage. Live PostgreSQL remains unverified.

@@ -169,6 +169,7 @@ async def test_remember_partial_hold_across_target_edits(
     active = " ".join((await client.get(skipped)).text.split())
     assert "40 seconds" in active and "15.0 kg" in active and "Right" in active
     assert active.count('name="duration_seconds"') == 1
+    assert 'name="reps_completed"' not in active and 'data-suggestion="12.0"' in active
     await client.post(skipped + "/finish")
     assert "Paused Curl" not in (await client.get(skipped)).text
     next_session = await start()
@@ -284,3 +285,53 @@ async def test_mixed_hold_keeps_rep_volume_estimate_and_cardio_minutes(
         user.id, exercise_id=workout_with_exercise["exercise"].id
     )
     assert lift["best_e1rm"] == 35
+
+
+async def test_separate_rep_suggestions_are_private_and_follow_each_side(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    from app.db.models import User
+
+    visitor = User(
+        google_id="visitor",
+        email="visitor@example.test",
+        email_verified=True,
+        name="Visitor",
+    )
+    db_session.add(visitor)
+    await db_session.commit()
+    login_as(anonymous_client, visitor.id)
+    workout = workout_with_exercise["workout"]
+    original = workout_with_exercise["workout_exercise"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    data = dict(
+        edit_id=original.id,
+        exercise_id=original.exercise_id,
+        sets=1,
+        reps=8,
+        side="separate",
+        load_kg=10,
+    )
+    assert (await client.post(url + "/exercises", data=data)).status_code == 303
+    session = (await client.post(url + "/start")).headers["location"]
+    left, right = re.findall(
+        r'data-set-url="([^"]+)"', (await client.get(session)).text
+    )
+    assert (
+        await anonymous_client.post(left + "/log", data=dict(reps_completed=9))
+    ).status_code == 404
+    assert (
+        await client.post(left + "/log", data=dict(duration_seconds=15))
+    ).status_code == 422
+    for side, reps, kg in [(left, 7, 10), (right, 9, 12)]:
+        assert (
+            await client.post(
+                side + "/log", data=dict(reps_completed=reps, weight_kg=kg)
+            )
+        ).status_code == 200
+    await client.post(session + "/finish")
+    again = (await client.post(url + "/start")).headers["location"]
+    suggestions = re.findall(
+        r'data-suggestion="([^"]+)"', (await client.get(again)).text
+    )
+    assert suggestions == ["10.0", "7", "12.0", "9"]
