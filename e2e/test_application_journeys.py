@@ -1034,7 +1034,7 @@ async def test_create_and_inspect_private_exercise(browser_app):
 
             await page.get_by_role("checkbox", name="Dumbbells").check()
             await page.get_by_role("checkbox", name="Adjustable bench").check()
-            await page.locator('input[name="name"]').fill("Playwright Bench Press")
+            await page.locator('input[name="name"]').fill("Personal Dumbbell Press")
             await page.locator('select[name="category"]').select_option("strength")
             await page.locator('select[name="equipment"]').select_option("dumbbell")
             await (
@@ -1047,7 +1047,7 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await page.get_by_role("link", name="New Exercise").click()
             await page.get_by_role("checkbox", name="Dumbbells").check()
             await page.get_by_role("checkbox", name="Adjustable bench").check()
-            await page.locator('input[name="name"]').fill("Playwright Bench Press")
+            await page.locator('input[name="name"]').fill("Personal Dumbbell Press")
             await page.locator('textarea[name="description"]').fill(
                 "A duplicate entry that should remain editable."
             )
@@ -1082,7 +1082,7 @@ async def test_create_and_inspect_private_exercise(browser_app):
 
             await page.get_by_role("button", name="Create Exercise").click()
             await expect(
-                page.get_by_text("'Playwright Bench Press' already exists")
+                page.get_by_text("'Personal Dumbbell Press' already exists")
             ).to_be_visible()
             await expect(page.locator('textarea[name="description"]')).to_have_value(
                 "A duplicate entry that should remain editable."
@@ -1360,7 +1360,9 @@ async def test_create_and_rediscover_custom_cardio_exercise(
             await page.get_by_role("link", name=standard_name).click()
             await expect(page.get_by_text("Distance (km)")).to_be_visible()
             await expect(page.get_by_text("Floors climbed")).to_have_count(0)
-            await expect(page.get_by_text("Barbell", exact=True)).to_be_hidden()
+            await expect(
+                page.get_by_text("Barbell", exact=True).filter(visible=True)
+            ).to_have_count(0)
             await expect(
                 page.get_by_text("Required equipment · Requirements unknown")
             ).to_be_visible()
