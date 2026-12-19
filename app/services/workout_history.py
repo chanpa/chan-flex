@@ -160,7 +160,11 @@ class WorkoutHistory:
             if session.is_finished
             else None,
             "use_timers": any(
-                card["cardio"] or card["choices"] or card["switches"] for card in cards
+                card["cardio"]
+                or card["choices"]
+                or card["switches"]
+                or (card["target"] and card["target"].get("seconds"))
+                for card in cards
             ),
             "cardio_timers": {} if session.is_finished else timer_snapshot(session),
         }

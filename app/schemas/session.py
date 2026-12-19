@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 
 class SessionSetLog(BaseModel):
+    timer_revision: int = Field(default=0, ge=0)
     weight_kg: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     duration_seconds: int | None = Field(default=None, gt=0)
     reps_completed: int | None = Field(default=None, ge=0)
@@ -21,6 +22,7 @@ class SessionSetLog(BaseModel):
     def from_form(cls, form):
         try:
             return cls(
+                timer_revision=form.get("timer_revision", 0),
                 weight_kg=form.get("weight_kg"),
                 duration_seconds=int(form["duration_seconds"])
                 if form.get("duration_seconds")
@@ -40,3 +42,4 @@ class CardioTimerChange(BaseModel):
     selection_id: str | None = None
     action: Literal["start", "pause", "resume", "stop"]
     revision: int = Field(strict=True, ge=0)
+    preparation: int = Field(default=3, strict=True, ge=0, le=3600)

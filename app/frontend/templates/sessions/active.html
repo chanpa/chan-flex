@@ -236,6 +236,52 @@
                                         >
                                     </p>
                                 {% endif %}
+                                {% if timed and not s.completed %}
+                                    <section
+                                        hidden
+                                        data-hold-timer="hold:{{ s.workout_exercise_id }}:{{ s.id }}"
+                                        data-target="{{ target.seconds }}"
+                                        data-label="Set {{ s.set_number }} {{ s.side | title if s.side != 'together' else '' }}"
+                                        aria-label="Hold timer"
+                                    >
+                                        <label class="text-sm"
+                                            >Preparation (seconds)
+                                            <input
+                                                data-preparation
+                                                class="input-field"
+                                                type="number"
+                                                value="3"
+                                                min="0"
+                                                max="3600"
+                                                required
+                                            />
+                                        </label>
+                                        <p
+                                            class="tag text-muted mb-2"
+                                            data-timer-clock
+                                        ></p>
+                                        <div class="flex flex-wrap gap-2">
+                                            {% for action in ["start","pause","resume","stop"] %}
+                                                <button
+                                                    type="button"
+                                                    class="btn-ghost"
+                                                    data-timer-action="{{ action }}"
+                                                    {% if action != "start" %}hidden{% endif %}
+                                                >
+                                                    {{ action | title }} hold
+                                                </button>
+                                            {% endfor %}
+                                        </div>
+                                    </section>
+                                {% endif %}
+                                {% if timed and target.rest_seconds %}
+                                    <p
+                                        class="tag"
+                                        hidden
+                                        data-rest="{{ target.rest_seconds }}"
+                                        data-saved="{{ s.completed_at.isoformat() ~ 'Z' if s.completed_at else '' }}"
+                                    ></p>
+                                {% endif %}
                                 <!-- Top row: set number + kg + reps + complete button -->
                                 <div class="flex items-end gap-2 sm:gap-3">
                                     <div class="shrink-0 pb-2">
@@ -350,7 +396,9 @@
                 Finish with a running timer?
             </h2>
             <p class="my-3 text-sm">
-                Record the elapsed duration for
+                <span data-review-instruction
+                    >Record the elapsed duration for</span
+                >
                 <strong data-timed-exercise></strong>, or discard the timer.
                 Other unfinished efforts will be skipped.
             </p>

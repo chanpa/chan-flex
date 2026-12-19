@@ -149,6 +149,8 @@ async def log_set(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     if completion_index is not None:
         response.headers["X-Exercise-Completion-Index"] = str(completion_index)
@@ -201,6 +203,30 @@ def _saved_set(saved: SessionSet, *, ok: bool = True) -> dict:
         ),
         "notes": saved.notes,
     }
+
+
+@router.post(
+    "/sessions/{session_id}/sets/{set_id}/timer",
+    response_class=JSONResponse,
+)
+async def change_hold_timer(
+    session_id: str,
+    set_id: str,
+    change: CardioTimerChange,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        timers = await SessionWrites(db).change_hold_timer(
+            current_user.id, session_id, set_id, change
+        )
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except CardioTimerConflict as exc:
+        return _timer_conflict(exc)
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"timers": timers}
 
 
 @router.post(

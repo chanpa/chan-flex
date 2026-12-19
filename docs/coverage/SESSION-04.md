@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_mobile_hold_and_cardio` corrects a saved side from 8 to 9 seconds and reloads with the original rest countdown still in progress.
+
 Existing strength journeys exercise edit, retry and stale edit; the mixed mobile session corrects a cardio result and reloads.
 
 ## Other evidence and remaining checks
