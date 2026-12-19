@@ -5,7 +5,10 @@
 {% macro breadcrumb(label) %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            {% if exercise and exercise.is_shared and request.query_params.get("from_saved") == "true" %}
+            {% if from_published %}
+                / <a href="/programs">Library</a> /
+                <a href="/exercises/published">Published Exercises</a> /
+            {% elif exercise and exercise.is_shared and request.query_params.get("from_saved") == "true" %}
                 / <a href="/programs">Library</a> /
                 <a href="/exercises/saved">Saved Exercises</a> /
             {% elif exercise and exercise.is_shared %}

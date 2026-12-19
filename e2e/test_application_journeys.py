@@ -3271,5 +3271,13 @@ async def test_program_exercise_approval(browser_app):
                     .filter(has_text=name)
                     .get_by_role("link", name="Manage publication")
                 ).to_be_visible()
+            await page.get_by_role("link", name="Manage publication").first.click()
+            published = page.get_by_role("navigation", name="Breadcrumb").get_by_role(
+                "link", name="Published Exercises"
+            )
+            await expect(published).to_be_visible()
+            await page.get_by_role("link", name="View listing").click()
+            await published.click()
+            await expect(page).to_have_url(base + "/exercises/published")
         finally:
             await browser.close()

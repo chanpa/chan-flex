@@ -131,7 +131,14 @@ class CommunityPublications:
             exercise = item.exercise
             if exercise.is_shared and not exercise.is_archived:
                 continue
-            choices.append((workout_id, item.id, item.prescribed_name))
+            choices.append(
+                (
+                    workout_id,
+                    item.id,
+                    item.prescribed_name,
+                    (item.reviewed_exercise or {}).get("author"),
+                )
+            )
             if exercise.is_shared or exercise.created_by != self.author_id:
                 blocked = True
                 continue

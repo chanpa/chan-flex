@@ -13,7 +13,7 @@
                     {{ 'Withdrawn' if movement.is_archived else 'Published' }}
                     <a
                         class="btn-ghost"
-                        href="/exercises/{{ movement.source_id }}"
+                        href="/exercises/{{ movement.source_id }}?from_published=true"
                         >Manage publication</a
                     >
                 {% elif movement.is_archived %}

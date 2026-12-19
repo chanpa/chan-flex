@@ -1,3 +1,7 @@
+{% macro exercise_label(name, author) -%}
+    {{ name ~ " · By " ~ author if author else name }}
+{%- endmacro %}
+
 {% macro private_label(exercise) %}
     {% if exercise.is_shared is false %}
         <span class="tag text-muted shrink-0">Private</span>
@@ -35,4 +39,10 @@
         >
     {% endif %}
     {{ private_label(exercise) }}
+{% endmacro %}
+
+{% macro session_exercise_link(card, size) %}
+    {% set we = card.workout_exercise %}
+    {% set author = card.target.exercise.author if card.target and card.target.exercise else none %}
+    {{ exercise_link(we.exercise, exercise_label(card.prescribed_name or we.prescribed_name, author), size) }}
 {% endmacro %}

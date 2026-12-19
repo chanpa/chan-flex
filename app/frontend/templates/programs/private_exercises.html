@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "exercises/_source.html" import exercise_label %}
 {% block title %}Private Exercises — ChanFlex{% endblock %}
 {% block content %}
     <nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -39,12 +40,12 @@
         </form>
     {% endif %}
     <ul class="space-y-3 mb-6">
-        {% for workout_id, option_id, name in error.choices %}
+        {% for workout_id, option_id, name, author in error.choices %}
             <li>
                 <a
                     class="btn-primary"
                     href="/programs/{{ program_id }}/workouts/{{ workout_id }}?edit_id={{ option_id }}#exercise-editor"
-                    >Replace {{ name }}</a
+                    >Replace {{ exercise_label(name, author) }}</a
                 >
             </li>
         {% endfor %}

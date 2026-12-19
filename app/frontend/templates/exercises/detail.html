@@ -99,7 +99,9 @@
                         {{ 'Withdrawn' if listing.is_archived else 'Published' }}
                     </p>
                     {% if not listing.is_archived %}
-                        <a class="btn-ghost" href="/exercises/{{ listing.id }}"
+                        <a
+                            class="btn-ghost"
+                            href="/exercises/{{ listing.id }}{{ "?from_published=true" if from_published else "" }}"
                             >View listing</a
                         >
                         <form

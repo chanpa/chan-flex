@@ -1558,7 +1558,7 @@ async def test_legacy_equipment_and_case_survive_community_follow(
     assert label in detail and f"/exercises/{lift.id}" in detail
 
 
-@pytest.mark.parametrize("change", ["requirements", "description"])
+@pytest.mark.parametrize("change", ["requirements", "description", "author"])
 async def test_review_shows_changed_alternative_requirements(
     client, db_session, follower, community_listing, change
 ):
@@ -1566,6 +1566,9 @@ async def test_review_shows_changed_alternative_requirements(
     from app.services.exercise_revisions import reviewed_exercise
 
     press = Exercise(name="Floor press", muscles=[])
+    if change == "author":
+        press.public_author = "Coach A"
+        press.source_id = "source-a"
     db_session.add(press)
     await db_session.flush()
     details = reviewed_exercise(press)
@@ -1594,7 +1597,15 @@ async def test_review_shows_changed_alternative_requirements(
     copy = (await client.post(follow_url(community_listing))).headers["location"]
     community_listing.revisions = [capture_revision(community_listing)]
     community_listing.revision = 2
-    if change == "description":
+    if change == "author":
+        replacement = Exercise(
+            name=press.name, muscles=[], source_id="source-b", public_author="Coach B"
+        )
+        db_session.add(replacement)
+        await db_session.flush()
+        details = reviewed_exercise(replacement)
+        community_listing.snapshot = snapshot(None)
+    elif change == "description":
         press.description = "Press from the floor"
         details = reviewed_exercise(press)
         community_listing.snapshot = snapshot(None)
@@ -1602,6 +1613,12 @@ async def test_review_shows_changed_alternative_requirements(
         community_listing.snapshot = snapshot(["bench"])
     await db_session.commit()
     changes, _, adoption = await compare_update(client, community_listing, copy)
+    if change == "author":
+        for action, author in [("Removed", "Coach A"), ("Added", "Coach B")]:
+            line = f"{action}: Workout 1 · Day · 1 alternative 1 · Floor press · By {author}"
+            assert any(line in change_line for change_line in changes)
+            assert line in adoption
+        return
     if change == "description":
         assert any("Description: Press from the floor" in line for line in changes)
         assert "Description: Press from the floor" in adoption

@@ -29,3 +29,5 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_private_alternative_before_first_publication` checks that a private alternative added after the initial preview blocks both a new preview and the stale confirmation, with a link back to Library.
 
 `test_exercise_consent_across_alternatives` rejects stale Exercise consent without updating either listing and prevents a new variation from redistributing a withdrawn alternative. After the final private alternative is replaced, submitting the prior approvals returns a conflict with a fresh preview link. Concurrent PostgreSQL withdrawal remains unverified.
+
+`test_same_name_session_choices` checks the replacement link names the reviewed author of a withdrawn alternative after a public name change.

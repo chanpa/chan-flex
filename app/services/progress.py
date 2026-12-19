@@ -260,6 +260,12 @@ class ProgressService:
             streak_anchor -= timedelta(days=7)
 
         record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
+        prescriptions = {session.id: session.prescription or [] for session in sessions}
+        for record in record_data["recent_records"]:
+            for option in prescriptions.get(record["session_id"], ()):
+                if option.get("exercise_id") == record["exercise_id"]:
+                    record["author"] = (option.get("exercise") or {}).get("author")
+                    break
 
         start, end = _resolve_date_range(
             range_key,

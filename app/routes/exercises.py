@@ -227,6 +227,11 @@ def _detail(
     draft=None,
     edit_error=None,
 ):
+    from_published = (
+        request.query_params.get("from_published") == "true"
+        and exercise.created_by == current_user.id
+        and bool(listing or exercise.source_id)
+    )
     equipment = exercise.equipment.value if exercise.equipment else ""
     if selected is None:
         selected = (
@@ -251,6 +256,7 @@ def _detail(
         context={
             "exercise": exercise,
             "listing": listing,
+            "from_published": from_published,
             "saved": saved,
             "reported": reported,
             "requirements_label": describe_requirements(exercise.requirements),
@@ -270,7 +276,9 @@ def _detail(
         },
         current_user=current_user,
         active_page="discover"
-        if exercise.is_shared and request.query_params.get("from_saved") != "true"
+        if exercise.is_shared
+        and not from_published
+        and request.query_params.get("from_saved") != "true"
         else "library",
     )
 

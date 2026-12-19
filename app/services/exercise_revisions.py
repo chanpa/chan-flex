@@ -93,6 +93,7 @@ def prescribed_exercise(row: WorkoutExercise) -> Exercise:
     return Exercise(
         id=row.exercise_id,
         name=details["name"],
+        public_author=details.get("author"),
         exercise_type=ExerciseType(details["exercise_type"]),
         category=ExerciseCategory(details["category"]) if details["category"] else None,
         equipment=Equipment(details["equipment"]) if details["equipment"] else None,

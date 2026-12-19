@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "exercises/_source.html" import exercise_link %}
+{% from "exercises/_source.html" import session_exercise_link %}
 {% import "sessions/_cardio.html" as cardio_ui %}
 {% import "progress/_record.html" as record_ui %}
 {% macro summary_stat(value, label) %}
@@ -105,7 +105,7 @@
                 >
                     <div>
                         {% if we %}
-                            {{ exercise_link(we.exercise, card.prescribed_name or we.prescribed_name, "text-lg sm:text-xl") }}
+                            {{ session_exercise_link(card, "text-lg sm:text-xl") }}
                             {% set target = card.target %}
                             {% if target and target.sets %}
                                 <p class="text-sm text-muted">

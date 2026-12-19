@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "exercises/_source.html" import exercise_link, reviewed_details %}
+{% from "exercises/_source.html" import exercise_label, exercise_link, reviewed_details %}
 {% from "sessions/_cardio.html" import measurements %}
 {% block title %}{{ workout.name }} — {{ program.name }}{% endblock %}
 
@@ -133,13 +133,8 @@
                                         <div
                                             class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-1"
                                         >
-                                            {{ exercise_link(we.exercise, we.prescribed_name, "text-lg sm:text-2xl min-w-0 break-words") }}
-                                            {% if we.reviewed_exercise and we.reviewed_exercise.author %}
-                                                <span
-                                                    >By
-                                                    {{ we.reviewed_exercise.author }}</span
-                                                >
-                                            {% endif %}
+                                            {% set label = exercise_label(we.prescribed_name, row.exercise.public_author) %}
+                                            {{ exercise_link(we.exercise, label, "text-lg sm:text-2xl min-w-0 break-words") }}
                                             {% if available %}
                                                 <div
                                                     class="flex flex-wrap items-center gap-2"
@@ -214,13 +209,13 @@
                                         <form
                                             method="post"
                                             action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
-                                            data-exercise-name="{{ we.prescribed_name }}"
+                                            data-exercise-name="{{ label }}"
                                             onsubmit="return confirm(`Remove ${this.dataset.exerciseName}?`)"
                                             class="shrink-0"
                                         >
                                             <button
                                                 type="submit"
-                                                aria-label="Remove {{ we.prescribed_name }}"
+                                                aria-label="Remove {{ label }}"
                                                 class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
                                             >
                                                 ×

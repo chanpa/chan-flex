@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "exercises/_source.html" import exercise_link, private_label %}
+{% from "exercises/_source.html" import exercise_label, session_exercise_link, private_label %}
 {% import "sessions/_cardio.html" as cardio_ui %}
 {% block title %}{{ ws.workout.name }} — In Progress{% endblock %}
 
@@ -117,7 +117,7 @@
                                 name="option_id"
                                 value="{{ option.workout_exercise_id }}"
                             >
-                                {{ option.name }}
+                                {{ exercise_label(option.name, option.exercise.author if option.exercise else none) }}
                                 {{ private_label(option) }}
                             </button>
                         {% endfor %}
@@ -159,7 +159,7 @@
                     {% else %}
                         <div>
                             {% if we %}
-                                {{ exercise_link(we.exercise, card.prescribed_name or we.prescribed_name, "text-xl sm:text-2xl") }}
+                                {{ session_exercise_link(card, "text-xl sm:text-2xl") }}
                                 <div class="flex gap-2 mt-1 flex-wrap">
                                     {% for muscle in card.primary_muscles %}
                                         <span class="tag accent-text text-xs"
