@@ -806,6 +806,36 @@ async def publish_exercise(client, path, name="Coach"):
     return (await client.post(path + "/publish", data=form)).headers["location"]
 
 
+async def test_cardio_record_credits_the_reviewed_occurrence(
+    client, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    await client.post("/exercises", data=cardio_form())
+    [mine] = await find_exercises(client, "Custom Rowing Machine")
+    for author in ("First Coach", "Second Coach"):
+        await publish_exercise(client, "/exercises/" + mine["id"], author)
+        [option] = await find_exercises(client, author)
+        added = await client.post(
+            editor + "/exercises",
+            data={
+                "exercise_id": option["id"],
+                "exercise_revision": option["revision"],
+                "duration": "00:01:00",
+            },
+        )
+        assert added.status_code == 303
+    session = (await client.post(editor + "/start")).headers["location"]
+    active = (await client.get(session)).text
+    first, second = re.findall(r'data-cardio-url="([^"]+)"', active)
+    for url, duration in [(first, "60"), (second, "90")]:
+        result = await client.post(url + "/log", data={"duration": duration})
+        assert result.status_code == 200
+    assert (await client.post(session + "/finish")).status_code == 303
+    overview = await client.get("/progress")
+    assert "Custom Rowing Machine · By Second Coach</a" in overview.text
+
+
 async def test_same_name_session_choices(
     client, anonymous_client, login_as, db_session, workout_with_exercise
 ):

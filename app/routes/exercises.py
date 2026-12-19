@@ -419,18 +419,26 @@ async def publish_exercise(
     if not 1 <= len(name) <= 100:
         raise HTTPException(422, "Choose a public name up to 100 characters.")
     release = Release(exercise, await publication(db, exercise_id), name)
+    from_published = (
+        bool(release.listing) and request.query_params.get("from_published") == "true"
+    )
     if request.url.path.endswith("/preview"):
         return render(
             request,
             "exercises/publish.html",
-            {"release": release},
+            {
+                "release": release,
+                "from_published": from_published,
+            },
             current_user=current_user,
             active_page="library",
         )
     if form.get("preview_digest") != release.digest:
         raise HTTPException(409, "Exercise or listing changed. Review a new preview.")
     listing = release.apply(db)
-    url = f"/exercises/{listing.id}"
+    url = f"/exercises/{listing.id}" + (
+        "?from_published=true" if from_published else ""
+    )
     await db.commit()
     return RedirectResponse(url, 303)
 
@@ -457,6 +465,13 @@ async def withdraw_exercise(
     return RedirectResponse("/exercises/published", 303)
 
 
+async def _active_catalog_exercise(db: AsyncSession, exercise_id: str) -> Exercise:
+    exercise = await ExerciseRepository(db).get_by_id(exercise_id)
+    if not exercise or exercise.is_archived:
+        raise HTTPException(404, "Exercise not found")
+    return exercise
+
+
 @router.post("/{exercise_id}/save")
 @router.post("/{exercise_id}/unsave")
 @router.post("/{exercise_id}/report")
@@ -469,9 +484,7 @@ async def catalog_action(
     form = await request.form()
     key = (current_user.id, exercise_id)
     if request.url.path.endswith("/report"):
-        exercise = await ExerciseRepository(db).get_by_id(exercise_id)
-        if not exercise or exercise.is_archived:
-            raise HTTPException(404, "Exercise not found")
+        exercise = await _active_catalog_exercise(db, exercise_id)
         if exercise.created_by == current_user.id:
             raise HTTPException(403, "Authors cannot report their own listing")
         revision = len(exercise.revisions or [])
@@ -498,9 +511,7 @@ async def catalog_action(
         if request.query_params.get("from_saved") == "true":
             return RedirectResponse("/exercises/saved", 303)
         return _exercise_redirect(request, f"/exercises/{exercise_id}")
-    exercise = await ExerciseRepository(db).get_by_id(exercise_id)
-    if not exercise or exercise.is_archived:
-        raise HTTPException(404, "Exercise not found")
+    await _active_catalog_exercise(db, exercise_id)
     if not await db.get(SavedExercise, key):
         db.add(SavedExercise(user_id=current_user.id, exercise_id=exercise_id))
     await db.commit()

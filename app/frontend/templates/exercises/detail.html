@@ -120,7 +120,7 @@
                 {% endif %}
 
                 <form
-                    action="/exercises/{{ exercise.id }}/publish/preview"
+                    action="/exercises/{{ exercise.id }}/publish/preview{{ query_suffix }}"
                     method="post"
                     class="space-y-3 mb-4"
                 >

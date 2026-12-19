@@ -1199,14 +1199,19 @@ async def test_create_and_inspect_private_exercise(browser_app):
                 second_page.get_by_role("link", name="Community Single Leg RDL")
             ).to_have_count(0)
             assert (await second_page.goto(page.url)).status == 404
-            draft = page.url
+            draft = page.url.split("?")[0]
+            filters = "?search=Single&category=hypertrophy&offset=20"
+            await page.goto(draft + filters)
             await page.set_viewport_size({"width": 390, "height": 844})
             await page.get_by_label("Public author name").fill("Coach R")
             await page.get_by_role("button", name="Preview publication").click()
             await expect(page.get_by_text("Slow hinge")).to_be_visible()
             preview_nav = page.get_by_role("navigation", name="Breadcrumb")
-            await expect(preview_nav).to_have_text("/ Library / Preview Exercise")
+            await expect(
+                preview_nav.get_by_role("link", name="Exercises")
+            ).to_have_attribute("href", "/exercises/mine" + filters)
             await page.get_by_role("link", name="Cancel").click()
+            await expect(page).to_have_url(draft + filters)
             await page.get_by_label("Public author name").fill("Coach R")
             await page.get_by_role("button", name="Preview publication").click()
             await page.get_by_role("button", name="Publish Exercise").click()
@@ -1216,7 +1221,9 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await page.get_by_placeholder("Search exercises...").fill("Coach R")
             await page.locator("#exercise-results").get_by_text("By Coach R").click()
             await page.get_by_role("button", name="Add to Workout").click()
-            await expect(page.get_by_text("By Coach R", exact=True)).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="Community Single Leg RDL · By Coach R")
+            ).to_be_visible()
             await second_page.goto(listing)
             await expect(
                 second_page.get_by_text("By Coach R", exact=False)
@@ -1237,13 +1244,17 @@ async def test_create_and_inspect_private_exercise(browser_app):
                 .click()
             )
             await expect(second_page.get_by_text("Unavailable")).to_be_visible()
-            await page.goto(draft)
+            published_draft = draft + "?from_published=true"
+            await page.goto(published_draft)
             await page.get_by_role("button", name="Preview publication").click()
             await expect(
                 preview_nav.get_by_role("link", name="Published")
             ).to_have_attribute("href", "/exercises/published")
+            await page.get_by_role("link", name="Cancel").click()
+            await expect(page).to_have_url(published_draft)
+            await page.get_by_role("button", name="Preview publication").click()
             await page.get_by_role("button", name="Republish Exercise").click()
-            await expect(page).to_have_url(listing)
+            await expect(page).to_have_url(listing + "?from_published=true")
             await second_page.reload()
             await second_page.get_by_role("link", name="View Exercise").click()
             await expect(second_page).to_have_url(listing + "?from_saved=true")

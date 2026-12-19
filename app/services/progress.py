@@ -262,7 +262,10 @@ class ProgressService:
         record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
         prescriptions = {session.id: session.prescription or [] for session in sessions}
         for record in record_data["recent_records"]:
+            occurrence_id = record.get("workout_exercise_id")
             for option in prescriptions.get(record["session_id"], ()):
+                if occurrence_id and option.get("workout_exercise_id") != occurrence_id:
+                    continue
                 if option.get("exercise_id") == record["exercise_id"]:
                     record["author"] = (option.get("exercise") or {}).get("author")
                     break
