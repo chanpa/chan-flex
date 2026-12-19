@@ -13,7 +13,15 @@ PATH or installed nvm versions. For interactive shell activation, review
 
 Pre-commit runs `make check-commit` for coverage consistency, Ruff, a health
 check, staged Python tests and focused suites selected by changed app paths.
-Frontend changes also run CSS and template checks. Checks read the working
+Frontend changes also run CSS and template checks.
+
+Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`
+or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
+and `tests/test_obsolete_verification.py`. Additions, edits, deletions and
+either side of a rename count. Each selected file runs once in the hook’s
+health and staged test invocation. Staged deletions are omitted from that
+invocation. A failed suite blocks the commit. Unstaged edits alone do not
+expand selection. Checks read the working
 tree and use the index for test selection and the generated stylesheet.
 
 CI runs `make test`. From a clean checkout, run it to
