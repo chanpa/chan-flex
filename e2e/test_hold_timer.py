@@ -185,6 +185,8 @@ async def test_mobile_hold_and_cardio(browser_app):
             await expect(seconds).to_have_value("9")
             await page.get_by_role("button", name="Finish Workout").last.click()
             await dialog.get_by_text("Discard timer and finish").click()
-            await expect(page.get_by_text("9 seconds", exact=False)).to_have_count(1)
+            await expect(
+                page.locator(".card-stack").get_by_text("9 seconds", exact=False)
+            ).to_have_count(1)
         finally:
             await browser.close()

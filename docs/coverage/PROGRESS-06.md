@@ -13,3 +13,5 @@
 `test_swim_efforts_after_plan_change_keep_original_units_across_progress` reloads an archived Workout after the Exercise changes to cycling. Weekly totals include 150 m, 0.1 km and 100 m as 0.35 km. All 440 seconds count, including 50 seconds without a known distance unit. This historical data case has service coverage only.
 
 `test_remember_partial_hold_across_target_edits` checks one qualifying Program session for a single saved side. Supplementary schedules are outside this issue. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_hold_workload` checks 52 seconds for the contributing week on Program progress. This series has ASGI coverage only.

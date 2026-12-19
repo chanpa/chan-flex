@@ -599,3 +599,25 @@ async def test_history_totals_keep_saved_cardio_after_replacing_targets_and_arch
     assert deleted.headers["location"] == "/sessions"
     assert session_url not in (await client.get("/sessions")).text
     assert (await client.get(session_url)).status_code == 404
+
+
+async def test_private_cardio_rating(client, cardio_session):
+    _, session, first, _ = cardio_session
+    rating = first.replace("/cardio/", "/discomfort/")
+    assert (await client.post(rating, data=dict(rating=1))).status_code == 409
+    await client.post(first + "/log", data=dict(duration=60))
+    for value in [-1, 11, 1.5]:
+        assert (await client.post(rating, data=dict(rating=value))).status_code == 422
+    for value in [10, "", 0]:
+        assert (await client.post(rating, data=dict(rating=value))).status_code == 200
+        active = (await client.get(session)).text
+        if value == "":
+            assert not re.search(r'<option\s+value="10"\s+selected', active)
+        else:
+            assert re.search(rf'<option\s+value="{value}"\s+selected', active)
+    await client.post(session + "/finish")
+    assert (await client.post(rating, data=dict(rating=3))).status_code == 409
+    saved = (await client.get(session)).text
+    assert "Discomfort 0/10" in " ".join(saved.split())
+    progress = re.findall(r'href="(/progress/exercises\?exercise_id=[^&]+)', saved)[-2]
+    assert "Discomfort 0/10" in " ".join((await client.get(progress)).text.split())

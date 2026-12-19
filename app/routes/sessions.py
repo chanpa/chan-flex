@@ -59,6 +59,25 @@ async def start_session(
     return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
 
 
+@router.post("/sessions/{session_id}/discomfort/{occurrence_id}")
+async def rate_discomfort(
+    session_id: str,
+    occurrence_id: str,
+    rating: int | None = Form(None, ge=0, le=10),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await SessionWrites(db).rate_discomfort(
+            current_user.id, session_id, occurrence_id, rating
+        )
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"rating": rating}
+
+
 @router.post("/sessions/{session_id}/choose")
 async def choose_exercise(
     session_id: str,

@@ -11,3 +11,5 @@
 `test_restart_and_adoption_keep_reviewed_alternatives_and_records` exercises both sources. A change to an alternative’s Exercise type rejects adoption and preserves the original Workout. After adoption a 45 kg set beats the prior 40 kg best while history keeps the earlier name. `test_finished_session_keeps_name_and_progress_after_rename` checks the previous label in history and the performance under the new label in Progress.
 
 `test_separate_hold_prescription` opens progress for the private hold and checks the Left result appears as 33 seconds. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_hold_records` checks workload and the best successful and unrestricted weights in Exercise history. `test_private_cardio_rating` verifies the saved rating beside the cardio effort. These progress views have ASGI coverage only for ratings and holds.

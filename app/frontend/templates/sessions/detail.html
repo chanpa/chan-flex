@@ -65,13 +65,14 @@
         {% if totals.duration_minutes is not none %}
             {{ summary_stat(totals.duration_minutes, 'Elapsed minutes') }}
         {% endif %}
-        {% if totals.completed_set_count or totals.has_reps %}
+        {% if totals.completed_set_count or totals.has_reps or ws.hold_seconds %}
             <div
                 role="group"
                 aria-label="Strength totals"
                 class="flex flex-wrap gap-4 sm:gap-8"
             >
                 {{ summary_stat(totals.completed_set_count, 'Sets done') }}
+                {% if ws.hold_seconds %}{{ summary_stat(ws.hold_seconds ~ ' seconds', 'Total hold time') }}{% endif %}
                 {% if totals.has_reps %}{{ summary_stat(totals.total_reps, 'Total reps') }}{% endif %}
                 {% if totals.volume_display is not none %}
                     {{ summary_stat(totals.volume_display, 'Total kg lifted') }}
@@ -140,6 +141,12 @@
                                 {% endfor %}
                                 <span class="tag text-faint">vs prior</span>
                             </div>
+                        {% endif %}
+                        {% if card.workout_exercise_id in (ws.discomfort or {}) %}
+                            <p>
+                                Discomfort
+                                {{ ws.discomfort[card.workout_exercise_id] }}/10
+                            </p>
                         {% endif %}
                         {% set records = card.records %}
                         {% if records %}

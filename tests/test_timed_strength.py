@@ -189,7 +189,12 @@ async def test_remember_partial_hold_across_target_edits(
     assert len(attempts) == 2 and "Targets changed" in attempts[1]["change_summary"]
     assert all(a["total_reps"] is None for a in attempts)
     assert all(a["values"]["volume"] is None for a in attempts)
-    assert (await progress.get_personal_records(user_id))["recent_records"] == []
+    records = (await progress.get_personal_records(user_id))["recent_records"]
+    assert {r["metric"]: r["previous_best"] for r in records} == {
+        "longest": 16,
+        "heaviest": 12,
+        "at_target": 12,
+    }
     assert [a["completed_sets"] for a in attempts] == [0, 1]
     page = (
         await client.get("/progress?tab=exercises&range=all&exercise_id=" + hold["id"])

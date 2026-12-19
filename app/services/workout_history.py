@@ -31,6 +31,7 @@ from app.services.cardio_totals import cardio_totals
 from app.services.exercise_revisions import prescribed_exercise
 from app.services.progress import ProgressService
 from app.services.session_order import completion_positions
+from app.services.strength_progress import resistance_reviews
 from app.services.timezones import local_datetime
 from app.services.workout_prescriptions import (
     Occurrence,
@@ -83,6 +84,7 @@ class SessionCard(TypedDict):
     sets: list[ActiveSessionSetRow] | list[FinishedSessionSetRow]
     partial: set[int]
     comparisons: list[dict[str, str]]
+    review_resistance: bool
     records: list[dict]
     cardio: dict | None
 
@@ -184,16 +186,22 @@ class WorkoutHistory:
         occurrences = await self.sessions.get_occurrences(
             list(cardio.keys() | results.keys())
         )
+        reviews = set()
         recent = {}
         strength_records = {}
-        cardio_records = {}
+        occurrence_records = {}
         if session.is_finished:
             records = await self.progress.get_personal_records(
                 session.user_id, timezone_name=timezone_name, session_id=session.id
             )
             strength_records = records["for_session"]
-            cardio_records = records["for_session_occurrence"]
+            occurrence_records = records["for_session_occurrence"]
         else:
+            reviews = await resistance_reviews(
+                self.sessions.session,
+                session.user_id,
+                {t["exercise_id"] for t in targets.values() if t.get("seconds")},
+            )
             recent = await self.sessions.get_recent_cardio_results(
                 session.user_id, list(cardio)
             )
@@ -213,9 +221,11 @@ class WorkoutHistory:
                 continue
             badges = []
             if effort:
-                badges = cardio_records.get(key, [])
+                badges = occurrence_records.get(key, [])
             elif exercise:
-                badges = strength_records.get(exercise.exercise_id, [])
+                badges = occurrence_records.get(key) or strength_records.get(
+                    exercise.exercise_id, []
+                )
             cards.append(
                 {
                     "workout_exercise_id": key,
@@ -253,6 +263,11 @@ class WorkoutHistory:
                     )
                     if session.is_finished
                     else [],
+                    "review_resistance": bool(
+                        target
+                        and target.get("exercise_id") in reviews
+                        and key not in locked
+                    ),
                     "records": badges,
                 }
             )

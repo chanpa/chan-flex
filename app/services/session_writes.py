@@ -33,6 +33,7 @@ from app.services.workout_prescriptions import (
     discard_pending_choices,
     current_selection_id,
     preselect_choices,
+    performed,
     prescribed_occurrences,
 )
 
@@ -185,6 +186,21 @@ class SessionWrites:
                 row for row in session.sets if row.workout_exercise_id != previous_id
             ]
         self._add_sets(session, occurrence)
+        await self.db.commit()
+
+    async def rate_discomfort(
+        self, user_id: str, session_id: str, occurrence_id: str, rating: int | None
+    ) -> None:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        if session.is_finished or occurrence_id not in performed(session):
+            raise SessionStateConflict("Log the exercise in an active session first.")
+        ratings = dict(session.discomfort or {})
+        if rating is None:
+            ratings.pop(occurrence_id, None)
+        else:
+            ratings[occurrence_id] = rating
+        session.discomfort = ratings or None
         await self.db.commit()
 
     async def reorder_exercises(

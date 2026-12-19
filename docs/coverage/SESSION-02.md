@@ -4,6 +4,8 @@
 
 `test_set_suggestions_validation_finish_and_abandon_paths` checks prior weight and rep suggestions, overrides them on an unlogged set, and applies a prior zero suggestion.
 
+`e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds` checks the review at 390 and 1280 px. The next active hold retains the 4 kg suggestion after three successes. Confirming 5 kg fills an empty field only after the comfort check. Reloading restores the unchanged suggestion.
+
 ## Other evidence and remaining checks
 
 `test_weight_only_suggestion_stays_on_the_logged_set` logs 75 kg with blank reps on set two only. After finishing and starting again, both sets suggest eight prescribed reps and only set two suggests 75 kg.

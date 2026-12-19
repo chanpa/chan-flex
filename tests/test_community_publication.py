@@ -463,13 +463,25 @@ async def test_publication_excludes_personal_selections_and_training(
         data={"weight_kg": "42", "reps_completed": "9", "notes": "Private set note"},
     )
     assert logged.status_code == 200
+    rating = f"{session}/discomfort/{option.id}"
+    assert (await anonymous_client.post(rating, data=dict(rating=3))).status_code == 404
+    assert (await client.post(rating, data=dict(rating=7))).status_code == 200
     assert (await client.post(f"{session}/finish")).status_code == 303
+    assert "Discomfort 7/10" in " ".join((await client.get(session)).text.split())
+    assert (await anonymous_client.get(session)).status_code == 404
+    progress = f"/progress/exercises?exercise_id={option.exercise_id}"
+    assert "Discomfort 7/10" in " ".join((await client.get(progress)).text.split())
+    assert "Discomfort 7/10" not in " ".join(
+        (await anonymous_client.get(progress)).text.split()
+    )
 
     assert (
         await client.post(f"{program}/setup", data={"setup": "dumbbell"})
     ).status_code == 303
     update = await client.get(url)
     assert "Private set note" not in update.text
+    assert "discomfort" not in update.text.lower()
+    assert "discomfort" not in (await anonymous_client.get(public_url)).text.lower()
     assert "Slow tempo" in update.text
     assert preview_digest(update.text) == form["preview_digest"]
     assert (await client.post(url, data=form)).status_code == 303

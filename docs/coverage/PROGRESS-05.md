@@ -15,3 +15,5 @@
 `test_review_adopts_alternative_in_one_program_with_schedule_choice_and_history` reopens a finished attempt after a rename and alternative edit, verifies the original notes and absence of the new name, then starts the same remembered choice with updated sets.
 
 `test_remember_partial_hold_across_target_edits` checks two qualifying attempts, a target change, no reps or volume and completed set counts of zero and one. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_hold_workload` selects total hold time on Workout progress and checks 52 seconds for a two-sided attempt. This series has ASGI coverage only.

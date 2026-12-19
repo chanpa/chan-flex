@@ -30,7 +30,7 @@
                         <span
                             >{{ record.label }} record:
                             {{ '%g'|format(record.value) }}
-                            {{ record.unit }}</span
+                            {{ record.unit }}{{ ' · ' ~ record.context if record.context else '' }}</span
                         >
                         <span class="text-muted"
                             >(+{{ '%g'|format(record.improvement) }}
