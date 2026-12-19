@@ -70,6 +70,16 @@ async def start_visit(
     )
 
 
+@router.post("/workouts/{workout_id}/start", response_class=HTMLResponse)
+async def start_standalone_session(
+    request: Request,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
+):
+    return await _start(request, db, current_user, workout_id=workout_id)
+
+
 @router.post(
     "/programs/{program_id}/workouts/{workout_id}/start", response_class=HTMLResponse
 )

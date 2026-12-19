@@ -13,8 +13,15 @@ def db_session(file_db_session):
     return file_db_session
 
 
+@pytest.fixture(params=["program", "library"])
+def start_context(request):
+    return request.param
+
+
 @pytest.fixture
-async def cardio_session(request, client, db_session, workout_with_exercise):
+async def cardio_session(
+    request, client, db_session, workout_with_exercise, start_context
+):
     exercise = Exercise(
         name="Outdoor Run",
         exercise_type=ExerciseType.CARDIO,
@@ -32,6 +39,8 @@ async def cardio_session(request, client, db_session, workout_with_exercise):
                 data={"exercise_id": exercise.id, "distance": distance},
             )
         ).status_code == 303
+    if start_context == "library":
+        url = (await client.post(url + "/save")).headers["location"]
     session_url = (await client.post(f"{url}/start")).headers["location"]
     page = await client.get(session_url)
     first, second = re.findall(r'data-cardio-url="([^"]+)"', page.text)

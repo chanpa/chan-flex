@@ -291,19 +291,24 @@ async def test_simultaneous_choices_create_work_once(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("library", [False, True])
 async def test_simultaneous_starts_create_at_most_one_active_session(
-    app, client, db_session, monkeypatch, user, workout_with_exercise
+    library, app, client, db_session, monkeypatch, user, workout_with_exercise
 ):
     first = workout_with_exercise
     second_program, second_workout = await add_workout(
         db_session, user.id, first["exercise"].id, "Second Workout"
     )
+    second_start = start_path(second_program, second_workout)
+    if library:
+        saved = await client.post(second_start.removesuffix("/start") + "/save")
+        second_start = saved.headers["location"] + "/start"
     concurrent_db = concurrent_requests(db_session)
     with monkeypatch.context() as patch:
         patch.setitem(app.dependency_overrides, get_db, concurrent_db)
         first_response, second_response = await asyncio.gather(
             client.post(start_path(first["program"], first["workout"])),
-            client.post(start_path(second_program, second_workout)),
+            client.post(second_start),
         )
 
     responses = sorted((first_response, second_response), key=lambda r: r.status_code)

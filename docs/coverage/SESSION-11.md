@@ -6,4 +6,4 @@
 
 ## Other evidence and remaining checks
 
-`test_private_visit_keeps_selected_day_across_retry` checks isolation, replay and stale requests through HTTP. The independent Active Session is seeded because the Library start flow belongs to #297. Browser checks cover Chromium at 390px, with retry and next-session navigation also checked at 1280px.
+`test_private_visit_keeps_selected_day_across_retry` checks isolation, replay and stale requests through HTTP. The browser journey now starts independently from Library before training either placement. Browser checks cover Chromium at 390px, with retry and next-session navigation also checked at 1280px.

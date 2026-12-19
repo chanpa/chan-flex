@@ -34,7 +34,7 @@ def _return_link(value: str | None) -> tuple[str | None, str | None]:
     routes = (
         (r"/exercises/[A-Za-z0-9_-]+", "Back to Exercise"),
         (r"/sessions/[A-Za-z0-9_-]+", "Back to Finished Session"),
-        (r"/programs/[A-Za-z0-9_-]+/workouts/[A-Za-z0-9_-]+", "Back to Workout"),
+        (r"(?:/programs/[A-Za-z0-9_-]+)?/workouts/[A-Za-z0-9_-]+", "Back to Workout"),
         (r"/programs/[A-Za-z0-9_-]+", "Back to Program"),
     )
     for pattern, label in routes:

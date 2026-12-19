@@ -26,8 +26,9 @@
                                     value="{{ option.id }}"
                                     {% if workout and workout.id == option.id %}selected{% endif %}
                                 >
-                                    {{ option.program.name }} ·
-                                    {{ option.name }}{% if option.is_archived or option.program.is_archived %}{{ ' (archived)' }}{% endif %}
+                                    {{ option.program.name if option.program else "Library" }}
+                                    ·
+                                    {{ option.name }}{% if option.is_archived or (option.program and option.program.is_archived) %}{{ ' (archived)' }}{% endif %}
                                 </option>
                             {% endfor %}
                         </select>
@@ -84,7 +85,7 @@
             <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
                 <div>
                     <p class="tag text-muted mb-1">
-                        {{ workout.program.name }}{% if workout.is_archived or workout.program.is_archived %}
+                        {{ workout.program.name if workout.program else "Library" }}{% if workout.is_archived or (workout.program and workout.program.is_archived) %}
                             · Archived
                         {% endif %}
                     </p>

@@ -19,3 +19,5 @@ The workout history test `test_active_session_detail_assembles_suggestions_per_e
 `test_setup_defaults_resume_switch_and_remember_only_compatible_work` checks that only the compatible remembered Curl suggests its prior 12 kg. The Barbell default has no such suggestion. Covered over HTTP.
 
 `test_remember_partial_hold_across_target_edits` checks the prior right-side load appears with no reps field. `test_separate_rep_suggestions_are_private_and_follow_each_side` verifies separate 10 kg × 7 and 12 kg × 9 suggestions on restart and denies another account’s log. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_standalone_progress_across_local_weeks` checks the previous 30 kg suggestion on the next Library start.

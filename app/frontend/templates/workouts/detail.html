@@ -32,13 +32,11 @@
                     {{ "Restore Workout" if workout.is_archived else "Archive Workout" }}
                 </button>
             </form>
-            {% if program %}
-                <a
-                    class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
-                    href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}%2Fworkouts%2F{{ workout.id }}"
-                    >View Workout Progress</a
-                >
-            {% endif %}
+            <a
+                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+                href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to={% if program %}%2Fprograms%2F{{ program.id }}{% endif %}%2Fworkouts%2F{{ workout.id }}"
+                >View Workout Progress</a
+            >
         </div>
     </div>
 
@@ -109,6 +107,15 @@
             {% if workout.role == "supplementary" %}
                 <p class="text-muted">Supplementary Workout</p>
                 {% include "workouts/_reminder.html" %}
+            {% endif %}
+            {% if not program and prescription_rows %}
+                <form
+                    method="post"
+                    action="{{ collection }}/{{ workout.id }}/start"
+                    class="mt-4"
+                >
+                    <button class="btn-primary">Start independently</button>
+                </form>
             {% endif %}
             {% if placements %}
                 <h2 class="font-bold mt-4">Train a Supplementary copy</h2>

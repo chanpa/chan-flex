@@ -13,3 +13,5 @@
 `test_separate_hold_prescription` opens progress for the private hold and checks the Left result appears as 33 seconds. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_hold_records` checks workload and the best successful and unrestricted weights in Exercise history. `test_private_cardio_rating` verifies the saved rating beside the cardio effort. These progress views have ASGI coverage only for ratings and holds.
+
+`test_standalone_progress_across_local_weeks` finds all four attempts on both Exercise charts and excludes the Program baseline with a Library Workout filter.

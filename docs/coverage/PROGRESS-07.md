@@ -11,3 +11,5 @@ Browser checks in `test_progress_visuals.py` and `e2e/test_cardio_exercise_progr
 `test_remember_partial_hold_across_target_edits` checks increasing hold loads from 12 to 20 kg earn hold records against the original 16 seconds and 12 kg baseline and no estimated 1RM appears. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_hold_records` checks a baseline, tie, partial improvement and deletion. `test_hold_period_and_record_recalculation` checks the heavy short result on Overview and the retained records after deletion. Hold record markers have no dedicated browser check.
+
+`test_standalone_progress_across_local_weeks` shows the 35 kg record in Overview and on the winning Standalone Session.

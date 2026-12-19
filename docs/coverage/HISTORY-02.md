@@ -25,3 +25,5 @@
 After Finish, `test_separate_hold_prescription` returns to Sessions and checks zero completed sets for Left alone. `test_official_timed_plank_and_two_sides` returns to the same list and checks one completed set for both sides.
 
 `test_hold_workload` checks 52 seconds in session totals. `test_hold_records` checks two distinct records from a partial set. `test_private_cardio_rating` verifies a zero rating on the Finished Session. Record details have ASGI coverage only for holds.
+
+`test_standalone_progress_across_local_weeks` finds the archived Workout link and both weight and fastest kilometre records on the Finished Session.

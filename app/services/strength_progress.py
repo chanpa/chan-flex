@@ -6,6 +6,7 @@ from operator import attrgetter
 from sqlalchemy.orm import selectinload
 from sqlalchemy import case, func, select
 
+from app.repositories.workout_repo import owned_workouts
 from app.db.models import (
     Exercise,
     Program,
@@ -46,7 +47,7 @@ RECORD_LABELS = {
 
 
 def completed_set_query(user_id: str):
-    return (
+    return owned_workouts(
         select(
             SessionSet.session_id,
             SessionSet.workout_exercise_id,
@@ -69,14 +70,13 @@ def completed_set_query(user_id: str):
         .join(WorkoutExercise, WorkoutExercise.id == SessionSet.workout_exercise_id)
         .join(Exercise, Exercise.id == WorkoutExercise.exercise_id)
         .join(Workout, Workout.id == WorkoutSession.workout_id)
-        .join(Program, Program.id == Workout.program_id)
         .where(
             WorkoutSession.user_id == user_id,
-            Program.user_id == user_id,
             WorkoutSession.finished_at.is_not(None),
             SessionSet.completed.is_(True),
             WorkoutExercise.workout_id == Workout.id,
-        )
+        ),
+        user_id,
     )
 
 
@@ -230,7 +230,7 @@ async def strength_exercise_history(db, user_id, exercise_id, timezone_name):
             workout_id=first.workout_id,
             workout_name=first.workout_name,
             program_id=first.program_id,
-            program_name=first.program_name,
+            program_name=first.program_name or "Standalone",
             sets=[
                 {
                     "workout_exercise_id": row.workout_exercise_id,
@@ -276,12 +276,9 @@ async def resistance_reviews(db, user_id, exercise_ids):
     if not exercise_ids:
         return set()
     sessions = await db.scalars(
-        select(WorkoutSession)
-        .join(Workout)
-        .join(Program, Program.id == Workout.program_id)
+        owned_workouts(select(WorkoutSession).join(Workout), user_id)
         .where(
             WorkoutSession.user_id == user_id,
-            Program.user_id == user_id,
             WorkoutSession.finished_at.is_not(None),
             WorkoutSession.sets.any(
                 SessionSet.workout_exercise.has(

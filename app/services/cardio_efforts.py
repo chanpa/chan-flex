@@ -6,6 +6,7 @@ from fractions import Fraction
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from app.repositories.workout_repo import owned_workouts
 from app.db.models import CardioResult, Program, Workout, WorkoutSession
 from app.services.cardio_results import CardioOccurrence
 from app.services.workout_prescriptions import cardio_occurrences
@@ -72,14 +73,12 @@ async def finished_cardio_sessions(db, user_id):
     statement = (
         select(WorkoutSession, Workout, Program)
         .join(Workout, Workout.id == WorkoutSession.workout_id)
-        .join(Program, Program.id == Workout.program_id)
         .where(
             WorkoutSession.user_id == user_id,
-            Program.user_id == user_id,
             WorkoutSession.finished_at.is_not(None),
             WorkoutSession.cardio_results.any(),
         )
         .options(selectinload(WorkoutSession.cardio_results))
         .order_by(WorkoutSession.finished_at, WorkoutSession.id)
     )
-    return await db.execute(statement)
+    return await db.execute(owned_workouts(statement, user_id))
