@@ -162,7 +162,9 @@
                     <h2
                         class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2 sm:mb-3"
                     >
-                        {{ exercise.name }}
+                        {{ exercise.name }}{% if exercise.public_author %}
+                            · By {{ exercise.public_author }}
+                        {% endif %}
                     </h2>
                     {% if exercise.description %}
                         <p

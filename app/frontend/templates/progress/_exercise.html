@@ -173,7 +173,9 @@
                                         class="progress-link"
                                         href="{{ progress_nav.exercise_url(item.id) }}"
                                         >{{ item.name }}
-                                        {{ private_label(item) }}</a
+                                        {{ private_label(item) }}{% if item.public_author %}
+                                            · By {{ item.public_author }}
+                                        {% endif %}</a
                                     >
                                 </li>
                             {% endfor %}

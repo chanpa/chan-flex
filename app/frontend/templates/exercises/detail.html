@@ -37,6 +37,12 @@
             >
                 {{ exercise.name }}
             </h1>
+            {% if exercise.public_author %}
+                <p>
+                    By {{ exercise.public_author }} · Revision
+                    {{ exercise.revisions|length }}
+                </p>
+            {% endif %}
             <a
                 class="btn-ghost inline-flex mb-5"
                 href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fexercises%2F{{ exercise.id }}"
@@ -46,7 +52,86 @@
             <p class="mb-4">
                 <strong>Required equipment</strong> · {{ requirements_label }}
             </p>
-            {% if not exercise.is_shared %}
+            {% if exercise.is_shared %}
+                <form
+                    action="/exercises/{{ exercise.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
+                    method="post"
+                    class="mb-4"
+                >
+                    <button class="btn-primary">
+                        {{ 'Remove from Saved' if saved else 'Save Exercise' }}
+                    </button>
+                </form>
+                {% if reported %}
+                    <p role="status">Report received</p>
+                {% elif exercise.public_author and exercise.created_by != current_user.id %}
+                    <details class="mb-4">
+                        <summary class="cursor-pointer">
+                            Report Exercise
+                        </summary>
+                        <form
+                            action="/exercises/{{ exercise.id }}/report{{ query_suffix }}"
+                            method="post"
+                            class="space-y-3"
+                        >
+                            <input
+                                type="hidden"
+                                name="revision"
+                                value="{{ exercise.revisions|length }}"
+                            />
+                            <label
+                                >Reason<textarea
+                                    name="reason"
+                                    class="input-field"
+                                    required
+                                ></textarea>
+                            </label>
+                            <button class="btn-ghost">
+                                Submit private report
+                            </button>
+                        </form>
+                    </details>
+                {% endif %}
+            {% else %}
+                {% if listing %}
+                    <p>
+                        Revision {{ listing.revisions|length }} ·
+                        {{ 'Withdrawn' if listing.is_archived else 'Published' }}
+                    </p>
+                    {% if not listing.is_archived %}
+                        <a class="btn-ghost" href="/exercises/{{ listing.id }}"
+                            >View listing</a
+                        >
+                        <form
+                            action="/exercises/{{ exercise.id }}/withdraw"
+                            method="post"
+                        >
+                            <input
+                                type="hidden"
+                                name="revision"
+                                value="{{ listing.revisions|length }}"
+                            /><button class="btn-ghost">
+                                Withdraw Exercise
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+
+                <form
+                    action="/exercises/{{ exercise.id }}/publish/preview"
+                    method="post"
+                    class="space-y-3 mb-4"
+                >
+                    <label
+                        >Public author name<input
+                            class="input-field"
+                            name="display_name"
+                            maxlength="100"
+                            required
+                            value="{{ listing.public_author if listing else '' }}"
+                    /></label>
+                    <button class="btn-primary">Preview publication</button>
+                </form>
                 <details class="mb-4" {% if edit_error %}open{% endif %}>
                     <summary class="cursor-pointer">Edit details</summary>
                     {% if edit_error %}

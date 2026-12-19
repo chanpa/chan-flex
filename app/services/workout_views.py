@@ -84,6 +84,7 @@ def workout_exercise_selection(exercise: Exercise) -> dict:
         "id": exercise.id,
         "name": exercise.name,
         "private": exercise.is_shared is False,
+        **({"author": exercise.public_author} if exercise.public_author else {}),
         "exercise_type": exercise.exercise_type.value,
         "target_measurements": [m.value for m in target_measurements(exercise)],
         "distance_unit": distance_unit(exercise) if exercise.activity_type else None,

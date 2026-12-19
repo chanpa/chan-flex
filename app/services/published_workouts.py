@@ -143,15 +143,19 @@ def _publication_units(item: WorkoutExercise) -> dict[str, str] | None:
     return target_units(item.exercise, item.targets)
 
 
-def _snapshot_position(options: list[WorkoutExercise]) -> dict:
-    first, *alternatives = [_snapshot_option(item) for item in options]
+def _snapshot_position(options: list[WorkoutExercise], releases: dict) -> dict:
+    first, *alternatives = [_snapshot_option(item, releases) for item in options]
     if alternatives:
         first["alternatives"] = alternatives
     return first
 
 
-def _snapshot_option(item: WorkoutExercise) -> dict:
-    exercise = item.reviewed_exercise or reviewed_exercise(item.exercise)
+def _snapshot_option(item: WorkoutExercise, releases: dict) -> dict:
+    exercise = (
+        releases.get(item.exercise_id)
+        or item.reviewed_exercise
+        or reviewed_exercise(item.exercise)
+    )
     return {
         "name": exercise["name"],
         "exercise": exercise,
@@ -167,13 +171,13 @@ def _snapshot_option(item: WorkoutExercise) -> dict:
     }
 
 
-def snapshot_workout(workout: Workout) -> dict:
+def snapshot_workout(workout: Workout, releases: dict) -> dict:
     return {
         "name": workout.name,
         "day_number": workout.day_number,
         "notes": workout.notes or "",
         "exercises": [
-            _snapshot_position(list(options))
+            _snapshot_position(list(options), releases)
             for _, options in groupby(workout.exercises, key=lambda row: row.position)
         ],
     }

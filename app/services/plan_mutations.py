@@ -111,6 +111,18 @@ class PlanMutations:
             raise InvalidWorkoutExercise(str(exc)) from exc
         await self.db.commit()
 
+    async def adopt_exercise(
+        self,
+        user_id: str,
+        program_id: str,
+        workout_id: str,
+        option_id: str,
+        revision: str,
+    ):
+        editor = await self._lock_editable_workout(user_id, program_id, workout_id)
+        editor.adopt(option_id, revision)
+        await self.db.commit()
+
     async def move_position(
         self,
         user_id: str,

@@ -133,12 +133,25 @@
                                         <div
                                             class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-1"
                                         >
-                                            <a
-                                                href="/exercises/{{ we.exercise.id }}"
-                                                class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors min-w-0 break-words"
-                                                >{{ we.prescribed_name }}</a
-                                            >
+                                            {% if we.exercise.is_shared and we.exercise.is_archived %}
+                                                <strong
+                                                    >{{ we.prescribed_name }} ·
+                                                    Unavailable</strong
+                                                >
+                                            {% else %}
+                                                <a
+                                                    href="/exercises/{{ we.exercise.id }}"
+                                                    class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors min-w-0 break-words"
+                                                    >{{ we.prescribed_name }}</a
+                                                >
+                                            {% endif %}
                                             {{ private_label(we.exercise) }}
+                                            {% if we.reviewed_exercise and we.reviewed_exercise.author %}
+                                                <span
+                                                    >By
+                                                    {{ we.reviewed_exercise.author }}</span
+                                                >
+                                            {% endif %}
                                             {% if available %}
                                                 <div
                                                     class="flex flex-wrap items-center gap-2"
@@ -227,6 +240,28 @@
                                         </form>
                                     {% endif %}
                                 </div>
+                                {% if available and we.exercise.revisions and not we.exercise.is_archived and we.reviewed_exercise and we.exercise.revisions[-1].revision != we.reviewed_exercise.revision %}
+                                    <form
+                                        method="post"
+                                        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/adopt"
+                                        class="mb-4"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="revision"
+                                            value="{{ we.exercise.revisions|length }}"
+                                        />
+                                        <a
+                                            class="btn-ghost"
+                                            href="/exercises/{{ we.exercise.id }}"
+                                            >Review current Exercise</a
+                                        >
+                                        <button class="btn-primary">
+                                            Adopt revision
+                                            {{ we.exercise.revisions|length }}
+                                        </button>
+                                    </form>
+                                {% endif %}
                                 {% if row.requirements %}
                                     <p class="text-sm text-muted">
                                         Required equipment ·
@@ -706,10 +741,12 @@
                                 "display font-bold uppercase text-sm sm:text-base truncate";
                             name.textContent = exercise.name;
                             label.append(name);
-                            if (exercise.private) {
+                            if (exercise.private || exercise.author) {
                                 const source = document.createElement("span");
                                 source.className = "tag text-muted";
-                                source.textContent = "Private";
+                                source.textContent = exercise.author
+                                    ? "By " + exercise.author
+                                    : "Private";
                                 label.append(source);
                             }
                             const details = document.createElement("div");

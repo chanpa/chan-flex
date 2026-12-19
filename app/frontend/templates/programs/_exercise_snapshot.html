@@ -12,6 +12,9 @@
         {% endif %}
         {{ item.notes or "" }}
     </p>
+    {% if item.exercise and item.exercise.author %}
+        <p>By {{ item.exercise.author }}</p>
+    {% endif %}
     {% if item.exercise and item.exercise.instructions %}
         <p>{{ item.exercise.instructions }}</p>
     {% endif %}

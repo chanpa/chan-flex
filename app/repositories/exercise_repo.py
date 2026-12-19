@@ -56,7 +56,7 @@ class ExerciseRepository:
             query = query.where(Exercise.activity_type == filters.activity_type)
         if filters.search:
             query = query.where(Exercise.name.ilike(f"%{filters.search}%"))
-        return query.order_by(Exercise.name)
+        return query.order_by(Exercise.name, Exercise.id)
 
     async def quick_matches(
         self, filters: ExerciseFilters, user_id: str
@@ -64,7 +64,9 @@ class ExerciseRepository:
         query = self._matching(filters, visible_to(user_id) & ~Exercise.is_archived)
         if filters.search:
             exact = func.lower(Exercise.name) == func.lower(filters.search)
-            query = query.order_by(None).order_by(exact.desc(), Exercise.name)
+            query = query.order_by(None).order_by(
+                exact.desc(), Exercise.name, Exercise.id
+            )
         return list(await self.session.scalars(query.limit(10)))
 
     async def get_all(
@@ -76,7 +78,7 @@ class ExerciseRepository:
         limit: int = 20,
     ) -> tuple[list[Exercise], int]:
         scope = (
-            Exercise.is_shared
+            Exercise.is_shared & ~Exercise.is_archived
             if owner_id is None
             else (~Exercise.is_shared & (Exercise.created_by == owner_id))
         )
@@ -91,7 +93,9 @@ class ExerciseRepository:
 
     async def get_exercise_count(self) -> int:
         return await self.session.scalar(
-            select(func.count(Exercise.id)).where(Exercise.is_shared)
+            select(func.count(Exercise.id)).where(
+                Exercise.is_shared, ~Exercise.is_archived
+            )
         )
 
     async def get_by_id(

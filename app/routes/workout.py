@@ -249,6 +249,35 @@ async def add_exercise(
 
 
 @router.post(
+    "/{workout_id}/exercises/{workout_exercise_id}/adopt", response_class=HTMLResponse
+)
+async def adopt_exercise(
+    request: Request,
+    program_id: str,
+    workout_id: str,
+    workout_exercise_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanMutations(db).adopt_exercise(
+            current_user.id,
+            program_id,
+            workout_id,
+            workout_exercise_id,
+            str((await request.form()).get("revision", "")),
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    return RedirectResponse(
+        url=f"/programs/{program_id}/workouts/{workout_id}", status_code=303
+    )
+
+
+@router.post(
     "/{workout_id}/exercises/{workout_exercise_id}/delete", response_class=HTMLResponse
 )
 async def remove_exercise(

@@ -125,6 +125,7 @@ async def _install_workouts(
         exercise = existing.get(key)
         if (
             not exercise
+            or exercise.is_archived
             or not compatible(exercise, details)
             or (
                 not option.exercise
@@ -161,7 +162,9 @@ async def _resolve_exercise_ids(
     if source == "sample":
         exercises = await db.execute(
             select(Exercise.name, Exercise.id).where(
-                Exercise.is_shared, Exercise.name.in_(names)
+                Exercise.is_shared,
+                Exercise.source_id.is_(None),
+                Exercise.name.in_(names),
             )
         )
         exercise_ids = dict(exercises.all())
@@ -180,7 +183,11 @@ async def _resolve_exercise_ids(
     shared_names = await db.scalars(select(Exercise.name).where(Exercise.is_shared))
     matching = [name for name in shared_names if name.casefold() in folded]
     found = await db.scalars(
-        select(Exercise).where(Exercise.is_shared, Exercise.name.in_(matching))
+        select(Exercise).where(
+            Exercise.is_shared,
+            Exercise.source_id.is_(None),
+            Exercise.name.in_(matching),
+        )
     )
     existing = {exercise.name: exercise for exercise in found}
     exercise_ids = {}
@@ -218,7 +225,9 @@ async def _resolve_exercise_ids(
                         break
                     concurrent = await db.scalar(
                         select(Exercise).where(
-                            Exercise.is_shared, Exercise.name == candidate
+                            Exercise.is_shared,
+                            Exercise.source_id.is_(None),
+                            Exercise.name == candidate,
                         )
                     )
                     if concurrent and _matches_seed(concurrent, definition):

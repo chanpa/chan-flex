@@ -10,6 +10,34 @@
     </nav>
     <h1 class="display font-bold text-3xl mb-4">Private Exercises</h1>
     <p class="mb-4">{{ error }}</p>
+    {% if error.drafts %}
+        <form
+            method="post"
+            action="/programs/{{ program_id }}/publish/preview"
+            class="space-y-3 mb-6"
+        >
+            <label
+                >Public author name<input
+                    class="input-field"
+                    required
+                    maxlength="100"
+                    name="display_name"
+            /></label>
+            {% for release in error.drafts %}
+                <label class="block"
+                    ><input
+                        type="checkbox"
+                        required
+                        name="publish_exercise"
+                        value="{{ release.draft.id }}"
+                    />
+                    {{ release.action }} {{ release.draft.name }} in Discover
+                    with this Program</label
+                >
+            {% endfor %}
+            <button class="btn-primary">Preview all publications</button>
+        </form>
+    {% endif %}
     <ul class="space-y-3 mb-6">
         {% for workout_id, option_id, name in error.choices %}
             <li>
