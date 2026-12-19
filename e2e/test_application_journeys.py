@@ -997,9 +997,15 @@ async def test_create_and_inspect_private_exercise(browser_app):
             email_verified=True,
             name="Other Playwright User",
         )
-        db.add(other_user)
+        workout = Workout(
+            program_id=browser_app["program_id"],
+            name="Published Exercise Workout",
+            day_number=2,
+        )
+        db.add_all([other_user, workout])
         db.flush()
         other_user_id = other_user.id
+        workout_id = workout.id
         db.commit()
     engine.dispose()
 
@@ -1217,7 +1223,7 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await page.get_by_role("button", name="Publish Exercise").click()
             listing = page.url
             program = browser_app["base_url"] + "/programs/" + browser_app["program_id"]
-            await page.goto(program + "/workouts/" + browser_app["workout_id"])
+            await page.goto(f"{program}/workouts/{workout_id}")
             await page.get_by_placeholder("Search exercises...").fill("Coach R")
             await page.locator("#exercise-results").get_by_text("By Coach R").click()
             await page.get_by_role("button", name="Add to Workout").click()
