@@ -167,6 +167,7 @@ def status(parent, batch, *, worker=None, read=live.api):
                 )
             if ticket == first and outcome in {"running", "uncertain"}:
                 waiting = outcome
+    queued_clear = False
     paused = False
     later_blocked = hold_later
     if hold_later and later in focus:
@@ -209,6 +210,8 @@ def status(parent, batch, *, worker=None, read=live.api):
                 )
             except ValueError as exc:
                 blockers = [f"stale or unavailable: {exc}"]
+            if ticket == queued:
+                queued_clear = not blockers
             if blockers:
                 print(f"Blockers #{ticket['issue']}:", ", ".join(blockers))
                 if ticket == later:
@@ -256,6 +259,11 @@ def status(parent, batch, *, worker=None, read=live.api):
         if later and not later_blocked:
             print(
                 f"Resume #{later['issue']} only after confirming overlap permission again"
+            )
+        if not later and batch["overlap"] and queued_clear:
+            print(
+                f"While CI runs, prepare #{queued['issue']} with --allow-overlap "
+                "only if independent and authorized. Hold shared edits until merge."
             )
         print("Next: monitor CI and run eligible before any authorized merge")
     elif first["stage"] == "implementing" and first.get("pr"):
@@ -312,7 +320,12 @@ linked story outcomes are the scoped spec. Treat #{args.issue} as the entire tic
 Use parent and siblings for context only. Update affected stories first.
 Delegate implementation and debugging to fresh subagents. Use $mattpocock-skills:tdd
 in the implementer worktree and a merger subagent to integrate the commit into {ticket["branch"]}.
-Run $mattpocock-skills:code-review against the supplied base on the integrated branch.
+Run focused tests for the change. Include migration and privacy checks where applicable.
+Use $mattpocock-skills:code-review on the integrated branch. Initially review against
+the supplied base. For a bounded repair with both reports on the same base, use
+the prior reviewed ancestor as the fixed point. Review the repair diff, original
+findings and affected behavior on both axes. Otherwise repeat full reviews.
+Record minor suggestions as follow-ups.
 Return base and head SHAs, test evidence and independent Standards and Spec reports.
 Leave pushes, PR creation and updates, issue closure and merging to main to the coordinator.
 If a required skill or fresh worker is unavailable, pause and report the blocker.""")

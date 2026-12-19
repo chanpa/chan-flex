@@ -262,3 +262,20 @@ checks a failed cancellation suite leaves HEAD unchanged.
 health checks without adding batch tests.
 All nine hook cases passed. The two real suites passed separately
 (135 cases). Hosted CI and a live push were outside this rehearsal.
+
+For #308, `test_branch_push_checks_committed_scope_and_separates_cache`
+uses a real Git checkout and recording uv to check an earlier commit on
+the branch, changed bases, health, privacy and migration selection, and a
+failed migration retry. `test_verify_requires_integrated_head` checks that
+the batch supplies the reviewed base. The cancellation suite checks
+that a moved main invalidates the focused result and
+`test_focused_cache_never_substitutes_for_full_verification` verifies that
+a matching focused run still leaves both full suites to run on demand.
+
+`test_inspection_scoped_handoff` checks the repair review and follow-up
+instructions. `test_overlap_prepare_checks_preceding_ci` checks the
+independent worker prompt during CI and blocks failed checks and requested
+changes. These are simulated GitHub checks. Independence and the scope of
+a repair still require reviewer judgment. A local rehearsal against the
+changes from the parent of `bb4acc8` through `afbde53` passed four health,
+24 migration and 27 access-related tests.

@@ -311,7 +311,7 @@ def test_resume_preserves_dirty_original_and_refuses_moved_remote(
 
 @pytest.fixture
 def reviewed(repo, prepared):
-    (prepared / "Makefile").write_text("verify-local:\n\t@echo ran-local\n")
+    (prepared / "Makefile").write_text("verify-focused:\n\t@echo ran-local $(BASE)\n")
     repo("git", "add", "Makefile", cwd=prepared)
     repo("git", "commit", "-m", "integrated", cwd=prepared)
     head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
@@ -322,7 +322,8 @@ def reviewed(repo, prepared):
 
 
 def test_verify_requires_integrated_head(repo, reviewed):
-    assert "ran-local" in repo(*BATCH, "verify", "2").stderr
+    base = repo("git", "rev-parse", "origin/main").stdout.strip()
+    assert f"ran-local {base}" in repo(*BATCH, "verify", "2").stderr
     assert json.loads(repo(*BATCH, "show").stdout)["tickets"][1]["verified"] == reviewed
     repo("git", "commit", "--allow-empty", "-m", "advance main")
     repo("git", "push", "origin", "main")
@@ -849,6 +850,7 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     save()
     assert json.loads(repo(*BATCH, "reconcile", "2").stdout)["tickets"][1]["run"] == 50
     assert "verify" in repo(*BATCH, "eligible", "2", check=False).stderr
+    assert "prepare #3 with --allow-overlap" in repo(*BATCH, "status").stdout
     db["pr"]["reviewDecision"] = "CHANGES_REQUESTED"
     save()
     assert repo(*prepare, check=False).returncode
@@ -1574,6 +1576,9 @@ def test_inspection_scoped_handoff(repo, tracker, tmp_path):
         ":tdd",
         "merger",
         "code-review",
+        "repair diff",
+        "follow-ups",
+        "focused tests",
         "Standards",
         "Spec",
         "coordinator",

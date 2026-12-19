@@ -298,7 +298,7 @@ def verify(ticket, current, log):
         check_revision(path, head, ticket["branch"], ticket["base"])
 
     return supervise(
-        ["make", "verify-local"],
+        ["make", "verify-focused", f"BASE={ticket['base']}"],
         path,
         check,
         log=log,

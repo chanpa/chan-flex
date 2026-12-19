@@ -67,6 +67,7 @@ def check_commit():
         "scripts/batch_inspect.py",
         "scripts/verification.py",
         "scripts/verify-local.sh",
+        "scripts/check-focused.sh",
         "tests/batch_gh.py",
     ],
 )
@@ -127,3 +128,49 @@ def test_unstaged_batch_change_keeps_focused_checks(checkout):
         "run --locked pytest -q tests/test_session_*.py tests/test_cardio_results.py tests/test_workout_history.py",
         f"run --locked pytest -q {HEALTH}",
     ]
+
+
+def test_branch_push_checks_committed_scope_and_separates_cache(checkout, monkeypatch):
+    for key in ("CI", "FORCE_VERIFY"):
+        monkeypatch.delenv(key, raising=False)
+    for name in ("verification.py", "verify-local.sh", "check-focused.sh"):
+        shutil.copy(ROOT / "scripts" / name, "scripts")
+    Path("uv").write_text(Path("uv").read_text().replace(">> calls", ">> .git/calls"))
+    git("add", ".")
+    git("commit", "-qm", "base tools")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def push():
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        Path(".git/calls").write_text("")
+        subprocess.run(
+            [ROOT / ".githooks/pre-push"],
+            input=f"refs/heads/topic {head} refs/heads/topic {'0' * 40}\n",
+            text=True,
+            check=True,
+        )
+        return Path(".git/calls").read_text()
+
+    def commit_file(path):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+        git("add", str(path))
+        git("commit", "-qm", str(path))
+
+    commit_file("notes.md")
+    calls = push()
+    assert HEALTH in calls and " -k " not in calls
+    assert "test-e2e" not in calls and "pytest e2e" not in calls
+    assert HEALTH not in push()
+    commit_file("app/routes/access.py")
+    commit_file("unrelated.md")
+    assert "another_user" in push()
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    assert HEALTH in push()  # Same tree, different base.
+    commit_file("alembic/versions/change.py")
+    monkeypatch.setenv("FAIL_SUITE", "upgrade or migration or downgrade")
+    with pytest.raises(subprocess.CalledProcessError):
+        push()
+    monkeypatch.delenv("FAIL_SUITE")
+    assert "upgrade" in push()

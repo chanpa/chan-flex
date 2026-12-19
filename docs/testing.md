@@ -15,7 +15,8 @@ Pre-commit runs `make check-commit` for coverage consistency, Ruff, a health
 check, staged Python tests and focused suites selected by changed app paths.
 Frontend changes also run CSS and template checks.
 
-Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`
+Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`,
+`scripts/check-focused.sh`
 or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
 and `tests/test_obsolete_verification.py`. Additions, edits, deletions and
 either side of a rename count. Each selected file runs once in the hook’s
@@ -44,12 +45,28 @@ Use `make check-html` to check templates. Run
 
 The CSS check compares a temporary Tailwind build with the staged stylesheet.
 If they differ, run `make css` and stage the resulting CSS with the template changes.
-Push branches from a clean checkout of the commit being pushed. Pre-push
-runs `make verify-local` for both `make test` and `make test-e2e`. Successful
-results are shared across worktrees under the common Git directory in
-`verified/`, keyed by the Git tree (including lockfiles), OS, kernel,
-architecture and Python, uv, Node and npm versions. Use
-`FORCE_VERIFY=1 make verify-local` after changing local system dependencies.
+
+Push branches from a clean checkout of the commit being pushed. Fetch
+`origin/main` before starting work. Pre-push uses the merge base with
+`origin/main`. Batch verification supplies the reviewed base directly.
+To reproduce either run, use `make verify-focused BASE="$(git merge-base HEAD origin/main)"`.
+
+This checks coverage consistency, Ruff, formatting and health. The committed
+diff selects migration tests for Alembic and database changes, plus privacy
+and ownership tests for application, migration and seed changes. Selection
+includes deletions and both sides of renames. Run the specific tests for
+your behavior as you work, including any affected browser journey. For data
+and access changes, also run the relevant migration and privacy cases if the
+path or test name falls outside the selectors in `scripts/check-focused.sh`.
+Use the commit hook results for checks already run on the same code.
+
+Use `make verify-local` for an optional full local run of `make test` and
+`make test-e2e`. Successful results are shared across worktrees under the
+common Git directory in `verified/`, keyed by mode, focused base, Git tree
+(including lockfiles), OS, kernel, architecture and Python, uv, Node and
+npm versions. Use `FORCE_VERIFY=1` with either command after changing local
+system dependencies.
+
 Hosted PR and main runs always execute both suites. The image smoke test,
 PostgreSQL, source checks and two Chromium groups can run concurrently.
 The journeys group runs `e2e/test_application_journeys.py`. The remaining
@@ -368,7 +385,7 @@ in prose. It expects merge commits containing the PR head and the CI
 workflow's verify check.
 Investigate ambiguous history manually. The audit requires a successful
 main push run for each exact merge SHA. It exits unsuccessfully on gaps.
-Verification runs make verify-local in the recorded worktree and sends
+Verification runs `make verify-focused BASE=BASE_SHA` in the recorded worktree and sends
 its log to stderr. Keep the worktree clean. Local verification polls the
 branch, HEAD and working tree every half second. Batch verification also
 checks the recorded revision, review invalidation and local origin/main.
@@ -401,8 +418,9 @@ final validation add a shared cache entry. The pre-push hook still applies.
 Cleanup uses git worktree
 remove without force, so save any ignored files you need first.
 
-Exercise overlap with `overlap enable` and `overlap disable` on a disposable
-batch. Check `show` from a linked worktree for the change history. Even
+For authorized overlap, pass `--overlap` at initialization or use
+`overlap enable` on an existing checkpoint. Use `overlap disable` for serial work.
+Check `show` from a linked worktree for the change history. Even
 when enabled, a later worker needs current permission and an explicit
 `--allow-overlap` on prepare and record while its predecessor verifies.
 A blocked decision, changed base or head, or return to implementing clears
