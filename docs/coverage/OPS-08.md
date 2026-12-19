@@ -238,7 +238,10 @@ GitHub and Make targets. Live checks and host power loss remain untested.
 
 For #262, `test_bounded_inspection` and `test_bounded_publication` in
 `tests/test_workflow.py` compare one and eleven PR pages. Status and handoff
-read the issue once and take eight simulated reads each. Repeat publication
+read the issue once and take nine simulated reads each.
+`test_reopened_issue_blocks_inspection_and_prepare` verifies that status,
+handoff and prepare ignore a mention and block a matching merge found on
+the second timeline page. Repeat publication
 takes six reads and returns the same short evidence-gap message. A closed
 PR reusing the branch on the last page blocks publication. See the
 [before and after counts](../testing.md#batch-tooling).

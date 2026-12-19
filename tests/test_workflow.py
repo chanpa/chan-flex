@@ -2079,45 +2079,74 @@ def add_closed_pages(db):
         pages.append([dict(pages[0][0], number=200 + i, body="Historical notes")])
 
 
-def test_bounded_inspection(repo, publication, tmp_path, reviewed):
-    resolve_publication(repo, publication, tmp_path)
-    path = tmp_path / "responses"
-    db = json.loads(path.read_text())
-    green_ci(db, reviewed, latest_pr(db)["head"]["ref"])
+def test_reopened_issue_blocks_inspection_and_prepare(repo, tracker, prepared):
+    db, save = tracker
+    pr = latest_pr(db)
+    db["issues/2"]["body"] = "Preserve OPS-08"
+    db["issues/2/timeline?per_page=100"] = [
+        [dict(event="reopened")],
+        [
+            dict(
+                event="cross-referenced",
+                source=dict(
+                    issue=dict(
+                        number=9,
+                        repository_url="https://api.github.com/repos/chanpa/chan-flex",
+                        pull_request=dict(merged_at=pr["merged_at"]),
+                    )
+                ),
+            )
+        ],
+    ]
+    db["pulls/9"] = pr
+    reason = "Check issue closure and merge ancestry"
+    for body, blocked in [("Mentions #2", False), ("Closes #2", True)]:
+        pr["body"] = body
+        save()
+        result = repo(*BATCH, "prepare", "2", "feature", prepared, check=False)
+        assert bool(result.returncode) == blocked
+        assert (reason in result.stderr) == blocked
+        for args in [("status",), ("handoff", "2")]:
+            output = repo(*BATCH, *args).stdout
+            assert (reason in output) == blocked
+            assert ("Pause" in output) == blocked
+
+
+def history_traces(repo, tmp_path, db, *command):
     trace = tmp_path / "requests"
     for large in (False, True):
         if large:
             add_closed_pages(db)
-        path.write_text(json.dumps(db))
-        for args in [("status",), ("handoff", "2")]:
-            trace.write_text("")
-            assert "CI 50 success" in repo(*BATCH, *args).stdout
-            reads = trace.read_text().splitlines()
-            assert len(reads) == 8
-            assert reads.count("issues/2") == 1
-            assert "pulls?state=all&per_page=100" not in reads
+        (tmp_path / "responses").write_text(json.dumps(db))
+        trace.write_text("")
+        result = repo(*command).stdout
+        reads = trace.read_text().splitlines()
+        assert "pulls?state=all&per_page=100" not in reads
+        yield result, reads
+
+
+@pytest.mark.parametrize("args", [("status",), ("handoff", "2")])
+def test_bounded_inspection(repo, publication, tmp_path, reviewed, args):
+    resolve_publication(repo, publication, tmp_path)
+    db = json.loads((tmp_path / "responses").read_text())
+    green_ci(db, reviewed, latest_pr(db)["head"]["ref"])
+    for result, reads in history_traces(repo, tmp_path, db, *BATCH, *args):
+        assert "CI 50 success" in result
+        assert len(reads) == 9
+        assert reads.count("issues/2") == 1
 
 
 def test_bounded_publication(repo, publication, tmp_path):
     resolve_publication(repo, publication, tmp_path)
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
-    trace = tmp_path / "requests"
-    for large in (False, True):
-        if large:
-            add_closed_pages(db)
-        path.write_text(json.dumps(db))
-        trace.write_text("")
-        result = repo(*publication, "--compact").stdout
+    results = []
+    for result, reads in history_traces(repo, tmp_path, db, *publication, "--compact"):
         assert "#2" in result and "PR #10" in result and "evidence gaps" in result
         assert "Historical notes" not in result
-        if not large:
-            small = result
-        else:
-            assert result == small
-        reads = trace.read_text().splitlines()
-        assert "pulls?state=all&per_page=100" not in reads
         assert len(reads) == 6
+        results.append(result)
+    assert results[0] == results[1]
     db["pulls?state=all&per_page=100"][-1].append(
         dict(latest_pr(db), number=500, state="closed")
     )

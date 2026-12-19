@@ -261,11 +261,15 @@ Adding ten unrelated closed PR pages gives these counts.
 
 | Command | Before, 1 page | Before, 11 pages | After, 1 page | After, 11 pages |
 | --- | ---: | ---: | ---: | ---: |
-| status | 9 | 19 | 8 | 8 |
-| handoff with inferred stories | 10 | 20 | 8 | 8 |
+| status | 9 | 19 | 9 | 9 |
+| handoff with inferred stories | 10 | 20 | 9 | 9 |
 | publish unchanged known PR | 6 | 46 | 6 | 6 |
 
-Inspection shares the issue response within the command. Repeat publication
+Inspection shares the issue response within the command. For open issues
+without closed dependencies it reads all issue timeline pages and checks
+each distinct merged PR referenced from this repository for an exact closing
+line, main base and merge ancestry. The fixture has one timeline page and
+no such merges. Repeat publication
 checks open PRs and closed PRs for the branch and confirms the result
 again after reading the checklist. Audit, closed dependencies, closed
 issues and discovery without a recorded PR can still require full history.

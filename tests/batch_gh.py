@@ -67,6 +67,8 @@ if key.startswith("pulls?") and key != "pulls?state=all&per_page=100":
             and (not head or head == ["chanpa:" + pr["head"]["ref"]])
         ]
     ]
+elif key.endswith("/timeline?per_page=100"):
+    data = db.get(key, [[]])
 else:
     data = db[key]
 with pathlib.Path(__file__).with_name("requests").open("a") as trace:

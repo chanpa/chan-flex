@@ -87,6 +87,19 @@ def landed(number, prs):
     ]
 
 
+def referenced_merges(number):
+    candidates = set()
+    for event in pages(f"issues/{number}/timeline?per_page=100"):
+        if event["event"] != "cross-referenced":
+            continue
+        source = event["source"]["issue"]
+        if source["repository_url"] == f"https://api.github.com/repos/{REPO}" and (
+            source.get("pull_request", {}).get("merged_at")
+        ):
+            candidates.add(source["number"])
+    return [api(f"pulls/{pr}") for pr in sorted(candidates)]
+
+
 def inspect_issue(number, prs=None, *, issue=None, history=pulls):
     if issue is None:
         issue = api(f"issues/{number}")
@@ -95,7 +108,7 @@ def inspect_issue(number, prs=None, *, issue=None, history=pulls):
         needs_history = issue["state"] != "open" or any(
             d["state"] == "closed" for d in deps
         )
-        prs = history() if needs_history else []
+        prs = history() if needs_history else referenced_merges(number)
     blockers = [f"Assigned to {a['login']}" for a in issue["assignees"]]
     for label in issue.get("labels", []):
         if label["name"] in {
