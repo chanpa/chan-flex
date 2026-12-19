@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-`test_tendon_health` checks the same Next Workout and rest advice before following and after a Wall Sit finish.
+`test_tendon_health` checks the same Next Workout and rest advice before following and after a Wall Sit finish. It expands Upcoming to check the three-day return and the other routine’s unchanged first date.
 
 `test_dashboard_visit` starts Lift directly with two reminders due, then expands the visit controls to put Day 4 first and omit Day 3.
 
@@ -27,7 +27,5 @@
 `test_standalone_progress_across_local_weeks` checks the Sunday dashboard count and Wednesday rest advice after Monday independent training. Chromium’s `test_dashboard_visit` leaves Lift next and both Supplementary copies due.
 
 `test_catalog_session_survives_withdrawal` finds the active independent attempt on the dashboard after the author withdraws the listing. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
-
-It expands Upcoming to check the three-day return and the other routine’s unchanged first date.
 
 Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.
