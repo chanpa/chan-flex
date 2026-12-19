@@ -5,7 +5,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from sqlalchemy import event
@@ -367,6 +367,13 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
     connection.close()
 
 
+def _exercise_links(markup: str) -> list[str]:
+    return [
+        html.unescape(link)
+        for link in re.findall(r'href="(/exercises/[0-9a-f-]{36}(?:\?[^"]*)?)"', markup)
+    ]
+
+
 async def test_cardio_exercise_requires_activity_type_and_accepts_optional_equipment(
     client,
 ):
@@ -395,13 +402,11 @@ async def test_cardio_exercise_requires_activity_type_and_accepts_optional_equip
         "/exercises", params={"search": "Treadmill Intervals", "type": "cardio"}
     )
     assert detail.status_code == 200
-    exercise_link = re.search(r'href="/exercises/([0-9a-f-]{36})"', detail.text).group(
-        1
-    )
+    (exercise_link,) = _exercise_links(detail.text)
     assert "Treadmill" in detail.text
     assert "Muscles Worked" not in detail.text
 
-    page = await client.get(f"/exercises/{exercise_link}")
+    page = await client.get(exercise_link)
     assert page.status_code == 200
     assert "Activity type" in page.text
     assert "Treadmill" in page.text
@@ -458,8 +463,8 @@ async def test_other_cardio_exercise_stores_selected_supported_measurements(clie
     listing = await client.get(
         "/exercises", params={"search": "Skierg Machine", "type": "cardio"}
     )
-    exercise_id = re.search(r'href="/exercises/([0-9a-f-]{36})"', listing.text).group(1)
-    page = await client.get(f"/exercises/{exercise_id}")
+    (exercise_link,) = _exercise_links(listing.text)
+    page = await client.get(exercise_link)
     assert page.status_code == 200
     assert "Other" in page.text
     assert "Distance (km)" in page.text
@@ -569,9 +574,9 @@ async def test_quick_search_matches_first_catalog_page(
     )
     assert catalog.status_code == quick.status_code == 200
     assert [item["name"] for item in quick.json()] == expected
-    assert [item["id"] for item in quick.json()] == re.findall(
-        r'href="/exercises/([0-9a-f-]{36})"', catalog.text
-    )
+    assert [f"/exercises/{item['id']}" for item in quick.json()] == [
+        urlsplit(link).path for link in _exercise_links(catalog.text)
+    ]
 
 
 async def test_catalog_type_and_activity_filters_combine_with_search_equipment_and_pagination(
