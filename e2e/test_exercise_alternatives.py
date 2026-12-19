@@ -959,7 +959,8 @@ async def test_separate_plank_correction(browser_app, width):
         await page.reload()
         await expect(duration).to_have_value("32")
         await page.get_by_role("button", name="Finish Workout").last.click()
-        await expect(page.get_by_text("32 seconds", exact=True)).to_be_visible()
+        totals = page.get_by_role("group", name="Strength totals")
+        await expect(totals.get_by_text("32 seconds", exact=True)).to_be_visible()
         await expect(page.get_by_text("Right · Partial · Missing")).to_be_visible()
         assert await page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"

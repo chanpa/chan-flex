@@ -107,6 +107,7 @@ function initializeSetRow(row) {
       }
     }
     row.toggleAttribute("data-completed", saved.completed);
+    if (saved.completed) row.closest("[data-exercise-card]")?.querySelector("[data-resistance]")?.remove();
     const pair = [...row.parentElement.querySelectorAll(`[data-set-number="${row.dataset.setNumber}"]`)];
     const partial = pair.length === 2 && pair.filter(side => side.hasAttribute("data-completed")).length === 1;
     for (const side of pair) {
@@ -327,6 +328,21 @@ function initializeExercise(card) {
     return;
   }
   card.querySelector("[data-switch-choice]")?.addEventListener("submit", chooseExercise);
+  const rating = card.querySelector("[data-discomfort]");
+  if (rating) initializeRating(rating);
+  const review = card.querySelector("[data-resistance] form");
+  review?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    let filled = false;
+    for (const field of card.querySelectorAll('[data-set-url]:not([data-completed]) [name=weight_kg]:enabled')) {
+      if (field.value || field.validity.badInput) continue;
+      field.value = review.elements.load.value;
+      filled = true;
+    }
+    review.querySelector("[aria-live]").textContent = filled
+      ? "Weight entered. Log each set to save."
+      : "No empty weights to fill.";
+  });
   for (const row of card.querySelectorAll(setRowSelector)) initializeSetRow(row);
   const form = card.querySelector(cardioFormSelector);
   if (form) {
@@ -408,3 +424,29 @@ function initializeExerciseOrder() {
 }
 
 initializeExerciseOrder();
+
+function initializeRating(form) {
+  const status = form.querySelector("[aria-live]");
+  const select = form.elements.rating;
+  select.addEventListener("change", () => (status.textContent = "Unsaved"));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const button = form.querySelector("button");
+    button.disabled = select.disabled = true;
+    try {
+      const response = await fetch(form.action, {method: "POST", body: data});
+      if (response.status === 409) {
+        status.textContent = "Log this exercise in an active session first.";
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const {rating} = await response.json();
+      status.textContent = rating === null ? "Rating cleared" : "Rating saved";
+    } catch {
+      status.textContent = "Could not save rating. Try again.";
+    } finally {
+      button.disabled = select.disabled = false;
+    }
+  });
+}

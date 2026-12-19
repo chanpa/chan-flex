@@ -29,10 +29,13 @@ from app.services.cardio_records import cardio_records
 from app.services.cardio_targets import format_duration
 from app.services.cardio_totals import cardio_totals
 from app.services.strength_progress import (
+    HOLD_LABELS,
+    HOLD_UNITS,
     STRENGTH_VALUE_KEYS,
     completed_set_query,
     strength_exercise_history,
     strength_records,
+    resistance_reviews,
 )
 from app.services.timezones import (
     DEFAULT_TIMEZONE,
@@ -52,12 +55,14 @@ PROGRAM_METRIC_LABELS = {
     "sessions": "Sessions",
     "volume": "Volume",
     "sets": "Completed sets",
+    "hold_time": "Total hold time",
     "time": "Training time",
     **PLAN_CARDIO_METRICS,
 }
 WORKOUT_METRIC_LABELS = {
     "volume": "Training volume",
     "sets": "Completed sets",
+    "hold_time": "Total hold time",
     "reps": "Total reps",
     "duration": "Duration",
     **PLAN_CARDIO_METRICS,
@@ -639,7 +644,7 @@ class ProgressService:
                 sessions_by_week[week].append(session)
 
         points = []
-        available_cardio_metrics = set()
+        available_metrics = set()
         has_strength = False
         for week in week_starts:
             week_sessions = sessions_by_week[week]
@@ -656,7 +661,10 @@ class ProgressService:
                 and session_set.reps_completed is not None
             ]
             week_cardio = _plan_cardio_values(week_sessions)
-            available_cardio_metrics.update(week_cardio)
+            available_metrics.update(week_cardio)
+            hold_time = sum(s.hold_seconds for s in week_sessions)
+            if hold_time:
+                available_metrics.add("hold_time")
             has_strength |= bool(completed_sets)
             seconds = sum(
                 max(0, (session.finished_at - session.started_at).total_seconds())
@@ -677,6 +685,7 @@ class ProgressService:
                     if valid_volume_sets
                     else (None if week_sessions else 0)
                 ),
+                "hold_time": hold_time,
                 "time": round(seconds / 60, 1),
                 **week_cardio,
             }
@@ -697,7 +706,7 @@ class ProgressService:
 
         metric_options = _plan_metric_options(
             PROGRAM_METRIC_LABELS,
-            available_cardio_metrics,
+            available_metrics,
             has_strength or not filtered,
         )
         if metric not in metric_options:
@@ -748,6 +757,7 @@ class ProgressService:
             "sessions": "sessions",
             "volume": "kg",
             "sets": "sets",
+            "hold_time": "seconds",
             "time": "minutes",
             "cardio_duration": "minutes",
             "cardio_distance": "km",
@@ -979,16 +989,40 @@ class ProgressService:
             else ["weight", "reps", "e1rm", "volume"]
         )
         if selected_exercise.strength_unit == "seconds":
-            metrics = ["weight"]
+            metrics = list(HOLD_LABELS)
+            result["review_resistance"] = bool(
+                await resistance_reviews(self.session, user_id, {selected_exercise.id})
+            )
+            result["hold_summary"] = {
+                "hold_time": sum(p["hold_time"] for p in points),
+                "hold_sets": sum(p["hold_sets"] for p in points),
+                "winners": {},
+            }
+            for key in ("longest", "heaviest", "at_target"):
+                best = max(
+                    (p for p in points if p[key] is not None),
+                    key=lambda p: p[key],
+                    default=None,
+                )
+                if best:
+                    result["hold_summary"][key] = best[key]
+                    result["hold_summary"]["winners"][key] = best["winners"][key]
         selected_metric = metric if metric in metrics else metrics[0]
-        value_key = STRENGTH_VALUE_KEYS[selected_metric]
-        metric_label = {
+        value_key = STRENGTH_VALUE_KEYS.get(selected_metric, selected_metric)
+        metric_labels = {
+            **HOLD_LABELS,
             "weight": "Heaviest weight",
             "reps": "Most reps",
             "e1rm": "Estimated 1RM",
             "volume": "Training volume",
-        }[selected_metric]
-        metric_unit = "reps" if selected_metric == "reps" else "kg"
+        }
+        metric_label = metric_labels[selected_metric]
+        result.update(
+            metric_labels=metric_labels, value_key=value_key, hold_units=HOLD_UNITS
+        )
+        metric_unit = HOLD_UNITS.get(
+            selected_metric, "reps" if selected_metric == "reps" else "kg"
+        )
 
         chart_values = [
             point[value_key] for point in points if point[value_key] is not None
@@ -1152,6 +1186,7 @@ class ProgressService:
             values = {
                 "volume": sum(volume_values) if volume_values else None,
                 "sets": session.completed_set_count,
+                **({"hold_time": session.hold_seconds} if session.hold_seconds else {}),
                 "reps": sum(reps_values) if reps_values else None,
                 "duration": session.duration_minutes,
                 **_plan_cardio_values([session]),
@@ -1281,7 +1316,7 @@ def _plan_metric_options(
     return {
         key: label
         for key, label in labels.items()
-        if (key not in PLAN_CARDIO_METRICS or key in available)
+        if (key not in PLAN_CARDIO_METRICS and key != "hold_time" or key in available)
         and (has_strength or key not in {"volume", "sets", "reps"})
     }
 
@@ -1302,6 +1337,8 @@ def _workout_metric_display(metric: str, value: float | int | None) -> str:
         return _plan_cardio_display(metric, value)
     if value is None:
         return "Unknown"
+    if metric == "hold_time":
+        return f"{value} seconds"
     if metric == "volume":
         return f"{value:g} kg"
     if metric == "duration":

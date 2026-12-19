@@ -10,6 +10,8 @@ Active Session browser journey covers save, lost response, retry and reload; `te
 
 In two tabs, `test_mobile_hold_and_cardio` sees refresh guidance for a stale Complete, reloads without starting rest, dismisses a conflicting seven-second draft and saves eight seconds. `test_rendered_set_row_saves_retries_and_shows_finish_winner` still shows the saved values on an Edit conflict.
 
+`e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds` checks the review at 390 and 1280 px. Logging a hold and saving a zero rating displays 0/10 on finish.
+
 ## Other evidence and remaining checks
 
 —

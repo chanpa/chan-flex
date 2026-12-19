@@ -196,6 +196,74 @@
                 {% if card.switches %}
                     {{ choice_form(card.switches, card.workout_exercise_id) }}
                 {% endif %}
+                {% if card.review_resistance %}
+                    <details class="mb-3" data-resistance>
+                        <summary>Review resistance</summary>
+                        <p>
+                            Three consecutive sessions met your hold targets.
+                            Keep your current resistance or consider an increase
+                            only if all three felt controlled and comfortable.
+                        </p>
+                        <form>
+                            <label
+                                >Weight for empty sets (kg)
+                                <input
+                                    class="input-field"
+                                    type="number"
+                                    name="load"
+                                    min="0"
+                                    step="0.5"
+                                    required
+                                />
+                            </label>
+                            <label
+                                ><input type="checkbox" required /> Effort felt
+                                controlled and comfortable</label
+                            >
+                            <button type="submit" class="btn-ghost">
+                                Confirm weight
+                            </button>
+                            <p aria-live="polite">
+                                Only fills empty weight fields for this
+                                exercise. Log each set to save.
+                            </p>
+                        </form>
+                    </details>
+                {% endif %}
+                {% if card.sets or cardio %}
+                    {% set saved_rating=(ws.discomfort or {}).get(card.workout_exercise_id) %}
+                    <form
+                        method="post"
+                        action="/sessions/{{ ws.id }}/discomfort/{{ card.workout_exercise_id }}"
+                        class="mb-3 text-sm"
+                        data-discomfort
+                    >
+                        <label
+                            >Private discomfort
+                            <select name="rating" class="select-field">
+                                <option value="">No rating</option>
+                                {% for value in range(11) %}
+                                    <option
+                                        value="{{ value }}"
+                                        {% if value==saved_rating %}selected{% endif %}
+                                    >
+                                        {{ value }}{% if value==0 %}
+                                            · None
+                                        {% elif value==10 %}
+                                            · Worst imaginable
+                                        {% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <button class="btn-ghost" type="submit">
+                            Save rating
+                        </button>
+                        <span aria-live="polite"
+                            >Optional · Save after logging</span
+                        >
+                    </form>
+                {% endif %}
                 {% if card.instructions %}
                     <p class="text-sm break-words mb-3">
                         {{ card.instructions }}

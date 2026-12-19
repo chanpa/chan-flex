@@ -1,6 +1,16 @@
 {% import "progress/_dates.html" as axis %}
 {% from "exercises/_source.html" import exercise_label, private_label %}
 {% import "progress/_record.html" as record_ui %}
+{% macro hold_metrics(point,metrics,labels,units) %}
+    {% for key in metrics %}
+        <div class="progress-stat">
+            <span class="tag text-muted">{{ labels[key] }}</span>
+            <strong
+                >{% if point[key] is defined and point[key] is not none %}{{ '%g'|format(point[key]) ~ (' ' ~ units[key] if key!='hold_sets' else '') ~ (' · ' ~ point.winners[key].context if key in point.winners else '') }}{% else %}—{% endif %}</strong
+            >
+        </div>
+    {% endfor %}
+{% endmacro %}
 {% macro marker(point, records) %}
     <g
         transform="translate({{ point.chart_x }} {{ point.chart_y }})"
@@ -137,7 +147,7 @@
                                     value="{{ value }}"
                                     {% if metric == value %}selected{% endif %}
                                 >
-                                    {{ metric_labels[value] if is_cardio else {'weight': 'Heaviest weight', 'reps': 'Most reps', 'e1rm': 'Estimated 1RM', 'volume': 'Training volume'}[value] }}
+                                    {{ metric_labels[value] }}
                                 </option>
                             {% endfor %}
                         </select>
@@ -218,30 +228,42 @@
                     </p>
                 </div>
 
+                {% if review_resistance %}
+                    <p class="mb-3">
+                        Review resistance · You met your hold targets in three
+                        consecutive sessions. If they felt controlled and
+                        comfortable, you can review your weight in your next
+                        session. Keeping it unchanged is always an option.
+                    </p>
+                {% endif %}
                 {% if not is_cardio %}
                     <div
                         class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6"
                         aria-label="Exercise summary"
                     >
-                        <div class="progress-stat">
-                            <span class="tag text-muted"
-                                >{{ 'Best added weight' if exercise.equipment and exercise.equipment.value == 'bodyweight' else 'Best weight' }}</span
-                            ><strong
-                                >{{ (best_weight|string + ' kg') if best_weight is not none else '—' }}</strong
-                            >
-                        </div>
-                        {% if exercise.strength_unit!="seconds" %}
+                        {% if hold_summary %}
+                            {{ hold_metrics(hold_summary,metrics,metric_labels,hold_units) }}
+                        {% else %}
                             <div class="progress-stat">
                                 <span class="tag text-muted"
-                                    >Best estimated 1RM</span
+                                    >{{ 'Best added weight' if exercise.equipment and exercise.equipment.value == 'bodyweight' else 'Best weight' }}</span
                                 ><strong
-                                    >{% if exercise.equipment and exercise.equipment.value == 'bodyweight' %}
-                                        Not applicable
-                                    {% else %}
-                                        {{ (best_e1rm|round(1)|string + ' kg') if best_e1rm is not none else 'Not available' }}
-                                    {% endif %}</strong
+                                    >{{ (best_weight|string + ' kg') if best_weight is not none else '—' }}</strong
                                 >
                             </div>
+                            {% if exercise.strength_unit!="seconds" %}
+                                <div class="progress-stat">
+                                    <span class="tag text-muted"
+                                        >Best estimated 1RM</span
+                                    ><strong
+                                        >{% if exercise.equipment and exercise.equipment.value == 'bodyweight' %}
+                                            Not applicable
+                                        {% else %}
+                                            {{ (best_e1rm|round(1)|string + ' kg') if best_e1rm is not none else 'Not available' }}
+                                        {% endif %}</strong
+                                    >
+                                </div>
+                            {% endif %}
                         {% endif %}
                         <div class="progress-stat">
                             <span class="tag text-muted"
@@ -363,10 +385,10 @@
                                                 </g>
                                             {% endif %}
                                         {% else %}
-                                            {% set value = point[{'weight': 'max_weight', 'reps': 'max_reps', 'e1rm': 'best_e1rm', 'volume': 'volume'}[metric]] %}
+                                            {% set value = point[value_key] %}
                                             {% set point_records = point.records|selectattr('metric', 'equalto', metric)|list %}
                                             {% if value is not none %}
-                                                {% set tooltip = point.date.strftime('%b %-d, %Y') ~ ': ' ~ value|round(1) ~ ' ' ~ metric_unit ~ (' · Personal record' if point_records else '') %}
+                                                {% set tooltip = point.date.strftime('%b %-d, %Y') ~ ': ' ~ value|round(1) ~ ' ' ~ metric_unit ~ (' · ' ~ point.winners[metric].context if hold_summary and metric in point.winners else '') ~ (' · Personal record' if point_records else '') %}
                                                 <a
                                                     href="/sessions/{{ point.session_id }}"
                                                     tabindex="0"
@@ -457,7 +479,13 @@
                                                                     >Effort
                                                                     {{ loop.index }}</strong
                                                                 >
-                                                                {% for row in effort.rows %}
+                                                                {% if effort.rating is not none %}
+                                                                    <span
+                                                                        class="block"
+                                                                        >Discomfort
+                                                                        {{ effort.rating }}/10</span
+                                                                    >
+                                                                {% endif %}{% for row in effort.rows %}
                                                                     <span
                                                                         class="block"
                                                                         >{{ row.label }}:
@@ -496,26 +524,30 @@
                                             </td>
                                         {% else %}
                                             <td>
-                                                <span class="block"
-                                                    >Weight:
-                                                    {{ point.max_weight if point.max_weight is not none else '—' }}
-                                                    kg</span
-                                                >
-                                                {% if exercise.strength_unit!="seconds" %}
+                                                {% if hold_summary %}
+                                                    {{ hold_metrics(point,metrics,metric_labels,hold_units) }}
+                                                {% else %}
                                                     <span class="block"
-                                                        >Reps:
-                                                        {{ point.max_reps if point.max_reps is not none else '—' }}</span
+                                                        >Weight:
+                                                        {{ point.max_weight if point.max_weight is not none else '—' }}
+                                                        kg</span
                                                     >
-                                                    {% if not (exercise.equipment and exercise.equipment.value == 'bodyweight') %}
+                                                    {% if exercise.strength_unit!="seconds" %}
                                                         <span class="block"
-                                                            >Estimated 1RM:
-                                                            {{ (point.best_e1rm|round(1)|string + ' kg') if point.best_e1rm is not none else '—' }}</span
+                                                            >Reps:
+                                                            {{ point.max_reps if point.max_reps is not none else '—' }}</span
+                                                        >
+                                                        {% if not (exercise.equipment and exercise.equipment.value == 'bodyweight') %}
+                                                            <span class="block"
+                                                                >Estimated 1RM:
+                                                                {{ (point.best_e1rm|round(1)|string + ' kg') if point.best_e1rm is not none else '—' }}</span
+                                                            >
+                                                        {% endif %}
+                                                        <span class="block"
+                                                            >Volume:
+                                                            {{ (point.volume|round(1)|string + ' kg') if point.volume is not none else '—' }}</span
                                                         >
                                                     {% endif %}
-                                                    <span class="block"
-                                                        >Volume:
-                                                        {{ (point.volume|round(1)|string + ' kg') if point.volume is not none else '—' }}</span
-                                                    >
                                                 {% endif %}{% for record in point.records %}
                                                     <span
                                                         class="block record-gold"
@@ -526,7 +558,7 @@
                                                         {{ record.label }}
                                                         record:
                                                         {{ '%g'|format(record.value) }}
-                                                        {{ record.unit }}
+                                                        {{ record.unit }}{{ ' · ' ~ record.context if record.context else '' }}
                                                         (+{{ '%g'|format(record.improvement) }}
                                                         {{ record.unit }};
                                                         previous best
@@ -548,6 +580,12 @@
                                                                 seconds
                                                             {% else %}
                                                                 {{ set.reps if set.reps is not none else 'reps not recorded' }}
+                                                            {% endif %}{% if set.rating is not none %}
+                                                                <span
+                                                                    class="block"
+                                                                    >Discomfort
+                                                                    {{ set.rating }}/10</span
+                                                                >
                                                             {% endif %}{% if set.notes %}
                                                                 <span
                                                                     class="block text-faint"

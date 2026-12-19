@@ -58,6 +58,9 @@ async def cardio_exercise_history(db, user_id, exercise, timezone_name):
                 "efforts": [
                     {
                         "workout_exercise_id": effort.result.workout_exercise_id,
+                        "rating": (session.discomfort or {}).get(
+                            effort.result.workout_exercise_id
+                        ),
                         "rows": cardio_result_rows(effort.result, effort.occurrence),
                         "notes": effort.result.notes,
                     }

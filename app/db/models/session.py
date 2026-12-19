@@ -46,6 +46,7 @@ class WorkoutSession(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    discomfort: Mapped[dict[str, int] | None] = mapped_column(JSON, nullable=True)
     exercise_order: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     pending_choices: Mapped[dict[str, list[dict[str, object]]] | None] = mapped_column(
         JSON, nullable=True
@@ -86,6 +87,10 @@ class WorkoutSession(Base):
             if not row.completed
         }
         return len(numbers - missing)
+
+    @property
+    def hold_seconds(self) -> int:
+        return sum(row.duration_seconds or 0 for row in self.sets if row.completed)
 
     @property
     def duration_minutes(self) -> int | None:
