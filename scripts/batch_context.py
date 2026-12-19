@@ -94,7 +94,7 @@ def summary(folder, ticket):
     results = []
     for axis in ("standards", "spec"):
         with (folder / f"{axis}.md").open() as report:
-            decision = report.readline(16).strip()
+            decision = report.readline(16).removesuffix("\n")
             require(
                 report.readline(84).removesuffix("\n")
                 == f"{ticket['base']} {ticket['head']}",

@@ -2214,6 +2214,8 @@ def test_private_revision_reports_and_short_summary(repo, reviewed, prepared, tm
     assert "standards=pass" in result and "spec=pass" in result
     assert "detail" not in result and "long body" not in result
     assert repo(*BATCH, "show").stdout == before
+    (folder / "spec.md").write_text(f"pass            {base} {reviewed}\n")
+    assert repo(*BATCH, "summary", "2", check=False).returncode
     (folder / "spec.md").write_text(f"pass\n{base} {reviewed}   {base}\n")
     assert "spec revision mismatch" in repo(*BATCH, "summary", "2", check=False).stderr
     (folder / "spec.md").write_text(f"pass\n{base} {base}\n")
@@ -2269,6 +2271,8 @@ def test_quiet_ci_watch_omits_progress_and_leaves_logs_for_diagnosis(repo, tmp_p
     gh = tmp_path / "gh"
     gh.write_text("""#!/bin/sh
 [ "$1 $2 $3" = "run view 500" ] && [ "$4" = "--json" ] || exit 2
+if [ -e unavailable ]; then echo "lookup failed" >&2; exit 1; fi
+echo "hint: watch checks" >&2
 if [ -e failed ]; then echo failed; else echo success; fi
 """)
     gh.chmod(0o755)
@@ -2278,6 +2282,9 @@ if [ -e failed ]; then echo failed; else echo success; fi
     (tmp_path / "failed").touch()
     failure = repo(*cmd, check=False)
     assert failure.returncode and "Pause overlap" in failure.stderr
+    (tmp_path / "unavailable").touch()
+    missing = repo(*cmd, check=False)
+    assert missing.returncode and "lookup failed" in missing.stderr
     assert not failure.stdout
 
 
