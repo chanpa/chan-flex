@@ -624,7 +624,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261219_workout_listings"
+            == "20261219_saved_workouts"
         )
 
 

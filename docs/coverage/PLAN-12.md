@@ -8,6 +8,8 @@
 
 `test_interval_across_midnight_and_clock_change` checks late and early finishes, empty logs, local midnight, the spring clock change and deletion. `test_fixed_dates_actions_and_restart` checks a two-week interval, fixed weekdays, first date, skip, snooze, pause, resume, restart and reset. `test_count_sources_partial_and_standalone` checks two placements, each source scope, partial sides, a Library start and finish, an empty finish, deletion and the Library placement chooser. `test_oldest_first_manual_archive_and_no_invented_history` checks one start per placement and no fabricated history. `test_review_supplementary_defaults` checks private links and dates, changed rules, and both adoption choices.
 
-`test_dashboard_visit` starts independently in Chromium and verifies both interval reminders stay due. The published Workout chooser awaits #299. PostgreSQL remains unverified locally.
+`test_dashboard_visit` starts independently in Chromium and verifies both interval reminders stay due. PostgreSQL remains unverified locally.
 
 `test_same_name_reminders_credit_selected_day` verifies that finishing the second same-name copy moves only that reminder to Upcoming. This case uses HTTP.
+
+`test_catalog_credits_only_chosen_schedule` checks both due dates after independent training and a three-day advance for only the chosen Program. `test_catalog_workout_actions` repeats this choice at 390 and 1280 pixels and verifies one Upcoming and one Due. Local catalog checks use SQLite. PostgreSQL remains unverified locally.

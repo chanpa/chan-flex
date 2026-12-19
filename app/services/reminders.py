@@ -195,6 +195,10 @@ async def suggestions(db, user_id, zone, followed, today):
         and w.reminder
         and w.reminder["rule"]["mode"] != "manual"
     ]
+    return await placement_dates(db, user_id, zone, placements, today)
+
+
+async def placement_dates(db, user_id, zone, placements, today):
     if not placements:
         return [], []
     sessions = WorkoutSession

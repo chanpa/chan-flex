@@ -885,6 +885,9 @@
   .wrap-anywhere {
     overflow-wrap: anywhere;
   }
+  .whitespace-normal {
+    white-space: normal;
+  }
   .whitespace-nowrap {
     white-space: nowrap;
   }

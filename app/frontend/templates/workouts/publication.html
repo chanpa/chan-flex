@@ -2,6 +2,21 @@
 {% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
 {% block content %}
     {% set workout = published_workouts(snapshot)|first %}
+    {% if not preview %}
+        {% if filters.from_saved %}
+            <a class="btn-ghost" href="/workouts/saved">Back to Saved</a>
+        {% else %}
+            <a class="btn-ghost" href="/workouts/discover{{ suffix }}"
+                >Back to results</a
+            >
+        {% endif %}
+        {% if filters.setup in setups %}
+            <p>
+                {{ 'Fits' if fits else 'Cannot confirm fit for' }}
+                {{ setups[filters.setup] }}
+            </p>
+        {% endif %}
+    {% endif %}
     {% if preview %}
         <p>
             Review the shared Workout before confirming. Training history and
@@ -66,6 +81,88 @@
         </form>
     {% endif %}
     {% if not preview %}
+        {% if matches %}
+            <h2 class="display text-xl font-bold">Start workout</h2>
+            <p>Choose the scheduled copy to credit, or train independently.</p>
+            {% for plan,placement,state in matches %}
+                <form
+                    method="post"
+                    action="/programs/{{ plan.id }}/workouts/{{ placement.id }}/start"
+                >
+                    <button class="btn-ghost whitespace-normal">
+                        Start {{ plan.name }} · Day {{ placement.day_number }} ·
+                        {{ placement.name }} · {{ state }}
+                    </button>
+                </form>
+            {% endfor %}
+        {% endif %}
+        {% if workout.positions %}
+            <form
+                method="post"
+                action="/workouts/discover/{{ listing.id }}/start"
+            >
+                <input
+                    type="hidden"
+                    name="revision"
+                    value="{{ listing.revision }}"
+                />
+                <button class="btn-primary">
+                    {{ 'Train independently' if matches else 'Start workout' }}
+                </button>
+                <p>
+                    Train independently without changing any Program schedule.
+                </p>
+            </form>
+        {% else %}
+            <p>No Exercises to start.</p>
+        {% endif %}
+        {% if programs %}
+            <form
+                class="my-4 space-y-2"
+                method="post"
+                action="/workouts/discover/{{ listing.id }}/add"
+            >
+                <input
+                    type="hidden"
+                    name="revision"
+                    value="{{ listing.revision }}"
+                />
+                <label
+                    >Destination Program<select
+                        required
+                        class="input-field block"
+                        name="program_id"
+                    >
+                        <option value="">Choose a Program</option>
+                        {% for program in programs %}
+                            <option
+                                value="{{ program.id }}"
+                                {% if filters.program_id == program.id %}selected{% endif %}
+                            >
+                                {{ program.name }}
+                            </option>
+                        {% endfor %}
+                    </select></label
+                >
+                <button class="btn-ghost">Add to Program</button>
+            </form>
+        {% else %}
+            <a class="btn-ghost" href="/programs/new"
+                >Add to Program · Create a Program first</a
+            >
+        {% endif %}
+        <p>
+            Save a bookmark to follow the latest listing. Create a personal copy
+            to edit it privately.
+        </p>
+        <form
+            method="post"
+            action="/workouts/discover/{{ listing.id }}/{{ 'unsave' if saved else 'save' }}{{ suffix }}"
+        >
+            <button class="btn-ghost">
+                {{ 'Remove bookmark' if saved else 'Save for later' }}
+            </button>
+        </form>
         <form method="post" action="/workouts/discover/{{ listing.id }}/copy">
             <input
                 type="hidden"

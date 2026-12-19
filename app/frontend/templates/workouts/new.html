@@ -28,6 +28,11 @@
     </div>
 
     {% if program %}
+        <a
+            class="btn-ghost mb-6"
+            href="/workouts/discover?program_id={{ program.id }}"
+            >Add from Discover</a
+        >
         <section class="mb-6 max-w-xl">
             <h2 class="display font-bold text-xl mb-2">Add from Library</h2>
             {% if library %}

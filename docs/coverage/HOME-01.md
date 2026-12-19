@@ -23,3 +23,5 @@
 `test_same_name_reminders_credit_selected_day` checks visible day numbers and distinct Start labels for two same-name copies due together. Finishing Day 3 leaves Day 2 due. This case uses HTTP.
 
 `test_standalone_progress_across_local_weeks` checks the Sunday dashboard count and Wednesday rest advice after Monday independent training. Chromium’s `test_dashboard_visit` leaves Lift next and both Supplementary copies due.
+
+`test_catalog_session_survives_withdrawal` finds the active independent attempt on the dashboard after the author withdraws the listing. Local catalog checks use SQLite. PostgreSQL remains unverified locally.

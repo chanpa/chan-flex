@@ -4,11 +4,59 @@
     {% from "components/collections.html" import discover %}
     {{ discover("Workouts") }}
     <h1 class="display text-3xl font-bold mb-6">Discover Workouts</h1>
+    <form class="flex flex-wrap items-end gap-3 mb-6">
+        {% if filters.program_id %}
+            <input
+                type="hidden"
+                name="program_id"
+                value="{{ filters.program_id }}"
+            />
+        {% endif %}
+        <label
+            >Search Workouts<input
+                class="input-field block"
+                type="search"
+                name="q"
+                value="{{ filters.q }}"
+        /></label>
+        <label
+            >Source<select class="input-field block" name="source">
+                <option value="">All sources</option>
+                {% for value in ['official','community'] %}
+                    <option
+                        value="{{ value }}"
+                        {% if filters.source == value %}selected{% endif %}
+                    >
+                        {{ value|title }}
+                    </option>
+                {% endfor %}
+            </select></label
+        >
+        <label
+            >Equipment setup<select class="input-field block" name="setup">
+                <option value="">Any setup</option>
+                {% for key,label in setups.items() %}
+                    <option
+                        value="{{ key }}"
+                        {% if filters.setup == key %}selected{% endif %}
+                    >
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select></label
+        >
+        <button class="btn-primary">Apply filters</button
+        ><a
+            class="btn-ghost"
+            href="/workouts/discover{% if filters.program_id %}?program_id={{ filters.program_id|urlencode }}{% endif %}"
+            >Clear filters</a
+        >
+    </form>
     <div class="card-stack">
         {% for listing in workouts %}
             <a
                 class="block border border-theme p-4 break-words"
-                href="/workouts/discover/{{ listing.id }}"
+                href="/workouts/discover/{{ listing.id }}{{ suffix }}"
             >
                 <h2 class="display font-bold text-xl">
                     {{ listing.snapshot.workouts[0].name }}
@@ -19,7 +67,9 @@
                 </p>
             </a>
         {% else %}
-            <p>No published Workouts yet.</p>
+            <p>
+                {{ 'No matching Workouts.' if filters else 'No published Workouts yet.' }}
+            </p>
         {% endfor %}
     </div>
 {% endblock %}

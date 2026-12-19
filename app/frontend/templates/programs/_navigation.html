@@ -42,6 +42,6 @@
     {% if destination == 'Published' %}
         {{ tabs("Content type", [('Programs','/programs/published'),('Workouts','/workouts/published'),('Exercises','/exercises/published')],content_type or 'Programs') }}
     {% else %}
-        {{ tabs("Content type", [('Programs', '/programs/saved'), ('Exercises', '/exercises/saved')], content_type or 'Programs') }}
+        {{ tabs("Content type", [('Programs', '/programs/saved'), ('Workouts', '/workouts/saved'), ('Exercises', '/exercises/saved')], content_type or 'Programs') }}
     {% endif %}
 {% endif %}

@@ -31,11 +31,15 @@
         <h1
             class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none mb-3"
         >
-            <a
-                href="{% if ws.workout.program_id %}/programs/{{ ws.workout.program_id }}{% endif %}/workouts/{{ ws.workout.id }}"
-                class="hover:[color:var(--accent)] transition-colors"
-                >{{ ws.display_workout_name }}</a
-            >
+            {% if ws.workout.session_listing %}
+                {{ ws.display_workout_name }}
+            {% else %}
+                <a
+                    href="{% if ws.workout.program_id %}/programs/{{ ws.workout.program_id }}{% endif %}/workouts/{{ ws.workout.id }}"
+                    class="hover:[color:var(--accent)] transition-colors"
+                    >{{ ws.display_workout_name }}</a
+                >
+            {% endif %}
         </h1>
         {% if ws.workout_role %}
             <p>{{ ws.workout_role | title }} Workout</p>
