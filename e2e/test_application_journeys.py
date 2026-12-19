@@ -1130,12 +1130,17 @@ async def test_create_and_inspect_private_exercise(browser_app):
                 )
             ).to_be_visible()
             await expect(page.get_by_text("Strength", exact=True)).to_be_visible()
-            await expect(page.get_by_text("Dumbbell", exact=True)).to_be_visible()
+            await expect(
+                page.get_by_text("Dumbbell", exact=True).filter(visible=True)
+            ).to_be_visible()
             await expect(page.get_by_text("Private", exact=True)).to_be_visible()
             await expect(
                 page.get_by_text("Dumbbells, Adjustable bench")
             ).to_be_visible()
             await page.get_by_text("Edit required equipment").click()
+            await expect(
+                page.get_by_role("combobox", name="Equipment", exact=True)
+            ).to_have_value("dumbbell")
             await page.get_by_role("checkbox", name="Adjustable bench").uncheck()
             await page.get_by_role("button", name="Save equipment").click()
             await expect(
