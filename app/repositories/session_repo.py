@@ -294,6 +294,7 @@ class SessionRepository:
                 Program.user_id == user_id,
                 Program.is_archived.is_(False),
                 ProgramRun.id == WorkoutSession.program_run_id,
+                WorkoutSession.workout_role == "regular",
             )
             .subquery()
         )

@@ -36,6 +36,9 @@
                 >{{ ws.display_workout_name }}</a
             >
         </h1>
+        {% if ws.workout_role %}
+            <p>{{ ws.workout_role | title }} Workout</p>
+        {% endif %}
         {% if ws.notes %}
             <p
                 class="text-muted text-sm sm:text-base border-l-2 border-subtle pl-4"

@@ -197,6 +197,12 @@ class Workout(Base):
             "(program_id IS NULL) <> (library_user_id IS NULL)", name="ck_workout_owner"
         ),
     )
+    role: Mapped[str | None] = mapped_column(
+        String(16),
+        default=lambda context: (
+            "regular" if context.get_current_parameters().get("program_id") else None
+        ),
+    )
     program_id: Mapped[str | None] = mapped_column(ForeignKey("programs.id"))
     library_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     source_workout_id: Mapped[str | None] = mapped_column(String(36))

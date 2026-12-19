@@ -150,7 +150,7 @@
             </form>
         </details>
     {% endif %}
-    {% if not archived_workouts and status.training_open and (workouts or program.schedule) %}
+    {% if not archived_workouts and status.training_open and (workouts | selectattr("role", "equalto", "regular") | list or program.schedule) %}
         <details class="border border-theme p-4 mb-3">
             <summary class="display font-bold cursor-pointer">
                 Weekly schedule
@@ -169,7 +169,7 @@
                         >{{ day }}
                         <select class="select-field" name="{{ day }}">
                             <option value="">Flexible</option>
-                            {% for workout in workouts %}
+                            {% for workout in workouts if workout.role == "regular" %}
                                 <option
                                     value="{{ workout.id }}"
                                     {% if program.schedule and program.schedule.get(day) == workout.id %}selected{% endif %}
@@ -268,7 +268,10 @@
 
     {% if workouts %}
         <div class="card-stack">
-            {% for workout in workouts %}
+            {% for workout in workouts | sort(attribute="role") %}
+                {% if workout.role == "supplementary" and loop.changed(workout.role) %}
+                    <h3 class="font-bold py-3">Supplementary Workouts</h3>
+                {% endif %}
                 {% set can_start = status.can_start(workout) %}
                 <div
                     class="flex items-center gap-3 sm:gap-6 bg-surface px-4 sm:px-5"

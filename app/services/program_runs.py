@@ -40,14 +40,28 @@ async def start_session(
     session.program_run_id = run.id
     db.add(session)
     await db.flush()
-    if run.started_on is None and run.provisional_started_at is None:
+    establishes_start = session.workout_role == "regular" or not any(
+        w.role == "regular" for w in program.available_workouts
+    )
+    if (
+        establishes_start
+        and run.started_on is None
+        and run.provisional_started_at is None
+    ):
         run.provisional_started_at = session.started_at
 
 
 async def finish_session(db: AsyncSession, session: WorkoutSession) -> None:
     if session.program_run_id:
         run = await db.get(ProgramRun, session.program_run_id)
-        if run and run.started_on is None:
+        if (
+            run
+            and run.started_on is None
+            and (
+                session.workout_role == "regular"
+                or run.provisional_started_at == session.started_at
+            )
+        ):
             run.started_on = session.started_at
             run.provisional_started_at = None
 
@@ -64,6 +78,7 @@ async def abandon_session(db: AsyncSession, session: WorkoutSession) -> None:
         .where(
             WorkoutSession.program_run_id == run.id,
             WorkoutSession.id != session.id,
+            WorkoutSession.finished_at.is_(None),
         )
         .limit(1)
     )

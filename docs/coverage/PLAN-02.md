@@ -4,6 +4,8 @@
 
 `test_dashboard_trains_across_two_programs` checks description and progression precede the paired rest and schedule settings and Run controls at both widths. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
 
+`test_reuse_workout_and_review_library_changes` selects Supplementary on a phone, finds no role control on the Library source and checks that adopting source edits preserves the role.
+
 ## Other evidence and remaining checks
 
 `test_publication_preview_is_snapshot_and_published_is_owner_only` verifies copied rest days remain private after editing. `test_official_previews_are_available_without_personal_copies` checks Mentzer’s two days. `test_weekday_assignments_are_private_to_each_copy` checks separate accounts, foreign and archived Workouts and an unchanged preview.
@@ -15,3 +17,5 @@ In `tests/test_workout_submissions.py`, the creation cases of `test_only_editabl
 `test_run_controls_across_dashboard_program_and_saved_workout` checks that Program detail shows Pause only after the first Finish, then Resume and no Start while paused. `test_empty_and_archived_workouts_have_no_start_across_views` compares empty Workouts, the archived Workouts filter and an archived Program with Dashboard and saved Workout links. These comparisons use HTTP. Program status now decides the week, Pause or Resume action and Start eligibility in place of separate template conditions. Dashboard still chooses the next Workout in sequence.
 
 `test_save_and_copy_workout_preserves_order_targets_and_private_edits` selects the same Library source in two Programs and verifies each copy remains editable independently. `test_reuse_workout_and_review_library_changes` selects the named Workout on a phone. `test_openapi_workout_paths_require_program_only_in_programs` checks that new, detail and Exercise submission routes require a Program ID only under Programs. Discover selection awaits published Workouts.
+
+`test_save_and_copy_workout_preserves_order_targets_and_private_edits` changes one of two placements and rejects a role on their Library source. `test_manual_supplementary_start_keeps_captured_role` checks removal and rejection of weekday assignments. `test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade` verifies existing placements and sessions become Regular. Local checks use SQLite. Live PostgreSQL remains unverified.

@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 
 import pytest
@@ -485,3 +486,121 @@ async def test_empty_and_archived_workouts_have_no_start_across_views(
     await expect_no_start(saved, url)
     assert f"dashboard-program-{program.id}" not in (await client.get("/")).text
     assert (await client.post(f"{saved}/start")).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_manual_supplementary_start_keeps_captured_role(
+    client, login_as, user, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    program = items["program"]
+    url = f"/programs/{program.id}"
+    optional = f"{url}/workouts/{items['workout'].id}"
+    lift = await add_workout(db_session, program, "Lift", 2, items["exercise"])
+    await add_workout(db_session, program, "Next lift", 3, items["exercise"])
+    regular = f"{url}/workouts/{lift.id}/start"
+    assert (
+        await client.post(url + "/schedule", data={"Monday": items["workout"].id})
+    ).status_code == 303
+
+    async def classify(role):
+        response = await client.post(
+            optional + "/edit", data={"name": "Stretch", "role": role}
+        )
+        assert response.status_code == 303
+
+    await classify("supplementary")
+    assert 'aria-label="Start next workout: Lift"' in (await client.get("/")).text
+    assert (
+        await client.post(url + "/schedule", data={"Monday": items["workout"].id})
+    ).status_code == 422
+    with freeze_time("2026-12-13 12:00", real_asyncio=True) as clock:
+        client.cookies.clear()
+        login_as(client, user.id)
+        session = (await client.post(optional + "/start")).headers["location"]
+        assert (await client.post(regular)).status_code == 409
+        active = (await client.get(session)).text
+        set_url = re.search(r'data-set-url="([^"]+)"', active)[1]
+        await client.post(
+            set_url + "/log", data={"reps_completed": "6", "weight_kg": "20"}
+        )
+        await classify("regular")
+        assert f'value="{items["workout"].id}" selected' not in compact_html(
+            (await client.get(url)).text
+        )
+        assert (await client.post(session + "/finish")).status_code == 303
+        assert "Supplementary" in (await client.get(session)).text
+        assert "Ready to start" in (await client.get(url)).text
+        await classify("supplementary")
+        clock.move_to("2026-12-16 12:00")
+        attempt = (await client.post(regular)).headers["location"]
+        assert "Week 1 (provisional)" in compact_html((await client.get(url)).text)
+        await client.post(attempt + "/abandon")
+        assert "Ready to start" in (await client.get(url)).text
+        await client.post(url + "/rest", data={"rest_days": "2"})
+        clock.move_to("2026-12-16 19:00")
+        retry = (await client.post(regular)).headers["location"]
+        clock.move_to("2026-12-17 08:00")
+        assert (await client.post(retry + "/finish")).status_code == 303
+        clock.move_to("2026-12-18 08:00")
+        extra = (await client.post(optional + "/start")).headers["location"]
+        assert (await client.post(extra + "/finish")).status_code == 303
+        dashboard = (await client.get("/")).text
+        assert "Sunday, 20 Dec 2026" in dashboard
+        assert 'aria-label="Start next workout: Next lift"' in dashboard
+        await client.post(retry + "/delete", data={"intent": "delete_finished"})
+        assert "Sunday, 20 Dec 2026" not in (await client.get("/")).text
+        progress = (
+            await client.get("/progress/programs", params={"program_id": program.id})
+        ).text
+        assert "Run 1 · Dec 16, 2026" in compact_html(progress)
+        assert "1 session. View sessions" in progress
+        assert "Sunday, December 13, 2026: 1 session" in dashboard
+
+
+async def test_optional_run_activity_and_access(
+    client, user, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    url = f"/programs/{items['program'].id}"
+    placement = f"{url}/workouts/{items['workout'].id}"
+    edit = {"name": "Optional", "role": "supplementary"}
+    await client.post(placement + "/edit", data=edit)
+    other = User(name="Viewer", email="viewer@example.test", google_id="viewer")
+    db_session.add(other)
+    await db_session.commit()
+    with freeze_time("2026-12-13 21:00", real_asyncio=True):
+        client.cookies.clear()
+        login_as(client, user.id)
+        login_as(anonymous_client, other.id)
+        for _ in range(2):
+            session = (await client.post(placement + "/start")).headers["location"]
+            active = (await client.get(session)).text
+            assert "Supplementary Workout" in active
+            set_url = re.search(r'data-set-url="([^"]+)"', active)[1]
+            await client.post(
+                set_url + "/log", data={"reps_completed": "6", "weight_kg": "20"}
+            )
+            assert (await client.post(session + "/finish")).status_code == 303
+        dashboard = (await client.get("/")).text
+        assert "Start next workout:" not in dashboard
+        assert "Sunday, December 13, 2026: 2 sessions" in dashboard
+        progress = (
+            await client.get(
+                "/progress/programs", params={"program_id": items["program"].id}
+            )
+        ).text
+        assert "Run 1 · Dec 13, 2026" in compact_html(progress)
+        assert "2 sessions. View sessions" in progress
+        assert (await anonymous_client.get(session)).status_code == 404
+        assert session not in (await anonymous_client.get("/sessions")).text
+        assert (await client.post(url + "/run/pause")).status_code == 303
+        assert (await client.post(placement + "/start")).status_code == 409
+        await client.post(url + "/run/resume")
+        await client.post(url + "/archive")
+        assert (await client.post(placement + "/edit", data=edit)).status_code == 409
+        assert (await client.post(placement + "/start")).status_code == 409
+        assert (await client.post(url + "/restore")).status_code == 303
+        restored = (await client.get("/")).text
+        assert "Start next workout:" not in restored and "Start Optional" in restored
+        assert "Supplementary Workout" in (await client.get(session)).text

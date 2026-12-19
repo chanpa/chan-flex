@@ -42,6 +42,9 @@
             >
                 {{ ws.display_workout_name }}
             </h1>
+            {% if ws.workout_role == "supplementary" %}
+                <p class="text-muted">Supplementary Workout</p>
+            {% endif %}
             <p
                 class="tag text-muted mt-2"
                 id="elapsed-time"

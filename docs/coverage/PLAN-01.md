@@ -17,3 +17,5 @@
 `test_old_stop_cannot_end_next_run` reloads Current, Programs and the Programs archive after stopping and restarting. A stopped original stays in Programs only. Following it again returns it to Current with a new completion URL. This comparison with a catalog copy has HTTP coverage only.
 
 The phone and desktop checks in `test_official_program_discovery_from_programs` visit Workouts and verify the active Library tab after reload. `test_library_workout_is_private_and_restores_with_edits` rejects blank and overlong names, creates a Workout without a Program and verifies it stays out of Current and another account’s Library.
+
+`test_manual_supplementary_start_keeps_captured_role` shows Ready to start after Sunday’s optional finish and after Wednesday’s abandoned Regular start. Local checks use SQLite. Live PostgreSQL remains unverified.

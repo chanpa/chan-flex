@@ -35,3 +35,5 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_republish_legacy_machine_with_unknown_requirements` republishes an older copy with an unknown machine and a cable alternative whose reviewed rope requirement differs from the catalog. The published preview retains the rope and Full gym results exclude the variation. This case has HTTP coverage only.
 
 `test_timed_choice_publication_and_review` checks the owner preview before each publication and verifies the 35-second alternative reaches a follower. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_supplementary_only_publication_and_private_copy` publishes without a frequency field and updates the listing with three Regular sessions per week. Local checks use SQLite. Live PostgreSQL remains unverified.

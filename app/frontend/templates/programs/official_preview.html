@@ -34,58 +34,67 @@
         {% endif %}
     </section>
 
-    <ol class="space-y-4" role="list" aria-label="Workout sequence">
-        {% for workout in published_workouts(snapshot) %}
-            <li class="border border-subtle p-4 sm:p-6">
-                <h2 class="display font-bold text-xl sm:text-2xl mb-2">
-                    {{ loop.index }}. {{ workout.name }}
-                </h2>
-                {% if workout.notes %}
-                    <p class="text-muted whitespace-pre-line mb-4">
-                        {{ workout.notes }}
-                    </p>
-                {% endif %}
-                <ol class="list-decimal pl-5 space-y-3">
-                    {% for choices in workout.positions %}
-                        <li>
-                            {% for item in choices %}
-                                {% if not loop.first %}
-                                    <p class="text-muted">or</p>
-                                {% endif %}
-                                <h3 class="font-bold">{{ item.name }}</h3>
-                                {% if item.targets is not none %}
-                                    <ul class="text-sm text-muted">
-                                        {% for target in item.cardio_targets %}
-                                            <li>{{ target }}</li>
-                                        {% endfor %}
-                                    </ul>
-                                {% else %}
-                                    <p class="text-sm text-muted">
-                                        {{ item.sets }}
-                                        {{ 'set' if item.sets == 1 else 'sets' }}
-                                        ×
-                                        {% from "_strength.html" import target_label %}{{ target_label(item) }}
-                                        {% if item.rest_seconds is not none %}
-                                            · {{ item.rest_seconds }}s rest
-                                        {% endif %}
-                                    </p>
-                                {% endif %}
-                                {% if item.notes %}
-                                    <p
-                                        class="text-muted whitespace-pre-line text-sm"
-                                    >
-                                        {{ item.notes }}
-                                    </p>
-                                {% endif %}
-                                {% if item.exercise and item.exercise.instructions %}
-                                    <p>{{ item.exercise.instructions }}</p>
-                                {% endif %}
-                                {% include "programs/_required_equipment.html" %}
-                            {% endfor %}
-                        </li>
-                    {% endfor %}
-                </ol>
-            </li>
-        {% endfor %}
-    </ol>
+    {% for role, workouts in published_workouts(snapshot) | groupby("role") %}
+        {% if role == "supplementary" %}
+            <h2 class="font-bold my-4">Supplementary Workouts</h2>
+        {% endif %}
+        <ol
+            class="space-y-4"
+            role="list"
+            aria-label="{{ 'Workout sequence' if role == 'regular' else 'Supplementary Workouts' }}"
+        >
+            {% for workout in workouts %}
+                <li class="border border-subtle p-4 sm:p-6">
+                    <h2 class="display font-bold text-xl sm:text-2xl mb-2">
+                        {{ loop.index }}. {{ workout.name }}
+                    </h2>
+                    {% if workout.notes %}
+                        <p class="text-muted whitespace-pre-line mb-4">
+                            {{ workout.notes }}
+                        </p>
+                    {% endif %}
+                    <ol class="list-decimal pl-5 space-y-3">
+                        {% for choices in workout.positions %}
+                            <li>
+                                {% for item in choices %}
+                                    {% if not loop.first %}
+                                        <p class="text-muted">or</p>
+                                    {% endif %}
+                                    <h3 class="font-bold">{{ item.name }}</h3>
+                                    {% if item.targets is not none %}
+                                        <ul class="text-sm text-muted">
+                                            {% for target in item.cardio_targets %}
+                                                <li>{{ target }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}
+                                        <p class="text-sm text-muted">
+                                            {{ item.sets }}
+                                            {{ 'set' if item.sets == 1 else 'sets' }}
+                                            ×
+                                            {% from "_strength.html" import target_label %}{{ target_label(item) }}
+                                            {% if item.rest_seconds is not none %}
+                                                · {{ item.rest_seconds }}s rest
+                                            {% endif %}
+                                        </p>
+                                    {% endif %}
+                                    {% if item.notes %}
+                                        <p
+                                            class="text-muted whitespace-pre-line text-sm"
+                                        >
+                                            {{ item.notes }}
+                                        </p>
+                                    {% endif %}
+                                    {% if item.exercise and item.exercise.instructions %}
+                                        <p>{{ item.exercise.instructions }}</p>
+                                    {% endif %}
+                                    {% include "programs/_required_equipment.html" %}
+                                {% endfor %}
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </li>
+            {% endfor %}
+        </ol>
+    {% endfor %}
 {% endblock %}

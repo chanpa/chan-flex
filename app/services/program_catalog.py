@@ -131,7 +131,7 @@ class CatalogListing:
             author=program.display_name,
             goals=tuple(program.goals),
             experience=program.experience,
-            weekly_frequency=tuple(program.weekly_frequency),
+            weekly_frequency=tuple(program.weekly_frequency) or None,
             duration_weeks=program.duration_weeks,
             snapshot=program.snapshot,
         )
@@ -149,6 +149,10 @@ class CatalogListing:
     @property
     def duration(self) -> str:
         return "open-ended" if self.duration_weeks is None else str(self.duration_weeks)
+
+    @property
+    def supplementary_count(self) -> int:
+        return sum(w.get("role") == "supplementary" for w in self.snapshot["workouts"])
 
     @property
     def frequency_label(self) -> str:

@@ -1948,3 +1948,55 @@ async def test_timed_choice_publication_and_review(
     assert "48 seconds" in review and "Right" in review and "35 seconds" in review
     active = compact_html((await anonymous_client.get(session)).text)
     assert "35 seconds" in active and "Separate" in active and "10.0 kg" in active
+
+
+async def test_supplementary_only_publication_and_private_copy(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    url = f"/programs/{items['program'].id}"
+    placement = f"{url}/workouts/{items['workout'].id}"
+    edit = {"name": "Extra practice", "role": "supplementary"}
+    assert (await client.post(placement + "/edit", data=edit)).status_code == 303
+    preview = (await client.get(url + "/publish")).text
+    assert "Supplementary Workouts" in preview
+    assert 'name="weekly_frequency"' not in preview
+    form = publication_data_with_preview_digest(preview)
+    del form["weekly_frequency"]
+    assert (await client.post(url + "/publish", data=form)).status_code == 303
+    listing = await reload_publication(db_session)
+    public = f"/programs/discover/{listing.id}"
+    viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")
+    db_session.add(viewer)
+    await db_session.commit()
+    login_as(anonymous_client, viewer.id)
+    assert (
+        await anonymous_client.post(placement + "/edit", data=edit)
+    ).status_code == 404
+    page = (await anonymous_client.get(public)).text
+    assert "Supplementary Workouts" in page and "per week" not in page
+    assert (
+        public
+        not in (await anonymous_client.get("/programs/discover?frequency=1")).text
+    )
+    copy = (await anonymous_client.post(public + "/follow")).headers["location"]
+    assert "Supplementary Workouts" in (await anonymous_client.get(copy)).text
+    dashboard = (await anonymous_client.get("/")).text
+    assert (
+        "Start Extra practice" in dashboard and "Start next workout:" not in dashboard
+    )
+
+    assert (
+        await client.post(url + "/workouts", data={"name": "Main lift"})
+    ).status_code == 303
+    mixed = (await client.get(url + "/publish")).text
+    assert "Regular only" in mixed
+    assert (
+        await client.post(
+            url + "/publish", data=publication_data_with_preview_digest(mixed)
+        )
+    ).status_code == 303
+    updated = (await anonymous_client.get(public)).text
+    assert "3 sessions per week (Regular only)" in " ".join(updated.split())
+    assert updated.rindex("Main lift") < updated.rindex("Supplementary Workouts")
+    assert "Main lift" not in (await anonymous_client.get(copy)).text

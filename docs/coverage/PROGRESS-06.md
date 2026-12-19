@@ -15,3 +15,5 @@
 `test_remember_partial_hold_across_target_edits` checks one qualifying Program session for a single saved side. Supplementary schedules are outside this issue. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_hold_workload` checks 52 seconds for the contributing week on Program progress. This series has ASGI coverage only.
+
+`test_manual_supplementary_start_keeps_captured_role` retains the qualifying pre-start session in weekly totals. `test_optional_run_activity_and_access` verifies a Sunday Run start and denies another account access to the Finished Session. Local checks use SQLite. Live PostgreSQL remains unverified.
