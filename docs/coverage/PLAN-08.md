@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_setup_inventories` opens the inventory at 390 and 1280 px in Chromium. It checks Bodyweight needs no gear, bands list an anchor and Full gym lists machines and cables. It filters Full Body A/B by Full gym and opens the same inventory on the preview.
+
 `test_official_program_discovery_from_programs` checks Discover opens on Programs beside Exercises, lists ten Official results and restores search and weekly frequency after saving at both widths.
 
 `test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It combines search and a preset, clears filters and follows Full Body A/B from the filtered URL.
@@ -27,3 +29,5 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 `test_upgrade_only_binds_unique_shared_exercises` checks Official options and alternatives carry IDs and revisions. It checks a Community choice ignores a same-name private row and leaves missing and ambiguous alternatives unresolved. `test_restart_and_adoption_keep_reviewed_alternatives_and_records` checks both sources retain cues, unknown requirements and separate option links across follow, restore and adoption. Live PostgreSQL upgrade remains unverified.
 
 `test_upgrade_only_binds_unique_shared_exercises` leaves metre targets unresolved when the shared Exercise uses kilometres, both with and without a matching activity. `test_cardio_choices_match_across_previews_and_follow` checks missing, partial and empty unit maps keep a 500 distance target unitless through training and history while the recording field shows metres.
+
+`test_setup_filters_require_one_verified_option_at_every_position[official]` checks that separate choices meeting the category and setup cannot qualify a position together. It rejects a lone Pull-Up, unknown requirements and a cable movement needing a rope under all three new setups. Bodyweight, bands with anchors and resistance machines each have positive cases. The category combinations have HTTP coverage only.

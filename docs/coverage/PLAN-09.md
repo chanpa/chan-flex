@@ -41,3 +41,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_review_shows_changed_alternative_requirements[author]` swaps same-name alternatives and checks both the revision comparison and restart review identify the removed and added Exercises by reviewed author.
 
 `test_followed_workout_and_runs_keep_prescription_and_history` checks a fresh follow leaves Intervals out of Library. `test_official_upgrade_review_preserves_history` upgrades twice, checks 5×5 A stays out of Library and resumes the same placement and session.
+
+`test_setup_uses_reviewed_options_in_new_and_existing_copies` checks all three new setups on Official and Community copies, both at Follow and when saving a preference later. A catalog correction removes a rope and fills an unknown list. The copied Workout retains those reviewed requirements and the bar on Pull-Up. The active Exercise link identifies the compatible floor, anchored band or cable press. These choices have HTTP coverage. The browser follow and switch journey covers Barbell and Dumbbell.

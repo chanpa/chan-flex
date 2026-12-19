@@ -1,0 +1,15 @@
+<details class="text-sm text-muted mb-2">
+    <summary class="cursor-pointer">What each setup includes</summary>
+    <p class="mt-2">
+        All setups include bodyweight movements that need no equipment. Check
+        each choice for accessories such as a pull-up bar or rope attachment.
+    </p>
+    <dl class="space-y-2 mt-2">
+        {% for label, items in setup_inventories.items() %}
+            <div>
+                <dt class="font-semibold">{{ label }}</dt>
+                <dd>{{ items }}</dd>
+            </div>
+        {% endfor %}
+    </dl>
+</details>

@@ -1220,6 +1220,40 @@ async def test_setup_filters_require_one_verified_option_at_every_position(
     assert not await matches("barbell&equipment=dumbbell&equipment=bodyweight")
     assert not await matches("barbell&search=nonexistent")
 
+    band = {
+        "name": "Anchored row",
+        "equipment": "resistance_band",
+        "requirements": ["resistance_band", "band_anchor"],
+    }
+    rope = {
+        "name": "Rope curl",
+        "equipment": "cable",
+        "requirements": ["cable", "rope_attachment"],
+    }
+    machine = {
+        "name": "Machine curl",
+        "equipment": "machine",
+        "requirements": ["leg_curl"],
+    }
+    for unavailable in (pull, unknown, rope):
+        await publish(unavailable, squat)
+        for setup in ("bodyweight", "resistance_bands", "full_gym"):
+            assert not await matches(setup)
+
+    await publish({**pull, "alternatives": [band, machine]}, squat)
+    assert not await matches("bodyweight")
+    assert await matches("resistance_bands")
+    assert await matches("full_gym")
+    assert not await matches("resistance_bands&equipment=bodyweight")
+    assert not await matches("full_gym&equipment=bodyweight")
+    await publish({**pull, "alternatives": [band, machine, squat]}, squat)
+    for setup in ("bodyweight", "resistance_bands", "full_gym"):
+        assert await matches(setup + "&equipment=bodyweight")
+    await publish(
+        {**machine, "alternatives": [squat]}, {**band, "alternatives": [squat]}
+    )
+    assert not await matches("bodyweight&equipment=machine&equipment=resistance_band")
+
 
 async def test_setup_is_private_to_a_personal_program(
     client, catalog_listing, follower, community_listing, login_as
@@ -1253,6 +1287,94 @@ async def test_setup_is_private_to_a_personal_program(
     login_as(client, follower_id)
     assert (await client.post(copy + "/setup", data={"setup": ""})).status_code == 303
     assert selected(await client.get(copy)) == [""]
+
+
+@pytest.mark.parametrize(
+    "setup,choice,gear",
+    [
+        ("bodyweight", "Floor press", "No extra equipment"),
+        ("resistance_bands", "Anchored press", "Suitable band anchor"),
+        ("full_gym", "Cable press", "Cable station"),
+    ],
+)
+@pytest.mark.parametrize("existing", [False, True])
+async def test_setup_uses_reviewed_options_in_new_and_existing_copies(
+    client, db_session, catalog_listing, setup, choice, gear, existing
+):
+    options = []
+    exercises = []
+    for name, category, items in [
+        ("Pull-Up", Equipment.BODYWEIGHT, ["pull_up_bar"]),
+        ("Unknown press", Equipment.BODYWEIGHT, None),
+        ("Rope press", Equipment.CABLE, ["cable", "rope_attachment"]),
+        ("Cable press", Equipment.CABLE, ["cable"]),
+        (
+            "Anchored press",
+            Equipment.RESISTANCE_BAND,
+            ["resistance_band", "band_anchor"],
+        ),
+        ("Floor press", Equipment.BODYWEIGHT, []),
+    ]:
+        exercises.append(
+            Exercise(
+                name=name,
+                category=ExerciseCategory.STRENGTH,
+                equipment=category,
+                requirements=items,
+                muscles=[],
+            )
+        )
+        options.append(
+            dict(
+                name=name,
+                equipment=category.value,
+                requirements=items,
+                sets=1,
+                reps=8,
+            )
+        )
+    db_session.add_all(exercises)
+    if isinstance(catalog_listing, OfficialProgram):
+        from app.services.exercise_revisions import reviewed_exercise
+
+        await db_session.flush()
+        for option, exercise in zip(options, exercises, strict=True):
+            option["exercise"] = reviewed_exercise(exercise)
+    position = {**options[0], "alternatives": options[1:]}
+    workouts = [{"name": "Training", "exercises": [position]}]
+    listing = catalog_listing
+    if isinstance(listing, OfficialProgram):
+        listing.workouts = workouts
+    else:
+        listing.snapshot = {**listing.snapshot, "workouts": workouts}
+    await db_session.commit()
+    url = f"/programs/discover/{listing.id}"
+    preview = await client.get(url + "?setup=" + setup)
+    assert gear in preview.text
+    assert "Pull-up bar" in preview.text
+    assert "Rope attachment" in preview.text
+    assert "Requirements unknown" in preview.text
+    assert findall(r'<option\s+value="([^"]*)"\s+selected', preview.text) == [setup]
+    data = {} if existing else {"setup": setup}
+    response = await client.post(url + "/follow", data=data)
+    assert response.status_code == 303, response.text
+    copy = response.headers["location"]
+
+    exercises[1].requirements = []
+    exercises[2].requirements = ["cable"]
+    await db_session.commit()
+    if existing:
+        assert (
+            await client.post(copy + "/setup", data={"setup": setup})
+        ).status_code == 303
+    workout = await single_workout_url(client, copy)
+    copied = await client.get(workout)
+    assert gear in copied.text
+    assert "Pull-up bar" in copied.text
+    assert "Rope attachment" in copied.text
+    assert "Requirements unknown" in copied.text
+    active = await client.post(workout + "/start", follow_redirects=True)
+    assert f">{choice}</a>" in compact_html(active.text)
 
 
 async def test_community_setup_uses_published_requirements_when_catalog_changes(
@@ -1638,7 +1760,28 @@ async def test_republish_legacy_machine_with_unknown_requirements(
 
     lift = workout_with_exercise["exercise"]
     lift.equipment = None
-    option = {"name": lift.name, "equipment": "machine", "sets": 1, "reps": 5}
+    cable = Exercise(
+        name="Rope curl",
+        category=lift.category,
+        equipment=Equipment.CABLE,
+        requirements=["cable"],
+    )
+    db_session.add(cable)
+    option = {
+        "name": lift.name,
+        "equipment": "machine",
+        "sets": 1,
+        "reps": 5,
+        "alternatives": [
+            {
+                "name": cable.name,
+                "equipment": "cable",
+                "requirements": ["cable", "rope_attachment"],
+                "sets": 2,
+                "reps": 6,
+            }
+        ],
+    }
     community_listing.snapshot = {
         **community_listing.snapshot,
         "workouts": [{"name": "Day", "exercises": [option]}],
@@ -1654,6 +1797,9 @@ async def test_republish_legacy_machine_with_unknown_requirements(
     saved = listing.snapshot["workouts"][0]["exercises"][0]
     assert saved["equipment"] == saved["exercise"]["equipment"] == "machine"
     assert saved["requirements"] is None
+    url = f"/programs/discover/{listing.id}"
+    assert "Rope attachment" in (await client.get(url)).text
+    assert url not in (await client.get("/programs/discover?setup=full_gym")).text
 
 
 async def test_legacy_follow_rejects_unicode_casefold_collision(

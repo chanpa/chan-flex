@@ -601,6 +601,21 @@ async def test_personal_corrections_and_archive_keep_trained_exercise(
     assert (await find_exercises(client, "Incline")) == [item]
 
 
+async def test_anchored_band_exercise_keeps_its_category_and_accessory(client):
+    form = {
+        **exercise_form(),
+        "name": "Anchored press",
+        "equipment": "resistance_band",
+        "requirements": ["resistance_band", "band_anchor"],
+    }
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    results = await client.get("/exercises/mine?equipment=resistance_band")
+    assert "Anchored press" in results.text
+    [item] = await find_exercises(client, "Anchored press")
+    detail = await client.get(f"/exercises/{item['id']}")
+    assert "Resistance band, Suitable band anchor" in detail.text
+
+
 async def test_correct_equipment_and_requirements_together(client):
     await client.post("/exercises", data={**exercise_form(), "name": "High press"})
     [item] = await find_exercises(client, "High press")

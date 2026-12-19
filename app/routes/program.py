@@ -21,7 +21,7 @@ from app.services.community_publication import (
 )
 from app.services.community_reports import has_report, submit_report
 from app.services.community_revisions import publication_changes
-from app.services.equipment import SETUP_LABELS
+from app.services.equipment import SETUP_INVENTORIES, SETUP_LABELS
 from app.services.plan_mutations import InvalidProgramSetting, PlanMutations
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
 from app.services.program_catalog import (
@@ -170,6 +170,7 @@ async def discover_programs(
             "query_suffix": catalog_query_suffix(request),
             "filters": filters,
             "filter_choices": filter_choices,
+            "setup_inventories": SETUP_INVENTORIES,
             "goals": GOALS,
             "equipment_options": sorted(
                 {equipment for item in catalog for equipment in item.equipment}
@@ -195,6 +196,7 @@ async def preview_catalog_program(
     preview = {
         "setup": request.query_params.get("setup"),
         "setup_labels": SETUP_LABELS,
+        "setup_inventories": SETUP_INVENTORIES,
         "listing": listing,
         "snapshot": listing.snapshot,
         "actions": actions,
@@ -548,6 +550,7 @@ async def get_program(
             "workouts": workouts,
             "archived_workouts": archived_workouts,
             "setup_labels": SETUP_LABELS,
+            "setup_inventories": SETUP_INVENTORIES,
             "setup": program.equipment_setup,
             "outcome": await repo.last_ended_run(program.id)
             if program.is_archived
