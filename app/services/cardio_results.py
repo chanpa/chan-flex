@@ -33,6 +33,7 @@ class CardioOccurrence:
     activity_type: ActivityType | None
     supported_measurements: tuple[str, ...]
     units: dict[str, str]
+    target_units: dict[str, str]
     targets: dict[str, CardioValue]
     notes: str | None
 

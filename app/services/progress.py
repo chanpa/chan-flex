@@ -1380,7 +1380,7 @@ def _cardio_target_signature(row):
     targets = row.get("targets")
     if not isinstance(targets, dict):
         return None
-    units = row.get("measurement_units") or {}
+    units = row.get("target_units", row.get("measurement_units") or {})
     return {name: (value, units.get(name)) for name, value in targets.items()}
 
 

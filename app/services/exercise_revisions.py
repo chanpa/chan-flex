@@ -14,7 +14,6 @@ from app.db.models.exercise import (
     MuscleGroup,
     MuscleRole,
 )
-from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.services.activity_types import (
     Measurement,
     exercise_supported_measurements,
@@ -63,15 +62,6 @@ def reviewed_exercise(exercise: Exercise) -> dict:
 def official_id(name: str) -> str:
     """Reserve the initial seed identity even on databases seeded after upgrade."""
     return str(uuid5(NAMESPACE_URL, f"chan-flex/exercises/v1/{name}"))
-
-
-def initial_official(name: str) -> Exercise | None:
-    definition = DEFAULT_EXERCISES_BY_NAME.get(name)
-    if not definition:
-        return None
-    values = {"exercise_type": ExerciseType.STRENGTH, **definition}
-    values["muscles"] = [ExerciseMuscle(**item) for item in values["muscles"]]
-    return Exercise(id=official_id(name), **values)
 
 
 def compatible(exercise: Exercise, details: dict) -> bool:

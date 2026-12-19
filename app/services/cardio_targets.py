@@ -230,9 +230,9 @@ def target_rows(
                 "display": format_measurement_value(
                     measurement,
                     values[measurement.value],
-                    (units or {}).get(
-                        measurement.value, measurement_unit(measurement, activity_type)
-                    ),
+                    units.get(measurement.value, "")
+                    if units is not None
+                    else measurement_unit(measurement, activity_type),
                 ),
             }
         )

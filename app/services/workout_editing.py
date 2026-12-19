@@ -14,6 +14,7 @@ from app.services.cardio_targets import (
     build_prescription,
     target_units,
 )
+from app.services.exercise_revisions import prescribed_exercise
 from app.services.plan_writes import PlanNotFound
 
 
@@ -59,6 +60,10 @@ class WorkoutEditor:
         exercise = await ExerciseRepository(self.db).get_by_id(values.exercise_id)
         if exercise is None:
             raise PlanNotFound("Exercise not found")
+        if values.edit_id:
+            _, original = self._find(values.edit_id)
+            if original.exercise_id == values.exercise_id:
+                exercise = prescribed_exercise(original)
         prescription = build_prescription(exercise, values)
         option = self._option_for(values)
         _edit_prescription(option, prescription)
@@ -105,7 +110,7 @@ def _edit_prescription(row: WorkoutExercise, prescription: PrescriptionValues) -
         # A copied target can have an unknown unit. Only new measurements get defaults.
         added = prescription.targets.keys() - (row.targets or {}).keys()
         row.measurement_units = (
-            target_units(row.exercise, added) | row.measurement_units
+            target_units(prescribed_exercise(row), added) | row.measurement_units
         )
     row.sets = prescription.sets
     row.reps = prescription.reps

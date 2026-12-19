@@ -732,6 +732,8 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
         db.execute(
             """INSERT INTO exercises(id,name,is_shared,instructions,created_at) VALUES ('decoy','Press',0,'Secret',CURRENT_TIMESTAMP)"""
         )
+        db.execute("""INSERT INTO exercises(id,name,exercise_type,activity_type,created_at)
+            VALUES ('Run','Run','CARDIO','RUNNING',CURRENT_TIMESTAMP)""")
         for name in ("Press", "Row", "ROW"):
             db.execute(
                 "INSERT INTO exercises(id,name,created_at) VALUES (?,?,CURRENT_TIMESTAMP)",
@@ -744,7 +746,21 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
                     "exercises": [
                         {
                             "name": "Press",
-                            "alternatives": [{"name": "Missing"}, {"name": "Row"}],
+                            "alternatives": [
+                                {"name": "Missing"},
+                                {"name": "Row"},
+                                {
+                                    "name": "Run",
+                                    "targets": {"distance": 500},
+                                    "measurement_units": {"distance": "m"},
+                                },
+                                {
+                                    "name": "Run",
+                                    "activity_type": "running",
+                                    "targets": {"distance": 500},
+                                    "measurement_units": {"distance": "m"},
+                                },
+                            ],
                         }
                     ],
                 }

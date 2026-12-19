@@ -36,11 +36,15 @@ def _snapshot_occurrence(row: WorkoutExercise) -> Occurrence:
         "exercise_type": exercise.exercise_type.value,
         "activity_type": activity_type.value if activity_type is not None else None,
         "supported_measurements": [item.value for item in measurements] or None,
+        **(
+            {"target_units": row.measurement_units}
+            if row.measurement_units is not None
+            else {}
+        ),
         "measurement_units": {
             item.value: measurement_unit(item, activity_type) for item in measurements
         }
         | (row.reviewed_exercise or {}).get("units", {})
-        | (row.measurement_units or {})
         or None,
         "targets": dict(row.targets) if row.targets is not None else None,
         "sets": row.sets,
@@ -91,6 +95,7 @@ def cardio_occurrences(session: WorkoutSession) -> dict[str, CardioOccurrence]:
             else None,
             supported_measurements=tuple(row.get("supported_measurements") or ()),
             units=row.get("measurement_units") or {},
+            target_units=row.get("target_units", row.get("measurement_units") or {}),
             targets=row["targets"],
             notes=row.get("notes"),
         )

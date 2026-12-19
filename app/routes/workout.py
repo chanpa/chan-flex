@@ -14,6 +14,7 @@ from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutSubmission
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
+from app.services.exercise_revisions import prescribed_exercise
 from app.services.plan_mutations import (
     InvalidWorkout,
     InvalidWorkoutExercise,
@@ -208,6 +209,13 @@ async def add_exercise(
             selected = await ExerciseRepository(db).get_by_id(
                 str(form.get("exercise_id"))
             )
+            for row in workout.exercises:
+                if (
+                    row.id == form.get("edit_id")
+                    and row.exercise_id == form["exercise_id"]
+                ):
+                    selected = prescribed_exercise(row)
+                    break
         return await _render_workout_detail(
             request,
             db,

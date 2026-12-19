@@ -1299,6 +1299,13 @@ async def test_community_setup_uses_published_requirements_when_catalog_changes(
     assert "Legacy lift" in active.text
 
 
+async def single_workout_url(client, copy):
+    (url,) = findall(
+        f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+    )
+    return url
+
+
 async def test_publication_keeps_reviewed_exercise_after_rename(
     client, db_session, follower, workout_with_exercise, login_as
 ):
@@ -1326,9 +1333,7 @@ async def test_publication_keeps_reviewed_exercise_after_rename(
     public = await client.get(f"/programs/discover/{listing.id}")
     assert "Pause on the box." in public.text
     copy = (await client.post(follow_url(listing))).headers["location"]
-    (workout,) = findall(
-        f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
-    )
+    workout = await single_workout_url(client, copy)
     detail = (await client.get(workout)).text
     assert f"/exercises/{lift.id}" in detail
     assert original in detail and "Pause on the box." in detail
@@ -1349,9 +1354,7 @@ async def test_legacy_choice_ignores_private_decoy_and_rejects_ambiguous_names(
     await db_session.commit()
     assert (await client.get(f"/exercises/{decoy.id}")).status_code == 404
     copy = (await client.post(follow_url(community_listing))).headers["location"]
-    (workout,) = findall(
-        f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
-    )
+    workout = await single_workout_url(client, copy)
     detail = (await client.get(workout)).text
     assert f"/exercises/{lift.id}" in detail and "Secret cue" not in detail
     assert (await client.post(copy + "/archive")).status_code == 303
@@ -1402,15 +1405,11 @@ async def test_restart_and_adoption_keep_reviewed_alternatives_and_records(
         await db_session.commit()
 
     async def workout():
-        (url,) = findall(
-            f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
-        )
+        url = await single_workout_url(client, copy)
         return (await client.get(url)).text
 
     async def perform(weight):
-        (url,) = findall(
-            f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
-        )
+        url = await single_workout_url(client, copy)
         session = (await client.post(url + "/start")).headers["location"]
         option = findall(
             r'name="option_id"\s+value="([^"]+)"', (await client.get(session)).text
@@ -1466,8 +1465,9 @@ async def test_restart_and_adoption_keep_reviewed_alternatives_and_records(
     assert "Floor press" in history and "Renamed press" not in history
 
 
+@pytest.mark.parametrize("activity", ["swimming", None, "cycling"])
 async def test_legacy_cardio_cannot_bind_to_wrong_activity_or_measurement(
-    client, db_session, follower, community_listing, workout_with_exercise
+    client, db_session, follower, community_listing, workout_with_exercise, activity
 ):
     lift = workout_with_exercise["exercise"]
     lift.exercise_type = ExerciseType.CARDIO
@@ -1480,7 +1480,7 @@ async def test_legacy_cardio_cannot_bind_to_wrong_activity_or_measurement(
                 "exercises": [
                     {
                         "name": lift.name,
-                        "activity_type": "swimming",
+                        "activity_type": activity,
                         "targets": {"distance": 100},
                         "measurement_units": {"distance": "m"},
                     }
@@ -1490,3 +1490,49 @@ async def test_legacy_cardio_cannot_bind_to_wrong_activity_or_measurement(
     }
     await db_session.commit()
     assert (await client.post(follow_url(community_listing))).status_code == 409
+
+
+async def test_official_follow_rejects_two_compatible_seed_rows(
+    client, db_session, listing
+):
+    for name in ("Treadmill Walking", "Treadmill Walking (Official)"):
+        db_session.add(
+            Exercise(
+                name=name,
+                exercise_type=ExerciseType.CARDIO,
+                activity_type=ActivityType.TREADMILL,
+                equipment=Equipment.MACHINE,
+            )
+        )
+    await db_session.commit()
+    assert (await client.post(follow_url(listing))).status_code == 409
+
+
+async def test_edit_copied_swim_keeps_reviewed_units(client, db_session, listing, user):
+    listing.workouts = [
+        {
+            "name": "Pool",
+            "exercises": [{"name": "Swimming", "targets": {"duration": 60}}],
+        }
+    ]
+    await db_session.commit()
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    workout = await single_workout_url(client, copy)
+    program = await ProgramRepository(db_session).get_by_id(
+        copy.split("/")[-1], user.id
+    )
+    row = program.workouts[0].exercises[0]
+    swim = await db_session.get(Exercise, row.exercise_id)
+    swim.activity_type = ActivityType.CYCLING
+    await db_session.commit()
+    response = await client.post(
+        workout + "/exercises",
+        data={
+            "edit_id": row.id,
+            "exercise_id": row.exercise_id,
+            "duration": "1:00",
+            "distance": "500",
+        },
+    )
+    assert response.status_code == 303
+    assert "Distance 500 m" in compact_html((await client.get(copy + "/publish")).text)

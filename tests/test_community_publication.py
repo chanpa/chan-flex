@@ -1497,6 +1497,18 @@ async def test_cardio_choices_match_across_previews_and_follow(
         for option in (walk, swim, ride)
     ]
 
+    workout_url = f"{copy}/workouts/{rows[1].workout_id}"
+    started = await anonymous_client.post(f"{workout_url}/start")
+    session = started.headers["location"]
+    training = await anonymous_client.post(
+        f"{session}/choose", data={"option_id": rows[1].id}, follow_redirects=True
+    )
+    expected = f"<dd>{swim_target.removeprefix('Distance ')}</dd>"
+    assert expected in training.text
+    assert "Distance (m)" in training.text
+    assert (await anonymous_client.post(f"{session}/finish")).status_code == 303
+    assert expected in (await anonymous_client.get(session)).text
+
     # Removing the Workout puts all three prescriptions in the restart review.
     workout = await db_session.scalar(
         select(Workout).where(Workout.program_id == author_copy.rsplit("/", 1)[-1])

@@ -288,7 +288,7 @@ def _cardio_card(
         )
     return {
         "editable": True,
-        "targets": cardio_measurement_rows(targets, units),
+        "targets": cardio_measurement_rows(targets, snapshot.target_units),
         "target_notes": snapshot.notes,
         "fields": fields,
         "result": result,

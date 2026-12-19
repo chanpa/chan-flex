@@ -13,7 +13,11 @@ from app.db.models.official_program import recommended_rest_days
 from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.official_program_templates_v1 import ProgramTemplate
 from app.repositories.exercise_repo import ExerciseRepository
-from app.services.activity_types import exercise_supported_measurements
+from app.services.activity_types import (
+    DistanceUnit,
+    MEASUREMENT_UNITS,
+    exercise_supported_measurements,
+)
 from app.services.exercise_revisions import compatible, official_id, reviewed_exercise
 from app.services.plan_writes import PlanUnavailable
 from app.services.program_catalog import CatalogListing
@@ -22,6 +26,11 @@ from app.services.published_workouts import (
     build_workouts,
     published_workouts,
 )
+
+# Legacy labels outside the recording system (e.g. mi) describe targets only.
+RECORDING_UNITS = set(MEASUREMENT_UNITS.values()) | {
+    unit.value for unit in DistanceUnit
+}
 
 type Source = Literal["official", "community", "sample"]
 
@@ -109,6 +118,10 @@ async def _install_workouts(
         if (
             not exercise
             or not compatible(exercise, details)
+            or any(
+                unit in RECORDING_UNITS and unit != details["units"].get(key)
+                for key, unit in (option.measurement_units or {}).items()
+            )
             or (source == "official" and exercise.created_by is not None)
             or (
                 option.activity_type
@@ -173,42 +186,45 @@ async def _resolve_exercise_ids(
             exercise_ids[name] = matches[0].id
             continue
         definition = DEFAULT_EXERCISES_BY_NAME.get(name)
-        if definition is not None:
-            for candidate in candidates[name]:
-                exercise_id = await _resolve_exercise(
-                    repository, definition, candidate, existing.get(candidate)
-                )
-                if exercise_id is not None:
-                    exercise_ids[name] = exercise_id
-                    break
+        if definition:
+            aliases = {candidate.casefold() for candidate in candidates[name]}
+            matches = [
+                e
+                for e in existing.values()
+                if e.name.casefold() in aliases and _matches_seed(e, definition)
+            ]
+            if len(matches) == 1:
+                exercise_ids[name] = matches[0].id
+            elif not matches:
+                for candidate in candidates[name]:
+                    if candidate in existing:
+                        continue
+                    created = await repository.create(
+                        {**definition, "name": candidate}, user_id=None
+                    )
+                    if created:
+                        exercise_ids[name] = created
+                        break
+                    concurrent = await db.scalar(
+                        select(Exercise).where(
+                            Exercise.is_shared, Exercise.name == candidate
+                        )
+                    )
+                    if concurrent and _matches_seed(concurrent, definition):
+                        exercise_ids[name] = concurrent.id
+                        break
         if name not in exercise_ids:
             raise PlanUnavailable(f'The published Exercise "{name}" is unavailable.')
     return exercise_ids
 
 
-async def _resolve_exercise(
-    repository: ExerciseRepository,
-    definition: dict,
-    name: str,
-    existing: Exercise | None,
-) -> str | None:
-    if existing is None:
-        exercise_id = await repository.create(
-            {**definition, "name": name}, user_id=None
-        )
-        if exercise_id is not None:
-            return exercise_id
-        existing = await repository.session.scalar(
-            select(Exercise).where(Exercise.is_shared, Exercise.name == name)
-        )
-
+def _matches_seed(existing: Exercise, definition: dict) -> bool:
     activity = definition.get("activity_type")
     measurements = exercise_supported_measurements(
         activity, definition.get("supported_measurements")
     )
-    if (
-        existing is not None
-        and existing.created_by is None
+    return (
+        existing.created_by is None
         and existing.exercise_type
         == definition.get("exercise_type", ExerciseType.STRENGTH)
         and existing.activity_type == activity
@@ -217,6 +233,4 @@ async def _resolve_exercise(
             existing.activity_type, existing.supported_measurements
         )
         == measurements
-    ):
-        return existing.id
-    return None
+    )
