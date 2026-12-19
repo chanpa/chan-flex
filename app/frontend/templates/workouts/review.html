@@ -30,7 +30,8 @@
                                 {% endfor %}
                             {% else %}
                                 {{ we.sets }}
-                                sets × {{ we.reps }} reps
+                                sets ×
+                                {% from "_strength.html" import target_label %}{{ target_label(we) }}
                                 {% if we.rest_seconds is not none %}
                                     · {{ we.rest_seconds }}s rest
                                 {% endif %}

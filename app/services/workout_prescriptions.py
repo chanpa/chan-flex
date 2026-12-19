@@ -50,6 +50,9 @@ def _snapshot_occurrence(row: WorkoutExercise) -> Occurrence:
         "targets": dict(row.targets) if row.targets is not None else None,
         "sets": row.sets,
         "reps": row.reps,
+        **({"seconds": row.seconds} if row.seconds else {}),
+        **({"side": row.side} if row.side != "together" else {}),
+        **({"load_kg": row.load_kg} if row.load_kg is not None else {}),
         "rest_seconds": row.rest_seconds,
         "notes": row.notes,
     }

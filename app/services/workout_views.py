@@ -12,7 +12,7 @@ from app.services.cardio_targets import (
     target_rows,
 )
 from app.services.equipment import describe_requirements
-from app.services.exercise_revisions import prescribed_exercise
+from app.services.exercise_revisions import prescribed_exercise, official_id
 from app.services.muscles import MUSCLE_ROLE_COLORS
 
 MUSCLE_ROLE_PRIORITY = {
@@ -62,6 +62,7 @@ def build_prescription_rows(
             {
                 "workout_exercise": workout_exercise,
                 "exercise": exercise,
+                "plank": _legacy_plank(workout_exercise),
                 "requirements": requirements,
                 "is_cardio": cardio,
                 "activity_label": (
@@ -90,26 +91,49 @@ def workout_exercise_selection(exercise: Exercise) -> dict:
         **({"author": exercise.public_author} if exercise.public_author else {}),
         **({"revision": exercise.revision_number} if exercise.revisions else {}),
         "exercise_type": exercise.exercise_type.value,
+        **({"strength_unit": "seconds"} if exercise.strength_unit == "seconds" else {}),
         "target_measurements": [m.value for m in target_measurements(exercise)],
         "distance_unit": distance_unit(exercise) if exercise.activity_type else None,
     }
+
+
+def _legacy_plank(row: WorkoutExercise) -> str | None:
+    if (
+        row.reps
+        and row.exercise.is_shared
+        and not row.exercise.created_by
+        and row.exercise.name in ("Plank (legacy reps)", "Side Plank (legacy reps)")
+    ):
+        return row.exercise.name.removesuffix(" (legacy reps)")
+    return None
 
 
 def build_edit_exercise_form(row: WorkoutExercise):
     values = dict(row.targets or {})
     if "duration" in values:
         values["duration"] = format_duration(values["duration"])
-    return build_add_exercise_form(
+    form = build_add_exercise_form(
         dict(
             values,
             edit_id=row.id,
             sets=row.sets,
             reps=row.reps,
+            seconds=row.seconds,
+            load_kg=row.load_kg,
+            side=row.side,
             rest_seconds=row.rest_seconds,
             notes=row.notes,
         ),
         row,
     )
+    if name := _legacy_plank(row):
+        form["timed_plank"] = {
+            "name": name,
+            "id": official_id(name),
+            "strength_unit": "seconds",
+            "exercise_type": "strength",
+        }
+    return form
 
 
 def build_add_exercise_form(
@@ -131,7 +155,16 @@ def build_add_exercise_form(
         selection = workout_exercise_selection(selected_exercise)
     values = {
         name: str(form.get(name) if form.get(name) is not None else "")
-        for name in ("sets", "reps", "rest_seconds", "notes", *TARGET_FIELDS)
+        for name in (
+            "sets",
+            "reps",
+            "seconds",
+            "side",
+            "load_kg",
+            "rest_seconds",
+            "notes",
+            *TARGET_FIELDS,
+        )
     }
     return {
         "values": values,

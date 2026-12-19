@@ -967,6 +967,7 @@ EXPANDED_EXERCISES = [
     },
     {
         "name": "Plank",
+        "strength_unit": "seconds",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
         "description": "An isometric hold that trains the trunk to resist extension.",
@@ -984,6 +985,7 @@ EXPANDED_EXERCISES = [
     },
     {
         "name": "Side Plank",
+        "strength_unit": "seconds",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
         "description": "A side-supported hold that trains the trunk to resist bending sideways.",

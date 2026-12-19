@@ -25,7 +25,8 @@
                 {% else %}
                     <span
                         class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
-                        >{{ exercise.category.value if exercise.category else "strength" }}</span
+                        >{{ exercise.category.value if exercise.category else "strength" }}
+                        · Measured in {{ exercise.strength_unit }}</span
                     >
                     <span class="tag text-muted border border-theme px-2.5 py-1"
                         >{{ exercise.equipment.value | replace("_", " ") if exercise.equipment else "No equipment" }}</span

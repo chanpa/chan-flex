@@ -41,6 +41,9 @@ class PrescriptionValues:
     reps: int | None
     rest_seconds: int | None
     targets: dict[str, CardioValue] | None
+    seconds: int | None = None
+    side: str = "together"
+    load_kg: float | None = None
 
 
 def is_cardio_prescription(workout_exercise) -> bool:
@@ -178,13 +181,26 @@ def build_prescription(exercise: Exercise, values) -> PrescriptionValues:
     reps = 10 if values.reps is None else values.reps
     if sets <= 0:
         raise ValueError("Sets must be greater than zero.")
-    if reps <= 0:
+    if values.side not in ("together", "left", "right", "separate"):
+        raise ValueError("Choose a side.")
+    if values.load_kg is not None and not 0 <= values.load_kg < float("inf"):
+        raise ValueError("Enter a nonnegative load.")
+    if exercise.strength_unit == "seconds":
+        if values.reps is not None or not values.seconds or values.seconds < 1:
+            raise ValueError("Enter positive seconds instead of reps.")
+        reps = None
+    elif values.seconds is not None:
+        raise ValueError("This Exercise requires reps.")
+    elif reps <= 0:
         raise ValueError("Reps must be greater than zero.")
     if values.rest_seconds is not None and values.rest_seconds < 0:
         raise ValueError("Rest time cannot be negative.")
     return PrescriptionValues(
         sets=sets,
         reps=reps,
+        seconds=values.seconds,
+        side=values.side,
+        load_kg=values.load_kg,
         rest_seconds=values.rest_seconds,
         targets=None,
     )

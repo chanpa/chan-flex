@@ -46,6 +46,7 @@ class ExerciseCreate(BaseModel):
     name: str
     description: str | None = None
     exercise_type: ExerciseType = ExerciseType.STRENGTH
+    strength_unit: str = "reps"
     category: ExerciseCategory | None = None
     equipment: Equipment | None = None
     requirements: list[str] | None = None
@@ -94,7 +95,11 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
     activity_type = None
     measurement_selection = None
 
+    unit = "reps"
     if exercise_type is ExerciseType.STRENGTH:
+        unit = form.get("strength_unit", "reps")
+        if unit not in ("seconds", "reps"):
+            errors["strength_unit"] = "Select reps or seconds."
         index = 0
         while f"muscles[{index}][muscle]" in form:
             try:
@@ -161,6 +166,7 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
             description=form.get("description") or None,
             exercise_type=exercise_type,
             category=category,
+            strength_unit=unit,
             equipment=equipment,
             activity_type=activity_type,
             supported_measurements=measurement_selection,

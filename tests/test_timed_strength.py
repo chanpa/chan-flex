@@ -1,0 +1,286 @@
+import re
+
+from tests.test_exercise_creation import exercise_form, find_exercises
+
+
+async def test_separate_hold_prescription(client, workout_with_exercise):
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    form = exercise_form() | {"name": "Curl Hold", "strength_unit": "seconds"}
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    item = (await find_exercises(client, "Curl Hold"))[0]
+    target = dict(
+        exercise_id=item["id"],
+        sets=1,
+        seconds=30,
+        side="separate",
+        load_kg=4.5,
+        rest_seconds=20,
+    )
+    for invalid in [
+        dict(seconds=0),
+        dict(reps=10),
+        dict(side="both"),
+        dict(load_kg=-1),
+    ]:
+        assert (
+            await client.post(url + "/exercises", data=target | invalid)
+        ).status_code == 422
+    assert (await client.post(url + "/exercises", data=target)).status_code == 303
+    detail = (await client.get(url)).text
+    assert (
+        "seconds" in detail
+        and "30" in detail
+        and "4.5 kg" in detail
+        and "Separate" in detail
+    )
+    session = (await client.post(url + "/start")).headers["location"]
+    active = (await client.get(session)).text
+    left, right = re.findall(r'data-set-url="([^"]+)"', active)[-2:]
+    assert active.count('name="duration_seconds"') == 2
+    for invalid in [
+        {"reps_completed": 10},
+        {"duration_seconds": "1.5"},
+        {"duration_seconds": "0"},
+    ]:
+        assert (await client.post(left + "/log", data=invalid)).status_code == 422
+    log = await client.post(left + "/log", data=dict(duration_seconds=25, weight_kg=10))
+    assert log.status_code == 200 and "X-Exercise-Completion-Index" not in log.headers
+    edit = await client.post(
+        left + "/edit", data=dict(duration_seconds=33, weight_kg=10)
+    )
+    assert edit.json()["completed_at"] == log.json()["completed_at"]
+    assert (await client.post(left + "/log", data=dict(duration_seconds=25))).json()[
+        "duration_seconds"
+    ] == 33
+    assert "Partial" in (await client.get(session)).text
+    assert (await client.post(session + "/finish")).status_code == 303
+    saved = " ".join((await client.get(session)).text.split())
+    assert "Partial" in saved and "Right" in saved and "33 seconds" in saved
+    assert (
+        await client.post(right + "/log", data=dict(duration_seconds=10))
+    ).status_code == 404
+    assert "Cardio totals" not in saved and "Total kg lifted" not in saved
+    assert "Left 33 seconds" in " ".join((await client.get(url)).text.split())
+    progress = await client.get(
+        "/progress?tab=exercises&range=all&exercise_id=" + item["id"]
+    )
+    assert "33 seconds" in " ".join(progress.text.split()) and "Left" in progress.text
+
+
+async def test_plank_review_preserves_rep_history(
+    client, db_session, workout_with_exercise
+):
+    from app.db.models import Exercise
+    from app.services.exercise_revisions import official_id
+
+    original = workout_with_exercise["workout_exercise"]
+    old = workout_with_exercise["exercise"]
+    old.name = "Plank (legacy reps)"
+    old.is_archived = True
+    timed = Exercise(
+        name="Plank",
+        id=official_id("Plank"),
+        strength_unit="seconds",
+        equipment=old.equipment,
+        category=old.category,
+    )
+    db_session.add(timed)
+    await db_session.commit()
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    history = (await client.post(url + "/start")).headers["location"]
+    active = (await client.get(history)).text
+    first = re.search(r'data-set-url="([^"]+)"', active)[1]
+    await client.post(first + "/log", data={"reps_completed": 7})
+    review = (await client.get(url + "?edit_id=" + original.id)).text
+    assert "Review Plank target" in review and "Use seconds" in review
+    assert (
+        await client.post(
+            url + "/exercises",
+            data=dict(
+                edit_id=original.id,
+                exercise_id=timed.id,
+                sets=1,
+                seconds=25,
+                side="left",
+            ),
+        )
+    ).status_code == 303
+    await client.post(history + "/finish")
+    saved = " ".join((await client.get(history)).text.split())
+    assert "7<span" in saved and "reps" in saved and "25 seconds" not in saved
+    fresh = (await client.post(url + "/start")).headers["location"]
+    assert "25 seconds · Left" in " ".join((await client.get(fresh)).text.split())
+
+
+async def test_remember_partial_hold_across_target_edits(
+    client, db_session, user, workout_with_exercise
+):
+    from app.services.progress import ProgressService
+
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    anchor = workout_with_exercise["workout_exercise"].id
+    form = exercise_form() | dict(name="Paused Curl", strength_unit="seconds")
+    await client.post("/exercises", data=form)
+    hold = (await find_exercises(client, "Paused Curl"))[0]
+    target = dict(
+        exercise_id=hold["id"], sets=1, seconds=15, load_kg=10, side="separate"
+    )
+    assert (
+        await client.post(url + "/exercises", data=target | dict(alternative_to=anchor))
+    ).status_code == 303
+
+    async def start():
+        return (await client.post(url + "/start")).headers["location"]
+
+    session = await start()
+    options = re.findall(
+        r'name="option_id"\s+value="([^"]+)"', (await client.get(session)).text
+    )
+    first, second = options
+    assert (
+        await client.post(
+            url + "/exercises",
+            data=target | dict(edit_id=second, seconds=40, load_kg=15, side="right"),
+        )
+    ).status_code == 303
+    assert (
+        await client.post(session + "/choose", data=dict(option_id=second))
+    ).status_code == 303
+    active = " ".join((await client.get(session)).text.split())
+    assert "15 seconds" in active and "10.0 kg" in active and "Separate" in active
+    left, right = re.findall(r'data-set-url="([^"]+)"', active)
+    assert (
+        await client.post(right + "/log", data=dict(weight_kg=12, duration_seconds=16))
+    ).status_code == 200
+    assert (
+        await client.post(
+            session + "/choose", data=dict(option_id=first, previous_id=second)
+        )
+    ).status_code == 409
+    await client.post(session + "/finish")
+    progress = ProgressService(db_session)
+    assert (
+        await progress.get_program_progress(user.id, program_id=workout.program_id)
+    )["total_sessions"] == 1
+    skipped = await start()
+    active = " ".join((await client.get(skipped)).text.split())
+    assert "40 seconds" in active and "15.0 kg" in active and "Right" in active
+    assert active.count('name="duration_seconds"') == 1
+    await client.post(skipped + "/finish")
+    assert "Paused Curl" not in (await client.get(skipped)).text
+    next_session = await start()
+    only = re.findall(r'data-set-url="([^"]+)"', (await client.get(next_session)).text)
+    assert len(only) == 1
+    await client.post(only[0] + "/log", data=dict(duration_seconds=42, weight_kg=20))
+    await client.post(next_session + "/finish")
+    user_id, workout_id = user.id, workout.id
+    db_session.expire_all()
+    attempts = (await progress.get_workout_progress(user_id, workout_id))["attempts"]
+    assert len(attempts) == 2 and "Targets changed" in attempts[1]["change_summary"]
+    assert all(a["total_reps"] is None for a in attempts)
+    assert all(a["values"]["volume"] is None for a in attempts)
+    assert (await progress.get_personal_records(user_id))["recent_records"] == []
+    assert [a["completed_sets"] for a in attempts] == [0, 1]
+    page = (
+        await client.get("/progress?tab=exercises&range=all&exercise_id=" + hold["id"])
+    ).text
+    assert "Weight record" not in page and "Estimated 1RM" not in page
+
+
+async def test_official_timed_plank_and_two_sides(client, db_session):
+    from app.db.models import OfficialProgram
+
+    hold = dict(
+        name="Side Plank",
+        sets=1,
+        seconds=20,
+        side="separate",
+        load_kg=3,
+        rest_seconds=60,
+    )
+    official = OfficialProgram(
+        id="holds",
+        name="Holds",
+        description="Core",
+        progression="",
+        workouts=[{"name": "Sides", "exercises": [hold]}],
+    )
+    db_session.add(official)
+    await db_session.commit()
+    url = "/programs/discover/holds"
+    preview = " ".join((await client.get(url)).text.split())
+    assert "20 seconds · 3 kg · Separate" in preview
+    copy = (await client.post(url + "/follow")).headers["location"]
+    workout = re.findall(
+        f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+    )[0]
+    history = (await client.post(workout + "/start")).headers["location"]
+    active = (await client.get(history)).text
+    left, right = re.findall(r'data-set-url="([^"]+)"', active)
+    await client.post(left + "/log", data=dict(duration_seconds=15))
+    result = await client.post(right + "/log", data=dict(duration_seconds=25))
+    assert result.headers["X-Exercise-Completion-Index"] == "0"
+    await client.post(history + "/finish")
+    page = " ".join((await client.get(history)).text.split())
+    assert "15 seconds" in page and "25 seconds" in page and "Partial" not in page
+    assert re.search(r">1</p> <p[^>]*>Sets done", page)
+    assert (await client.post(copy + "/archive")).status_code == 303
+    official.revision += 1
+    official.workouts = [
+        {
+            "name": "Sides",
+            "exercises": [hold | dict(side="left", seconds=45, load_kg=5)],
+        }
+    ]
+    await db_session.commit()
+    review = " ".join((await client.post(copy + "/restore")).text.split())
+    assert (
+        "45 seconds" in review
+        and "Left" in review
+        and "5 kg" in review
+        and "20 seconds" in review
+    )
+
+
+async def test_mixed_hold_keeps_rep_volume_estimate_and_cardio_minutes(
+    client, db_session, user, workout_with_exercise
+):
+    from app.services.progress import ProgressService
+    from tests.test_exercise_creation import cardio_form
+
+    workout = workout_with_exercise["workout"]
+    url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    for form, target in [
+        (
+            exercise_form() | dict(name="Press Hold", strength_unit="seconds"),
+            dict(sets=1, seconds=15),
+        ),
+        (cardio_form(), dict(distance=2)),
+    ]:
+        await client.post("/exercises", data=form)
+        exercise = (await find_exercises(client, form["name"]))[0]
+        assert (
+            await client.post(
+                url + "/exercises", data=target | dict(exercise_id=exercise["id"])
+            )
+        ).status_code == 303
+    session = (await client.post(url + "/start")).headers["location"]
+    active = (await client.get(session)).text
+    first, _, hold = re.findall(r'data-set-url="([^"]+)"', active)
+    cardio = re.search(r'data-cardio-url="([^"]+)"', active)[1]
+    await client.post(first + "/log", data=dict(weight_kg=30, reps_completed=5))
+    await client.post(hold + "/log", data=dict(weight_kg=100, duration_seconds=20))
+    await client.post(cardio + "/log", data=dict(duration=600))
+    await client.post(session + "/finish")
+    progress = ProgressService(db_session)
+    attempt = (await progress.get_workout_progress(user.id, workout.id))["attempts"][0]
+    assert attempt["values"]["volume"] == 150
+    assert attempt["values"]["cardio_duration"] == 10
+    assert attempt["total_reps"] == 5 and attempt["completed_sets"] == 2
+    lift = await progress.get_exercise_progress(
+        user.id, exercise_id=workout_with_exercise["exercise"].id
+    )
+    assert lift["best_e1rm"] == 35

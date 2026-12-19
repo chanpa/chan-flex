@@ -46,6 +46,8 @@ class FinishedSessionSetRow(TypedDict):
     set_number: int
     completed: bool
     weight_display: str
+    side: str
+    duration_seconds: int | None
     reps_display: str
     notes: str | None
 
@@ -58,6 +60,7 @@ class ActiveSessionSetRow(TypedDict):
 
 class FinishedSessionTotals(TypedDict):
     completed_set_count: int
+    has_reps: bool
     total_reps: int
     duration_minutes: int | None
     volume_display: str | None
@@ -78,6 +81,7 @@ class SessionCard(TypedDict):
     selection_id: str | None
     switches: list[Occurrence]
     sets: list[ActiveSessionSetRow] | list[FinishedSessionSetRow]
+    partial: set[int]
     comparisons: list[dict[str, str]]
     records: list[dict]
     cardio: dict | None
@@ -235,6 +239,8 @@ class WorkoutHistory:
                     else [],
                     "target": None if effort else target,
                     "cardio": effort,
+                    "partial": {r.set_number for r in rows if r.completed}
+                    & {r.set_number for r in rows if not r.completed},
                     "sets": _finished_rows(rows)
                     if session.is_finished
                     else _active_rows(rows, prior, target),
@@ -318,7 +324,12 @@ def _compare_exercise_sets(
     current_sets: list[SessionSet], previous_sets: list[SessionSet]
 ) -> list[dict[str, str]]:
     """Build the weight and total-rep comparison badges for two sessions."""
-    if not current_sets or not previous_sets:
+    if (
+        not current_sets
+        or not previous_sets
+        or current_sets[0].duration_seconds
+        or previous_sets[0].duration_seconds
+    ):
         return []
 
     items = []
@@ -362,6 +373,18 @@ def _build_exercise_progress(
 
 def _summarize_sets(sets: list[SessionSet]) -> str:
     first = sets[0]
+    if first.duration_seconds or any(row.side != "together" for row in sets):
+        efforts = []
+        for row in sets:
+            side = f"{row.side.title()} " if row.side != "together" else ""
+            actual = (
+                f"{row.duration_seconds} seconds"
+                if row.duration_seconds
+                else f"{row.reps_completed} reps"
+            )
+            load = f" @ {row.weight_kg:g} kg" if row.weight_kg is not None else ""
+            efforts.append(f"{side}{actual}{load}")
+        return " · ".join(efforts)
     if all(
         (session_set.weight_kg, session_set.reps_completed)
         == (first.weight_kg, first.reps_completed)
@@ -385,13 +408,11 @@ def _summarize_sets(sets: list[SessionSet]) -> str:
 
 
 def _finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
-    completed_set_count = 0
     total_reps = 0
     volume_kg = 0.0
     for session_set in session.sets:
         if not session_set.completed:
             continue
-        completed_set_count += 1
         reps = session_set.reps_completed
         if reps is not None:
             total_reps += reps
@@ -401,7 +422,10 @@ def _finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
     cardio = cardio_totals([session])
 
     return {
-        "completed_set_count": completed_set_count,
+        "completed_set_count": session.completed_set_count,
+        "has_reps": any(
+            r.completed and r.duration_seconds is None for r in session.sets
+        ),
         "total_reps": total_reps,
         "duration_minutes": session.duration_minutes,
         "volume_display": f"{volume_kg:.0f}" if volume_kg > 0 else None,
@@ -425,6 +449,8 @@ def _finished_rows(rows: list[SessionSet]) -> list[FinishedSessionSetRow]:
     return [
         {
             "set_number": row.set_number,
+            "side": row.side,
+            "duration_seconds": row.duration_seconds,
             "completed": row.completed,
             "weight_display": _recorded_value_display(row.weight_kg),
             "reps_display": _recorded_value_display(row.reps_completed),
@@ -437,16 +463,18 @@ def _finished_rows(rows: list[SessionSet]) -> list[FinishedSessionSetRow]:
 def _active_rows(
     rows: list[SessionSet], prior: list[SessionSet], target: Occurrence | None
 ) -> list[ActiveSessionSetRow]:
-    previous = {row.set_number: row for row in prior}
+    previous = {(row.set_number, row.side): row for row in prior}
     reps = target.get("reps") if target else None
     prescribed_reps = reps if isinstance(reps, int) else None
     suggestions: list[ActiveSessionSetRow] = []
     for row in rows:
-        old = previous.get(row.set_number)
+        old = previous.get((row.set_number, row.side))
         suggestions.append(
             {
                 "set": row,
-                "suggested_weight": old.weight_kg if old else None,
+                "suggested_weight": old.weight_kg
+                if old
+                else (target or {}).get("load_kg"),
                 "suggested_reps": old.reps_completed
                 if old and old.reps_completed is not None
                 else prescribed_reps,

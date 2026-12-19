@@ -203,9 +203,12 @@ class SessionRepository:
                 SessionSet.completed.is_(True),
             )
         )
-        # A weight alone can guide the next set, but comparisons need rep counts.
+        # A weight alone can guide the next set, but summaries need reps or seconds.
         if not for_suggestions:
-            query = query.where(SessionSet.reps_completed.is_not(None))
+            query = query.where(
+                SessionSet.reps_completed.is_not(None)
+                | SessionSet.duration_seconds.is_not(None)
+            )
         ranked_sets = query.subquery()
         result = await self.session.execute(
             select(SessionSet, ranked_sets.c.finished_at)
@@ -215,6 +218,7 @@ class SessionRepository:
                 SessionSet.workout_exercise_id,
                 ranked_sets.c.appearance_rank,
                 SessionSet.set_number,
+                SessionSet.side,
             )
         )
         appearances: dict[str, list[WorkoutExerciseAppearance]] = {}

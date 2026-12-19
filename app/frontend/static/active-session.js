@@ -93,6 +93,12 @@ function initializeSetRow(row) {
       }
     }
     row.toggleAttribute("data-completed", saved.completed);
+    const pair = [...row.parentElement.querySelectorAll(`[data-set-number="${row.dataset.setNumber}"]`)];
+    const partial = pair.length === 2 && pair.filter(side => side.hasAttribute("data-completed")).length === 1;
+    for (const side of pair) {
+      const label = side.querySelector("[data-partial]");
+      if (label) label.hidden = !partial;
+    }
     row.classList.toggle("bg-elevated", saved.completed);
     row.classList.toggle("opacity-60", saved.completed);
     if (finished) {

@@ -128,6 +128,11 @@ async def _install_workouts(
             or exercise.is_archived
             or not compatible(exercise, details)
             or (
+                option.sets
+                and (exercise.strength_unit == "seconds")
+                != (option.seconds is not None)
+            )
+            or (
                 not option.exercise
                 and option.saved_equipment is not None
                 and (
@@ -247,6 +252,7 @@ def _matches_seed(existing: Exercise, definition: dict) -> bool:
         and existing.exercise_type
         == definition.get("exercise_type", ExerciseType.STRENGTH)
         and existing.activity_type == activity
+        and existing.strength_unit == definition.get("strength_unit", "reps")
         and existing.equipment == definition.get("equipment")
         and exercise_supported_measurements(
             existing.activity_type, existing.supported_measurements

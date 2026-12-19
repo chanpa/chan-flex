@@ -665,7 +665,7 @@ class ProgressService:
             )
             values = {
                 "sessions": len(week_sessions),
-                "sets": len(completed_sets),
+                "sets": sum(s.completed_set_count for s in week_sessions),
                 "volume": (
                     round(
                         sum(
@@ -978,9 +978,9 @@ class ProgressService:
             if is_bodyweight
             else ["weight", "reps", "e1rm", "volume"]
         )
-        selected_metric = (
-            metric if metric in metrics else ("reps" if is_bodyweight else "weight")
-        )
+        if selected_exercise.strength_unit == "seconds":
+            metrics = ["weight"]
+        selected_metric = metric if metric in metrics else metrics[0]
         value_key = STRENGTH_VALUE_KEYS[selected_metric]
         metric_label = {
             "weight": "Heaviest weight",
@@ -1029,7 +1029,7 @@ class ProgressService:
                 "chart_ticks": [
                     round(chart_maximum * guide / 3, 1) for guide in range(4)
                 ],
-                "default_metric": "reps" if is_bodyweight else "weight",
+                "default_metric": metrics[0],
                 "metrics": metrics,
                 "points": points,
                 "session_count": len(points),
@@ -1151,7 +1151,7 @@ class ProgressService:
             ]
             values = {
                 "volume": sum(volume_values) if volume_values else None,
-                "sets": len(sets),
+                "sets": session.completed_set_count,
                 "reps": sum(reps_values) if reps_values else None,
                 "duration": session.duration_minutes,
                 **_plan_cardio_values([session]),
@@ -1171,7 +1171,7 @@ class ProgressService:
                     "finished_at": session.finished_at,
                     "local_date": finished,
                     "values": values,
-                    "completed_sets": len(sets),
+                    "completed_sets": session.completed_set_count,
                     "total_reps": sum(reps_values) if reps_values else None,
                     "duration_minutes": session.duration_minutes,
                     "prescription_change": bool(change_summary),
@@ -1184,7 +1184,11 @@ class ProgressService:
         metric_options = _plan_metric_options(
             WORKOUT_METRIC_LABELS,
             {key for attempt in attempts for key in attempt["values"]},
-            not attempts or any(attempt["completed_sets"] for attempt in attempts),
+            not attempts
+            or any(
+                any(row.completed for row in attempt["session"].sets)
+                for attempt in attempts
+            ),
         )
         if metric not in metric_options:
             metric = "duration" if attempts else "volume"
@@ -1307,7 +1311,12 @@ def _workout_metric_display(metric: str, value: float | int | None) -> str:
 
 def _session_exercise_counts(session: WorkoutSession) -> list[tuple[str, int]]:
     counts: dict[str, int] = {}
+    seen = set()
     for session_set in session.sets:
+        number = (session_set.workout_exercise_id, session_set.set_number)
+        if number in seen:
+            continue
+        seen.add(number)
         workout_exercise = session_set.workout_exercise
         if workout_exercise is not None:
             counts[workout_exercise.exercise_id] = (
@@ -1360,12 +1369,12 @@ def _prescription_changes(
         for key in old_cardio.keys() & new_cardio.keys()
     )
     old_targets = [
-        (str(row.get("exercise_id", "")), row.get("sets"), row.get("reps"))
+        (str(row.get("exercise_id", "")), _strength_signature(row))
         for row in old
         if row.get("exercise_id") not in cardio_ids
     ]
     new_targets = [
-        (str(row.get("exercise_id", "")), row.get("sets"), row.get("reps"))
+        (str(row.get("exercise_id", "")), _strength_signature(row))
         for row in new
         if row.get("exercise_id") not in cardio_ids
     ]
@@ -1414,7 +1423,17 @@ def _position_targets_changed(before, after):
     if old is not None or new is not None:
         # Legacy strength-style cardio rows have no known cardio targets.
         return before.get("exercise_id") != after.get("exercise_id")
-    return any(before.get(key) != after.get(key) for key in ("sets", "reps"))
+    return _strength_signature(before) != _strength_signature(after)
+
+
+def _strength_signature(row):
+    return (
+        row.get("sets") or 0,
+        row.get("reps") or 0,
+        row.get("seconds") or 0,
+        row.get("side", "together"),
+        row.get("load_kg", -1),
+    )
 
 
 def _cardio_prescription_targets(rows):

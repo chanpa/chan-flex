@@ -128,6 +128,7 @@ class Exercise(Base):
         default=ExerciseType.STRENGTH,
         server_default=ExerciseType.STRENGTH.name,
     )
+    strength_unit: Mapped[str] = mapped_column(String(7), server_default="reps")
     category: Mapped[ExerciseCategory | None] = mapped_column(
         Enum(ExerciseCategory), nullable=True
     )

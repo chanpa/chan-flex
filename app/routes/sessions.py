@@ -145,6 +145,8 @@ async def log_set(
         saved, completion_index = await SessionWrites(db).log_set(
             current_user.id, session_id, set_id, lambda: _read_set(request)
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
 
@@ -165,6 +167,8 @@ async def edit_set(
         saved = await SessionWrites(db).edit_set(
             current_user.id, session_id, set_id, lambda: _read_set(request)
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
     except SessionSetEditConflict as exc:
@@ -190,6 +194,11 @@ def _saved_set(saved: SessionSet, *, ok: bool = True) -> dict:
         "completed_at": saved.completed_at,
         "weight_kg": saved.weight_kg,
         "reps_completed": saved.reps_completed,
+        **(
+            {"duration_seconds": saved.duration_seconds}
+            if saved.duration_seconds
+            else {}
+        ),
         "notes": saved.notes,
     }
 

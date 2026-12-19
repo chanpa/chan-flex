@@ -153,7 +153,11 @@ def _prescription(row: PublishedOption, previous: PublishedOption | None) -> str
     if row.exercise and row.exercise.get("author"):
         details.append(f"By {row.exercise['author']}")
     if row.sets:
-        details.append(f"{row.sets} sets × {row.reps} reps")
+        value = f"{row.seconds} seconds" if row.seconds else f"{row.reps} reps"
+        details.append(f"{row.sets} sets × {value}")
+        details.append(row.side.title())
+        if row.load_kg is not None:
+            details.append(f"{row.load_kg} kg")
     if row.rest_seconds is not None:
         details.append(f"{row.rest_seconds}s rest")
     details.extend(row.cardio_targets)

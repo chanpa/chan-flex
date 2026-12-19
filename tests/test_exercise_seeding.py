@@ -274,6 +274,11 @@ async def test_default_equipment_and_free_weight_movements(tmp_path, file_db_ses
     rows, total = await ExerciseRepository(file_db_session).get_all(limit=100)
     by_name = {row.name: row for row in rows}
     assert total == len(by_name) == 86
+    assert (
+        by_name["Plank"].strength_unit
+        == by_name["Side Plank"].strength_unit
+        == "seconds"
+    )
     assert all(row.requirements is not None for row in rows)
     for name, items in {
         "Pull-Up": ["pull_up_bar"],
@@ -375,6 +380,8 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
         assert db.execute("SELECT * FROM saved_exercises").fetchall() == [
             ("user", "listing")
         ]
+    # SQLite can commit column drops before an older downgrade refuses.
+    upgrade("head")
     assert seed(tmp_path, "default") == report(83, 3)
     upgrade("head")
     assert seed(tmp_path, "default") == report(0, 86)
@@ -407,3 +414,41 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
             for workout in workouts
             for row in workout["exercises"]
         )
+
+
+def test_plank_upgrade_retains_rep_targets_and_results(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "test.db"
+
+    def upgrade(target):
+        subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", target],
+            env={**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{database}"},
+            cwd=ROOT,
+            check=True,
+        )
+
+    upgrade("20261219_workouts")
+    with sqlite3.connect(database) as db:
+        db.executescript("""
+        INSERT INTO exercises (id,name,category,equipment,created_at,is_shared)
+        VALUES ('old','Plank','STRENGTH','BODYWEIGHT','2026-01-01',1),
+               ('other','Side Plank','STRENGTH','BODYWEIGHT','2026-01-01',1);
+        INSERT INTO workout_exercises (id,workout_id,exercise_id,position,sets,reps) VALUES ('p','w','old',1,2,8);
+        INSERT INTO session_sets (id,session_id,workout_exercise_id,set_number,completed,reps_completed) VALUES ('set','s','p',1,1,7);
+        """)
+    upgrade("head")
+    with sqlite3.connect(database) as db:
+        assert db.execute(
+            "SELECT exercise_id,reps,seconds FROM workout_exercises WHERE id='p'"
+        ).fetchone() == ("old", 8, None)
+        assert db.execute(
+            "SELECT reps_completed,duration_seconds FROM session_sets WHERE id='set'"
+        ).fetchone() == (7, None)
+        assert db.execute(
+            "SELECT name,strength_unit FROM exercises WHERE NOT is_archived AND name LIKE '%Plank' ORDER BY name"
+        ).fetchall() == [("Plank", "seconds"), ("Side Plank", "seconds")]
+        assert db.execute(
+            "SELECT strength_unit FROM exercises WHERE id='old'"
+        ).fetchone() == ("reps",)

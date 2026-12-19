@@ -119,6 +119,10 @@
                             >
                                 {{ exercise_label(option.name, option.exercise.author if option.exercise else none) }}
                                 {{ private_label(option) }}
+                                {% if option.seconds or option.side or option.load_kg is defined %}
+                                    {% from "_strength.html" import target_label %}{{ option.sets }}
+                                    × {{ target_label(option) }}
+                                {% endif %}
                             </button>
                         {% endfor %}
                     </div>
@@ -176,13 +180,15 @@
                         </div>
                     {% endif %}
                     {% if we and target %}
-                        <div class="text-right shrink-0">
+                        <div class="text-right min-w-0">
                             <p class="display font-bold text-xl text-muted">
                                 {{ target.sets }}
                                 <span class="text-faint">×</span>
-                                {{ target.reps }}
+                                {% from "_strength.html" import target_label %}{{ target_label(target) }}
                             </p>
-                            <p class="tag text-faint text-xs">prescribed</p>
+                            <p class="tag text-faint text-xs">
+                                prescribed{{ " · " ~ target.rest_seconds ~ "s rest" if target.rest_seconds is defined and target.rest_seconds is not none else "" }}
+                            </p>
                         </div>
                     {% endif %}
                 </div>
@@ -209,6 +215,8 @@
                             {% set s = row.set %}
                             {% set suggested_weight = row.suggested_weight %}
                             {% set suggested_reps = row.suggested_reps %}
+                            {% set timed = target and target.seconds %}
+                            {% set actual = s.duration_seconds if timed else s.reps_completed %}
                             <div
                                 class="set-row flex flex-col gap-2 p-3 sm:p-4 transition-colors {% if s.completed %}
                                     bg-elevated opacity-60
@@ -218,6 +226,16 @@
                                 data-set-number="{{ s.set_number }}"
                                 {% if s.completed %}data-completed{% endif %}
                             >
+                                {% if s.side != "together" %}
+                                    <p class="tag text-muted">
+                                        {{ s.side | title }}
+                                        <span
+                                            data-partial
+                                            {% if s.set_number not in card.partial %}hidden{% endif %}
+                                            >Partial</span
+                                        >
+                                    </p>
+                                {% endif %}
                                 <!-- Top row: set number + kg + reps + complete button -->
                                 <div class="flex items-end gap-2 sm:gap-3">
                                     <div class="shrink-0 pb-2">
@@ -251,19 +269,19 @@
                                         <label
                                             for="reps-{{ s.id }}"
                                             class="tag text-faint text-xs block mb-1"
-                                            >reps</label
+                                            >{{ "seconds" if timed else "reps" }}</label
                                         >
                                         <input
                                             type="number"
-                                            min="0"
+                                            min="{{ 1 if timed else 0 }}"
                                             {% if not s.completed %}
                                                 placeholder="{{ suggested_reps if suggested_reps is not none else '—' }}"
                                                 {% if suggested_reps is not none %}data-suggestion="{{ suggested_reps }}"{% endif %}
                                             {% endif %}
-                                            value="{{ s.reps_completed if s.reps_completed is not none else '' }}"
+                                            value="{{ actual if actual is not none else '' }}"
                                             class="input-field text-center text-sm"
                                             id="reps-{{ s.id }}"
-                                            name="reps_completed"
+                                            name="{{ 'duration_seconds' if timed else 'reps_completed' }}"
                                             {{ 'disabled' if s.completed else '' }}
                                         />
                                     </div>

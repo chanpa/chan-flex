@@ -39,6 +39,8 @@ def completed_set_query(user_id: str):
             Exercise.name.label("exercise_name"),
             Exercise.equipment,
             SessionSet.weight_kg,
+            SessionSet.duration_seconds,
+            SessionSet.side,
             SessionSet.reps_completed.label("reps"),
         )
         .select_from(SessionSet)
@@ -129,7 +131,11 @@ def _performances(rows, timezone_name):
             "equipment": first.equipment,
             **_strength_metrics(sets),
         }
-        point["records"] = list(_records(point, previous[first.exercise_id]))
+        point["records"] = (
+            []
+            if first.duration_seconds
+            else list(_records(point, previous[first.exercise_id]))
+        )
         yield point, sets
 
 
@@ -181,6 +187,8 @@ async def strength_exercise_history(db, user_id, exercise_id, timezone_name):
                     "set_number": row.set_number,
                     "weight_kg": row.weight_kg,
                     "reps": row.reps,
+                    "duration_seconds": row.duration_seconds,
+                    "side": row.side,
                     "notes": row.notes,
                 }
                 for row in sets
