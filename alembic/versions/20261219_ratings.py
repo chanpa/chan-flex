@@ -1,14 +1,14 @@
 """Private discomfort ratings per session occurrence."""
 
 import sqlalchemy as sa
-from alembic import op
+from alembic import context, op
 
 revision = "20261219_ratings"
 down_revision = "20261219_strength"
 
 
 def upgrade():
-    if any(
+    if not context.is_offline_mode() and any(
         column["name"] == "discomfort"
         for column in sa.inspect(op.get_bind()).get_columns("workout_sessions")
     ):
