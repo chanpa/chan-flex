@@ -17,6 +17,13 @@ mode=full
 if [ "$#" -gt 0 ]; then
     base=$(git rev-parse --verify --end-of-options "$1^{commit}")
     git merge-base --is-ancestor "$base" HEAD
+    scope=$(python3 "$(dirname "$0")/change_scope.py" --base "$base")
+    case "$scope" in
+        docs)
+            echo "Documentation only. Skipping focused tests."
+            exit 0 ;;
+    esac
+    make check-uv check-node
     mode="focused:$base"
 fi
 cache=$(git rev-parse --path-format=absolute --git-common-dir)/verified
