@@ -27,6 +27,7 @@ class PublishedOption:
     notes: str | None
     targets: dict[str, CardioValue] | None
     measurement_units: dict[str, str] | None
+    saved_equipment: str | None
     equipment: tuple[str | None, ...]
     requirements: frozenset[str] | None
 
@@ -56,6 +57,7 @@ class PublishedOption:
         # Older snapshots can omit empty values.
         return (
             self.name,
+            self.requirements,
             self.sets,
             self.reps,
             self.rest_seconds,
@@ -99,6 +101,7 @@ def _option(row: dict) -> PublishedOption:
         notes=row.get("notes"),
         targets=targets,
         measurement_units=units,
+        saved_equipment=row.get("equipment"),
         equipment=equipment,
         requirements=requirements,
     )

@@ -739,14 +739,26 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
                 "INSERT INTO exercises(id,name,created_at) VALUES (?,?,CURRENT_TIMESTAMP)",
                 (name, name),
             )
+        db.execute("UPDATE exercises SET equipment='BARBELL' WHERE id='Press'")
+        db.execute("""INSERT INTO exercises(id,name,exercise_type,activity_type,equipment,created_at)
+            VALUES ('walk','Treadmill Walking (Official)','CARDIO','TREADMILL','MACHINE',CURRENT_TIMESTAMP)""")
+        key, workouts = db.execute(
+            "SELECT id, workouts FROM official_programs LIMIT 1"
+        ).fetchone()
+        alias = {"name": "Day", "exercises": [{"name": "Treadmill Walking"}]}
+        db.execute(
+            "UPDATE official_programs SET workouts=? WHERE id=?",
+            (json.dumps([alias, *json.loads(workouts)]), key),
+        )
         snapshot = {
             "workouts": [
                 {
                     "name": "Day",
                     "exercises": [
                         {
-                            "name": "Press",
+                            "name": "PRESS",
                             "alternatives": [
+                                {"name": "Press", "equipment": "dumbbell"},
                                 {"name": "Missing"},
                                 {"name": "Row"},
                                 {
@@ -779,12 +791,17 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
         )
         choice = plan["workouts"][0]["exercises"][0]
         assert choice["exercise"]["id"] == "Press"
+        assert choice["exercise"]["name"] == "PRESS"
         assert "Secret" not in str(plan)
         assert choice["exercise"]["revision"]
         assert all(item.get("unresolved") for item in choice["alternatives"])
         official = json.loads(
-            db.execute("SELECT workouts FROM official_programs LIMIT 1").fetchone()[0]
+            db.execute(
+                "SELECT workouts FROM official_programs WHERE id=?", (key,)
+            ).fetchone()[0]
         )
+        walk = official[0]["exercises"][0]["exercise"]
+        assert (walk["id"], walk["name"]) == ("walk", "Treadmill Walking")
         for workout in official:
             for row in workout["exercises"]:
                 for option in [row, *row.get("alternatives", [])]:

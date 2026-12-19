@@ -30,11 +30,11 @@ def measurements(exercise: Exercise) -> list[str]:
     ] or (["reps"] if exercise.exercise_type.value == "strength" else ["duration"])
 
 
-def reviewed_exercise(exercise: Exercise) -> dict:
+def reviewed_exercise(exercise: Exercise, *, published_name: str | None = None) -> dict:
     supported = measurements(exercise)
     details = {
         "id": exercise.id,
-        "name": exercise.name,
+        "name": published_name or exercise.name,
         "instructions": exercise.instructions,
         "description": exercise.description,
         "video_url": exercise.video_url,

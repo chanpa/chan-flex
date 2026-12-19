@@ -95,7 +95,10 @@ async def _install_workouts(
             .where(Exercise.is_shared, Exercise.id.in_(required | set(ids.values())))
         )
     }
-    legacy = {name: reviewed_exercise(existing[key]) for name, key in ids.items()}
+    legacy = {
+        name: reviewed_exercise(existing[key], published_name=name)
+        for name, key in ids.items()
+    }
     for option in options:
         details = option.exercise or legacy[option.name]
         key = details["id"]
@@ -118,6 +121,12 @@ async def _install_workouts(
         if (
             not exercise
             or not compatible(exercise, details)
+            or (
+                not option.exercise
+                and option.saved_equipment
+                and details["equipment"]
+                and option.saved_equipment != details["equipment"]
+            )
             or any(
                 unit in RECORDING_UNITS and unit != details["units"].get(key)
                 for key, unit in (option.measurement_units or {}).items()

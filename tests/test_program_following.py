@@ -690,6 +690,7 @@ async def test_follow_resolves_cardio_when_the_published_name_is_taken(
     session_url = started.headers["location"]
     active = await client.get(session_url)
     assert active.text.count(f'data-cardio-url="{session_url}/cardio/') == 2
+    assert "Treadmill Walking" in active.text and "(Official)" not in active.text
     assert "0.3 km" in active.text
     assert "4%" in active.text
 
@@ -1536,3 +1537,79 @@ async def test_edit_copied_swim_keeps_reviewed_units(client, db_session, listing
     )
     assert response.status_code == 303
     assert "Distance 500 m" in compact_html((await client.get(copy + "/publish")).text)
+
+
+@pytest.mark.parametrize("equipment", ["dumbbell", "barbell", None])
+async def test_legacy_equipment_and_case_survive_community_follow(
+    client, db_session, follower, community_listing, workout_with_exercise, equipment
+):
+    lift = workout_with_exercise["exercise"]
+    label = lift.name.upper()
+    option = {"name": label, "equipment": equipment, "sets": 1, "reps": 5}
+    community_listing.snapshot = {
+        **community_listing.snapshot,
+        "workouts": [{"name": "Day", "exercises": [option]}],
+    }
+    await db_session.commit()
+    response = await client.post(follow_url(community_listing))
+    if equipment == "dumbbell":
+        assert response.status_code == 409
+        return
+    workout = await single_workout_url(client, response.headers["location"])
+    detail = (await client.get(workout)).text
+    assert label in detail and f"/exercises/{lift.id}" in detail
+
+
+@pytest.mark.parametrize("change", ["requirements", "description"])
+async def test_review_shows_changed_alternative_requirements(
+    client, db_session, follower, community_listing, change
+):
+    from app.services.community_revisions import capture_revision
+    from app.services.exercise_revisions import reviewed_exercise
+
+    press = Exercise(name="Floor press", muscles=[])
+    db_session.add(press)
+    await db_session.flush()
+    details = reviewed_exercise(press)
+
+    def snapshot(requirements):
+        alternative = {
+            "name": press.name,
+            "exercise": details,
+            "requirements": requirements,
+            "sets": 2,
+            "reps": 5,
+        }
+        primary = {
+            "name": "Regression Exercise",
+            "sets": 2,
+            "reps": 5,
+            "alternatives": [alternative],
+        }
+        return {
+            **community_listing.snapshot,
+            "workouts": [{"name": "Day", "exercises": [primary]}],
+        }
+
+    community_listing.snapshot = snapshot(None)
+    await db_session.commit()
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    community_listing.revisions = [capture_revision(community_listing)]
+    community_listing.revision = 2
+    if change == "description":
+        press.description = "Press from the floor"
+        details = reviewed_exercise(press)
+        community_listing.snapshot = snapshot(None)
+    else:
+        community_listing.snapshot = snapshot(["bench"])
+    await db_session.commit()
+    changes, _, adoption = await compare_update(client, community_listing, copy)
+    if change == "description":
+        assert any("Description: Press from the floor" in line for line in changes)
+        assert "Description: Press from the floor" in adoption
+        return
+    assert [line for line in changes if "alternative" in line] == [
+        "Removed: Workout 1 · Day · 1 alternative 1 · Floor press · 2 sets × 5 reps · Requirements unknown",
+        "Added: Workout 1 · Day · 1 alternative 1 · Floor press · 2 sets × 5 reps · Adjustable bench",
+    ]
+    assert "Adjustable bench" in adoption and "Requirements unknown" in adoption

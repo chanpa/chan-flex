@@ -86,6 +86,10 @@ def _details(row, muscles, rules):
     if not activity and details["exercise_type"] == "cardio":
         units = {"duration": "hh:mm:ss"}
     details.update(units=units, measurements=list(units) or ["reps"], muscles=muscles)
+    return _stamp(details)
+
+
+def _stamp(details):
     details["revision"] = hashlib.sha256(
         json.dumps(details, sort_keys=True).encode()
     ).hexdigest()
@@ -190,6 +194,11 @@ def bind_options(workouts, shared, seeds):
                 if (
                     not details
                     or (
+                        option.get("equipment")
+                        and details["equipment"]
+                        and option["equipment"] != details["equipment"]
+                    )
+                    or (
                         option.get("activity_type")
                         and option["activity_type"] != details["activity_type"]
                     )
@@ -203,7 +212,10 @@ def bind_options(workouts, shared, seeds):
                 ):
                     option["unresolved"] = True
                     continue
-                option["exercise"] = details
+                reviewed = details.copy()
+                reviewed.pop("revision")
+                reviewed["name"] = option["name"]
+                option["exercise"] = _stamp(reviewed)
 
 
 def downgrade():
