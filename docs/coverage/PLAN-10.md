@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-`test_publish_workout_variation_on_phone` copies Full Body A, reviews Chan Flex credit and a private swimming alternative, confirms publication, withdraws through Published Workouts and republishes at the original address with frequency advice intact.
+`test_publish_workout_variation_on_phone` copies Full Body A, reviews Chan Flex credit and a private swimming alternative, confirms publication, archives the source, checks that Published replaces Preview update with an archived Workout link, withdraws, follows that link to restore the source and republishes at the original address with frequency advice intact.
 
 `test_program_exercise_approval` checks two private alternatives at phone width, requires both approvals, cancels and opens the replacement editor, then confirms and finds both listings under Published → Exercises.
 
@@ -43,3 +43,5 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_restore_one_of_two_placements` publishes two placements of one personal Workout directly with distinct intervals. `test_review_supplementary_defaults` excludes a selected Program ID and first date from the snapshot and the private cadence and date from previews. `test_private_alternative_blocks_preview_and_confirmation` covers revalidation. These checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_private_workout_alternative_requires_current_consent` rejects a substituted ID and changed instructions, then checks same-name alternatives, targets, notes, requirements and Community credit. Withdrawal blocks a pending update and new copies until replacement. `test_restore_one_of_two_placements` publishes a Program containing two placements while Published Workouts remains empty. `test_workout_publication_is_independent_and_private` checks usage and frequency survive confirmation. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_published_links_to_archived_source_only_for_author` checks live and withdrawn listings. Only the author sees the archived source link. Restoration makes Preview update or Review and republish available again. SQLite ASGI checks cover both states.

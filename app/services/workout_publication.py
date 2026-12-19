@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import WorkoutListing
+from app.db.models import Workout, WorkoutListing
 from app.repositories.workout_repo import WorkoutRepository
 from app.services.community_publication import PublicationPreview, review_exercises
 from app.services.personal_programs import validate_publication
@@ -31,8 +31,10 @@ class WorkoutPublications:
 
     async def published(self):
         return (
-            await self.db.scalars(
-                select(WorkoutListing).filter_by(author_id=self.user_id)
+            await self.db.execute(
+                select(WorkoutListing, Workout.is_archived)
+                .join(Workout, Workout.id == WorkoutListing.source_workout_id)
+                .where(WorkoutListing.author_id == self.user_id)
             )
         ).all()
 

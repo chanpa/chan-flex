@@ -1,5 +1,7 @@
 import re
 
+import pytest
+
 from app.db.models import User
 from tests.html_helpers import compact_html
 
@@ -53,6 +55,44 @@ async def test_workout_publication_is_independent_and_private(
     ).status_code == 404
     client.cookies.clear()
     assert (await client.get(link)).status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("withdrawn", "action"), [(False, "Preview update"), (True, "Review and republish")]
+)
+async def test_published_links_to_archived_source_only_for_author(
+    client, user, db_session, login_as, withdrawn, action
+):
+    source = (await client.post("/workouts", data={"name": "Lift"})).headers["location"]
+    publish = source + "/publish"
+    details = {"display_name": "Coach"}
+    preview = await client.post(publish + "/preview", data=details)
+    form = {**details, "preview_digest": digest(preview)}
+    public = (await client.post(publish, data=form)).headers["location"]
+    reader = User(google_id="reader", email="reader@example.org")
+    db_session.add(reader)
+    await db_session.commit()
+
+    if withdrawn:
+        await client.post(public + "/withdraw", data={"revision": "1"})
+    await client.post(source + "/archive")
+    managed = (await client.get("/workouts/published")).text
+    assert f'href="{source}"' in managed and publish not in managed
+    assert "Restore Workout" in (await client.get(source)).text
+    assert (await client.get(publish)).status_code == 404
+    client.cookies.clear()
+    login_as(client, reader.id)
+    assert source not in (await client.get("/workouts/published")).text
+    listing = await client.get(public)
+    assert listing.status_code == (404 if withdrawn else 200)
+    assert source not in listing.text
+    assert (await client.get(source)).status_code == 404
+    client.cookies.clear()
+    login_as(client, user.id)
+    await client.post(source + "/restore")
+    managed = (await client.get("/workouts/published")).text
+    assert action in managed and f'href="{publish}"' in managed
+    assert (await client.get(publish)).status_code == 200
 
 
 async def test_private_workout_alternative_requires_current_consent(

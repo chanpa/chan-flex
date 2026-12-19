@@ -27,6 +27,7 @@ async def test_publish_workout_variation_on_phone(browser_app):
             )
             await page.locator('a[href="/workouts/discover/full-body-ab-1"]').click()
             await page.get_by_role("button", name="Create personal copy").click()
+            source = page.url
             anchor = await page.locator(
                 "[data-workout-exercise-id]"
             ).first.get_attribute("data-workout-exercise-id")
@@ -68,13 +69,28 @@ async def test_publish_workout_variation_on_phone(browser_app):
             await page.get_by_role("button", name="Confirm publication").click()
             await expect(page.get_by_text("By Mobile coach").first).to_be_visible()
             public = page.url
+            await page.goto(source)
+            await page.get_by_role("button", name="Archive Workout").click()
             await page.goto(base + "/programs/published")
             await (
                 page.get_by_role("navigation", name="Content type")
                 .get_by_role("link", name="Workouts")
                 .click()
             )
+            published = page.url
+            archived = page.get_by_role("link", name="View archived Workout")
+            await expect(archived).to_be_visible()
+            await expect(page.get_by_role("link", name="Preview update")).to_have_count(
+                0
+            )
             await page.get_by_role("button", name="Withdraw").click()
+            await expect(
+                page.get_by_role("link", name="Review and republish")
+            ).to_have_count(0)
+            await archived.click()
+            await expect(page).to_have_url(source)
+            await page.get_by_role("button", name="Restore Workout").click()
+            await page.goto(published)
             await page.get_by_role("link", name="Review and republish").click()
             await expect(page.get_by_label("Recommended frequency")).to_have_value(
                 "Every other day"
