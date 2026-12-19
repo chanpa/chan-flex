@@ -74,3 +74,39 @@ async def test_discover_and_train_with_setup(browser_app, width, setup, other):
             await page.get_by_role("button", name="Stop Following", exact=True).click()
         finally:
             await browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_setup_inventories(browser_app, width):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": width, "height": 800})
+            page.set_default_timeout(5000)
+            base = browser_app["base_url"]
+            await page.goto(base)
+            await page.get_by_role("link", name="Sign in with Google").click()
+            await page.goto(base + "/programs/discover")
+            await page.get_by_text("What each setup includes").click()
+            await expect(page.get_by_text("No dedicated equipment")).to_be_visible()
+            await expect(
+                page.get_by_text("Suitable band anchor", exact=False)
+            ).to_be_visible()
+            await expect(
+                page.get_by_text("Seated calf raise machine", exact=False)
+            ).to_be_visible()
+            await expect(page.get_by_text("Cable station", exact=False)).to_be_visible()
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= window.innerWidth"
+            )
+            await page.get_by_label("Equipment setup").select_option("full_gym")
+            await page.get_by_label("Search Programs").fill("Full Body A/B")
+            await page.get_by_role("button", name="Apply filters").click()
+            await page.get_by_role("heading", name="Full Body A/B", exact=True).click()
+            await expect(page.locator('select[name="setup"]')).to_have_value("full_gym")
+            await page.get_by_text("What each setup includes").click()
+            await expect(
+                page.locator("dd").filter(has_text="Leg press")
+            ).to_be_visible()
+        finally:
+            await browser.close()

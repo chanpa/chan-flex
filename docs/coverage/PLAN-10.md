@@ -31,3 +31,5 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_exercise_consent_across_alternatives` rejects stale Exercise consent without updating either listing and prevents a new variation from redistributing a withdrawn alternative. After the final private alternative is replaced, submitting the prior approvals returns a conflict with a fresh preview link. Concurrent PostgreSQL withdrawal remains unverified.
 
 `test_same_name_session_choices` checks the replacement link names the reviewed author of a withdrawn alternative after a public name change.
+
+`test_republish_legacy_machine_with_unknown_requirements` republishes an older copy with an unknown machine and a cable alternative whose reviewed rope requirement differs from the catalog. The published preview retains the rope and Full gym results exclude the variation. This case has HTTP coverage only.

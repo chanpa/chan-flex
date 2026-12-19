@@ -5,11 +5,39 @@ from dataclasses import dataclass
 from app.db.models.exercise import Exercise
 from app.exercise_catalog import DEFAULT_EXERCISES
 
-SETUPS = {
-    "barbell": frozenset({"barbell", "plates", "rack", "bench"}),
-    "dumbbell": frozenset({"dumbbell", "bench"}),
+RESISTANCE_MACHINES = {
+    "calf_raise": "Calf raise machine",
+    "hack_squat": "Hack squat",
+    "leg_curl": "Leg curl machine",
+    "leg_extension": "Leg extension machine",
+    "leg_press": "Leg press",
+    "machine_chest_press": "Machine chest press",
+    "seated_calf_raise": "Seated calf raise machine",
+    "seated_leg_curl": "Seated leg curl machine",
 }
-SETUP_LABELS = {key: f"{key.capitalize()} setup" for key in SETUPS}
+
+MACHINES = {
+    **RESISTANCE_MACHINES,
+    "elliptical": "Elliptical",
+    "rowing_machine": "Rowing machine",
+    "stair_climber": "Stair climber",
+    "stationary_bike": "Stationary bike",
+    "treadmill": "Treadmill",
+}
+
+BARBELL_SETUP = frozenset({"barbell", "plates", "rack", "bench"})
+DUMBBELL_SETUP = frozenset({"dumbbell", "bench"})
+SETUPS = {
+    "barbell": BARBELL_SETUP,
+    "dumbbell": DUMBBELL_SETUP,
+    "bodyweight": frozenset(),
+    "resistance_bands": frozenset({"resistance_band", "band_anchor"}),
+    "full_gym": BARBELL_SETUP
+    | DUMBBELL_SETUP
+    | frozenset(RESISTANCE_MACHINES)
+    | {"cable", "lat_pulldown", "dual_cable", "cable_row"},
+}
+SETUP_LABELS = {key: f"{key.replace('_', ' ').capitalize()} setup" for key in SETUPS}
 
 
 def fits_setup(setup: str, requirements: frozenset[str] | None) -> bool:
@@ -17,22 +45,6 @@ def fits_setup(setup: str, requirements: frozenset[str] | None) -> bool:
         setup in SETUPS and requirements is not None and requirements <= SETUPS[setup]
     )
 
-
-MACHINES = {
-    "calf_raise": "Calf raise machine",
-    "elliptical": "Elliptical",
-    "hack_squat": "Hack squat",
-    "leg_curl": "Leg curl machine",
-    "leg_extension": "Leg extension machine",
-    "leg_press": "Leg press",
-    "machine_chest_press": "Machine chest press",
-    "rowing_machine": "Rowing machine",
-    "seated_calf_raise": "Seated calf raise machine",
-    "seated_leg_curl": "Seated leg curl machine",
-    "stair_climber": "Stair climber",
-    "stationary_bike": "Stationary bike",
-    "treadmill": "Treadmill",
-}
 
 ITEMS = {
     "barbell": "Barbell",
@@ -54,9 +66,19 @@ ITEMS = {
     "ez_bar": "EZ bar",
     "kettlebell": "Kettlebell",
     "resistance_band": "Resistance band",
+    "band_anchor": "Suitable band anchor",
     "bicycle": "Bicycle",
     "pool": "Pool",
     "jump_rope": "Jump rope",
+}
+
+
+SETUP_INVENTORIES = {
+    SETUP_LABELS[key]: ", ".join(
+        label for item, label in ITEMS.items() if item in items
+    )
+    or "No dedicated equipment"
+    for key, items in SETUPS.items()
 }
 
 

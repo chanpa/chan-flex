@@ -4,7 +4,7 @@
 
 `test_past_programs` checks the archived catalog copy under Programs → Archived at 390px and 1280px, restores it with Keep my plan and finds the edited copy in Current.
 
-`test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It checks the suggested preference before following and on the new personal copy.
+`test_discover_and_train_with_setup` exercises the Barbell and Dumbbell setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It checks the suggested preference before following and on the new personal copy.
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` follows a listing, stops, sees fresh and restore choices, restores the same copy, returns through the Already following link, and starts a copied Workout directly from its Program row at mobile and desktop widths. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` starts fresh and restores the older of two copies by identity.
 
@@ -41,3 +41,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_review_shows_changed_alternative_requirements[author]` swaps same-name alternatives and checks both the revision comparison and restart review identify the removed and added Exercises by reviewed author.
 
 `test_followed_workout_and_runs_keep_prescription_and_history` checks a fresh follow leaves Intervals out of Library. `test_official_upgrade_review_preserves_history` upgrades twice, checks 5×5 A stays out of Library and resumes the same placement and session.
+
+`test_setup_uses_reviewed_options_in_new_and_existing_copies` checks all three new setups on Official and Community copies, both at Follow and when saving a preference later. A catalog correction removes a rope and fills an unknown list. The copied Workout retains those reviewed requirements and the bar on Pull-Up. The active Exercise link identifies the compatible floor, anchored band or cable press. These choices have HTTP coverage. The browser follow and switch journey covers Barbell and Dumbbell.
