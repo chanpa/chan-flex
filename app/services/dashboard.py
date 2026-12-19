@@ -57,7 +57,7 @@ def _followed_program(
         (
             workout.id
             for workout in sequence[next_position:] + sequence[:next_position]
-            if workout.id in trainable_ids
+            if workout.role == "regular" and workout.id in trainable_ids
         ),
         None,
     )

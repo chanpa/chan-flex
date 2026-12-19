@@ -227,6 +227,10 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
     _run_alembic(database, "upgrade", "head")
     after_first_upgrade = migration_snapshot()
     assert after_first_upgrade == before
+    for table, field in (("workouts", "role"), ("workout_sessions", "workout_role")):
+        assert {
+            row[0] for row in connection.execute(f"SELECT {field} FROM {table}")
+        } == {"regular"}
     assert (
         connection.execute(
             "SELECT id FROM workout_sessions WHERE pending_choices IS NOT NULL"

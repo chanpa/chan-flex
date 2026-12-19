@@ -25,3 +25,5 @@
 `test_library_workout_is_private_and_restores_with_edits` restores the edited name and notes. `test_saved_workout_restores_equipment_and_refuses_foreign_copy` restores the original equipment and denies another account access to copy, save, review and adoption.
 
 `test_official_timed_plank_and_two_sides` compares the old 20-second prescription with 45 seconds, Left and 5 kg on restore. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_optional_run_activity_and_access` restores an optional plan without a Next Workout. `test_follow_and_adopt_preserve_repeated_exercise_and_alternative` shows the role change during review and applies it on adoption. Local checks use SQLite. Live PostgreSQL remains unverified.

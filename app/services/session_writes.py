@@ -116,6 +116,8 @@ class SessionWrites:
             user_id=user_id,
             workout_id=workout_id,
             workout_name=workout.name,
+            workout_role=workout.role,
+            started_at=datetime.now(timezone.utc).replace(tzinfo=None),
             sets=[],
             cardio_results=[],
         )

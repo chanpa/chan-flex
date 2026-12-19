@@ -40,6 +40,14 @@ class WorkoutSession(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
     workout_name: Mapped[str | None] = mapped_column(String(100))
+    workout_role: Mapped[str | None] = mapped_column(
+        String(16),
+        default=lambda context: (
+            "regular"
+            if context.get_current_parameters().get("program_run_id")
+            else None
+        ),
+    )
     program_run_id: Mapped[str | None] = mapped_column(
         ForeignKey("program_runs.id"), nullable=True
     )

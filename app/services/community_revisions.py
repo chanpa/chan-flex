@@ -79,6 +79,8 @@ def publication_changes(
             continue
         before = prior[key]
         after = listing.author if key == "display_name" else getattr(listing, key)
+        if key == "weekly_frequency" and after is None:
+            after = []
         if isinstance(after, tuple):
             after = list(after)
         if before != after:
@@ -128,6 +130,8 @@ def _workout_changes(
         title = f"{action}: Workout {day} · {workout.name}"
         if renamed:
             lines.append(title)
+        if before and after and before.role != after.role:
+            lines.append(f"{title} · {workout.role.title()}")
         if workout.notes and notes_changed:
             lines.append(f"{title} · Notes: {workout.notes}")
         for (position, index), row in options.items():

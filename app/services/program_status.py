@@ -47,7 +47,14 @@ class ProgramStatus:
     def first_start(self) -> Workout | None:
         if self.week:
             return None
-        return next((w for w in self.program.workouts if self.can_start(w)), None)
+        return next(
+            (
+                w
+                for w in self.program.workouts
+                if w.role == "regular" and self.can_start(w)
+            ),
+            None,
+        )
 
     def can_start(self, workout: Workout) -> bool:
         return start_blocker(self.program, workout) is None and bool(workout.exercises)

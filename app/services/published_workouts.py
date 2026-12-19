@@ -121,6 +121,7 @@ class PublishedWorkout:
     name: str
     notes: str | None
     positions: list[list[PublishedOption]]
+    role: str = "regular"
 
     def options(self) -> dict[tuple[int, int], PublishedOption]:
         return {
@@ -134,6 +135,7 @@ def published_workouts(snapshot: dict) -> list[PublishedWorkout]:
     return [
         PublishedWorkout(
             name=workout["name"],
+            role=workout.get("role", "regular"),
             notes=workout.get("notes"),
             positions=[
                 [_option(row), *map(_option, row.get("alternatives", []))]
@@ -186,6 +188,7 @@ def _snapshot_option(item: WorkoutExercise, releases: dict) -> dict:
 def snapshot_workout(workout: Workout, releases: dict) -> dict:
     return {
         "name": workout.name,
+        "role": workout.role,
         "day_number": workout.day_number,
         "notes": workout.notes or "",
         "exercises": [
@@ -204,6 +207,7 @@ def build_workouts(
         Workout(
             program_id=program_id,
             name=workout.name,
+            role=workout.role,
             day_number=day,
             notes=workout.notes,
             exercises=[

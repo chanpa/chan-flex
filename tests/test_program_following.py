@@ -279,6 +279,7 @@ async def test_follow_and_adopt_preserve_repeated_exercise_and_alternative(
             "workouts": [
                 {
                     "name": "Intervals",
+                    "role": "regular" if revision == 1 else "supplementary",
                     "notes": "Warm up first",
                     "exercises": [
                         {
@@ -339,11 +340,13 @@ async def test_follow_and_adopt_preserve_repeated_exercise_and_alternative(
     assert await check_workout(5) == original
     assert (await client.post(f"{copy}/archive")).status_code == 303
     review = await client.post(f"{copy}/restore")
+    assert "Intervals · Supplementary" in compact_html(review.text)
     adopted = await client.post(
         review_action(review), data={**review_fields(review), "choice": "adopt"}
     )
     assert adopted.headers["location"] == copy
     assert await check_workout(6) != original
+    assert "Supplementary Workouts" in (await client.get(copy)).text
 
 
 async def test_failed_adoption_preserves_plan_and_allows_exact_retry(
@@ -1847,9 +1850,21 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
         )
         assert "0.3 km" in page and "4%" in page
     assert (
-        await client.post(copies[0] + "/edit", data={"name": "Local change"})
+        await client.post(
+            copies[0] + "/edit", data={"name": "Local change", "role": "supplementary"}
+        )
     ).status_code == 303
     assert "Local change" in (await client.get(copies[0])).text
+    assert 'value="supplementary" selected' in compact_html(
+        (await client.get(copies[0])).text
+    )
+    assert 'value="regular" selected' in compact_html(
+        (await client.get(copies[1])).text
+    )
+    assert 'name="role"' not in (await client.get(source)).text
+    assert (
+        await client.post(source + "/edit", data={"name": "Test", "role": "regular"})
+    ).status_code == 422
     for other in (workout, source, copies[1]):
         assert "Local change" not in (await client.get(other)).text
     await client.post(source + "/archive")

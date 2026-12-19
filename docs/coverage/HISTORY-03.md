@@ -7,3 +7,5 @@
 ## Other evidence and remaining checks
 
 `test_history_totals_keep_saved_cardio_after_replacing_targets_and_archiving` verifies another account cannot delete the Finished Session and owner deletion redirects to history, removes the row and makes the old URL return 404.
+
+`test_manual_supplementary_start_keeps_captured_role` deletes the empty Thursday finish and keeps Wednesday’s start date while removing rest advice. Local checks use SQLite. Live PostgreSQL remains unverified.

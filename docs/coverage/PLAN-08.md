@@ -33,3 +33,5 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 `test_setup_filters_require_one_verified_option_at_every_position[official]` checks that separate choices meeting the category and setup cannot qualify a position together. It rejects a lone Pull-Up, unknown requirements and a cable movement needing a rope under all three new setups. Bodyweight, bands with anchors and resistance machines each have positive cases. The category combinations have HTTP coverage only.
 
 `test_official_timed_plank_and_two_sides` checks a fixture Official preview shows 20 seconds, 3 kg and Separate. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_supplementary_only_publication_and_private_copy` excludes an optional plan from frequency results and separates optional Workouts from Regular frequency in a mixed preview. Official examples remain Regular. Local checks use SQLite. Live PostgreSQL remains unverified.

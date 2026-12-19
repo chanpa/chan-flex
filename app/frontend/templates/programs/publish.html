@@ -45,7 +45,10 @@
     <p>{{ snapshot.description }}</p>
     <p>{{ snapshot.progression }}</p>
     {% include "programs/_snapshot_rest_days.html" %}
-    {% for workout in published_workouts(snapshot) %}
+    {% for workout in published_workouts(snapshot) | sort(attribute="role") %}
+        {% if workout.role == "supplementary" and loop.changed(workout.role) %}
+            <h2 class="font-bold">Supplementary Workouts</h2>
+        {% endif %}
         <section class="border border-theme p-5 my-4 space-y-2">
             <h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3>
             <p>{{ workout.notes }}</p>
@@ -126,25 +129,30 @@
                     <p role="alert">{{ errors.experience }}</p>
                 {% endif %}
             </div>
-            <div>
-                <label class="block font-semibold mb-2" for="weekly-frequency"
-                    >Sessions per week</label
-                >
-                <input
-                    id="weekly-frequency"
-                    class="input-field"
-                    type="number"
-                    min="1"
-                    max="7"
-                    placeholder="1–7"
-                    name="weekly_frequency"
-                    value="{{ form.get('weekly_frequency', '') if form else (publication.weekly_frequency[0] if publication else '') }}"
-                    required
-                />
-                {% if errors.weekly_frequency %}
-                    <p role="alert">{{ errors.weekly_frequency }}</p>
-                {% endif %}
-            </div>
+            {% if not preview.supplementary_only %}
+                <div>
+                    <label
+                        class="block font-semibold mb-2"
+                        for="weekly-frequency"
+                        >Sessions per
+                        week{{ ' (Regular only)' if snapshot.workouts | selectattr("role", "equalto", "supplementary") | list else '' }}</label
+                    >
+                    <input
+                        id="weekly-frequency"
+                        class="input-field"
+                        type="number"
+                        min="1"
+                        max="7"
+                        placeholder="1–7"
+                        name="weekly_frequency"
+                        value="{{ form.get('weekly_frequency', '') if form else (publication.weekly_frequency[0] if publication and publication.weekly_frequency else '') }}"
+                        required
+                    />
+                    {% if errors.weekly_frequency %}
+                        <p role="alert">{{ errors.weekly_frequency }}</p>
+                    {% endif %}
+                </div>
+            {% endif %}
         </div>
         <button class="btn-primary w-full sm:w-auto" type="submit">
             {% if republishing %}

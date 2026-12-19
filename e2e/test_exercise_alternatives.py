@@ -915,7 +915,14 @@ async def test_reuse_workout_and_review_library_changes(browser_app):
         await page.get_by_role("button", name="Add editable copy").click()
         await expect(page.get_by_text("Review source changes")).to_be_visible()
         placement = page.url
+        await page.get_by_text("Edit Workout", exact=True).click()
+        await page.get_by_label("Program role").select_option("supplementary")
+        await page.get_by_role("button", name="Save Workout", exact=True).click()
+        await expect(
+            page.get_by_text("Supplementary Workout", exact=True)
+        ).to_be_visible()
         await page.goto(source)
+        await expect(page.get_by_label("Program role")).to_have_count(0)
         await prescribe(page, "Dumbbell Bench Press", alternative=True)
         await page.goto(placement)
         await expect(
@@ -925,6 +932,9 @@ async def test_reuse_workout_and_review_library_changes(browser_app):
         await expect(page.get_by_text("or Dumbbell Bench Press")).to_be_visible()
         await page.get_by_role("button", name="Adopt source changes").click()
         await expect(page).to_have_url(placement)
+        await expect(
+            page.get_by_text("Supplementary Workout", exact=True)
+        ).to_be_visible()
         await expect(
             page.get_by_text("Dumbbell Bench Press", exact=True)
         ).to_be_visible()

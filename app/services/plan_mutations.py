@@ -49,7 +49,11 @@ class PlanMutations:
         self, user_id: str, program_id: str, assignments: Iterable[tuple[str, object]]
     ) -> None:
         program = await self._lock_program_for_settings(user_id, program_id)
-        available = {workout.id for workout in program.available_workouts}
+        available = {
+            workout.id
+            for workout in program.available_workouts
+            if workout.role == "regular"
+        }
         schedule = {}
         for day, workout_id in assignments:
             if (
@@ -90,6 +94,18 @@ class PlanMutations:
             values = WorkoutCreate.from_form(submission.fields())
         except ValueError as exc:
             raise InvalidWorkout(None, str(exc)) from exc
+        role = submission.fields().get("role")
+        if role is not None:
+            if not program_id or role not in ("regular", "supplementary"):
+                raise InvalidWorkout(None, "Invalid Program role")
+            editor.workout.role = role
+            if role == "supplementary":
+                program = await self.db.get(Program, program_id)
+                program.schedule = {
+                    day: assigned
+                    for day, assigned in (program.schedule or {}).items()
+                    if assigned != workout_id
+                }
         editor.workout.name = values.name
         editor.workout.notes = values.notes
         await self.db.commit()

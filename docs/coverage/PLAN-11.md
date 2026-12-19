@@ -23,3 +23,5 @@ The Community case of `test_verified_requirements_per_option` distinguishes a co
 `test_setup_filters_require_one_verified_option_at_every_position[community]` rejects a Pull-Up, unknown gear and a missing rope and requires a single choice to pass both filters. `test_setup_uses_reviewed_options_in_new_and_existing_copies` checks that the Community preview and copied Workout list the same accessories and that the new setup selects a compatible alternative. These Community cases have HTTP coverage only.
 
 `test_timed_choice_publication_and_review` checks the Community preview and compares a 35-second separate option with a 48-second right-only update. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_supplementary_only_publication_and_private_copy` shows the public Supplementary section without a weekly count and keeps it separate when a Regular Workout is added. Local checks use SQLite. Live PostgreSQL remains unverified.

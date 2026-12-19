@@ -109,7 +109,12 @@
                             </div>
                         {% endif %}
                         <ul class="divide-y divide-[var(--border-subtle)]">
-                            {% for number, workout in item.workouts %}
+                            {% for number, workout in item.workouts | sort(attribute="1.role") %}
+                                {% if workout.role == "supplementary" and loop.changed(workout.role) %}
+                                    <li class="font-bold px-4 py-3">
+                                        Supplementary Workouts
+                                    </li>
+                                {% endif %}
                                 {% set is_next = workout.id == item.next_workout_id %}
                                 {% set scheduled = workout.id == item.scheduled_workout_id %}
                                 <li

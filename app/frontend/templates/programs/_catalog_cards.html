@@ -22,7 +22,13 @@
             </p>
             {% if listing.frequency_label %}
                 <p class="mt-2 text-sm text-muted">
-                    {{ listing.frequency_label }}
+                    {{ listing.frequency_label }}{{ ' (Regular only)' if listing.supplementary_count else '' }}
+                </p>
+            {% endif %}
+            {% if listing.supplementary_count %}
+                <p class="mt-2 text-sm text-muted">
+                    {{ listing.supplementary_count }} Supplementary
+                    {{ "Workout" if listing.supplementary_count == 1 else "Workouts" }}
                 </p>
             {% endif %}
         </a>

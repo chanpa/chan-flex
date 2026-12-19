@@ -45,3 +45,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_setup_uses_reviewed_options_in_new_and_existing_copies` checks all three new setups on Official and Community copies, both at Follow and when saving a preference later. A catalog correction removes a rope and fills an unknown list. The copied Workout retains those reviewed requirements and the bar on Pull-Up. The active Exercise link identifies the compatible floor, anchored band or cable press. These choices have HTTP coverage. The browser follow and switch journey covers Barbell and Dumbbell.
 
 `test_timed_choice_publication_and_review` follows a Community plan and checks the active choice still shows 35 seconds, 10 kg and Separate after publication changes. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+`test_supplementary_only_publication_and_private_copy` follows an optional listing and checks that publishing a new Regular Workout leaves the existing copy unchanged. Local checks use SQLite. Live PostgreSQL remains unverified.

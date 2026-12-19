@@ -106,6 +106,9 @@
                     >
                 {% endif %}
             {% endif %}
+            {% if workout.role == "supplementary" %}
+                <p class="text-muted">Supplementary Workout</p>
+            {% endif %}
             <details class="mt-4">
                 <summary class="btn-ghost cursor-pointer">Edit Workout</summary>
                 <form
@@ -129,6 +132,30 @@
 {{ workout.notes or '' }}</textarea
                         >
                     </label>
+                    {% if program %}
+                        <label class="block"
+                            >Program role
+                            <select class="input-field" name="role">
+                                <option
+                                    value="regular"
+                                    {% if workout.role == "regular" %}selected{% endif %}
+                                >
+                                    Regular
+                                </option>
+                                <option
+                                    value="supplementary"
+                                    {% if workout.role == "supplementary" %}selected{% endif %}
+                                >
+                                    Supplementary
+                                </option>
+                            </select>
+                        </label>
+                        <p class="text-muted text-sm">
+                            Supplementary Workouts are optional. Choosing this
+                            role clears weekday assignments and keeps future
+                            sessions out of rotation and rest advice.
+                        </p>
+                    {% endif %}
                     <button class="btn-primary">Save Workout</button>
                 </form>
             </details>

@@ -51,6 +51,11 @@ class PublicationPreview:
     releases: tuple[Release, ...] = ()
 
     @property
+    def supplementary_only(self) -> bool:
+        workouts = self.snapshot["workouts"]
+        return bool(workouts) and all(w["role"] == "supplementary" for w in workouts)
+
+    @property
     def digest(self) -> str:
         content = [self.snapshot, self.source_id, self.source_author]
         content.extend(r.digest for r in self.releases)
@@ -196,17 +201,18 @@ class CommunityPublications:
             errors["goal"] = "Choose at least one training goal"
         if details.experience not in EXPERIENCE:
             errors["experience"] = "Choose an experience level"
-        try:
-            frequency = int(details.frequency)
-            if not 1 <= frequency <= 7:
-                raise ValueError
-        except ValueError:
-            frequency = 0
-            errors["weekly_frequency"] = "Choose 1 to 7 sessions per week"
-
         if not errors:
             await lock_user_writes(self.db, self.author_id)
         preview = await self._reviewed_preview(program_id, digest, details)
+        weekly_frequency = []
+        if not preview.supplementary_only:
+            try:
+                frequency = int(details.frequency)
+                if not 1 <= frequency <= 7:
+                    raise ValueError
+                weekly_frequency = [frequency, frequency]
+            except ValueError:
+                errors["weekly_frequency"] = "Choose 1 to 7 sessions per week"
         if errors:
             return PublicationCorrection(preview, errors)
 
@@ -230,7 +236,7 @@ class CommunityPublications:
         listing.duration_weeks = preview.snapshot["duration_weeks"]
         listing.goals = goals
         listing.experience = details.experience
-        listing.weekly_frequency = [frequency, frequency]
+        listing.weekly_frequency = weekly_frequency
         listing.display_name = display_name
         listing.source_catalog_listing_id = preview.source_id
         listing.source_author = preview.source_author
