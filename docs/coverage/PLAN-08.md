@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_publish_workout_variation_on_phone` copies Full Body A, reviews Chan Flex credit and a private swimming alternative, confirms publication, withdraws through Published Workouts and republishes at the original address with frequency advice intact.
+
 `test_setup_inventories` opens the inventory at 390 and 1280 px in Chromium. It checks Bodyweight needs no gear, bands list an anchor and Full gym lists machines and cables. It filters Full Body A/B by Full gym and opens the same inventory on the preview.
 
 `test_official_program_discovery_from_programs` checks Discover opens on Programs beside Exercises, lists ten Official results and restores search and weekly frequency after saving at both widths.
@@ -37,3 +39,5 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 `test_supplementary_only_publication_and_private_copy` excludes an optional plan from frequency results and separates optional Workouts from Regular frequency in a mixed preview. Official examples remain Regular. Local checks use SQLite. Live PostgreSQL remains unverified.
 
 `test_restore_one_recommendation` opens a fixture Official preview on a phone and finds both three-day recommendations before a Regular Workout. The production Official catalog has no optional plans. These checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_official_workout_can_be_copied_independently` opens Full Body A after a fresh migration and checks Official and Chan Flex credit, alternative separators and dumbbell requirements. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.

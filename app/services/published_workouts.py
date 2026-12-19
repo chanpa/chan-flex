@@ -248,7 +248,7 @@ def snapshot_workout(workout: Workout, releases: dict) -> dict:
 
 
 def build_workouts(
-    program_id: str,
+    program_id: str | None,
     workouts: list[PublishedWorkout],
     legacy: dict[tuple[str, str | None], dict],
     previous: dict[str, Workout] | None = None,
@@ -271,11 +271,11 @@ def build_workouts(
         Workout(
             program_id=program_id,
             name=workout.name,
-            role=workout.role,
+            role=workout.role if program_id else None,
             publication_key=workout.publication_key,
             recommendation=workout.recommendation,
             reminder=schedule(workout),
-            day_number=day,
+            day_number=day if program_id else None,
             notes=workout.notes,
             exercises=[
                 WorkoutExercise(

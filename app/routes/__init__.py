@@ -14,6 +14,7 @@ from app.routes import (
     settings,
     user,
     workout,
+    workout_publication,
 )
 from app.services import visits
 from app.services.dashboard import DashboardService
@@ -63,6 +64,7 @@ def register_routes(app: FastAPI):
     app.include_router(exercises.router)
     app.include_router(progress.router)
     app.include_router(program.router)
+    app.include_router(workout_publication.router)
     app.include_router(workout.library_router)
     app.include_router(
         workout.router,

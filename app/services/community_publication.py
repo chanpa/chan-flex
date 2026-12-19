@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import CommunityProgram, Program, Exercise
+from app.db.models import CommunityProgram, Program, Exercise, WorkoutListing
 from app.services.exercise_publication import Release, publication
 from app.repositories.program_repo import ProgramRepository
 from app.services.community_revisions import capture_revision
@@ -45,7 +45,7 @@ def snapshot_program(program: Program, releases: tuple[Release, ...] = ()) -> di
 @dataclass(frozen=True)
 class PublicationPreview:
     snapshot: dict
-    listing: CommunityProgram | None
+    listing: CommunityProgram | WorkoutListing | None
     source_id: str | None = None
     source_author: str | None = None
     releases: tuple[Release, ...] = ()
@@ -116,58 +116,15 @@ class CommunityPublications:
         options = [
             (w.id, item) for w in program.available_workouts for item in w.exercises
         ]
-        if lock:
-            # Serialize redistribution against withdrawal by other authors.
-            await self.db.execute(
-                select(Exercise)
-                .where(
-                    Exercise.id.in_([item.exercise_id for _, item in options]),
-                    Exercise.source_id.is_not(None),
-                )
-                .options(selectinload(Exercise.muscles))
-                .order_by(Exercise.id)
-                .with_for_update()
-                .execution_options(populate_existing=True)
-            )
-        choices = []
-        drafts = {}
-        blocked = False
-        for workout_id, item in options:
-            exercise = item.exercise
-            if exercise.is_shared and not exercise.is_archived:
-                continue
-            choices.append(
-                (
-                    workout_id,
-                    item.id,
-                    item.prescribed_name,
-                    (item.reviewed_exercise or {}).get("author"),
-                )
-            )
-            if exercise.is_shared or exercise.created_by != self.author_id:
-                blocked = True
-                continue
-            if exercise.id not in drafts:
-                release = Release(
-                    exercise, await publication(self.db, exercise.id), author
-                )
-                if release.listing and release.listing.is_archived:
-                    blocked = True
-                else:
-                    drafts[exercise.id] = release
-        if approved and not choices:
-            raise PlanUnavailable("The Program no longer contains private Exercises.")
-        if (
-            blocked
-            or sorted(approved) != sorted(drafts)
-            or (drafts and not 1 <= len(author) <= 100)
-        ):
-            raise PrivateExercises(
-                choices,
-                () if blocked else drafts.values(),
-                has_listing=listing is not None,
-            )
-        releases = tuple(drafts.values())
+        releases = await review_exercises(
+            self.db,
+            self.author_id,
+            options,
+            approved,
+            author,
+            lock=lock,
+            has_listing=listing is not None,
+        )
         snapshot = snapshot_program(program, releases)
         source = await catalog.variation_source(program)
         if source:
@@ -243,3 +200,58 @@ class CommunityPublications:
         listing.withdrawn = False
         await self.db.commit()
         return None
+
+
+async def review_exercises(
+    db, author_id, options, approved, author, *, lock, has_listing
+):
+    if lock:
+        # Serialize redistribution against withdrawal by other authors.
+        await db.execute(
+            select(Exercise)
+            .where(
+                Exercise.id.in_([item.exercise_id for _, item in options]),
+                Exercise.source_id.is_not(None),
+            )
+            .options(selectinload(Exercise.muscles))
+            .order_by(Exercise.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    choices = []
+    drafts = {}
+    blocked = False
+    for workout_id, item in options:
+        exercise = item.exercise
+        if exercise.is_shared and not exercise.is_archived:
+            continue
+        choices.append(
+            (
+                workout_id,
+                item.id,
+                item.prescribed_name,
+                (item.reviewed_exercise or {}).get("author"),
+            )
+        )
+        if exercise.is_shared or exercise.created_by != author_id:
+            blocked = True
+            continue
+        if exercise.id not in drafts:
+            release = Release(exercise, await publication(db, exercise.id), author)
+            if release.listing and release.listing.is_archived:
+                blocked = True
+            else:
+                drafts[exercise.id] = release
+    if approved and not choices:
+        raise PlanUnavailable("The plan no longer contains private Exercises.")
+    if (
+        blocked
+        or sorted(approved) != sorted(drafts)
+        or (drafts and not 1 <= len(author) <= 100)
+    ):
+        raise PrivateExercises(
+            choices,
+            () if blocked else drafts.values(),
+            has_listing=has_listing,
+        )
+    return tuple(drafts.values())

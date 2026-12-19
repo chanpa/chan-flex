@@ -2226,6 +2226,7 @@ async def test_restore_one_of_two_placements(
         assert (await client.post(url + "/publish", data=data)).status_code == 303
 
     await publish()
+    assert "No published Workouts yet" in (await client.get("/workouts/published")).text
     listing = await reload_publication(db_session)
     public = f"/programs/discover/{listing.id}"
     viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")

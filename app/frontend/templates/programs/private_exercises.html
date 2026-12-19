@@ -5,7 +5,8 @@
     <nav class="breadcrumbs" aria-label="Breadcrumb">
         / <a href="/programs">Library</a>
         {% if error.has_listing %}
-            / <a href="/programs/published">Published</a>
+            {% set published_path = '/workouts/published' if library_id else '/programs/published' %}
+            / <a href="{{ published_path }}">Published</a>
         {% endif %}
         / Private Exercises
     </nav>
@@ -14,7 +15,7 @@
     {% if error.drafts %}
         <form
             method="post"
-            action="/programs/{{ program_id }}/publish/preview"
+            action="{% if library_id %}/workouts/{{ library_id }}{% else %}/programs/{{ program_id }}{% endif %}/publish/preview"
             class="space-y-3 mb-6"
         >
             <label
@@ -23,7 +24,17 @@
                     required
                     maxlength="100"
                     name="display_name"
+                    value="{{ details.display_name if library_id else '' }}"
             /></label>
+            {% if library_id %}
+                {% for field in ['usage','frequency'] %}
+                    <input
+                        type="hidden"
+                        name="{{ field }}"
+                        value="{{ details[field] }}"
+                    />
+                {% endfor %}
+            {% endif %}
             {% for release in error.drafts %}
                 <label class="block"
                     ><input
@@ -33,7 +44,8 @@
                         value="{{ release.draft.id }}"
                     />
                     {{ release.action }} {{ release.draft.name }} in Discover
-                    with this Program</label
+                    with this
+                    {{ "Workout" if library_id else "Program" }}</label
                 >
             {% endfor %}
             <button class="btn-primary">Preview all publications</button>
@@ -44,11 +56,15 @@
             <li>
                 <a
                     class="btn-primary"
-                    href="/programs/{{ program_id }}/workouts/{{ workout_id }}?edit_id={{ option_id }}#exercise-editor"
+                    href="{% if not library_id %}/programs/{{ program_id }}{% endif %}/workouts/{{ workout_id }}?edit_id={{ option_id }}#exercise-editor"
                     >Replace {{ exercise_label(name, author) }}</a
                 >
             </li>
         {% endfor %}
     </ul>
-    <a class="btn-ghost" href="/programs/{{ program_id }}">Cancel</a>
+    <a
+        class="btn-ghost"
+        href="{% if library_id %}/workouts/{{ library_id }}{% else %}/programs/{{ program_id }}{% endif %}"
+        >Cancel</a
+    >
 {% endblock %}

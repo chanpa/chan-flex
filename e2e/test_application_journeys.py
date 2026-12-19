@@ -2463,7 +2463,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                         "navigation", name="Discover destinations"
                     )
                     await expect(catalogs.get_by_role("link")).to_have_text(
-                        ["Programs", "Exercises"]
+                        ["Programs", "Workouts", "Exercises"]
                     )
                     await expect(
                         catalogs.locator('[aria-current="page"]')
