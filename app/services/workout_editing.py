@@ -56,9 +56,11 @@ class WorkoutEditor:
             self.groups.pop(index)
         self._number_positions(range(1, len(self.groups) + 1))
 
-    async def prescribe(self, values: WorkoutExerciseCreate) -> None:
-        exercise = await ExerciseRepository(self.db).get_by_id(values.exercise_id)
-        if exercise is None:
+    async def prescribe(self, values: WorkoutExerciseCreate, user_id: str) -> None:
+        exercise = await ExerciseRepository(self.db).get_by_id(
+            values.exercise_id, user_id
+        )
+        if exercise is None or exercise.is_archived:
             raise PlanNotFound("Exercise not found")
         if values.edit_id:
             _, original = self._find(values.edit_id)

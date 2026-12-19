@@ -46,7 +46,57 @@
             <p class="mb-4">
                 <strong>Required equipment</strong> · {{ requirements_label }}
             </p>
-            {% if exercise.created_by == current_user.id %}
+            {% if not exercise.is_shared %}
+                <details class="mb-4">
+                    <summary class="cursor-pointer">Edit details</summary>
+                    <p class="my-3">
+                        For a different movement or measurement, create a new
+                        Exercise.
+                    </p>
+                    <form
+                        method="post"
+                        class="space-y-3"
+                        action="/exercises/{{ exercise.id }}/edit{{ query_suffix }}"
+                    >
+                        <label class="block"
+                            >Description<textarea
+                                class="input-field"
+                                name="description"
+                            >
+{{ exercise.description or "" }}</textarea
+                            >
+                        </label>
+                        <label class="block"
+                            >Instructions<textarea
+                                class="input-field"
+                                name="instructions"
+                            >
+{{ exercise.instructions or "" }}</textarea
+                            >
+                        </label>
+                        <label class="block"
+                            >Video URL<input
+                                class="input-field"
+                                type="url"
+                                name="video_url"
+                                maxlength="500"
+                                value="{{ exercise.video_url or '' }}"
+                        /></label>
+                        <button class="btn-primary" type="submit">
+                            Save details
+                        </button>
+                    </form>
+                </details>
+                <form
+                    method="post"
+                    class="mb-4"
+                    action="/exercises/{{ exercise.id }}/{{ 'restore' if exercise.is_archived else 'archive' }}{{ query_suffix }}"
+                >
+                    <button class="btn-ghost" type="submit">
+                        {{ "Restore" if exercise.is_archived else "Archive" }}
+                        Exercise
+                    </button>
+                </form>
                 <details class="mb-4" {% if equipment_error %}open{% endif %}>
                     <summary class="cursor-pointer">
                         Edit required equipment
@@ -203,7 +253,7 @@
                     <span class="tag text-muted">Source</span>
                     <span
                         class="tag {{ 'accent-text' if not exercise.created_by else 'text-muted' }}"
-                        >{{ 'Official' if not exercise.created_by else 'Community' }}</span
+                        >{{ 'Official' if not exercise.created_by else 'Community' if exercise.is_shared else 'Private' }}</span
                     >
                 </div>
             </div>

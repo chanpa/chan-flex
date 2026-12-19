@@ -262,7 +262,7 @@ async def test_strength_exercise_still_requires_category_equipment_and_primary_m
 
 
 @pytest.mark.asyncio
-async def test_concurrent_exercise_submissions_create_one_shared_exercise(
+async def test_concurrent_exercise_submissions_create_one_personal_exercise(
     tmp_path, login_as
 ):
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'catalog.db'}")
@@ -311,8 +311,8 @@ async def test_concurrent_exercise_submissions_create_one_shared_exercise(
                 )
                 for _ in user_ids
             ]
-            for client, user_id in zip(clients, user_ids, strict=True):
-                login_as(client, user_id)
+            for client in clients:
+                login_as(client, user_ids[0])
 
             responses = await asyncio.gather(
                 *(client.post("/exercises", data=exercise_form()) for client in clients)
@@ -458,7 +458,8 @@ async def test_equipment_correction_keeps_exercise_filters(client):
     assert invalid.status_code == 422
     assert f'action="{escape(action)}"' in invalid.text
     assert (
-        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in invalid.text
+        'href="/exercises/mine?search=Incline&amp;type=strength&amp;limit=1"'
+        in invalid.text
     )
 
     saved = await client.post(
@@ -466,7 +467,8 @@ async def test_equipment_correction_keeps_exercise_filters(client):
     )
     assert saved.url.path == url
     assert (
-        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in saved.text
+        'href="/exercises/mine?search=Incline&amp;type=strength&amp;limit=1"'
+        in saved.text
     )
 
 
@@ -474,15 +476,110 @@ async def test_new_exercise_keeps_catalog_filters(client):
     filters = "?search=Incline&type=strength&limit=1"
     action = "/exercises" + filters
     new = await client.get("/exercises/new" + filters)
-    assert "Shared with all signed-in users" in new.text
+    assert "Private to you" in new.text
     assert f'action="{escape(action)}"' in new.text
     invalid = await client.post(action, data={})
     assert invalid.status_code == 422
-    assert "Shared with all signed-in users" in invalid.text
+    assert "Private to you" in invalid.text
     assert f'action="{escape(action)}"' in invalid.text
     assert (
-        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in invalid.text
+        'href="/exercises/mine?search=Incline&amp;type=strength&amp;limit=1"'
+        in invalid.text
     )
     saved = await client.post(action, data=exercise_form())
     assert saved.status_code == 303
-    assert saved.headers["location"] == action
+    assert saved.headers["location"] == "/exercises/mine" + filters
+
+
+async def test_personal_exercises_are_isolated_by_owner(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    visitor = User(google_id="visitor", email="visitor@example.test")
+    db_session.add(visitor)
+    await db_session.commit()
+    await db_session.refresh(visitor)
+    login_as(anonymous_client, visitor.id)
+    form = exercise_form()
+    await client.post("/exercises", data=form)
+    [mine] = await find_exercises(client, "Incline")
+    assert await find_exercises(anonymous_client, "Incline") == []
+    assert (
+        "Incline Dumbbell Press"
+        in (await client.get("/exercises/mine?search=Incline")).text
+    )
+    assert (
+        "Incline Dumbbell Press"
+        not in (await anonymous_client.get("/exercises/mine?search=Incline")).text
+    )
+    progress = f"/progress/exercises?exercise_id={mine['id']}"
+    assert "Incline Dumbbell Press" in (await client.get(progress)).text
+    assert "Incline Dumbbell Press" not in (await anonymous_client.get(progress)).text
+    url = f"/exercises/{mine['id']}"
+    assert (await anonymous_client.get(url)).status_code == 404
+    for action in ("edit", "archive", "restore", "equipment"):
+        assert (await anonymous_client.post(f"{url}/{action}")).status_code == 404
+    assert "Incline Dumbbell Press" not in (await client.get("/exercises")).text
+    assert (await anonymous_client.post("/exercises", data=form)).status_code == 303
+    [other] = await find_exercises(anonymous_client, "Incline")
+    assert other["id"] != mine["id"]
+    workout = workout_with_exercise["workout"]
+    editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    assert (
+        await client.post(editor + "/exercises", data={"exercise_id": other["id"]})
+    ).status_code == 404
+    assert (
+        await client.get(editor, params={"new_exercise": other["id"]})
+    ).status_code == 404
+    assert_name_conflict(await anonymous_client.post("/exercises", data=form))
+
+
+async def test_personal_corrections_and_archive_keep_trained_exercise(
+    client, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    await client.post("/exercises", data=exercise_form())
+    [item] = await find_exercises(client, "Incline")
+    url = f"/exercises/{item['id']}"
+    prescription = {"exercise_id": item["id"], "sets": "1", "reps": "8"}
+    assert (
+        await client.post(editor + "/exercises", data=prescription)
+    ).status_code == 303
+    session = (await client.post(editor + "/start")).headers["location"]
+    active = await client.get(session)
+    set_url = re.findall(r'data-set-url="([^"]+)"', active.text)[-1]
+    assert (
+        await client.post(
+            set_url + "/log", data={"weight_kg": "42", "reps_completed": "8"}
+        )
+    ).status_code == 200
+    assert (await client.post(session + "/finish")).status_code == 303
+    correction = {
+        "description": "Corrected setup",
+        "instructions": "Pause at bottom",
+        "video_url": "https://example.test/updated",
+    }
+    assert (
+        await client.post(
+            url + "/edit",
+            data={**correction, "name": "Other movement", "exercise_type": "cardio"},
+        )
+    ).status_code == 422
+    assert (await client.post(url + "/edit", data=correction)).status_code == 303
+    assert (await client.post(url + "/archive")).status_code == 303
+    assert await find_exercises(client, "Incline") == []
+    assert (
+        await client.post(editor + "/exercises", data=prescription)
+    ).status_code == 404
+    assert "Incline Dumbbell Press" in (await client.get(editor)).text
+    detail = await client.get(url)
+    assert all(value in detail.text for value in correction.values())
+    assert "Restore" in detail.text
+    progress = await client.get(
+        f"/progress/exercises?exercise_id={item['id']}&range=all"
+    )
+    assert "Incline Dumbbell Press" in progress.text and "42" in progress.text
+    assert "Incline Dumbbell Press" in (await client.get(session)).text
+    assert_name_conflict(await client.post("/exercises", data=exercise_form()))
+    assert (await client.post(url + "/restore")).status_code == 303
+    assert (await find_exercises(client, "Incline")) == [item]

@@ -88,7 +88,7 @@ async def test_exercise_create_validation_and_search(client, db_session, user):
         follow_redirects=False,
     )
     assert created.status_code == 303
-    assert created.headers["location"] == "/exercises"
+    assert created.headers["location"] == "/exercises/mine"
 
     exercise = await db_session.scalar(
         select(Exercise).where(Exercise.name == "Test Squat")
@@ -110,6 +110,7 @@ async def test_exercise_create_validation_and_search(client, db_session, user):
     assert search.json() == [
         {
             "id": exercise.id,
+            "private": True,
             "name": "Test Squat",
             "equipment": Equipment.BARBELL.value,
             "category": ExerciseCategory.STRENGTH.value,

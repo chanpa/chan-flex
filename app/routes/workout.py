@@ -138,6 +138,20 @@ async def get_workout(
             if edit_id
             else {"alternative_to": anchor.id, "values": {}}
         )
+    if exercise_id := request.query_params.get("new_exercise"):
+        selected = await ExerciseRepository(db).get_by_id(exercise_id, current_user.id)
+        if not selected or selected.is_archived:
+            raise HTTPException(status_code=404, detail="Exercise not found")
+        add_form = build_add_exercise_form(
+            {
+                "edit_id": edit_id,
+                "alternative_to": alternative_to,
+                "sets": "3",
+                "reps": "10",
+                "rest_seconds": "90",
+            },
+            selected,
+        )
     return await _render_workout_detail(
         request, db, program, workout, current_user, add_form=add_form
     )
@@ -214,7 +228,7 @@ async def add_exercise(
                     break
             else:
                 selected = await ExerciseRepository(db).get_by_id(
-                    str(form["exercise_id"])
+                    str(form["exercise_id"]), current_user.id
                 )
         return await _render_workout_detail(
             request,

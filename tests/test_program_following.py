@@ -657,24 +657,22 @@ async def test_failed_follow_leaves_no_program_and_can_be_retried(
 
 @pytest.mark.parametrize("official_alias_taken", [False, True])
 async def test_follow_resolves_cardio_when_the_published_name_is_taken(
-    client, listing, official_alias_taken
+    client, listing, official_alias_taken, db_session, user
 ):
     names = ["Treadmill Walking"]
     if official_alias_taken:
         names.append("Treadmill Walking (Official)")
+    # Existing shared contributions can still occupy both catalog names.
     for name in names:
-        collision = await client.post(
-            "/exercises",
-            data={
-                "name": name,
-                "exercise_type": "strength",
-                "category": "strength",
-                "equipment": "barbell",
-                "muscles[0][muscle]": "chest",
-                "muscles[0][role]": "primary",
-            },
+        db_session.add(
+            Exercise(
+                name=name,
+                created_by=user.id,
+                category=ExerciseCategory.STRENGTH,
+                equipment=Equipment.BARBELL,
+            )
         )
-        assert collision.status_code == 303
+    await db_session.commit()
     followed = await client.post(follow_url(listing))
     if official_alias_taken:
         assert followed.status_code == 409
@@ -731,7 +729,7 @@ async def test_two_accounts_reuse_the_official_exercise_without_changing_the_cus
         _, first, second = copy.workouts[0].exercises
         assert first.exercise_id == second.exercise_id == official_id
 
-    custom = await exercises.get_by_id(custom_id)
+    custom = await exercises.get_by_id(custom_id, user.id)
     assert custom.name == "Treadmill Walking"
     assert custom.created_by == user.id
     assert custom.description == "My uphill walk"

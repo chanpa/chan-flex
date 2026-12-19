@@ -3,8 +3,13 @@
 {% macro breadcrumb(label) %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/programs/discover">Discover</a> /
-            <a href="/exercises{{ query_suffix }}">Exercises</a> /
+            {% if exercise and exercise.is_shared %}
+                / <a href="/programs/discover">Discover</a> /
+                <a href="/exercises{{ query_suffix }}">Exercises</a> /
+            {% else %}
+                / <a href="/programs">Library</a> /
+                <a href="/exercises/mine{{ query_suffix }}">Exercises</a> /
+            {% endif %}
             <span class="breadcrumb-active">{{ label }}</span>
         </nav>
     </div>

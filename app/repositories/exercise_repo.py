@@ -32,12 +32,16 @@ class ExerciseFilters:
             self.muscle = self.category = None
 
 
+def visible_to(user_id: str):
+    return Exercise.is_shared | (Exercise.created_by == user_id)
+
+
 class ExerciseRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    def _matching(self, filters: ExerciseFilters):
-        query = select(Exercise).where(Exercise.is_shared)
+    def _matching(self, filters: ExerciseFilters, scope):
+        query = select(Exercise).where(scope)
         if filters.muscle:
             query = query.join(ExerciseMuscle).where(
                 ExerciseMuscle.muscle == filters.muscle
@@ -54,18 +58,28 @@ class ExerciseRepository:
             query = query.where(Exercise.name.ilike(f"%{filters.search}%"))
         return query.order_by(Exercise.name)
 
-    async def quick_matches(self, filters: ExerciseFilters) -> list[Exercise]:
-        query = self._matching(filters).limit(10)
+    async def quick_matches(
+        self, filters: ExerciseFilters, user_id: str
+    ) -> list[Exercise]:
+        query = self._matching(
+            filters, visible_to(user_id) & ~Exercise.is_archived
+        ).limit(10)
         return list(await self.session.scalars(query))
 
     async def get_all(
         self,
         filters: ExerciseFilters | None = None,
         *,
+        owner_id: str | None = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[list[Exercise], int]:
-        query = self._matching(filters or ExerciseFilters())
+        scope = (
+            Exercise.is_shared
+            if owner_id is None
+            else (~Exercise.is_shared & (Exercise.created_by == owner_id))
+        )
+        query = self._matching(filters or ExerciseFilters(), scope)
         count_query = select(func.count()).select_from(query.order_by(None).subquery())
         total = await self.session.scalar(count_query)
 
@@ -79,11 +93,16 @@ class ExerciseRepository:
             select(func.count(Exercise.id)).where(Exercise.is_shared)
         )
 
-    async def get_by_id(self, exercise_id: str) -> Exercise | None:
+    async def get_by_id(
+        self, exercise_id: str, user_id: str | None = None
+    ) -> Exercise | None:
         result = await self.session.execute(
             select(Exercise)
             .options(selectinload(Exercise.muscles))
-            .where(Exercise.id == exercise_id, Exercise.is_shared)
+            .where(
+                Exercise.id == exercise_id,
+                visible_to(user_id) if user_id else Exercise.is_shared,
+            )
         )
         return result.scalar_one_or_none()
 
@@ -97,7 +116,7 @@ class ExerciseRepository:
         muscles = values.pop("muscles")
         statement = (
             insert(Exercise)
-            .values(**values, created_by=user_id)
+            .values(**values, created_by=user_id, is_shared=user_id is None)
             .on_conflict_do_nothing()
             .returning(Exercise.id)
         )

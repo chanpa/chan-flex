@@ -9,7 +9,9 @@ from sqlalchemy import (
     ForeignKey,
     String,
     Text,
-    UniqueConstraint,
+    Index,
+    text,
+    false,
     func,
     true,
 )
@@ -96,8 +98,25 @@ class Exercise(Base):
     is_shared: Mapped[bool] = mapped_column(
         Boolean, server_default=true(), default=True
     )
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
     __table_args__ = (
-        UniqueConstraint("name", "is_shared", name="uq_exercise_visibility"),
+        Index(
+            "uq_shared_name",
+            "name",
+            unique=True,
+            sqlite_where=text("is_shared"),
+            postgresql_where=text("is_shared"),
+        ),
+        Index(
+            "uq_personal_name",
+            "created_by",
+            "name",
+            unique=True,
+            sqlite_where=text("NOT is_shared"),
+            postgresql_where=text("NOT is_shared"),
+        ),
     )
     description: Mapped[str | None] = mapped_column(Text)
     exercise_type: Mapped[ExerciseType] = mapped_column(

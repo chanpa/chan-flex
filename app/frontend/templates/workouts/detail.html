@@ -410,6 +410,34 @@
                 <h2 class="display font-bold text-xl sm:text-2xl uppercase">
                     {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
                 </h2>
+                <form method="get" action="/exercises/new">
+                    <input
+                        type="hidden"
+                        name="program_id"
+                        value="{{ program.id }}"
+                    />
+                    <input
+                        type="hidden"
+                        name="workout_id"
+                        value="{{ workout.id }}"
+                    />
+                    {% if add_form and add_form.alternative_to %}
+                        <input
+                            type="hidden"
+                            name="alternative_to"
+                            value="{{ add_form.alternative_to }}"
+                        />
+                    {% elif add_form and add_form.edit_id %}
+                        <input
+                            type="hidden"
+                            name="edit_id"
+                            value="{{ add_form.edit_id }}"
+                        />
+                    {% endif %}
+                    <button class="btn-ghost text-sm" type="submit">
+                        New private Exercise
+                    </button>
+                </form>
                 {% if add_form %}
                     <a class="btn-ghost text-sm" href="{{ request.url.path }}"
                         >Cancel</a
@@ -663,7 +691,9 @@
                             const name = document.createElement("span");
                             name.className =
                                 "display font-bold uppercase text-sm sm:text-base truncate";
-                            name.textContent = exercise.name;
+                            name.textContent = exercise.private
+                                ? exercise.name + " · Private"
+                                : exercise.name;
                             const details = document.createElement("div");
                             details.className = "flex gap-1.5 shrink-0";
                             const equipment = document.createElement("span");

@@ -1,3 +1,7 @@
+from typing import Literal
+from urllib.parse import urlencode
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,6 +71,7 @@ def _new_exercise_context(form=None) -> dict:
     }
 
 
+@router.get("/mine", response_class=HTMLResponse)
 @router.get("", response_class=HTMLResponse)
 async def list_exercises(
     request: Request,
@@ -76,13 +81,18 @@ async def list_exercises(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    personal = request.url.path.endswith("/mine")
     exercises, total = await ExerciseRepository(db).get_all(
-        filters, offset=offset, limit=limit
+        filters,
+        owner_id=current_user.id if personal else None,
+        offset=offset,
+        limit=limit,
     )
     return render(
         request=request,
         template="exercises/list.html",
         context={
+            "personal": personal,
             "exercises": exercises,
             "total": total,
             "offset": offset,
@@ -101,7 +111,7 @@ async def list_exercises(
             },
         },
         current_user=current_user,
-        active_page="discover",
+        active_page="library" if personal else "discover",
     )
 
 
@@ -113,10 +123,11 @@ async def search_exercises(
     current_user: User = Depends(require_current_user),
 ):
     filters = ExerciseFilters(search=q, type=exercise_type)
-    exercises = await ExerciseRepository(db).quick_matches(filters)
+    exercises = await ExerciseRepository(db).quick_matches(filters, current_user.id)
     return [
         {
             **workout_exercise_selection(e),
+            "private": not e.is_shared,
             "equipment": e.equipment.value if e.equipment else None,
             "category": e.category.value if e.category else None,
             "activity_type": e.activity_type.value if e.activity_type else None,
@@ -135,7 +146,7 @@ async def new_exercise_form(
         template="exercises/new.html",
         context=_new_exercise_context(),
         current_user=current_user,
-        active_page="discover",
+        active_page="library",
     )
 
 
@@ -147,7 +158,7 @@ async def get_exercise(
     current_user: User = Depends(require_current_user),
 ):
     repo = ExerciseRepository(db)
-    exercise = await repo.get_by_id(exercise_id)
+    exercise = await repo.get_by_id(exercise_id, current_user.id)
     if not exercise:
         raise HTTPException(status_code=404, detail="Exercise not found")
 
@@ -189,13 +200,15 @@ def _detail(request, current_user, exercise, error=None, selected=None):
             ),
         },
         current_user=current_user,
-        active_page="discover",
+        active_page="discover" if exercise.is_shared else "library",
     )
 
 
 @router.post("", response_class=HTMLResponse)
 async def create_exercise(
     request: Request,
+    program_id: UUID | None = None,
+    workout_id: UUID | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -214,7 +227,7 @@ async def create_exercise(
                 "muscle_rows": body.muscles if body else [None],
             },
             current_user=current_user,
-            active_page="discover",
+            active_page="library",
             status_code=422,
         )
 
@@ -232,13 +245,24 @@ async def create_exercise(
                 "muscle_rows": body.muscles,
             },
             current_user=current_user,
-            active_page="discover",
+            active_page="library",
             status_code=409,
         )
 
     await db.commit()
 
-    return _exercise_redirect(request, "/exercises")
+    if program_id and workout_id:
+        params = {
+            key: request.query_params[key]
+            for key in ("edit_id", "alternative_to")
+            if key in request.query_params
+        }
+        params["new_exercise"] = exercise_id
+        return RedirectResponse(
+            f"/programs/{program_id}/workouts/{workout_id}?{urlencode(params)}#exercise-editor",
+            status_code=303,
+        )
+    return _exercise_redirect(request, "/exercises/mine")
 
 
 def _exercise_redirect(request: Request, path: str) -> RedirectResponse:
@@ -253,8 +277,8 @@ async def edit_equipment(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    exercise = await ExerciseRepository(db).get_by_id(exercise_id)
-    if not exercise or exercise.created_by != current_user.id:
+    exercise = await ExerciseRepository(db).get_by_id(exercise_id, current_user.id)
+    if not exercise or exercise.is_shared:
         raise HTTPException(status_code=404, detail="Exercise not found")
     form = await request.form()
     selected = form.getlist("requirements")
@@ -265,5 +289,32 @@ async def edit_equipment(
         )
     except ValueError as exc:
         return _detail(request, current_user, exercise, str(exc), selected)
+    await db.commit()
+    return _exercise_redirect(request, f"/exercises/{exercise_id}")
+
+
+@router.post("/{exercise_id}/{action}")
+async def manage_personal_exercise(
+    request: Request,
+    exercise_id: str,
+    action: Literal["edit", "archive", "restore"],
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    exercise = await ExerciseRepository(db).get_by_id(exercise_id, current_user.id)
+    if not exercise or exercise.is_shared:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    if action == "edit":
+        form = await request.form()
+        if set(form) - {"description", "instructions", "video_url"}:
+            raise HTTPException(
+                status_code=422,
+                detail="Create a new Exercise for a different movement or measurement.",
+            )
+        exercise.description = form.get("description") or None
+        exercise.instructions = form.get("instructions") or None
+        exercise.video_url = form.get("video_url") or None
+    else:
+        exercise.is_archived = action == "archive"
     await db.commit()
     return _exercise_redirect(request, f"/exercises/{exercise_id}")
