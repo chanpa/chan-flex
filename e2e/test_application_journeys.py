@@ -1211,6 +1211,12 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await page.get_by_role("button", name="Preview publication").click()
             await page.get_by_role("button", name="Publish Exercise").click()
             listing = page.url
+            program = browser_app["base_url"] + "/programs/" + browser_app["program_id"]
+            await page.goto(program + "/workouts/" + browser_app["workout_id"])
+            await page.get_by_placeholder("Search exercises...").fill("Coach R")
+            await page.locator("#exercise-results").get_by_text("By Coach R").click()
+            await page.get_by_role("button", name="Add to Workout").click()
+            await expect(page.get_by_text("By Coach R", exact=True)).to_be_visible()
             await second_page.goto(listing)
             await expect(
                 second_page.get_by_text("By Coach R", exact=False)

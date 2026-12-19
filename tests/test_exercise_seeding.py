@@ -358,6 +358,23 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
         ).fetchall() == [("custom", "user", 1, None), ("draft", "user", 0, None)]
         db.execute("""INSERT INTO exercises (id,name,category,equipment,created_by,created_at,is_shared,source_id,public_author)
             VALUES ('listing','Push-Up','STRENGTH','BODYWEIGHT','user','2026-01-01',1,'draft','Coach')""")
+        db.execute("INSERT INTO saved_exercises VALUES ('user','listing')")
+    downgrade = subprocess.run(
+        [sys.executable, "-m", "alembic", "downgrade", "20261219_private"],
+        env={**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{database}"},
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert downgrade.returncode != 0
+    assert "Cannot downgrade with Community Exercises" in downgrade.stderr
+    with sqlite3.connect(database) as db:
+        assert db.execute(
+            "SELECT source_id,public_author FROM exercises WHERE id='listing'"
+        ).fetchone() == ("draft", "Coach")
+        assert db.execute("SELECT * FROM saved_exercises").fetchall() == [
+            ("user", "listing")
+        ]
     assert seed(tmp_path, "default") == report(83, 3)
     upgrade("head")
     assert seed(tmp_path, "default") == report(0, 86)

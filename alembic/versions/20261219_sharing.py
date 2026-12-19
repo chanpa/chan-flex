@@ -45,6 +45,16 @@ def upgrade():
 
 
 def downgrade():
+    if context.is_offline_mode():
+        raise RuntimeError(
+            "Run online to check for Community Exercises before downgrade."
+        )
+    if op.get_bind().scalar(
+        sa.text("SELECT 1 FROM exercises WHERE source_id IS NOT NULL LIMIT 1")
+    ):
+        raise RuntimeError(
+            "Cannot downgrade with Community Exercises. Restore a pre-publication backup."
+        )
     op.drop_table("saved_exercises")
     op.drop_index("uq_shared_name", table_name="exercises")
     op.drop_index("uq_exercise_source", table_name="exercises")

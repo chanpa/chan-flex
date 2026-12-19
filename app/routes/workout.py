@@ -20,6 +20,7 @@ from app.services.plan_mutations import (
     PlanMutations,
 )
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
+from app.services.workout_editing import check_selection
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_views import (
     build_add_exercise_form,
@@ -232,6 +233,15 @@ async def add_exercise(
                 selected = await ExerciseRepository(db).get_by_id(
                     str(form["exercise_id"]), current_user.id
                 )
+                # Parsing errors can precede the editor's revision check. Never
+                # refresh the selection silently when redisplaying the form.
+                if selected:
+                    try:
+                        check_selection(selected, form.get("exercise_revision"))
+                    except PlanUnavailable as conflict:
+                        raise HTTPException(
+                            status_code=409, detail=str(conflict)
+                        ) from conflict
         return await _render_workout_detail(
             request,
             db,

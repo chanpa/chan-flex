@@ -1869,6 +1869,9 @@ async def test_exercise_consent_across_alternatives(
             },
         )
     ).status_code == 303
+    stale = await client.post(url, data=data)
+    assert stale.status_code == 409
+    assert "Review a fresh preview" in stale.text
     corrected = publication_data_with_preview_digest((await client.get(url)).text)
     assert (await client.post(url, data=corrected)).status_code == 303
     assert "New cue" not in (await reader.get(public)).text

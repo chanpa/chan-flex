@@ -5,7 +5,7 @@ from itertools import groupby
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Workout, WorkoutExercise
+from app.db.models import Exercise, Workout, WorkoutExercise
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutExerciseCreate
@@ -16,6 +16,13 @@ from app.services.cardio_targets import (
 )
 from app.services.exercise_revisions import prescribed_exercise
 from app.services.plan_writes import PlanNotFound, PlanUnavailable
+
+
+def check_selection(exercise: Exercise, revision: object) -> None:
+    if exercise.revisions and revision != str(len(exercise.revisions)):
+        raise PlanUnavailable(
+            "Review the current Exercise before adding it to this Workout."
+        )
 
 
 class WorkoutEditor:
@@ -84,6 +91,7 @@ class WorkoutEditor:
             )
             if exercise is None or exercise.is_archived:
                 raise PlanNotFound("Exercise not found")
+            check_selection(exercise, values.exercise_revision)
         prescription = build_prescription(exercise, values)
         option = self._option_for(values)
         if option is not original and exercise.revisions:

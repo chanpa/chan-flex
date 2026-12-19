@@ -381,7 +381,15 @@ async def edit_equipment(
             EquipmentContext(context.name, category or None, context.activity_type),
         )
     except ValueError as exc:
-        return _detail(request, current_user, exercise, str(exc), selected, category)
+        return _detail(
+            request,
+            current_user,
+            exercise,
+            str(exc),
+            selected,
+            category,
+            listing=await publication(db, exercise.id),
+        )
     exercise.equipment = Equipment(category) if category else None
     exercise.requirements = requirements
     await db.commit()
@@ -510,7 +518,12 @@ async def manage_personal_exercise(
             )
         if message := video_url_error(form.get("video_url")):
             return _detail(
-                request, current_user, exercise, draft=form, edit_error=message
+                request,
+                current_user,
+                exercise,
+                draft=form,
+                edit_error=message,
+                listing=await publication(db, exercise.id),
             )
         exercise.description = form.get("description") or None
         exercise.instructions = form.get("instructions") or None

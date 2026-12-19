@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.application import create_app
 from app.db.base import Base
-from app.db.models import User
+from app.db.models import Exercise, User
 from app.dependencies import get_db
 
 
@@ -736,6 +736,25 @@ def publication_token(response):
     return re.search(r'name="preview_digest"\s+value="([^"]+)"', response.text)[1]
 
 
+async def test_find_author_beyond_picker_limit(client, db_session):
+    db_session.add_all(
+        [
+            Exercise(
+                id=f"listing-{i:02}",
+                name="Floor Press",
+                source_id=f"draft-{i}",
+                public_author=f"Coach {i:02}",
+            )
+            for i in range(11)
+        ]
+    )
+    await db_session.commit()
+    first = await find_exercises(client, "Floor Press")
+    assert len(first) == 10 and all(item["author"] != "Coach 10" for item in first)
+    [match] = await find_exercises(client, "Floor Press by Coach 10")
+    assert match["id"] == "listing-10" and match["author"] == "Coach 10"
+
+
 async def test_exercise_release_consent(client, anonymous_client, login_as, db_session):
     visitor = User(google_id="visitor", email="visitor@example.test")
     db_session.add(visitor)
@@ -759,10 +778,20 @@ async def test_exercise_release_consent(client, anonymous_client, login_as, db_s
         published = await author.post(url, data=data)
         assert published.status_code == 303
         listing = published.headers["location"]
+        for action, invalid in [
+            ("/edit", {"video_url": "https://example.test/".ljust(501, "x")}),
+            ("/equipment", {"equipment": "invalid"}),
+        ]:
+            error = await author.post(path + action, data=invalid)
+            assert error.status_code == 422
+            assert "Withdraw Exercise" in error.text and f'value="{name}"' in error.text
+            assert f'href="{listing}"' in error.text
         await author.post(path + "/edit", data={"instructions": "Secret draft"})
         page = await client.get(listing)
         assert "Slow descent" in page.text and "Secret draft" not in page.text
         assert "visitor@example.test" not in page.text
+    [match] = await find_exercises(client, "coach b")
+    assert match["author"] == "Coach B" and match["id"] == listing.split("/")[-1]
     results = await client.get("/exercises?search=Incline")
     assert "Coach A" in results.text and "Coach B" in results.text
     assert (await client.post(url + "/preview", data=data)).status_code == 404
@@ -844,7 +873,14 @@ async def test_adopt_reviewed_exercise(client, workout_with_exercise):
         return (await client.post(path + "/publish", data=form)).headers["location"]
 
     listing = await publish()
-    prescription = {"exercise_id": listing.split("/")[-1], "sets": "1", "reps": "8"}
+    [selection] = [
+        e for e in await find_exercises(client, "Incline") if e.get("author")
+    ]
+    prescription = {"exercise_id": selection["id"], "sets": "1", "reps": "8"}
+    assert (
+        await client.post(editor + "/exercises", data=prescription)
+    ).status_code == 409
+    prescription["exercise_revision"] = selection["revision"]
     assert (
         await client.post(editor + "/exercises", data=prescription)
     ).status_code == 303
@@ -865,6 +901,18 @@ async def test_adopt_reviewed_exercise(client, workout_with_exercise):
         },
     )
     await publish()
+    option = re.search(
+        r'href="\?edit_id=([^#]+)#exercise-editor"', (await client.get(editor)).text
+    )[1]
+    invalid = await client.post(
+        editor + "/exercises", data={**prescription, "sets": "oops"}
+    )
+    assert invalid.status_code == 409
+    for edit_id in ("", option):
+        stale = await client.post(
+            editor + "/exercises", data={**prescription, "edit_id": edit_id}
+        )
+        assert stale.status_code == 409
     page = await client.get(editor)
     assert "Lower slowly" in page.text
     assert (

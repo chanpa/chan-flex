@@ -465,6 +465,9 @@
                     >
                 {% endif %}
             </div>
+            <p class="text-sm text-muted mb-2">
+                Search by Exercise name or public author.
+            </p>
             <div class="exercise-search-wrapper mb-3 sm:mb-4">
                 <input
                     type="text"
@@ -510,6 +513,11 @@
                     type="hidden"
                     name="exercise_id"
                     id="selected-exercise-id"
+                />
+                <input
+                    type="hidden"
+                    name="exercise_revision"
+                    id="selected-exercise-revision"
                 />
                 <div
                     class="flex items-center gap-3 mb-4 p-3 bg-elevated border border-theme"
@@ -766,8 +774,12 @@
                 const cardio = exercise.exercise_type === "cardio";
                 document.getElementById("selected-exercise-id").value =
                     exercise.id;
+                document.getElementById("selected-exercise-revision").value =
+                    exercise.revision || "";
                 document.getElementById("selected-exercise-name").textContent =
-                    exercise.name;
+                    exercise.author
+                        ? exercise.name + " by " + exercise.author
+                        : exercise.name;
                 document.getElementById("selected-private").hidden =
                     !exercise.private;
                 const strengthTargets =
@@ -804,6 +816,8 @@
             }
             function clearSelection() {
                 document.getElementById("selected-exercise-id").value = "";
+                document.getElementById("selected-exercise-revision").value =
+                    "";
                 document.getElementById("selected-exercise-name").textContent =
                     "";
                 document

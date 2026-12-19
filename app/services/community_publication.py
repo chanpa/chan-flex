@@ -27,6 +27,7 @@ class PrivateExercises(PlanUnavailable):
 
 
 def snapshot_program(program: Program, releases: tuple[Release, ...] = ()) -> dict:
+    reviewed = {release.draft.id: release.details for release in releases}
     return {
         "name": program.name,
         "description": program.description or "",
@@ -34,9 +35,7 @@ def snapshot_program(program: Program, releases: tuple[Release, ...] = ()) -> di
         "rest_days": program.rest_days,
         "duration_weeks": program.duration_weeks,
         "workouts": [
-            snapshot_workout(
-                workout, {release.draft.id: release.details for release in releases}
-            )
+            snapshot_workout(workout, reviewed)
             for workout in program.workouts
             if not workout.is_archived
         ],
@@ -144,6 +143,8 @@ class CommunityPublications:
                     blocked = True
                 else:
                     drafts[exercise.id] = release
+        if approved and not choices:
+            raise PlanUnavailable("The Program no longer contains private Exercises.")
         if (
             blocked
             or sorted(approved) != sorted(drafts)

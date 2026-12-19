@@ -55,7 +55,9 @@ class ExerciseRepository:
         if filters.activity_type:
             query = query.where(Exercise.activity_type == filters.activity_type)
         if filters.search:
-            query = query.where(Exercise.name.ilike(f"%{filters.search}%"))
+            label = Exercise.name + " by " + Exercise.public_author
+            pattern = f"%{filters.search}%"
+            query = query.where(Exercise.name.ilike(pattern) | label.ilike(pattern))
         return query.order_by(Exercise.name, Exercise.id)
 
     async def quick_matches(
