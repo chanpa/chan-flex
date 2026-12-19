@@ -35,3 +35,5 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 `test_official_timed_plank_and_two_sides` checks a fixture Official preview shows 20 seconds, 3 kg and Separate. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_supplementary_only_publication_and_private_copy` excludes an optional plan from frequency results and separates optional Workouts from Regular frequency in a mixed preview. Official examples remain Regular. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_restore_one_recommendation` opens a fixture Official preview on a phone and finds both three-day recommendations before a Regular Workout. The production Official catalog has no optional plans. These checks use SQLite. PostgreSQL remains unverified locally.

@@ -126,21 +126,18 @@ class PublishedWorkout:
     role: str = "regular"
     recommendation: dict | None = None
     publication_key: str | None = None
+    count_scope: str = "same"
+
+    @property
+    def recommended_rule(self) -> dict:
+        rule = self.recommendation or {"mode": "manual"}
+        if rule["mode"] == "count":
+            return {**rule, "scope": self.count_scope}
+        return rule
 
     @property
     def recommendation_label(self):
-        rule = self.recommendation or {}
-        mode = rule.get("mode", "manual")
-        if mode == "manual":
-            label = "Manual only"
-        elif mode == "weekdays":
-            label = ", ".join(rule["weekdays"])
-        else:
-            unit = "Regular finishes" if mode == "count" else mode
-            label = f"Every {rule['every']} {unit}"
-        if rule.get("placement") in ("before", "after"):
-            label += f" · {rule['placement'].title()} Regular Workout"
-        return label
+        return schedule_label(self.recommended_rule)
 
     def options(self) -> dict[tuple[int, int], PublishedOption]:
         return {
@@ -150,12 +147,34 @@ class PublishedWorkout:
         }
 
 
+def schedule_label(rule: dict) -> str:
+    mode = rule.get("mode", "manual")
+    if mode == "manual":
+        label = "Manual only"
+    elif mode == "weekdays":
+        label = ", ".join(rule["weekdays"])
+    else:
+        unit = "Regular finishes" if mode == "count" else mode
+        label = f"Every {rule['every']} {unit}"
+    if mode == "count":
+        label += {
+            "same": " in this Program",
+            "all": " across all followed Programs",
+            "selected": " across selected Programs",
+        }[rule["scope"]]
+    if rule.get("placement") in ("before", "after"):
+        label += f" · {rule['placement'].title()} Regular Workout"
+    return label
+
+
 def published_workouts(snapshot: dict) -> list[PublishedWorkout]:
+    mixed = any(w.get("role", "regular") == "regular" for w in snapshot["workouts"])
     return [
         PublishedWorkout(
             name=workout["name"],
             role=workout.get("role", "regular"),
             recommendation=workout.get("recommendation"),
+            count_scope="same" if mixed else "all",
             publication_key=workout.get("publication_key"),
             notes=workout.get("notes"),
             positions=[
@@ -234,24 +253,18 @@ def build_workouts(
     legacy: dict[tuple[str, str | None], dict],
     previous: dict[str, Workout] | None = None,
 ) -> list[Workout]:
-    scope = "same" if any(w.role == "regular" for w in workouts) else "all"
 
     def schedule(workout):
         if workout.role != "supplementary":
             return None
+        rule = workout.recommended_rule
         old = (previous or {}).get(workout.publication_key)
         if (
             old
             and old.reminder
-            and (
-                old.reminder.get("custom")
-                or workout.recommendation == old.recommendation
-            )
+            and (old.reminder.get("custom") or rule == old.reminder["rule"])
         ):
             return {**old.reminder, "prior": [*old.reminder.get("prior", []), old.id]}
-        rule = dict(workout.recommendation or {"mode": "manual"})
-        if rule["mode"] == "count":
-            rule["scope"] = scope
         return fresh(rule)
 
     return [

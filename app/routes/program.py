@@ -660,7 +660,7 @@ async def restore_program(
         ended_run=ended_run,
         listing_id=str(form["listing_id"]) if "listing_id" in form else None,
         choice=str(form.get("choice", "")),
-        defaults=form.get("defaults") == "yes",
+        defaults=frozenset(map(str, form.getlist("defaults"))),
         token=str(form.get("review", "")),
     )
     try:

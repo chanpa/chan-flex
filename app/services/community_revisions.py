@@ -135,7 +135,7 @@ def _workout_changes(
         elif renamed:
             lines.append(title)
         if workout.role == "supplementary" and (
-            not before or not after or before.recommendation != after.recommendation
+            not before or not after or before.recommended_rule != after.recommended_rule
         ):
             lines.append(f"{title} · {workout.recommendation_label}")
         if workout.notes and notes_changed:

@@ -57,13 +57,28 @@
                     name="review"
                     value="{{ update.review }}"
                 />
-                {% if update.reminders %}
-                    <label
-                        ><input type="checkbox" name="defaults" value="yes" />
-                        Reset Supplementary schedules to published
-                        recommendations. Otherwise matching Workouts keep custom
-                        schedules.</label
-                    >
+                {% if update.overrides %}
+                    <fieldset class="space-y-3">
+                        <legend class="font-bold">
+                            Supplementary schedules
+                        </legend>
+                        <p>
+                            Leave unchecked to keep your private schedule.
+                            Restoring a recommendation restarts that schedule
+                            and clears its dates and counts.
+                        </p>
+                        {% for key, rule in update.overrides.items() %}
+                            <label class="block">
+                                <input
+                                    type="checkbox"
+                                    name="defaults"
+                                    value="{{ key }}"
+                                />
+                                {{ rule.title }} · Restore {{ rule.published }}
+                                instead of {{ rule.private }}
+                            </label>
+                        {% endfor %}
+                    </fieldset>
                 {% endif %}
                 <button class="btn-ghost" name="choice" value="adopt">
                     Confirm adoption

@@ -25,3 +25,7 @@ When someone stops following a Program, the existing archive rules apply. When r
 Each published option carries the shared Exercise ID, a content digest identifying its reviewed revision and the reviewed fields. Preserve them on the personal Workout and any published variation. Validate every option before installing the Workouts in the same transaction as the Run, schedule and revision changes. A missing, private or incompatible reference blocks the entire replacement.
 
 During online upgrade, bind name-only Community choices once to unique shared matches. Mark uncertain choices unresolved even if a future contribution reuses the name. For Official choices, use a compatible Chan Flex row or reserve the initial seed ID from the original catalog key so provisioning can follow publication. The stored ID survives subsequent renames.
+
+## Sharing Supplementary Workouts
+
+Review each placement and all its Exercise alternatives as part of the Program. A personal Workout needs no separate listing. Publish the optional cadence and placement separately from Regular weekly frequency. Derive the default count scope from the plan composition. Never publish personal Program links, reminder state or training records.

@@ -135,3 +135,96 @@ async def test_past_programs(browser_app, width):
             ).to_be_visible()
         finally:
             await browser.close()
+
+
+async def test_restore_one_recommendation(browser_app):
+    url = browser_app["base_url"]
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        db.add(
+            OfficialProgram(
+                id="optional-practice",
+                name="Optional practice",
+                description="Recovery",
+                progression="",
+                workouts=[
+                    {
+                        "name": "Practice",
+                        "role": "supplementary",
+                        "exercises": [],
+                        "publication_key": key,
+                        "recommendation": {
+                            "mode": "days",
+                            "every": 3,
+                            "placement": "before",
+                        },
+                    }
+                    for key in ("first", "second")
+                ],
+            )
+        )
+        db.commit()
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": 390, "height": 820})
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": url,
+                    }
+                ]
+            )
+            await page.goto(url + "/programs/discover/optional-practice")
+            await expect(
+                page.get_by_text("Every 3 days · Before Regular Workout")
+            ).to_have_count(2)
+            await page.get_by_role("button", name="Follow Program").click()
+            copy = page.url
+            links = page.locator('a[href*="/workouts/"]').filter(has_text="Practice")
+            await expect(links).to_have_count(2)
+            for i in range(2):
+                path = await links.nth(i).get_attribute("href")
+                response = await page.request.post(
+                    url + path + "/reminder",
+                    form={"mode": "weeks", "every": i + 2, "first": f"2033-01-1{i}"},
+                )
+                assert response.ok
+            with Session(engine) as db:
+                publication = db.get(OfficialProgram, "optional-practice")
+                publication.revision = 2
+                publication.workouts = [
+                    publication.workouts[0],
+                    {
+                        **publication.workouts[1],
+                        "recommendation": {"mode": "days", "every": 5},
+                    },
+                ]
+                db.commit()
+            await page.get_by_role("button", name="Stop Following", exact=True).click()
+            await page.goto(copy)
+            await page.get_by_role("button", name="Restore Program").click()
+            first = page.get_by_label("Workout 1 · Practice · Restore Every 3 days")
+            second = page.get_by_label("Workout 2 · Practice · Restore Every 5 days")
+            await expect(first).not_to_be_checked()
+            await expect(second).not_to_be_checked()
+            await second.check()
+            await page.get_by_role("button", name="Confirm adoption").click()
+            await expect(page).to_have_url(copy)
+            for i, (mode, interval, first_date) in enumerate(
+                [("weeks", "2", "2033-01-10"), ("days", "5", "")]
+            ):
+                await links.nth(i).click()
+                await page.get_by_text("Private schedule", exact=True).click()
+                await expect(page.get_by_label("Reminder cadence")).to_have_value(mode)
+                await expect(page.get_by_label("Interval size")).to_have_value(interval)
+                await expect(page.get_by_label("First due date")).to_have_value(
+                    first_date
+                )
+                await page.goto(copy)
+        finally:
+            await browser.close()
+            engine.dispose()

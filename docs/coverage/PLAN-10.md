@@ -37,3 +37,5 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_timed_choice_publication_and_review` checks the owner preview before each publication and verifies the 35-second alternative reaches a follower. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_supplementary_only_publication_and_private_copy` publishes without a frequency field and updates the listing with three Regular sessions per week. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_restore_one_of_two_placements` publishes two placements of one personal Workout directly with distinct intervals. `test_review_supplementary_defaults` excludes a selected Program ID and first date from the snapshot and the private cadence and date from previews. `test_private_alternative_blocks_preview_and_confirmation` covers revalidation. These checks use SQLite. PostgreSQL remains unverified locally.

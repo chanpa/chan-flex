@@ -1962,7 +1962,12 @@ async def test_supplementary_only_publication_and_private_copy(
     placement = f"{url}/workouts/{items['workout'].id}"
     edit = {"name": "Extra practice", "role": "supplementary"}
     assert (await client.post(placement + "/edit", data=edit)).status_code == 303
+    recommendation = {"action": "recommend", "mode": "count", "every": 2}
+    assert (
+        await client.post(placement + "/reminder", data=recommendation)
+    ).status_code == 303
     preview = (await client.get(url + "/publish")).text
+    assert "Every 2 Regular finishes across all followed Programs" in preview
     assert "Supplementary Workouts" in preview
     assert 'name="weekly_frequency"' not in preview
     form = publication_data_with_preview_digest(preview)
@@ -1994,6 +1999,7 @@ async def test_supplementary_only_publication_and_private_copy(
         await client.post(url + "/workouts", data={"name": "Main lift"})
     ).status_code == 303
     mixed = (await client.get(url + "/publish")).text
+    assert "Every 2 Regular finishes in this Program" in mixed
     assert "Regular only" in mixed
     assert (
         await client.post(
@@ -2004,6 +2010,23 @@ async def test_supplementary_only_publication_and_private_copy(
     assert "3 sessions per week (Regular only)" in " ".join(updated.split())
     assert updated.rindex("Main lift") < updated.rindex("Supplementary Workouts")
     assert "Main lift" not in (await anonymous_client.get(copy)).text
+
+    async def private_schedule():
+        plan = (await anonymous_client.get(copy)).text
+        workout = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', plan)[-1]
+        return compact_html((await anonymous_client.get(workout)).text)
+
+    assert 'value="all" selected' in await private_schedule()
+    await anonymous_client.post(copy + "/archive")
+    review = compact_html((await anonymous_client.post(copy + "/restore")).text)
+    assert "Every 2 Regular finishes across all followed Programs" in review
+    assert "Every 2 Regular finishes in this Program" in review
+    token = review.split('name="review" value="')[1].split('"')[0]
+    confirm = {"choice": "adopt", "review": token}
+    assert (
+        await anonymous_client.post(copy + "/restore", data=confirm)
+    ).status_code == 303
+    assert 'value="same" selected' in await private_schedule()
 
 
 @pytest.mark.parametrize(
@@ -2056,6 +2079,7 @@ async def test_review_supplementary_defaults(
             await client.post(placement + "/reminder", data=setting)
         ).status_code == 303
         preview = (await client.get(url + "/publish")).text
+        assert "2032-01-11" not in preview and "17 Regular finishes" not in preview
         assert f"Every {interval} days · After" in preview
         data = publication_data_with_preview_digest(preview)
         del data["weekly_frequency"]
@@ -2091,7 +2115,9 @@ async def test_review_supplementary_defaults(
         await follower.post(placement + "/reminder", data=private)
     ).status_code == 404
     original = "Manual only" if legacy else "Every 3 days · After"
-    assert original in (await follower.get(public)).text
+    page = (await follower.get(public)).text
+    assert original in page
+    assert "2032-01-11" not in page and "17 Regular finishes" not in page
     copy = (await follower.post(public + "/follow")).headers["location"]
 
     async def copied():
@@ -2128,7 +2154,7 @@ async def test_review_supplementary_defaults(
     token = review.split('name="review" value="')[1].split('"')[0]
     confirm = {"choice": "adopt", "review": token}
     if restore_defaults:
-        confirm["defaults"] = "yes"
+        (confirm["defaults"],) = findall('name="defaults" value="([^"]+)"', review)
     assert (await follower.post(copy + "/restore", data=confirm)).status_code == 303
     dashboard = (await follower.get("/")).text
     keep = not restore_defaults and revision != "ambiguous"
@@ -2172,3 +2198,75 @@ async def test_manual_placement_preview_and_review(
     review = compact_html((await follower.post(copy + "/restore")).text)
     assert "Manual only · Before Regular Workout" in review
     assert "Manual only · After Regular Workout" in review
+
+
+async def test_restore_one_of_two_placements(
+    fail_commit, client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    url = f"/programs/{items['program'].id}"
+    regular = f"{url}/workouts/{items['workout'].id}"
+    source = (await client.post(regular + "/save")).headers["location"]
+    for interval in (3, 7):
+        placement = (
+            await client.post(
+                url + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+            )
+        ).headers["location"]
+        edit = {"name": "Practice", "role": "supplementary"}
+        assert (await client.post(placement + "/edit", data=edit)).status_code == 303
+        rule = {"action": "recommend", "mode": "days", "every": interval}
+        assert (
+            await client.post(placement + "/reminder", data=rule)
+        ).status_code == 303
+
+    async def publish():
+        preview = (await client.get(url + "/publish")).text
+        data = publication_data_with_preview_digest(preview)
+        assert (await client.post(url + "/publish", data=data)).status_code == 303
+
+    await publish()
+    listing = await reload_publication(db_session)
+    public = f"/programs/discover/{listing.id}"
+    viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")
+    db_session.add(viewer)
+    await db_session.commit()
+    follower = anonymous_client
+    login_as(follower, viewer.id)
+    page = compact_html((await follower.get(public)).text)
+    assert "3 sessions per week (Regular only)" in page
+    assert "Every 3 days" in page and "Every 7 days" in page
+    copy = (await follower.post(public + "/follow")).headers["location"]
+    _, first, second = findall(
+        f'href="({copy}/workouts/[a-f0-9-]+)"', (await follower.get(copy)).text
+    )
+    for path, interval in ((first, 11), (second, 13)):
+        private = {"mode": "weeks", "every": interval, "first": f"2032-01-{interval}"}
+        assert (
+            await follower.post(path + "/reminder", data=private)
+        ).status_code == 303
+    await client.post(placement + "/reminder", data={**rule, "every": 5})
+    await publish()
+    await follower.post(copy + "/archive")
+    review = compact_html((await follower.post(copy + "/restore")).text)
+    assert "Every 11 weeks" in review and "Every 13 weeks" in review
+    assert "Every 7 days" in review and "Every 5 days" in review
+    token = review.split('name="review" value="')[1].split('"')[0]
+    keep, reset = findall('name="defaults" value="([^"]+)"', review)
+    assert keep != reset
+    confirm = {"choice": "adopt", "review": token, "defaults": reset}
+    invalid = {**confirm, "defaults": [reset, "unreviewed"]}
+    assert (await follower.post(copy + "/restore", data=invalid)).status_code == 409
+    await client.post(placement + "/reminder", data={**rule, "every": 6})
+    await publish()
+    stale = await follower.post(copy + "/restore", data=confirm)
+    assert stale.status_code == 409 and "Every 6 days" in stale.text
+    token = compact_html(stale.text).split('name="review" value="')[1].split('"')[0]
+    confirm["review"] = token
+    with fail_commit():
+        await follower.post(copy + "/restore", data=confirm)
+    retry = compact_html((await follower.post(copy + "/restore")).text)
+    assert token in retry and "Every 11 weeks" in retry and "Every 13 weeks" in retry
+    assert (await follower.post(copy + "/restore", data=confirm)).status_code == 303
+    dashboard = (await follower.get("/")).text
+    assert "Due 2032-01-11" in dashboard and "Due 2032-01-13" not in dashboard

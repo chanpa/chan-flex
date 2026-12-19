@@ -1,15 +1,19 @@
 import hashlib
 import json
 
-from app.db.models import Program
+from app.db.models import Program, Workout
 from app.db.models.program import WEEKDAYS
 from app.services.community_publication import snapshot_program
 from app.services.community_revisions import plan_changes, publication_changes
 from app.services.program_catalog import CatalogListing
+from app.services.published_workouts import published_workouts, schedule_label
 
 
 def restart_review(
-    program: Program, ended_run: str | None, listing: CatalogListing | None
+    program: Program,
+    ended_run: str | None,
+    listing: CatalogListing | None,
+    previous: dict[str, Workout],
 ) -> dict | None:
     if not listing or listing.revision == program.source_revision:
         return None
@@ -27,7 +31,22 @@ def restart_review(
         for w in program.workouts
         if not w.is_archived and w.role == "supplementary" and w.reminder
     }
+    overrides = {}
+    for number, workout in enumerate(published_workouts(listing.snapshot), 1):
+        key = workout.publication_key
+        old = previous.get(key)
+        if (
+            workout.role == "supplementary"
+            and old
+            and (old.reminder or {}).get("custom")
+        ):
+            overrides[key] = {
+                "title": f"Workout {number} · {workout.name}",
+                "private": schedule_label(old.reminder["rule"]),
+                "published": workout.recommendation_label,
+            }
     payload = [
+        overrides,
         reminders,
         program.id,
         ended_run,
@@ -42,7 +61,7 @@ def restart_review(
         "revision": listing.revision,
         "display_name": listing.author,
         "assignments": assignments,
-        "reminders": bool(reminders),
+        "overrides": overrides,
         "review": hashlib.sha256(
             json.dumps(payload, sort_keys=True).encode()
         ).hexdigest(),
