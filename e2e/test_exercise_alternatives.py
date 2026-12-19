@@ -821,6 +821,35 @@ async def test_inline_private_alternative(browser_app):
         await expect(page.get_by_text("Quiet walking")).to_have_count(0)
 
 
+async def test_switch_between_same_name_walks(browser_app):
+    name = "Outdoor Walking"
+    async with private_workout(browser_app, "Walk options") as (page, _):
+        await prescribe(page, name, duration="10:00")
+        await page.get_by_role("link", name="Add alternative").last.click()
+        await create_private_walk(page, name)
+        await page.locator("#target-duration").fill("10:00")
+        await page.get_by_role("button", name="Add to Workout").click()
+        walks = page.get_by_role("link", name=name, exact=True)
+        await expect(walks).to_have_count(2)
+        shared_url = await walks.first.get_attribute("href")
+        private_url = await walks.last.get_attribute("href")
+        assert shared_url != private_url
+
+        await page.get_by_role("button", name="Start").click()
+        shared = page.get_by_role("button", name=name, exact=True)
+        private = page.get_by_role("button", name="Outdoor Walking Private", exact=True)
+        await expect(shared).to_be_visible()
+        await expect(private).to_be_visible()
+        await shared.click()
+        await expect(walks).to_have_attribute("href", shared_url)
+        await private.click()
+        await expect(walks).to_have_attribute("href", private_url)
+        await page.reload()
+        await expect(walks).to_have_attribute("href", private_url)
+        await shared.click()
+        await expect(walks).to_have_attribute("href", shared_url)
+
+
 async def test_matching_private_and_shared_walks(browser_app):
     name = "Outdoor Walking"
     async with private_workout(browser_app, "Matching walks") as (page, _):
