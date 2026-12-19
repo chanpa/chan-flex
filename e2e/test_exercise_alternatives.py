@@ -555,7 +555,7 @@ async def test_retry_swimming_alternative_after_invalid_distance(browser_app):
 
             await expect_swimming()
             distance = page.get_by_label("Distance (m)")
-            notes = page.get_by_label("Notes")
+            notes = page.get_by_label("Notes (optional)", exact=True)
             await distance.fill("0")
             await notes.fill("Easy laps")
             save = page.get_by_role("button", name="Save changes")
