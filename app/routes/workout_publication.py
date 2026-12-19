@@ -227,7 +227,9 @@ async def report(
     )
     if not await file_report(db, report):
         raise HTTPException(503, "We couldn't save your report. Please try again.")
-    return RedirectResponse(f"/workouts/discover/{listing_id}", 303)
+    return RedirectResponse(
+        f"/workouts/discover/{listing_id}{filters(request)['suffix']}", 303
+    )
 
 
 @router.post("/discover/{listing_id}/save")

@@ -1,4 +1,5 @@
 import re
+from html import escape, unescape
 
 import pytest
 
@@ -235,8 +236,28 @@ async def test_reports_and_copies_across_workout_revisions(
     copy = (await client.post(link + "/copy", data={"revision": "1"})).headers[
         "location"
     ]
-    assert (await client.post(link + "/report", data=report)).status_code == 303
-    assert "Report submitted" in (await client.get(link)).text
+
+    async def submit_report(query, revision):
+        preview = await client.get(link + query)
+        action = re.search(r'action="([^"]+/report[^"]*)"', preview.text)[1]
+        response = await client.post(
+            unescape(action), data={**report, "revision": revision}
+        )
+        assert response.status_code == 303
+        confirmation = compact_html(
+            (await client.get(response.headers["location"])).text
+        )
+        assert "Report submitted" in confirmation
+        return confirmation
+
+    program = (await client.post("/programs", data={"name": "Morning"})).headers[
+        "location"
+    ]
+    destination = program.split("/")[-1]
+    query = f"?q=First&source=community&setup=dumbbell&program_id={destination}"
+    confirmation = await submit_report(query, "1")
+    assert f'href="/workouts/discover{escape(query)}">Back to results' in confirmation
+    assert f'value="{destination}" selected>Morning' in confirmation
     switch(user.id)
     assert "First release" not in (await client.get(saved)).text
     assert "Private concern" not in (await client.get(link)).text
@@ -252,9 +273,8 @@ async def test_reports_and_copies_across_workout_revisions(
     assert "Second release" in (await client.get(saved)).text
     assert "Second release" in page and "Report submitted" not in page
     assert (await client.post(link + "/report", data=report)).status_code == 409
-    assert (
-        await client.post(link + "/report", data={**report, "revision": "2"})
-    ).status_code == 303
+    confirmation = await submit_report("?from_saved=true", "2")
+    assert 'href="/workouts/saved">Back to Saved' in confirmation
     switch(user.id)
     assert (
         await client.post(link + "/withdraw", data={"revision": "2"})
