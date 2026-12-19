@@ -23,3 +23,11 @@ In `tests/test_workout_submissions.py`, the prescription cases of `test_only_edi
 `test_edit_copied_swim_keeps_reviewed_units` checks a duration-only swim still gets metres for a new distance after a catalog change to cycling.
 
 `test_editing_followed_walk_adds_only_new_target_units` checks the editor selection on GET and after an invalid POST. A saved mile label survives, an existing distance with unknown units stays unlabeled and a new distance defaults to kilometres when no label was saved. This check uses HTTP.
+
+`test_inline_private_alternative` creates a walking Exercise from Add alternative at 390px, returns with the new selection, prescribes a duration and replaces the private choice with Outdoor Walking. The publication preview then opens without the private name. Desktop inline creation remains untested.
+
+`test_personal_corrections_and_archive_keep_trained_exercise` updates reps and notes on an existing archived Exercise option and reopens its editor to verify both. Adding the archived Exercise or replacing a different option with it returns 404. These checks use HTTP.
+
+`test_picker_ranks_exact_private_name_before_substrings` checks that an exact private name appears first despite ten alphabetically earlier partial matches and a difference in case.
+
+At 390px, `test_matching_private_and_shared_walks` checks that Private is fully visible in the picker for one of two Outdoor Walking results. Selecting the shared walk clears the label and selecting the private walk restores it. The saved Workout and Active Session identify the private walk. `test_inline_private_alternative` checks the same label on return from creation.

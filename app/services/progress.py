@@ -9,6 +9,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.repositories.exercise_repo import visible_to
 from app.db.models import (
     Exercise,
     Program,
@@ -801,7 +802,7 @@ class ProgressService:
 
         selected_exercise = (
             await self.session.scalar(
-                select(Exercise).where(Exercise.id == exercise_id, Exercise.is_shared)
+                select(Exercise).where(Exercise.id == exercise_id, visible_to(user_id))
             )
             if exercise_id
             else None

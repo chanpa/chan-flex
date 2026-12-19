@@ -86,7 +86,7 @@ Workout in the plan. Starting that Workout creates a Workout Session.
 | --- | --- |
 | [Program](../app/db/models/program.py#L21) | A user's training plan with optional duration in weeks. Its workouts are ordered by day number. |
 | [Workout](../app/db/models/program.py#L50) | A reusable plan within a program, with a name, optional notes, and ordered workout exercises. |
-| [Exercise](../app/db/models/exercise.py) | A shared catalog entry with equipment, category, and muscle roles. Custom entries are shared across users. [Sharing test](../tests/test_web_flows.py#L326) |
+| [Exercise](../app/db/models/exercise.py) | A movement from the shared catalog or a personal Library. New Exercises are private to their creator. [Creation and access tests](../tests/test_exercise_creation.py) |
 | [Workout exercise](../app/db/models/program.py#L78) | One occurrence of an exercise in a workout. It carries the position and prescription of sets, reps, optional rest seconds, and optional notes. |
 | [Workout session](../app/db/models/session.py#L16) | An instance of a user performing a workout. It holds start and finish timestamps, session notes, and the session's sets. A null finish timestamp means it is in progress. |
 | [Session set](../app/db/models/session.py#L47) | A numbered set for one workout exercise in one session, with completion state, completion time, weight in kilograms, actual reps, and notes. |
@@ -104,7 +104,8 @@ Workout in the plan. Starting that Workout creates a Workout Session.
    [Workout form validation](../app/schemas/workout.py) ·
    [Create workout route](../app/routes/workout.py#L82)
 3. **Build the prescription.** On the workout detail page, the exercise picker
-   searches the shared library and submits the selected exercise ID. The route
+   searches the shared catalog and the creator’s active personal Exercises,
+   then submits the selected exercise ID. The route
    adds it after the current workout exercises. Sets and reps must be positive
    whole numbers and default to 3 and 10. Rest seconds are optional and
    nonnegative. The route also accepts prescription notes.

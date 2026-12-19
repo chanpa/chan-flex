@@ -31,6 +31,9 @@ from app.services.workout_views import (
 router = APIRouter(prefix="/programs/{program_id}/workouts", tags=["workouts"])
 
 
+STRENGTH_DEFAULTS = {"sets": "3", "reps": "10", "rest_seconds": "90"}
+
+
 async def _read_submission(request: Request) -> WorkoutSubmission:
     try:
         return WorkoutSubmission(form=await request.form())
@@ -69,6 +72,7 @@ async def _render_workout_detail(
             "cardio_progress": cardio_progress,
             "errors": errors or {},
             "add_form": add_form,
+            "strength_defaults": STRENGTH_DEFAULTS,
             "cardio_fields": [
                 (
                     m.value,
@@ -137,6 +141,18 @@ async def get_workout(
             build_edit_exercise_form(anchor)
             if edit_id
             else {"alternative_to": anchor.id, "values": {}}
+        )
+    if exercise_id := request.query_params.get("new_exercise"):
+        selected = await ExerciseRepository(db).get_by_id(exercise_id, current_user.id)
+        if not selected or selected.is_archived:
+            raise HTTPException(status_code=404, detail="Exercise not found")
+        add_form = build_add_exercise_form(
+            {
+                "edit_id": edit_id,
+                "alternative_to": alternative_to,
+                **STRENGTH_DEFAULTS,
+            },
+            selected,
         )
     return await _render_workout_detail(
         request, db, program, workout, current_user, add_form=add_form
@@ -214,7 +230,7 @@ async def add_exercise(
                     break
             else:
                 selected = await ExerciseRepository(db).get_by_id(
-                    str(form["exercise_id"])
+                    str(form["exercise_id"]), current_user.id
                 )
         return await _render_workout_detail(
             request,

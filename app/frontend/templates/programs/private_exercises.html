@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Private Exercises — ChanFlex{% endblock %}
+{% block content %}
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        / <a href="/programs">Library</a>
+        {% if error.has_listing %}
+            / <a href="/programs/published">Published</a>
+        {% endif %}
+        / Private Exercises
+    </nav>
+    <h1 class="display font-bold text-3xl mb-4">Private Exercises</h1>
+    <p class="mb-4">{{ error }}</p>
+    <ul class="space-y-3 mb-6">
+        {% for workout_id, option_id, name in error.choices %}
+            <li>
+                <a
+                    class="btn-primary"
+                    href="/programs/{{ program_id }}/workouts/{{ workout_id }}?edit_id={{ option_id }}#exercise-editor"
+                    >Replace {{ name }}</a
+                >
+            </li>
+        {% endfor %}
+    </ul>
+    <a class="btn-ghost" href="/programs/{{ program_id }}">Cancel</a>
+{% endblock %}

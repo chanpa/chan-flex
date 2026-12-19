@@ -8,7 +8,7 @@ Dashboard · Library · Progress · Sessions · Discover
 
 Library opens on Current with a Create menu for Program, Workout or Exercise. Programs includes archived plans through a filter. Workouts and Exercises show personal items. Offer the corresponding New action in each collection. Saved holds bookmarks and Published holds the person's listings, each filterable by content type. Discover opens on Programs with Workouts and Exercises as peers. Preserve existing links, filtered returns, mobile navigation and current-section breadcrumbs.
 
-In #292, Library’s Create menu offers New Program. Saved and Published show Programs as their only supported type. New Exercise still creates a shared contribution, so it remains in Discover alongside the Exercise catalog. Add personal Exercise creation in #294 and Exercise bookmarks and publications in #295. Add personal Workouts in #296, publishing in #298 and Workout discovery and bookmarks in #299.
+Library’s Create menu offers New Program and New Exercise. Saved and Published show Programs as their only supported type. New Exercise opens private creation in Library, including from Discover. Exercise bookmarks and publications follow in #295. Add personal Workouts in #296, publishing in #298 and Workout discovery and bookmarks in #299.
 
 ## Release order
 

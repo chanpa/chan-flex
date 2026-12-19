@@ -4,11 +4,17 @@
 {% block content %}
     {% from "exercises/_navigation.html" import query_suffix with context %}
     {% from "components/collections.html" import discover %}
-    {{ discover("Exercises",query_suffix) }}
+    {% if personal %}
+        {% set destination = "Exercises" %}
+        {% include "programs/_navigation.html" %}
+        <p class="tag text-muted mb-4">Private to you</p>
+    {% else %}
+        {{ discover("Exercises",query_suffix) }}
+    {% endif %}
 
     <form
         method="get"
-        action="/exercises"
+        action="{{ request.url.path }}"
         id="filter-form"
         class="flex flex-col sm:flex-row flex-wrap gap-3 mb-6 sm:mb-8 p-4 sm:p-5 border border-theme"
     >
@@ -110,7 +116,7 @@
             </button>
             {% if filters.search or filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type %}
                 <a
-                    href="/exercises"
+                    href="{{ request.url.path }}"
                     class="btn-ghost flex-1 sm:flex-none text-center"
                     >Clear</a
                 >
@@ -128,6 +134,9 @@
                     class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
                 >
                     <div class="flex gap-2 mb-3 sm:mb-4 flex-wrap">
+                        {% if exercise.is_archived %}
+                            <span class="tag text-muted">Archived</span>
+                        {% endif %}
                         {% if exercise.exercise_type.value == "cardio" %}
                             <span
                                 class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
@@ -232,7 +241,7 @@
                 for (const [key, value] of new FormData(e.target)) {
                     if (value) params.append(key, value);
                 }
-                window.location.href = `/exercises?${params.toString()}`;
+                window.location.href = `?${params.toString()}`;
             });
     </script>
 {% endblock %}

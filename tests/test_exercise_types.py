@@ -399,7 +399,7 @@ async def test_cardio_exercise_requires_activity_type_and_accepts_optional_equip
     assert created.status_code == 303
 
     detail = await client.get(
-        "/exercises", params={"search": "Treadmill Intervals", "type": "cardio"}
+        "/exercises/mine", params={"search": "Treadmill Intervals", "type": "cardio"}
     )
     assert detail.status_code == 200
     (exercise_link,) = _exercise_links(detail.text)
@@ -461,7 +461,7 @@ async def test_other_cardio_exercise_stores_selected_supported_measurements(clie
     assert created.status_code == 303
 
     listing = await client.get(
-        "/exercises", params={"search": "Skierg Machine", "type": "cardio"}
+        "/exercises/mine", params={"search": "Skierg Machine", "type": "cardio"}
     )
     (exercise_link,) = _exercise_links(listing.text)
     page = await client.get(exercise_link)
@@ -860,3 +860,25 @@ def test_upgrade_preserves_pre_setup_copies_after_catalog_rename(tmp_path):
             )
             assert row["requirements"] == "Requirements unknown"
         assert session.get(WorkoutExercise, "personal").prescribed_name == "New press"
+
+
+def test_personal_name_upgrade_keeps_shared_attribution(tmp_path):
+    database = tmp_path / "private.db"
+    _run_alembic(database, "upgrade", "20261219_identity")
+    with sqlite3.connect(database) as db:
+        db.execute("""INSERT INTO exercises(id,name,created_by,created_at)
+            VALUES ('original','Press','contributor',CURRENT_TIMESTAMP)""")
+    _run_alembic(database, "upgrade", "head")
+    with sqlite3.connect(database) as db:
+        assert db.execute(
+            "SELECT id,created_by,is_shared,is_archived FROM exercises"
+        ).fetchone() == ("original", "contributor", 1, 0)
+        for owner in ("one", "two"):
+            db.execute(
+                """INSERT INTO exercises(id,name,created_by,is_shared,created_at)
+                VALUES (?,'Press',?,0,CURRENT_TIMESTAMP)""",
+                (owner, owner),
+            )
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute("""INSERT INTO exercises(id,name,created_by,is_shared,created_at)
+                VALUES ('duplicate','Press','one',0,CURRENT_TIMESTAMP)""")

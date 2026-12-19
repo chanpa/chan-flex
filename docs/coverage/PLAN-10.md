@@ -21,3 +21,7 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_publication_excludes_personal_selections_and_training` sets a private Dumbbell preference and verifies unchanged publication digest and snapshots through update and republication. A follower starts without that preference. Covered over HTTP.
 
 `test_publication_keeps_reviewed_exercise_after_rename` checks the preview, public listing and follower’s Workout keep the original cue and Exercise link after a rename. `test_follow_choose_resume_and_switch_options` checks the same bench press instructions on the author preview, follower preview and copied Workout at phone and desktop widths.
+
+`test_private_alternative_blocks_preview_and_confirmation` adds a private swimming alternative after preview. Both direct preview and stale confirmation return 409 with replacement and cancellation, while the existing listing retains the public choice and excludes the private name and instructions. The stale confirmation check uses HTTP only.
+
+`test_private_alternative_before_first_publication` checks that a private alternative added after the initial preview blocks both a new preview and the stale confirmation, with a link back to Library.

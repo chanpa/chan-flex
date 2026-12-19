@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_switch_between_same_name_walks` starts with shared and private Outdoor Walking alternatives at 390 px. It checks distinct button names, selects the shared walk, switches to the private walk, reloads and switches back. Each selection links to the corresponding Exercise from Workout detail.
+
 `test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It starts Full Body A with the matching Bench Press ready, switches to the other lift and resumes after reload.
 
 `test_active_session_saves_rapid_moves_in_order` chooses an alternative during a delayed save and checks that one chosen card remains after rollback and on a fresh page. The other card retains its unsaved note and focus during rollback. `test_dashboard_trains_across_two_programs` checks independent one- and two-day advice, paused and restarted Runs, early starts, Active Session priority, cross-Program guard and abandonment at 390 and 1280 px. `test_dashboard_trains_across_two_programs` finishes Day C while Day A stays scheduled and Day D becomes next. `test_dashboard_trains_across_two_programs` verifies a quick start resumes the same Workout and offers the existing session for a different Program. `test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` covers those rules from Workout pages. `test_mobile_mixed_session_records_repeated_cardio_and_strength` opens and reloads a mixed session with separate forms for repeated occurrences.

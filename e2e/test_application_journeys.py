@@ -988,7 +988,7 @@ async def test_exercise_catalog_discovers_cardio_and_strength_on_mobile_and_desk
 
 
 @pytest.mark.asyncio
-async def test_create_and_inspect_community_exercise(browser_app):
+async def test_create_and_inspect_private_exercise(browser_app):
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
         other_user = User(
@@ -1026,14 +1026,28 @@ async def test_create_and_inspect_community_exercise(browser_app):
                 ]
             )
             page = await context.new_page()
-            await page.goto(f"{browser_app['base_url']}/exercises/new")
+            await page.goto(f"{browser_app['base_url']}/exercises/mine")
+            await page.get_by_role("link", name="New Exercise").click()
 
             await page.get_by_role("button", name="Create Exercise").click()
             await expect(page.get_by_text("Name is required")).to_be_visible()
 
             await page.get_by_role("checkbox", name="Dumbbells").check()
             await page.get_by_role("checkbox", name="Adjustable bench").check()
-            await page.locator('input[name="name"]').fill("Playwright Bench Press")
+            await page.locator('input[name="name"]').fill("Personal Dumbbell Press")
+            await page.locator('select[name="category"]').select_option("strength")
+            await page.locator('select[name="equipment"]').select_option("dumbbell")
+            await (
+                page.locator(".muscle-row")
+                .first.locator('select[name$="[muscle]"]')
+                .select_option("chest")
+            )
+            await page.get_by_role("button", name="Create Exercise").click()
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
+            await page.get_by_role("link", name="New Exercise").click()
+            await page.get_by_role("checkbox", name="Dumbbells").check()
+            await page.get_by_role("checkbox", name="Adjustable bench").check()
+            await page.locator('input[name="name"]').fill("Personal Dumbbell Press")
             await page.locator('textarea[name="description"]').fill(
                 "A duplicate entry that should remain editable."
             )
@@ -1068,7 +1082,7 @@ async def test_create_and_inspect_community_exercise(browser_app):
 
             await page.get_by_role("button", name="Create Exercise").click()
             await expect(
-                page.get_by_text("'Playwright Bench Press' already exists")
+                page.get_by_text("'Personal Dumbbell Press' already exists")
             ).to_be_visible()
             await expect(page.locator('textarea[name="description"]')).to_have_value(
                 "A duplicate entry that should remain editable."
@@ -1099,7 +1113,7 @@ async def test_create_and_inspect_community_exercise(browser_app):
             await first_row.locator('select[name$="[muscle]"]').select_option("quads")
             await first_row.locator('select[name$="[role]"]').select_option("primary")
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
 
             await page.locator('input[name="search"]').fill("Community Single Leg RDL")
             await page.get_by_role("button", name="Filter").click()
@@ -1111,25 +1125,36 @@ async def test_create_and_inspect_community_exercise(browser_app):
                 page.get_by_role("heading", name="Community Single Leg RDL")
             ).to_be_visible()
             await expect(
-                page.get_by_text("A controlled single-leg hip hinge.")
+                page.get_by_role("paragraph").filter(
+                    has_text="A controlled single-leg hip hinge."
+                )
             ).to_be_visible()
             await expect(page.get_by_text("Strength", exact=True)).to_be_visible()
-            await expect(page.get_by_text("Dumbbell", exact=True)).to_be_visible()
-            await expect(page.get_by_text("Community", exact=True)).to_be_visible()
+            await expect(
+                page.get_by_text("Dumbbell", exact=True).filter(visible=True)
+            ).to_be_visible()
+            await expect(page.get_by_text("Private", exact=True)).to_be_visible()
             await expect(
                 page.get_by_text("Dumbbells, Adjustable bench")
             ).to_be_visible()
             await page.get_by_text("Edit required equipment").click()
+            await expect(
+                page.get_by_role("combobox", name="Equipment", exact=True)
+            ).to_have_value("dumbbell")
             await page.get_by_role("checkbox", name="Adjustable bench").uncheck()
             await page.get_by_role("button", name="Save equipment").click()
             await expect(
                 page.get_by_text("Required equipment · Dumbbells", exact=True)
             ).to_be_visible()
             await expect(
-                page.get_by_text("Hold one dumbbell at your side", exact=False)
+                page.get_by_role("paragraph").filter(
+                    has_text="Hold one dumbbell at your side"
+                )
             ).to_be_visible()
             await expect(
-                page.get_by_text("Brace and hinge from the hips", exact=False)
+                page.get_by_role("paragraph").filter(
+                    has_text="Brace and hinge from the hips"
+                )
             ).to_be_visible()
             await expect(page.locator(".exercise-muscle-anatomy svg")).to_be_visible()
             primary_group = page.locator("div.mb-4").filter(
@@ -1145,6 +1170,17 @@ async def test_create_and_inspect_community_exercise(browser_app):
                 page.get_by_role("link", name="▶ Watch Demo")
             ).to_have_attribute("href", "https://example.test/single-leg-rdl")
 
+            await page.get_by_text("Edit details").click()
+            await page.locator('textarea[name="instructions"]').fill("Slow hinge")
+            await page.get_by_role("button", name="Save details").click()
+            await expect(
+                page.get_by_role("paragraph").filter(has_text="Slow hinge")
+            ).to_be_visible()
+            await page.get_by_role("button", name="Archive Exercise").click()
+            await page.get_by_role("button", name="Restore Exercise").click()
+            await expect(
+                page.get_by_role("button", name="Archive Exercise")
+            ).to_be_visible()
             second_context = await browser.new_context()
             await second_context.add_cookies(
                 [
@@ -1161,16 +1197,8 @@ async def test_create_and_inspect_community_exercise(browser_app):
             )
             await expect(
                 second_page.get_by_role("link", name="Community Single Leg RDL")
-            ).to_be_visible()
-            await second_page.get_by_role(
-                "link", name="Community Single Leg RDL"
-            ).click()
-            await expect(
-                second_page.get_by_text("Required equipment · Dumbbells", exact=True)
-            ).to_be_visible()
-            await expect(
-                second_page.get_by_text("Edit required equipment")
             ).to_have_count(0)
+            assert (await second_page.goto(page.url)).status == 404
         finally:
             await browser.close()
 
@@ -1271,7 +1299,7 @@ async def test_create_and_rediscover_custom_cardio_exercise(
             await page.locator('select[name="exercise_type"]').select_option("cardio")
 
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
 
             await page.goto(f"{browser_app['base_url']}/exercises/new")
             await page.locator('select[name="exercise_type"]').select_option("cardio")
@@ -1315,7 +1343,7 @@ async def test_create_and_rediscover_custom_cardio_exercise(
 
             await page.locator('input[name="name"]').fill(corrected_name)
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
 
             standard_name = f"Playwright Equipment-Free Walk {viewport_name}"
             await page.goto(f"{browser_app['base_url']}/exercises/new")
@@ -1326,18 +1354,20 @@ async def test_create_and_rediscover_custom_cardio_exercise(
             await expect(page.get_by_label("Floors climbed")).to_be_hidden()
             await page.get_by_label("Exercise Name").fill(standard_name)
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
             await page.locator('input[name="search"]').fill(standard_name)
             await page.get_by_role("button", name="Filter").click()
             await page.get_by_role("link", name=standard_name).click()
             await expect(page.get_by_text("Distance (km)")).to_be_visible()
             await expect(page.get_by_text("Floors climbed")).to_have_count(0)
-            await expect(page.get_by_text("Barbell", exact=True)).to_be_hidden()
+            await expect(
+                page.get_by_text("Barbell", exact=True).filter(visible=True)
+            ).to_have_count(0)
             await expect(
                 page.get_by_text("Required equipment · Requirements unknown")
             ).to_be_visible()
 
-            await page.goto(f"{browser_app['base_url']}/exercises")
+            await page.goto(f"{browser_app['base_url']}/exercises/mine")
             await page.locator('input[name="search"]').fill(exercise_name)
             await page.get_by_role("button", name="Filter").click()
             await page.get_by_role("link", name=exercise_name).click()
@@ -1351,10 +1381,16 @@ async def test_create_and_rediscover_custom_cardio_exercise(
             await expect(page.get_by_text("Distance (km)")).to_be_visible()
             await expect(page.get_by_text("Average power (W)")).to_be_visible()
             await expect(page.get_by_text("Average heart rate (bpm)")).to_be_visible()
-            await expect(page.get_by_text("Community", exact=True)).to_be_visible()
-            await expect(page.get_by_text(description)).to_be_visible()
-            await expect(page.get_by_text("Set the damper to five")).to_be_visible()
-            await expect(page.get_by_text("Keep the stroke long")).to_be_visible()
+            await expect(page.get_by_text("Private", exact=True)).to_be_visible()
+            await expect(
+                page.get_by_role("paragraph").filter(has_text=description)
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("paragraph").filter(has_text="Set the damper to five")
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("paragraph").filter(has_text="Keep the stroke long")
+            ).to_be_visible()
             await expect(page.locator(".exercise-muscle-anatomy")).to_have_count(0)
             await expect(page.get_by_text("Muscles Worked")).to_have_count(0)
             await expect(
@@ -1372,19 +1408,13 @@ async def test_create_and_rediscover_custom_cardio_exercise(
                 ]
             )
             second_page = await second_context.new_page()
-            await second_page.goto(f"{browser_app['base_url']}/exercises")
+            await second_page.goto(f"{browser_app['base_url']}/exercises/mine")
             await second_page.locator('input[name="search"]').fill(exercise_name)
             await second_page.get_by_role("button", name="Filter").click()
             await expect(
                 second_page.get_by_role("link", name=exercise_name)
-            ).to_be_visible()
-            await second_page.get_by_role("link", name=exercise_name).click()
-            await expect(
-                second_page.get_by_role("heading", name=exercise_name)
-            ).to_be_visible()
-            await expect(
-                second_page.get_by_text("Average heart rate (bpm)")
-            ).to_be_visible()
+            ).to_have_count(0)
+            assert (await second_page.goto(page.url)).status == 404
         finally:
             await browser.close()
 
@@ -2276,6 +2306,9 @@ async def test_official_program_discovery_from_programs(browser_app):
                         destinations.locator('[aria-current="page"]')
                     ).to_have_text("Current")
                     await page.get_by_text("Create", exact=True).click()
+                    await expect(
+                        page.get_by_role("link", name="New Exercise")
+                    ).to_have_attribute("href", "/exercises/new")
                     await page.get_by_role("link", name="New Program").click()
                     await expect(page).to_have_url(f"{base_url}/programs/new")
                     await page.go_back()
@@ -2292,7 +2325,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                         }"""
                     )
                     assert all(0 < alpha < 255 for alpha in fills), fills
-                    labels = ["Current", "Programs", "Saved", "Published"]
+                    labels = ["Current", "Programs", "Exercises", "Saved", "Published"]
                     for label in labels:
                         await destinations.get_by_role(
                             "link", name=label, exact=True
@@ -3072,9 +3105,12 @@ async def test_exercise_bookmark_and_filtered_return(browser_app, width):
             filtered = f"{base}/exercises?search=Playwright+Bench&type=strength&limit=1"
             await page.goto(filtered)
             await page.get_by_role("link", name="New Exercise").click()
-            await expect(breadcrumb).to_contain_text("Discover")
+            await expect(breadcrumb).to_contain_text("Library")
             await breadcrumb.get_by_role("link", name="Exercises").click()
-            await expect(page).to_have_url(filtered)
+            await expect(page).to_have_url(
+                filtered.replace("/exercises?", "/exercises/mine?")
+            )
+            await page.goto(filtered)
             await page.get_by_role("link", name="Playwright Bench Press").click()
             await expect(breadcrumb).to_contain_text("Discover")
             await breadcrumb.get_by_role("link", name="Exercises").click()

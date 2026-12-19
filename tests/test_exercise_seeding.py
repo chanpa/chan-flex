@@ -147,8 +147,8 @@ async def test_first_selection_wins_and_reruns_preserve_ids(
 @pytest.mark.parametrize(
     ("name", "runs"),
     [
-        ("Barbell Bench Press", [("core", 11, 1), ("ppl", 20, 12)]),
-        ("Push-Up", [("default", 85, 1), ("default", 0, 86)]),
+        ("Barbell Bench Press", [("core", 12, 0), ("ppl", 20, 12)]),
+        ("Push-Up", [("default", 86, 0), ("default", 0, 86)]),
     ],
 )
 async def test_existing_edited_exercise_keeps_its_workout_reference(

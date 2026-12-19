@@ -15,6 +15,7 @@ from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
 from app.services.community_publication import (
     CommunityPublications,
+    PrivateExercises,
     PublicationDetails,
     PublicationPreview,
 )
@@ -434,7 +435,28 @@ async def publish_preview(
         preview = await CommunityPublications(db, current_user.id).preview(program_id)
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PlanUnavailable as exc:
+        return preview_conflict(request, current_user, program_id, exc)
     return render_publication_preview(request, current_user, preview)
+
+
+def preview_conflict(request, current_user, program_id, error):
+    if isinstance(error, PrivateExercises):
+        return render(
+            request,
+            "programs/private_exercises.html",
+            {"program_id": program_id, "error": error},
+            current_user=current_user,
+            active_page="library",
+            status_code=409,
+        )
+    return publication_conflict(
+        request,
+        current_user,
+        error,
+        f"/programs/{program_id}/publish",
+        "Review a fresh preview",
+    )
 
 
 def render_publication_preview(
@@ -483,13 +505,7 @@ async def publish_program(
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanUnavailable as exc:
-        return publication_conflict(
-            request,
-            current_user,
-            exc,
-            f"/programs/{program_id}/publish",
-            "Review a fresh preview",
-        )
+        return preview_conflict(request, current_user, program_id, exc)
     if correction is None:
         return RedirectResponse("/programs/published", status_code=303)
     return render_publication_preview(

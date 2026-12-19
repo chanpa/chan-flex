@@ -30,6 +30,7 @@ def _snapshot_occurrence(row: WorkoutExercise) -> Occurrence:
     return {
         "workout_exercise_id": row.id,
         "exercise_id": row.exercise_id,
+        "is_shared": row.exercise.is_shared,
         "name": row.prescribed_name,
         **({"exercise": row.reviewed_exercise} if row.reviewed_exercise else {}),
         "position": row.position,

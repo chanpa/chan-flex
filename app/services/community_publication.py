@@ -13,6 +13,15 @@ from app.services.published_workouts import snapshot_workout
 from app.services.user_writes import lock_user_writes
 
 
+class PrivateExercises(PlanUnavailable):
+    def __init__(self, choices: list[tuple[str, str, str]], *, has_listing: bool):
+        super().__init__(
+            "Replace each private Exercise with a shared Exercise before publishing."
+        )
+        self.choices = choices
+        self.has_listing = has_listing
+
+
 def snapshot_program(program: Program) -> dict:
     return {
         "name": program.name,
@@ -84,12 +93,14 @@ class CommunityPublications:
             raise PlanNotFound("Program not found")
         catalog = ProgramCatalog(self.db)
         listing = await catalog.publication(self.author_id, program_id)
-        if any(
-            not item.exercise.is_shared
+        private = [
+            (workout.id, item.id, item.exercise.name)
             for workout in program.available_workouts
             for item in workout.exercises
-        ):
-            raise PlanUnavailable("Only shared Exercises can be published.")
+            if not item.exercise.is_shared
+        ]
+        if private:
+            raise PrivateExercises(private, has_listing=listing is not None)
         snapshot = snapshot_program(program)
         source = await catalog.variation_source(program)
         if source:

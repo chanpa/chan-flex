@@ -1,6 +1,6 @@
 # Keep new Exercises private by default
 
-Design decision, pending implementation. Shared creation currently exposes a movement to all signed-in people immediately. Separate the personal Exercise from its reviewed publication so that someone can experiment with a movement and edit its instructions without changing other people's plans.
+Personal Exercise creation implemented in #294. Explicit publication follows in #295. Separate the personal Exercise from its reviewed publication so that someone can experiment with a movement and edit its instructions without changing other people's plans.
 
 Preserve the visibility, attribution and identity of existing shared Exercises. Keep unpublished edits private until the author publishes a revision. Archiving personal content preserves training history. Reviewed plans and copied Workouts retain the Exercise details they adopted, extending the snapshot protections in [ADR 0007](0007-preserve-equipment-requirements.md).
 
@@ -14,6 +14,6 @@ Withdrawal preserves existing copies and history. Require a replacement before a
 
 ## Shared references implemented in #293
 
-The visibility marker preserves all existing shared contributions, including those with a creator. Shared queries exclude private rows. The name constraint separates shared and private names during the transition. Personal creation and author-scoped uniqueness remain future work.
+The visibility marker preserves all existing shared contributions, including those with a creator. Shared queries exclude private rows. Separate unique indexes preserve shared names and scope private names to the creator, including archived Exercises. Programs with private choices require replacement or cancellation at preview and confirmation.
 
 The shared Exercise ID identifies the movement. A digest of the reviewed content distinguishes revisions under that identity. Reject references whose type, activity or supported measurements no longer agree. A new movement needs a new ID even when it uses the same units. Names are display labels after resolution.

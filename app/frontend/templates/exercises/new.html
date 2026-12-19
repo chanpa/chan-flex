@@ -12,7 +12,7 @@
     {{ breadcrumb("New exercise") }}
 
     <div class="mb-6 sm:mb-10">
-        <p class="tag accent-text mb-2">Shared with all signed-in users</p>
+        <p class="tag accent-text mb-2">Private to you</p>
         <h1
             class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
         >
@@ -40,6 +40,7 @@
                     type="text"
                     id="name"
                     name="name"
+                    maxlength="100"
                     class="input-field text-lg"
                     placeholder="e.g. Barbell Bench Press"
                     value="{{ form.name if form else '' }}"
@@ -233,6 +234,7 @@
                     type="url"
                     id="video_url"
                     name="video_url"
+                    maxlength="500"
                     class="input-field"
                     placeholder="https://youtube.com/..."
                     value="{{ form.video_url if form else '' }}"

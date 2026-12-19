@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "exercises/_source.html" import private_label %}
 {% from "sessions/_cardio.html" import measurements %}
 {% block title %}{{ workout.name }} — {{ program.name }}{% endblock %}
 
@@ -137,6 +138,7 @@
                                                 class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors min-w-0 break-words"
                                                 >{{ we.prescribed_name }}</a
                                             >
+                                            {{ private_label(we.exercise) }}
                                             {% if available %}
                                                 <div
                                                     class="flex flex-wrap items-center gap-2"
@@ -410,6 +412,34 @@
                 <h2 class="display font-bold text-xl sm:text-2xl uppercase">
                     {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
                 </h2>
+                <form method="get" action="/exercises/new">
+                    <input
+                        type="hidden"
+                        name="program_id"
+                        value="{{ program.id }}"
+                    />
+                    <input
+                        type="hidden"
+                        name="workout_id"
+                        value="{{ workout.id }}"
+                    />
+                    {% if add_form and add_form.alternative_to %}
+                        <input
+                            type="hidden"
+                            name="alternative_to"
+                            value="{{ add_form.alternative_to }}"
+                        />
+                    {% elif add_form and add_form.edit_id %}
+                        <input
+                            type="hidden"
+                            name="edit_id"
+                            value="{{ add_form.edit_id }}"
+                        />
+                    {% endif %}
+                    <button class="btn-ghost text-sm" type="submit">
+                        New private Exercise
+                    </button>
+                </form>
                 {% if add_form %}
                     <a class="btn-ghost text-sm" href="{{ request.url.path }}"
                         >Cancel</a
@@ -470,6 +500,12 @@
                         id="selected-exercise-name"
                         class="display font-bold uppercase text-sm truncate"
                     ></span>
+                    <span
+                        id="selected-private"
+                        class="tag text-muted shrink-0"
+                        hidden
+                        >Private</span
+                    >
                     <button
                         type="button"
                         onclick="clearSelection()"
@@ -491,7 +527,8 @@
                             type="number"
                             id="target-sets"
                             name="sets"
-                            value="{{ add_form['values']['sets'] if add_form else 3 }}"
+                            value="{{ add_form['values']['sets'] if add_form else strength_defaults.sets }}"
+                            data-default="{{ strength_defaults.sets }}"
                             min="1"
                             max="20"
                             class="input-field text-center"
@@ -506,7 +543,8 @@
                             type="number"
                             id="target-reps"
                             name="reps"
-                            value="{{ add_form['values']['reps'] if add_form else 10 }}"
+                            value="{{ add_form['values']['reps'] if add_form else strength_defaults.reps }}"
+                            data-default="{{ strength_defaults.reps }}"
                             min="1"
                             max="100"
                             class="input-field text-center"
@@ -521,7 +559,8 @@
                             type="number"
                             id="target-rest"
                             name="rest_seconds"
-                            value="{{ add_form['values']['rest_seconds'] if add_form else 90 }}"
+                            value="{{ add_form['values']['rest_seconds'] if add_form else strength_defaults.rest_seconds }}"
+                            data-default="{{ strength_defaults.rest_seconds }}"
                             min="0"
                             step="15"
                             class="input-field text-center"
@@ -660,10 +699,19 @@
                             button.type = "button";
                             button.className =
                                 "w-full flex items-center justify-between gap-3 px-4 py-3 bg-surface hover:bg-elevated transition-colors text-left cursor-pointer border-0";
-                            const name = document.createElement("span");
+                            const label = document.createElement("div");
+                            label.className = "min-w-0";
+                            const name = document.createElement("div");
                             name.className =
                                 "display font-bold uppercase text-sm sm:text-base truncate";
                             name.textContent = exercise.name;
+                            label.append(name);
+                            if (exercise.private) {
+                                const source = document.createElement("span");
+                                source.className = "tag text-muted";
+                                source.textContent = "Private";
+                                label.append(source);
+                            }
                             const details = document.createElement("div");
                             details.className = "flex gap-1.5 shrink-0";
                             const equipment = document.createElement("span");
@@ -682,7 +730,7 @@
                                     : exercise.category;
                             if (exercise.equipment) details.append(equipment);
                             details.append(type);
-                            button.append(name, details);
+                            button.append(label, details);
                             button.addEventListener("click", () =>
                                 selectExercise(exercise),
                             );
@@ -699,15 +747,14 @@
                     exercise.id;
                 document.getElementById("selected-exercise-name").textContent =
                     exercise.name;
+                document.getElementById("selected-private").hidden =
+                    !exercise.private;
                 const strengthTargets =
                     document.getElementById("strength-targets");
                 strengthTargets.classList.toggle("hidden", cardio);
                 for (const input of strengthTargets.querySelectorAll("input")) {
                     input.disabled = cardio;
-                    if (!restore)
-                        input.value = { sets: 3, reps: 10, rest_seconds: 90 }[
-                            input.name
-                        ];
+                    if (!restore) input.value = input.dataset.default;
                 }
                 const cardioTargets = document.getElementById("cardio-targets");
                 cardioTargets.classList.toggle("hidden", !cardio);

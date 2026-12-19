@@ -202,6 +202,7 @@ async def test_started_session_keeps_original_workout_prescription(
         {
             "workout_exercise_id": original.id,
             "exercise_id": original.exercise_id,
+            "is_shared": True,
             "name": "Regression Exercise",
             "position": 1,
             "sets": 2,
@@ -217,6 +218,7 @@ async def test_started_session_keeps_original_workout_prescription(
         {
             "workout_exercise_id": second.id,
             "exercise_id": second_exercise.id,
+            "is_shared": True,
             "name": "Second Movement",
             "position": 2,
             "sets": 3,
@@ -379,6 +381,7 @@ class TestPrescriptionRace:
                 {
                     "workout_exercise_id": original_id,
                     "exercise_id": workout_with_exercise["exercise"].id,
+                    "is_shared": True,
                     "name": "Regression Exercise",
                     "position": 1,
                     "sets": 2,
@@ -397,6 +400,7 @@ class TestPrescriptionRace:
                     {
                         "workout_exercise_id": added.id,
                         "exercise_id": exercise_id,
+                        "is_shared": True,
                         "name": "Second Movement",
                         "position": 2,
                         "sets": 3,

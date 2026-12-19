@@ -106,7 +106,7 @@ class PlanMutations:
         editor = await self._lock_editable_workout(user_id, program_id, workout_id)
         try:
             values = WorkoutExerciseCreate.from_form(submission.fields())
-            await editor.prescribe(values)
+            await editor.prescribe(values, user_id)
         except ValueError as exc:
             raise InvalidWorkoutExercise(str(exc)) from exc
         await self.db.commit()
