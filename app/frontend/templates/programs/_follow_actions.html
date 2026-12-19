@@ -1,5 +1,8 @@
-{% if not actions.is_author and not actions.followed_copy and setup in setup_labels %}
+{% if not actions.is_author and not actions.followed_copy and (setup in setup_labels or listing.is_tendon_health) %}
     {% include "programs/_setup.html" %}
+    {% if listing.is_tendon_health %}
+        {% include "programs/_routine_selection.html" %}
+    {% endif %}
 {% endif %}
 <div class="flex flex-wrap items-center gap-3 my-6">
     {% include "programs/_save_action.html" %}

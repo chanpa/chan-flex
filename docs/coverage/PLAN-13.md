@@ -2,8 +2,16 @@
 
 ## Current browser evidence
 
+Manual Chromium checks on December 20, 2026 used a fresh install at 390 pixels and an upgrade at 1280 pixels. Following with Bodyweight, Achilles and Upper Body allowed changing the combined interval from six days to five while keeping December 28. Switching to Single-Leg Calf Raise Hold and timing 30 seconds on the left showed the missing right side in history. After restart the Achilles reminder still showed December 23 and regular rest advice still showed Wednesday. Deleting the hold restored December 20.
+
+`test_tendon_health` selects Knee and Upper Body with Bodyweight, edits the combined interval on the copy, logs a 31-second Wall Sit and verifies both reminder dates.
+
 `test_tendon_discovery` filters Discover for Bodyweight, opens each of the six previews and starts each independently in Chromium at 390 and 1280 pixels.
 
 ## Other evidence and remaining checks
 
 `test_tendon_workouts` checks the ordered groups in all focused and combined routines, three 30-second holds, sides, 60 seconds of rest, equipment, progression, optional timing, bookmarks and independent starts. `test_tendon_placement` reopens a standalone finish after training a scheduled copy and verifies that another account cannot read the result. These checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_tendon_follow` restores the archived Program and checks the retained hold, private schedules and dates from the individual Workout previews.
+
+Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.

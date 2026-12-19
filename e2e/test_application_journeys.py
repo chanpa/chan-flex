@@ -2340,6 +2340,7 @@ async def test_official_program_discovery_from_programs(browser_app):
         "Beginner 5×5",
         "Classic Body-Part Split",
         "Power / Hypertrophy Upper / Lower",
+        "Tendon Health",
     )
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
@@ -2470,7 +2471,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                     ).to_have_text("Programs")
                     await expect(
                         page.get_by_role("link").get_by_text("Official", exact=True)
-                    ).to_have_count(10)
+                    ).to_have_count(len(names))
 
                     for name in names:
                         await (
@@ -2487,7 +2488,12 @@ async def test_official_program_discovery_from_programs(browser_app):
                             page.get_by_text("Chan Flex", exact=True)
                         ).to_be_visible()
                         await expect(
-                            page.get_by_role("list", name="Workout sequence")
+                            page.get_by_role(
+                                "list",
+                                name="Supplementary Workouts"
+                                if name == "Tendon Health"
+                                else "Workout sequence",
+                            )
                         ).to_be_visible()
                         assert await page.evaluate(
                             "document.documentElement.scrollWidth <= window.innerWidth"

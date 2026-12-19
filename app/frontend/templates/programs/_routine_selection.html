@@ -1,0 +1,60 @@
+<section class="mt-6 space-y-3">
+    <h2 class="display text-xl font-bold">Choose reminders</h2>
+    <p>
+        All six Workouts are available on demand. Check areas for reminders
+        after training. Leave the first date blank to start today. You can
+        change each Workout’s private schedule later.
+    </p>
+    <p class="text-muted">
+        Upper Body combines shoulder and curl work. Lower Body combines knee and
+        straight-knee calf work. Choose these shorter options instead of
+        overlapping focused routines.
+    </p>
+    {% for workout in snapshot.workouts %}
+        {% set area=workout.name.removesuffix(" Tendon Conditioning") %}
+        {% set key=workout.publication_key %}
+        {% if loop.index in (1,5) %}
+            <h3 class="font-bold">
+                {{ "Focused" if loop.first else "Combined" }}
+            </h3>
+        {% endif %}
+        <div class="summary p-4">
+            <label class="font-bold">
+                <input
+                    type="checkbox"
+                    name="routine"
+                    form="setup-form"
+                    value="{{ key }}"
+                />
+                {{ area }}
+            </label>
+            <div class="grid gap-3 sm:grid-cols-2 mt-3">
+                <label class="min-w-0"
+                    >Interval (days)
+                    <input
+                        class="input-field"
+                        form="setup-form"
+                        type="number"
+                        min="1"
+                        max="9999"
+                        name="every-{{ key }}"
+                        aria-label="{{ area }} interval (days)"
+                        value="{{ workout.recommendation.every }}"
+                        required
+                    />
+                </label>
+                <label class="min-w-0"
+                    >First due date
+                    <input
+                        class="input-field"
+                        form="setup-form"
+                        type="date"
+                        max="9700-01-01"
+                        name="first-{{ key }}"
+                        aria-label="{{ area }} first due date"
+                    />
+                </label>
+            </div>
+        </div>
+    {% endfor %}
+</section>

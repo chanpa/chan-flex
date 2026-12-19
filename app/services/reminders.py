@@ -46,9 +46,7 @@ async def update_reminder(db, user, program_id, workout_id, form):
                 if not ids or not ids <= owned:
                     raise ValueError
                 rule["programs"] = sorted(ids)
-        first = form.get("first") or None
-        if first and date.fromisoformat(first) > date(9700, 1, 1):
-            raise ValueError
+        first = first_date(form.get("first"))
         prior = state.get("rule", {})
         if {**prior, "placement": rule["placement"]} != rule or first != state.get(
             "first"
@@ -102,6 +100,12 @@ def default_scope(program):
 
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+
+
+def first_date(value):
+    if value and date.fromisoformat(value) > date(9700, 1, 1):
+        raise ValueError
+    return value or None
 
 
 def fresh(rule, first=None):

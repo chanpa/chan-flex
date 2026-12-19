@@ -1,6 +1,9 @@
 {% for public in [false,true] %}
     {% set state=workout.reminder or {} %}
     {% set rule=(workout.recommendation or {}) if public else state.get("rule",{}) %}
+    {% if not public and rule.mode == "manual" and not rule.placement and workout.recommendation and workout.recommendation.mode == "days" %}
+        {% set rule=dict(workout.recommendation, mode="manual") %}
+    {% endif %}
     <details class="mt-4">
         <summary class="btn-ghost cursor-pointer">
             {{ "Publication recommendation" if public else "Private schedule" }}

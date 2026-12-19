@@ -41,7 +41,7 @@ async def apply_listing(
     program: Program,
     listing: CatalogListing,
     previous: dict[str, Workout] | None = None,
-) -> None:
+) -> list[Workout]:
     snapshot = listing.snapshot
     program.name = snapshot["name"]
     program.description = snapshot["description"]
@@ -50,7 +50,7 @@ async def apply_listing(
     program.rest_days = snapshot.get("rest_days")
     db.add(program)
     await db.flush()
-    await _install_workouts(
+    return await _install_workouts(
         db, [(program.id, published_workouts(snapshot))], listing.source, previous
     )
 
@@ -79,7 +79,7 @@ async def _install_workouts(
     plans: list[tuple[str, list[PublishedWorkout]]],
     source: Source,
     previous: dict[str, Workout] | None = None,
-) -> None:
+) -> list[Workout]:
     options = [
         option
         for _, workouts in plans
@@ -87,8 +87,13 @@ async def _install_workouts(
         for option in day.options().values()
     ]
     legacy = await validate_publication(db, options, source)
-    for program_id, workouts in plans:
-        db.add_all(build_workouts(program_id, workouts, legacy, previous))
+    installed = [
+        workout
+        for program_id, workouts in plans
+        for workout in build_workouts(program_id, workouts, legacy, previous)
+    ]
+    db.add_all(installed)
+    return installed
 
 
 async def validate_publication(
