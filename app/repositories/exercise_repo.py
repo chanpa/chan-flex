@@ -61,10 +61,11 @@ class ExerciseRepository:
     async def quick_matches(
         self, filters: ExerciseFilters, user_id: str
     ) -> list[Exercise]:
-        query = self._matching(
-            filters, visible_to(user_id) & ~Exercise.is_archived
-        ).limit(10)
-        return list(await self.session.scalars(query))
+        query = self._matching(filters, visible_to(user_id) & ~Exercise.is_archived)
+        if filters.search:
+            exact = func.lower(Exercise.name) == func.lower(filters.search)
+            query = query.order_by(None).order_by(exact.desc(), Exercise.name)
+        return list(await self.session.scalars(query.limit(10)))
 
     async def get_all(
         self,

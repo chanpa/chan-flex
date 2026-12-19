@@ -47,8 +47,11 @@
                 <strong>Required equipment</strong> · {{ requirements_label }}
             </p>
             {% if not exercise.is_shared %}
-                <details class="mb-4">
+                <details class="mb-4" {% if edit_error %}open{% endif %}>
                     <summary class="cursor-pointer">Edit details</summary>
+                    {% if edit_error %}
+                        <p role="alert">{{ edit_error }}</p>
+                    {% endif %}
                     <p class="my-3">
                         For a different movement or measurement, create a new
                         Exercise.
@@ -63,7 +66,7 @@
                                 class="input-field"
                                 name="description"
                             >
-{{ exercise.description or "" }}</textarea
+{{ details.description or "" }}</textarea
                             >
                         </label>
                         <label class="block"
@@ -71,7 +74,7 @@
                                 class="input-field"
                                 name="instructions"
                             >
-{{ exercise.instructions or "" }}</textarea
+{{ details.instructions or "" }}</textarea
                             >
                         </label>
                         <label class="block"
@@ -80,7 +83,7 @@
                                 type="url"
                                 name="video_url"
                                 maxlength="500"
-                                value="{{ exercise.video_url or '' }}"
+                                value="{{ details.video_url or '' }}"
                         /></label>
                         <button class="btn-primary" type="submit">
                             Save details

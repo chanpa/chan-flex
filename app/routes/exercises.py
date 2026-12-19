@@ -18,7 +18,7 @@ from app.db.models.exercise import (
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseFilters, ExerciseRepository
-from app.schemas.exercise import parse_exercise_form, selected_values
+from app.schemas.exercise import parse_exercise_form, selected_values, video_url_error
 from app.services.activity_types import (
     Measurement,
     activity_type_label,
@@ -166,7 +166,15 @@ async def get_exercise(
 
 
 def _detail(
-    request, current_user, exercise, error=None, selected=None, attempted_equipment=None
+    request,
+    current_user,
+    exercise,
+    error=None,
+    selected=None,
+    attempted_equipment=None,
+    *,
+    draft=None,
+    edit_error=None,
 ):
     equipment = exercise.equipment.value if exercise.equipment else ""
     if selected is None:
@@ -188,11 +196,13 @@ def _detail(
     return render(
         request=request,
         template="exercises/detail.html",
-        status_code=422 if error else 200,
+        status_code=422 if error or edit_error else 200,
         context={
             "exercise": exercise,
             "requirements_label": describe_requirements(exercise.requirements),
             "equipment_error": error,
+            "edit_error": edit_error,
+            "details": draft if draft is not None else exercise,
             "equipment_list": list(Equipment),
             "selected_equipment": attempted_equipment if error else equipment,
             **_equipment_context(selected),
@@ -267,7 +277,10 @@ async def create_exercise(
             f"/programs/{program_id}/workouts/{workout_id}?{urlencode(params)}#exercise-editor",
             status_code=303,
         )
-    return _exercise_redirect(request, "/exercises/mine")
+    library = request.url.replace(path="/exercises/mine").remove_query_params("offset")
+    return RedirectResponse(
+        library.path + (f"?{library.query}" if library.query else ""), status_code=303
+    )
 
 
 def _exercise_redirect(request: Request, path: str) -> RedirectResponse:
@@ -299,6 +312,13 @@ async def edit_equipment(
             raise ValueError("Select equipment for a strength Exercise.")
         if category and category not in Equipment:
             raise ValueError("Select valid equipment.")
+        if exercise.exercise_type == ExerciseType.STRENGTH and (
+            (category == Equipment.BODYWEIGHT.value)
+            != (exercise.equipment == Equipment.BODYWEIGHT)
+        ):
+            raise ValueError(
+                "Create a new Exercise to switch between bodyweight and loaded strength."
+            )
         requirements = parse_requirements(
             selected,
             EquipmentContext(context.name, category or None, context.activity_type),
@@ -326,6 +346,10 @@ async def manage_personal_exercise(
             raise HTTPException(
                 status_code=422,
                 detail="Create a new Exercise for a different movement or measurement.",
+            )
+        if message := video_url_error(form.get("video_url")):
+            return _detail(
+                request, current_user, exercise, draft=form, edit_error=message
             )
         exercise.description = form.get("description") or None
         exercise.instructions = form.get("instructions") or None

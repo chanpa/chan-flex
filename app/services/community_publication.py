@@ -14,11 +14,12 @@ from app.services.user_writes import lock_user_writes
 
 
 class PrivateExercises(PlanUnavailable):
-    def __init__(self, choices: list[tuple[str, str, str]]):
+    def __init__(self, choices: list[tuple[str, str, str]], *, has_listing: bool):
         super().__init__(
             "Replace each private Exercise with a shared Exercise before publishing."
         )
         self.choices = choices
+        self.has_listing = has_listing
 
 
 def snapshot_program(program: Program) -> dict:
@@ -99,7 +100,7 @@ class CommunityPublications:
             if not item.exercise.is_shared
         ]
         if private:
-            raise PrivateExercises(private)
+            raise PrivateExercises(private, has_listing=listing is not None)
         snapshot = snapshot_program(program)
         source = await catalog.variation_source(program)
         if source:

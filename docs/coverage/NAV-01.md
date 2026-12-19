@@ -17,3 +17,5 @@ In `tests/test_http_errors.py`, `test_signed_in_person_sees_navigation_on_not_fo
 Independent Workouts and additional bookmark and publication types await their respective releases in the [Library design](../library-design.md).
 
 `test_leaving_inline_creation_discards_workout_but_keeps_filters` checks over HTTP that the inline form retains the alternative, the Exercises breadcrumb keeps only collection filters, and saving from New Exercise in that collection returns to the filtered Library.
+
+`test_creation_resets_catalog_offset_in_library` checks that saving from a later catalog page opens the first Library page with type and page size intact. `test_private_alternative_before_first_publication` and `test_private_alternative_blocks_preview_and_confirmation` check the Library breadcrumb on blocked preview and stale confirmation, with a Published link only for an existing listing.

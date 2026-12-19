@@ -642,3 +642,90 @@ async def test_leaving_inline_creation_discards_workout_but_keeps_filters(
     assert f'action="/exercises{escape(filters)}"' in form.text
     saved = await client.post("/exercises" + filters, data=exercise_form())
     assert saved.headers["location"] == "/exercises/mine" + filters
+
+
+@pytest.mark.parametrize(
+    "original,attempt", [("bodyweight", "dumbbell"), ("dumbbell", "bodyweight")]
+)
+async def test_strength_load_change_requires_new_exercise(client, original, attempt):
+    requirements = {"bodyweight": "none", "dumbbell": "dumbbell"}
+    form = {
+        **exercise_form(),
+        "name": "High press",
+        "equipment": original,
+        "requirements": requirements[original],
+    }
+    assert (await client.post("/exercises", data=form)).status_code == 303
+    [item] = await find_exercises(client, "High press")
+    response = await client.post(
+        f"/exercises/{item['id']}/equipment",
+        data={"equipment": attempt, "requirements": requirements[attempt]},
+    )
+    assert response.status_code == 422
+    assert "Create a new Exercise" in response.text
+    assert await find_exercises(client, "High press") == [item]
+
+
+async def test_picker_ranks_exact_private_name_before_substrings(client):
+    for name in [*(f"A{i:02} Press" for i in range(10)), "Press"]:
+        assert (
+            await client.post("/exercises", data={**exercise_form(), "name": name})
+        ).status_code == 303
+    results = await find_exercises(client, "press")
+    assert results[0]["name"] == "Press"
+
+
+async def test_creation_resets_catalog_offset_in_library(client):
+    saved = await client.post(
+        "/exercises?offset=20&limit=20&type=strength", data=exercise_form()
+    )
+    assert saved.headers["location"] == "/exercises/mine?limit=20&type=strength"
+    assert (
+        "Incline Dumbbell Press" in (await client.get(saved.headers["location"])).text
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("name", "N" * 101, "Name must be at most 100 characters"),
+        (
+            "video_url",
+            "https://example.test/".ljust(501, "x"),
+            "Video URL must be at most 500 characters",
+        ),
+    ],
+    ids=["name", "video"],
+)
+async def test_long_exercise_fields_return_creation_form(client, field, value, message):
+    response = await client.post("/exercises", data={**exercise_form(), field: value})
+    assert response.status_code == 422
+    assert message in response.text
+    assert value in response.text and "Lower slowly" in response.text
+    assert re.search(r'value="triceps"\s+selected', response.text)
+    assert (
+        await find_exercises(client, "Incline" if field == "video_url" else "NNN") == []
+    )
+
+
+async def test_long_video_keeps_edit_draft_and_saved_details_separate(client):
+    await client.post("/exercises", data=exercise_form())
+    [item] = await find_exercises(client, "Incline")
+    url = f"/exercises/{item['id']}"
+    draft = {
+        "instructions": "Draft cue",
+        "description": "Draft note",
+        "video_url": "https://example.test/".ljust(501, "x"),
+    }
+    response = await client.post(url + "/edit", data=draft)
+    assert response.status_code == 422
+    assert "Video URL must be at most 500 characters" in response.text
+    assert all(value in response.text for value in draft.values())
+    saved = await client.get(url)
+    assert "Lower slowly" in saved.text and "Draft cue" not in saved.text
+    assert (
+        await client.post(
+            url + "/edit", data={**draft, "video_url": draft["video_url"][:-1]}
+        )
+    ).status_code == 303
+    assert "Draft cue" in (await client.get(url)).text

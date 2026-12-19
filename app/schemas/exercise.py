@@ -66,6 +66,12 @@ def selected_values(form: Mapping[str, str], key: str) -> list[str]:
     return [value] if value else []
 
 
+def video_url_error(value: str | None) -> str | None:
+    if len(value or "") > 500:
+        return "Video URL must be at most 500 characters"
+    return None
+
+
 def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None, dict]:
     name = form.get("name", "").strip()
     errors = {}
@@ -183,5 +189,9 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
             ),
         )
     except ValueError as exc:
-        return exercise, {"requirements": str(exc)}
-    return exercise, {}
+        errors["requirements"] = str(exc)
+    if len(name) > 100:
+        errors["name"] = "Name must be at most 100 characters"
+    if message := video_url_error(exercise.video_url):
+        errors["video_url"] = message
+    return exercise, errors

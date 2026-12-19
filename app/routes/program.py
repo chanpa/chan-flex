@@ -436,11 +436,11 @@ async def publish_preview(
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanUnavailable as exc:
-        return publish_conflict(request, current_user, program_id, exc)
+        return preview_conflict(request, current_user, program_id, exc)
     return render_publication_preview(request, current_user, preview)
 
 
-def publish_conflict(request, current_user, program_id, error):
+def preview_conflict(request, current_user, program_id, error):
     if isinstance(error, PrivateExercises):
         return render(
             request,
@@ -505,7 +505,7 @@ async def publish_program(
     except PlanNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PlanUnavailable as exc:
-        return publish_conflict(request, current_user, program_id, exc)
+        return preview_conflict(request, current_user, program_id, exc)
     if correction is None:
         return RedirectResponse("/programs/published", status_code=303)
     return render_publication_preview(

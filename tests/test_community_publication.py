@@ -1722,6 +1722,38 @@ async def test_private_alternative_blocks_preview_and_confirmation(
     url, listing_id, _ = published_program
     public = f"/programs/discover/{listing_id}"
     confirmation = publication_data_with_preview_digest((await client.get(url)).text)
+    await add_private_alternative(client, workout_with_exercise)
+    for response in (await client.get(url), await client.post(url, data=confirmation)):
+        breadcrumb = response.text.split('aria-label="Breadcrumb">')[1].split("</nav>")[
+            0
+        ]
+        assert 'href="/programs">Library' in breadcrumb
+        assert 'href="/programs/published">Published' in breadcrumb
+        assert response.status_code == 409
+        assert "private Exercise" in response.text
+        assert "Replace" in response.text and "Cancel" in response.text
+        assert "Secret cue" not in response.text
+    listing = await client.get(public)
+    assert "Regression Exercise" in listing.text
+    assert "Private swim" not in listing.text and "Secret cue" not in listing.text
+
+
+async def test_private_alternative_before_first_publication(
+    client, workout_with_exercise
+):
+    url = f"/programs/{workout_with_exercise['program'].id}/publish"
+    confirmation = publication_data_with_preview_digest((await client.get(url)).text)
+    await add_private_alternative(client, workout_with_exercise)
+    for response in (await client.get(url), await client.post(url, data=confirmation)):
+        assert response.status_code == 409
+        breadcrumb = response.text.split('aria-label="Breadcrumb">')[1].split("</nav>")[
+            0
+        ]
+        assert 'href="/programs">Library' in breadcrumb
+        assert "Published" not in breadcrumb
+
+
+async def add_private_alternative(client, workout_with_exercise):
     workout = workout_with_exercise["workout"]
     anchor = workout_with_exercise["workout_exercise"]
     editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
@@ -1744,11 +1776,3 @@ async def test_private_alternative_blocks_preview_and_confirmation(
         },
     )
     assert added.status_code == 303
-    for response in (await client.get(url), await client.post(url, data=confirmation)):
-        assert response.status_code == 409
-        assert "private Exercise" in response.text
-        assert "Replace" in response.text and "Cancel" in response.text
-        assert "Secret cue" not in response.text
-    listing = await client.get(public)
-    assert "Regression Exercise" in listing.text
-    assert "Private swim" not in listing.text and "Secret cue" not in listing.text
