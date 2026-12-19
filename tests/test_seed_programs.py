@@ -624,7 +624,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261219_saved_workouts"
+            == "20261220_tendon_workouts"
         )
 
 
@@ -1310,3 +1310,195 @@ async def test_official_workout_can_be_copied_independently(
     assert "Variation based on" in preview.text and "by Chan Flex" in compact_html(
         preview.text
     )
+
+
+async def test_tendon_workouts(anonymous_client, seeded_programs):
+    client = anonymous_client
+    await client.get("/auth/login", follow_redirects=True)
+    results = await client.get("/workouts/discover?q=Tendon&source=official")
+    knee = ["Leg Extension Hold", "Wall Sit", "Spanish Squat Hold"]
+    calf = [
+        "Standing Calf Raise Hold",
+        "Single-Leg Calf Raise Hold",
+        "Dumbbell Calf Raise Hold",
+    ]
+    press = ["Push-Up Hold", "Wall Press Hold", "Dumbbell Bench Press Hold"]
+    rotate = ["Wall External Rotation Hold", "Cable External Rotation Hold"]
+    curl = ["Dumbbell Curl Hold", "Cable Curl Hold", "Self-Resisted Curl Hold"]
+    routines = {
+        "Knee": [knee],
+        "Achilles": [calf, ["Bent-Knee Calf Raise Hold", "Seated Calf Raise Hold"]],
+        "Shoulder": [press, rotate],
+        "Elbow and Forearm": [
+            curl,
+            ["Dumbbell Wrist Extension Hold", "Self-Resisted Wrist Extension"],
+            ["Dumbbell Wrist Flexion Hold", "Self-Resisted Wrist Flexion"],
+        ],
+        "Upper Body": [press, rotate, curl],
+        "Lower Body": [knee, calf],
+    }
+    equipment = {
+        "Leg Extension Hold": "Leg extension machine",
+        "Spanish Squat Hold": "Suitable band anchor, Resistance band",
+        "Dumbbell Calf Raise Hold": "Dumbbells",
+        "Seated Calf Raise Hold": "Seated calf raise machine",
+        "Dumbbell Bench Press Hold": "Adjustable bench, Dumbbells",
+        "Cable External Rotation Hold": "Cable station, Single cable handle",
+        "Dumbbell Curl Hold": "Dumbbells",
+        "Cable Curl Hold": "Cable station, Single cable handle",
+        "Dumbbell Wrist Extension Hold": "Dumbbells",
+        "Dumbbell Wrist Flexion Hold": "Dumbbells",
+    }
+    for setup in ("barbell", "dumbbell", "full_gym", "bodyweight", "resistance_bands"):
+        filtered = await client.get(
+            "/workouts/discover",
+            params={"q": "Tendon", "source": "official", "setup": setup},
+        )
+        assert filtered.text.count("Tendon Conditioning") == 6
+    for area, groups in routines.items():
+        title = f"{area} Tendon Conditioning"
+        assert results.text.count(title) == 1
+        url = "/workouts/discover/tendon-" + area.lower().replace(" ", "-")
+        page = compact_html((await client.get(url + "?setup=bodyweight")).text)
+        for label in (
+            title,
+            "By Chan Flex",
+            "Fits Bodyweight setup",
+            "Optional after training",
+            "Every three days",
+            "short of failure",
+            "increase resistance slightly",
+        ):
+            assert label in page
+        sections = re.findall(r"<section [^>]+>(.*?)</section>", page)
+        assert len(sections) == len(groups)
+        for section, names in zip(sections, groups, strict=True):
+            for option, name in zip(section.split(">or</p>"), names, strict=True):
+                separate = any(
+                    part in name
+                    for part in (
+                        "Single-Leg",
+                        "External Rotation",
+                        "Wrist",
+                        "Cable Curl",
+                        "Self-Resisted Curl",
+                    )
+                )
+                side = "Separate" if separate else "Together"
+                assert f"{name} — 3 sets × 30 seconds · {side} · 60s rest" in option
+                assert "Harder:" in option and "Start:" in option
+                required = equipment.get(name, "No extra equipment")
+                assert f"Required equipment · {required}</p>" in option
+        assert (await client.post(url + "/save")).status_code == 303
+        assert title in (await client.get("/workouts/saved")).text
+        session = (await client.post(url + "/start", data={"revision": 1})).headers[
+            "location"
+        ]
+        active = await client.get(session)
+        assert title in active.text and groups[0][0] in active.text
+        assert (await client.post(session + "/abandon")).status_code == 303
+
+    # Replay an interrupted upgrade with the original bookmarks still in place.
+    database_url, sessions = seeded_programs
+    async with sessions.begin() as db:
+        await db.execute(
+            text("UPDATE alembic_version SET version_num = '20261219_saved_workouts'")
+        )
+    run_migration(database_url, "upgrade", "head")
+    assert (await client.get("/workouts/saved")).text.count("Tendon Conditioning") == 6
+
+
+async def test_tendon_placement(anonymous_client, seeded_programs, login_as):
+    from freezegun import freeze_time
+    from tests.test_supplementary import save
+
+    client = anonymous_client
+    with freeze_time("2026-03-23 13:00", real_asyncio=True):
+        await client.get("/auth/login", follow_redirects=True)
+        plans = program_links(await client.get("/programs"))
+
+        async def next_lifts():
+            return sorted(
+                re.findall(
+                    'aria-label="Start next workout: ([^"]+)"',
+                    (await client.get("/")).text,
+                )
+            )
+
+        original = await next_lifts()
+        assert len(original) == len(plans) == 10
+        url = "/workouts/discover/tendon-knee"
+        paths = []
+        for name, every in (("Full Body A/B", 3), ("Upper / Lower", 5)):
+            added = await client.post(
+                url + "/add",
+                data={"revision": 1, "program_id": plans[name].split("/")[-1]},
+            )
+            path = added.headers["location"]
+            detail = compact_html((await client.get(path)).text)
+            assert "Supplementary Workout</p>" in detail
+            assert 'value="manual" selected' in detail
+            await save(client, path, mode="days", every=every)
+            paths.append(path)
+        page = compact_html((await client.get(url)).text)
+        for path in paths:
+            assert f'action="{path}/start"' in page
+        assert page.count("Due 2026-03-23") == 2
+
+        async def finish_hold(source):
+            session = (
+                await client.post(source + "/start", data={"revision": 1})
+            ).headers["location"]
+            active = (await client.get(session)).text
+            if 'data-set-url="' not in active:
+                option = re.search(
+                    r'name="option_id"\s+value="([^"]+)"\s*>\s*Wall Sit', active
+                )[1]
+                active = (
+                    await client.post(
+                        session + "/choose",
+                        data={"option_id": option},
+                        follow_redirects=True,
+                    )
+                ).text
+            log = re.search(r'data-set-url="([^"]+)"', active)[1]
+            assert (
+                await client.post(log + "/log", data={"duration_seconds": 30})
+            ).is_success
+            assert (await client.post(session + "/finish")).status_code == 303
+            return session
+
+        standalone = await finish_hold(url)
+        assert await next_lifts() == original
+        assert (await client.get(url)).text.count("Due 2026-03-23") == 2
+        await finish_hold(paths[1])
+        page = compact_html((await client.get(url)).text)
+        assert (
+            "Full Body A/B · Day 3 · Knee Tendon Conditioning · Due 2026-03-23" in page
+        )
+        assert (
+            "Upper / Lower · Day 3 · Knee Tendon Conditioning · Upcoming 2026-03-28"
+            in page
+        )
+        assert "Standalone Session" in (await client.get(standalone)).text
+        assert program_links(await client.get("/programs")) == plans
+
+        assert await next_lifts() == original
+        _, sessions = seeded_programs
+        async with sessions.begin() as db:
+            visitor = User(google_id="tendon-guest", email="guest@example.test")
+            db.add(visitor)
+        client.cookies.clear()
+        login_as(client, visitor.id)
+        assert (await client.get(standalone)).status_code == 404
+        assert (await client.get(paths[0])).status_code == 404
+        assert plans["Full Body A/B"] not in (await client.get(url)).text
+        assert (
+            await client.post(
+                url + "/add",
+                data={
+                    "revision": 1,
+                    "program_id": plans["Full Body A/B"].split("/")[-1],
+                },
+            )
+        ).status_code == 404

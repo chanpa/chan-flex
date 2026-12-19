@@ -152,7 +152,7 @@ class WorkoutPublications:
         listing.withdrawn = True
         await self.db.commit()
 
-    async def _prescription(self, listing_id, revision):
+    async def _prescription(self, listing_id, revision, program_id=None):
         listing = await self.public(listing_id, lock=True)
         if str(listing.revision) != revision:
             raise PlanUnavailable("Review the current Workout before continuing.")
@@ -163,8 +163,9 @@ class WorkoutPublications:
             list(workout.options().values()),
             "community" if listing.author_id else "official",
         )
-        [copy] = build_workouts(None, [workout], legacy)
-        copy.library_user_id = self.user_id
+        [copy] = build_workouts(program_id, [workout], legacy)
+        if program_id is None:
+            copy.library_user_id = self.user_id
         copy.catalog_origin = {
             "id": listing.id,
             "revision": listing.revision,
@@ -197,12 +198,9 @@ class WorkoutPublications:
                 raise PlanUnavailable("Choose a current Program.")
         else:
             await lock_user_writes(self.db, self.user_id)
-        copy = await self._prescription(listing_id, revision)
+        copy = await self._prescription(listing_id, revision, program_id)
         if program:
-            copy.program_id = program.id
             copy.day_number = len(program.workouts) + 1
-            copy.role = "regular"
-            copy.library_user_id = None
         self.db.add(copy)
         await self.db.flush()
         identity = copy.id

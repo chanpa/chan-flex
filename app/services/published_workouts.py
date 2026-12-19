@@ -274,7 +274,7 @@ def build_workouts(
             role=workout.role if program_id else None,
             publication_key=workout.publication_key,
             recommendation=workout.recommendation,
-            reminder=schedule(workout),
+            reminder=schedule(workout) if program_id else None,
             day_number=day if program_id else None,
             notes=workout.notes,
             exercises=[

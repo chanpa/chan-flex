@@ -218,3 +218,54 @@ async def test_catalog_workout_actions(browser_app, width, day):
             ).to_contain_text("Due ")
         finally:
             await browser.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_tendon_discovery(browser_app, width):
+    base = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": width, "height": 844})
+            page.set_default_timeout(4000)
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base,
+                    }
+                ]
+            )
+            await page.request.post(
+                base + "/sessions/" + browser_app["active_session_id"] + "/abandon"
+            )
+            await page.goto(base + "/workouts/discover")
+            await page.get_by_label("Search Workouts").fill("Tendon")
+            await page.get_by_label("Equipment setup").select_option("bodyweight")
+            await page.get_by_role("button", name="Apply filters").click()
+            results = page.url
+            for area in (
+                "Knee",
+                "Achilles",
+                "Shoulder",
+                "Elbow and Forearm",
+                "Upper Body",
+                "Lower Body",
+            ):
+                await page.get_by_role(
+                    "heading", name=f"{area} Tendon Conditioning", exact=True
+                ).click()
+                await expect(page.get_by_text("Fits Bodyweight setup")).to_be_visible()
+                await expect(
+                    page.get_by_text("3 sets × 30 seconds", exact=False).first
+                ).to_be_visible()
+                await page.get_by_role(
+                    "button", name="Start workout", exact=True
+                ).click()
+                await expect(page.locator("#finish-form")).to_be_visible()
+                assert (await page.request.post(page.url + "/abandon")).ok
+                await page.goto(results)
+        finally:
+            await browser.close()
