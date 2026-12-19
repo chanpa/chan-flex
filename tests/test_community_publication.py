@@ -552,7 +552,11 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
         == "Shared prescription note"
     )
     assert "Started Session" not in str(listing.snapshot)
-    assert (await client.get("/programs/published")).status_code == 200
+    management_link = f'href="/programs/{program.id}/publish"'
+    publications = await client.get("/programs/published")
+    assert publications.status_code == 200
+    assert "Coach Jo" in publications.text
+    assert management_link in publications.text
 
     created = await client.get("/programs/mine")
     assert program.name in created.text
@@ -563,8 +567,10 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     db_session.add(viewer)
     await db_session.commit()
     login_as(anonymous_client, viewer.id)
-    assert (await anonymous_client.get("/programs/published")).status_code == 200
-    assert "Coach Jo" not in (await anonymous_client.get("/programs/published")).text
+    visitor_publications = await anonymous_client.get("/programs/published")
+    assert visitor_publications.status_code == 200
+    assert "Coach Jo" not in visitor_publications.text
+    assert management_link not in visitor_publications.text
     public = await anonymous_client.get(f"/programs/discover/{listing.id}")
     assert public.status_code == 200
     assert "Coach Jo" in public.text

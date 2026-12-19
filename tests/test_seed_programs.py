@@ -797,15 +797,25 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
 
     await client.get("/auth/login", follow_redirects=True)
     owner_programs = program_links(await client.get("/programs"))
+    archived_link = owner_programs.pop("Upper / Lower")
+    assert (await client.post(f"{archived_link}/archive")).status_code == 303
+    active_link = owner_programs["Full Body A/B"]
+    for path in ("/programs", "/programs/mine"):
+        page = await client.get(path)
+        assert page.status_code == 200
+        assert f'href="{active_link}"' in page.text
     assert "No saved Programs yet" in (await client.get(saved)).text
     for _ in range(2):
         response = await client.post(f"{preview}/save?search=body&frequency=2")
         assert response.status_code == 303
         assert response.headers["location"] == f"{preview}?search=body&frequency=2"
-    assert (await client.get(saved)).text.count(
-        f'href="{preview}?from_saved=true"'
-    ) == 1
+    saved_link = f"{preview}?from_saved=true"
+    bookmarks = await client.get(saved)
+    assert bookmarks.status_code == 200
+    assert bookmarks.text.count(f'href="{saved_link}"') == 1
     archived_programs = await client.get("/programs?archived=true")
+    assert archived_programs.status_code == 200
+    assert f'href="{archived_link}"' in archived_programs.text
     assert 'href="/programs/saved"' in archived_programs.text
     archived_view = await client.get(f"{saved}?archived=true")
     assert 'href="/programs/discover"' in archived_view.text
@@ -817,11 +827,17 @@ async def test_saved_programs_are_private_and_independent_of_personal_programs(
     await client.post("/auth/logout")
     assert (await client.get(saved)).status_code == 403
     login_as(client, visitor.id)
-    assert "No saved Programs yet" in (await client.get(saved)).text
+    bookmarks = await client.get(saved)
+    assert bookmarks.status_code == 200
+    assert "No saved Programs yet" in bookmarks.text
+    assert f'href="{saved_link}"' not in bookmarks.text
+    for path in ("/programs", "/programs/mine", "/programs?archived=true"):
+        page = await client.get(path)
+        assert page.status_code == 200
+        for link in (*owner_programs.values(), archived_link):
+            assert f'href="{link}"' not in page.text
     for _ in range(2):
         assert (await client.post(f"{preview}/unsave")).status_code == 303
-    for path in ("/programs", "/programs/mine", "/programs?archived=true"):
-        assert program_links(await client.get(path)) == {}
 
     await client.post("/auth/logout")
     client.cookies.clear()  # Remove the synthetic visitor cookie from login_as.
