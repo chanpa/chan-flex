@@ -1,5 +1,6 @@
 """The shared Workout format for Official and Community publications."""
 
+import hashlib
 from dataclasses import dataclass
 from itertools import groupby
 
@@ -12,6 +13,7 @@ from app.services.equipment import (
     describe_requirements,
     valid_requirements,
 )
+from app.services.reminders import fresh
 from app.services.exercise_revisions import reviewed_exercise
 
 
@@ -122,6 +124,23 @@ class PublishedWorkout:
     notes: str | None
     positions: list[list[PublishedOption]]
     role: str = "regular"
+    recommendation: dict | None = None
+    publication_key: str | None = None
+
+    @property
+    def recommendation_label(self):
+        rule = self.recommendation or {}
+        mode = rule.get("mode", "manual")
+        if mode == "manual":
+            return "Manual only"
+        if mode == "weekdays":
+            label = ", ".join(rule["weekdays"])
+        else:
+            unit = "Regular finishes" if mode == "count" else mode
+            label = f"Every {rule['every']} {unit}"
+        if rule.get("placement") in ("before", "after"):
+            label += f" · {rule['placement'].title()} Regular Workout"
+        return label
 
     def options(self) -> dict[tuple[int, int], PublishedOption]:
         return {
@@ -136,6 +155,8 @@ def published_workouts(snapshot: dict) -> list[PublishedWorkout]:
         PublishedWorkout(
             name=workout["name"],
             role=workout.get("role", "regular"),
+            recommendation=workout.get("recommendation"),
+            publication_key=workout.get("publication_key"),
             notes=workout.get("notes"),
             positions=[
                 [_option(row), *map(_option, row.get("alternatives", []))]
@@ -189,6 +210,15 @@ def snapshot_workout(workout: Workout, releases: dict) -> dict:
     return {
         "name": workout.name,
         "role": workout.role,
+        **(
+            {
+                "publication_key": workout.publication_key
+                or hashlib.sha256(workout.id.encode()).hexdigest(),
+                "recommendation": workout.recommendation,
+            }
+            if workout.role == "supplementary"
+            else {}
+        ),
         "day_number": workout.day_number,
         "notes": workout.notes or "",
         "exercises": [
@@ -202,12 +232,36 @@ def build_workouts(
     program_id: str,
     workouts: list[PublishedWorkout],
     legacy: dict[tuple[str, str | None], dict],
+    previous: dict[str, Workout] | None = None,
 ) -> list[Workout]:
+    scope = "same" if any(w.role == "regular" for w in workouts) else "all"
+
+    def schedule(workout):
+        if workout.role != "supplementary":
+            return None
+        old = (previous or {}).get(workout.publication_key)
+        if (
+            old
+            and old.reminder
+            and (
+                old.reminder.get("custom")
+                or workout.recommendation == old.recommendation
+            )
+        ):
+            return {**old.reminder, "prior": [*old.reminder.get("prior", []), old.id]}
+        rule = dict(workout.recommendation or {"mode": "manual"})
+        if rule["mode"] == "count":
+            rule["scope"] = scope
+        return fresh(rule)
+
     return [
         Workout(
             program_id=program_id,
             name=workout.name,
             role=workout.role,
+            publication_key=workout.publication_key,
+            recommendation=workout.recommendation,
+            reminder=schedule(workout),
             day_number=day,
             notes=workout.notes,
             exercises=[

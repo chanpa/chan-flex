@@ -22,7 +22,13 @@ def restart_review(
         for day in WEEKDAYS
         if day in schedule
     ]
+    reminders = {
+        w.id: w.reminder
+        for w in program.workouts
+        if not w.is_archived and w.role == "supplementary" and w.reminder
+    }
     payload = [
+        reminders,
         program.id,
         ended_run,
         program.source_revision,
@@ -36,6 +42,7 @@ def restart_review(
         "revision": listing.revision,
         "display_name": listing.author,
         "assignments": assignments,
+        "reminders": bool(reminders),
         "review": hashlib.sha256(
             json.dumps(payload, sort_keys=True).encode()
         ).hexdigest(),

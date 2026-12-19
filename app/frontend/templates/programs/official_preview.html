@@ -48,6 +48,9 @@
                     <h2 class="display font-bold text-xl sm:text-2xl mb-2">
                         {{ loop.index }}. {{ workout.name }}
                     </h2>
+                    {% if workout.role=="supplementary" %}
+                        <p>{{ workout.recommendation_label }}</p>
+                    {% endif %}
                     {% if workout.notes %}
                         <p class="text-muted whitespace-pre-line mb-4">
                             {{ workout.notes }}

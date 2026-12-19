@@ -109,7 +109,7 @@
                             </div>
                         {% endif %}
                         <ul class="divide-y divide-[var(--border-subtle)]">
-                            {% for number, workout in item.workouts | sort(attribute="1.role") %}
+                            {% for number, workout in item.workouts | sort(attribute="1.role") if workout.id not in scheduled_extras %}
                                 {% if workout.role == "supplementary" and loop.changed(workout.role) %}
                                     <li class="font-bold px-4 py-3">
                                         Supplementary Workouts
@@ -184,6 +184,7 @@
         </div>
     </section>
 
+    {% include "home/_reminders.html" %}
     {% from "components/ui.html" import summary %}
     <div class="summary-grid grid-cols-3 stats mb-8 sm:mb-12">
         {{ summary('Program' if program_count == 1 else 'Programs', 'program', count=program_count) }}

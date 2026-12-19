@@ -1,0 +1,78 @@
+{% macro reminders(entries,ready) %}
+    {% for day,program,workout in entries %}
+        <article class="summary p-4 mt-3">
+            {% if day %}
+                <p>Due {{ day }}</p>
+            {% else %}
+                <p>After {{ workout.reminder.rule.every }} Regular finishes</p>
+            {% endif %}
+            <a
+                class="font-bold"
+                href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                >{{ program.name }} · {{ workout.name }}</a
+            >
+            {% set path="/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
+            <div class="flex flex-wrap gap-3 mt-3">
+                <form method="post" action="{{ path }}/start">
+                    <button
+                        class="btn-primary"
+                        aria-label="Start {{ workout.name }} in {{ program.name }}"
+                    >
+                        Start
+                    </button>
+                </form>
+                <form
+                    method="post"
+                    class="flex flex-wrap gap-3"
+                    action="{{ path }}/reminder"
+                >
+                    {% if ready %}
+                        <button
+                            class="btn-ghost"
+                            name="action"
+                            value="tomorrow"
+                        >
+                            Tomorrow</button
+                        ><button class="btn-ghost" name="action" value="skip">
+                            Skip once
+                        </button>
+                    {% endif %}
+                    <button class="btn-ghost" name="action" value="disable">
+                        Disable
+                    </button>
+                </form>
+            </div>
+            {% if ready %}
+                <form
+                    method="post"
+                    class="flex flex-wrap gap-3 mt-3"
+                    action="{{ path }}/reminder"
+                >
+                    <label
+                        >Snooze until<input
+                            class="input-field"
+                            name="until"
+                            type="date"
+                            required /></label
+                    ><button name="action" value="snooze" class="btn-ghost">
+                        Snooze
+                    </button>
+                </form>
+            {% endif %}
+        </article>
+    {% endfor %}
+{% endmacro %}
+{% if due or upcoming %}
+    <section class="mb-8" aria-label="Supplementary reminders">
+        <h2 class="display text-xl font-bold">Supplementary reminders</h2>
+        {{ reminders(due,true) }}
+        {% if upcoming %}
+            <details>
+                <summary class="btn-ghost cursor-pointer">
+                    Upcoming ({{ upcoming|length }})
+                </summary>
+                {{ reminders(upcoming,false) }}
+            </details>
+        {% endif %}
+    </section>
+{% endif %}

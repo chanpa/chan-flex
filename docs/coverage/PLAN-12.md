@@ -1,0 +1,11 @@
+# PLAN-12
+
+## Current browser evidence
+
+`test_manage_supplementary_reminder` saves a three-day rule, defers until tomorrow, expands Upcoming and disables the reminder.
+
+## Other evidence and remaining checks
+
+`test_interval_across_midnight_and_clock_change` checks late and early finishes, empty logs, local midnight, the spring clock change and deletion. `test_fixed_dates_actions_and_restart` checks a two-week interval, fixed weekdays, first date, skip, snooze, pause, resume, restart and reset. `test_count_sources_partial_and_standalone` checks two placements, each source scope, partial sides, retained Standalone data, an empty finish, deletion and the Library placement chooser. `test_oldest_first_manual_archive_and_no_invented_history` checks one start per placement and no fabricated history. `test_review_supplementary_defaults` checks private links and dates, changed rules, and both adoption choices.
+
+Standalone starts and the published Workout chooser await #297 and #299. The tests exercise retained Standalone history and a Library source. PostgreSQL remains unverified locally.

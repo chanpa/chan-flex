@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.models import User
+from app.db.models.program import WEEKDAYS
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
@@ -22,6 +23,7 @@ from app.services.plan_mutations import (
     PlanMutations,
 )
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
+from app.services.reminders import update_reminder, default_scope
 from app.services.workout_copies import WorkoutCopies, revision
 from app.services.workout_editing import check_selection
 from app.services.workout_history import WorkoutHistory
@@ -149,6 +151,32 @@ async def _render_workout_detail(
     errors: dict[str, str] | None = None,
     add_form: dict | None = None,
 ):
+    choices = []
+    placements = []
+    scope = None
+    if workout.role == "supplementary" or not program:
+        followed = await ProgramRepository(db).get_all_for_user(current_user.id)
+        choices = [(p.id, p.name) for p in followed]
+        if program:
+            scope = (
+                default_scope(
+                    next((p for p in followed if p.id == program.id), program)
+                )
+                if workout.is_available_in(program) and not program.following_paused
+                else None
+            )
+        else:
+            placements = [
+                (p, w)
+                for p in followed
+                if not p.run_paused
+                for w in p.available_workouts
+                if w.source_workout_id == workout.id
+                and w.role == "supplementary"
+                and w.reminder
+                and w.reminder["rule"]["mode"] != "manual"
+                and w.exercises
+            ]
     muscle_colors = build_workout_muscle_colors(workout.exercises)
     history = WorkoutHistory(db)
     exercise_progress = await history.workout_progress(workout, current_user.id)
@@ -163,6 +191,10 @@ async def _render_workout_detail(
             "collection": _collection(workout.program_id),
             "workout": workout,
             "available": workout.is_available_in(program),
+            "program_choices": choices,
+            "default_scope": scope,
+            "weekdays": WEEKDAYS,
+            "placements": placements,
             "muscle_colors": muscle_colors,
             "has_muscles": any(we.exercise.muscles for we in workout.exercises),
             "prescription_rows": build_prescription_rows(workout.exercises),
@@ -559,3 +591,25 @@ async def restore_workout(
     return RedirectResponse(
         url=f"{_collection(program_id)}/{workout_id}", status_code=303
     )
+
+
+@library_router.post("/programs/{program_id}/workouts/{workout_id}/reminder")
+async def reminder(
+    request: Request,
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    try:
+        await update_reminder(db, current_user, program_id, workout_id, form)
+    except PlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanUnavailable as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(422, "Invalid reminder settings.") from exc
+    if form.get("action") in ("tomorrow", "snooze", "skip", "disable"):
+        return RedirectResponse("/", 303)
+    return RedirectResponse(f"/programs/{program_id}/workouts/{workout_id}", 303)

@@ -27,6 +27,7 @@ class ProgramRestart:
     listing_id: str | None
     choice: str
     token: str
+    defaults: bool = False
 
     async def apply(self, db: AsyncSession, user_id: str) -> RestartReview | None:
         try:
@@ -92,8 +93,16 @@ class ProgramRestart:
             return RestartReview(program.name, ended_run, update, stale=True)
 
         program.schedule = {}
+        previous = {
+            w.publication_key: w
+            for w in program.workouts
+            if not w.is_archived
+            and w.publication_key
+            and w.role == "supplementary"
+            and not self.defaults
+        }
         for workout in program.workouts:
             workout.is_archived = True
-        await apply_listing(db, program, listing)
+        await apply_listing(db, program, listing, previous)
         program.source_revision = listing.revision
         return None

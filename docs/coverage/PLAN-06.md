@@ -29,3 +29,5 @@
 `test_optional_run_activity_and_access` restores an optional plan without a Next Workout. `test_follow_and_adopt_preserve_repeated_exercise_and_alternative` shows the role change during review and applies it on adoption. Local checks use SQLite. Live PostgreSQL remains unverified.
 
 `test_restart_review_identifies_supplementary_workouts` checks that the Community preview, published changes and personal adoption comparison label added, removed and renamed Supplementary Workouts. After adoption it reloads the copy to verify the new name appears under Supplementary Workouts and the removed name is gone. These labels have SQLite HTTP coverage only.
+
+`test_fixed_dates_actions_and_restart` restores a snoozed placement and checks its preferred placement. `test_review_supplementary_defaults` checks old and new rules and both adoption choices on a second account. These comparisons use HTTP.

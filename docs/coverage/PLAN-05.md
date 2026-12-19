@@ -17,3 +17,5 @@
 `test_library_workout_is_private_and_restores_with_edits` checks archive filtering and the breadcrumb back to archived Workouts. `test_save_and_copy_workout_preserves_order_targets_and_private_edits` verifies an archived source cannot be copied and existing placements keep their prescriptions.
 
 `test_optional_run_activity_and_access` rejects starts and role edits after archive and preserves the Finished Session. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_oldest_first_manual_archive_and_no_invented_history` and `test_fixed_dates_actions_and_restart` verify hidden reminders and rejected edits on archived Workouts and Programs through HTTP. Browser checks cover active reminders only.

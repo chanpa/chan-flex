@@ -975,3 +975,24 @@ async def test_separate_plank_correction(browser_app, width):
         assert await page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"
         )
+
+
+async def test_manage_supplementary_reminder(browser_app):
+    base = browser_app["base_url"]
+    async with private_workout(browser_app, "Optional presses") as (page, _):
+        await prescribe(page, "Barbell Bench Press")
+        await page.get_by_text("Edit Workout", exact=True).click()
+        await page.get_by_label("Program role").select_option("supplementary")
+        await page.get_by_role("button", name="Save Workout", exact=True).click()
+        await page.get_by_text("Private schedule", exact=True).click(timeout=3000)
+        await page.get_by_label("Reminder cadence").select_option("days")
+        await page.get_by_label("Interval size").fill("3")
+        await page.get_by_role("button", name="Save schedule").click()
+        await page.goto(base)
+        reminders = page.get_by_role("region", name="Supplementary reminders")
+        await reminders.get_by_role("button", name="Tomorrow").click()
+        await expect(reminders.get_by_text("Upcoming (1)")).to_be_visible()
+        await expect(reminders.get_by_text("Disable")).to_be_hidden()
+        await reminders.get_by_text("Upcoming (1)").click()
+        await reminders.get_by_role("button", name="Disable").click()
+        await expect(reminders).to_have_count(0)

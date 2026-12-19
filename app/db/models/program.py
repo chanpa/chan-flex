@@ -189,6 +189,9 @@ Index(
 
 
 class Workout(Base):
+    recommendation: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    publication_key: Mapped[str | None] = mapped_column(String(64))
+    reminder: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     __tablename__ = "workouts"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)

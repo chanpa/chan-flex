@@ -1,0 +1,242 @@
+import re
+from datetime import datetime
+
+from freezegun import freeze_time
+
+from app.db.models import SessionSet, WorkoutSession
+
+
+async def optional(client, workout):
+    path = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    assert (
+        await client.post(
+            path + "/edit", data={"name": workout.name, "role": "supplementary"}
+        )
+    ).status_code == 303
+    return path
+
+
+async def save(client, path, **data):
+    response = await client.post(path + "/reminder", data=data)
+    assert response.status_code == 303, response.text
+
+
+async def finish(client, path, empty=False):
+    session = (await client.post(path + "/start")).headers["location"]
+    if not empty:
+        url = re.search(r'data-set-url="([^"]+)"', (await client.get(session)).text)[1]
+        assert (
+            await client.post(
+                url + "/log", data={"reps_completed": "6", "weight_kg": "20"}
+            )
+        ).is_success
+    assert (await client.post(session + "/finish")).status_code == 303
+    return session
+
+
+async def test_interval_across_midnight_and_clock_change(
+    anonymous_client, login_as, user, workout_with_exercise
+):
+    client = anonymous_client
+    with freeze_time("2026-03-23 13:00", real_asyncio=True) as clock:
+        login_as(client, user.id)
+        path = await optional(client, workout_with_exercise["workout"])
+        assert "Due " not in (await client.get("/")).text
+        await save(client, path, mode="days", every=3)
+        assert "Due 2026-03-23" in (await client.get("/")).text
+        await finish(client, path)
+        assert "Due 2026-03-26" in (await client.get("/")).text
+        clock.move_to("2026-03-28 21:59")
+        await finish(client, path, empty=True)
+        assert "Due 2026-03-26" in (await client.get("/")).text
+        await finish(client, path)
+        assert "Due 2026-03-31" in (await client.get("/")).text
+        clock.move_to("2026-03-28 22:01")
+        early = await finish(client, path)
+        assert "Due 2026-04-01" in (await client.get("/")).text
+        await client.post(early + "/delete", data={"intent": "delete_finished"})
+        assert "Due 2026-03-31" in (await client.get("/")).text
+
+
+async def test_fixed_dates_actions_and_restart(
+    anonymous_client, login_as, user, workout_with_exercise
+):
+    client = anonymous_client
+    with freeze_time("2026-03-23 13:00", real_asyncio=True) as clock:
+        login_as(client, user.id)
+        path = await optional(client, workout_with_exercise["workout"])
+        plan = path.split("/workouts")[0]
+        await save(client, path, mode="weeks", every=2, first="2026-04-04")
+        assert "Due 2026-04-04" in (await client.get("/")).text
+        await finish(client, path)
+        assert "Due 2026-04-06" in (await client.get("/")).text
+        clock.tick(1)
+        await save(
+            client,
+            path,
+            mode="weekdays",
+            weekday=["Tuesday", "Saturday"],
+            placement="after",
+        )
+        assert "Due 2026-03-24" in (await client.get("/")).text
+        clock.move_to("2026-03-25")
+        await finish(client, path)
+        assert "Due 2026-03-28" in (await client.get("/")).text
+        clock.move_to("2026-03-28")
+        await save(client, path, action="tomorrow")
+        assert "Due 2026-03-29" in (await client.get("/")).text
+        await save(client, path, action="snooze", until="2026-04-02")
+        await client.post(plan + "/archive")
+        assert "Due " not in (await client.get("/")).text
+        assert (
+            await client.post(path + "/reminder", data={"action": "reset"})
+        ).status_code == 409
+        await client.post(plan + "/restore")
+        assert "Due 2026-04-02" in (await client.get("/")).text
+        clock.move_to("2026-04-02")
+        await save(client, path, action="skip")
+        assert "Due 2026-04-04" in (await client.get("/")).text
+        await finish(client, path, empty=True)
+        await client.post(plan + "/run/pause")
+        clock.move_to("2026-05-01")
+        client.cookies.clear()
+        login_as(client, user.id)
+        assert "Due " not in (await client.get("/")).text
+        await client.post(plan + "/run/resume")
+        page = (await client.get("/")).text
+        assert page.count("Due ") == 1 and "Due 2026-04-04" in page
+        assert re.search(r'value="after"\s+selected', (await client.get(path)).text)
+        await save(client, path, action="reset")
+        assert not re.search(r'value="after"\s+selected', (await client.get(path)).text)
+        assert "Due 2026-05-02" in (await client.get("/")).text
+        await save(client, path, action="disable")
+        assert "Supplementary reminders" not in (await client.get("/")).text
+
+
+async def test_count_sources_partial_and_standalone(
+    anonymous_client, login_as, user, db_session, workout_with_exercise
+):
+    client = anonymous_client
+    items = workout_with_exercise
+    items["workout_exercise"].side = "separate"
+    await db_session.commit()
+    with freeze_time("2026-03-23 13:00", real_asyncio=True) as clock:
+        login_as(client, user.id)
+        plan = f"/programs/{items['program'].id}"
+        regular = f"{plan}/workouts/{items['workout'].id}"
+        source = (await client.post(regular + "/save")).headers["location"]
+        other = (await client.post("/programs", data={"name": "Travel"})).headers[
+            "location"
+        ]
+
+        async def copy(url):
+            path = (
+                await client.post(
+                    url + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+                )
+            ).headers["location"]
+            await client.post(
+                path + "/edit", data={"role": "supplementary", "name": "Extra"}
+            )
+            await save(client, path, mode="count", every=1)
+            return path
+
+        same = await copy(plan)
+        all_plans = await copy(other)
+        chooser = (await client.get(source)).text
+        assert same + "/start" in chooser and all_plans + "/start" in chooser
+        # A retained Standalone Session has no Run or placement role.
+        source_set = re.search(
+            r"/exercises/([a-f0-9-]+)/", (await client.get(source)).text
+        )[1]
+        db_session.add(
+            WorkoutSession(
+                user_id=user.id,
+                workout_id=source.split("/")[-1],
+                started_at=datetime(2026, 3, 23, 13),
+                finished_at=datetime(2026, 3, 23, 13),
+                sets=[
+                    SessionSet(
+                        workout_exercise_id=source_set, set_number=1, completed=True
+                    )
+                ],
+            )
+        )
+        await db_session.commit()
+        await finish(client, regular, empty=True)
+        assert "Due " not in (await client.get("/")).text
+        clock.tick(1)
+        partial = await finish(client, regular)
+        assert "Partial" in (await client.get(partial)).text
+        assert (await client.get("/")).text.count("Due 2026-03-23") == 2
+        clock.tick(1)
+        await finish(client, same)
+        assert (await client.get("/")).text.count("Due 2026-03-23") == 1
+        await save(client, all_plans, action="skip")
+        assert "Due " not in (await client.get("/")).text
+        await save(
+            client,
+            same,
+            mode="count",
+            every=1,
+            scope="selected",
+            program=other.split("/")[-1],
+        )
+        clock.tick(1)
+        await finish(client, regular)
+        assert (await client.get("/")).text.count("Due 2026-03-23") == 1
+        await client.post(other + "/archive")
+        await client.post(other + "/restore")
+        assert (await client.get("/")).text.count("Due 2026-03-23") == 1
+        await save(client, all_plans, action="reset")
+        assert "Due " not in (await client.get("/")).text
+        await client.post(
+            all_plans + "/edit", data={"role": "regular", "name": "Travel lift"}
+        )
+        clock.tick(1)
+        selected = await finish(client, all_plans)
+        assert "Due 2026-03-23" in (await client.get("/")).text
+        await save(client, same, action="tomorrow")
+        await client.post(selected + "/delete", data={"intent": "delete_finished"})
+        assert "Due " not in (await client.get("/")).text
+
+
+async def test_oldest_first_manual_archive_and_no_invented_history(
+    anonymous_client, login_as, user, workout_with_exercise
+):
+    client = anonymous_client
+    with freeze_time("2026-03-23 13:00", real_asyncio=True) as clock:
+        login_as(client, user.id)
+        first = await optional(client, workout_with_exercise["workout"])
+        source = (await client.post(first + "/save")).headers["location"]
+        other = (await client.post("/programs", data={"name": "Away"})).headers[
+            "location"
+        ]
+        second = (
+            await client.post(
+                other + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+            )
+        ).headers["location"]
+        await client.post(
+            second + "/edit", data={"name": "Another", "role": "supplementary"}
+        )
+        await save(client, first, mode="days", every=3, first="2026-03-25")
+        await save(client, second, mode="days", every=3)
+        clock.move_to("2026-03-27")
+        page = (await client.get("/")).text
+        assert page.index("Due 2026-03-23") < page.index("Due 2026-03-25")
+        assert page.count(first + "/start") == page.count(second + "/start") == 1
+        await save(client, first, action="skip")
+        await save(client, second, action="tomorrow")
+        await client.post(second + "/archive")
+        assert (
+            await client.post(second + "/reminder", data={"action": "reset"})
+        ).status_code == 409
+        assert second + "/start" not in (await client.get("/")).text
+        await client.post(second + "/restore")
+        assert "Due 2026-03-28" in (await client.get("/")).text
+        await save(client, first, mode="manual")
+        assert first + "/start" in (await client.get("/")).text
+        assert not re.search(
+            r'href="/sessions/[a-f0-9-]+"', (await client.get("/sessions")).text
+        )
