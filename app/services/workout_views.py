@@ -98,13 +98,10 @@ def workout_exercise_selection(exercise: Exercise) -> dict:
 
 
 def _legacy_plank(row: WorkoutExercise) -> str | None:
-    if (
-        row.reps
-        and row.exercise.is_shared
-        and not row.exercise.created_by
-        and row.exercise.name in ("Plank (legacy reps)", "Side Plank (legacy reps)")
-    ):
-        return row.exercise.name.removesuffix(" (legacy reps)")
+    if row.reps and row.exercise.timed_replacement_id:
+        for name in ("Plank", "Side Plank"):
+            if row.exercise.timed_replacement_id == official_id(name):
+                return name
     return None
 
 

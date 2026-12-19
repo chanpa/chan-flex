@@ -452,3 +452,73 @@ def test_plank_upgrade_retains_rep_targets_and_results(tmp_path):
         assert db.execute(
             "SELECT strength_unit FROM exercises WHERE id='old'"
         ).fetchone() == ("reps",)
+
+
+@pytest.mark.parametrize("with_originals", [True, False])
+def test_plank_upgrade_ignores_unrelated_legacy_names(tmp_path, with_originals):
+    import sqlite3
+
+    database = tmp_path / "test.db"
+
+    def migrate(direction, target):
+        subprocess.run(
+            [sys.executable, "-m", "alembic", direction, target],
+            env={**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{database}"},
+            cwd=ROOT,
+            check=True,
+        )
+
+    migrate("upgrade", "20261219_workouts")
+    names = ("Plank", "Side Plank")
+    with sqlite3.connect(database) as db:
+        for name in names:
+            rows = [(name + " unrelated", name + " (legacy reps)", "CHEST")]
+            if with_originals:
+                rows.append((name + " original", name, "ABS"))
+            for key, label, muscle in rows:
+                db.execute(
+                    """INSERT INTO exercises (id,name,category,equipment,created_at,is_shared,description)
+                    VALUES (?,?,'STRENGTH','BODYWEIGHT','2026-01-01',1,?)""",
+                    (key, label, key),
+                )
+                db.execute(
+                    "INSERT INTO exercise_muscles VALUES (?,?,'PRIMARY')", (key, muscle)
+                )
+        db.execute("UPDATE exercises SET is_archived=1 WHERE id='Side Plank original'")
+        before = db.execute("SELECT * FROM exercises ORDER BY id").fetchall()
+        muscles = db.execute(
+            "SELECT * FROM exercise_muscles ORDER BY exercise_id"
+        ).fetchall()
+
+    migrate("upgrade", "head")
+    with sqlite3.connect(database) as db:
+        mapped = db.execute("""SELECT old.id,old.is_archived,new.name FROM exercises old
+            JOIN exercises new ON old.timed_replacement_id=new.id ORDER BY new.name""").fetchall()
+        assert mapped == (
+            [(name + " original", 1, name) for name in names] if with_originals else []
+        )
+        assert (
+            db.execute("""SELECT name,description,muscle,role FROM exercises
+            JOIN exercise_muscles ON exercise_id=id WHERE strength_unit='seconds' ORDER BY name""").fetchall()
+            == (
+                [(name, name + " original", "ABS", "PRIMARY") for name in names]
+                if with_originals
+                else []
+            )
+        )
+        assert (
+            db.execute("""SELECT name,description,muscle,is_archived FROM exercises
+            JOIN exercise_muscles ON exercise_id=id WHERE id LIKE '% unrelated' ORDER BY name""").fetchall()
+            == [
+                (name + " (legacy reps)", name + " unrelated", "CHEST", 0)
+                for name in names
+            ]
+        )
+
+    migrate("downgrade", "20261219_workouts")
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT * FROM exercises ORDER BY id").fetchall() == before
+        assert (
+            db.execute("SELECT * FROM exercise_muscles ORDER BY exercise_id").fetchall()
+            == muscles
+        )

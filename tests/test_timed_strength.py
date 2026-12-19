@@ -55,6 +55,7 @@ async def test_separate_hold_prescription(client, workout_with_exercise):
     ] == 33
     assert "Partial" in (await client.get(session)).text
     assert (await client.post(session + "/finish")).status_code == 303
+    assert "0 sets completed" in " ".join((await client.get("/sessions")).text.split())
     saved = " ".join((await client.get(session)).text.split())
     assert "Partial" in saved and "Right" in saved and "33 seconds" in saved
     assert (
@@ -89,11 +90,16 @@ async def test_plank_review_preserves_rep_history(
     await db_session.commit()
     workout = workout_with_exercise["workout"]
     url = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    edit = url + "?edit_id=" + original.id
+    assert "Review Plank target" not in (await client.get(edit)).text
+    old.name = "Plank (legacy reps) 2"
+    old.timed_replacement_id = timed.id
+    await db_session.commit()
     history = (await client.post(url + "/start")).headers["location"]
     active = (await client.get(history)).text
     first = re.search(r'data-set-url="([^"]+)"', active)[1]
     await client.post(first + "/log", data={"reps_completed": 7})
-    review = (await client.get(url + "?edit_id=" + original.id)).text
+    review = (await client.get(edit)).text
     assert "Review Plank target" in review and "Use seconds" in review
     assert (
         await client.post(
@@ -225,6 +231,7 @@ async def test_official_timed_plank_and_two_sides(client, db_session):
     result = await client.post(right + "/log", data=dict(duration_seconds=25))
     assert result.headers["X-Exercise-Completion-Index"] == "0"
     await client.post(history + "/finish")
+    assert "1 set completed" in " ".join((await client.get("/sessions")).text.split())
     page = " ".join((await client.get(history)).text.split())
     assert "15 seconds" in page and "25 seconds" in page and "Partial" not in page
     assert re.search(r">1</p> <p[^>]*>Sets done", page)

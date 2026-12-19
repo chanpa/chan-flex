@@ -129,6 +129,8 @@ class Exercise(Base):
         server_default=ExerciseType.STRENGTH.name,
     )
     strength_unit: Mapped[str] = mapped_column(String(7), server_default="reps")
+    timed_replacement_id: Mapped[str | None] = mapped_column(String(36))
+    archived_before_replacement: Mapped[bool | None]
     category: Mapped[ExerciseCategory | None] = mapped_column(
         Enum(ExerciseCategory), nullable=True
     )

@@ -19,3 +19,5 @@
 `test_follow_choose_resume_and_switch_options` delays a confirmed switch in Chromium at 390 and 1280 px. Duration stays read-only and Pause stays disabled until the request fails, then both controls recover.
 
 `test_official_timed_plank_and_two_sides` checks the completion index after the second side. The separate hold test checks there is no index after just one side. This case has local SQLite coverage. Live PostgreSQL remains unverified.
+
+After Finish, `test_separate_hold_prescription` returns to Sessions and checks zero completed sets for Left alone. `test_official_timed_plank_and_two_sides` returns to the same list and checks one completed set for both sides.

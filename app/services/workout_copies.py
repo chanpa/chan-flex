@@ -35,13 +35,22 @@ def _prescription(row: WorkoutExercise) -> dict:
     )
 
 
+def _revision_prescription(row: WorkoutExercise) -> dict:
+    # Preserve saved revisions for unchanged copies made before timed sets.
+    fields = _prescription(row)
+    for field, default in (("seconds", None), ("load_kg", None), ("side", "together")):
+        if fields[field] == default:
+            del fields[field]
+    return fields
+
+
 def revision(workout: Workout) -> str:
     # Option identity matters even when two alternatives look identical.
     content = [
         workout.id,
         workout.name,
         workout.notes,
-        [(row.id, _prescription(row)) for row in workout.exercises],
+        [(row.id, _revision_prescription(row)) for row in workout.exercises],
     ]
     return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 

@@ -362,3 +362,36 @@ def test_offline_downgrade_keeps_history_when_library_blocks_it():
         )
     finally:
         db.close()
+
+
+@pytest.mark.parametrize("change", [{"load_kg": 5}, {"side": "left"}])
+async def test_pre_upgrade_library_revision_detects_strength_edits(
+    client, db_session, user, workout_with_exercise, change
+):
+    from app.db.models import WorkoutExercise
+
+    option = WorkoutExercise(
+        id="original",
+        exercise=Exercise(id="bench", name="Bench Press"),
+        sets=3,
+        reps=8,
+        position=1,
+        published_equipment={"requirements": None},
+    )
+    source = Workout(
+        id="press", name="Press", library_user_id=user.id, exercises=[option]
+    )
+    db_session.add(source)
+    placement = workout_with_exercise["workout"]
+    placement.source_workout_id = source.id
+    # Saved by the 20261219_workouts version for this 3 × 8 source.
+    placement.source_revision = (
+        "bc2ef78bb84a782cf3faeb39424fdb8eac5169e8267a93e702386826a19a41c8"
+    )
+    await db_session.commit()
+    review = f"/programs/{placement.program_id}/workouts/{placement.id}/review"
+    assert "still at the copied revision" in (await client.get(review)).text
+    for field, value in change.items():
+        setattr(option, field, value)
+    await db_session.commit()
+    assert "The Library source has changed" in (await client.get(review)).text
