@@ -3,12 +3,12 @@
 from dataclasses import asdict
 from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.models import Exercise, Program
-from app.db.models.exercise import ExerciseType
+from app.db.models.exercise import Equipment, ExerciseType
 from app.db.models.official_program import recommended_rest_days
 from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.official_program_templates_v1 import ProgramTemplate
@@ -96,11 +96,16 @@ async def _install_workouts(
         )
     }
     legacy = {
-        name: reviewed_exercise(existing[key], published_name=name)
-        for name, key in ids.items()
+        (option.name, option.saved_equipment): reviewed_exercise(
+            existing[ids[option.name]],
+            published_name=option.name,
+            published_equipment=option.saved_equipment,
+        )
+        for option in options
+        if not option.exercise
     }
     for option in options:
-        details = option.exercise or legacy[option.name]
+        details = option.exercise or legacy[option.name, option.saved_equipment]
         key = details["id"]
         if (
             key not in existing
@@ -123,9 +128,11 @@ async def _install_workouts(
             or not compatible(exercise, details)
             or (
                 not option.exercise
-                and option.saved_equipment
-                and details["equipment"]
-                and option.saved_equipment != details["equipment"]
+                and option.saved_equipment is not None
+                and (
+                    option.saved_equipment != details["equipment"]
+                    or option.saved_equipment not in {item.value for item in Equipment}
+                )
             )
             or any(
                 unit in RECORDING_UNITS and unit != details["units"].get(key)
@@ -168,17 +175,12 @@ async def _resolve_exercise_ids(
     if not names:
         return {}
     candidates = {name: (name, f"{name} (Official)") for name in names}
+    # Match the migration's Unicode case folding even on SQLite.
+    folded = {alias.casefold() for aliases in candidates.values() for alias in aliases}
+    shared_names = await db.scalars(select(Exercise.name).where(Exercise.is_shared))
+    matching = [name for name in shared_names if name.casefold() in folded]
     found = await db.scalars(
-        select(Exercise).where(
-            Exercise.is_shared,
-            func.lower(Exercise.name).in_(
-                {
-                    candidate.lower()
-                    for options in candidates.values()
-                    for candidate in options
-                }
-            ),
-        )
+        select(Exercise).where(Exercise.is_shared, Exercise.name.in_(matching))
     )
     existing = {exercise.name: exercise for exercise in found}
     exercise_ids = {}

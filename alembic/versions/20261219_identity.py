@@ -15,6 +15,16 @@ down_revision = "20261219_shared"
 
 # Frozen input includes the seed IDs and reviewed fields before later catalog edits.
 CATALOG = Path(__file__).parents[1] / "identity_v1.json"
+EQUIPMENT = {
+    "barbell",
+    "dumbbell",
+    "machine",
+    "cable",
+    "kettlebell",
+    "bodyweight",
+    "resistance_band",
+    "other",
+}
 RECORDING_UNITS = {
     "hh:mm:ss",
     "m",
@@ -193,6 +203,8 @@ def bind_options(workouts, shared, seeds):
                 details = _resolve(option["name"], shared, seeds)
                 if (
                     not details
+                    or option.get("equipment") is not None
+                    and option["equipment"] not in EQUIPMENT
                     or (
                         option.get("equipment")
                         and details["equipment"]
@@ -215,6 +227,8 @@ def bind_options(workouts, shared, seeds):
                 reviewed = details.copy()
                 reviewed.pop("revision")
                 reviewed["name"] = option["name"]
+                if option.get("equipment"):
+                    reviewed["equipment"] = option["equipment"]
                 option["exercise"] = _stamp(reviewed)
 
 

@@ -1613,3 +1613,41 @@ async def test_review_shows_changed_alternative_requirements(
         "Added: Workout 1 · Day · 1 alternative 1 · Floor press · 2 sets × 5 reps · Adjustable bench",
     ]
     assert "Adjustable bench" in adoption and "Requirements unknown" in adoption
+
+
+async def test_republish_legacy_machine_with_unknown_requirements(
+    client, db_session, follower, community_listing, workout_with_exercise
+):
+    from tests.test_community_publication import publication_data_with_preview_digest
+
+    lift = workout_with_exercise["exercise"]
+    lift.equipment = None
+    option = {"name": lift.name, "equipment": "machine", "sets": 1, "reps": 5}
+    community_listing.snapshot = {
+        **community_listing.snapshot,
+        "workouts": [{"name": "Day", "exercises": [option]}],
+    }
+    await db_session.commit()
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    url = copy + "/publish"
+    form = publication_data_with_preview_digest((await client.get(url)).text)
+    assert (await client.post(url, data=form)).status_code == 303
+    listing = await db_session.scalar(
+        select(CommunityProgram).where(CommunityProgram.author_id == follower.id)
+    )
+    saved = listing.snapshot["workouts"][0]["exercises"][0]
+    assert saved["equipment"] == saved["exercise"]["equipment"] == "machine"
+    assert saved["requirements"] is None
+
+
+async def test_legacy_follow_rejects_unicode_casefold_collision(
+    client, db_session, follower, community_listing
+):
+    db_session.add_all([Exercise(name="Straße"), Exercise(name="STRASSE")])
+    option = {"name": "STRASSE", "sets": 1, "reps": 5}
+    community_listing.snapshot = {
+        **community_listing.snapshot,
+        "workouts": [{"name": "Day", "exercises": [option]}],
+    }
+    await db_session.commit()
+    assert (await client.post(follow_url(community_listing))).status_code == 409

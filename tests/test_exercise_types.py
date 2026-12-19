@@ -758,6 +758,8 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
                         {
                             "name": "PRESS",
                             "alternatives": [
+                                {"name": "Run", "equipment": "machine"},
+                                {"name": "Run", "equipment": "obsolete"},
                                 {"name": "Press", "equipment": "dumbbell"},
                                 {"name": "Missing"},
                                 {"name": "Row"},
@@ -794,7 +796,9 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
         assert choice["exercise"]["name"] == "PRESS"
         assert "Secret" not in str(plan)
         assert choice["exercise"]["revision"]
-        assert all(item.get("unresolved") for item in choice["alternatives"])
+        run, *unresolved = choice["alternatives"]
+        assert run["exercise"]["equipment"] == "machine"
+        assert all(item.get("unresolved") for item in unresolved)
         official = json.loads(
             db.execute(
                 "SELECT workouts FROM official_programs WHERE id=?", (key,)

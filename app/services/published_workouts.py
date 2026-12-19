@@ -180,7 +180,9 @@ def snapshot_workout(workout: Workout) -> dict:
 
 
 def build_workouts(
-    program_id: str, workouts: list[PublishedWorkout], legacy: dict[str, dict]
+    program_id: str,
+    workouts: list[PublishedWorkout],
+    legacy: dict[tuple[str, str | None], dict],
 ) -> list[Workout]:
     return [
         Workout(
@@ -190,9 +192,12 @@ def build_workouts(
             notes=workout.notes,
             exercises=[
                 WorkoutExercise(
-                    exercise_id=(option.exercise or legacy[option.name])["id"],
+                    exercise_id=(
+                        option.exercise or legacy[option.name, option.saved_equipment]
+                    )["id"],
                     published_equipment={
-                        "exercise": option.exercise or legacy[option.name],
+                        "exercise": option.exercise
+                        or legacy[option.name, option.saved_equipment],
                         "requirements": sorted(option.requirements)
                         if option.requirements is not None
                         else None,
