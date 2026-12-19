@@ -624,7 +624,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261219_visits"
+            == "20261219_workout_listings"
         )
 
 
@@ -1280,3 +1280,33 @@ def test_official_update_renders_offline_sql(url, direction):
         return
     assert result.stdout.count("UPDATE official_programs") == 10
     assert "Goblet Squat" in result.stdout and "Underhand Barbell Row" in result.stdout
+
+
+async def test_official_workout_can_be_copied_independently(
+    anonymous_client, seeded_programs, login_as
+):
+    _, sessions = seeded_programs
+    async with sessions.begin() as session:
+        visitor = User(google_id="official-copy", email="workout@example.test")
+        session.add(visitor)
+    login_as(anonymous_client, visitor.id)
+    url = "/workouts/discover/full-body-ab-1"
+    page = await anonymous_client.get(url)
+    assert page.status_code == 200
+    for value in (
+        "Official Workout",
+        "By Chan Flex",
+        "Required equipment",
+        ">or<",
+        "Dumbbell",
+    ):
+        assert value in page.text
+    result = await anonymous_client.post(url + "/copy", data={"revision": "1"})
+    copy = result.headers["location"]
+    assert copy in (await anonymous_client.get("/workouts")).text
+    preview = await anonymous_client.post(
+        copy + "/publish/preview", data={"display_name": "Coach"}
+    )
+    assert "Variation based on" in preview.text and "by Chan Flex" in compact_html(
+        preview.text
+    )

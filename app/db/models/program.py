@@ -208,6 +208,7 @@ class Workout(Base):
     )
     program_id: Mapped[str | None] = mapped_column(ForeignKey("programs.id"))
     library_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    catalog_origin: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     source_workout_id: Mapped[str | None] = mapped_column(String(36))
     source_revision: Mapped[str | None] = mapped_column(String(64))
     name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -289,3 +290,17 @@ class WorkoutExercise(Base):
 
     workout: Mapped["Workout"] = relationship(back_populates="exercises")
     exercise: Mapped["Exercise"] = relationship()
+
+
+class WorkoutListing(Base):
+    __tablename__ = "workout_listings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    author_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    source_workout_id: Mapped[str | None] = mapped_column(
+        ForeignKey("workouts.id"), unique=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    withdrawn: Mapped[bool] = mapped_column(Boolean, default=False)
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    revisions: Mapped[list] = mapped_column(JSON, default=list)

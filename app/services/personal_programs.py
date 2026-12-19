@@ -23,6 +23,7 @@ from app.services.plan_writes import PlanUnavailable
 from app.services.program_catalog import CatalogListing
 from app.services.published_workouts import (
     PublishedWorkout,
+    PublishedOption,
     build_workouts,
     published_workouts,
 )
@@ -85,6 +86,15 @@ async def _install_workouts(
         for day in workouts
         for option in day.options().values()
     ]
+    legacy = await validate_publication(db, options, source)
+    for program_id, workouts in plans:
+        db.add_all(build_workouts(program_id, workouts, legacy, previous))
+
+
+async def validate_publication(
+    db: AsyncSession, options: list[PublishedOption], source: Source
+) -> dict:
+    """Resolve and verify all options before installing any personal copies."""
     for option in options:
         if option.unresolved:
             raise PlanUnavailable(
@@ -163,8 +173,7 @@ async def _install_workouts(
             raise PlanUnavailable(
                 f'The published Exercise "{option.name}" is unavailable.'
             )
-    for program_id, workouts in plans:
-        db.add_all(build_workouts(program_id, workouts, legacy, previous))
+    return legacy
 
 
 async def _resolve_exercise_ids(

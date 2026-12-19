@@ -17,3 +17,5 @@
 `test_official_upgrade_review_preserves_history` saves Beginner 5×5 before upgrading, checks the same saved link after two upgrades and finds Goblet Squat at that address while the personal Workout remains unchanged.
 
 `test_exercise_bookmarks_and_reports` checks separate accounts, Official and Community bookmarks, updated cues, withdrawal, republication and removal.
+
+`test_official_workout_can_be_copied_independently` checks a direct copy opens in Library Workouts. `test_reports_and_copies_across_workout_revisions` keeps the original title through republication. Workout bookmarks are deferred to #299. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.

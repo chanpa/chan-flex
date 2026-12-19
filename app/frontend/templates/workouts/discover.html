@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Discover Workouts — ChanFlex{% endblock %}
+{% block content %}
+    {% from "components/collections.html" import discover %}
+    {{ discover("Workouts") }}
+    <h1 class="display text-3xl font-bold mb-6">Discover Workouts</h1>
+    <div class="card-stack">
+        {% for listing in workouts %}
+            <a
+                class="block border border-theme p-4 break-words"
+                href="/workouts/discover/{{ listing.id }}"
+            >
+                <h2 class="display font-bold text-xl">
+                    {{ listing.snapshot.workouts[0].name }}
+                </h2>
+                <p>
+                    {{ 'Community' if listing.author_id else 'Official' }} · By
+                    {{ listing.snapshot.display_name }}
+                </p>
+            </a>
+        {% else %}
+            <p>No published Workouts yet.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

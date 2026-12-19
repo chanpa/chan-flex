@@ -27,3 +27,5 @@ The Community case of `test_verified_requirements_per_option` distinguishes a co
 `test_supplementary_only_publication_and_private_copy` shows the public Supplementary section without a weekly count and keeps it separate when a Regular Workout is added. Local checks use SQLite. Live PostgreSQL remains unverified.
 
 `test_restore_one_of_two_placements` checks that a second account sees three Regular sessions per week alongside three-day and seven-day recommendations. `test_supplementary_only_publication_and_private_copy` compares the original all-Programs count with the new Program-only count. These checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_reports_and_copies_across_workout_revisions` denies an author report, confirms a reader’s first report, hides its reason from the author, rejects the obsolete revision and accepts a new report. The same address returns 404 during withdrawal and shows revision 3 after republication. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.

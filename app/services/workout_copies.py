@@ -118,6 +118,7 @@ class WorkoutCopies:
             None if to_library else program,
             name=source.name,
             notes=source.notes,
+            catalog_origin=source.catalog_origin,
             source_workout_id=source.id,
             source_revision=revision(source),
             exercises=[

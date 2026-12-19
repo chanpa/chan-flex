@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Publish Workout — ChanFlex{% endblock %}
+{% block content %}
+    <h1 class="display text-3xl font-bold mb-6">Publish {{ workout.name }}</h1>
+    <form
+        action="/workouts/{{ workout.id }}/publish/preview"
+        method="post"
+        class="space-y-4"
+    >
+        <label class="block"
+            >Public author name<input
+                class="input-field"
+                required
+                maxlength="100"
+                name="display_name"
+                value="{{ details.display_name }}"
+        /></label>
+        <label class="block"
+            >Recommended usage (optional)<input
+                class="input-field"
+                name="usage"
+                value="{{ details.usage }}"
+        /></label>
+        <label class="block"
+            >Recommended frequency (optional)<input
+                class="input-field"
+                name="frequency"
+                value="{{ details.frequency }}"
+        /></label>
+        <button class="btn-primary">Preview publication</button>
+        <a class="btn-ghost" href="/workouts/{{ workout.id }}">Cancel</a>
+    </form>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
+{% block content %}
+    {% set workout = published_workouts(snapshot)|first %}
+    {% if preview %}
+        <p>
+            Review the shared Workout before confirming. Training history and
+            schedules stay private.
+        </p>
+    {% else %}
+        <p>
+            {{ 'Community' if listing.author_id else 'Official' }} Workout ·
+            Revision {{ listing.revision }}
+        </p>
+    {% endif %}
+    <h1 class="display text-3xl font-bold my-4">{{ workout.name }}</h1>
+    <p>By {{ snapshot.display_name }}</p>
+    {% if snapshot.origin %}
+        <p>
+            Variation based on {{ snapshot.origin.name }} by
+            {{ snapshot.origin.author }}
+        </p>
+    {% endif %}
+    {% if snapshot.usage %}
+        <p>Recommended usage · {{ snapshot.usage }}</p>
+    {% endif %}
+    {% if snapshot.frequency %}
+        <p>Recommended frequency · {{ snapshot.frequency }}</p>
+    {% endif %}
+    <p class="whitespace-pre-line">{{ workout.notes }}</p>
+    {% for choices in workout.positions %}
+        <section class="border border-theme p-5 my-4 space-y-2">
+            {% include "programs/_exercise_snapshot.html" %}
+        </section>
+    {% endfor %}
+    {% if preview %}
+        {% for release in preview.releases %}{% include 'exercises/_release.html' %}{% endfor %}
+        <form
+            method="post"
+            action="/workouts/{{ workout_id }}/publish"
+            class="my-4"
+        >
+            {% for release in preview.releases %}
+                <input
+                    type="hidden"
+                    name="publish_exercise"
+                    value="{{ release.draft.id }}"
+                />
+            {% endfor %}
+            <input
+                type="hidden"
+                name="preview_digest"
+                value="{{ preview.digest }}"
+            />
+            {% for field in ['display_name','usage','frequency'] %}
+                <input
+                    type="hidden"
+                    name="{{ field }}"
+                    value="{{ snapshot[field] }}"
+                />
+            {% endfor %}
+            <button class="btn-primary">
+                {{ 'Republish Workout' if listing and listing.withdrawn else 'Update Workout listing' if listing else 'Confirm publication' }}
+            </button>
+            <a class="btn-ghost" href="/workouts/{{ workout_id }}">Cancel</a>
+        </form>
+    {% endif %}
+    {% if not preview %}
+        <form method="post" action="/workouts/discover/{{ listing.id }}/copy">
+            <input
+                type="hidden"
+                name="revision"
+                value="{{ listing.revision }}"
+            /><button class="btn-primary">Create personal copy</button>
+        </form>
+    {% endif %}
+    {% if can_report %}
+        {% if reported %}
+            <p role="status">Report submitted. Thank you.</p>
+        {% else %}
+            <details class="mt-8 border-t border-theme pt-5">
+                <summary>Report inappropriate Workout</summary>
+                <form
+                    method="post"
+                    class="mt-5 space-y-4"
+                    action="/workouts/discover/{{ listing.id }}/report"
+                >
+                    <input
+                        type="hidden"
+                        name="revision"
+                        value="{{ listing.revision }}"
+                    />
+                    <label class="block"
+                        >Reason<textarea
+                            class="input-field block resize-y"
+                            rows="4"
+                            name="reason"
+                            required
+                            maxlength="2000"
+                        ></textarea>
+                    </label>
+                    <button class="btn-ghost">Submit report</button>
+                </form>
+            </details>
+        {% endif %}
+    {% endif %}
+{% endblock %}

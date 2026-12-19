@@ -20,6 +20,11 @@
             <span class="breadcrumb-active">{{ workout.name }}</span>
         </nav>
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            {% if not program and not workout.is_archived %}
+                <a class="btn-ghost" href="/workouts/{{ workout.id }}/publish"
+                    >Publish Workout</a
+                >
+            {% endif %}
             <form
                 method="post"
                 action="{{ collection }}/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
