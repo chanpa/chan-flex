@@ -479,7 +479,9 @@ async def catalog_action(
         if bookmark := await db.get(SavedExercise, key):
             await db.delete(bookmark)
         await db.commit()
-        return RedirectResponse("/exercises/saved", 303)
+        if request.query_params.get("from_saved") == "true":
+            return RedirectResponse("/exercises/saved", 303)
+        return _exercise_redirect(request, f"/exercises/{exercise_id}")
     exercise = await ExerciseRepository(db).get_by_id(exercise_id)
     if not exercise or exercise.is_archived:
         raise HTTPException(404, "Exercise not found")

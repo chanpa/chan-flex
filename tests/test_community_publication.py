@@ -1807,7 +1807,14 @@ async def test_exercise_consent_across_alternatives(
     assert (
         await client.post(url, data={**data, "display_name": "Someone else"})
     ).status_code == 409
-    await client.post(path + "/edit", data={"instructions": "New cue"})
+    await client.post(
+        path + "/edit",
+        data={
+            "instructions": "New cue",
+            "description": "Swim slowly",
+            "video_url": "https://example.test/swim",
+        },
+    )
     assert (await client.post(url, data=data)).status_code == 409
     assert "Private swim" not in (await reader.get("/exercises")).text
     assert "Private swim" not in (await reader.get(public)).text
@@ -1828,7 +1835,10 @@ async def test_exercise_consent_across_alternatives(
     assert (
         await client.post(path + "/withdraw", data={"revision": 1})
     ).status_code == 303
-    assert "New cue" in (await reader.get(workout)).text
+    for page in (workout, public):
+        details = (await reader.get(page)).text
+        assert "New cue" in details and "Swim slowly" in details
+        assert 'href="https://example.test/swim"' in details
     assert (await reader.post(copy + "/publish", data=variation)).status_code == 409
     assert "Replace Private swim" in compact_html(
         (await reader.get(copy + "/publish")).text

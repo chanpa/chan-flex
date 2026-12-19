@@ -71,6 +71,7 @@ class SessionCard(TypedDict):
     workout_exercise_id: str
     workout_exercise: WorkoutExercise | None
     prescribed_name: str | None
+    instructions: str | None
     primary_muscles: list[str]
     target: Occurrence | None
     choices: list[Occurrence]
@@ -220,6 +221,9 @@ class WorkoutHistory:
                     if exercise and not session.is_finished
                     else [],
                     "prescribed_name": target.get("name") if target else None,
+                    "instructions": (target.get("exercise") or {}).get("instructions")
+                    if target
+                    else None,
                     "choices": choices,
                     "selection_id": target.get("selection_id") if target else None,
                     "switches": [

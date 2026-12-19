@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-`test_create_and_inspect_private_exercise` saves another author’s Exercise, sees Unavailable under Saved → Exercises and opens the republished listing from the same bookmark.
+`test_create_and_inspect_private_exercise` saves another author’s Exercise, sees Unavailable under Saved → Exercises and opens the republished listing from the same bookmark. Removing it there returns to Saved Exercises. `test_exercise_bookmark_and_filtered_return` removes a bookmark in Discover and follows the breadcrumb to the same filtered results on mobile and desktop.
 
 `test_official_program_discovery_from_programs` checks Programs is selected in Saved and Published, opens a saved listing, removes it and follows Discover Programs from empty Saved at 390px and 1280px.
 

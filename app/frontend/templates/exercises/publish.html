@@ -1,7 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Preview Exercise — ChanFlex{% endblock %}
 {% block content %}
-    <h1 class="display text-3xl font-bold mb-4">Preview Community Exercise</h1>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        / <a href="/programs">Library</a>
+        {% if release.listing %}
+            / <a href="/exercises/published">Published</a>
+        {% endif %}
+        / Preview Exercise
+    </nav>
+    <h1 class="display text-3xl font-bold my-4">Preview Community Exercise</h1>
     <p class="mb-4">
         This revision will be visible in Discover. Existing copies keep their
         reviewed details.

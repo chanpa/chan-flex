@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -159,11 +159,12 @@ async def _install_workouts(
 async def _resolve_exercise_ids(
     db: AsyncSession, names: set[str], source: Source
 ) -> dict[str, str]:
+    # A name alone cannot identify a Community publication.
+    legacy_or_seed = and_(Exercise.is_shared, Exercise.source_id.is_(None))
     if source == "sample":
         exercises = await db.execute(
             select(Exercise.name, Exercise.id).where(
-                Exercise.is_shared,
-                Exercise.source_id.is_(None),
+                legacy_or_seed,
                 Exercise.name.in_(names),
             )
         )
@@ -184,8 +185,7 @@ async def _resolve_exercise_ids(
     matching = [name for name in shared_names if name.casefold() in folded]
     found = await db.scalars(
         select(Exercise).where(
-            Exercise.is_shared,
-            Exercise.source_id.is_(None),
+            legacy_or_seed,
             Exercise.name.in_(matching),
         )
     )
@@ -225,8 +225,7 @@ async def _resolve_exercise_ids(
                         break
                     concurrent = await db.scalar(
                         select(Exercise).where(
-                            Exercise.is_shared,
-                            Exercise.source_id.is_(None),
+                            legacy_or_seed,
                             Exercise.name == candidate,
                         )
                     )

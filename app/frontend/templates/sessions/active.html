@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "exercises/_source.html" import private_label %}
+{% from "exercises/_source.html" import exercise_link, private_label %}
 {% import "sessions/_cardio.html" as cardio_ui %}
 {% block title %}{{ ws.workout.name }} — In Progress{% endblock %}
 
@@ -159,12 +159,7 @@
                     {% else %}
                         <div>
                             {% if we %}
-                                <a
-                                    href="/exercises/{{ we.exercise.id }}"
-                                    class="display font-bold text-xl sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors"
-                                    >{{ card.prescribed_name or we.prescribed_name }}</a
-                                >
-                                {{ private_label(we.exercise) }}
+                                {{ exercise_link(we.exercise, card.prescribed_name or we.prescribed_name, "text-xl sm:text-2xl") }}
                                 <div class="flex gap-2 mt-1 flex-wrap">
                                     {% for muscle in card.primary_muscles %}
                                         <span class="tag accent-text text-xs"
@@ -195,9 +190,9 @@
                 {% if card.switches %}
                     {{ choice_form(card.switches, card.workout_exercise_id) }}
                 {% endif %}
-                {% if we and we.reviewed_exercise and we.reviewed_exercise.instructions %}
+                {% if card.instructions %}
                     <p class="text-sm break-words mb-3">
-                        {{ we.reviewed_exercise.instructions }}
+                        {{ card.instructions }}
                     </p>
                 {% endif %}
                 {% if target and target.notes %}

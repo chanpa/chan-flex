@@ -3,3 +3,36 @@
         <span class="tag text-muted shrink-0">Private</span>
     {% endif %}
 {% endmacro %}
+
+{% macro reviewed_details(exercise) %}
+    {% if exercise %}
+        {% if exercise.description %}
+            <p>{{ exercise.description }}</p>
+        {% endif %}
+        {% if exercise.instructions %}
+            <p>{{ exercise.instructions }}</p>
+        {% endif %}
+        {% if exercise.video_url %}
+            <a
+                href="{{ exercise.video_url }}"
+                target="_blank"
+                rel="noopener"
+                class="btn-ghost inline-flex items-center gap-2"
+                >▶ Watch Demo</a
+            >
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+{% macro exercise_link(exercise, name, size) %}
+    {% if exercise.is_shared and exercise.is_archived %}
+        <strong>{{ name }} · Unavailable</strong>
+    {% else %}
+        <a
+            href="/exercises/{{ exercise.id }}"
+            class="display font-bold {{ size }} uppercase hover:[color:var(--accent)] transition-colors"
+            >{{ name }}</a
+        >
+    {% endif %}
+    {{ private_label(exercise) }}
+{% endmacro %}

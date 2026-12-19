@@ -1204,6 +1204,8 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await page.get_by_label("Public author name").fill("Coach R")
             await page.get_by_role("button", name="Preview publication").click()
             await expect(page.get_by_text("Slow hinge")).to_be_visible()
+            preview_nav = page.get_by_role("navigation", name="Breadcrumb")
+            await expect(preview_nav).to_have_text("/ Library / Preview Exercise")
             await page.get_by_role("link", name="Cancel").click()
             await page.get_by_label("Public author name").fill("Coach R")
             await page.get_by_role("button", name="Preview publication").click()
@@ -1231,11 +1233,18 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await expect(second_page.get_by_text("Unavailable")).to_be_visible()
             await page.goto(draft)
             await page.get_by_role("button", name="Preview publication").click()
+            await expect(
+                preview_nav.get_by_role("link", name="Published")
+            ).to_have_attribute("href", "/exercises/published")
             await page.get_by_role("button", name="Republish Exercise").click()
             await expect(page).to_have_url(listing)
             await second_page.reload()
             await second_page.get_by_role("link", name="View Exercise").click()
             await expect(second_page).to_have_url(listing + "?from_saved=true")
+            await second_page.get_by_role("button", name="Remove from Saved").click()
+            await expect(second_page).to_have_url(
+                browser_app["base_url"] + "/exercises/saved"
+            )
         finally:
             await browser.close()
 
@@ -3149,6 +3158,11 @@ async def test_exercise_bookmark_and_filtered_return(browser_app, width):
             )
             await page.goto(filtered)
             await page.get_by_role("link", name="Playwright Bench Press").click()
+            await expect(breadcrumb).to_contain_text("Discover")
+            filtered_detail = page.url
+            await page.get_by_role("button", name="Save Exercise").click()
+            await page.get_by_role("button", name="Remove from Saved").click()
+            await expect(page).to_have_url(filtered_detail)
             await expect(breadcrumb).to_contain_text("Discover")
             await breadcrumb.get_by_role("link", name="Exercises").click()
             await expect(page).to_have_url(filtered)

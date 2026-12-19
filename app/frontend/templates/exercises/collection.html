@@ -19,7 +19,7 @@
                 {% elif movement.is_archived %}
                     · Unavailable
                     <form
-                        action="/exercises/{{ movement.id }}/unsave"
+                        action="/exercises/{{ movement.id }}/unsave?from_saved=true"
                         method="post"
                     >
                         <button class="btn-ghost">Remove</button>

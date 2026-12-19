@@ -1,3 +1,4 @@
+{% from "exercises/_source.html" import reviewed_details %}
 {% for item in choices %}
     {% if not loop.first %}<p class="text-muted">or</p>{% endif %}
     <p>
@@ -15,8 +16,6 @@
     {% if item.exercise and item.exercise.author %}
         <p>By {{ item.exercise.author }}</p>
     {% endif %}
-    {% if item.exercise and item.exercise.instructions %}
-        <p>{{ item.exercise.instructions }}</p>
-    {% endif %}
+    {{ reviewed_details(item.exercise) }}
     {% include "programs/_required_equipment.html" %}
 {% endfor %}

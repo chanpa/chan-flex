@@ -856,11 +856,22 @@ async def test_adopt_reviewed_exercise(client, workout_with_exercise):
             set_url + "/log", data={"weight_kg": "42", "reps_completed": "8"}
         )
     ).status_code == 200
-    assert (await client.post(session + "/finish")).status_code == 303
-    await client.post(path + "/edit", data={"instructions": "Pause at top"})
+    await client.post(
+        path + "/edit",
+        data={
+            "instructions": "Pause at top",
+            "description": "Use a bench",
+            "video_url": "https://example.test/bench",
+        },
+    )
     await publish()
     page = await client.get(editor)
     assert "Lower slowly" in page.text
+    assert (
+        "Use a low incline" in page.text
+        and 'href="https://example.test/press"' in page.text
+    )
+    assert "Use a bench" not in page.text
     adopt = re.search(r'action="([^"]+/adopt)"', page.text)[1]
     assert (await client.post(adopt, data={"revision": "1"})).status_code == 409
     assert (await client.post(adopt, data={"revision": "2"})).status_code == 303
@@ -869,7 +880,16 @@ async def test_adopt_reviewed_exercise(client, workout_with_exercise):
     assert (
         await client.post(path + "/withdraw", data={"revision": 2})
     ).status_code == 303
-    assert "Pause at top" in (await client.get(editor)).text
+    resumed = await client.get(session)
+    assert "Lower slowly" in resumed.text and "Pause at top" not in resumed.text
+    assert (await client.post(session + "/finish")).status_code == 303
+    for response in (resumed, await client.get(session)):
+        assert "Unavailable" in response.text
+        assert f'href="{listing}"' not in response.text
+    withdrawn = await client.get(editor)
+    for response in (updated, withdrawn):
+        assert "Pause at top" in response.text and "Use a bench" in response.text
+        assert 'href="https://example.test/bench"' in response.text
     progress = await client.get(
         f"/progress/exercises?exercise_id={prescription['exercise_id']}&range=all"
     )
