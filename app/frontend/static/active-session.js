@@ -50,6 +50,10 @@ function initializeSetRow(row) {
     }
 
     const logging = action === "log";
+    const draft = row.querySelector("[data-review-seconds]");
+    if (logging && draft && !window.confirm(
+      `The hold changed to ${draft.dataset.reviewSeconds} seconds. Save your entry of ${draft.value} seconds instead?`,
+    )) return;
     const form = new FormData();
     const revision = row.querySelector("[data-timer-revision]")?.dataset.timerRevision;
     if (revision) form.set("timer_revision", revision);
@@ -72,6 +76,13 @@ function initializeSetRow(row) {
         method: "POST",
         body: form,
       });
+      if (logging && response.status === 409) {
+        setDisabled(false);
+        button.removeAttribute("aria-disabled");
+        status.textContent =
+          "The hold changed. Refresh to review it before saving. Refreshing discards unsaved entries.";
+        return;
+      }
       finished = !logging && response.status === 409;
       if (!response.ok && !finished) throw new Error("Set save rejected");
       saved = await response.json();

@@ -8,6 +8,8 @@
 
 Active Session browser journey covers save, lost response, retry and reload; `test_set_suggestions_validation_finish_and_abandon_paths` verifies zero remains distinct from omitted values and recovers from rejected negative weight. The mixed mobile session verifies that weight and reps still save alongside separate cardio results.
 
+In two tabs, `test_mobile_hold_and_cardio` sees refresh guidance for a stale Complete, reloads without starting rest, dismisses a conflicting seven-second draft and saves eight seconds. `test_rendered_set_row_saves_retries_and_shows_finish_winner` still shows the saved values on an Edit conflict.
+
 ## Other evidence and remaining checks
 
 —

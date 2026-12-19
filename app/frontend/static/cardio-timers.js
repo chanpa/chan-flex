@@ -129,12 +129,20 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
     }
     if (
       timer?.state === "stopped" &&
-      timer.revision !== timers[id]?.revision &&
-      (id === stoppedId || !duration.value)
+      timer.revision !== timers[id]?.revision
     ) {
-      duration.value = row
-        ? Math.max(0, Math.floor(timer.elapsed_ms / 1000))
-        : formatDuration(timer.elapsed_ms);
+      if (row) {
+        const seconds = Math.max(0, Math.floor(timer.elapsed_ms / 1000));
+        if (id !== stoppedId && duration.dataset.edited && duration.value) {
+          duration.dataset.reviewSeconds = seconds;
+        } else {
+          duration.value = seconds;
+          delete duration.dataset.edited;
+          delete duration.dataset.reviewSeconds;
+        }
+      } else if (id === stoppedId || !duration.value) {
+        duration.value = formatDuration(timer.elapsed_ms);
+      }
     }
     const buttons = Array.from(
       controls.querySelectorAll("[data-timer-action]"),
@@ -208,6 +216,13 @@ function initializeTimer(event) {
     card.querySelector("[data-cardio-timer]");
   if (!controls) return;
   const id = controls.dataset.holdTimer ?? card.dataset.exerciseId;
+  if (controls.dataset.holdTimer) {
+    const duration = form.querySelector("[name=duration_seconds]");
+    duration.addEventListener("input", () => {
+      duration.dataset.edited = "true";
+      delete duration.dataset.reviewSeconds;
+    });
+  }
   timerCards.set(id, { card, controls });
   controls.hidden = false;
   updateClocks();

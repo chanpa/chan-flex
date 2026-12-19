@@ -7,6 +7,20 @@ from sqlalchemy.orm import Session
 from app.db.models import Exercise, WorkoutExercise
 
 
+async def repeat_left_hold(page):
+    await page.reload()
+    left = (
+        page.locator("[data-set-url]")
+        .filter(has=page.locator("[name=duration_seconds]"))
+        .first
+    )
+    await left.get_by_label("Preparation").fill("0")
+    await left.get_by_text("Start hold").click()
+    await expect(left.get_by_text("Hold · 0:01")).to_be_visible()
+    await left.get_by_text("Stop hold").click()
+    await expect(left.get_by_text("Stopped · 0:01")).to_be_visible()
+
+
 async def test_mobile_hold_and_cardio(browser_app):
     base = browser_app["base_url"]
     workout = browser_app["workout_id"]
@@ -126,6 +140,30 @@ async def test_mobile_hold_and_cardio(browser_app):
             await expect(seconds).to_have_value(re.compile("[1-9]\\d*"))
             assert int(await seconds.input_value()) >= 3
             await expect(left.get_by_text("Rest ·", exact=False)).to_be_hidden()
+            await repeat_left_hold(stale)
+            await page.get_by_text("Resume timer").click()
+            await expect(clock).to_have_text("Stopped · 0:01")
+            await expect(seconds).to_have_value("1")
+            await repeat_left_hold(stale)
+            await left.locator("[data-set-action]").click()
+            await expect(left.get_by_role("status")).to_contain_text("Refresh")
+            await page.reload()
+            await expect(seconds).to_have_value("1")
+            await expect(left.locator("[data-rest]")).to_be_hidden()
+            await seconds.fill("7")
+            await page.get_by_text("Resume timer").click()
+            await expect(page.get_by_text("Pause timer")).to_be_visible()
+            await expect(seconds).to_have_value("7")
+            await repeat_left_hold(stale)
+            await right.get_by_text("Resume hold").click()
+            await expect(right.get_by_text("Pause hold")).to_be_visible()
+            await expect(seconds).to_have_value("7")
+            page.once("dialog", lambda dialog: dialog.dismiss())
+            async with page.expect_event("dialog", timeout=3000) as review:
+                await left.locator("[data-set-action]").click()
+            assert "7 seconds" in (await review.value).message
+            await expect(seconds).to_be_editable()
+            await expect(left.locator("[data-rest]")).to_be_hidden()
             await seconds.fill("8")
             await left.locator("[name=weight_kg]").fill("12")
             await left.locator("[data-set-action]").dblclick()
