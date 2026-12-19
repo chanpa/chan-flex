@@ -102,13 +102,26 @@ def build_edit_exercise_form(row: WorkoutExercise):
             rest_seconds=row.rest_seconds,
             notes=row.notes,
         ),
-        prescribed_exercise(row),
+        row,
     )
 
 
-def build_add_exercise_form(form, selected_exercise: Exercise | None) -> dict | None:
+def build_add_exercise_form(
+    form, selected_exercise: Exercise | WorkoutExercise | None
+) -> dict | None:
     if form is None:
         return None
+    selection = None
+    if isinstance(selected_exercise, WorkoutExercise):
+        row = selected_exercise
+        selection = workout_exercise_selection(prescribed_exercise(row))
+        units = row.measurement_units
+        if units is not None and (
+            "distance" in units or "distance" in (row.targets or {})
+        ):
+            selection["distance_unit"] = units.get("distance")
+    elif selected_exercise is not None:
+        selection = workout_exercise_selection(selected_exercise)
     values = {
         name: str(form.get(name) if form.get(name) is not None else "")
         for name in ("sets", "reps", "rest_seconds", "notes", *TARGET_FIELDS)
@@ -117,9 +130,5 @@ def build_add_exercise_form(form, selected_exercise: Exercise | None) -> dict | 
         "values": values,
         "edit_id": form.get("edit_id"),
         "alternative_to": form.get("alternative_to"),
-        "selected_json": (
-            workout_exercise_selection(selected_exercise)
-            if selected_exercise is not None
-            else None
-        ),
+        "selected_json": selection,
     }

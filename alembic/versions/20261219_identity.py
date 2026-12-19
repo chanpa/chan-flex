@@ -51,10 +51,15 @@ EXERCISES = table(
 MUSCLES = table(
     "exercise_muscles", column("exercise_id"), column("muscle"), column("role")
 )
+PROGRAMS = table(
+    "programs", column("id"), column("source_listing_id"), column("source_community_id")
+)
+WORKOUTS = table("workouts", column("id"), column("program_id"))
 COPIES = table(
     "workout_exercises",
     column("id"),
     column("exercise_id"),
+    column("workout_id"),
     column("published_equipment", sa.JSON),
 )
 
@@ -127,15 +132,21 @@ def upgrade():
                 .values({field: data, "revisions": row["revisions"]})
             )
 
-    for item in db.execute(
-        select(COPIES).where(COPIES.c.published_equipment.is_not(None))
-    ):
-        equipment = item.published_equipment
-        if (
-            equipment is not None
-            and item.exercise_id in by_id
-            and not equipment.get("exercise")
-        ):
+    followed = (
+        select(WORKOUTS.c.id)
+        .join(PROGRAMS, PROGRAMS.c.id == WORKOUTS.c.program_id)
+        .where(
+            PROGRAMS.c.source_listing_id.is_not(None)
+            | PROGRAMS.c.source_community_id.is_not(None)
+        )
+    )
+    copies = select(COPIES).where(
+        COPIES.c.published_equipment.is_not(None) | COPIES.c.workout_id.in_(followed)
+    )
+    for item in db.execute(copies):
+        # Copies predating equipment setup have no verified requirements.
+        equipment = item.published_equipment or {"requirements": None}
+        if item.exercise_id in by_id and not equipment.get("exercise"):
             db.execute(
                 COPIES.update()
                 .where(COPIES.c.id == item.id)

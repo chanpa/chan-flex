@@ -789,3 +789,53 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
             for row in workout["exercises"]:
                 for option in [row, *row.get("alternatives", [])]:
                     assert option["exercise"]["id"] and option["exercise"]["revision"]
+
+
+def test_upgrade_preserves_pre_setup_copies_after_catalog_rename(tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.db.models import WorkoutExercise
+    from app.services.workout_views import build_prescription_rows
+
+    database = tmp_path / "copies.db"
+    _run_alembic(database, "upgrade", "20261218_free_weights")
+    with sqlite3.connect(database) as db:
+        db.execute("""INSERT INTO exercises(id,name,instructions,requirements,created_at)
+            VALUES ('e','Press','Stay tall','[]',CURRENT_TIMESTAMP)""")
+        for plan, official, community in (
+            ("official", "source", None),
+            ("community", None, "source"),
+            ("personal", None, None),
+        ):
+            db.execute(
+                """INSERT INTO programs
+                (id,user_id,name,created_at,updated_at,is_archived,source_listing_id,source_community_id)
+                VALUES (?,'owner','Plan',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,0,?,?)""",
+                (plan, official, community),
+            )
+            db.execute(
+                """INSERT INTO workouts(id,program_id,name,day_number,is_archived)
+                VALUES (?,?,'Day',1,0)""",
+                (plan, plan),
+            )
+            db.execute(
+                """INSERT INTO workout_exercises
+                (id,workout_id,exercise_id,position,sets,reps,is_archived)
+                VALUES (?,?,'e',1,3,10,0)""",
+                (plan, plan),
+            )
+    _run_alembic(database, "upgrade", "head")
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "UPDATE exercises SET name='New press', instructions='New cue' WHERE id='e'"
+        )
+    with Session(create_engine(f"sqlite:///{database}")) as session:
+        for copy in ("official", "community"):
+            (row,) = build_prescription_rows([session.get(WorkoutExercise, copy)])
+            assert row["exercise"].name == "Press"
+            assert (
+                row["workout_exercise"].reviewed_exercise["instructions"] == "Stay tall"
+            )
+            assert row["requirements"] == "Requirements unknown"
+        assert session.get(WorkoutExercise, "personal").prescribed_name == "New press"

@@ -1,3 +1,5 @@
+import json
+from html import unescape
 from re import findall, sub
 
 import pytest
@@ -1334,6 +1336,18 @@ async def test_editing_followed_walk_adds_only_new_target_units(
         .where(Workout.program_id == program.rsplit("/", 1)[-1])
     )
     workout = f"{program}/workouts/{row.workout_id}"
+    editor = await client.get(f"{workout}?edit_id={row.id}")
+    invalid = await client.post(
+        f"{workout}/exercises",
+        data={"edit_id": row.id, "exercise_id": row.exercise_id, "distance": -1},
+    )
+    assert editor.status_code == 200
+    assert invalid.status_code == 422
+    for response in (editor, invalid):
+        (selected,) = findall(r'data-selected="([^"]+)"', response.text)
+        assert json.loads(unescape(selected))["distance_unit"] == (
+            expected_distance.removeprefix("5").strip() or None
+        )
     edited = await client.post(
         f"{workout}/exercises",
         data={
