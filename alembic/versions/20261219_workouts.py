@@ -80,12 +80,13 @@ def downgrade():
         sa.text("SELECT COUNT(*) FROM workouts WHERE program_id IS NULL")
     ):
         raise RuntimeError("Cannot downgrade while Library Workouts exist.")
-    op.drop_column("workout_sessions", "workout_name")
-    op.drop_column("workout_exercises", "source_option_id")
+    # Offline SQL relies on the NOT NULL check before discarding history.
     with op.batch_alter_table("workouts", copy_from=_workouts(library=True)) as batch:
+        batch.alter_column("program_id", existing_type=sa.String(36), nullable=False)
         batch.drop_constraint("ck_workout_owner", type_="check")
         batch.drop_constraint("fk_library_user", type_="foreignkey")
         batch.drop_column("library_user_id")
         batch.drop_column("source_workout_id")
         batch.drop_column("source_revision")
-        batch.alter_column("program_id", existing_type=sa.String(36), nullable=False)
+    op.drop_column("workout_sessions", "workout_name")
+    op.drop_column("workout_exercises", "source_option_id")

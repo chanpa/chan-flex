@@ -1,5 +1,6 @@
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 
@@ -283,3 +284,34 @@ async def test_preview_duplicate_library_workouts_before_copying(
         label = f"Press ({number})"
         assert label in page.text
         assert f'href="{path}"' in page.text and f"Preview {label}" in page.text
+
+
+def test_offline_downgrade_keeps_history_when_library_blocks_it():
+    sql = subprocess.check_output(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "downgrade",
+            "20261219_workouts:20261219_sharing",
+            "--sql",
+        ],
+        env={**os.environ, "DATABASE_URL": "sqlite://"},
+        text=True,
+    )
+    db = sqlite3.connect(":memory:")
+    try:
+        db.executescript("""
+            CREATE TABLE workouts(id, program_id, name, day_number, notes, is_archived, library_user_id);
+            INSERT INTO workouts VALUES ('w', NULL, 'Push', NULL, NULL, 0, 'user');
+            CREATE TABLE workout_sessions(id, workout_name);
+            INSERT INTO workout_sessions VALUES ('s', 'Historical name');
+            CREATE TABLE workout_exercises(id, source_option_id);
+        """)
+        with pytest.raises(sqlite3.IntegrityError):
+            db.executescript(sql)
+        assert db.execute("SELECT workout_name FROM workout_sessions").fetchone() == (
+            "Historical name",
+        )
+    finally:
+        db.close()
