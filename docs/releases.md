@@ -30,11 +30,12 @@ git push origin refs/tags/v1.2.3
 ```
 
 Open the tag's CI run. Branch pushes, unrelated tags, prereleases and build
-suffixes cannot publish. Pull requests and every push to main run the full
-suite, including generated CSS, Ruff, pytest, Chromium journeys and the
-production import. For a newly created protected stable tag, CI looks for a
-successful main push of the exact tagged commit and checks that its latest
-run attempt has a successful `verify` job. If it finds one, the tag's run
+suffixes cannot publish. For a newly created protected stable tag, CI looks for
+a successful main push of the exact tagged commit. Its latest run attempt
+must have successful `source`, `browser (journeys)`, `browser (remaining)`
+and `verify` jobs. A [documentation-only run](testing.md#documentation-only-changes)
+cannot qualify because it skips the suites. When CI finds a qualifying
+run, the tag's run
 summary links to that job. If the result is missing, unfinished, or cannot be
 confirmed, CI runs the full suite on the tag. A fresh runner
 builds the image and exercises Compose with disposable credentials and data
