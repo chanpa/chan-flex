@@ -1,0 +1,32 @@
+<details class="w-full">
+    <summary class="cursor-pointer font-bold">
+        Arrange visit with {{ workout.name }}
+    </summary>
+    <form
+        method="post"
+        class="card-stack mt-3"
+        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/visit"
+    >
+        <p class="text-muted text-sm">
+            Each Workout starts separately. Before and after choices are saved
+            for next time.
+        </p>
+        {% for day,plan,extra in due %}
+            <label
+                >{{ plan.name }} · {{ extra.name }} · Day {{ extra.day_number }}
+                <select class="input-field" name="{{ extra.id }}">
+                    <option value="omit">Omit this visit</option>
+                    {% for key,label in [('before','Before'),('after','After')] %}
+                        <option
+                            value="{{ key }}"
+                            {% if extra.reminder.rule.placement==key %}selected{% endif %}
+                        >
+                            {{ label }} {{ workout.name }}
+                        </option>
+                    {% endfor %}
+                </select></label
+            >
+        {% endfor %}
+        <button class="btn-primary">Start visit</button>
+    </form>
+</details>

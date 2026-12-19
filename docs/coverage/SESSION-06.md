@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_dashboard_visit` abandons Day 4 after resuming, retries it at a different session URL and sees only Day 4 move to Upcoming after a qualifying finish.
+
 `test_set_suggestions_validation_finish_and_abandon_paths` confirms Abandon from a separate Active Session, then starts another Workout successfully.
 
 ## Other evidence and remaining checks

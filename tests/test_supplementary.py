@@ -3,7 +3,7 @@ from datetime import datetime
 
 from freezegun import freeze_time
 
-from app.db.models import SessionSet, WorkoutSession
+from app.db.models import SessionSet, WorkoutSession, User
 
 
 async def optional(client, workout):
@@ -271,3 +271,61 @@ async def test_same_name_reminders_credit_selected_day(
         assert "Extra · Day 2" in " ".join(due.split())
         assert "Extra · Day 3" in " ".join(upcoming.split())
         assert "Due 2026-03-26" in upcoming
+
+
+async def test_private_visit_keeps_selected_day_across_retry(
+    client, workout_with_exercise, db_session, anonymous_client, login_as
+):
+    workout = workout_with_exercise["workout"]
+    plan = f"/programs/{workout.program_id}"
+    regular = f"{plan}/workouts/{workout.id}"
+    source = (await client.post(regular + "/save")).headers["location"]
+    extra = (
+        await client.post(
+            plan + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+        )
+    ).headers["location"]
+    await client.post(
+        extra + "/edit", data={"role": "supplementary", "name": "Mobility"}
+    )
+    await save(client, extra, mode="days", every=3)
+    response = await client.post(
+        regular + "/visit", data={extra.split("/")[-1]: "before"}
+    )
+    assert response.status_code == 303
+    session = response.headers["location"]
+    assert (await client.post(extra + "/start")).headers["location"] == session
+    assert (await client.post(regular + "/start")).status_code == 409
+
+    async def handoff(page):
+        return re.search(
+            r'action="(/visits/[^"]+/start)"', (await client.get(page)).text
+        )[1]
+
+    await client.post(session + "/abandon")
+    retry = await handoff("/")
+    other = User(google_id="second", email="second@example.org", name="Other")
+    db_session.add(other)
+    await db_session.commit()
+    login_as(anonymous_client, other.id)
+    assert retry not in (await anonymous_client.get("/")).text
+    for target in (retry, retry.replace("/start", "/end")):
+        assert (await anonymous_client.post(target)).status_code == 409
+    assert (
+        await anonymous_client.post(
+            regular + "/visit", data={extra.split("/")[-1]: "after"}
+        )
+    ).status_code == 409
+    second = (await client.post(retry)).headers["location"]
+    assert (await client.post(retry)).headers["location"] == second
+    assert second != session
+    assert (await client.post(extra + "/start")).headers["location"] == second
+    await client.post(second + "/finish")
+    assert (await client.post(retry)).status_code == 409
+    advance = await handoff(second)
+    assert await handoff("/") == advance
+    started = (await client.post(advance)).headers["location"]
+    assert (await client.post(regular + "/start")).headers["location"] == started
+    await client.post(started + "/finish")
+    assert "/visits/" not in (await client.get("/")).text
+    assert 'value="before" selected' in " ".join((await client.get(extra)).text.split())

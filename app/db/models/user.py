@@ -1,5 +1,7 @@
 from sqlalchemy import (
     Boolean,
+    JSON,
+    ForeignKey,
     Column,
     DateTime,
     String,
@@ -32,3 +34,11 @@ class User(Base):
     )
     created_at = Column(DateTime, default=func.now())
     last_login_at = Column(DateTime, onupdate=func.now())
+
+
+class TrainingVisit(Base):
+    __tablename__ = "training_visits"
+    user_id = Column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    state = Column(JSON, nullable=False)

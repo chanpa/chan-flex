@@ -21,9 +21,53 @@ from app.services.session_writes import (
     WorkoutHasNoExercises,
     WorkoutUnavailable,
 )
+from app.services import visits
 from app.services.workout_history import WorkoutHistory
 
 router = APIRouter()
+
+
+@router.post("/visits/{token}/end")
+async def end_visit(
+    token: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
+):
+    try:
+        await SessionWrites(db).end_visit(current_user.id, token)
+    except visits.VisitChanged as exc:
+        raise HTTPException(
+            status_code=409, detail="Review your visit on the dashboard."
+        ) from exc
+    return RedirectResponse("/", status_code=303)
+
+
+@router.post("/visits/{token}/start")
+async def next_session(
+    request: Request,
+    token: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
+):
+    return await _start(request, db, current_user, token=token)
+
+
+@router.post("/programs/{program_id}/workouts/{workout_id}/visit")
+async def start_visit(
+    request: Request,
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_current_user),
+):
+    return await _start(
+        request,
+        db,
+        current_user,
+        program_id=program_id,
+        workout_id=workout_id,
+        choices=dict(await request.form()),
+    )
 
 
 @router.post(
@@ -36,10 +80,18 @@ async def start_session(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
+    return await _start(
+        request, db, current_user, program_id=program_id, workout_id=workout_id
+    )
+
+
+async def _start(request, db, current_user, **options):
     try:
-        session_id = await SessionWrites(db).start(
-            current_user.id, program_id, workout_id
-        )
+        session_id = await SessionWrites(db).start(current_user.id, **options)
+    except visits.VisitChanged as exc:
+        raise HTTPException(
+            status_code=409, detail="Review your visit on the dashboard."
+        ) from exc
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except WorkoutUnavailable as exc:
@@ -117,6 +169,7 @@ async def view_session(
     if detail is None:
         raise HTTPException(status_code=404)
 
+    detail["visit"] = await visits.read(db, current_user.id)
     return render(
         request,
         "sessions/detail.html" if detail["ws"].is_finished else "sessions/active.html",
@@ -383,13 +436,13 @@ async def abandon_session(
     current_user=Depends(require_current_user),
 ):
     try:
-        await SessionWrites(db).abandon(current_user.id, session_id)
+        retry = await SessionWrites(db).abandon(current_user.id, session_id)
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404, detail="Session not found") from exc
     except SessionStateConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    return RedirectResponse(url="/sessions", status_code=303)
+    return RedirectResponse(url="/" if retry else "/sessions", status_code=303)
 
 
 @router.post("/sessions/{session_id}/delete", response_class=HTMLResponse)
