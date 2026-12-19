@@ -57,15 +57,15 @@ class WorkoutEditor:
         self._number_positions(range(1, len(self.groups) + 1))
 
     async def prescribe(self, values: WorkoutExerciseCreate, user_id: str) -> None:
-        exercise = await ExerciseRepository(self.db).get_by_id(
-            values.exercise_id, user_id
-        )
-        if exercise is None or exercise.is_archived:
-            raise PlanNotFound("Exercise not found")
-        if values.edit_id:
-            _, original = self._find(values.edit_id)
-            if original.exercise_id == values.exercise_id:
-                exercise = prescribed_exercise(original)
+        original = self._find(values.edit_id)[1] if values.edit_id else None
+        if original and original.exercise_id == values.exercise_id:
+            exercise = prescribed_exercise(original)
+        else:
+            exercise = await ExerciseRepository(self.db).get_by_id(
+                values.exercise_id, user_id
+            )
+            if exercise is None or exercise.is_archived:
+                raise PlanNotFound("Exercise not found")
         prescription = build_prescription(exercise, values)
         option = self._option_for(values)
         _edit_prescription(option, prescription)

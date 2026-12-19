@@ -519,7 +519,8 @@
                             type="number"
                             id="target-sets"
                             name="sets"
-                            value="{{ add_form['values']['sets'] if add_form else 3 }}"
+                            value="{{ add_form['values']['sets'] if add_form else strength_defaults.sets }}"
+                            data-default="{{ strength_defaults.sets }}"
                             min="1"
                             max="20"
                             class="input-field text-center"
@@ -534,7 +535,8 @@
                             type="number"
                             id="target-reps"
                             name="reps"
-                            value="{{ add_form['values']['reps'] if add_form else 10 }}"
+                            value="{{ add_form['values']['reps'] if add_form else strength_defaults.reps }}"
+                            data-default="{{ strength_defaults.reps }}"
                             min="1"
                             max="100"
                             class="input-field text-center"
@@ -549,7 +551,8 @@
                             type="number"
                             id="target-rest"
                             name="rest_seconds"
-                            value="{{ add_form['values']['rest_seconds'] if add_form else 90 }}"
+                            value="{{ add_form['values']['rest_seconds'] if add_form else strength_defaults.rest_seconds }}"
+                            data-default="{{ strength_defaults.rest_seconds }}"
                             min="0"
                             step="15"
                             class="input-field text-center"
@@ -734,10 +737,7 @@
                 strengthTargets.classList.toggle("hidden", cardio);
                 for (const input of strengthTargets.querySelectorAll("input")) {
                     input.disabled = cardio;
-                    if (!restore)
-                        input.value = { sets: 3, reps: 10, rest_seconds: 90 }[
-                            input.name
-                        ];
+                    if (!restore) input.value = input.dataset.default;
                 }
                 const cardioTargets = document.getElementById("cardio-targets");
                 cardioTargets.classList.toggle("hidden", !cardio);

@@ -31,6 +31,9 @@ from app.services.workout_views import (
 router = APIRouter(prefix="/programs/{program_id}/workouts", tags=["workouts"])
 
 
+STRENGTH_DEFAULTS = {"sets": "3", "reps": "10", "rest_seconds": "90"}
+
+
 async def _read_submission(request: Request) -> WorkoutSubmission:
     try:
         return WorkoutSubmission(form=await request.form())
@@ -69,6 +72,7 @@ async def _render_workout_detail(
             "cardio_progress": cardio_progress,
             "errors": errors or {},
             "add_form": add_form,
+            "strength_defaults": STRENGTH_DEFAULTS,
             "cardio_fields": [
                 (
                     m.value,
@@ -146,9 +150,7 @@ async def get_workout(
             {
                 "edit_id": edit_id,
                 "alternative_to": alternative_to,
-                "sets": "3",
-                "reps": "10",
-                "rest_seconds": "90",
+                **STRENGTH_DEFAULTS,
             },
             selected,
         )

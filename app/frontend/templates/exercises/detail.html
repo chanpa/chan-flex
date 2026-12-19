@@ -108,6 +108,25 @@
                         {% if equipment_error %}
                             <p role="alert">{{ equipment_error }}</p>
                         {% endif %}
+                        <label for="equipment">Equipment</label>
+                        <select
+                            id="equipment"
+                            name="equipment"
+                            class="select-field"
+                            {% if exercise.exercise_type.value == "strength" %}required{% endif %}
+                        >
+                            {% if exercise.exercise_type.value == "cardio" %}
+                                <option value="">No equipment</option>
+                            {% endif %}
+                            {% for item in equipment_list %}
+                                <option
+                                    value="{{ item.value }}"
+                                    {% if item.value == selected_equipment %}selected{% endif %}
+                                >
+                                    {{ item.value | replace("_", " ") | title }}
+                                </option>
+                            {% endfor %}
+                        </select>
                         {% include "exercises/_requirements.html" %}
                         <button class="btn-primary mt-4" type="submit">
                             Save equipment

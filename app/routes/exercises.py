@@ -165,7 +165,10 @@ async def get_exercise(
     return _detail(request, current_user, exercise)
 
 
-def _detail(request, current_user, exercise, error=None, selected=None):
+def _detail(
+    request, current_user, exercise, error=None, selected=None, attempted_equipment=None
+):
+    equipment = exercise.equipment.value if exercise.equipment else ""
     if selected is None:
         selected = (
             [NONE] if exercise.requirements == [] else exercise.requirements or []
@@ -190,6 +193,8 @@ def _detail(request, current_user, exercise, error=None, selected=None):
             "exercise": exercise,
             "requirements_label": describe_requirements(exercise.requirements),
             "equipment_error": error,
+            "equipment_list": list(Equipment),
+            "selected_equipment": attempted_equipment if error else equipment,
             **_equipment_context(selected),
             "muscle_colors": muscle_colors,
             "supported_measurements": supported_measurements,
@@ -270,6 +275,13 @@ def _exercise_redirect(request: Request, path: str) -> RedirectResponse:
     return RedirectResponse(url=path + suffix, status_code=303)
 
 
+async def _personal_exercise(db, exercise_id, current_user):
+    exercise = await ExerciseRepository(db).get_by_id(exercise_id, current_user.id)
+    if not exercise or exercise.is_shared:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    return exercise
+
+
 @router.post("/{exercise_id}/equipment")
 async def edit_equipment(
     request: Request,
@@ -277,18 +289,24 @@ async def edit_equipment(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    exercise = await ExerciseRepository(db).get_by_id(exercise_id, current_user.id)
-    if not exercise or exercise.is_shared:
-        raise HTTPException(status_code=404, detail="Exercise not found")
+    exercise = await _personal_exercise(db, exercise_id, current_user)
     form = await request.form()
     selected = form.getlist("requirements")
+    context = EquipmentContext.from_exercise(exercise)
+    category = form.get("equipment", context.category)
     try:
-        exercise.requirements = parse_requirements(
+        if not category and exercise.exercise_type == ExerciseType.STRENGTH:
+            raise ValueError("Select equipment for a strength Exercise.")
+        if category and category not in Equipment:
+            raise ValueError("Select valid equipment.")
+        requirements = parse_requirements(
             selected,
-            EquipmentContext.from_exercise(exercise),
+            EquipmentContext(context.name, category or None, context.activity_type),
         )
     except ValueError as exc:
-        return _detail(request, current_user, exercise, str(exc), selected)
+        return _detail(request, current_user, exercise, str(exc), selected, category)
+    exercise.equipment = Equipment(category) if category else None
+    exercise.requirements = requirements
     await db.commit()
     return _exercise_redirect(request, f"/exercises/{exercise_id}")
 
@@ -301,9 +319,7 @@ async def manage_personal_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    exercise = await ExerciseRepository(db).get_by_id(exercise_id, current_user.id)
-    if not exercise or exercise.is_shared:
-        raise HTTPException(status_code=404, detail="Exercise not found")
+    exercise = await _personal_exercise(db, exercise_id, current_user)
     if action == "edit":
         form = await request.form()
         if set(form) - {"description", "instructions", "video_url"}:

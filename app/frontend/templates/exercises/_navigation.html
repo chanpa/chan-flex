@@ -1,4 +1,6 @@
 {% set query_suffix = "?" ~ request.url.query if request.url.query else "" %}
+{% set collection_query = request.url.remove_query_params(["program_id", "workout_id", "edit_id", "alternative_to"]).query %}
+{% set collection_suffix = "?" ~ collection_query if collection_query else "" %}
 
 {% macro breadcrumb(label) %}
     <div class="top-container">
@@ -8,7 +10,7 @@
                 <a href="/exercises{{ query_suffix }}">Exercises</a> /
             {% else %}
                 / <a href="/programs">Library</a> /
-                <a href="/exercises/mine{{ query_suffix }}">Exercises</a> /
+                <a href="/exercises/mine{{ collection_suffix }}">Exercises</a> /
             {% endif %}
             <span class="breadcrumb-active">{{ label }}</span>
         </nav>
