@@ -1,6 +1,7 @@
 """Read-only views of an atomic checkpoint and current remote observations."""
 
 import fcntl
+from functools import cache
 import os
 import re
 import subprocess
@@ -36,9 +37,9 @@ def missing_evidence(ticket):
     )
 
 
-def ci(ticket, prs, main):
+def ci(ticket, prs, main, issue):
     _, run_id, run, details = live.evidence(
-        ticket, prs, allow_pending=True, observed_main=main
+        ticket, prs, allow_pending=True, observed_main=main, issue=issue
     )
     if ticket["stage"] == "verifying":
         live.require(run_id == ticket["run"], "stale CI run")
@@ -60,10 +61,10 @@ def ci(ticket, prs, main):
     return blockers
 
 
-def observe(ticket, prs, main, children, *, waiting):
+def observe(ticket, prs, main, children, *, waiting, issue, history):
     number = ticket["issue"]
     live.require(number in children, "no longer a child")
-    info = live.inspect_issue(number, prs)
+    info = live.inspect_issue(number, issue=issue, history=history)
     blockers = info["blockers"]
     if info.get("stage"):
         blockers.append("already merged, reconcile")
@@ -78,7 +79,7 @@ def observe(ticket, prs, main, children, *, waiting):
             if waiting:
                 live.checkout(ticket, published=True)
                 return [*blockers, f"local verification {waiting}"]
-            blockers.extend(ci(ticket, prs, main))
+            blockers.extend(ci(ticket, prs, main, issue))
             live.require(not ticket.get("reviews_stale"), "stale reviews")
             if missing_evidence(ticket):
                 blockers.append("missing evidence for acceptance criteria")
@@ -119,7 +120,7 @@ def attempt_outcome(last):
     return "uncertain"
 
 
-def status(parent, batch, *, worker=None):
+def status(parent, batch, *, worker=None, read=live.api):
     os.environ["GIT_OPTIONAL_LOCKS"] = "0"
     tickets = [t for t in batch["tickets"] if t["stage"] != "merged"]
     if not tickets:
@@ -173,7 +174,8 @@ def status(parent, batch, *, worker=None):
         focus.remove(later)
     try:
         children = live.children(parent)
-        prs = live.pulls()
+        prs = live.open_pulls()
+        history = cache(live.pulls)
         branches = [f"refs/heads/{t['branch']}" for t in focus if t.get("branch")]
         refs = live.git("ls-remote", "origin", "refs/heads/main", *branches)
         remote = {ref: sha for sha, ref in (line.split() for line in refs.splitlines())}
@@ -201,6 +203,8 @@ def status(parent, batch, *, worker=None):
                     prs,
                     main,
                     children,
+                    issue=read(f"issues/{ticket['issue']}"),
+                    history=history,
                     waiting=waiting if ticket == first else None,
                 )
             except ValueError as exc:
@@ -279,16 +283,17 @@ def handoff(args, batch):
         ticket and ticket["stage"] in {"implementing", "review"},
         "Select a prepared worker",
     )
+    read = cache(live.api)
     stories = args.stories
     if not stories:
         try:
-            body = live.api(f"issues/{args.issue}").get("body") or ""
+            body = read(f"issues/{args.issue}").get("body") or ""
             stories = sorted(set(re.findall(r"\b[A-Z]+-\d+\b", body)))
         except OBSERVATION_ERRORS:
             pass
     if not stories:
         print("Pause and confirm affected stories with --stories before delegation")
-    status(args.parent, batch, worker=ticket)
+    status(args.parent, batch, worker=ticket, read=read)
     print(f"""Respect any pause above before starting a fresh session (fork_turns="none"). Read AGENTS.md and the tracker workflow.
 Ticket {ISSUES}{args.issue}
 Parent spec {ISSUES}{args.parent}

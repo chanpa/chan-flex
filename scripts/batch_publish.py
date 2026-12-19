@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+from urllib.parse import urlencode
 
 from batch_live import (
     REPO,
@@ -13,6 +14,8 @@ from batch_live import (
     issue_state,
     git,
     integrated,
+    open_pulls,
+    pages,
     pulls,
     require,
 )
@@ -73,9 +76,15 @@ def description(ticket, report):
 
 
 def current_pr(ticket, *, before_push=False):
+    if ticket.get("pr"):
+        # Check for competing open PRs and previous uses of this branch.
+        head = urlencode({"head": f"{REPO.split('/')[0]}:{ticket['branch']}"})
+        prs = open_pulls() + pages(f"pulls?state=closed&per_page=100&{head}")
+    else:
+        prs = pulls()
     candidates = [
         p
-        for p in pulls()
+        for p in prs
         if p["state"] == "open"
         or p["head"]["ref"] == ticket["branch"]
         or p["number"] == ticket.get("pr")
@@ -139,12 +148,16 @@ def publish(ticket, report, save):
     if remote != head:
         git("push", "origin", f"{head}:refs/heads/{branch}", cwd=ticket["worktree"])
     integrated(ticket, published=True)
-    pr = current_pr(ticket)
+    # Reuse an exact match only when nothing was pushed. Recheck after
+    # checklist confirmation even on this path.
+    if remote != head or not pr or pr["head"]["sha"] != head or pr["body"] != body:
+        pr = current_pr(ticket)
     if not pr:
         write(
             "POST", "pulls", head=branch, base="main", title=ticket["title"], body=body
         )
-    pr = current_pr(ticket)
+    if not pr or pr["body"] != body:
+        pr = current_pr(ticket)
     require(pr, "Confirm PR publication")
     if pr["body"] != body:
         pr_conflict("PR update pending" if pr["body"] == old else "PR changed")
