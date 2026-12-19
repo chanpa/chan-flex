@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_dashboard_visit` resumes the original URL after leaving the page and sees one Active Session.
+
 `test_switch_between_same_name_walks` starts with shared and private Outdoor Walking alternatives at 390 px. It checks distinct button names, selects the shared walk, switches to the private walk, reloads and switches back. Each selection links to the corresponding Exercise from Workout detail.
 
 `test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It starts Full Body A with the matching Bench Press ready, switches to the other lift and resumes after reload.
@@ -11,6 +13,8 @@
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+`test_private_visit_keeps_selected_day_across_retry` checks a conflicting start, repeated handoff requests and access by another user.
 
 `test_concurrent_start_blocks_completion` checks an Active Session prevents completion. `test_provisional_week_on_open_and_planned_program` checks provisional weeks, abandonment and deletion. `test_pause_guards_only_affected_training_and_keeps_rotation` checks direct starts and both detail pages while paused.
 

@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_dashboard_visit` finishes Practice and sees Lift offered with no Active Session until explicitly starting it. Ending a later visit leaves no Active Session.
+
 `test_mobile_hold_and_cardio` identifies the running right side at Finish, hides direct recording, returns to training and later discards the timer with one corrected left result.
 
 `test_set_suggestions_validation_finish_and_abandon_paths` finishes with one skipped set. `test_mobile_mixed_session_records_repeated_cardio_and_strength` chooses Keep training and reloads to a running timer with blank duration and no result. Discard shows Skipped and excludes that walk from totals. A separate attempt records the running duration.

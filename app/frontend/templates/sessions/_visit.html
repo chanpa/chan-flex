@@ -1,0 +1,18 @@
+{% if visit and visit.token and (ws is undefined or ws.id==visit.token) %}
+    <section class="summary p-4 mb-8" aria-label="This visit">
+        <p class="font-bold">
+            {{ "Try again" if visit.retry else "Next this visit" }}
+        </p>
+        <p>{{ visit.queue[0].label }}</p>
+        <div class="flex flex-wrap gap-3 mt-3">
+            <form method="post" action="/visits/{{ visit.token }}/start">
+                <button class="btn-primary">
+                    {{ "Retry Workout" if visit.retry else "Start next session" }}
+                </button>
+            </form>
+            <form method="post" action="/visits/{{ visit.token }}/end">
+                <button class="btn-ghost">End visit</button>
+            </form>
+        </div>
+    </section>
+{% endif %}

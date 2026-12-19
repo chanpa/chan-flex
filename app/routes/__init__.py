@@ -15,6 +15,7 @@ from app.routes import (
     user,
     workout,
 )
+from app.services import visits
 from app.services.dashboard import DashboardService
 from app.services.progress import ProgressService
 
@@ -33,6 +34,7 @@ async def root(
     dashboard_data = await DashboardService(db).get_data(
         current_user.id, current_user.timezone
     )
+    dashboard_data["visit"] = await visits.read(db, current_user.id)
     dashboard_data.update(
         await ProgressService(db).get_activity_calendar(
             current_user.id, timezone_name=current_user.timezone

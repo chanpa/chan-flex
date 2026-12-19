@@ -5,6 +5,7 @@
     <nav class="breadcrumbs mb-4" aria-label="Breadcrumb">
         / <span class="breadcrumb-active" aria-current="page">Dashboard</span>
     </nav>
+    {% include "sessions/_visit.html" %}
     <div class="mb-8 sm:mb-12">
         <p class="tag text-muted mb-1">Welcome back</p>
         <h1
@@ -118,7 +119,7 @@
                                 {% set is_next = workout.id == item.next_workout_id %}
                                 {% set scheduled = workout.id == item.scheduled_workout_id %}
                                 <li
-                                    class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3"
+                                    class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3"
                                 >
                                     <div
                                         class="flex items-center gap-3 min-w-0"
@@ -162,6 +163,9 @@
                                             Start
                                         </button>
                                     </form>
+                                    {% if due and workout.role == "regular" and not active_sessions and not visit %}
+                                        {% include "home/_arrange.html" %}
+                                    {% endif %}
                                 </li>
                             {% endfor %}
                         </ul>

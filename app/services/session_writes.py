@@ -13,7 +13,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.session import CardioTimerChange, SessionSetLog
-from app.services import program_runs, session_order
+from app.services import program_runs, session_order, visits
 from app.services.cardio_results import (
     CardioOccurrence,
     parse_cardio_actuals,
@@ -81,8 +81,26 @@ class SessionWrites:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def start(self, user_id: str, program_id: str, workout_id: str) -> str:
+    async def start(
+        self,
+        user_id: str,
+        program_id: str | None = None,
+        workout_id: str | None = None,
+        *,
+        choices=None,
+        token=None,
+    ) -> str:
         await lock_user_writes(self.db, user_id)
+        queue = None
+        preferences = []
+        if token:
+            queue = await visits.pending(self.db, user_id, token, starting=True)
+        elif choices is not None:
+            queue, preferences = await visits.arrange(
+                self.db, user_id, program_id, workout_id, choices
+            )
+        if queue:
+            program_id, workout_id = queue[0]["program"], queue[0]["workout"]
         program = await ProgramRepository(self.db).get_by_id(
             program_id, user_id, fresh=True
         )
@@ -94,6 +112,8 @@ class SessionWrites:
         if not workout:
             raise SessionWriteNotFound("Workout not found")
 
+        if queue and workout.role != queue[0]["role"]:
+            raise visits.VisitChanged
         blocker = start_blocker(program, workout)
         if blocker:
             raise WorkoutUnavailable(blocker)
@@ -131,6 +151,14 @@ class SessionWrites:
         for occurrence in session.prescription:
             self._add_sets(session, occurrence)
         session_id = session.id
+        visits.remember(preferences)
+        await visits.save(
+            self.db,
+            user_id,
+            {"queue": queue, "active": session_id, "started_from": token}
+            if queue
+            else None,
+        )
         await self.db.commit()
         return session_id
 
@@ -423,15 +451,25 @@ class SessionWrites:
         session.notes = form.get("notes") or None
         session.finished_at = datetime.now(timezone.utc)
         await program_runs.finish_session(self.db, session)
+        await visits.transition(self.db, session)
         await self.db.commit()
 
-    async def abandon(self, user_id: str, session_id: str) -> None:
+    async def abandon(self, user_id: str, session_id: str) -> bool:
         await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         if session.is_finished:
             raise SessionStateConflict("This session has already been finished.")
         await program_runs.abandon_session(self.db, session)
+        retry = await visits.transition(self.db, session, abandoned=True)
         await self.db.delete(session)
+        await self.db.commit()
+
+        return retry
+
+    async def end_visit(self, user_id, token):
+        await lock_user_writes(self.db, user_id)
+        await visits.pending(self.db, user_id, token)
+        await visits.save(self.db, user_id, None)
         await self.db.commit()
 
     async def delete(self, user_id: str, session_id: str) -> None:
