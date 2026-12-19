@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   postgres:
+    needs: reuse
+    if: needs.reuse.outputs.docs != 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -34,6 +36,7 @@ jobs:
 
   reuse:
     outputs:
+      docs: ${{ steps.scope.outputs.docs }}
       verified: ${{ steps.main-verification.outputs.reused }}
     permissions:
       contents: read
@@ -41,7 +44,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect documentation-only changes
+        id: scope
+        if: github.event_name == 'pull_request' || github.ref_type == 'branch'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          scope=$(python3 scripts/change_scope.py --base "$BASE")
+          echo "Verification scope: $scope"
+          if [[ "$scope" == docs || "$scope" == coverage ]]; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Look up main verification
         id: main-verification
         if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
@@ -69,9 +85,9 @@ jobs:
             [[ -n "$attempt" ]] || continue
             if ! jobs=$(gh api --paginate --slurp "$repo/actions/runs/$attempt/jobs?per_page=100") ||
               ! job_id=$(jq -r '
-                .[].jobs[]
-                | select(.name == "verify" and .status == "completed" and .conclusion == "success")
-                | .id | numbers
+                [.[].jobs[] | select(.status == "completed" and .conclusion == "success")]
+                | select((["source", "browser (journeys)", "browser (remaining)"] - map(.name)) == [])
+                | .[] | select(.name == "verify") | .id | numbers
               ' <<< "$jobs"); then
               echo "Could not confirm the jobs for CI run $attempt. Running the full suite."
               exit 0
@@ -86,6 +102,8 @@ jobs:
           echo "No completed successful main verification for $sha. Running the full suite."
 
   image:
+    needs: reuse
+    if: needs.reuse.outputs.docs != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -96,7 +114,7 @@ jobs:
 
   source:
     needs: reuse
-    if: needs.reuse.outputs.verified != 'true'
+    if: needs.reuse.outputs.docs != 'true' && needs.reuse.outputs.verified != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -120,7 +138,7 @@ jobs:
             selection: e2e --ignore=e2e/test_application_journeys.py
     name: browser (${{ matrix.group }})
     needs: reuse
-    if: needs.reuse.outputs.verified != 'true'
+    if: needs.reuse.outputs.docs != 'true' && needs.reuse.outputs.verified != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -163,8 +181,9 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Require every check or confirmed reuse of both suites
+      - name: Require checks for the detected scope
         env:
+          DOCS: ${{ needs.reuse.outputs.docs }}
           REUSED: ${{ needs.reuse.outputs.verified }}
           LOOKUP: ${{ needs.reuse.result }}
           IMAGE: ${{ needs.image.result }}
@@ -173,7 +192,13 @@ jobs:
           BROWSER: ${{ needs.browser.result }}
         run: |
           echo "lookup=$LOOKUP image=$IMAGE postgres=$POSTGRES source=$SOURCE browser=$BROWSER"
-          [[ "$LOOKUP" == success && "$IMAGE" == success && "$POSTGRES" == success ]]
+          [[ "$LOOKUP" == success ]]
+          if [[ "$DOCS" == true ]]; then
+            [[ "$GITHUB_REF_TYPE" != tag && "$IMAGE" == skipped && "$POSTGRES" == skipped ]]
+            [[ "$SOURCE" == skipped && "$BROWSER" == skipped ]]
+            exit 0
+          fi
+          [[ "$IMAGE" == success && "$POSTGRES" == success ]]
           expected=success
           if [[ "$REUSED" == true ]]; then expected=skipped; fi
           [[ "$SOURCE" == "$expected" && "$BROWSER" == "$expected" ]]

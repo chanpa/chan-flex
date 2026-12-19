@@ -38,6 +38,8 @@ def checkout(tmp_path, monkeypatch):
     run("git", "switch", "-c", "feature")
     Path("Makefile").write_text(f"""verify-focused:
 	@sh {ROOT}/scripts/verify-local.sh $(BASE)
+check-uv check-node:
+	@true
 check-focused test test-e2e:
 	@echo $@ >> .git/log
 	@if test -f .git/noisy; then head -c 2097152 /dev/zero; echo tail-marker; fi

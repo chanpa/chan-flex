@@ -33,6 +33,8 @@ def checkout(tmp_path, monkeypatch):
         ".nvmrc",
         "scripts/node-bin.sh",
         "scripts/check-commit.sh",
+        "scripts/change_scope.py",
+        "scripts/story_coverage.py",
     ):
         shutil.copy(ROOT / path, path)
     for path in (HEALTH, WORKFLOW, CANCELLATION, BATCH):
@@ -68,11 +70,13 @@ def check_commit():
         "scripts/verification.py",
         "scripts/verify-local.sh",
         "scripts/check-focused.sh",
+        "scripts/change_scope.py",
         "tests/batch_gh.py",
     ],
 )
 def test_staged_batch_change(checkout, path):
-    Path(path).write_text("changed")
+    with Path(path).open("a") as file:
+        file.write("\n# changed\n")
     git("add", path)
     assert check_commit() == [
         "run --locked python scripts/story_coverage.py --check",
@@ -177,3 +181,71 @@ def test_branch_push_checks_committed_scope_and_separates_cache(checkout, monkey
         push()
     monkeypatch.delenv("FAIL_SUITE")
     assert "upgrade" in push()
+
+
+def test_docs_only_commit_and_push_skip_tests(checkout, monkeypatch):
+    for name in ("verification.py", "verify-local.sh", "check-focused.sh"):
+        shutil.copy(ROOT / "scripts" / name, "scripts")
+    git("add", "scripts")
+    git("commit", "-qm", "tools")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    for path in (
+        "README.md",
+        "GLOSSARY.md",
+        "AGENTS.md",
+        "docs/adr/nested/more.md",
+        ".agents/skills/example/SKILL.md",
+    ):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).touch()
+    git("add", ".")
+    monkeypatch.setenv("FAIL_SUITE", HEALTH)
+    subprocess.run([ROOT / ".githooks/pre-commit"], check=True)
+    git("commit", "-qm", "docs")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    subprocess.run(
+        [ROOT / ".githooks/pre-push"],
+        input=f"refs/heads/topic {head} refs/heads/topic {'0' * 40}\n",
+        text=True,
+        check=True,
+    )
+    assert not Path("calls").exists()
+
+
+def test_mixed_and_renamed_paths_still_test(checkout):
+    Path("docs").mkdir()
+    git("mv", BATCH, "docs/old.md")
+    git("add", "docs")
+    assert WORKFLOW in check_commit()[-1]
+
+
+def test_documentation_scope_rejects_uncertain_or_unlisted_changes(checkout):
+    command = ["python3", "scripts/change_scope.py", "--base"]
+    for base in ("HEAD", "0" * 40):
+        assert subprocess.check_output([*command, base]) == b"full\n"
+    Path("docs").mkdir()
+    Path("docs/guide.md").touch()
+    Path("docs/run.sh").touch()
+    git("add", "docs")
+    assert HEALTH in check_commit()[-1]
+
+
+def test_story_edits_require_coverage_without_running_tests(checkout):
+    Path("docs/coverage").mkdir(parents=True)
+    Path("docs/product-spec.md").write_text("| EX-01 | story |\n")
+    git("add", "docs")
+    hook = ROOT / ".githooks/pre-commit"
+    result = subprocess.run([hook], capture_output=True, text=True)
+    assert result.returncode and "Missing coverage" in result.stderr
+    evidence = Path("docs/coverage/EX-01.md")
+    evidence.write_text(
+        "# EX-01\n\n## Current browser evidence\n\nPending.\n\n"
+        "## Other evidence and remaining checks\n\nPending.\n"
+    )
+    git("add", "docs")
+    subprocess.run([hook], check=True)
+    git("commit", "-qm", "story")
+    evidence.write_text("invalid")
+    git("add", "docs")
+    assert subprocess.run([hook]).returncode
+    assert not Path("calls").exists()

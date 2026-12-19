@@ -174,13 +174,13 @@ check-quality: check-coverage
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
 
-check-commit: check-quality
+check-commit:
 	bash scripts/check-commit.sh
 
 check-focused: check-quality
 	sh scripts/check-focused.sh "$(BASE)"
 
-verify-focused: check-uv check-node
+verify-focused:
 	sh scripts/verify-local.sh "$(BASE)"
 
 verify-local: check-uv check-node
