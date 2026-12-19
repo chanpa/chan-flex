@@ -2,23 +2,17 @@
 {% block title %}New Exercise — ChanFlex{% endblock %}
 
 {% block content %}
+    {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
     {% set selected_type = form.get("exercise_type", "strength") if form else "strength" %}
     {% set selected_activity = form.get("activity_type", "") if form else "" %}
     {% set is_strength = selected_type != "cardio" %}
     {% set is_cardio = selected_type == "cardio" %}
     {% set is_other = is_cardio and selected_activity == "other" %}
 
-    <div class="top-container">
-        <nav class="breadcrumbs">
-            /
-            <a href="/exercises">Exercises</a>
-            /
-            <span class="breadcrumb-active">New exercise</span>
-        </nav>
-    </div>
+    {{ breadcrumb("New exercise") }}
 
     <div class="mb-6 sm:mb-10">
-        <p class="tag accent-text mb-2">Exercise Library</p>
+        <p class="tag accent-text mb-2">Shared with all signed-in users</p>
         <h1
             class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
         >
@@ -34,7 +28,7 @@
 
     <form
         method="post"
-        action="/exercises"
+        action="/exercises{{ query_suffix }}"
         class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8"
     >
         <div class="lg:col-span-2 space-y-5">

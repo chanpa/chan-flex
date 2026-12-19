@@ -82,7 +82,8 @@ async def test_past_programs(browser_app, width):
                 ).to_be_visible()
                 await page.get_by_role("button", name=action, exact=True).click()
             await page.get_by_role("link", name="Done", exact=True).click()
-            await page.get_by_role("link", name="Past Programs", exact=True).click()
+            await page.get_by_role("link", name="Programs", exact=True).click()
+            await page.get_by_role("link", name="Archived", exact=True).click()
             for index, outcome in enumerate(
                 ["Stopped early", "Stopped early", "Completed", "Archived"]
             ):

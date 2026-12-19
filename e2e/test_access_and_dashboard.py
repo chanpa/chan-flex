@@ -27,15 +27,11 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await page.goto(base_url)
             await page.get_by_role("link", name="Sign in with Google").click()
             await expect(page.get_by_role("heading", name="Local")).to_be_visible()
-            await expect(
-                page.get_by_role("link", name="Exercises", exact=True)
-            ).to_be_visible()
-            await expect(
-                page.get_by_role("link", name="Programs", exact=True)
-            ).to_be_visible()
-            await expect(
-                page.get_by_role("link", name="Sessions", exact=True)
-            ).to_be_visible()
+            breadcrumb = page.locator('main > nav[aria-label="Breadcrumb"]:first-child')
+            await expect(breadcrumb).to_have_text("/ Dashboard")
+            await expect(breadcrumb).to_be_visible()
+            links = ["Dashboard", "Library", "Progress", "Sessions", "Discover"]
+            await expect(page.locator("header nav:visible a")).to_have_text(links)
             await expect(page.locator('header nav a[href="/settings"]')).to_have_count(
                 0
             )
@@ -90,10 +86,14 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await (await open_account_theme_switch(page)).click()
             await page.locator('button[onclick="toggleMobileMenu()"]').click()
             mobile_menu = page.locator("#mobile-menu")
-            await expect(mobile_menu).to_be_visible()
+            await expect(mobile_menu.get_by_role("link")).to_have_text(links)
             await expect(
                 mobile_menu.get_by_role("link", name="Progress")
             ).to_be_visible()
+            await mobile_menu.get_by_role("link", name="Dashboard").click()
+            await expect(breadcrumb).to_be_visible()
+            await expect(breadcrumb).to_have_text("/ Dashboard")
+            await page.locator('button[onclick="toggleMobileMenu()"]').click()
             await mobile_menu.get_by_role("link", name="Progress").click()
             await expect(page).to_have_url(f"{base_url}/progress")
 
@@ -102,6 +102,9 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser_app):
             await expect(
                 page.get_by_role("link", name="Sign In", exact=True)
             ).to_be_visible()
+            await expect(
+                page.get_by_role("button", name="Navigation menu")
+            ).to_have_count(0)
             response = await page.goto(f"{base_url}/programs")
             assert response is not None and response.status == 403
             await expect(
@@ -208,7 +211,7 @@ async def test_dashboard_shortcuts_and_empty_state(browser_app):
             await expect(page.get_by_role("link", name="New Program")).to_be_visible()
             await expect(page.get_by_text("No sessions yet")).to_be_visible()
             await expect(
-                page.get_by_role("link", name="Go to Programs")
+                page.get_by_role("link", name="Go to Library")
             ).to_have_attribute("href", "/programs")
         finally:
             await browser.close()

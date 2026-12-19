@@ -2,7 +2,7 @@
 {% block title %}Programs — ChanFlex{% endblock %}
 
 {% block content %}
-    {% set destination = 'My Programs' if created else 'Past Programs' if archived else 'Current' %}
+    {% set destination = 'Programs' if created or archived else 'Current' %}
     {% include "programs/_navigation.html" %}
 
     {% if programs %}

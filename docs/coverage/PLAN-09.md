@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_past_programs` checks the archived catalog copy under Programs → Archived at 390px and 1280px, restores it with Keep my plan and finds the edited copy in Current.
+
 `test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It checks the suggested preference before following and on the new personal copy.
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` follows a listing, stops, sees fresh and restore choices, restores the same copy, returns through the Already following link, and starts a copied Workout directly from its Program row at mobile and desktop widths. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` starts fresh and restores the older of two copies by identity.

@@ -93,7 +93,8 @@ async def test_plans_can_be_archived_and_restored_from_planning(browser_app):
             await expect(
                 page.get_by_role("link", name="Archive Test Program")
             ).to_have_count(0)
-            await page.get_by_role("link", name="Past Programs", exact=True).click()
+            await page.get_by_role("link", name="Programs", exact=True).click()
+            await page.get_by_role("link", name="Archived", exact=True).click()
             await page.get_by_role("link", name="Archive Test Program").click()
             await page.get_by_role("button", name="Restore Program").click()
 
@@ -1610,7 +1611,8 @@ async def test_archive_conflict_and_independent_restore_preserve_history(browser
 
             await page.goto(program_url)
             await page.get_by_role("button", name="Archive Program").click()
-            await page.get_by_role("link", name="Past Programs", exact=True).click()
+            await page.get_by_role("link", name="Programs", exact=True).click()
+            await page.get_by_role("link", name="Archived", exact=True).click()
             await page.get_by_role("link", name="Browser Test Program").click()
             await page.get_by_role("button", name="Restore Program").click()
             await expect(
@@ -1946,7 +1948,7 @@ async def test_session_history_links_summaries_deletion_and_empty_state(browser_
             await empty_page.goto(f"{base_url}/sessions")
             await expect(empty_page.get_by_text("No sessions yet")).to_be_visible()
             await expect(
-                empty_page.get_by_role("link", name="Go to Programs")
+                empty_page.get_by_role("link", name="Go to Library")
             ).to_be_visible()
         finally:
             await browser.close()
@@ -2220,6 +2222,12 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             await browser.close()
 
 
+async def open_section(page, width, name):
+    if width == 390:
+        await page.get_by_role("button", name="Navigation menu").click()
+    await page.locator("header").get_by_role("link", name=name, exact=True).click()
+
+
 async def test_official_program_discovery_from_programs(browser_app):
     base_url = browser_app["base_url"]
     names = (
@@ -2260,31 +2268,18 @@ async def test_official_program_discovery_from_programs(browser_app):
 
                 for width in (390, 1280):
                     await page.set_viewport_size({"width": width, "height": 800})
-                    await page.goto(f"{base_url}/exercises")
-                    exercise_filter = page.locator("#filter-form")
-                    await expect(exercise_filter).to_be_visible()
-                    exercise_header_box = await page.locator(
-                        ".top-container", has=page.locator(".breadcrumbs")
-                    ).bounding_box()
-                    exercise_filter_box = await exercise_filter.bounding_box()
-                    assert exercise_header_box is not None
-                    assert exercise_filter_box is not None
-                    exercise_header_gap = exercise_filter_box["y"] - (
-                        exercise_header_box["y"] + exercise_header_box["height"]
-                    )
-                    if width < 640:
-                        await page.get_by_role("button", name="Navigation menu").click()
-                    await (
-                        page.locator("header")
-                        .get_by_role("link", name="Programs", exact=True)
-                        .click()
-                    )
+                    await open_section(page, width, "Library")
                     destinations = page.get_by_role(
-                        "navigation", name="Program destinations"
+                        "navigation", name="Library destinations"
                     )
                     await expect(
-                        destinations.get_by_role("link", name="Current")
-                    ).to_be_visible()
+                        destinations.locator('[aria-current="page"]')
+                    ).to_have_text("Current")
+                    await page.get_by_text("Create", exact=True).click()
+                    await page.get_by_role("link", name="New Program").click()
+                    await expect(page).to_have_url(f"{base_url}/programs/new")
+                    await page.go_back()
+                    await page.reload()
                     fills = await destinations.get_by_role("link").evaluate_all(
                         """links => {
                             const context = document.createElement('canvas').getContext('2d');
@@ -2296,48 +2291,40 @@ async def test_official_program_discovery_from_programs(browser_app):
                             });
                         }"""
                     )
-                    assert all(0 < alpha < 255 for alpha in fills[:-1]), fills
-                    assert fills[-1] == 255, fills
-                    labels = [
-                        "Current",
-                        "My Programs",
-                        "Saved for later",
-                        "Past Programs",
-                        "Published",
-                        "Discover",
-                    ]
+                    assert all(0 < alpha < 255 for alpha in fills), fills
+                    labels = ["Current", "Programs", "Saved", "Published"]
                     for label in labels:
                         await destinations.get_by_role(
                             "link", name=label, exact=True
                         ).click()
                         await page.reload()
                         await expect(destinations.get_by_role("link")).to_have_text(
-                            [*labels, "New Program"]
+                            labels
                         )
                         await expect(
                             destinations.locator('[aria-current="page"]')
                         ).to_have_text(label)
                         breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
                         await expect(
-                            breadcrumb.get_by_role("link", name="Programs", exact=True)
+                            breadcrumb.get_by_role("link", name="Library", exact=True)
                         ).to_be_visible()
                         await expect(
                             breadcrumb.locator('[aria-current="page"]')
                         ).to_have_text(label)
-                        breadcrumb_box = await breadcrumb.bounding_box()
-                        destinations_box = await destinations.bounding_box()
-                        assert breadcrumb_box is not None
-                        assert destinations_box is not None
-                        assert destinations_box["x"] == pytest.approx(
-                            breadcrumb_box["x"]
-                        )
-                        assert destinations_box["y"] - (
-                            breadcrumb_box["y"] + breadcrumb_box["height"]
-                        ) == pytest.approx(exercise_header_gap, abs=1)
+                        if label == "Programs":
+                            await expect(
+                                page.get_by_role("link", name="New Program")
+                            ).to_have_attribute("href", "/programs/new")
+                        if label in ("Saved", "Published"):
+                            await expect(
+                                page.get_by_role(
+                                    "navigation", name="Content type"
+                                ).locator('[aria-current="page"]')
+                            ).to_have_text("Programs")
                     await page.go_back()
                     await expect(
                         destinations.locator('[aria-current="page"]')
-                    ).to_have_text("Published")
+                    ).to_have_text("Saved")
                     await destinations.get_by_role(
                         "link", name="Current", exact=True
                     ).click()
@@ -2346,17 +2333,32 @@ async def test_official_program_discovery_from_programs(browser_app):
                         await expect(
                             page.get_by_role("heading", name="Browser Test Program")
                         ).to_be_visible()
-                        await page.get_by_role("link", name="Past Programs").click()
+                        await destinations.get_by_role("link", name="Programs").click()
+                        await page.get_by_role(
+                            "link", name="Archived", exact=True
+                        ).click()
+                        await expect(page).to_have_url(
+                            f"{base_url}/programs?archived=true"
+                        )
+                        await expect(
+                            destinations.locator('[aria-current="page"]')
+                        ).to_have_text("Programs")
                     else:
                         await expect(
                             page.get_by_text("No programs yet")
                         ).to_be_visible()
 
-                    discover = destinations.get_by_role(
-                        "link", name="Discover", exact=True
+                    await open_section(page, width, "Discover")
+                    await expect(page).to_have_url(f"{base_url}/programs/discover")
+                    catalogs = page.get_by_role(
+                        "navigation", name="Discover destinations"
                     )
-                    await expect(discover).to_be_in_viewport()
-                    await discover.click()
+                    await expect(catalogs.get_by_role("link")).to_have_text(
+                        ["Programs", "Exercises"]
+                    )
+                    await expect(
+                        catalogs.locator('[aria-current="page"]')
+                    ).to_have_text("Programs")
                     await expect(
                         page.get_by_role("link").get_by_text("Official", exact=True)
                     ).to_have_count(10)
@@ -2381,9 +2383,11 @@ async def test_official_program_discovery_from_programs(browser_app):
                         assert await page.evaluate(
                             "document.documentElement.scrollWidth <= window.innerWidth"
                         )
-                        await page.get_by_role(
-                            "link", name="Discover", exact=True
-                        ).click()
+                        await (
+                            page.get_by_role("navigation", name="Breadcrumb")
+                            .get_by_role("link", name="Discover", exact=True)
+                            .click()
+                        )
 
                     search = page.get_by_role("searchbox", name="Search Programs")
                     weekly_frequency = page.get_by_label("Sessions per week")
@@ -2414,7 +2418,11 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await expect(
                         page.get_by_role("button", name="Remove from Saved")
                     ).to_be_visible()
-                    await page.get_by_role("link", name="Discover", exact=True).click()
+                    await (
+                        page.get_by_role("navigation", name="Breadcrumb")
+                        .get_by_role("link", name="Discover")
+                        .click()
+                    )
                     await expect(search).to_have_value("cHaN fLeX")
                     await expect(weekly_frequency).to_have_value("4")
                     await expect(
@@ -2432,15 +2440,9 @@ async def test_official_program_discovery_from_programs(browser_app):
                         page.get_by_role("link").get_by_text("Official", exact=True)
                     ).to_have_count(len(names))
 
-                    await (
-                        page.get_by_role("navigation", name="Breadcrumb")
-                        .get_by_role("link", name="Programs", exact=True)
-                        .click()
-                    )
+                    await open_section(page, width, "Library")
                     await expect(page).to_have_url(f"{base_url}/programs")
-                    await page.get_by_role(
-                        "link", name="Saved for later", exact=True
-                    ).click()
+                    await page.get_by_role("link", name="Saved", exact=True).click()
                     await page.get_by_role("link", name="Upper / Lower").click()
                     await expect(
                         page.get_by_role("heading", level=1, name="Upper / Lower")
@@ -2449,13 +2451,11 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await expect(
                         page.get_by_role("button", name="Save Program")
                     ).to_be_visible()
-                    await page.get_by_role(
-                        "link", name="Saved for later", exact=True
-                    ).click()
+                    await page.get_by_role("link", name="Saved", exact=True).click()
                     await expect(
                         page.get_by_text("No saved Programs yet.")
                     ).to_be_visible()
-                    await page.get_by_role("link", name="Discover", exact=True).click()
+                    await page.get_by_role("link", name="Discover Programs").click()
                     await expect(page.get_by_role("searchbox")).to_be_visible()
                     await page.goto(f"{base_url}/programs")
                     if account == "new":
@@ -2513,7 +2513,7 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                         "Current", exact=True
                     )
                 ).to_be_visible()
-                await page.get_by_role("link", name="Discover", exact=True).click()
+                await open_section(page, width, "Discover")
                 await (
                     page.get_by_role("link")
                     .filter(has=page.get_by_role("heading", name=name, exact=True))
@@ -3043,5 +3043,48 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 ).to_have_count(0)
                 await viewer_context.close()
                 await author_context.close()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_exercise_bookmark_and_filtered_return(browser_app, width):
+    base = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": width, "height": 800})
+            detail = f"{base}/exercises/{browser_app['exercise_id']}"
+            assert (await page.goto(detail)).status == 403
+            await page.goto(base)
+            await page.get_by_role("link", name="Sign in with Google").click()
+            await page.goto(detail)
+            breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
+            await breadcrumb.get_by_role("link", name="Exercises").click()
+            await expect(page).to_have_url(f"{base}/exercises")
+            catalogs = page.get_by_role("navigation", name="Discover destinations")
+            await catalogs.get_by_role("link", name="Programs").click()
+            await expect(page).to_have_url(f"{base}/programs/discover")
+            await catalogs.get_by_role("link", name="Exercises").click()
+            await expect(
+                page.get_by_role("link", name="New Exercise")
+            ).to_have_attribute("href", "/exercises/new")
+            filtered = f"{base}/exercises?search=Playwright+Bench&type=strength&limit=1"
+            await page.goto(filtered)
+            await page.get_by_role("link", name="New Exercise").click()
+            await expect(breadcrumb).to_contain_text("Discover")
+            await breadcrumb.get_by_role("link", name="Exercises").click()
+            await expect(page).to_have_url(filtered)
+            await page.get_by_role("link", name="Playwright Bench Press").click()
+            await expect(breadcrumb).to_contain_text("Discover")
+            await breadcrumb.get_by_role("link", name="Exercises").click()
+            await expect(page).to_have_url(filtered)
+            await expect(page.locator("#filter-type")).to_have_value("strength")
+            await expect(page.locator('input[name="search"]')).to_have_value(
+                "Playwright Bench"
+            )
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= window.innerWidth"
+            )
         finally:
             await browser.close()

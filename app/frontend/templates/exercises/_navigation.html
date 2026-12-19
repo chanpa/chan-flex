@@ -1,0 +1,11 @@
+{% set query_suffix = "?" ~ request.url.query if request.url.query else "" %}
+
+{% macro breadcrumb(label) %}
+    <div class="top-container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            / <a href="/programs/discover">Discover</a> /
+            <a href="/exercises{{ query_suffix }}">Exercises</a> /
+            <span class="breadcrumb-active">{{ label }}</span>
+        </nav>
+    </div>
+{% endmacro %}

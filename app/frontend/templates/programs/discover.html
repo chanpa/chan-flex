@@ -3,8 +3,8 @@
 
 {% block title %}Discover Programs — ChanFlex{% endblock %}
 {% block content %}
-    {% set destination = 'Discover' %}
-    {% include "programs/_navigation.html" %}
+    {% from "components/collections.html" import discover %}
+    {{ discover("Programs") }}
 
     <form method="get" action="/programs/discover" class="space-y-4 mb-6">
         <label class="block">

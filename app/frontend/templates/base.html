@@ -103,35 +103,39 @@
                         >
                     {% endif %}
 
-                    <button
-                        aria-label="Navigation menu"
-                        onclick="toggleMobileMenu()"
-                        class="sm:hidden text-muted bg-transparent border-0 cursor-pointer p-1 transition-colors"
-                    >
-                        <svg
-                            class="w-6 h-6"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                    {% if current_user %}
+                        <button
+                            aria-label="Navigation menu"
+                            onclick="toggleMobileMenu()"
+                            class="lg:hidden text-muted bg-transparent border-0 cursor-pointer p-1 transition-colors"
                         >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M4 6h16M4 12h16M4 18h16"
-                            />
-                        </svg>
-                    </button>
+                            <svg
+                                class="w-6 h-6"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M4 6h16M4 12h16M4 18h16"
+                                />
+                            </svg>
+                        </button>
+                    {% endif %}
                 </div>
             </div>
 
-            <!-- Mobile dropdown -->
-            <div
-                id="mobile-menu"
-                class="hidden sm:hidden border-t border-subtle bg-surface"
-            >
-                {{ navigation(active_page, true) }}
-            </div>
+            {% if current_user %}
+                <!-- Mobile dropdown -->
+                <div
+                    id="mobile-menu"
+                    class="hidden lg:hidden border-t border-subtle bg-surface"
+                >
+                    {{ navigation(active_page, true) }}
+                </div>
+            {% endif %}
         </header>
 
         <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
@@ -160,6 +164,7 @@
                             : "Switch to light mode";
             }
             function toggleMobileMenu() {
+                document.querySelector("details.account-menu").open = false;
                 document
                     .getElementById("mobile-menu")
                     .classList.toggle("hidden");

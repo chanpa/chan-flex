@@ -4,13 +4,15 @@
 
 {% block content %}
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-        / <a href="/programs">Programs</a>
         {% if from_published %}
-            / <a href="/programs/published">Published</a>
+            / <a href="/programs">Library</a> /
+            <a href="/programs/published">Published</a>
         {% elif from_saved %}
-            / <a href="/programs/saved">Saved for later</a>
+            / <a href="/programs">Library</a> /
+            <a href="/programs/saved">Saved</a>
         {% else %}
-            / <a href="/programs/discover{{ query_suffix }}">Discover</a>
+            / <a href="/programs/discover{{ query_suffix }}">Discover</a> /
+            Programs
         {% endif %}
         / {{ listing.name }}
     </nav>
@@ -101,7 +103,7 @@
         <form
             class="mt-5 space-y-4"
             method="post"
-            action="/programs/discover/{{ listing.id }}/report"
+            action="/programs/discover/{{ listing.id }}/report{{ query_suffix }}"
         >
             <input
                 type="hidden"

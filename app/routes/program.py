@@ -64,7 +64,7 @@ async def list_programs(
             else {},
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -88,7 +88,7 @@ async def created_programs(
             "publications": publications,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -102,7 +102,7 @@ async def new_program_form(
         "programs/new.html",
         {},
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -123,7 +123,7 @@ async def saved_programs(
             "sources": {"official": "Official", "community": "Community"},
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -176,7 +176,7 @@ async def discover_programs(
             "sources": sources,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="discover",
     )
 
 
@@ -217,14 +217,16 @@ async def preview_catalog_program(
                 and await has_report(db, current_user.id, listing_id, listing.revision),
             },
             current_user=current_user,
-            active_page="programs",
+            active_page="library"
+            if from_saved or (from_published and actions.is_author)
+            else "discover",
         )
     return render(
         request,
         "programs/official_preview.html",
         preview,
         current_user=current_user,
-        active_page="programs",
+        active_page="library" if from_saved else "discover",
     )
 
 
@@ -238,7 +240,7 @@ async def save_program(
     await require_catalog_listing(db, listing_id)
     await SavedProgramRepository(db).save(current_user.id, listing_id)
     await db.commit()
-    return saved_program_redirect(request, listing_id)
+    return catalog_preview_redirect(request, listing_id)
 
 
 @router.post("/discover/{listing_id}/unsave")
@@ -252,7 +254,7 @@ async def unsave_program(
         raise HTTPException(status_code=404, detail="Program not found")
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
-    return saved_program_redirect(request, listing_id)
+    return catalog_preview_redirect(request, listing_id)
 
 
 async def require_catalog_listing(db: AsyncSession, listing_id: str) -> CatalogListing:
@@ -267,20 +269,22 @@ def catalog_query_suffix(request: Request) -> str:
         [
             (key, value)
             for key, value in request.query_params.multi_items()
-            if key != "archived"
+            if key not in {"archived", "reported"}
         ]
     )
     return f"?{query}" if query else ""
 
 
-def saved_program_redirect(request: Request, listing_id: str) -> RedirectResponse:
+def catalog_preview_redirect(
+    request: Request, listing_id: str, *, reported: bool = False
+) -> RedirectResponse:
     preview_path = request.url_for(
         "preview_catalog_program", listing_id=listing_id
     ).path
-    return RedirectResponse(
-        preview_path + catalog_query_suffix(request),
-        status_code=303,
-    )
+    suffix = catalog_query_suffix(request)
+    if reported:
+        suffix += "&reported=true" if suffix else "?reported=true"
+    return RedirectResponse(preview_path + suffix, status_code=303)
 
 
 def private_setup(setup: str = Form("")) -> str | None:
@@ -352,9 +356,7 @@ async def report_community_program(
         raise HTTPException(
             status_code=503, detail="We couldn't save your report. Please try again."
         )
-    return RedirectResponse(
-        f"/programs/discover/{listing_id}?reported=true", status_code=303
-    )
+    return catalog_preview_redirect(request, listing_id, reported=True)
 
 
 @router.get("/published", response_class=HTMLResponse)
@@ -369,7 +371,7 @@ async def published_programs(
         "programs/published.html",
         {"listings": listings},
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -391,7 +393,7 @@ def publication_conflict(
             "recovery_label": recovery_label,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
         status_code=409,
     )
 
@@ -455,7 +457,7 @@ def render_publication_preview(
             "form": form,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
         status_code=422 if errors else 200,
     )
 
@@ -531,7 +533,7 @@ async def get_program(
             "weekdays": WEEKDAYS,
         },
         current_user=current_user,
-        active_page="programs",
+        active_page="library",
     )
 
 
@@ -653,7 +655,7 @@ async def restore_program(
                 "stale": review.stale,
             },
             current_user=current_user,
-            active_page="programs",
+            active_page="library",
             status_code=409 if review.stale else 200,
         )
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
@@ -676,7 +678,7 @@ async def create_program(
                 "form": form,
             },
             current_user=current_user,
-            active_page="programs",
+            active_page="library",
             status_code=422,
         )
 

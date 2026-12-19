@@ -101,7 +101,7 @@ async def list_exercises(
             },
         },
         current_user=current_user,
-        active_page="exercises",
+        active_page="discover",
     )
 
 
@@ -135,7 +135,7 @@ async def new_exercise_form(
         template="exercises/new.html",
         context=_new_exercise_context(),
         current_user=current_user,
-        active_page="exercises",
+        active_page="discover",
     )
 
 
@@ -189,7 +189,7 @@ def _detail(request, current_user, exercise, error=None, selected=None):
             ),
         },
         current_user=current_user,
-        active_page="exercises",
+        active_page="discover",
     )
 
 
@@ -214,7 +214,7 @@ async def create_exercise(
                 "muscle_rows": body.muscles if body else [None],
             },
             current_user=current_user,
-            active_page="exercises",
+            active_page="discover",
             status_code=422,
         )
 
@@ -232,13 +232,18 @@ async def create_exercise(
                 "muscle_rows": body.muscles,
             },
             current_user=current_user,
-            active_page="exercises",
+            active_page="discover",
             status_code=409,
         )
 
     await db.commit()
 
-    return RedirectResponse(url="/exercises", status_code=303)
+    return _exercise_redirect(request, "/exercises")
+
+
+def _exercise_redirect(request: Request, path: str) -> RedirectResponse:
+    suffix = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(url=path + suffix, status_code=303)
 
 
 @router.post("/{exercise_id}/equipment")
@@ -261,4 +266,4 @@ async def edit_equipment(
     except ValueError as exc:
         return _detail(request, current_user, exercise, str(exc), selected)
     await db.commit()
-    return RedirectResponse(url=f"/exercises/{exercise_id}", status_code=303)
+    return _exercise_redirect(request, f"/exercises/{exercise_id}")

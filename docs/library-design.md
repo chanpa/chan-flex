@@ -1,6 +1,6 @@
 # Library and Discover
 
-[Tracking issue #291](https://github.com/chanpa/chan-flex/issues/291) records the agreed journeys. The issues below track the agreed design. Implementation is pending. See [Workout copies](adr/0010-copy-workouts-into-programs.md) and [Exercise privacy](adr/0011-keep-new-exercises-private-by-default.md).
+[Tracking issue #291](https://github.com/chanpa/chan-flex/issues/291) records the agreed journeys. The issues below track the agreed design. Implementation follows the release order below. See [Workout copies](adr/0010-copy-workouts-into-programs.md) and [Exercise privacy](adr/0011-keep-new-exercises-private-by-default.md).
 
 ## Navigation
 
@@ -8,11 +8,13 @@ Dashboard · Library · Progress · Sessions · Discover
 
 Library opens on Current with a Create menu for Program, Workout or Exercise. Programs includes archived plans through a filter. Workouts and Exercises show personal items. Offer the corresponding New action in each collection. Saved holds bookmarks and Published holds the person's listings, each filterable by content type. Discover opens on Programs with Workouts and Exercises as peers. Preserve existing links, filtered returns, mobile navigation and current-section breadcrumbs.
 
+In #292, Library’s Create menu offers New Program. Saved and Published show Programs as their only supported type. New Exercise still creates a shared contribution, so it remains in Discover alongside the Exercise catalog. Add personal Exercise creation in #294 and Exercise bookmarks and publications in #295. Add personal Workouts in #296, publishing in #298 and Workout discovery and bookmarks in #299.
+
 ## Release order
 
 | Key | Outcome to verify | Requires | Stories to review |
 | --- | --- | --- | --- |
-| [A #292](https://github.com/chanpa/chan-flex/issues/292) | Introduce Library and Discover. Preserve legacy entry points, filters and account boundaries. Expose destinations as their content becomes available. | — | ACCESS-02, NAV-01, HOME-01, PLAN-05–06, PLAN-08, CATALOG-01 |
+| [A #292](https://github.com/chanpa/chan-flex/issues/292) | Introduce Library and Discover. Preserve legacy entry points, filters and account boundaries. Expose destinations as their content becomes available. | — | ACCESS-02, NAV-01, HOME-01, PLAN-01, PLAN-05–06, PLAN-08–09, CATALOG-01 |
 | [B #293](https://github.com/chanpa/chan-flex/issues/293) | Preserve Exercise identity and reviewed details in published choices, including alternatives. Resolve old name-only snapshots from verified shared content. Verify upgrades, repeat follows, renames and historical progress. | — | EX-01–03, PLAN-06, PLAN-08–11, HISTORY-02, PROGRESS-03 |
 | [C #294](https://github.com/chanpa/chan-flex/issues/294) | Create, edit, archive and restore private Exercises. Preserve shared contributions and prevent private data leaking through previews, search, URLs or publication. | A, B | ACCESS-02, EX-01–03, PLAN-03, PLAN-10 |
 | [D #295](https://github.com/chanpa/chan-flex/issues/295) | Publish, revise, withdraw, report and bookmark Exercises. Verify shared copies, two users with identical private names and independent adoption. | [C #294](https://github.com/chanpa/chan-flex/issues/294) | EX-01–03, CATALOG-01, PLAN-09–11 |

@@ -3,10 +3,12 @@
 {% block content %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/programs">Programs</a> {% if from_saved %}
-                / <a href="/programs/saved">Saved for later</a>
+            {% if from_saved %}
+                / <a href="/programs">Library</a> /
+                <a href="/programs/saved">Saved</a>
             {% else %}
-                / <a href="/programs/discover{{ query_suffix }}">Discover</a>
+                / <a href="/programs/discover{{ query_suffix }}">Discover</a> /
+                Programs
             {% endif %}
             / <span class="breadcrumb-active">Preview</span>
         </nav>

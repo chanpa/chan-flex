@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_dashboard_shortcuts_and_empty_state` checks the dashboard links to New Program, Browse Exercises and Go to Library (/programs) for an empty account.
+
 `test_dashboard_trains_across_two_programs` checks the compact Program header, return calendar and early start guidance, matching reasons share one button and different suggestions stay available. `test_pause_resume_current_programs` checks the dashed paused card border and rounded lower corners and that dashboard suggestions disappear and the same suggestion returns at both widths. `test_dashboard_trains_across_two_programs` checks the Active Session above all Followed Programs, quick starts, independent Next Workout suggestions, manual skip-ahead, wrapping, abandonment, recency after training and after adding a Workout, and Discover at 390px and 1280px. `test_dashboard_shortcuts_and_empty_state` checks counts, planning links, resume, and recent history. `test_contextual_progress_shortcuts_and_return_navigation` and `test_cardio_only_finish_updates_dashboard_and_overview` check calendar navigation and counts.
 
 ## Other evidence and remaining checks

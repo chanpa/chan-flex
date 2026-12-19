@@ -1,10 +1,10 @@
 {% macro navigation(active, mobile=false) %}
     <nav
-        class="{{ 'flex flex-col p-3' if mobile else 'hidden sm:flex items-center gap-1' }}"
+        class="{{ 'flex flex-col p-3' if mobile else 'hidden lg:flex items-center gap-1' }}"
     >
-        {% for page in ['exercises', 'programs', 'sessions', 'progress'] %}
+        {% for page, href in [('dashboard','/'),('library','/programs'),('progress','/progress'),('sessions','/sessions'),('discover','/programs/discover')] %}
             <a
-                href="/{{ page }}"
+                href="{{ href }}"
                 class="nav-link"
                 {% if active == page %}aria-current="page"{% endif %}
                 >{{ page|capitalize }}</a

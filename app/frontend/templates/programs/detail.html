@@ -4,9 +4,9 @@
 {% block content %}
     {% set status = program_status(program, current_user.timezone) %}
     <div class="top-container flex-wrap gap-3">
-        <nav class="breadcrumbs">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
-            <a href="/programs">Programs</a>
+            <a href="/programs">Library</a>
             /
             <span class="breadcrumb-active">{{ program.name }}</span>
         </nav>
@@ -209,7 +209,7 @@
             <h2 class="display font-bold text-xl">Completed</h2>
             <p>
                 Run again keeps your edits and starts fresh. Otherwise this plan
-                stays in Past Programs.
+                stays in the Programs archive.
             </p>
             <div class="mt-4 flex flex-wrap gap-3">
                 <a class="btn-ghost" href="/programs/discover"

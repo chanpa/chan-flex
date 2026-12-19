@@ -2,6 +2,9 @@
 {% block title %}Dashboard — ChanFlex{% endblock %}
 
 {% block content %}
+    <nav class="breadcrumbs mb-4" aria-label="Breadcrumb">
+        / <span class="breadcrumb-active" aria-current="page">Dashboard</span>
+    </nav>
     <div class="mb-8 sm:mb-12">
         <p class="tag text-muted mb-1">Welcome back</p>
         <h1
@@ -361,7 +364,7 @@
                 <p class="text-sm text-faint mb-5">
                     Start a workout from any program to begin tracking.
                 </p>
-                <a href="/programs" class="btn-primary">Go to Programs</a>
+                <a href="/programs" class="btn-primary">Go to Library</a>
             </div>
         </div>
     {% endif %}
