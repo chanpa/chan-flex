@@ -25,3 +25,5 @@ The Community case of `test_verified_requirements_per_option` distinguishes a co
 `test_timed_choice_publication_and_review` checks the Community preview and compares a 35-second separate option with a 48-second right-only update. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_supplementary_only_publication_and_private_copy` shows the public Supplementary section without a weekly count and keeps it separate when a Regular Workout is added. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_restore_one_of_two_placements` checks that a second account sees three Regular sessions per week alongside three-day and seven-day recommendations. `test_supplementary_only_publication_and_private_copy` compares the original all-Programs count with the new Program-only count. These checks use SQLite. PostgreSQL remains unverified locally.

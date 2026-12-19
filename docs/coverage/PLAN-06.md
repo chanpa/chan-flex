@@ -33,3 +33,5 @@
 `test_fixed_dates_actions_and_restart` restores a snoozed placement and checks its preferred placement. `test_review_supplementary_defaults` checks old and new rules and both adoption choices on a second account. These comparisons use HTTP.
 
 `test_manual_placement_preview_and_review` compares Before and After for a manual recommendation. `test_review_supplementary_defaults` follows a pre-schedule Barbell Bench Press with a dumbbell alternative, verifies retaining or resetting a private date when copying reorders both equipment lists, and prevents transfer to ambiguous duplicates. Both use HTTP.
+
+`test_restore_one_of_two_placements` rejects an unreviewed choice and stale revision, retries after a failed commit with both private rules intact, then resets only one date. `test_restore_one_recommendation` reopens both placements after confirming on a phone and checks their intervals and first dates. These checks use SQLite. PostgreSQL remains unverified locally.

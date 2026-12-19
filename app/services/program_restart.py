@@ -91,7 +91,7 @@ class ProgramRestart:
     listing_id: str | None
     choice: str
     token: str
-    defaults: bool = False
+    defaults: frozenset[str] = frozenset()
 
     async def apply(self, db: AsyncSession, user_id: str) -> RestartReview | None:
         try:
@@ -148,16 +148,23 @@ class ProgramRestart:
         ended_run: str | None,
         listing: CatalogListing | None,
     ) -> RestartReview | None:
-        update = restart_review(program, ended_run, listing)
+        previous = _previous_placements(program, listing) if listing else {}
+        update = restart_review(program, ended_run, listing, previous)
         if self.choice != "adopt":
             if update is None:
                 return None
             return RestartReview(program.name, ended_run, update, stale=False)
-        if listing is None or update is None or self.token != update["review"]:
+        if (
+            listing is None
+            or update is None
+            or self.token != update["review"]
+            or not self.defaults.issubset(update["overrides"])
+        ):
             return RestartReview(program.name, ended_run, update, stale=True)
 
         program.schedule = {}
-        previous = {} if self.defaults else _previous_placements(program, listing)
+        for key in self.defaults:
+            del previous[key]
         for workout in program.workouts:
             workout.is_archived = True
         await apply_listing(db, program, listing, previous)

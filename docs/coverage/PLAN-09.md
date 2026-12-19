@@ -47,3 +47,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_timed_choice_publication_and_review` follows a Community plan and checks the active choice still shows 35 seconds, 10 kg and Separate after publication changes. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_supplementary_only_publication_and_private_copy` follows an optional listing and checks that publishing a new Regular Workout leaves the existing copy unchanged. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_supplementary_only_publication_and_private_copy` checks that following starts with all followed Programs counted and adopting a mixed revision changes the default to this Program. `test_restore_one_of_two_placements` sets independent rules on two copies of one Library Workout and retains the unchecked date. These checks use SQLite. PostgreSQL remains unverified locally.
