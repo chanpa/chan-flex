@@ -1446,18 +1446,20 @@ async def test_cardio_choices_match_across_previews_and_follow(
     first, second = listing.snapshot["workouts"][0]["exercises"]
     assert first["equipment"] == "machine"
     assert first["activity_type"] == "treadmill"
-    assert first["alternatives"][0]["activity_type"] == "cycling"
-    assert first["alternatives"][0]["equipment"] == "resistance_band"
+    assert first["alternatives"][0]["activity_type"] == "swimming"
+    assert first["alternatives"][0]["equipment"] is None
     assert second["equipment"] == "other"
-    # Each choice works with its own equipment alongside the required ride.
+    # The catalog correction cannot silently change the published filters.
+    result = await anonymous_client.get(discover + "machine&equipment=other")
+    assert listing.name in result.text
     for equipment in ("machine", "resistance_band"):
-        result = await anonymous_client.get(discover + equipment + "&equipment=other")
-        assert listing.name in result.text
-    for equipment in ("other", "machine", "resistance_band"):
         assert (
             listing.name not in (await anonymous_client.get(discover + equipment)).text
         )
     check_options((await anonymous_client.get(public)).text)
+    assert (await anonymous_client.post(f"{public}/follow")).status_code == 409
+    swimming.activity_type = ActivityType.SWIMMING
+    await db_session.commit()
     copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
 
     # Reload the follower's own sharing preview to check the copied order,
@@ -1466,9 +1468,13 @@ async def test_cardio_choices_match_across_previews_and_follow(
     check_options(copied.text)
     ordered = " ".join(sub(r"<[^>]*>|·", " ", copied.text).split())
     assert (
-        "Steady effort Required equipment Treadmill or Swimming "
-        f"{swim_target} Easy lengths Required equipment Requirements unknown Cycling Duration 1:30 Cool down Required equipment Bicycle"
-    ) in ordered
+        ordered.index("Steady effort")
+        < ordered.index("or Swimming")
+        < ordered.index("Easy lengths")
+        < ordered.index("Cool down")
+    )
+    for item in ("Treadmill", "Pool", "Bicycle"):
+        assert f"Required equipment {item}" in ordered
 
     rows = (
         await db_session.scalars(

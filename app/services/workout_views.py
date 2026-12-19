@@ -11,6 +11,8 @@ from app.services.cardio_targets import (
     target_measurements,
     target_rows,
 )
+from app.services.equipment import describe_requirements
+from app.services.exercise_revisions import prescribed_exercise
 from app.services.muscles import MUSCLE_ROLE_COLORS
 
 MUSCLE_ROLE_PRIORITY = {
@@ -26,7 +28,7 @@ def build_workout_muscle_colors(
     """Return the muscle map colors for a workout detail page."""
     muscle_roles: dict[MuscleGroup, MuscleRole] = {}
     for workout_exercise in workout_exercises:
-        for exercise_muscle in workout_exercise.exercise.muscles:
+        for exercise_muscle in prescribed_exercise(workout_exercise).muscles:
             current_role = muscle_roles.get(exercise_muscle.muscle)
             if (
                 current_role is None
@@ -47,11 +49,17 @@ def build_prescription_rows(
 ) -> list[dict]:
     rows = []
     for workout_exercise in workout_exercises:
-        exercise = workout_exercise.exercise
+        exercise = prescribed_exercise(workout_exercise)
         cardio = is_cardio_prescription(workout_exercise)
         rows.append(
             {
                 "workout_exercise": workout_exercise,
+                "exercise": exercise,
+                "requirements": describe_requirements(
+                    workout_exercise.published_equipment["requirements"]
+                )
+                if workout_exercise.published_equipment
+                else None,
                 "is_cardio": cardio,
                 "activity_label": (
                     activity_type_label(exercise.activity_type)
@@ -94,7 +102,7 @@ def build_edit_exercise_form(row: WorkoutExercise):
             rest_seconds=row.rest_seconds,
             notes=row.notes,
         ),
-        row.exercise,
+        prescribed_exercise(row),
     )
 
 

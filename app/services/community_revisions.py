@@ -131,16 +131,17 @@ def _workout_changes(
         if workout.notes and notes_changed:
             lines.append(f"{title} · Notes: {workout.notes}")
         for (position, index), row in options.items():
-            if row.same_prescription(other.get((position, index))):
+            previous = other.get((position, index))
+            if row.same_prescription(previous):
                 continue
             label = f"{title} · {position}"
             if index:
                 label += f" alternative {index}"
-            lines.append(f"{label} · {_prescription(row)}")
+            lines.append(f"{label} · {_prescription(row, previous)}")
     return lines
 
 
-def _prescription(row: PublishedOption) -> str:
+def _prescription(row: PublishedOption, previous: PublishedOption | None) -> str:
     details = [row.name]
     if row.sets:
         details.append(f"{row.sets} sets × {row.reps} reps")
@@ -149,4 +150,8 @@ def _prescription(row: PublishedOption) -> str:
     details.extend(row.cardio_targets)
     if row.notes:
         details.append(row.notes)
+    prior = previous.exercise if previous else None
+    instructions = row.exercise and row.exercise["instructions"]
+    if instructions and (not prior or instructions != prior["instructions"]):
+        details.append(instructions)
     return " · ".join(details)

@@ -15,3 +15,5 @@
 `test_progress_tracks_performed_alternatives_across_plan_edits` excludes untouched strength and Cardio defaults from detail and skipped work, then reopens earlier saved targets. Empty default history has HTTP coverage only.
 
 `test_setup_defaults_resume_switch_and_remember_only_compatible_work` checks that neither the untouched Barbell lift nor a Skipped label appears in Finished Session detail over HTTP.
+
+`test_restart_and_adoption_keep_reviewed_alternatives_and_records` exercises both sources. A change to an alternative’s Exercise type rejects adoption and preserves the original Workout. After adoption a 45 kg set beats the prior 40 kg best while history keeps the earlier name. `test_finished_session_keeps_name_and_progress_after_rename` checks the previous label in history and the performance under the new label in Progress.

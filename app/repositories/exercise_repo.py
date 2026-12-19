@@ -37,7 +37,7 @@ class ExerciseRepository:
         self.session = session
 
     def _matching(self, filters: ExerciseFilters):
-        query = select(Exercise)
+        query = select(Exercise).where(Exercise.is_shared)
         if filters.muscle:
             query = query.join(ExerciseMuscle).where(
                 ExerciseMuscle.muscle == filters.muscle
@@ -75,13 +75,15 @@ class ExerciseRepository:
         return results.scalars().all(), total
 
     async def get_exercise_count(self) -> int:
-        return await self.session.scalar(select(func.count(Exercise.id)))
+        return await self.session.scalar(
+            select(func.count(Exercise.id)).where(Exercise.is_shared)
+        )
 
     async def get_by_id(self, exercise_id: str) -> Exercise | None:
         result = await self.session.execute(
             select(Exercise)
             .options(selectinload(Exercise.muscles))
-            .where(Exercise.id == exercise_id)
+            .where(Exercise.id == exercise_id, Exercise.is_shared)
         )
         return result.scalar_one_or_none()
 
@@ -96,7 +98,7 @@ class ExerciseRepository:
         statement = (
             insert(Exercise)
             .values(**values, created_by=user_id)
-            .on_conflict_do_nothing(index_elements=[Exercise.name])
+            .on_conflict_do_nothing()
             .returning(Exercise.id)
         )
         exercise_id = await self.session.scalar(statement)

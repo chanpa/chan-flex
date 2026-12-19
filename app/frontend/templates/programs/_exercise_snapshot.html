@@ -12,5 +12,8 @@
         {% endif %}
         {{ item.notes or "" }}
     </p>
+    {% if item.exercise and item.exercise.instructions %}
+        <p>{{ item.exercise.instructions }}</p>
+    {% endif %}
     {% include "programs/_required_equipment.html" %}
 {% endfor %}

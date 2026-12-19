@@ -21,7 +21,6 @@ from app.db.models.exercise import Exercise
 from app.db.models.user import User
 from app.services.timezones import local_datetime
 
-
 WEEKDAYS = (
     "Monday",
     "Tuesday",
@@ -230,10 +229,19 @@ class WorkoutExercise(Base):
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
     exercise_id: Mapped[str] = mapped_column(ForeignKey("exercises.id"), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False)
+
     # A missing snapshot uses the catalog. A published unknown stays unknown.
-    published_equipment: Mapped[dict[str, list[str] | None] | None] = mapped_column(
-        JSON(none_as_null=True)
-    )
+    @property
+    def reviewed_exercise(self) -> dict | None:
+        return (self.published_equipment or {}).get("exercise")
+
+    @property
+    def prescribed_name(self) -> str:
+        if self.reviewed_exercise:
+            return self.reviewed_exercise["name"]
+        return self.exercise.name
+
+    published_equipment: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     option_index: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     sets: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=3)
     reps: Mapped[int | None] = mapped_column(Integer().evaluates_none(), default=10)

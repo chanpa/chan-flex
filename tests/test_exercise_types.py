@@ -721,3 +721,55 @@ def test_upgrade_keeps_legacy_ties_as_separate_exercises(tmp_path):
         assert db.execute(
             "SELECT position FROM workout_exercises WHERE workout_id='w' ORDER BY id"
         ).fetchall() == [(1,), (2,), (3,)]
+
+
+def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
+    import json
+
+    database = tmp_path / "references.db"
+    _run_alembic(database, "upgrade", "20261219_shared")
+    with sqlite3.connect(database) as db:
+        db.execute(
+            """INSERT INTO exercises(id,name,is_shared,instructions,created_at) VALUES ('decoy','Press',0,'Secret',CURRENT_TIMESTAMP)"""
+        )
+        for name in ("Press", "Row", "ROW"):
+            db.execute(
+                "INSERT INTO exercises(id,name,created_at) VALUES (?,?,CURRENT_TIMESTAMP)",
+                (name, name),
+            )
+        snapshot = {
+            "workouts": [
+                {
+                    "name": "Day",
+                    "exercises": [
+                        {
+                            "name": "Press",
+                            "alternatives": [{"name": "Missing"}, {"name": "Row"}],
+                        }
+                    ],
+                }
+            ]
+        }
+        db.execute(
+            """INSERT INTO community_programs
+            (id,author_id,display_name,name,description,goals,experience,weekly_frequency,snapshot)
+            VALUES ('legacy','owner','Coach','Plan','','[]','beginner','[1,1]',?)""",
+            (json.dumps(snapshot),),
+        )
+    _run_alembic(database, "upgrade", "head")
+    with sqlite3.connect(database) as db:
+        plan = json.loads(
+            db.execute("SELECT snapshot FROM community_programs").fetchone()[0]
+        )
+        choice = plan["workouts"][0]["exercises"][0]
+        assert choice["exercise"]["id"] == "Press"
+        assert "Secret" not in str(plan)
+        assert choice["exercise"]["revision"]
+        assert all(item.get("unresolved") for item in choice["alternatives"])
+        official = json.loads(
+            db.execute("SELECT workouts FROM official_programs LIMIT 1").fetchone()[0]
+        )
+        for workout in official:
+            for row in workout["exercises"]:
+                for option in [row, *row.get("alternatives", [])]:
+                    assert option["exercise"]["id"] and option["exercise"]["revision"]

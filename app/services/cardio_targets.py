@@ -49,6 +49,11 @@ def is_cardio_prescription(workout_exercise) -> bool:
     Legacy workout rows kept sets and reps without targets; they remain
     readable and startable as recorded strength-style prescriptions.
     """
+    if workout_exercise.reviewed_exercise:
+        return (
+            workout_exercise.reviewed_exercise["exercise_type"] == "cardio"
+            and workout_exercise.targets is not None
+        )
     return (
         workout_exercise.exercise.exercise_type is ExerciseType.CARDIO
         and workout_exercise.targets is not None

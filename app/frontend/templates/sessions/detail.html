@@ -107,7 +107,7 @@
                             <a
                                 href="/exercises/{{ we.exercise.id }}"
                                 class="display font-bold text-lg sm:text-xl uppercase hover:[color:var(--accent)] transition-colors"
-                                >{{ we.exercise.name }}</a
+                                >{{ card.prescribed_name or we.prescribed_name }}</a
                             >
                             {% set target = card.target %}
                             {% if target and target.sets %}

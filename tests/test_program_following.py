@@ -1297,3 +1297,196 @@ async def test_community_setup_uses_published_requirements_when_catalog_changes(
     active = await client.post(workout + "/start", follow_redirects=True)
     assert active.text.count("data-set-url=") == 1
     assert "Legacy lift" in active.text
+
+
+async def test_publication_keeps_reviewed_exercise_after_rename(
+    client, db_session, follower, workout_with_exercise, login_as
+):
+    from tests.test_community_publication import publication_data_with_preview_digest
+
+    source = workout_with_exercise
+    lift = source["exercise"]
+    lift.instructions = "Pause on the box."
+    original = lift.name
+    await db_session.commit()
+    login_as(client, source["program"].user_id)
+    url = f"/programs/{source['program'].id}/publish"
+    preview = await client.get(url)
+    assert "Pause on the box." in preview.text
+    result = await client.post(
+        url, data=publication_data_with_preview_digest(preview.text)
+    )
+    assert result.status_code == 303
+    listing = await db_session.scalar(select(CommunityProgram))
+    lift.name = "Renamed exercise"
+    lift.instructions = "Changed cue"
+    await db_session.commit()
+    client.cookies.clear()
+    login_as(client, follower.id)
+    public = await client.get(f"/programs/discover/{listing.id}")
+    assert "Pause on the box." in public.text
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    (workout,) = findall(
+        f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+    )
+    detail = (await client.get(workout)).text
+    assert f"/exercises/{lift.id}" in detail
+    assert original in detail and "Pause on the box." in detail
+    assert "Changed cue" not in detail
+
+
+async def test_legacy_choice_ignores_private_decoy_and_rejects_ambiguous_names(
+    client, db_session, follower, community_listing, workout_with_exercise
+):
+    lift = workout_with_exercise["exercise"]
+    decoy = Exercise(
+        name=lift.name,
+        is_shared=False,
+        instructions="Secret cue",
+        created_by=community_listing.author_id,
+    )
+    db_session.add(decoy)
+    await db_session.commit()
+    assert (await client.get(f"/exercises/{decoy.id}")).status_code == 404
+    copy = (await client.post(follow_url(community_listing))).headers["location"]
+    (workout,) = findall(
+        f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+    )
+    detail = (await client.get(workout)).text
+    assert f"/exercises/{lift.id}" in detail and "Secret cue" not in detail
+    assert (await client.post(copy + "/archive")).status_code == 303
+    db_session.add(Exercise(name=lift.name.upper()))
+    community_listing.revision += 1
+    await db_session.commit()
+    review = await client.post(copy + "/restore")
+    rejected = await client.post(
+        review_action(review), data={**review_fields(review), "choice": "adopt"}
+    )
+    assert rejected.status_code == 409
+    assert "Secret cue" not in rejected.text
+    assert workout in (await client.get(copy)).text
+
+
+async def test_restart_and_adoption_keep_reviewed_alternatives_and_records(
+    client, db_session, catalog_listing
+):
+    from app.services.exercise_revisions import reviewed_exercise
+
+    press = Exercise(
+        name="Floor press", instructions="Pause at the bottom.", muscles=[]
+    )
+    row = Exercise(name="Row", instructions="Lead with elbows.", muscles=[])
+    db_session.add_all([press, row])
+    await db_session.flush()
+
+    async def publish(revision):
+        choices = [
+            {
+                "name": lift.name,
+                "exercise": reviewed_exercise(lift),
+                "sets": 1,
+                "reps": 5 + revision,
+            }
+            for lift in (press, row)
+        ]
+        choices[0]["alternatives"] = [choices.pop()]
+        workouts = [{"name": "Training", "exercises": choices}]
+        catalog_listing.revision = revision
+        if isinstance(catalog_listing, OfficialProgram):
+            catalog_listing.workouts = workouts
+        else:
+            catalog_listing.snapshot = {
+                **catalog_listing.snapshot,
+                "workouts": workouts,
+            }
+        await db_session.commit()
+
+    async def workout():
+        (url,) = findall(
+            f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+        )
+        return (await client.get(url)).text
+
+    async def perform(weight):
+        (url,) = findall(
+            f'href="({copy}/workouts/[a-f0-9-]+)"', (await client.get(copy)).text
+        )
+        session = (await client.post(url + "/start")).headers["location"]
+        option = findall(
+            r'name="option_id"\s+value="([^"]+)"', (await client.get(session)).text
+        )[0]
+        chosen = await client.post(
+            session + "/choose", data={"option_id": option}, follow_redirects=True
+        )
+        (set_url,) = findall(r'data-set-url="([^"]+)"', chosen.text)
+        assert (
+            await client.post(
+                set_url + "/log", data={"weight_kg": weight, "reps_completed": 6}
+            )
+        ).status_code == 200
+        assert (await client.post(session + "/finish")).status_code == 303
+        return session
+
+    await publish(1)
+    press.name = "Renamed press"
+    press.instructions = "Lower slowly."
+    await db_session.commit()
+    copy = (await client.post(follow_url(catalog_listing))).headers["location"]
+    before = await workout()
+    assert "Floor press" in before and "Pause at the bottom." in before
+    assert "Lead with elbows." in before
+    assert "Requirements unknown" in before
+    old_session = await perform(40)
+    assert (await client.post(copy + "/archive")).status_code == 303
+    assert (await client.post(copy + "/restore")).status_code == 303
+    assert "Pause at the bottom." in await workout()
+    await publish(2)
+    assert (await client.post(copy + "/archive")).status_code == 303
+    review = await client.post(copy + "/restore")
+    assert "Renamed press" in review.text and "Lower slowly." in review.text
+    action = review_action(review)
+    form = {**review_fields(review), "choice": "adopt"}
+    row.exercise_type = ExerciseType.CARDIO
+    row.activity_type = ActivityType.RUNNING
+    await db_session.commit()
+    assert (await client.post(action, data=form)).status_code == 409
+    assert "Pause at the bottom." in await workout()
+    row.exercise_type = ExerciseType.STRENGTH
+    row.activity_type = None
+    await db_session.commit()
+    assert (await client.post(action, data=form)).headers["location"] == copy
+    after = await workout()
+    assert "Lower slowly." in after and "Pause at the bottom." not in after
+    assert findall(r'href="/exercises/([a-f0-9-]+)"', after) == [press.id, row.id]
+    new_session = await perform(45)
+    assert "previous best 40 kg" in " ".join(
+        (await client.get(new_session)).text.split()
+    )
+    history = (await client.get(old_session)).text
+    assert "Floor press" in history and "Renamed press" not in history
+
+
+async def test_legacy_cardio_cannot_bind_to_wrong_activity_or_measurement(
+    client, db_session, follower, community_listing, workout_with_exercise
+):
+    lift = workout_with_exercise["exercise"]
+    lift.exercise_type = ExerciseType.CARDIO
+    lift.activity_type = ActivityType.CYCLING
+    community_listing.snapshot = {
+        **community_listing.snapshot,
+        "workouts": [
+            {
+                "name": "Swim",
+                "exercises": [
+                    {
+                        "name": lift.name,
+                        "activity_type": "swimming",
+                        "targets": {"distance": 100},
+                        "measurement_units": {"distance": "m"},
+                    }
+                ],
+            }
+        ],
+    }
+    await db_session.commit()
+    assert (await client.post(follow_url(community_listing))).status_code == 409

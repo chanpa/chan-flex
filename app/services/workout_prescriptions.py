@@ -14,12 +14,13 @@ from app.services.activity_types import (
 )
 from app.services.cardio_results import CardioOccurrence
 from app.services.equipment import EquipmentContext, fits_setup, valid_requirements
+from app.services.exercise_revisions import prescribed_exercise
 
 type Occurrence = dict[str, object]
 
 
 def _snapshot_occurrence(row: WorkoutExercise) -> Occurrence:
-    exercise = row.exercise
+    exercise = prescribed_exercise(row)
     activity_type = exercise.activity_type
     measurements = exercise_supported_measurements(
         activity_type, exercise.supported_measurements
@@ -29,6 +30,8 @@ def _snapshot_occurrence(row: WorkoutExercise) -> Occurrence:
     return {
         "workout_exercise_id": row.id,
         "exercise_id": row.exercise_id,
+        "name": row.prescribed_name,
+        **({"exercise": row.reviewed_exercise} if row.reviewed_exercise else {}),
         "position": row.position,
         "exercise_type": exercise.exercise_type.value,
         "activity_type": activity_type.value if activity_type is not None else None,
@@ -36,6 +39,7 @@ def _snapshot_occurrence(row: WorkoutExercise) -> Occurrence:
         "measurement_units": {
             item.value: measurement_unit(item, activity_type) for item in measurements
         }
+        | (row.reviewed_exercise or {}).get("units", {})
         | (row.measurement_units or {})
         or None,
         "targets": dict(row.targets) if row.targets is not None else None,
@@ -59,10 +63,7 @@ def capture_prescription(
         if len(options) == 1:
             session.prescription.append(_snapshot_occurrence(first))
         else:
-            pending[first.id] = [
-                _snapshot_occurrence(row) | {"name": row.exercise.name}
-                for row in options
-            ]
+            pending[first.id] = [_snapshot_occurrence(row) for row in options]
     session.pending_choices = pending or None
 
 
@@ -223,7 +224,6 @@ def choose_occurrence(
             return None
         selected.pop(current, None)
         occurrence = dict(option)
-        del occurrence["name"]
         occurrence["selection_id"] = str(uuid4())
         occurrence["alternative_ids"] = [
             row["workout_exercise_id"] for row in session.pending_choices[group_id]

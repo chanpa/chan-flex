@@ -800,7 +800,11 @@ class ProgressService:
                 selected_workout_id = ""
 
         selected_exercise = (
-            await self.session.get(Exercise, exercise_id) if exercise_id else None
+            await self.session.scalar(
+                select(Exercise).where(Exercise.id == exercise_id, Exercise.is_shared)
+            )
+            if exercise_id
+            else None
         )
         if selected_exercise and query.strip():
             if query.strip().casefold() not in selected_exercise.name.casefold():

@@ -19,3 +19,5 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_publication_excludes_personal_selections_and_training` compares publication snapshots across a completed choice, update and republication. The author sees a remembered choice while a follower starts without one. Snapshot equality is checked in the integration suite.
 
 `test_publication_excludes_personal_selections_and_training` sets a private Dumbbell preference and verifies unchanged publication digest and snapshots through update and republication. A follower starts without that preference. Covered over HTTP.
+
+`test_publication_keeps_reviewed_exercise_after_rename` checks the preview, public listing and follower’s Workout keep the original cue and Exercise link after a rename. `test_follow_choose_resume_and_switch_options` checks the same bench press instructions on the author preview, follower preview and copied Workout at phone and desktop widths.

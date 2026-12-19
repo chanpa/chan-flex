@@ -135,7 +135,7 @@
                                             <a
                                                 href="/exercises/{{ we.exercise.id }}"
                                                 class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors min-w-0 break-words"
-                                                >{{ we.exercise.name }}</a
+                                                >{{ we.prescribed_name }}</a
                                             >
                                             {% if available %}
                                                 <div
@@ -201,9 +201,9 @@
                                             <span class="tag text-muted text-xs"
                                                 >{{ row.activity_label }}</span
                                             >
-                                        {% elif we.exercise.equipment %}
+                                        {% elif row.exercise.equipment %}
                                             <span class="tag text-muted text-xs"
-                                                >{{ we.exercise.equipment.value | replace("_", " ") }}</span
+                                                >{{ row.exercise.equipment.value | replace("_", " ") }}</span
                                             >
                                         {% endif %}
                                     </div>
@@ -211,13 +211,13 @@
                                         <form
                                             method="post"
                                             action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
-                                            data-exercise-name="{{ we.exercise.name }}"
+                                            data-exercise-name="{{ we.prescribed_name }}"
                                             onsubmit="return confirm(`Remove ${this.dataset.exerciseName}?`)"
                                             class="shrink-0"
                                         >
                                             <button
                                                 type="submit"
-                                                aria-label="Remove {{ we.exercise.name }}"
+                                                aria-label="Remove {{ we.prescribed_name }}"
                                                 class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
                                             >
                                                 ×
@@ -225,15 +225,26 @@
                                         </form>
                                     {% endif %}
                                 </div>
+                                {% if row.requirements %}
+                                    <p class="text-sm text-muted">
+                                        Required equipment ·
+                                        {{ row.requirements }}
+                                    </p>
+                                {% endif %}
+                                {% if we.reviewed_exercise and we.reviewed_exercise.instructions %}
+                                    <p>
+                                        {{ we.reviewed_exercise.instructions }}
+                                    </p>
+                                {% endif %}
                                 {% if not row.is_cardio %}
                                     <div class="flex gap-1.5 flex-wrap mb-3">
-                                        {% for m in we.exercise.muscles %}{% if m.role.value == "primary" %}
+                                        {% for m in row.exercise.muscles %}{% if m.role.value == "primary" %}
                                             <span
                                                 class="tag accent-text text-xs"
                                                 >{{ m.muscle.value | replace("_", " ") }}</span
                                             >
                                         {% endif %}{% endfor %}
-                                        {% for m in we.exercise.muscles %}{% if m.role.value == "secondary" %}
+                                        {% for m in row.exercise.muscles %}{% if m.role.value == "secondary" %}
                                             <span class="tag text-faint text-xs"
                                                 >{{ m.muscle.value | replace("_", " ") }}</span
                                             >

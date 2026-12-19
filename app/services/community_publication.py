@@ -84,6 +84,12 @@ class CommunityPublications:
             raise PlanNotFound("Program not found")
         catalog = ProgramCatalog(self.db)
         listing = await catalog.publication(self.author_id, program_id)
+        if any(
+            not item.exercise.is_shared
+            for workout in program.available_workouts
+            for item in workout.exercises
+        ):
+            raise PlanUnavailable("Only shared Exercises can be published.")
         snapshot = snapshot_program(program)
         source = await catalog.variation_source(program)
         if source:

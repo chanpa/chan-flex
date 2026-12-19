@@ -3,8 +3,9 @@
 from dataclasses import asdict
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.models import Exercise, Program
 from app.db.models.exercise import ExerciseType
@@ -13,12 +14,12 @@ from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
 from app.official_program_templates_v1 import ProgramTemplate
 from app.repositories.exercise_repo import ExerciseRepository
 from app.services.activity_types import exercise_supported_measurements
+from app.services.exercise_revisions import compatible, official_id, reviewed_exercise
 from app.services.plan_writes import PlanUnavailable
 from app.services.program_catalog import CatalogListing
 from app.services.published_workouts import (
     PublishedWorkout,
     build_workouts,
-    prescribed_exercise_names,
     published_workouts,
 )
 
@@ -63,12 +64,66 @@ async def add_samples(
 async def _install_workouts(
     db: AsyncSession, plans: list[tuple[str, list[PublishedWorkout]]], source: Source
 ) -> None:
-    names = set()
-    for _, workouts in plans:
-        names.update(prescribed_exercise_names(workouts))
-    exercise_ids = await _resolve_exercise_ids(db, names, source)
+    options = [
+        option
+        for _, workouts in plans
+        for day in workouts
+        for option in day.options().values()
+    ]
+    for option in options:
+        if option.unresolved:
+            raise PlanUnavailable(
+                f'The published Exercise "{option.name}" is unavailable.'
+            )
+    names = {option.name for option in options if not option.exercise}
+    ids = await _resolve_exercise_ids(db, names, source)
+    required = {option.exercise["id"] for option in options if option.exercise}
+    existing = {
+        e.id: e
+        for e in await db.scalars(
+            select(Exercise)
+            .options(selectinload(Exercise.muscles))
+            .where(Exercise.is_shared, Exercise.id.in_(required | set(ids.values())))
+        )
+    }
+    legacy = {name: reviewed_exercise(existing[key]) for name, key in ids.items()}
+    for option in options:
+        details = option.exercise or legacy[option.name]
+        key = details["id"]
+        if (
+            key not in existing
+            and source == "official"
+            and key == official_id(option.name)
+        ):
+            definition = DEFAULT_EXERCISES_BY_NAME.get(option.name)
+            if definition:
+                repository = ExerciseRepository(db)
+                for name in (option.name, f"{option.name} (Official)"):
+                    await repository.create(
+                        {**definition, "name": name, "id": key}, user_id=None
+                    )
+                    if exercise := await repository.get_by_id(key):
+                        existing[key] = exercise
+                        break
+        exercise = existing.get(key)
+        if (
+            not exercise
+            or not compatible(exercise, details)
+            or (source == "official" and exercise.created_by is not None)
+            or (
+                option.activity_type
+                and option.activity_type != details["activity_type"]
+            )
+            or (
+                option.targets
+                and not set(option.targets).issubset(details["measurements"])
+            )
+        ):
+            raise PlanUnavailable(
+                f'The published Exercise "{option.name}" is unavailable.'
+            )
     for program_id, workouts in plans:
-        db.add_all(build_workouts(program_id, workouts, exercise_ids))
+        db.add_all(build_workouts(program_id, workouts, legacy))
 
 
 async def _resolve_exercise_ids(
@@ -76,7 +131,9 @@ async def _resolve_exercise_ids(
 ) -> dict[str, str]:
     if source == "sample":
         exercises = await db.execute(
-            select(Exercise.name, Exercise.id).where(Exercise.name.in_(names))
+            select(Exercise.name, Exercise.id).where(
+                Exercise.is_shared, Exercise.name.in_(names)
+            )
         )
         exercise_ids = dict(exercises.all())
         if missing := names - exercise_ids.keys():
@@ -86,20 +143,34 @@ async def _resolve_exercise_ids(
             )
         return exercise_ids
 
+    if not names:
+        return {}
     candidates = {name: (name, f"{name} (Official)") for name in names}
     found = await db.scalars(
         select(Exercise).where(
-            Exercise.name.in_(
-                {candidate for options in candidates.values() for candidate in options}
-            )
+            Exercise.is_shared,
+            func.lower(Exercise.name).in_(
+                {
+                    candidate.lower()
+                    for options in candidates.values()
+                    for candidate in options
+                }
+            ),
         )
     )
     existing = {exercise.name: exercise for exercise in found}
     exercise_ids = {}
     repository = ExerciseRepository(db)
     for name in sorted(names):
-        if source == "community" and name in existing:
-            exercise_ids[name] = existing[name].id
+        if source == "community":
+            matches = [
+                e for e in existing.values() if e.name.casefold() == name.casefold()
+            ]
+            if len(matches) != 1:
+                raise PlanUnavailable(
+                    f'The published Exercise "{name}" is unavailable.'
+                )
+            exercise_ids[name] = matches[0].id
             continue
         definition = DEFAULT_EXERCISES_BY_NAME.get(name)
         if definition is not None:
@@ -128,7 +199,7 @@ async def _resolve_exercise(
         if exercise_id is not None:
             return exercise_id
         existing = await repository.session.scalar(
-            select(Exercise).where(Exercise.name == name)
+            select(Exercise).where(Exercise.is_shared, Exercise.name == name)
         )
 
     activity = definition.get("activity_type")

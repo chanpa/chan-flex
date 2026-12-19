@@ -25,3 +25,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_publication_excludes_personal_selections_and_training` starts the author’s next Workout with a switch available and a separate follower’s copy with options open and no generated sets. This two-account check uses HTTP.
 
 `test_setup_is_private_to_a_personal_program` changes the suggestion on Follow, rejects invalid and cross-account changes, preserves a later change through repeat Follow and clears it. These cases use HTTP.
+
+`test_upgrade_only_binds_unique_shared_exercises` checks Official options and alternatives carry IDs and revisions. It checks a Community choice ignores a same-name private row and leaves missing and ambiguous alternatives unresolved. `test_restart_and_adoption_keep_reviewed_alternatives_and_records` checks both sources retain cues, unknown requirements and separate option links across follow, restore and adoption. Live PostgreSQL upgrade remains unverified.
