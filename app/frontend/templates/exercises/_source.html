@@ -1,0 +1,5 @@
+{% macro private_label(exercise) %}
+    {% if not exercise.is_shared %}
+        <span class="tag text-muted shrink-0">Private</span>
+    {% endif %}
+{% endmacro %}

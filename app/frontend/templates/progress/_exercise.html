@@ -1,4 +1,5 @@
 {% import "progress/_dates.html" as axis %}
+{% from "exercises/_source.html" import private_label %}
 {% import "progress/_record.html" as record_ui %}
 {% macro marker(point, records) %}
     <g
@@ -171,7 +172,8 @@
                                     <a
                                         class="progress-link"
                                         href="{{ progress_nav.exercise_url(item.id) }}"
-                                        >{{ item.name }}</a
+                                        >{{ item.name }}
+                                        {{ private_label(item) }}</a
                                     >
                                 </li>
                             {% endfor %}
@@ -199,6 +201,7 @@
                         <p class="tag text-muted mb-1">
                             Exercise progression ·
                             {{ exercise.equipment.value|replace('_', ' ')|title if exercise.equipment else 'No equipment' }}
+                            {{ private_label(exercise) }}
                         </p>
                         <h2
                             id="exercise-progress-title"

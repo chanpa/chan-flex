@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "exercises/_source.html" import private_label %}
 {% from "sessions/_cardio.html" import measurements %}
 {% block title %}{{ workout.name }} — {{ program.name }}{% endblock %}
 
@@ -137,6 +138,7 @@
                                                 class="display font-bold text-lg sm:text-2xl uppercase hover:[color:var(--accent)] transition-colors min-w-0 break-words"
                                                 >{{ we.prescribed_name }}</a
                                             >
+                                            {{ private_label(we.exercise) }}
                                             {% if available %}
                                                 <div
                                                     class="flex flex-wrap items-center gap-2"
@@ -498,6 +500,12 @@
                         id="selected-exercise-name"
                         class="display font-bold uppercase text-sm truncate"
                     ></span>
+                    <span
+                        id="selected-private"
+                        class="tag text-muted shrink-0"
+                        hidden
+                        >Private</span
+                    >
                     <button
                         type="button"
                         onclick="clearSelection()"
@@ -691,12 +699,19 @@
                             button.type = "button";
                             button.className =
                                 "w-full flex items-center justify-between gap-3 px-4 py-3 bg-surface hover:bg-elevated transition-colors text-left cursor-pointer border-0";
-                            const name = document.createElement("span");
+                            const label = document.createElement("div");
+                            label.className = "min-w-0";
+                            const name = document.createElement("div");
                             name.className =
                                 "display font-bold uppercase text-sm sm:text-base truncate";
-                            name.textContent = exercise.private
-                                ? exercise.name + " · Private"
-                                : exercise.name;
+                            name.textContent = exercise.name;
+                            label.append(name);
+                            if (exercise.private) {
+                                const source = document.createElement("span");
+                                source.className = "tag text-muted";
+                                source.textContent = "Private";
+                                label.append(source);
+                            }
                             const details = document.createElement("div");
                             details.className = "flex gap-1.5 shrink-0";
                             const equipment = document.createElement("span");
@@ -715,7 +730,7 @@
                                     : exercise.category;
                             if (exercise.equipment) details.append(equipment);
                             details.append(type);
-                            button.append(name, details);
+                            button.append(label, details);
                             button.addEventListener("click", () =>
                                 selectExercise(exercise),
                             );
@@ -732,6 +747,8 @@
                     exercise.id;
                 document.getElementById("selected-exercise-name").textContent =
                     exercise.name;
+                document.getElementById("selected-private").hidden =
+                    !exercise.private;
                 const strengthTargets =
                     document.getElementById("strength-targets");
                 strengthTargets.classList.toggle("hidden", cardio);

@@ -29,3 +29,5 @@ In `tests/test_workout_submissions.py`, the prescription cases of `test_only_edi
 `test_personal_corrections_and_archive_keep_trained_exercise` updates reps and notes on an existing archived Exercise option and reopens its editor to verify both. Adding the archived Exercise or replacing a different option with it returns 404. These checks use HTTP.
 
 `test_picker_ranks_exact_private_name_before_substrings` checks that an exact private name appears first despite ten alphabetically earlier partial matches and a difference in case.
+
+At 390px, `test_matching_private_and_shared_walks` checks that Private is fully visible in the picker for one of two Outdoor Walking results. Selecting the shared walk clears the label and selecting the private walk restores it. The saved Workout and Active Session identify the private walk. `test_inline_private_alternative` checks the same label on return from creation.

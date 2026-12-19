@@ -127,7 +127,6 @@ async def search_exercises(
     return [
         {
             **workout_exercise_selection(e),
-            "private": not e.is_shared,
             "equipment": e.equipment.value if e.equipment else None,
             "category": e.category.value if e.category else None,
             "activity_type": e.activity_type.value if e.activity_type else None,

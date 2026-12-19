@@ -754,9 +754,12 @@ async def test_finish_refresh_after_another_tab_times_a_different_option(browser
         await expect(page.get_by_text("Skipped", exact=True).first).to_be_visible()
 
 
-async def test_inline_private_alternative(browser_app):
+@asynccontextmanager
+async def private_workout(browser_app, name):
     base = browser_app["base_url"]
-    program, workout, _ = prepare_workout(browser_app["database_url"], "Private option")
+    program, workout, cookie = prepare_workout(
+        browser_app["database_url"], name, personal=True
+    )
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
         try:
@@ -766,41 +769,102 @@ async def test_inline_private_alternative(browser_app):
                 [
                     {
                         "name": "session",
-                        "value": browser_app["session_cookie"],
+                        "value": cookie,
                         "url": base,
                     }
                 ]
             )
             await page.goto(f"{base}/programs/{program}/workouts/{workout}")
-            await prescribe(page, "Barbell Bench Press")
-            await page.get_by_role("link", name="Add alternative").last.click()
-            await page.get_by_role("button", name="New private Exercise").click()
-            await page.get_by_label("Exercise Type").select_option("cardio")
-            await page.get_by_label("Activity Type").select_option("walking")
-            await page.get_by_label("Exercise Name").fill("Quiet walking")
-            await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page.locator("#selected-exercise-name")).to_have_text(
-                "Quiet walking"
-            )
-            await page.locator("#target-duration").fill("10:00")
-            await page.get_by_role("button", name="Add to Workout").click()
-            await expect(
-                page.get_by_role("button", name="Remove Quiet walking")
-            ).to_be_visible()
-            await page.goto(f"{base}/programs/{program}/publish")
-            await page.get_by_role("link", name="Replace Quiet walking").click()
-            await page.locator("#exercise-search").fill("Walking")
-            await (
-                page.locator("#exercise-results")
-                .get_by_text("Outdoor Walking", exact=True)
-                .click()
-            )
-            await page.locator("#target-duration").fill("10:00")
-            await page.get_by_role("button", name="Save changes").click()
-            await expect(
-                page.get_by_role("button", name="Remove Outdoor Walking", exact=True)
-            ).to_be_visible()
-            assert (await page.goto(f"{base}/programs/{program}/publish")).status == 200
-            await expect(page.get_by_text("Quiet walking")).to_have_count(0)
+            page.on("dialog", lambda dialog: dialog.accept())
+            yield page, program
         finally:
             await browser.close()
+
+
+async def create_private_walk(page, name):
+    await page.get_by_role("button", name="New private Exercise").click()
+    await page.get_by_label("Exercise Type").select_option("cardio")
+    await page.get_by_label("Activity Type").select_option("walking")
+    await page.get_by_label("Exercise Name").fill(name)
+    await page.get_by_role("button", name="Create Exercise").click()
+
+
+async def test_inline_private_alternative(browser_app):
+    base = browser_app["base_url"]
+    async with private_workout(browser_app, "Private option") as (page, program):
+        await prescribe(page, "Barbell Bench Press")
+        await page.get_by_role("link", name="Add alternative").last.click()
+        await create_private_walk(page, "Quiet walking")
+        await expect(page.get_by_text("Private", exact=True)).to_be_visible()
+        await expect(page.locator("#selected-exercise-name")).to_have_text(
+            "Quiet walking"
+        )
+        await page.locator("#target-duration").fill("10:00")
+        await page.get_by_role("button", name="Add to Workout").click()
+        await expect(
+            page.get_by_role("button", name="Remove Quiet walking")
+        ).to_be_visible()
+        await page.goto(f"{base}/programs/{program}/publish")
+        await page.get_by_role("link", name="Replace Quiet walking").click()
+        await page.locator("#exercise-search").fill("Walking")
+        await (
+            page.locator("#exercise-results")
+            .get_by_text("Outdoor Walking", exact=True)
+            .click()
+        )
+        await page.locator("#target-duration").fill("10:00")
+        await page.get_by_role("button", name="Save changes").click()
+        await expect(
+            page.get_by_role("button", name="Remove Outdoor Walking", exact=True)
+        ).to_be_visible()
+        assert (await page.goto(f"{base}/programs/{program}/publish")).status == 200
+        await expect(page.get_by_text("Quiet walking")).to_have_count(0)
+
+
+async def test_matching_private_and_shared_walks(browser_app):
+    name = "Outdoor Walking"
+    async with private_workout(browser_app, "Matching walks") as (page, _):
+        await prescribe(page, name, duration="10:00")
+        await create_private_walk(page, name)
+        await page.locator("#exercise-search").fill(name)
+        matches = page.locator("#exercise-results").get_by_role("button", name=name)
+        await expect(matches).to_have_count(2)
+        private = matches.filter(has_text="Private")
+        await expect(private.get_by_text("Private", exact=True)).to_be_in_viewport(
+            ratio=1
+        )
+        selected_private = page.locator("#add-exercise-form").get_by_text(
+            "Private", exact=True
+        )
+        await matches.filter(has_not_text="Private").click()
+        await expect(selected_private).to_be_hidden()
+        await page.locator("#exercise-search").fill(name)
+        await private.click()
+        await expect(selected_private).to_be_visible()
+        await page.locator("#target-duration").fill("20:00")
+        await page.get_by_role("button", name="Add to Workout").click()
+        await expect(page.locator("[data-workout-exercise-id]")).to_have_count(2)
+
+        marker = page.get_by_text("Private", exact=True).filter(visible=True)
+        await expect(marker).to_be_visible()
+        await page.get_by_role("button", name="Start").click()
+        cards = page.locator("[data-exercise-card]")
+        await expect(cards.last.get_by_text("Private", exact=True)).to_be_visible()
+        for count, duration in enumerate(["00:10:00", "00:20:00"], 1):
+            card = cards.first
+            await card.get_by_label("Duration").fill(duration)
+            await card.get_by_role("button", name="Complete cardio").click()
+            await expect(page.get_by_role("button", name="Edit result")).to_have_count(
+                count
+            )
+        await page.get_by_role("button", name="Finish Workout").last.click()
+        await expect(page.get_by_role("group", name="Cardio totals")).to_be_visible()
+
+        await expect(marker).to_be_visible()
+        await page.goto(f"{browser_app['base_url']}/progress/exercises?range=all")
+        await page.get_by_role("searchbox", name="Search Exercises by name").fill(name)
+        await page.get_by_role("button", name="Search Progress").click()
+        await expect(page.get_by_role("link", name=name, exact=True)).to_be_visible()
+        await page.get_by_role("link", name="Outdoor Walking Private").click()
+        await expect(page.get_by_role("heading", name=name)).to_be_visible()
+        await expect(page.get_by_text("Private", exact=True)).to_be_visible()
