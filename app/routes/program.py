@@ -313,13 +313,19 @@ async def change_setup(
 
 @router.post("/discover/{listing_id}/follow")
 async def follow_official_program(
+    request: Request,
     listing_id: str,
     setup: str | None = Depends(private_setup),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
-        program_id = await follow_program(db, current_user.id, listing_id, setup)
+        program_id = await follow_program(
+            db, current_user.id, listing_id, setup, await request.form()
+        )
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=422, detail="Invalid routine schedule") from exc
     except PlanNotFound as exc:
         await db.rollback()
         raise HTTPException(status_code=404, detail=str(exc)) from exc

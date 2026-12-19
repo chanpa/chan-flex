@@ -2,15 +2,17 @@
 
 ## Current browser evidence
 
+`test_official_program_discovery_from_programs` opens the Supplementary list with new and existing accounts at both widths.
+
 `test_publish_workout_variation_on_phone` copies Full Body A, reviews Chan Flex credit and a private swimming alternative, confirms publication, withdraws through Published Workouts and republishes at the original address with frequency advice intact.
 
 `test_setup_inventories` opens the inventory at 390 and 1280 px in Chromium. It checks Bodyweight needs no gear, bands list an anchor and Full gym lists machines and cables. It filters Full Body A/B by Full gym and opens the same inventory on the preview.
 
-`test_official_program_discovery_from_programs` checks Discover opens on Programs beside Exercises, lists ten Official results and restores search and weekly frequency after saving at both widths.
+`test_official_program_discovery_from_programs` checks Discover opens on Programs beside Exercises, lists eleven Official results and restores search and weekly frequency after saving at both widths.
 
 `test_discover_and_train_with_setup` exercises the Barbell and Dumbbell setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It combines search and a preset, clears filters and follows Full Body A/B from the filtered URL.
 
-`test_official_program_discovery_from_programs` upgrades a SQLite installation with an existing account, creates a new account through local sign-in, and browses all ten badged Chan Flex previews with both accounts at desktop and mobile widths. The new account keeps an empty Programs list and cannot access the existing account’s private Program. At each width the journey combines author search with four sessions per week, opens the two-Workout Upper / Lower preview, restores the query and clears an empty result.
+`test_official_program_discovery_from_programs` upgrades a SQLite installation with an existing account, creates a new account through local sign-in, and browses all eleven badged Chan Flex previews with both accounts at desktop and mobile widths. The new account keeps an empty Programs list and cannot access the existing account’s private Program. At each width the journey combines author search with four sessions per week, opens the two-Workout Upper / Lower preview, restores the query and clears an empty result.
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
@@ -24,7 +26,7 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 
 `test_every_official_position_fits_one_complete_setup` verifies each setup separately, original ordering, bench pairs, pulldown and row variants, unique lifts within each day, per-option targets and Beginner 5×5 including the single deadlift set. `test_setups_reject_mixed_paths_and_extra_equipment` rejects mixed-only paths, unknown requirements, pull-up bars, steps, cables and machines.
 
-`test_official_revisions_survive_migration_round_trip` compares the IDs, current revisions, published snapshots and revision histories of all ten unmodified Official listings before and after a SQLite downgrade and re-upgrade. `test_official_update_renders_offline_sql` checks both directions for SQLite and PostgreSQL, including restoration before the history column is dropped. Live PostgreSQL migration remains open.
+`test_official_revisions_survive_migration_round_trip` compares the IDs, current revisions, published snapshots and revision histories of all eleven unmodified Official listings before and after a SQLite downgrade and re-upgrade. `test_official_update_renders_offline_sql` checks both directions for SQLite and PostgreSQL, including restoration before the history column is dropped. Live PostgreSQL migration remains open.
 
 `test_setup_filters_require_one_verified_option_at_every_position` checks both publication sources over HTTP. For Barbell and Dumbbell, a lone Pull-Up, unknown requirements and a plan requiring both types of weights fail. Verified alternatives qualify each setup. A category match on a different option cannot satisfy the filter.
 
@@ -45,3 +47,7 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 `test_private_workout_alternative_requires_current_consent` finds a Community Exercise by name, rejects a mismatched source and setup, and verifies that a dumbbell alternative fits. `test_catalog_workout_actions` searches Official Workouts by author with a setup and checks fit on mobile and desktop. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_tendon_workouts` finds all six Official tendon routines under each of the five equipment setups and checks every alternative’s equipment and instructions in the preview. `test_tendon_discovery` opens all six Bodyweight previews at 390 and 1280 pixels.
+
+`test_tendon_program_preview` finds Tendon Health under All levels with each of the five equipment setups. It checks all six recommendations, alternatives, timed targets, rest and progression.
+
+Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.

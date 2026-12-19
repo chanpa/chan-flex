@@ -127,6 +127,7 @@ class PublishedWorkout:
     recommendation: dict | None = None
     publication_key: str | None = None
     count_scope: str = "same"
+    catalog_origin: dict | None = None
 
     @property
     def recommended_rule(self) -> dict:
@@ -176,6 +177,7 @@ def published_workouts(snapshot: dict) -> list[PublishedWorkout]:
             recommendation=workout.get("recommendation"),
             count_scope="same" if mixed else "all",
             publication_key=workout.get("publication_key"),
+            catalog_origin=workout.get("catalog_origin"),
             notes=workout.get("notes"),
             positions=[
                 [_option(row), *map(_option, row.get("alternatives", []))]
@@ -273,6 +275,7 @@ def build_workouts(
             name=workout.name,
             role=workout.role if program_id else None,
             publication_key=workout.publication_key,
+            catalog_origin=workout.catalog_origin,
             recommendation=workout.recommendation,
             reminder=schedule(workout) if program_id else None,
             day_number=day if program_id else None,

@@ -230,7 +230,7 @@ async def test_sample_and_followed_workouts_start_with_the_same_ordered_prescrip
         listings = dict(
             (await db.execute(select(OfficialProgram.name, OfficialProgram.id))).all()
         )
-    assert samples.keys() == listings.keys()
+    assert samples.keys() | {"Tendon Health"} == listings.keys()
     for name, sample in samples.items():
         followed = await client.post(f"/programs/discover/{listings[name]}/follow")
         assert followed.status_code == 303
@@ -405,7 +405,7 @@ async def test_official_guidance_from_discovery_to_follow(
     async with sessions() as db:
         listings = await ProgramCatalog(db).discover()
     official = {item.id: item for item in listings if item.source == "official"}
-    assert official.keys() == expected.keys()
+    assert official.keys() == expected.keys() | {"tendon-health"}
 
     discover = await client.get("/programs/discover")
     assert discover.status_code == 200
@@ -414,7 +414,7 @@ async def test_official_guidance_from_discovery_to_follow(
             r'href="/programs/discover/([^"]+)"(.*?)</a>', compact_html(discover.text)
         )
     )
-    assert cards.keys() == expected.keys()
+    assert cards.keys() == expected.keys() | {"tendon-health"}
     for template in PROGRAMS:
         key = template.key
         goals, experience, frequency, rest_days = expected[key]
@@ -452,6 +452,15 @@ async def test_official_previews_are_available_without_personal_copies(
     anonymous_client, seeded_programs, login_as
 ):
     paths = {
+        "/programs/discover/tendon-health": (
+            "Tendon Health",
+            "Knee Tendon Conditioning",
+            "Achilles Tendon Conditioning",
+            "Shoulder Tendon Conditioning",
+            "Elbow and Forearm Tendon Conditioning",
+            "Upper Body Tendon Conditioning",
+            "Lower Body Tendon Conditioning",
+        ),
         "/programs/discover/mentzer-inspired": (
             "Mentzer-Inspired Low Volume",
             "Low Volume Upper",
@@ -606,6 +615,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
 
     async with sessions() as session:
         assert set(await session.scalars(select(OfficialProgram.id))) == {
+            "tendon-health",
             "mentzer-inspired",
             "full-body-ab",
             "upper-lower",
@@ -624,7 +634,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261220_tendon_workouts"
+            == "20261221_tendon_health"
         )
 
 
@@ -743,6 +753,7 @@ async def test_discover_filters_published_programs(anonymous_client, seeded_prog
     assert await listings(duration=12) == set()
     assert await listings(equipment=["barbell", "dumbbell"]) == {"beginner-5x5"}
     assert await listings(equipment=["barbell", "dumbbell", "cable", "machine"]) == {
+        "tendon-health",
         "full-body-ab",
         "mentzer-inspired",
         "push-pull-legs",
@@ -775,6 +786,7 @@ async def test_discover_filters_published_programs(anonymous_client, seeded_prog
     assert await listings(duration=6, equipment="dumbbell") == {"fixed-duration"}
     assert await listings(duration=6, equipment="barbell") == set()
     assert await listings(duration="open-ended") == {
+        "tendon-health",
         "full-body-ab",
         "mentzer-inspired",
         "push-pull-legs",
@@ -940,7 +952,7 @@ async def test_upgrade_from_curated_catalog_before_community_merge(
         )
         await session.execute(text("SELECT 1 FROM community_reports"))
         assert (
-            await session.scalar(text("SELECT count(*) FROM official_programs")) == 10
+            await session.scalar(text("SELECT count(*) FROM official_programs")) == 11
         )
 
 
@@ -979,13 +991,16 @@ async def test_every_official_position_fits_one_complete_setup(
                 program.id, program.user_id
             )
             samples[sample.name] = published_workouts(snapshot_program(sample))
-    assert samples and samples.keys() == {
+    assert samples and samples.keys() | {"Tendon Health"} == {
         listing.name for listing in listings if listing.source == "official"
     }
     for listing in listings:
         if listing.source != "official":
             continue
         workouts = published_workouts(listing.snapshot)
+        if listing.id == "tendon-health":
+            assert_setup_fits("official", listing.name, workouts, available)
+            continue
         [prior] = listing.revisions
         assert prior["revision"] == 1 and listing.revision == 2
         assert [[group[0].name for group in day.positions] for day in workouts] == [
@@ -1057,7 +1072,7 @@ async def test_official_revisions_survive_migration_round_trip(programs_before_h
             }
 
     before = await listings()
-    assert len(before) == 10
+    assert len(before) == 11
     run_migration(database_url, "downgrade", "20261218_requirements")
     run_migration(database_url, "upgrade", "head")
     after = await listings()
@@ -1391,6 +1406,12 @@ async def test_tendon_workouts(anonymous_client, seeded_programs):
                 assert f"Required equipment · {required}</p>" in option
         assert (await client.post(url + "/save")).status_code == 303
         assert title in (await client.get("/workouts/saved")).text
+        plan = program_links(await client.get("/programs"))["Full Body A/B"]
+        added = await client.post(
+            url + "/add", data={"revision": 1, "program_id": plan.split("/")[-1]}
+        )
+        assert title in (await client.get(added.headers["location"])).text
+        assert "Tendon Health" not in program_links(await client.get("/programs"))
         session = (await client.post(url + "/start", data={"revision": 1})).headers[
             "location"
         ]
@@ -1502,3 +1523,85 @@ async def test_tendon_placement(anonymous_client, seeded_programs, login_as):
                 },
             )
         ).status_code == 404
+
+
+async def test_tendon_program_preview(anonymous_client, seeded_programs):
+    await anonymous_client.get("/auth/login", follow_redirects=True)
+    url = "/programs/discover/tendon-health"
+    for setup in ("barbell", "dumbbell", "bodyweight", "resistance_bands", "full_gym"):
+        page = await anonymous_client.get(
+            "/programs/discover", params={"setup": setup, "experience": "all-levels"}
+        )
+        assert url in page.text, setup
+    preview = compact_html((await anonymous_client.get(url)).text)
+    assert preview.count("Every 3 days · After Regular Workout") == 6
+    assert "Wall Sit" in preview and "Spanish Squat Hold" in preview
+    assert "increase resistance slightly" in preview
+    assert "3 sets × 30" in preview and "60s rest" in preview
+
+
+async def test_tendon_follow(anonymous_client, seeded_programs, login_as):
+    from freezegun import freeze_time
+
+    client = anonymous_client
+    with freeze_time("2026-03-23 13:00", real_asyncio=True):
+        await client.get("/auth/login", follow_redirects=True)
+        url = "/programs/discover/tendon-health/follow"
+        data = {
+            "setup": "bodyweight",
+            "routine": ["tendon-knee", "tendon-upper-body"],
+            "every-tendon-upper-body": "5",
+            "first-tendon-upper-body": "2026-04-04",
+        }
+        for invalid in (
+            {"routine": "unknown"},
+            {"every-tendon-knee": 0},
+            {"first-tendon-knee": "bad"},
+        ):
+            assert (await client.post(url, data=data | invalid)).status_code == 422
+        plan = (await client.post(url, data=data)).headers["location"]
+        paths = workout_links(await client.get(plan))
+        assert len(paths) == 6
+        await client.post(url)
+        for i, path in enumerate(paths):
+            detail = compact_html((await client.get(path)).text)
+            if i not in (0, 4):
+                private = detail.split("Publication recommendation")[0]
+                assert 'name="every" value="3"' in private
+                assert 'value="after" selected' in private
+                assert 'value="manual" selected' in detail
+                continue
+            assert 'value="days" selected' in detail
+            assert 'value="after" selected' in detail
+            assert f'name="every" value="{3 if i == 0 else 5}"' in detail
+        upper = "/workouts/discover/tendon-upper-body"
+        assert "Upcoming 2026-04-04" in (await client.get(upper)).text
+        knee = "/workouts/discover/tendon-knee"
+        assert "Due 2026-03-23" in (await client.get(knee)).text
+        session = (await client.post(paths[0] + "/start")).headers["location"]
+        active = (await client.get(session)).text
+        assert "Wall Sit" in active
+        log = re.search(r'data-set-url="([^"]+)"', active)[1]
+        assert (
+            await client.post(log + "/log", data={"duration_seconds": 31})
+        ).is_success
+        assert (await client.post(session + "/finish")).status_code == 303
+        assert (await client.post(plan + "/archive")).status_code == 303
+        assert (await client.post(plan + "/restore")).status_code == 303
+        assert "Upcoming 2026-03-26" in (await client.get(knee)).text
+        assert "Upcoming 2026-04-04" in (await client.get(upper)).text
+        history = compact_html((await client.get(session)).text)
+        assert "Wall Sit" in history and "31 seconds" in history
+        _, sessions = seeded_programs
+        async with sessions.begin() as db:
+            visitor = User(
+                name="Visitor", google_id="another", email="other@example.test"
+            )
+            db.add(visitor)
+        client.cookies.clear()
+        login_as(client, visitor.id)
+        assert (await client.get(plan)).status_code == 404
+        assert (await client.get(session)).status_code == 404
+        assert paths[0] not in (await client.get(knee)).text
+        assert (await client.post(url)).status_code == 303
+        assert "Supplementary reminders" not in (await client.get("/")).text

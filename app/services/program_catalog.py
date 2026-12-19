@@ -29,6 +29,7 @@ EXPERIENCE = {
 }
 
 OFFICIAL_TRAINING = {
+    "tendon-health": (("general-fitness",), "all-levels", None),
     "mentzer-inspired": (("muscle-growth",), "advanced", (2, 2)),
     "full-body-ab": (("strength", "general-fitness"), "beginner", (2, 3)),
     "upper-lower": (("strength", "muscle-growth"), "intermediate", (4, 4)),
@@ -76,6 +77,10 @@ class CatalogListing:
     @property
     def source(self) -> str:
         return self.key.source
+
+    @property
+    def is_tendon_health(self) -> bool:
+        return self.source == "official" and self.id == "tendon-health"
 
     def is_author(self, user_id: str) -> bool:
         return self.community is not None and self.community.author_id == user_id
