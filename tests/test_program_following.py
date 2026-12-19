@@ -265,6 +265,51 @@ def review_action(response):
     return action
 
 
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [(None, "Mobility"), ("Mobility", None), ("Mobility", "Stretching")],
+)
+async def test_restart_review_identifies_supplementary_workouts(
+    client, db_session, follower, community_listing, before, after
+):
+    listing = community_listing
+    regular = listing.snapshot["workouts"][0]
+
+    def snapshot(name):
+        workouts = [regular]
+        if name:
+            workouts.append({"name": name, "role": "supplementary", "exercises": []})
+        return {**listing.snapshot, "workouts": workouts}
+
+    listing.snapshot = snapshot(before)
+    await db_session.commit()
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    listing.revisions = [{"revision": 1, "snapshot": listing.snapshot}]
+    listing.snapshot = snapshot(after)
+    listing.revision = 2
+    await db_session.commit()
+    preview = await client.get(f"/programs/discover/{listing.id}")
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    review = await client.post(f"{copy}/restore")
+    changes = publication_changes(preview.text, review.text)
+    adoption = review.text.split("What adopting would change in your plan")[1]
+    for action, name in (("Removed", before), ("Added", after)):
+        if name:
+            line = f"{action}: Workout 2 · {name} · Supplementary"
+            assert line in changes
+            assert line in adoption
+
+    adopted = await client.post(
+        review_action(review), data={**review_fields(review), "choice": "adopt"}
+    )
+    assert adopted.headers["location"] == copy
+    detail = (await client.get(copy)).text
+    if after:
+        assert after in detail.split("Supplementary Workouts")[1]
+    if before:
+        assert before not in detail
+
+
 async def test_follow_and_adopt_preserve_repeated_exercise_and_alternative(
     client, db_session, follower, community_listing, workout_with_exercise
 ):

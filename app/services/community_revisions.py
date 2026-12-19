@@ -128,10 +128,12 @@ def _workout_changes(
         if not workout:
             continue
         title = f"{action}: Workout {day} · {workout.name}"
-        if renamed:
-            lines.append(title)
-        if before and after and before.role != after.role:
+        if (before and after and before.role != after.role) or (
+            renamed and workout.role == "supplementary"
+        ):
             lines.append(f"{title} · {workout.role.title()}")
+        elif renamed:
+            lines.append(title)
         if workout.notes and notes_changed:
             lines.append(f"{title} · Notes: {workout.notes}")
         for (position, index), row in options.items():
