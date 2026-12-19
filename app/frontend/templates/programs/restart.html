@@ -57,6 +57,14 @@
                     name="review"
                     value="{{ update.review }}"
                 />
+                {% if update.reminders %}
+                    <label
+                        ><input type="checkbox" name="defaults" value="yes" />
+                        Reset Supplementary schedules to published
+                        recommendations. Otherwise matching Workouts keep custom
+                        schedules.</label
+                    >
+                {% endif %}
                 <button class="btn-ghost" name="choice" value="adopt">
                     Confirm adoption
                 </button>

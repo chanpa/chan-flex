@@ -2,14 +2,78 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Program
+from app.db.models import Program, Workout
 from app.repositories.program_repo import ListingKey, ProgramRepository
 from app.services.personal_programs import apply_listing
 from app.services.plan_writes import PlanNotFound, PlanUnavailable
 from app.services.program_catalog import CatalogListing, ProgramCatalog
 from app.services.program_lifecycle import restore_program
+from app.services.published_workouts import snapshot_workout
 from app.services.restart_review import restart_review
 from app.services.user_writes import lock_user_writes
+
+
+def _prescription(value):
+    # Copies sort equipment requirements. Position and alternative order matter.
+    if isinstance(value, list):
+        return [_prescription(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            key: sorted(item)
+            if key == "requirements" and isinstance(item, list)
+            else _prescription(item)
+            for key, item in value.items()
+        }
+    return value
+
+
+def _previous_placements(
+    program: Program, listing: CatalogListing
+) -> dict[str, Workout]:
+    active = [
+        w for w in program.workouts if not w.is_archived and w.role == "supplementary"
+    ]
+    previous = {w.publication_key: w for w in active if w.publication_key}
+    if all(w.publication_key or not w.reminder for w in active):
+        return previous
+
+    # Before placement keys, only carry an unchanged, unique prescription
+    # through all three plans. A private addition has no published counterpart.
+    copied = next(
+        (
+            row.get("snapshot")
+            for row in listing.revisions
+            if row.get("revision") == program.source_revision
+        ),
+        None,
+    )
+    personal = [snapshot_workout(w, {}) for w in active]
+
+    def unique_match(plan, target):
+        prescription = _prescription(target["exercises"])
+        matches = [
+            row
+            for row in plan
+            if row.get("role") == "supplementary"
+            and row["name"] == target["name"]
+            and _prescription(row["exercises"]) == prescription
+        ]
+        return matches[0] if len(matches) == 1 else None
+
+    for workout, target in zip(active, personal, strict=True):
+        if workout.publication_key or not workout.reminder:
+            continue
+        original = unique_match((copied or {}).get("workouts", []), target)
+        if (
+            not original
+            or original.get("publication_key")
+            or not unique_match(personal, target)
+        ):
+            continue
+        updated = unique_match(listing.snapshot["workouts"], target)
+        if updated and (key := updated.get("publication_key")):
+            previous.setdefault(key, workout)
+    return previous
 
 
 @dataclass(frozen=True)
@@ -27,6 +91,7 @@ class ProgramRestart:
     listing_id: str | None
     choice: str
     token: str
+    defaults: bool = False
 
     async def apply(self, db: AsyncSession, user_id: str) -> RestartReview | None:
         try:
@@ -92,8 +157,9 @@ class ProgramRestart:
             return RestartReview(program.name, ended_run, update, stale=True)
 
         program.schedule = {}
+        previous = {} if self.defaults else _previous_placements(program, listing)
         for workout in program.workouts:
             workout.is_archived = True
-        await apply_listing(db, program, listing)
+        await apply_listing(db, program, listing, previous)
         program.source_revision = listing.revision
         return None

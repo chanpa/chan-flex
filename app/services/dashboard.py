@@ -9,6 +9,7 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.services.reminders import suggestions
 from app.services.program_status import ProgramStatus
 from app.services.timezones import local_datetime, local_today
 
@@ -72,6 +73,7 @@ def _followed_program(
 
 class DashboardService:
     def __init__(self, session: AsyncSession):
+        self.db = session
         self.programs = ProgramRepository(session)
         self.workouts = WorkoutRepository(session)
         self.exercises = ExerciseRepository(session)
@@ -94,12 +96,18 @@ class DashboardService:
             )
             for program in programs
         ]
+        due, upcoming = await suggestions(
+            self.db, user_id, timezone_name, followed_programs, today
+        )
         active_sessions = await self.sessions.get_active_for_user(user_id)
         workout_count = await self.workouts.get_workout_count(user_id)
         exercise_count = await self.exercises.get_exercise_count()
         recent_sessions = await self.sessions.get_all_for_user(user_id, limit=3)
 
         return {
+            "scheduled_extras": {w.id for _, _, w in due + upcoming},
+            "due": due,
+            "upcoming": upcoming,
             "program_count": len(programs),
             "workout_count": workout_count,
             "exercise_count": exercise_count,

@@ -51,6 +51,9 @@
         {% endif %}
         <section class="border border-theme p-5 my-4 space-y-2">
             <h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3>
+            {% if workout.role=="supplementary" %}
+                <p>{{ workout.recommendation_label }}</p>
+            {% endif %}
             <p>{{ workout.notes }}</p>
             {% for choices in workout.positions %}
                 {% include "programs/_exercise_snapshot.html" %}

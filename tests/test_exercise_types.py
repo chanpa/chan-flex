@@ -227,6 +227,12 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
     _run_alembic(database, "upgrade", "head")
     after_first_upgrade = migration_snapshot()
     assert after_first_upgrade == before
+    assert (
+        connection.execute(
+            "SELECT COUNT(*) FROM workouts WHERE reminder IS NOT NULL OR recommendation IS NOT NULL OR publication_key IS NOT NULL"
+        ).fetchone()[0]
+        == 0
+    )
     for table, field in (("workouts", "role"), ("workout_sessions", "workout_role")):
         assert {
             row[0] for row in connection.execute(f"SELECT {field} FROM {table}")

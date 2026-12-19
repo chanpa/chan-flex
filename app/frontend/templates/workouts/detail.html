@@ -108,6 +108,21 @@
             {% endif %}
             {% if workout.role == "supplementary" %}
                 <p class="text-muted">Supplementary Workout</p>
+                {% include "workouts/_reminder.html" %}
+            {% endif %}
+            {% if placements %}
+                <h2 class="font-bold mt-4">Train a Supplementary copy</h2>
+                {% for plan,copy in placements %}
+                    <form
+                        method="post"
+                        action="/programs/{{ plan.id }}/workouts/{{ copy.id }}/start"
+                    >
+                        <button class="btn-ghost">
+                            Start {{ plan.name }} · {{ copy.name }} · Day
+                            {{ copy.day_number }}
+                        </button>
+                    </form>
+                {% endfor %}
             {% endif %}
             <details class="mt-4">
                 <summary class="btn-ghost cursor-pointer">Edit Workout</summary>

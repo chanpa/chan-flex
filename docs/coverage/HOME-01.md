@@ -15,3 +15,7 @@
 `test_run_controls_across_dashboard_program_and_saved_workout` compares Ready, provisional and established weeks, Pause and Resume, and Start links after each reload. `test_empty_and_archived_workouts_have_no_start_across_views` checks that the Dashboard omits empty and archived starts and removes archived Programs. These comparisons use HTTP. The existing Chromium journeys cover compact layout.
 
 `test_manual_supplementary_start_keeps_captured_role` keeps Next lift and the Sunday return date after Friday’s optional finish. `test_optional_run_activity_and_access` shows no Next Workout in a Supplementary-only Run. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_oldest_first_manual_archive_and_no_invented_history` compares due dates and verifies one start per placement. `test_manage_supplementary_reminder` expands Upcoming and disables a deferred reminder. Overdue ordering is covered through HTTP.
+
+`test_same_name_reminders_credit_selected_day` checks visible day numbers and distinct Start labels for two same-name copies due together. Finishing Day 3 leaves Day 2 due. This case uses HTTP.

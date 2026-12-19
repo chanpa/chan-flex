@@ -111,7 +111,7 @@ def _resolve_date_range(
     return (end, start) if end < start else (start, end)
 
 
-def _qualifying_finish(user_id: str):
+def qualifying_finish(user_id: str):
     return and_(
         WorkoutSession.user_id == user_id,
         WorkoutSession.finished_at.is_not(None),
@@ -209,7 +209,7 @@ class ProgressService:
             select(WorkoutSession.finished_at).where(
                 WorkoutSession.finished_at >= start,
                 WorkoutSession.finished_at < end,
-                _qualifying_finish(user_id),
+                qualifying_finish(user_id),
             )
         )
         return {
@@ -246,7 +246,7 @@ class ProgressService:
                 selectinload(WorkoutSession.sets),
                 selectinload(WorkoutSession.cardio_results),
             )
-            .where(_qualifying_finish(user_id))
+            .where(qualifying_finish(user_id))
         )
         sessions = list(result)
         dated = [

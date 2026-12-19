@@ -9,3 +9,5 @@
 `test_history_totals_keep_saved_cardio_after_replacing_targets_and_archiving` verifies another account cannot delete the Finished Session and owner deletion redirects to history, removes the row and makes the old URL return 404.
 
 `test_manual_supplementary_start_keeps_captured_role` deletes the empty Thursday finish and keeps Wednesday’s start date while removing rest advice. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_interval_across_midnight_and_clock_change` deletes an early finish and checks the previous interval returns. `test_count_sources_partial_and_standalone` deletes the counted effort and checks the deferred suggestion disappears. Both use HTTP.

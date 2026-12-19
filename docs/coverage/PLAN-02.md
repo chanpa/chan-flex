@@ -19,3 +19,7 @@ In `tests/test_workout_submissions.py`, the creation cases of `test_only_editabl
 `test_save_and_copy_workout_preserves_order_targets_and_private_edits` selects the same Library source in two Programs and verifies each copy remains editable independently. `test_reuse_workout_and_review_library_changes` selects the named Workout on a phone. `test_openapi_workout_paths_require_program_only_in_programs` checks that new, detail and Exercise submission routes require a Program ID only under Programs. Discover selection awaits published Workouts.
 
 `test_save_and_copy_workout_preserves_order_targets_and_private_edits` changes one of two placements and rejects a role on their Library source. `test_manual_supplementary_start_keeps_captured_role` checks removal and rejection of weekday assignments. `test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade` verifies existing placements and sessions become Regular. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+`test_count_sources_partial_and_standalone` selects independent copies of one Library source and checks that training one leaves the other due. `test_review_supplementary_defaults` checks author and follower previews. Published Workout selection awaits #299.
+
+`test_manual_placement_preview_and_review` checks Before on both author and public previews for a manual recommendation. This case uses HTTP.

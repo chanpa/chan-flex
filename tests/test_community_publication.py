@@ -1173,19 +1173,12 @@ async def test_publish_preview_loads_uncached_exercises(
     assert exercise_name in preview.text
 
 
-async def test_publication_preserves_choices_until_follower_starts_fresh(
-    client, anonymous_client, db_session, workout_with_exercise, login_as
-):
-    from re import findall
-
-    from sqlalchemy import select
-
+def bench_press_alternative(workout_with_exercise):
     from app.db.models import Exercise, WorkoutExercise
     from app.db.models.exercise import Equipment, ExerciseCategory
 
-    program = workout_with_exercise["program"]
     workout_with_exercise["exercise"].name = "Barbell Bench Press"
-    choice = WorkoutExercise(
+    return WorkoutExercise(
         workout_id=workout_with_exercise["workout"].id,
         exercise=Exercise(
             name="Custom dumbbell press",
@@ -1199,6 +1192,17 @@ async def test_publication_preserves_choices_until_follower_starts_fresh(
         reps=6,
         notes="Original choice",
     )
+
+
+async def test_publication_preserves_choices_until_follower_starts_fresh(
+    client, anonymous_client, db_session, workout_with_exercise, login_as
+):
+    from re import findall
+
+    from sqlalchemy import select
+
+    program = workout_with_exercise["program"]
+    choice = bench_press_alternative(workout_with_exercise)
     follower = User(google_id="choice-follower", email="choice@example.test")
     db_session.add_all([choice, follower])
     await db_session.commit()
@@ -2000,3 +2004,171 @@ async def test_supplementary_only_publication_and_private_copy(
     assert "3 sessions per week (Regular only)" in " ".join(updated.split())
     assert updated.rindex("Main lift") < updated.rindex("Supplementary Workouts")
     assert "Main lift" not in (await anonymous_client.get(copy)).text
+
+
+@pytest.mark.parametrize(
+    "revision, restore_defaults",
+    [
+        ("current", True),
+        ("current", False),
+        ("legacy", True),
+        ("legacy", False),
+        ("ambiguous", False),
+    ],
+)
+async def test_review_supplementary_defaults(
+    client,
+    anonymous_client,
+    login_as,
+    db_session,
+    workout_with_exercise,
+    restore_defaults,
+    revision,
+):
+    legacy = revision != "current"
+    items = workout_with_exercise
+    if legacy:
+        items["exercise"].requirements = ["barbell", "plates", "rack", "bench"]
+        db_session.add(bench_press_alternative(items))
+        await db_session.commit()
+    url = f"/programs/{items['program'].id}"
+    placement = f"{url}/workouts/{items['workout'].id}"
+    await client.post(
+        placement + "/edit", data={"name": "Practice", "role": "supplementary"}
+    )
+    private = {
+        "mode": "count",
+        "every": "17",
+        "scope": "selected",
+        "program": items["program"].id,
+        "first": "2032-01-11",
+    }
+    assert (await client.post(placement + "/reminder", data=private)).status_code == 303
+
+    async def publish(interval):
+        setting = {
+            "action": "recommend",
+            "mode": "days",
+            "every": interval,
+            "placement": "after",
+        }
+        assert (
+            await client.post(placement + "/reminder", data=setting)
+        ).status_code == 303
+        preview = (await client.get(url + "/publish")).text
+        assert f"Every {interval} days · After" in preview
+        data = publication_data_with_preview_digest(preview)
+        del data["weekly_frequency"]
+        assert (await client.post(url + "/publish", data=data)).status_code == 303
+
+    await publish(3)
+    if legacy:
+        # Revision published before recommendations and placement keys existed.
+        old = await db_session.scalar(select(CommunityProgram))
+        snapshot = json.loads(json.dumps(old.snapshot))
+        del snapshot["workouts"][0]["publication_key"]
+        del snapshot["workouts"][0]["recommendation"]
+        old.snapshot = snapshot
+        await db_session.commit()
+    listing = await reload_publication(db_session)
+    snapshot = json.dumps(listing.snapshot)
+    for secret in (
+        items["program"].id,
+        "2032-01-11",
+        "selected",
+        "since",
+        "discomfort",
+        "sessions",
+    ):
+        assert secret not in snapshot
+    public = f"/programs/discover/{listing.id}"
+    viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")
+    db_session.add(viewer)
+    await db_session.commit()
+    follower = anonymous_client
+    login_as(follower, viewer.id)
+    assert (
+        await follower.post(placement + "/reminder", data=private)
+    ).status_code == 404
+    original = "Manual only" if legacy else "Every 3 days · After"
+    assert original in (await follower.get(public)).text
+    copy = (await follower.post(public + "/follow")).headers["location"]
+
+    async def copied():
+        return findall(
+            f'href="({copy}/workouts/[a-f0-9-]+)"', (await follower.get(copy)).text
+        )[0]
+
+    personal = await copied()
+    assert (
+        await follower.post(personal + "/reminder", data=private)
+    ).status_code == 422
+    assert ("Due " in (await follower.get("/")).text) is (not legacy)
+    assert (
+        await follower.post(
+            personal + "/reminder",
+            data={"mode": "weeks", "every": 2, "first": "2030-01-01"},
+        )
+    ).status_code == 303
+    if revision == "ambiguous":
+        source = (await client.post(placement + "/save")).headers["location"]
+        duplicate = (
+            await client.post(
+                url + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+            )
+        ).headers["location"]
+        response = await client.post(
+            duplicate + "/edit", data={"name": "Practice", "role": "supplementary"}
+        )
+        assert response.status_code == 303
+    await publish(5)
+    await follower.post(copy + "/archive")
+    review = compact_html((await follower.post(copy + "/restore")).text)
+    assert original in review and "Every 5 days" in review
+    token = review.split('name="review" value="')[1].split('"')[0]
+    confirm = {"choice": "adopt", "review": token}
+    if restore_defaults:
+        confirm["defaults"] = "yes"
+    assert (await follower.post(copy + "/restore", data=confirm)).status_code == 303
+    dashboard = (await follower.get("/")).text
+    keep = not restore_defaults and revision != "ambiguous"
+    assert ("Due 2030-01-01" in dashboard) is keep
+    assert "Due " in dashboard
+
+
+async def test_manual_placement_preview_and_review(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    items = workout_with_exercise
+    url = f"/programs/{items['program'].id}"
+    placement = f"{url}/workouts/{items['workout'].id}"
+    await client.post(
+        placement + "/edit", data={"name": "Practice", "role": "supplementary"}
+    )
+
+    async def publish(position):
+        setting = {"action": "recommend", "mode": "manual", "placement": position}
+        assert (
+            await client.post(placement + "/reminder", data=setting)
+        ).status_code == 303
+        preview = (await client.get(url + "/publish")).text
+        assert f"Manual only · {position.title()} Regular Workout" in preview
+        data = publication_data_with_preview_digest(preview)
+        del data["weekly_frequency"]
+        assert (await client.post(url + "/publish", data=data)).status_code == 303
+
+    await publish("before")
+    listing = await reload_publication(db_session)
+    public = f"/programs/discover/{listing.id}"
+    follower = anonymous_client
+    viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")
+    db_session.add(viewer)
+    await db_session.commit()
+    login_as(follower, viewer.id)
+    assert "Manual only · Before Regular Workout" in (await follower.get(public)).text
+    copy = (await follower.post(public + "/follow")).headers["location"]
+    await publish("after")
+    await follower.post(copy + "/archive")
+    review = compact_html((await follower.post(copy + "/restore")).text)
+    assert "Manual only · Before Regular Workout" in review
+    assert "Manual only · After Regular Workout" in review

@@ -7,7 +7,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Exercise, Program
+from app.db.models import Exercise, Program, Workout
 from app.db.models.exercise import Equipment, ExerciseType
 from app.db.models.official_program import recommended_rest_days
 from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
@@ -36,7 +36,10 @@ type Source = Literal["official", "community", "sample"]
 
 
 async def apply_listing(
-    db: AsyncSession, program: Program, listing: CatalogListing
+    db: AsyncSession,
+    program: Program,
+    listing: CatalogListing,
+    previous: dict[str, Workout] | None = None,
 ) -> None:
     snapshot = listing.snapshot
     program.name = snapshot["name"]
@@ -47,7 +50,7 @@ async def apply_listing(
     db.add(program)
     await db.flush()
     await _install_workouts(
-        db, [(program.id, published_workouts(snapshot))], listing.source
+        db, [(program.id, published_workouts(snapshot))], listing.source, previous
     )
 
 
@@ -71,7 +74,10 @@ async def add_samples(
 
 
 async def _install_workouts(
-    db: AsyncSession, plans: list[tuple[str, list[PublishedWorkout]]], source: Source
+    db: AsyncSession,
+    plans: list[tuple[str, list[PublishedWorkout]]],
+    source: Source,
+    previous: dict[str, Workout] | None = None,
 ) -> None:
     options = [
         option
@@ -158,7 +164,7 @@ async def _install_workouts(
                 f'The published Exercise "{option.name}" is unavailable.'
             )
     for program_id, workouts in plans:
-        db.add_all(build_workouts(program_id, workouts, legacy))
+        db.add_all(build_workouts(program_id, workouts, legacy, previous))
 
 
 async def _resolve_exercise_ids(
