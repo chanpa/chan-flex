@@ -59,7 +59,9 @@ Review the complete diff initially and whenever the base changes. For a
 bounded repair on the same base with both prior reports, have both reviewers
 check the diff since the reviewed ancestor, the findings and affected behavior.
 Record fresh decisions for the exact revision. Treat minor suggestions as
-follow-ups. Hosted CI runs the full regression suites.
+follow-ups. Hosted CI runs the full regression suites for code and mixed changes.
+[Documentation-only changes](../testing.md#documentation-only-changes)
+still require a successful `verify` result.
 Before each merge confirm the current PR head includes latest main, both
 Standards and Spec reviews have no blockers, and all required checks are green
 for that head. Reintegrate and repeat if either ref moves. Batch permission

@@ -11,13 +11,36 @@ Run `sh scripts/install-git-hooks.sh` once per clone. Git resolves
 PATH or installed nvm versions. For interactive shell activation, review
 `.envrc` and run `direnv allow` if you use direnv.
 
+## Documentation-only changes
+
+Commits, branch pushes and batch verification skip tests when every changed
+path is one of the following.
+
+- `README.md`, `GLOSSARY.md` or `AGENTS.md` at the repository root
+- A file ending in `.md` anywhere under `docs/` or `.agents/skills/`
+
+For `docs/product-spec.md` or `docs/coverage/` edits, the lightweight
+story consistency check still runs. Stage each story with its evidence.
+The commit hook checks a snapshot of the index, so an untracked file
+cannot satisfy a new story. The branch check considers the entire diff,
+including deleted paths and the original names of renamed files. A final
+docs commit on a branch with code changes still leaves the branch subject
+to normal checks.
+
+On pull requests and pushes to main, the `reuse` job classifies the diff.
+For documentation alone, `verify` requires the classification to succeed
+and the source, browser, image and PostgreSQL jobs to be skipped. Empty or
+unavailable diffs select normal checks. Release tags always use the
+[release verification rules](releases.md#release-and-retrieve).
+
+## Code and mixed changes
+
 Pre-commit runs `make check-commit` for coverage consistency, Ruff, a health
 check, staged Python tests and focused suites selected by changed app paths.
 Frontend changes also run CSS and template checks.
 
 Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`,
-`scripts/check-focused.sh`
-or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
+`scripts/check-focused.sh`, `scripts/change_scope.py` or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
 and `tests/test_obsolete_verification.py`. Additions, edits, deletions and
 either side of a rename count. Each selected file runs once in the hook’s
 health and staged test invocation. Staged deletions are omitted from that
@@ -67,13 +90,14 @@ common Git directory in `verified/`, keyed by mode, focused base, Git tree
 npm versions. Use `FORCE_VERIFY=1` with either command after changing local
 system dependencies.
 
-Hosted PR and main runs always execute both suites. The image smoke test,
+Hosted PR and main runs with code changes execute both suites. The image smoke test,
 PostgreSQL, source checks and two Chromium groups can run concurrently.
 The journeys group runs `e2e/test_application_journeys.py`. The remaining
 group runs `e2e --ignore=e2e/test_application_journeys.py` so new files
 are included automatically. The combined `verify` check requires all groups.
-Only a protected tag with confirmed main verification for the same SHA can
-skip the source and browser jobs. Image and PostgreSQL checks still run.
+A protected release tag can reuse successful source and browser jobs from
+a verified main push of the exact tagged commit. Image and PostgreSQL
+checks still run for tags.
 
 The default suite uses SQLite. For the same race and request transaction
 cases on PostgreSQL, point `CHANFLEX_TEST_POSTGRES_URL` at a disposable

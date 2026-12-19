@@ -40,6 +40,7 @@ If the skill is unavailable, record the blocker and pause the ticket. If fresh w
 
 - Give both independent reviewers the base and head. For a repair also supply the last reviewed head, both reports and the regression evidence. Use targeted review only when that head is an ancestor, the base is unchanged, both reports exist and the repair stays within the reviewed scope. Otherwise review the full diff. Reviewers must still report separate decisions for the current base and head.
 - Bundle blocking findings from both reports into one repair. Record minor suggestions as follow-ups in the checkpoint and PR. They do not block publication or trigger a repair cycle.
+- For [documentation-only changes](../../../docs/testing.md#documentation-only-changes), run the normal batch verify command to record the revision. The hooks and CI skip test suites automatically. Keep the story consistency and merge gates.
 - Count passing commit-hook checks on the same changes. Fill gaps with the smallest relevant tests. The batch verifier and pre-push share focused checks. Leave full regression suites to GitHub CI unless diagnosing a broader issue. On CI failure reproduce the failing test locally, including shared fixtures when relevant, then repair and recheck.
 
 ## One ticket

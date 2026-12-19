@@ -288,3 +288,7 @@ rejects missing, untracked and malformed evidence. It accepts matching
 staged evidence even with a conflicting unstaged edit. `test_mixed_and_renamed_paths_still_test` preserves checks
 when moving code into docs. `test_documentation_scope_rejects_uncertain_or_unlisted_changes`
 retains normal checks for empty, unknown and mixed changes.
+
+The [mixed PR run](https://github.com/chanpa/chan-flex/actions/runs/50508283872)
+for #310 passed source, both Chromium groups, PostgreSQL, image and verify
+after the scope check. The local commit hook passed 156 checks on that revision.
