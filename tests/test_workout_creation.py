@@ -101,6 +101,7 @@ async def test_library_workout_is_private_and_restores_with_edits(
 ):
     assert "/workouts" in (await client.get("/programs")).text
     assert (await client.post("/workouts", data={"name": " "})).status_code == 422
+    assert (await client.post("/workouts", data={"name": "x" * 101})).status_code == 422
     created = await client.post("/workouts", data={"name": "Daily balance"})
     path = created.headers["location"]
     assert path in (await client.get("/workouts")).text
@@ -129,8 +130,10 @@ async def test_library_workout_is_private_and_restores_with_edits(
 
 
 async def test_review_adopts_alternative_in_one_program_with_schedule_choice_and_history(
-    client, workout_with_exercise
+    client, db_session, workout_with_exercise
 ):
+    workout_with_exercise["exercise"].requirements = ["barbell", "plates", "rack"]
+    await db_session.commit()
     exercise = workout_with_exercise["exercise"].id
     source = (await client.post("/workouts", data={"name": "Press"})).headers[
         "location"
@@ -180,11 +183,16 @@ async def test_review_adopts_alternative_in_one_program_with_schedule_choice_and
         page = await client.get(first + "/review")
         assert page.status_code == 200
         assert "Long sets" in page.text and "Short sets" in page.text
+        assert page.text.count("Barbell, Plates, Rack") == 4
         return {"review": re.search(r'name="review"\s+value="([^"]+)"', page.text)[1]}
 
     stale = await review()
     await client.post(source + "/edit", data={"name": "Updated press"})
     assert (await client.post(first + "/adopt", data=stale)).status_code == 409
+    stale = await review()
+    await client.post(first + "/edit", data={"name": "Local press"})
+    assert (await client.post(first + "/adopt", data=stale)).status_code == 409
+    assert "Local press" in (await client.get(first)).text
     assert (await client.post(first + "/adopt", data=await review())).status_code == 303
     assert "Long sets" in (await client.get(first)).text
     assert "Short sets" in (await client.get(second)).text

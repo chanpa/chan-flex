@@ -51,15 +51,18 @@ def build_prescription_rows(
     for workout_exercise in workout_exercises:
         exercise = prescribed_exercise(workout_exercise)
         cardio = is_cardio_prescription(workout_exercise)
+        requirements = None
+        if workout_exercise.published_equipment:
+            requirements = describe_requirements(
+                workout_exercise.published_equipment["requirements"]
+            )
+        elif exercise.requirements is not None:
+            requirements = describe_requirements(exercise.requirements)
         rows.append(
             {
                 "workout_exercise": workout_exercise,
                 "exercise": exercise,
-                "requirements": describe_requirements(
-                    workout_exercise.published_equipment["requirements"]
-                )
-                if workout_exercise.published_equipment
-                else None,
+                "requirements": requirements,
                 "is_cardio": cardio,
                 "activity_label": (
                     activity_type_label(exercise.activity_type)
