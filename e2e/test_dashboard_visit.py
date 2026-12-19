@@ -53,6 +53,16 @@ async def test_dashboard_visit(browser_app):
                 ).ok
             reminders = page.get_by_role("region", name="Supplementary reminders")
             visit = page.get_by_role("region", name="This visit")
+            dashboard_breadcrumb = page.locator(
+                'main > nav[aria-label="Breadcrumb"]:first-child'
+            )
+
+            async def check_visit(breadcrumb, label):
+                for width in (1280, 390):
+                    await page.set_viewport_size({"width": width, "height": 844})
+                    await expect(breadcrumb).to_be_visible()
+                    await expect(visit).to_be_visible()
+                    await expect(visit).to_contain_text(label)
 
             def button(label):
                 return page.get_by_role("button", name=label, exact=True)
@@ -112,12 +122,16 @@ async def test_dashboard_visit(browser_app):
             await expect(page).to_have_url(original)
             page.once("dialog", lambda dialog: dialog.accept())
             await button("Abandon").click()
-            await expect(visit).to_contain_text("Day 4")
+            await check_visit(dashboard_breadcrumb, "Day 4")
             await button("Retry Workout").click()
             await expect(page).not_to_have_url(original)
             first = await qualify()
-            await expect(visit).to_contain_text("Lift")
+            await page.reload()
+            await check_visit(
+                page.locator("main > :first-child > .breadcrumbs:first-child"), "Lift"
+            )
             await page.goto(url)
+            await check_visit(dashboard_breadcrumb, "Lift")
             await expect(active).to_have_count(0)
             await expect(button("Start next workout: Lift")).to_be_visible()
             await expect(
