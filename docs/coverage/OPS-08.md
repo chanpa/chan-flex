@@ -199,3 +199,39 @@ PR. `test_workflow_stale_evidence` changes the head, checks each missing
 review and missing verification, then rejects the old report even after
 the new checks pass. These local rehearsals substitute GitHub and the
 verify target. Live coordination and hosted CI remain untested here.
+
+For #261, `tests/test_obsolete_verification.py` exercises real processes
+in temporary repositories. `test_restart_after_coordinator_exit` checks
+running and uncertain status from a linked worktree across SIGKILL,
+including retry advice and unchanged checkpoint bytes.
+`test_bounded_attempts_after_legacy_interruption` checks legacy recovery
+and five private logs after six runs. `test_interrupted_log_retention`
+kills the sixth verifier just before removing the oldest log. A retry
+leaves exactly the five recorded logs and preserves an unrelated file.
+`test_late_result_after_retry`
+resumes a suspended verifier after replacement success and checks that
+the checkpoint and replacement log remain independent.
+`test_cancel_before_release_and_verify_replacement` checks cancellation
+details and unrelated process survival. `test_concurrent_review_survives_verification`
+and `test_stable_run_retains_concurrent_approval` check supersession,
+review preservation and successful attempt identity, revision and times.
+`test_blocking_review_stops_verbose_checks_with_unread_stderr` checks
+that a blocking review stops a verbose run before its stderr pipe is read
+and that the private log still includes the end of the output.
+`test_fetch_failure_keeps_private_git_diagnostic` checks that Git errors
+before and after Make survive restart in the log and stay out of both
+`show` and `status`.
+In `tests/test_workflow.py`, `test_failed_repeat_verification_revokes_eligibility`
+checks a 64 KiB log bound, private failure output retained through retry,
+and eligibility restored only after success.
+`test_repeat_verification_pauses_overlap` and
+`test_legacy_interruption_pauses_overlap` check full status after PR
+reconciliation. While checks run or remain uncertain, status pauses the
+later worker and withholds the instruction to run verification again.
+The legacy case checks that a replacement attempt ID takes precedence
+even when older diagnostics remain. Recording success for the current
+head restores CI monitoring without a supersession warning. Status
+reports the local pass even when GitHub is unavailable and identifies
+an unknown attempt when the checkpoint lacks an ID.
+These rehearsals substitute
+GitHub and Make targets. Live checks and host power loss remain untested.

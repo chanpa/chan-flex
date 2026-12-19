@@ -8,6 +8,7 @@ import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from select import PIPE_BUF, select
 
 
 def git(path, *args):
@@ -38,7 +39,7 @@ def interrupted(signum, frame):
 
 
 @contextmanager
-def supervise(command, path, check, stdout=None):
+def supervise(command, path, check, log=None):
     cache = (
         Path(git(path, "rev-parse", "--path-format=absolute", "--git-common-dir"))
         / "verified"
@@ -48,7 +49,7 @@ def supervise(command, path, check, stdout=None):
         env = dict(os.environ, VERIFY_WORKTREE=str(path), VERIFY_PENDING=pending)
         previous = signal.signal(signal.SIGTERM, interrupted)
         try:
-            run_checks(command, path, check, stdout, env)
+            run_checks(command, path, check, log, env)
         finally:
             signal.signal(signal.SIGTERM, previous)
         # Allow the batch to revalidate the checkpoint and fetch main before
@@ -58,17 +59,58 @@ def supervise(command, path, check, stdout=None):
             entry.replace(cache / entry.name)
 
 
-def run_checks(command, path, check, stdout, env):
+def append_log(log, chunk):
+    limit = 64 * 1024
+    if log.tell() + len(chunk) > limit:
+        log.seek(max(0, log.tell() + len(chunk) - limit))
+        chunk = log.read() + chunk
+        log.seek(0)
+    log.write(chunk[-limit:])
+    log.flush()
+
+
+def wait_for_checks(process, log, check):
+    deadline = time.monotonic() + 0.5
+    stream = process.stdout
+    while process.poll() is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            check()
+            deadline = time.monotonic() + 0.5
+        elif stream is None:
+            with suppress(subprocess.TimeoutExpired):
+                return process.wait(timeout=remaining)
+        elif select([stream], [], [], remaining)[0]:
+            if chunk := stream.read1(16384):
+                capture(log, chunk)
+            else:
+                stream = None
+    return process.returncode
+
+
+def capture(log, chunk):
+    append_log(log, chunk)
+    forward(chunk)
+
+
+def forward(chunk):
+    # A writable pipe guarantees space for PIPE_BUF bytes. Drop live output
+    # under backpressure so cancellation never waits for a reader.
+    fd = sys.stderr.fileno()
+    with suppress(OSError):
+        while chunk and select([], [fd], [], 0)[1]:
+            written = os.write(fd, chunk[:PIPE_BUF])
+            chunk = chunk[written:]
+
+
+def run_checks(command, path, check, log, env):
+    stdout = subprocess.PIPE if log else None
+    stderr = subprocess.STDOUT if log else None
     with subprocess.Popen(
-        command, cwd=path, env=env, start_new_session=True, stdout=stdout
+        command, cwd=path, env=env, start_new_session=True, stdout=stdout, stderr=stderr
     ) as process:
         try:
-            while True:
-                try:
-                    result = process.wait(timeout=0.5)
-                    break
-                except subprocess.TimeoutExpired:
-                    check()
+            result = wait_for_checks(process, log, check)
         except BaseException:
             # Keep the leader unreaped until escalation so its group ID can't be recycled.
             with suppress(ProcessLookupError):
@@ -76,6 +118,11 @@ def run_checks(command, path, check, stdout, env):
                 time.sleep(0.25)
                 os.killpg(process.pid, signal.SIGKILL)
             raise
+        if log:
+            # Descendants may still hold the pipe. Only drain buffered output.
+            os.set_blocking(process.stdout.fileno(), False)
+            while chunk := process.stdout.read1(16384):
+                capture(log, chunk)
         check()
         if result:
             raise subprocess.CalledProcessError(result, command)
