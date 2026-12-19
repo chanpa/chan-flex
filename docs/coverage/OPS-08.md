@@ -249,3 +249,16 @@ PR reusing the branch on the last page blocks publication. See the
 preserved JSON history with a 36,000-character note, and unchanged failure
 status. `test_pr_edit_during_publication` checks that an intervening edit
 blocks confirmation. Live API traffic and latency remain unmeasured.
+
+For #263, `tests/test_check_commit.py` runs the hook in temporary Git
+repositories with a recording uv substitute. `test_staged_batch_change`
+checks script and fixture changes select both suites alongside health,
+coverage and Ruff. `test_staged_batch_rename_and_deletion` checks the old
+name triggers selection and an unstaged replacement cannot restore a
+deleted suite. `test_mixed_staged_changes_run_each_suite_once` checks
+duplicate triggers and directly staged tests. `test_staged_deletion_blocks_commit_on_failure`
+checks a failed cancellation suite leaves HEAD unchanged.
+`test_unstaged_batch_change_keeps_focused_checks` retains session and
+health checks without adding batch tests.
+All nine hook cases passed. The two real suites passed separately
+(135 cases). Hosted CI and a live push were outside this rehearsal.

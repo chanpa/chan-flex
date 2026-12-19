@@ -1,10 +1,26 @@
 #!/usr/bin/env bash
 set -eu
-tests=(tests/test_health.py)
+tests=()
+declare -A selected=()
+select_test() {
+    if [[ -z ${selected[$1]:-} ]] && git --literal-pathspecs ls-files --error-unmatch -- "$1" >/dev/null 2>&1; then
+        selected[$1]=1
+        tests+=("$1")
+    fi
+}
+
+select_test tests/test_health.py
 declare -A targets=()
-while IFS= read -r -d '' path; do
+# Treat a rename as deletion plus addition so either path can trigger batch checks.
+while IFS= read -r -d '' status && IFS= read -r -d '' path; do
     case "$path" in
-        tests/test_*.py) tests+=("$path") ;;
+        scripts/batch*.py|scripts/verification.py|scripts/verify-local.sh|tests/batch_gh.py)
+            select_test tests/test_workflow.py
+            select_test tests/test_obsolete_verification.py ;;
+    esac
+    [[ $status != D ]] || continue
+    case "$path" in
+        tests/test_*.py) select_test "$path" ;;
         app/*session*) targets[test-python-sessions]=1 ;;
         app/*program*|app/*plan*) targets[test-python-programs]=1 ;;
         app/*progress*) targets[test-python-progress]=1 ;;
@@ -14,11 +30,13 @@ while IFS= read -r -d '' path; do
             targets[check-css]=1
             targets[check-html]=1 ;;
     esac
-done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+done < <(git diff --cached --name-status --no-renames --diff-filter=ACDMR -z)
 if [[ -v targets[check-css] ]]; then
     npm ci
 fi
 if (( ${#targets[@]} )); then
     make "${!targets[@]}"
 fi
-uv run --locked pytest -q "${tests[@]}"
+if (( ${#tests[@]} )); then
+    uv run --locked pytest -q "${tests[@]}"
+fi
