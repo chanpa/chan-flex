@@ -208,6 +208,8 @@ class Workout(Base):
     )
     program_id: Mapped[str | None] = mapped_column(ForeignKey("programs.id"))
     library_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    # Private session prescriptions never appear as editable Library Workouts.
+    session_listing: Mapped[str | None] = mapped_column(String(64))
     catalog_origin: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     source_workout_id: Mapped[str | None] = mapped_column(String(36))
     source_revision: Mapped[str | None] = mapped_column(String(64))
@@ -304,3 +306,14 @@ class WorkoutListing(Base):
     withdrawn: Mapped[bool] = mapped_column(Boolean, default=False)
     snapshot: Mapped[dict] = mapped_column(JSON)
     revisions: Mapped[list] = mapped_column(JSON, default=list)
+
+
+class SavedWorkout(Base):
+    __tablename__ = "saved_workouts"
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    listing_id: Mapped[str] = mapped_column(
+        ForeignKey("workout_listings.id", ondelete="CASCADE"), primary_key=True
+    )

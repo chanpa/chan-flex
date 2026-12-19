@@ -4,15 +4,20 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Workout, WorkoutListing
+from app.db.models.program import WEEKDAYS, SavedWorkout
 from app.repositories.workout_repo import WorkoutRepository
 from app.services.community_publication import PublicationPreview, review_exercises
+from app.services.equipment import fits_setup
 from app.services.personal_programs import validate_publication
-from app.services.plan_writes import PlanNotFound, PlanUnavailable
+from app.services.plan_writes import PlanNotFound, PlanUnavailable, lock_owned_program
+from app.services.program_status import start_blocker
 from app.services.published_workouts import (
     build_workouts,
     published_workouts,
     snapshot_workout,
 )
+from app.services.reminders import placement_dates
+from app.services.timezones import local_today
 from app.services.user_writes import lock_user_writes
 
 
@@ -22,6 +27,31 @@ class WorkoutDetails:
     usage: str
     frequency: str
     approved: tuple[str, ...]
+
+
+def fits_workout(workout, setup):
+    return bool(workout.positions) and all(
+        any(fits_setup(setup, option.requirements) for option in choices)
+        for choices in workout.positions
+    )
+
+
+def matches_listing(listing, query):
+    source = "community" if listing.author_id else "official"
+    if query.get("source") and query["source"] != source:
+        return False
+    [workout] = published_workouts(listing.snapshot)
+    if query.get("setup") and not fits_workout(workout, query["setup"]):
+        return False
+    fields = [
+        workout.name,
+        listing.snapshot["display_name"],
+        workout.notes or "",
+        *(option.name for option in workout.options().values()),
+    ]
+    return any(
+        query.get("q", "").strip().casefold() in field.casefold() for field in fields
+    )
 
 
 class WorkoutPublications:
@@ -122,11 +152,10 @@ class WorkoutPublications:
         listing.withdrawn = True
         await self.db.commit()
 
-    async def copy(self, listing_id, revision):
-        await lock_user_writes(self.db, self.user_id)
+    async def _prescription(self, listing_id, revision):
         listing = await self.public(listing_id, lock=True)
         if str(listing.revision) != revision:
-            raise PlanUnavailable("Review the current Workout before copying.")
+            raise PlanUnavailable("Review the current Workout before continuing.")
         snapshot = listing.snapshot
         [workout] = published_workouts(snapshot)
         legacy = await validate_publication(
@@ -142,11 +171,106 @@ class WorkoutPublications:
             "name": workout.name,
             "author": snapshot["display_name"],
         }
+        return copy
+
+    async def session_workout(self, listing_id, revision):
+        # Caller holds the user write lock. Revalidate even on a repeat visit.
+        copy = await self._prescription(listing_id, revision)
+        key = f"{listing_id}:{revision}"
+        existing = await self.db.scalar(
+            select(Workout.id).filter_by(
+                library_user_id=self.user_id, session_listing=key
+            )
+        )
+        if existing:
+            return existing
+        copy.session_listing = key
+        self.db.add(copy)
+        await self.db.flush()
+        return copy.id
+
+    async def copy(self, listing_id, revision, program_id=None):
+        program = None
+        if program_id is not None:
+            program = await lock_owned_program(self.db, self.user_id, program_id)
+            if program.is_archived or program.following_paused:
+                raise PlanUnavailable("Choose a current Program.")
+        else:
+            await lock_user_writes(self.db, self.user_id)
+        copy = await self._prescription(listing_id, revision)
+        if program:
+            copy.program_id = program.id
+            copy.day_number = len(program.workouts) + 1
+            copy.role = "regular"
+            copy.library_user_id = None
         self.db.add(copy)
         await self.db.flush()
         identity = copy.id
         await self.db.commit()
         return identity
+
+    async def scheduled(self, listing_id, programs, zone):
+        today = local_today(zone)
+        extras = []
+        matches = []
+        for program in programs:
+            for workout in program.available_workouts:
+                if (
+                    (workout.catalog_origin or {}).get("id") != listing_id
+                    or start_blocker(program, workout)
+                    or not workout.exercises
+                ):
+                    continue
+                if workout.role == "regular":
+                    days = [
+                        day
+                        for day, key in (program.schedule or {}).items()
+                        if key == workout.id
+                    ]
+                    if days:
+                        label = (
+                            "Due today"
+                            if WEEKDAYS[today.weekday()] in days
+                            else "Scheduled"
+                        )
+                        matches.append(
+                            (program, workout, label + " · " + ", ".join(days))
+                        )
+                elif workout.reminder and workout.reminder["rule"]["mode"] != "manual":
+                    extras.append((program, workout))
+        due, upcoming = await placement_dates(
+            self.db, self.user_id, zone, extras, today
+        )
+        for label, entries in (("Due", due), ("Upcoming", upcoming)):
+            for day, program, workout in entries:
+                matches.append(
+                    (program, workout, f"{label} {day}" if day else "Not yet due")
+                )
+        return matches
+
+    async def bookmark(self, listing_id):
+        return await self.db.get(SavedWorkout, (self.user_id, listing_id))
+
+    async def set_saved(self, listing_id, saved):
+        await lock_user_writes(self.db, self.user_id)
+        existing = await self.bookmark(listing_id)
+        if saved:
+            await self.public(listing_id, lock=True)
+            if not existing:
+                self.db.add(SavedWorkout(user_id=self.user_id, listing_id=listing_id))
+        elif existing:
+            await self.db.delete(existing)
+        await self.db.commit()
+
+    async def saved(self):
+        return (
+            await self.db.scalars(
+                select(WorkoutListing)
+                .join(SavedWorkout)
+                .where(SavedWorkout.user_id == self.user_id)
+                .order_by(WorkoutListing.id)
+            )
+        ).all()
 
     async def available(self):
         return (

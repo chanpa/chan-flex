@@ -37,3 +37,5 @@
 `test_manual_supplementary_start_keeps_captured_role` blocks a competing start, preserves the captured role through reclassification and clears the abandoned provisional date. `test_optional_run_activity_and_access` blocks starts during pause. Local checks use SQLite. Live PostgreSQL remains unverified.
 
 `test_private_standalone_resume_and_archived_workout_history` reopens the same two sets after adding another Exercise. `test_simultaneous_starts_create_at_most_one_active_session` races Library and Program requests and checks one redirect and one Resume conflict.
+
+`test_catalog_session_survives_withdrawal` checks stale revision rejection, same-session retry, a conflicting copy start, recording 137 kg after withdrawal, private history and refusal of a new direct start. `test_catalog_workout_actions` starts with and without matching schedules at both widths. Local catalog checks use SQLite. PostgreSQL remains unverified locally.

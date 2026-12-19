@@ -51,3 +51,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_supplementary_only_publication_and_private_copy` checks that following starts with all followed Programs counted and adopting a mixed revision changes the default to this Program. `test_restore_one_of_two_placements` sets independent rules on two copies of one Library Workout and retains the unchecked date. These checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_reports_and_copies_across_workout_revisions` checks a reader’s original Library copy after withdrawal and republication. `test_public_workout_excludes_placement_and_preserves_history` records 137 kg on a placement of a copy and reopens that result after withdrawal. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_catalog_placement_picker` adds a published Workout without creating a Library entry. `test_catalog_workout_actions` changes the role and name of two such copies independently of the listing. Local catalog checks use SQLite. PostgreSQL remains unverified locally.

@@ -25,6 +25,7 @@ from app.services.cardio_timers import (
     timer_snapshot,
 )
 from app.services.program_status import start_blocker
+from app.services.workout_publication import WorkoutPublications
 from app.services.user_writes import lock_user_writes
 from app.services.workout_prescriptions import (
     capture_prescription,
@@ -89,6 +90,7 @@ class SessionWrites:
         *,
         choices=None,
         token=None,
+        publication: tuple[str, str] | None = None,
     ) -> str:
         await lock_user_writes(self.db, user_id)
         queue = None
@@ -109,8 +111,28 @@ class SessionWrites:
             if not program:
                 raise SessionWriteNotFound("Program not found")
 
+        active_sessions = await SessionRepository(self.db).get_active_for_user(user_id)
+        if publication:
+            listing_id, revision = publication
+            if active_sessions:
+                for active in active_sessions:
+                    if (
+                        active.workout.session_listing
+                        and active.workout.catalog_origin["id"] == listing_id
+                    ):
+                        session_id = active.id
+                        await self.db.commit()
+                        return session_id
+                raise ActiveSessionsExist(active_sessions)
+            workout_id = await WorkoutPublications(self.db, user_id).session_workout(
+                listing_id, revision
+            )
         workout = await WorkoutRepository(self.db).get_by_id(
-            workout_id, program_id, user_id=user_id, fresh=True
+            workout_id,
+            program_id,
+            user_id=user_id,
+            fresh=True,
+            session_only=bool(publication),
         )
         if not workout:
             raise SessionWriteNotFound("Workout not found")
@@ -121,7 +143,6 @@ class SessionWrites:
         if blocker:
             raise WorkoutUnavailable(blocker)
 
-        active_sessions = await SessionRepository(self.db).get_active_for_user(user_id)
         for active_session in active_sessions:
             if active_session.workout_id == workout_id:
                 session_id = active_session.id

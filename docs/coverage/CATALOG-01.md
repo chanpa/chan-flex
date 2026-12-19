@@ -18,4 +18,6 @@
 
 `test_exercise_bookmarks_and_reports` checks separate accounts, Official and Community bookmarks, updated cues, withdrawal, republication and removal.
 
-`test_official_workout_can_be_copied_independently` checks a direct copy opens in Library Workouts. `test_reports_and_copies_across_workout_revisions` keeps the original title through republication. Workout bookmarks are deferred to #299. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+`test_official_workout_can_be_copied_independently` checks a direct copy opens in Library Workouts. `test_reports_and_copies_across_workout_revisions` keeps the original title through republication. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_reports_and_copies_across_workout_revisions` checks repeat saves, owner isolation, an updated bookmark, withdrawal, republication and removal while an editable copy retains the original title. `test_catalog_workout_actions` saves and copies Official Workouts at both widths. Local catalog checks use SQLite. PostgreSQL remains unverified locally.

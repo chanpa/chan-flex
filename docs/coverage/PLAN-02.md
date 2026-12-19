@@ -16,10 +16,12 @@ In `tests/test_workout_submissions.py`, the creation cases of `test_only_editabl
 
 `test_run_controls_across_dashboard_program_and_saved_workout` checks that Program detail shows Pause only after the first Finish, then Resume and no Start while paused. `test_empty_and_archived_workouts_have_no_start_across_views` compares empty Workouts, the archived Workouts filter and an archived Program with Dashboard and saved Workout links. These comparisons use HTTP. Program status now decides the week, Pause or Resume action and Start eligibility in place of separate template conditions. Dashboard still chooses the next Workout in sequence.
 
-`test_save_and_copy_workout_preserves_order_targets_and_private_edits` selects the same Library source in two Programs and verifies each copy remains editable independently. `test_reuse_workout_and_review_library_changes` selects the named Workout on a phone. `test_openapi_workout_paths_require_program_only_in_programs` checks that new, detail and Exercise submission routes require a Program ID only under Programs. Discover selection awaits published Workouts.
+`test_save_and_copy_workout_preserves_order_targets_and_private_edits` selects the same Library source in two Programs and verifies each copy remains editable independently. `test_reuse_workout_and_review_library_changes` selects the named Workout on a phone. `test_openapi_workout_paths_require_program_only_in_programs` checks that new, detail and Exercise submission routes require a Program ID only under Programs.
 
 `test_save_and_copy_workout_preserves_order_targets_and_private_edits` changes one of two placements and rejects a role on their Library source. `test_manual_supplementary_start_keeps_captured_role` checks removal and rejection of weekday assignments. `test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade` verifies existing placements and sessions become Regular. Local checks use SQLite. Live PostgreSQL remains unverified.
 
-`test_count_sources_partial_and_standalone` selects independent copies of one Library source and checks that training one leaves the other due. `test_review_supplementary_defaults` checks author and follower previews. Published Workout selection awaits #299.
+`test_count_sources_partial_and_standalone` selects independent copies of one Library source and checks that training one leaves the other due. `test_review_supplementary_defaults` checks author and follower previews.
 
 `test_manual_placement_preview_and_review` checks Before on both author and public previews for a manual recommendation. This case uses HTTP.
+
+`test_catalog_placement_picker` rejects a foreign destination and adds an editable placement without a Library duplicate. At 390 and 1280 pixels `test_catalog_workout_actions` checks the editor preselection and chooses another destination directly from the listing. Local catalog checks use SQLite. PostgreSQL remains unverified locally.

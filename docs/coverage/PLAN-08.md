@@ -41,3 +41,5 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 `test_restore_one_recommendation` opens a fixture Official preview on a phone and finds both three-day recommendations before a Regular Workout. The production Official catalog has no optional plans. These checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_official_workout_can_be_copied_independently` opens Full Body A after a fresh migration and checks Official and Chan Flex credit, alternative separators and dumbbell requirements. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_private_workout_alternative_requires_current_consent` finds a Community Exercise by name, rejects a mismatched source and setup, and verifies that a dumbbell alternative fits. `test_catalog_workout_actions` searches Official Workouts by author with a setup and checks fit on mobile and desktop. Local catalog checks use SQLite. PostgreSQL remains unverified locally.

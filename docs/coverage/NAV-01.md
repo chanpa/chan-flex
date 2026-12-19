@@ -23,3 +23,7 @@ Independent Workouts and additional bookmark and publication types await their r
 `test_leaving_inline_creation_discards_workout_but_keeps_filters` checks over HTTP that the inline form retains the alternative, the Exercises breadcrumb keeps only collection filters, and saving from New Exercise in that collection returns to the filtered Library.
 
 `test_creation_resets_catalog_offset_in_library` checks that saving from a later catalog page opens the first Library page with type and page size intact. `test_private_alternative_before_first_publication` and `test_private_alternative_blocks_preview_and_confirmation` check the Library breadcrumb on blocked preview and stale confirmation, with a Published link only for an existing listing.
+
+In Chromium at 390 and 1280 pixels, `test_catalog_workout_actions` returns to the same search, source and setup URL after saving, and opens the listing from Saved Workouts. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_reports_and_copies_across_workout_revisions` submits the rendered Workout report form over HTTP and follows the confirmation redirect. Revision 1 retains the search, Community source, dumbbell setup and selected destination Program. Revision 2 links back to Saved Workouts.

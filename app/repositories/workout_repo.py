@@ -38,6 +38,7 @@ class WorkoutRepository:
                 select(Workout)
                 .where(
                     Workout.library_user_id == user_id,
+                    Workout.session_listing.is_(None),
                     Workout.is_archived.is_(archived),
                 )
                 .order_by(Workout.name, Workout.id)
@@ -51,6 +52,7 @@ class WorkoutRepository:
         *,
         user_id: str | None = None,
         fresh: bool = False,
+        session_only: bool = False,
     ) -> Workout | None:
         query = self._base_query().where(
             Workout.id == workout_id,
@@ -59,7 +61,12 @@ class WorkoutRepository:
         if program_id is None:
             if user_id is None:
                 return None
-            query = query.where(Workout.library_user_id == user_id)
+            query = query.where(
+                Workout.library_user_id == user_id,
+                Workout.session_listing.is_not(None)
+                if session_only
+                else Workout.session_listing.is_(None),
+            )
         if fresh:
             query = query.execution_options(populate_existing=True)
         result = await self.session.execute(query)

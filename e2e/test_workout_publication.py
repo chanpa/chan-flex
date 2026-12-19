@@ -105,3 +105,116 @@ async def test_publish_workout_variation_on_phone(browser_app):
             ).to_be_visible()
         finally:
             await browser.close()
+
+
+@pytest.mark.parametrize(("width", "day"), [(390, 1), (1280, 2)])
+async def test_catalog_workout_actions(browser_app, width, day):
+    from test_dashboard_training import finish_workout
+
+    base = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": width, "height": 844})
+            page.set_default_timeout(4000)
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base,
+                    }
+                ]
+            )
+            post = page.request.post
+            await post(
+                base + "/sessions/" + browser_app["active_session_id"] + "/abandon"
+            )
+
+            def button(label):
+                return page.get_by_role("button", name=label, exact=True)
+
+            async def qualify():
+                choose = page.locator('form[action$="/choose"] button')
+                if await choose.count():
+                    await choose.first.click()
+                row = page.locator(".set-row").first
+                await row.locator('[name="weight_kg"]').fill("20")
+                await row.locator('[name="reps_completed"]').fill("5")
+                await row.get_by_role("button", name="Complete set 1").click()
+                await expect(row.get_by_role("status")).to_have_text("Saved.")
+                await finish_workout(page)
+
+            await page.goto(base + "/workouts/discover")
+            await page.get_by_label("Search Workouts").fill("Chan Flex")
+            await page.get_by_role("combobox", name="Source").select_option("official")
+            await page.get_by_label("Equipment setup").select_option("dumbbell")
+            await button("Apply filters").click()
+            results = page.url
+            listing = f"/workouts/discover/full-body-ab-{day}"
+            await page.locator(f'a[href^="{listing}?"]').click()
+            preview = page.url
+            await expect(page.get_by_text("Fits Dumbbell setup")).to_be_visible()
+            await button("Start workout").click()
+            await expect(page.locator("#finish-form")).to_be_visible()
+            assert (await post(page.url + "/abandon")).ok
+            await page.goto(preview)
+            await button("Save for later").click()
+            await expect(button("Remove bookmark")).to_be_visible()
+            await page.get_by_role("link", name="Back to results").click()
+            await expect(page).to_have_url(results)
+            await page.goto(base + "/workouts/saved")
+            await page.locator(f'a[href^="{listing}?"]').click()
+            await button("Create personal copy").click()
+            await expect(
+                page.get_by_role("link", name="Publish Workout")
+            ).to_be_visible()
+            for name in ("Morning", "Evening"):
+                plan = (
+                    await post(base + "/programs", form={"name": f"{name} {width}"})
+                ).url
+                if name == "Morning":
+                    await page.goto(plan + "/workouts/new")
+                    await page.get_by_role("link", name="Add from Discover").click()
+                    await page.locator(f'a[href^="{listing}?"]').click()
+                    await expect(
+                        page.get_by_label("Destination Program")
+                    ).to_have_value(plan.split("/")[-1])
+                else:
+                    await page.goto(preview)
+                    await page.get_by_label("Destination Program").select_option(
+                        label=f"{name} {width}"
+                    )
+                await button("Add to Program").click()
+                assert page.url.startswith(plan + "/workouts/")
+                assert (
+                    await post(
+                        page.url + "/edit",
+                        form={"name": "Practice", "role": "supplementary"},
+                    )
+                ).ok
+                assert (
+                    await post(
+                        page.url + "/reminder", form={"mode": "days", "every": 3}
+                    )
+                ).ok
+            await page.goto(preview)
+            await button("Train independently").click()
+            await qualify()
+            await expect(
+                page.get_by_text("Standalone Session", exact=True)
+            ).to_be_visible()
+            await page.goto(preview)
+            await expect(
+                page.get_by_role("button").filter(has_text="· Due ")
+            ).to_have_count(2)
+            evening = page.get_by_role("button", name=f"Start Evening {width}")
+            await evening.click()
+            await qualify()
+            await page.goto(preview)
+            await expect(evening).to_contain_text("Upcoming")
+            await expect(
+                page.get_by_role("button", name=f"Start Morning {width}")
+            ).to_contain_text("Due ")
+        finally:
+            await browser.close()
