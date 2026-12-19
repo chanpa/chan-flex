@@ -6,7 +6,7 @@
 
 `test_official_program_discovery_from_programs` checks Discover opens on Programs beside Exercises, lists ten Official results and restores search and weekly frequency after saving at both widths.
 
-`test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It combines search and a preset, clears filters and follows Full Body A/B from the filtered URL.
+`test_discover_and_train_with_setup` exercises the Barbell and Dumbbell setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It combines search and a preset, clears filters and follows Full Body A/B from the filtered URL.
 
 `test_official_program_discovery_from_programs` upgrades a SQLite installation with an existing account, creates a new account through local sign-in, and browses all ten badged Chan Flex previews with both accounts at desktop and mobile widths. The new account keeps an empty Programs list and cannot access the existing account’s private Program. At each width the journey combines author search with four sessions per week, opens the two-Workout Upper / Lower preview, restores the query and clears an empty result.
 
@@ -24,7 +24,7 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 
 `test_official_revisions_survive_migration_round_trip` compares the IDs, current revisions, published snapshots and revision histories of all ten unmodified Official listings before and after a SQLite downgrade and re-upgrade. `test_official_update_renders_offline_sql` checks both directions for SQLite and PostgreSQL, including restoration before the history column is dropped. Live PostgreSQL migration remains open.
 
-`test_setup_filters_require_one_verified_option_at_every_position` checks both publication sources over HTTP. Pull-Up alone, unknown requirements and mixed-only Workouts fail. Custom alternatives with verified requirements qualify both setups. A category match on a different option cannot satisfy the filter.
+`test_setup_filters_require_one_verified_option_at_every_position` checks both publication sources over HTTP. For Barbell and Dumbbell, a lone Pull-Up, unknown requirements and a plan requiring both types of weights fail. Verified alternatives qualify each setup. A category match on a different option cannot satisfy the filter.
 
 `test_upgrade_only_binds_unique_shared_exercises` checks Official options and alternatives carry IDs and revisions. It checks a Community choice ignores a same-name private row and leaves missing and ambiguous alternatives unresolved. `test_restart_and_adoption_keep_reviewed_alternatives_and_records` checks both sources retain cues, unknown requirements and separate option links across follow, restore and adoption. Live PostgreSQL upgrade remains unverified.
 
