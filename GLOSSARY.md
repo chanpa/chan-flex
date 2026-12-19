@@ -6,14 +6,47 @@ Chan Flex organizes exercise into reusable training plans and records what a per
 
 ### Planning
 
+**Library**:
+A person's collection of current training plans, personal **Programs**, **Workouts** and **Exercises**, bookmarks and publications.
+
+**Discover**:
+The place to browse **Programs**, **Workouts** and **Exercises** shared with signed-in people.
+
 **Exercise**:
-A named movement in the shared catalog, such as a barbell squat. Its **Exercise type** determines which details describe it.
+A named movement, such as a barbell squat. Its **Exercise type** determines which details describe it.
+
+**Personal Exercise**:
+An **Exercise** a person creates in their **Library**. New contributions are private by default.
+
+**Exercise Catalog**:
+The collection of **Official Exercises** and **Community Exercises** available to all signed-in people.
+
+**Official Exercise**:
+An **Exercise** Chan Flex provides in the **Exercise Catalog**.
+
+**Community Exercise**:
+A published contribution to the **Exercise Catalog** by a person using Chan Flex.
+
+**Saved Exercise**:
+A bookmark pointing to an **Exercise** in the **Exercise Catalog**.
 
 **Exercise type**:
 The distinction between strength and cardio that determines how an **Exercise** is planned and recorded.
 
 **Strength Exercise**:
-An **Exercise** classified by strength category, equipment and muscle groups and prescribed in sets and reps.
+An **Exercise** classified by strength category, equipment and muscle groups. Each **Strength Exercise** measures its sets in either reps or time.
+
+**Side prescription**:
+Whether a **Workout Exercise** is performed with both sides together, on the left or right alone, or on each side separately.
+
+**Timed strength set**:
+A set of a **Strength Exercise** measured by duration, optionally with a weight, such as a 30-second dumbbell curl hold.
+
+**Isometric Exercise**:
+A **Strength Exercise** in which a person maintains tension without intentional movement at the working joint.
+
+**Tendon target**:
+A tendon or tendon group an **Exercise** is intended to load. It describes the intended focus independently of the muscles involved.
 
 **Cardio Exercise**:
 An **Exercise** such as running or cycling whose performance is recorded by duration. Equipment is optional, and the **Activity type** determines which additional measurements apply, such as distance for running or incline for treadmill walking.
@@ -25,7 +58,7 @@ The kind of activity a **Cardio Exercise** represents. It determines which measu
 The part a muscle group plays in an **Exercise**, classified as primary, secondary, or tertiary.
 
 **Program**:
-A training plan containing **Workouts**, optionally with a duration in weeks. A person's own plan is private by default.
+A training plan containing **Regular Workouts**, **Supplementary Workouts** or both, optionally with a duration in weeks. A person's own plan is private by default.
 
 **Program Catalog**:
 The collection of **Official Programs** and **Community Programs** available to all signed-in people.
@@ -44,6 +77,15 @@ A barbell, plates, a rack and an adjustable bench, plus bodyweight movements tha
 
 **Dumbbell setup**:
 Dumbbells and an adjustable bench, plus bodyweight movements that need no additional equipment.
+
+**Bodyweight setup**:
+Bodyweight movements requiring no dedicated training equipment.
+
+**Resistance bands setup**:
+The **Bodyweight setup** plus resistance bands and suitable anchors.
+
+**Full gym setup**:
+The **Bodyweight setup** plus standard free weights, benches, racks, resistance machines and cables. Specialty accessories remain separate **Equipment requirements**.
 
 **Community Program**:
 A snapshot of a person's **Program** shared in the **Program Catalog**. It changes only when the author explicitly updates the publication.
@@ -74,19 +116,31 @@ The recommended training background for a **Program**, expressed as beginner, in
 The number or range of **Workouts** recommended per week for a **Program**. The same **Workout** can occur several times in a week.
 
 **Workout sequence**:
-The repeating order of **Workouts** in a **Program**, independent of weekdays.
+The repeating order of **Regular Workouts** in a **Program**, independent of weekdays.
+
+**Regular Workout**:
+A **Workout placement** in a **Program**'s **Workout sequence**.
+
+**Supplementary Workout**:
+A **Workout placement** outside a **Program**'s **Workout sequence**. It can have a **Supplementary schedule** or be available on demand only.
+
+**Preferred placement**:
+A person's preference for performing a **Supplementary Workout** before or after a **Regular Workout**. Each has its own **Workout Session**.
+
+**Supplementary schedule**:
+A rule for suggesting a **Supplementary Workout** on selected weekdays or after an interval measured in calendar days, weeks or **Qualifying Sessions** of **Regular Workouts**. The count can cover the same **Program**, all **Followed Programs** or selected **Programs**.
 
 **Personal schedule**:
-A person's optional assignment of **Workouts** to weekdays for a **Followed Program**.
+A person's optional assignment of **Regular Workouts** to weekdays for a **Followed Program**.
 
 **Recommended rest days**:
-The suggested number of days off between **Workout Sessions** in a **Program**.
+The suggested number of full calendar days off between **Regular Workouts** in a **Program**.
 
 **Program Run**:
 One attempt to complete a personal **Program**. A person can repeat the same **Program** across several runs.
 
 **Program start date**:
-The date the first **Finished Session** in a **Program Run** began. The date is provisional during the first **Active Session** and becomes fixed on finishing it.
+The date the first **Finished Session** for a **Regular Workout** in a **Program Run** began. In a **Program** containing only **Supplementary Workouts**, the first **Finished Session** establishes the date instead.
 
 **Program week**:
 A seven-day period counted from the **Program start date**, excluding time paused. It can begin on any day of a **Training week**.
@@ -101,11 +155,26 @@ A **Program Run** the person ended early without marking it complete.
 A **Program Run** the person explicitly marked complete, regardless of planned duration.
 
 **Next Workout**:
-The suggested **Workout** following the most recently completed **Workout** in the **Program Run**, wrapping back to the first after the last.
+The **Regular Workout** that follows the most recently completed **Regular Workout** in the **Program Run**, wrapping back to the first after the last. A **Program** with only **Supplementary Workouts** has no **Next Workout**.
 
 **Workout**:
-A reusable plan within a **Program** with an ordered list of **Workout Exercises**.
+A reusable plan with an ordered list of **Workout Exercises**. It can be performed independently or copied into a **Program**.
 _Avoid_: Session, workout session
+
+**Workout placement**:
+An editable copy of a **Workout** in a particular **Program**, with its own role and scheduling choices.
+
+**Workout Catalog**:
+The collection of **Official Workouts** and **Community Workouts** available to all signed-in people.
+
+**Official Workout**:
+A **Workout** Chan Flex provides in the **Workout Catalog**.
+
+**Community Workout**:
+A snapshot of a person's **Workout** shared in the **Workout Catalog**. It changes only when the author explicitly updates the publication.
+
+**Saved Workout**:
+A bookmark pointing to the latest published version of a **Workout** in the **Workout Catalog**.
 
 **Alternative group**:
 Two or more **Workout Exercises** explicitly prescribed at the same position. Each has its own targets and notes. The group moves together. Starting a **Workout Session** captures the options. Choosing one during training makes its prescription available to record.
@@ -114,7 +183,7 @@ Two or more **Workout Exercises** explicitly prescribed at the same position. Ea
 The **Workout Exercise** a person most recently performed in the same **Alternative group** in a **Finished Session**. It is preselected while available if it fits the person’s preferred setup or they have no setup preference.
 
 **Workout Exercise**:
-An **Exercise** prescribed at a particular position in a **Workout**, with training targets and optional notes. Strength targets include sets and reps, with optional rest time.
+An **Exercise** prescribed at a particular position in a **Workout**, with training targets and optional notes. Strength targets include sets and either reps or duration per set, with optional rest time.
 
 **Cardio target**:
 A planned duration, distance, or both for one occurrence of a **Cardio Exercise** in a **Workout**. A distance target requires an **Activity type** that supports distance, and additional targets can specify applicable measurements such as treadmill incline.
@@ -126,6 +195,9 @@ The ordered **Workout Exercises** and their targets at the start of a **Workout 
 
 **Workout Session**:
 One attempt by a person to perform a **Workout**.
+
+**Standalone Session**:
+A **Workout Session** performed independently of any **Program Run**.
 _Avoid_: Workout when referring to the attempt itself
 
 **Active Session**:
@@ -134,8 +206,17 @@ A **Workout Session** in progress. A person can resume, finish, or abandon it.
 **Finished Session**:
 A **Workout Session** the person has explicitly finished and can review in history. It can include unfinished strength sets and cardio exercises.
 
+**Qualifying Session**:
+A **Finished Session** with at least one completed **Session Set**, individually recorded side or **Cardio result**. It counts toward **Training frequency** and, where applicable, a **Supplementary schedule**.
+
 **Session Set**:
-One numbered strength set for a **Workout Exercise** during a **Workout Session**. A completed set can record the weight used, reps performed, and any notes.
+One numbered strength set for a **Workout Exercise** during a **Workout Session**. It records reps or actual hold duration, optionally with weight and notes, with separate results when each side is trained individually.
+
+**Hold timer**:
+A countdown for one **Timed strength set** or one side of it. It measures the hold beyond the target until stopped and excludes preparation time.
+
+**Discomfort rating**:
+A person's optional assessment of discomfort during an **Exercise**, from 0 (none) to 10 (worst imaginable).
 
 **Cardio result**:
 The performance recorded for one occurrence of a **Cardio Exercise** in a **Workout Session**. A positive duration establishes completion even if the person fell short of the **Cardio target**.
@@ -149,10 +230,13 @@ The sum of recorded **Cardio result** durations in a **Workout Session**, indepe
 ### Progress
 
 **Training frequency**:
-The number of **Finished Sessions** with at least one completed **Session Set** or **Cardio result** in a given period. Two such sessions on the same day count twice.
+The number of **Qualifying Sessions** in a given period. Two such sessions on the same day count twice.
 
 **Training volume**:
 The sum of weight in kilograms multiplied by reps for each completed **Session Set** with both values recorded.
+
+**Total hold time**:
+The sum of actual durations recorded for completed **Timed strength sets** of an **Exercise**, including time beyond the target.
 
 **Estimated one-rep max (1RM)**:
 An estimate of the heaviest weight a person could lift once for an **Exercise**, based on the weight and reps of a completed **Session Set**.
@@ -167,4 +251,4 @@ A **Personal record** for the shortest duration over a particular milestone dist
 Monday through Sunday in the person’s chosen time zone. A qualifying **Finished Session** counts in the week it finished.
 
 **Training streak**:
-Consecutive **Training weeks** with at least one **Finished Session** containing a completed **Session Set** or **Cardio result**. A current streak remains alive through the end of the ongoing week.
+Consecutive **Training weeks** with at least one **Qualifying Session**. A current streak remains alive through the end of the ongoing week.

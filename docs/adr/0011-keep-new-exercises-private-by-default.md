@@ -1,0 +1,13 @@
+# Keep new Exercises private by default
+
+Design decision, pending implementation. Shared creation currently exposes a movement to all signed-in people immediately. Separate the personal Exercise from its reviewed publication so that someone can experiment with a movement and edit its instructions without changing other people's plans.
+
+Preserve the visibility, attribution and identity of existing shared Exercises. Keep unpublished edits private until the author publishes a revision. Archiving personal content preserves training history. Reviewed plans and copied Workouts retain the Exercise details they adopted, extending the snapshot protections in [ADR 0007](0007-preserve-equipment-requirements.md).
+
+## Identity and publication
+
+Names are unique within each person's own Exercises. Two people may choose the same name. Distinguish shared results by public author. Resolve published choices by stable Exercise identity and reviewed revision. For older name-only snapshots use verified shared matches and leave ambiguous references unresolved. Corrections to instructions, description, video or equipment preserve identity. Changing the movement or measurement requires a distinct Exercise.
+
+Before publishing a Program or Workout, review every private Exercise, including alternatives. Offer explicit Exercise publication, replacement with a catalog Exercise or cancellation. Recheck at confirmation. Publishing a Program may include the reviewed content of a personal Workout without creating a separate Workout listing.
+
+Withdrawal preserves existing copies and history. Require a replacement before a new revision can redistribute withdrawn content.
