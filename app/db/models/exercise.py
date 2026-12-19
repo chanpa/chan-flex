@@ -145,6 +145,10 @@ class Exercise(Base):
     muscles: Mapped[list["ExerciseMuscle"]] = relationship(back_populates="exercise")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
 
+    @property
+    def revision_number(self) -> int:
+        return len(self.revisions or [])
+
 
 class ExerciseMuscle(Base):
     __tablename__ = "exercise_muscles"

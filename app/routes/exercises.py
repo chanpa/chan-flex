@@ -206,7 +206,7 @@ async def get_exercise(
             exercise,
             saved=await db.get(SavedExercise, key),
             reported=exercise.revisions
-            and await has_report(db, *key, len(exercise.revisions)),
+            and await has_report(db, *key, exercise.revision_number),
         )
     return _detail(
         request, current_user, exercise, listing=await publication(db, exercise.id)
@@ -457,7 +457,7 @@ async def withdraw_exercise(
     if (
         not listing
         or listing.is_archived
-        or form.get("revision") != str(len(listing.revisions))
+        or form.get("revision") != str(listing.revision_number)
     ):
         raise HTTPException(409, "Review the current publication before withdrawing.")
     listing.is_archived = True
@@ -487,7 +487,7 @@ async def catalog_action(
         exercise = await _active_catalog_exercise(db, exercise_id)
         if exercise.created_by == current_user.id:
             raise HTTPException(403, "Authors cannot report their own listing")
-        revision = len(exercise.revisions or [])
+        revision = exercise.revision_number
         if not revision or str(revision) != form.get("revision"):
             raise HTTPException(409, "Review the current revision before reporting.")
         reason = str(form.get("reason", "")).strip()

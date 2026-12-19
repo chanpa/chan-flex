@@ -806,13 +806,10 @@ async def publish_exercise(client, path, name="Coach"):
     return (await client.post(path + "/publish", data=form)).headers["location"]
 
 
-async def test_cardio_record_credits_the_reviewed_occurrence(
-    client, workout_with_exercise
-):
-    workout = workout_with_exercise["workout"]
+async def repeat_reviewed_exercise(client, workout, form, targets):
     editor = f"/programs/{workout.program_id}/workouts/{workout.id}"
-    await client.post("/exercises", data=cardio_form())
-    [mine] = await find_exercises(client, "Custom Rowing Machine")
+    await client.post("/exercises", data=form)
+    [mine] = await find_exercises(client, form["name"].strip())
     for author in ("First Coach", "Second Coach"):
         await publish_exercise(client, "/exercises/" + mine["id"], author)
         [option] = await find_exercises(client, author)
@@ -821,10 +818,52 @@ async def test_cardio_record_credits_the_reviewed_occurrence(
             data={
                 "exercise_id": option["id"],
                 "exercise_revision": option["revision"],
-                "duration": "00:01:00",
+                **targets,
             },
         )
         assert added.status_code == 303
+    return editor
+
+
+@pytest.mark.parametrize("combined", [False, True])
+async def test_strength_record_credits_only_unambiguous_completed_positions(
+    client, workout_with_exercise, combined
+):
+    editor = await repeat_reviewed_exercise(
+        client,
+        workout_with_exercise["workout"],
+        exercise_form(),
+        {"sets": "1", "reps": "8"},
+    )
+    for weight in ("40", "45"):
+        session = (await client.post(editor + "/start")).headers["location"]
+        active = (await client.get(session)).text
+        first, second = re.findall(r'data-set-url="([^"]+)"', active)[-2:]
+        positions = [first, second] if combined and weight == "45" else [second]
+        for url in positions:
+            result = await client.post(
+                url + "/log", data={"reps_completed": "8", "weight_kg": weight}
+            )
+            assert result.status_code == 200
+        assert (await client.post(session + "/finish")).status_code == 303
+    overview = await client.get("/progress")
+    assert "Incline Dumbbell Press · By First Coach</a" not in overview.text
+    if combined:
+        assert "Incline Dumbbell Press</a" in overview.text
+        assert "Incline Dumbbell Press · By Second Coach</a" not in overview.text
+    else:
+        assert "Incline Dumbbell Press · By Second Coach</a" in overview.text
+
+
+async def test_cardio_record_credits_the_reviewed_occurrence(
+    client, workout_with_exercise
+):
+    editor = await repeat_reviewed_exercise(
+        client,
+        workout_with_exercise["workout"],
+        cardio_form(),
+        {"duration": "00:01:00"},
+    )
     session = (await client.post(editor + "/start")).headers["location"]
     active = (await client.get(session)).text
     first, second = re.findall(r'data-cardio-url="([^"]+)"', active)

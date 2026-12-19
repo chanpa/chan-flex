@@ -19,7 +19,7 @@ from app.services.plan_writes import PlanNotFound, PlanUnavailable
 
 
 def check_selection(exercise: Exercise, revision: object) -> None:
-    if exercise.revisions and revision != str(len(exercise.revisions)):
+    if exercise.revisions and revision != str(exercise.revision_number):
         raise PlanUnavailable(
             "Review the current Exercise before adding it to this Workout."
         )
@@ -69,7 +69,7 @@ class WorkoutEditor:
         if (
             not exercise.revisions
             or exercise.is_archived
-            or str(len(exercise.revisions)) != revision
+            or str(exercise.revision_number) != revision
         ):
             raise PlanUnavailable("Review the current Exercise before adopting.")
         self._retain(option, exercise.revisions[-1])

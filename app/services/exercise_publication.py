@@ -36,7 +36,7 @@ class Release:
         content = [
             self.details,
             self.action,
-            len(self.listing.revisions) if self.listing else 0,
+            self.listing.revision_number if self.listing else 0,
         ]
         return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 

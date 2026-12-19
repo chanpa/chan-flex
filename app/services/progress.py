@@ -168,6 +168,23 @@ def _activity_calendar(finish_dates: Iterable[date], today: date) -> dict:
     }
 
 
+def _record_author(session: WorkoutSession, record: dict) -> str | None:
+    # Cardio records identify a position. Strength combines completed sets.
+    occurrence_id = record.get("workout_exercise_id")
+    positions = (
+        {occurrence_id}
+        if occurrence_id
+        else {row.workout_exercise_id for row in session.sets if row.completed}
+    )
+    authors = {
+        (option.get("exercise") or {}).get("author")
+        for option in session.prescription or ()
+        if option.get("exercise_id") == record["exercise_id"]
+        and option.get("workout_exercise_id") in positions
+    }
+    return authors.pop() if len(authors) == 1 else None
+
+
 class ProgressService:
     def __init__(self, session: AsyncSession):
         self.session = session
@@ -260,15 +277,10 @@ class ProgressService:
             streak_anchor -= timedelta(days=7)
 
         record_data = await self.get_personal_records(user_id, timezone_name=zone_name)
-        prescriptions = {session.id: session.prescription or [] for session in sessions}
+        sessions_by_id = {session.id: session for session in sessions}
         for record in record_data["recent_records"]:
-            occurrence_id = record.get("workout_exercise_id")
-            for option in prescriptions.get(record["session_id"], ()):
-                if occurrence_id and option.get("workout_exercise_id") != occurrence_id:
-                    continue
-                if option.get("exercise_id") == record["exercise_id"]:
-                    record["author"] = (option.get("exercise") or {}).get("author")
-                    break
+            if session := sessions_by_id.get(record["session_id"]):
+                record["author"] = _record_author(session, record)
 
         start, end = _resolve_date_range(
             range_key,
