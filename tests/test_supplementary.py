@@ -240,3 +240,34 @@ async def test_oldest_first_manual_archive_and_no_invented_history(
         assert not re.search(
             r'href="/sessions/[a-f0-9-]+"', (await client.get("/sessions")).text
         )
+
+
+async def test_same_name_reminders_credit_selected_day(
+    anonymous_client, login_as, user, workout_with_exercise
+):
+    client = anonymous_client
+    with freeze_time("2026-03-23 13:00", real_asyncio=True):
+        login_as(client, user.id)
+        program = workout_with_exercise["program"]
+        plan = f"/programs/{program.id}"
+        regular = f"{plan}/workouts/{workout_with_exercise['workout'].id}"
+        source = (await client.post(regular + "/save")).headers["location"]
+        for _ in range(2):
+            path = (
+                await client.post(
+                    plan + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+                )
+            ).headers["location"]
+            await client.post(
+                path + "/edit", data={"role": "supplementary", "name": "Extra"}
+            )
+            await save(client, path, mode="days", every=3)
+        page = " ".join((await client.get("/")).text.split())
+        for day in (2, 3):
+            assert f"{program.name} · Extra · Day {day}" in page
+            assert f'aria-label="Start Extra in {program.name} · Day {day}"' in page
+        await finish(client, path)
+        due, upcoming = (await client.get("/")).text.split("Upcoming (")
+        assert "Extra · Day 2" in " ".join(due.split())
+        assert "Extra · Day 3" in " ".join(upcoming.split())
+        assert "Due 2026-03-26" in upcoming

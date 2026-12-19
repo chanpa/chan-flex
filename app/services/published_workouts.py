@@ -132,8 +132,8 @@ class PublishedWorkout:
         rule = self.recommendation or {}
         mode = rule.get("mode", "manual")
         if mode == "manual":
-            return "Manual only"
-        if mode == "weekdays":
+            label = "Manual only"
+        elif mode == "weekdays":
             label = ", ".join(rule["weekdays"])
         else:
             unit = "Regular finishes" if mode == "count" else mode

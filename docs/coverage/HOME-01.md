@@ -17,3 +17,5 @@
 `test_manual_supplementary_start_keeps_captured_role` keeps Next lift and the Sunday return date after Friday’s optional finish. `test_optional_run_activity_and_access` shows no Next Workout in a Supplementary-only Run. Local checks use SQLite. Live PostgreSQL remains unverified.
 
 `test_oldest_first_manual_archive_and_no_invented_history` compares due dates and verifies one start per placement. `test_manage_supplementary_reminder` expands Upcoming and disables a deferred reminder. Overdue ordering is covered through HTTP.
+
+`test_same_name_reminders_credit_selected_day` checks visible day numbers and distinct Start labels for two same-name copies due together. Finishing Day 3 leaves Day 2 due. This case uses HTTP.

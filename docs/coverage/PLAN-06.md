@@ -31,3 +31,5 @@
 `test_restart_review_identifies_supplementary_workouts` checks that the Community preview, published changes and personal adoption comparison label added, removed and renamed Supplementary Workouts. After adoption it reloads the copy to verify the new name appears under Supplementary Workouts and the removed name is gone. These labels have SQLite HTTP coverage only.
 
 `test_fixed_dates_actions_and_restart` restores a snoozed placement and checks its preferred placement. `test_review_supplementary_defaults` checks old and new rules and both adoption choices on a second account. These comparisons use HTTP.
+
+`test_manual_placement_preview_and_review` compares Before and After for a manual recommendation. `test_review_supplementary_defaults` follows a pre-schedule snapshot, verifies retaining or resetting a private date, and prevents transfer to ambiguous duplicates. Both use HTTP.
