@@ -2,6 +2,7 @@
 import sys
 import json
 import pathlib
+from urllib.parse import parse_qs
 
 db = json.loads(pathlib.Path(__file__).with_name("responses").read_text())
 key = (
@@ -54,7 +55,23 @@ if "--method" in sys.argv:
     db.setdefault("writes", []).append(key)
     pathlib.Path(__file__).with_name("responses").write_text(json.dumps(db))
     sys.exit(int(db.get("drop") == key))
-data = db[key]
+if key.startswith("pulls?") and key != "pulls?state=all&per_page=100":
+    query = parse_qs(key.split("?")[1])
+    head = query.get("head")
+    data = [
+        [
+            pr
+            for page in db["pulls?state=all&per_page=100"]
+            for pr in page
+            if pr["state"] == query["state"][0]
+            and (not head or head == ["chanpa:" + pr["head"]["ref"]])
+        ]
+    ]
+else:
+    data = db[key]
+with pathlib.Path(__file__).with_name("requests").open("a") as trace:
+    count = len(data) if "--paginate" in sys.argv else 1
+    trace.write((key + "\n") * max(1, count))
 # Commit an edit after serving a snapshot, just before a possible PATCH.
 edit = db.get("edit")
 if edit and edit["after"] == key and len(prs) == 2:

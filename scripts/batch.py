@@ -272,6 +272,48 @@ def verify(path, lock, batch, ticket, live):
         return latest
 
 
+def compact_result(args, batch):
+    import batch_inspect
+
+    active = [t for t in batch["tickets"] if t["stage"] != "merged"]
+    if args.action in {"init", "overlap"}:
+        outcome = "initialized" if args.action == "init" else f"overlap {args.mode}d"
+        step = f"status for #{active[0]['issue']}" if active else "audit"
+        return f"Batch #{args.parent} {outcome}. Next: {step}"
+    ticket = next(t for t in batch["tickets"] if t["issue"] == args.issue)
+    stage = ticket["stage"]
+    result = f"#{args.issue} {args.action} succeeded ({stage})"
+    if ticket.get("pr"):
+        result += f" PR #{ticket['pr']}"
+    if not active:
+        step = f"audit #{args.parent}"
+    elif stage == "merged":
+        step = f"check status for #{active[0]['issue']}"
+    elif ticket != active[0]:
+        step = f"check status and overlap permission for work alongside #{active[0]['issue']}"
+    elif ticket.get("blockers"):
+        step = "resolve recorded blockers and repeat prepare"
+    elif stage == "queued":
+        step = "check blockers and prepare"
+    elif stage == "implementing":
+        step = "record integrated head for review"
+    elif not approved(ticket):
+        step = "resolve review blockers and complete Standards and Spec reviews"
+    elif ticket.get("verified") != ticket["head"]:
+        step = "check status before running verify"
+    elif ticket.get("pending_body"):
+        step = "check show and reconcile pending edits before resuming publish"
+    elif batch_inspect.missing_evidence(ticket):
+        step = "fill evidence gaps and repeat publish"
+    elif stage == "verifying":
+        step = "monitor CI and run eligible before any authorized merge"
+    elif batch_inspect.awaiting_reconciliation(ticket):
+        step = "reconcile PR and CI run"
+    else:
+        step = "publish with current evidence"
+    return f"{result}. Next: {step}"
+
+
 def main():
     sys.dont_write_bytecode = True
     import batch_live as live
@@ -320,6 +362,13 @@ def main():
         record.add_argument("--" + name, type=int)
     for name in ("standards", "spec"):
         record.add_argument("--" + name, choices=["pass", "blocked"], action="append")
+    for action, command_parser in commands.choices.items():
+        if action not in {"show", "status", "handoff", "audit", "eligible"}:
+            command_parser.add_argument(
+                "--compact",
+                action="store_true",
+                help="Summarize the saved change and next step instead of printing JSON",
+            )
     args = parser.parse_args()
     if args.action == "record":
         for name in REVIEWS:
@@ -436,7 +485,14 @@ def main():
                         for k, v in vars(args).items()
                         if v is not None
                         and k
-                        not in {"parent", "action", "issue", "stage", "allow_overlap"}
+                        not in {
+                            "parent",
+                            "action",
+                            "issue",
+                            "stage",
+                            "allow_overlap",
+                            "compact",
+                        }
                     }
                     preceding = update(
                         batch,
@@ -460,7 +516,11 @@ def main():
             parser.error(str(err))
         if args.action != "show":
             save(path, batch)
-        print(json.dumps(batch, indent=2))
+        print(
+            compact_result(args, batch)
+            if getattr(args, "compact", False)
+            else json.dumps(batch, indent=2)
+        )
 
 
 if __name__ == "__main__":

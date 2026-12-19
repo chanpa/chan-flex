@@ -468,9 +468,18 @@ def test_audit_includes_previous_children_outside_scope(repo, tracker):
             conclusion="success",
         )
     ]
+    add_closed_pages(db)
+    pages = db["pulls?state=all&per_page=100"]
+    pages.reverse()
     db["issues/1"]["body"] = "## Acceptance criteria\n- [x] verified"
     save()
     assert "#1 verified" in repo(*BATCH, "audit", check=False).stdout
+    db["issues/2/dependencies/blocked_by"] = [[dict(number=1, state="closed")]]
+    save()
+    assert "Dependency #1" not in repo(*BATCH, "status").stdout
+    pages[-1].append(dict(pages[-1][0], number=501))
+    save()
+    assert "Dependency #1 unresolved" in repo(*BATCH, "status").stdout
 
 
 def test_prepare_refreshes_manual_blocks_and_open_prs(tmp_path, repo, tracker):
@@ -1278,6 +1287,11 @@ def test_delayed_ci_and_lost_merge(repo, publication, tmp_path, reviewed):
     merge += ("--authorize-merge",)
     assert "unresolved" in repo(*merge, check=False).stderr
     nodes.clear()
+    db["edit"] = dict(after="graphql", issue=False, body="Human edit")
+    path.write_text(json.dumps(db))
+    assert "PR changed" in repo(*merge, check=False).stderr
+    assert json.loads(path.read_text())["writes"] == ["pulls"]
+    del db["edit"]
     path.write_text(json.dumps(db))
     assert repo(*merge, "--head", "0" * 40, check=False).returncode
     assert json.loads(path.read_text()) == db
@@ -1793,7 +1807,7 @@ def test_pr_edit_during_publication(
         repo(*publication)
     path = tmp_path / "responses"
     db = json.loads(path.read_text())
-    pulls = "pulls?state=all&per_page=100"
+    pulls = "pulls?state=open&per_page=100"
     original = latest_pr(db)["body"]
     edited = "Contributor note " + original
     if timing == "during":
@@ -2057,3 +2071,72 @@ def test_workflow_stale_evidence(
     result = repo(*publication, check=False)
     assert result.returncode and "Evidence revision mismatch" in result.stderr
     assert workflow_state(repo, tmp_path) == before
+
+
+def add_closed_pages(db):
+    pages = db["pulls?state=all&per_page=100"]
+    for i in range(10):
+        pages.append([dict(pages[0][0], number=200 + i, body="Historical notes")])
+
+
+def test_bounded_inspection(repo, publication, tmp_path, reviewed):
+    resolve_publication(repo, publication, tmp_path)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    green_ci(db, reviewed, latest_pr(db)["head"]["ref"])
+    trace = tmp_path / "requests"
+    for large in (False, True):
+        if large:
+            add_closed_pages(db)
+        path.write_text(json.dumps(db))
+        for args in [("status",), ("handoff", "2")]:
+            trace.write_text("")
+            assert "CI 50 success" in repo(*BATCH, *args).stdout
+            reads = trace.read_text().splitlines()
+            assert len(reads) == 8
+            assert reads.count("issues/2") == 1
+            assert "pulls?state=all&per_page=100" not in reads
+
+
+def test_bounded_publication(repo, publication, tmp_path):
+    resolve_publication(repo, publication, tmp_path)
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    trace = tmp_path / "requests"
+    for large in (False, True):
+        if large:
+            add_closed_pages(db)
+        path.write_text(json.dumps(db))
+        trace.write_text("")
+        result = repo(*publication, "--compact").stdout
+        assert "#2" in result and "PR #10" in result and "evidence gaps" in result
+        assert "Historical notes" not in result
+        if not large:
+            small = result
+        else:
+            assert result == small
+        reads = trace.read_text().splitlines()
+        assert "pulls?state=all&per_page=100" not in reads
+        assert len(reads) == 6
+    db["pulls?state=all&per_page=100"][-1].append(
+        dict(latest_pr(db), number=500, state="closed")
+    )
+    path.write_text(json.dumps(db))
+    assert "ambiguous" in repo(*publication, check=False).stderr
+
+
+def test_compact_mutations(repo, reviewed):
+    record = (*BATCH, "record", "2", "review")
+    old = "history-only" * 3000
+    full = json.loads(repo(*record, "--note", old).stdout)
+    short = repo(*record, "--note", "ready", "--compact").stdout
+    assert "#2" in short and "review" in short and "verify" in short
+    assert len(short) < 200
+    shown = json.loads(repo(*BATCH, "show").stdout)
+    assert shown["tickets"][1]["history"][:-1] == full["tickets"][1]["history"]
+    assert old in str(shown) and "compact" not in shown["tickets"][1]["history"][-1]
+    bad = (*BATCH, "record", "2", "queued")
+    default = repo(*bad, check=False)
+    compact = repo(*bad, "--compact", check=False)
+    assert compact.returncode == default.returncode != 0
+    assert "Invalid stage" in compact.stderr and not compact.stdout

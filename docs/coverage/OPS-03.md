@@ -84,3 +84,10 @@ a failure, delayed verify allows authorized overlap but still blocks
 eligibility. Only successful CI without requested changes permits the
 eligibility check to pass. No merge or remote write occurs. Hosted Actions
 and tag publication remain outside this simulated PR rehearsal.
+
+For #262, `test_audit_includes_previous_children_outside_scope` in
+`tests/test_workflow.py` verifies a merge on page eleven with successful
+main CI. Status resolves the closed dependency and flags a second matching
+merge on that page. `test_delayed_ci_and_lost_merge` changes the PR body
+after review thread checks and confirms the authorized merge stops before
+writing. These simulations do not exercise live GitHub or release tags.

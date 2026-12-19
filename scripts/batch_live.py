@@ -62,6 +62,10 @@ def pulls():
     return pages("pulls?state=all&per_page=100")
 
 
+def open_pulls():
+    return pages("pulls?state=open&per_page=100")
+
+
 def linked(pr, number):
     return re.search(
         rf"^[ \t]*(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?[ \t]+"
@@ -83,9 +87,15 @@ def landed(number, prs):
     ]
 
 
-def inspect_issue(number, prs):
-    issue = api(f"issues/{number}")
+def inspect_issue(number, prs=None, *, issue=None, history=pulls):
+    if issue is None:
+        issue = api(f"issues/{number}")
     deps = pages(f"issues/{number}/dependencies/blocked_by")
+    if prs is None:
+        needs_history = issue["state"] != "open" or any(
+            d["state"] == "closed" for d in deps
+        )
+        prs = history() if needs_history else []
     blockers = [f"Assigned to {a['login']}" for a in issue["assignees"]]
     for label in issue.get("labels", []):
         if label["name"] in {
@@ -359,8 +369,9 @@ def checklist(body, criteria):
     return marks, "".join(lines)
 
 
-def issue_state(ticket, criteria):
-    issue = api(f"issues/{ticket['issue']}")
+def issue_state(ticket, criteria, *, issue=None):
+    if issue is None:
+        issue = api(f"issues/{ticket['issue']}")
     require(issue["state"] == "open", "Issue closed")
     marks, updated = checklist(issue["body"], criteria)
     # Marks are positional. Only a report matching a revised live checklist
@@ -421,7 +432,7 @@ def check_run_base(ticket, number, run_id):
         )
 
 
-def evidence(ticket, prs, *, allow_pending=False, observed_main=None):
+def evidence(ticket, prs, *, allow_pending=False, observed_main=None, issue=None):
     require("pending_body" not in ticket, "Finish publication for this revision")
     head = integrated(ticket, published=True, observed_main=observed_main)
     require(ticket.get("verified") == head, "Missing local verification. Run verify")
@@ -433,7 +444,7 @@ def evidence(ticket, prs, *, allow_pending=False, observed_main=None):
     if "criteria" in ticket:
         check_pr_identity(ticket, candidate)
         require(candidate["body"] == ticket["publication_body"], "PR changed")
-        issue_state(ticket, ticket["criteria"])
+        issue_state(ticket, ticket["criteria"], issue=issue)
     if "criteria" in ticket and not all(ticket["criteria"].values()):
         require(allow_pending and current_publication(ticket), "Partial PR changed")
     else:

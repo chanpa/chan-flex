@@ -235,3 +235,14 @@ reports the local pass even when GitHub is unavailable and identifies
 an unknown attempt when the checkpoint lacks an ID.
 These rehearsals substitute
 GitHub and Make targets. Live checks and host power loss remain untested.
+
+For #262, `test_bounded_inspection` and `test_bounded_publication` in
+`tests/test_workflow.py` compare one and eleven PR pages. Status and handoff
+read the issue once and take eight simulated reads each. Repeat publication
+takes six reads and returns the same short evidence-gap message. A closed
+PR reusing the branch on the last page blocks publication. See the
+[before and after counts](../testing.md#batch-tooling).
+`test_compact_mutations` verifies the ticket, review outcome and next step,
+preserved JSON history with a 36,000-character note, and unchanged failure
+status. `test_pr_edit_during_publication` checks that an intervening edit
+blocks confirmation. Live API traffic and latency remain unmeasured.

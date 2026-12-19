@@ -248,6 +248,29 @@ Both views use read-only observations. They neither refresh tracking
 refs nor record decisions. Resolve missing or stale observations with
 prepare or reconcile and check manual blockers before resuming.
 
+Add `--compact` to a mutation, for example
+`python3 scripts/batch.py PARENT verify ISSUE --compact`, for a short
+result and a suggested next step from the checkpoint. Use `status` for
+live blockers. Scripts can omit the flag for the original JSON, and
+`show` always returns the full checkpoint. Errors keep their exit status.
+
+The simulated GitHub trace for #262 counts one read per returned page
+(including one for an empty list) or individual CLI lookup. The fixture
+has two child pages, one open PR, successful CI and no dependencies.
+Adding ten unrelated closed PR pages gives these counts.
+
+| Command | Before, 1 page | Before, 11 pages | After, 1 page | After, 11 pages |
+| --- | ---: | ---: | ---: | ---: |
+| status | 9 | 19 | 8 | 8 |
+| handoff with inferred stories | 10 | 20 | 8 | 8 |
+| publish unchanged known PR | 6 | 46 | 6 | 6 |
+
+Inspection shares the issue response within the command. Repeat publication
+checks open PRs and closed PRs for the branch and confirms the result
+again after reading the checklist. Audit, closed dependencies, closed
+issues and discovery without a recorded PR can still require full history.
+These are simulated reads, not network timings or actual HTTP totals.
+
 After both reviews and verification, run
 `python3 scripts/batch.py PARENT publish ISSUE --evidence FILE`.
 Supply JSON with full reviewed SHAs, a summary, story IDs with validation
