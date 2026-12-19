@@ -15,7 +15,7 @@
         {% for session in sessions %}
             <li>
                 <a class="btn-primary" href="/sessions/{{ session.id }}">
-                    Resume {{ session.workout.name }}
+                    Resume {{ session.display_workout_name }}
                 </a>
             </li>
         {% endfor %}

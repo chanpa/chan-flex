@@ -13,11 +13,16 @@
                 class="absolute right-0 mt-2 z-10 bg-surface border border-theme p-2 whitespace-nowrap"
             >
                 <a class="btn-ghost block" href="/programs/new">New Program</a>
+                <a class="btn-ghost block" href="/workouts/new">New Workout</a>
                 <a class="btn-ghost block" href="/exercises/new"
                     >New Exercise</a
                 >
             </div>
         </details>
+    {% elif destination == "Workouts" %}
+        <a href="/workouts/new" class="btn-primary whitespace-nowrap"
+            >New Workout</a
+        >
     {% elif destination == "Exercises" %}
         <a
             href="/exercises/new{{ query_suffix }}"
@@ -30,7 +35,7 @@
         >
     {% endif %}
 </div>
-{{ tabs("Library destinations", [('Current', '/programs'), ('Programs', '/programs/mine'), ('Exercises', '/exercises/mine'), ('Saved', '/programs/saved'), ('Published', '/programs/published')], destination) }}
+{{ tabs("Library destinations", [('Current', '/programs'), ('Programs', '/programs/mine'), ('Workouts','/workouts'), ('Exercises', '/exercises/mine'), ('Saved', '/programs/saved'), ('Published', '/programs/published')], destination) }}
 {% if destination == "Programs" %}
     {{ tabs("Program filter", [('Unarchived', '/programs/mine'), ('Archived', '/programs?archived=true')], 'Archived' if archived else 'Unarchived') }}
 {% elif destination in ("Saved", "Published") %}

@@ -1,8 +1,17 @@
+import html
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.db.models import Program, User, Workout
+from app.db.models import Exercise, Program, User, Workout
+from app.db.models.exercise import Equipment
 from app.dependencies import get_db
 from app.repositories.program_repo import ProgramRepository
 
@@ -92,3 +101,264 @@ async def test_rejected_workout_creation_leaves_program_unchanged(
         assert program.name in response.text
     workouts = (await db_session.scalars(select(Workout.id))).all()
     assert workouts == [existing.id]
+
+
+async def test_library_workout_is_private_and_restores_with_edits(
+    client, db_session, login_as
+):
+    assert "/workouts" in (await client.get("/programs")).text
+    assert (await client.post("/workouts", data={"name": " "})).status_code == 422
+    assert (await client.post("/workouts", data={"name": "x" * 101})).status_code == 422
+    created = await client.post("/workouts", data={"name": "Daily balance"})
+    path = created.headers["location"]
+    assert path in (await client.get("/workouts")).text
+    assert "Daily balance" not in (await client.get("/programs")).text
+    assert (
+        await client.post(
+            path + "/edit", data={"name": "Core balance", "notes": "Before breakfast"}
+        )
+    ).status_code == 303
+    assert (await client.post(path + "/archive")).status_code == 303
+    assert path not in (await client.get("/workouts")).text
+    assert path in (await client.get("/workouts?archived=true")).text
+    assert 'href="/workouts?archived=true"' in (await client.get(path)).text
+    assert (await client.post(path + "/restore")).status_code == 303
+    detail = (await client.get(path)).text
+    assert "Core balance" in detail and "Before breakfast" in detail
+    assert '/start"' not in detail
+    other = User(google_id="other", email="other@test.com")
+    db_session.add(other)
+    await db_session.commit()
+    client.cookies.clear()
+    login_as(client, other.id)
+    assert path not in (await client.get("/workouts")).text
+    assert (await client.get(path)).status_code == 404
+    for action in ("archive", "restore", "edit", "exercises"):
+        assert (await client.post(f"{path}/{action}")).status_code == 404
+
+
+async def test_review_adopts_alternative_in_one_program_with_schedule_choice_and_history(
+    client, db_session, workout_with_exercise
+):
+    workout_with_exercise["exercise"].requirements = ["barbell", "plates", "rack"]
+    await db_session.commit()
+    exercise = workout_with_exercise["exercise"].id
+    source = (await client.post("/workouts", data={"name": "Press"})).headers[
+        "location"
+    ]
+
+    async def options(path):
+        return re.findall(
+            r'data-workout-exercise-id="([^"]+)"', (await client.get(path)).text
+        )
+
+    async def prescribe(**fields):
+        form = {"exercise_id": exercise, "sets": 1, "reps": 7, **fields}
+        assert (await client.post(source + "/exercises", data=form)).status_code == 303
+
+    await prescribe()
+    await prescribe(alternative_to=(await options(source))[0], notes="Short sets")
+    alternative = (await options(source))[1]
+
+    async def place(title):
+        program = (await client.post("/programs", data={"name": title})).headers[
+            "location"
+        ]
+        placed = await client.post(
+            program + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+        )
+        return program, placed.headers["location"]
+
+    program, first = await place("Home")
+    _, second = await place("Away")
+    assert (
+        await client.post(program + "/schedule", data={"Monday": first.split("/")[-1]})
+    ).status_code == 303
+    chosen = (await options(first))[1]
+    attempt = (await client.post(first + "/start")).headers["location"]
+    assert (
+        await client.post(attempt + "/choose", data={"option_id": chosen})
+    ).status_code == 303
+    log = re.search(r'data-set-url="([^"]+)"', (await client.get(attempt)).text)[1]
+    assert (
+        await client.post(log + "/log", data={"weight_kg": 12, "reps_completed": 7})
+    ).status_code == 200
+    await client.post(attempt + "/finish")
+    await prescribe(edit_id=alternative, sets=3, notes="Long sets")
+    assert "Long sets" not in (await client.get(first)).text
+
+    async def review():
+        page = await client.get(first + "/review")
+        assert page.status_code == 200
+        assert "Long sets" in page.text and "Short sets" in page.text
+        assert page.text.count("Barbell, Plates, Rack") == 4
+        return {"review": re.search(r'name="review"\s+value="([^"]+)"', page.text)[1]}
+
+    stale = await review()
+    await client.post(source + "/edit", data={"name": "Updated press"})
+    assert (await client.post(first + "/adopt", data=stale)).status_code == 409
+    stale = await review()
+    await client.post(first + "/edit", data={"name": "Local press"})
+    assert (await client.post(first + "/adopt", data=stale)).status_code == 409
+    assert "Local press" in (await client.get(first)).text
+    assert (await client.post(first + "/adopt", data=await review())).status_code == 303
+    assert "Long sets" in (await client.get(first)).text
+    assert "Short sets" in (await client.get(second)).text
+    assert re.search(
+        f'value="{first.split("/")[-1]}"\\s+selected', (await client.get(program)).text
+    )
+    past = (await client.get(attempt)).text
+    assert (
+        "Short sets" in past and "Long sets" not in past and "Updated press" not in past
+    )
+    again = (await client.post(first + "/start")).headers["location"]
+    active = (await client.get(again)).text
+    assert f'id="exercise-{chosen}"' in active and active.count("data-set-url=") == 3
+
+
+async def test_saved_alternative_editor_distinguishes_private_exercise(
+    client, db_session, workout_with_exercise, user
+):
+    shared = workout_with_exercise["exercise"]
+    private = Exercise(name=shared.name, is_shared=False, created_by=user.id)
+    db_session.add(private)
+    await db_session.commit()
+    program = workout_with_exercise["program"]
+    workout = workout_with_exercise["workout"]
+    original = f"/programs/{program.id}/workouts/{workout.id}"
+
+    async def options(path):
+        return re.findall(
+            r'data-workout-exercise-id="([^"]+)"', (await client.get(path)).text
+        )
+
+    (primary,) = await options(original)
+    added = await client.post(
+        original + "/exercises",
+        data={
+            "alternative_to": primary,
+            "exercise_id": private.id,
+            "sets": 2,
+            "reps": 8,
+        },
+    )
+    assert added.status_code == 303
+    saved = (await client.post(original + "/save")).headers["location"]
+    catalog, alternative = await options(saved)
+    for option, exercise, expected in [
+        (catalog, shared, False),
+        (alternative, private, True),
+    ]:
+        page = await client.get(saved, params={"edit_id": option})
+        selected = re.search(r'data-selected="([^"]+)"', page.text)[1]
+        selection = json.loads(html.unescape(selected))
+        assert selection["id"] == exercise.id
+        assert selection["private"] is expected
+
+
+async def test_review_same_name_replacement(
+    client, db_session, workout_with_exercise, user
+):
+    shared = workout_with_exercise["exercise"]
+    shared.public_author = "Avery"
+    shared.instructions = "Grip the bar"
+    private = Exercise(
+        name=shared.name,
+        is_shared=False,
+        created_by=user.id,
+        equipment=Equipment.DUMBBELL,
+        instructions="Press each side",
+    )
+    db_session.add(private)
+    await db_session.commit()
+    workouts = f"/programs/{workout_with_exercise['program'].id}/workouts"
+    original = f"{workouts}/{workout_with_exercise['workout'].id}"
+    source = (await client.post(original + "/save")).headers["location"]
+    placement = (
+        await client.post(workouts + "/copy", data={"source_id": source.split("/")[-1]})
+    ).headers["location"]
+    option = re.search(
+        r'data-workout-exercise-id="([^"]+)"', (await client.get(source)).text
+    )[1]
+    edited = await client.post(
+        source + "/exercises",
+        data={"exercise_id": private.id, "edit_id": option, "sets": 2, "reps": 8},
+    )
+    assert edited.status_code == 303
+    page = await client.get(placement + "/review")
+    current, proposed = page.text.split("Library source</h2>")
+    assert "barbell" in current and "Requirements unknown" in current
+    assert "dumbbell" in proposed
+    assert "Grip the bar" in current and "Press each side" in proposed
+    assert "Regression Exercise · By Avery" in current
+    assert "Regression Exercise" in proposed and ">Private<" in proposed
+
+
+@pytest.mark.parametrize("url", ["sqlite://", "postgresql://"])
+@pytest.mark.parametrize("direction", ["upgrade", "downgrade"])
+def test_workout_migration_offline_sql(url, direction):
+    revisions = ["20261219_sharing", "20261219_workouts"]
+    if direction == "downgrade":
+        revisions.reverse()
+    sql = subprocess.check_output(
+        [sys.executable, "-m", "alembic", direction, ":".join(revisions), "--sql"],
+        env={**os.environ, "DATABASE_URL": url},
+        text=True,
+    )
+    assert "workout_name" in sql and "source_option_id" in sql
+    if direction == "upgrade":
+        assert "ck_workout_owner" in sql and "UPDATE workout_sessions" in sql
+    else:
+        assert "program_id" in sql and "NOT NULL" in sql
+
+
+async def test_preview_duplicate_library_workouts_before_copying(
+    client, workout_with_exercise
+):
+    paths = []
+    for notes in ["Light", "Heavy"]:
+        response = await client.post(
+            "/workouts", data={"name": "Press", "notes": notes}
+        )
+        paths.append(response.headers["location"])
+    program = workout_with_exercise["program"].id
+    page = await client.get(f"/programs/{program}/workouts/new")
+    for number, path in enumerate(sorted(paths), 1):
+        label = f"Press ({number})"
+        assert label in page.text
+        assert f'href="{path}"' in page.text and f"Preview {label}" in page.text
+    await client.post("/workouts", data={"name": "Press (1)"})
+    page = await client.get(f"/programs/{program}/workouts/new")
+    for number in (1, 2, 3):
+        assert page.text.count(f"Preview Press ({number})") == 1
+
+
+def test_offline_downgrade_keeps_history_when_library_blocks_it():
+    sql = subprocess.check_output(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "downgrade",
+            "20261219_workouts:20261219_sharing",
+            "--sql",
+        ],
+        env={**os.environ, "DATABASE_URL": "sqlite://"},
+        text=True,
+    )
+    db = sqlite3.connect(":memory:")
+    try:
+        db.executescript("""
+            CREATE TABLE workouts(id, program_id, name, day_number, notes, is_archived, library_user_id);
+            INSERT INTO workouts VALUES ('w', NULL, 'Push', NULL, NULL, 0, 'user');
+            CREATE TABLE workout_sessions(id, workout_name);
+            INSERT INTO workout_sessions VALUES ('s', 'Historical name');
+            CREATE TABLE workout_exercises(id, source_option_id);
+        """)
+        with pytest.raises(sqlite3.IntegrityError):
+            db.executescript(sql)
+        assert db.execute("SELECT workout_name FROM workout_sessions").fetchone() == (
+            "Historical name",
+        )
+    finally:
+        db.close()

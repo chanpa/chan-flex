@@ -39,6 +39,7 @@ class WorkoutSession(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     workout_id: Mapped[str] = mapped_column(ForeignKey("workouts.id"), nullable=False)
+    workout_name: Mapped[str | None] = mapped_column(String(100))
     program_run_id: Mapped[str | None] = mapped_column(
         ForeignKey("program_runs.id"), nullable=True
     )
@@ -66,6 +67,10 @@ class WorkoutSession(Base):
     cardio_results: Mapped[list["CardioResult"]] = relationship(
         back_populates="session", cascade="all, delete-orphan"
     )
+
+    @property
+    def display_workout_name(self) -> str:
+        return self.workout_name or self.workout.name
 
     @property
     def is_finished(self) -> bool:

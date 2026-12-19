@@ -15,3 +15,5 @@
 `test_created_program_can_stop_following_without_archiving` checks the Active Session guard, visibility in Programs, editing while stopped, retained history, and a fresh Run when following resumes.
 
 `test_old_stop_cannot_end_next_run` reloads Current, Programs and the Programs archive after stopping and restarting. A stopped original stays in Programs only. Following it again returns it to Current with a new completion URL. This comparison with a catalog copy has HTTP coverage only.
+
+The phone and desktop checks in `test_official_program_discovery_from_programs` visit Workouts and verify the active Library tab after reload. `test_library_workout_is_private_and_restores_with_edits` rejects blank and overlong names, creates a Workout without a Program and verifies it stays out of Current and another account’s Library.

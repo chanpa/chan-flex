@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "exercises/_source.html" import exercise_label, session_exercise_link, private_label %}
 {% import "sessions/_cardio.html" as cardio_ui %}
-{% block title %}{{ ws.workout.name }} — In Progress{% endblock %}
+{% block title %}{{ ws.display_workout_name }} — In Progress{% endblock %}
 
 {% block content %}
     <div class="top-container">
@@ -40,7 +40,7 @@
             <h1
                 class="display font-extrabold text-4xl sm:text-5xl uppercase tracking-tight leading-none"
             >
-                {{ ws.workout.name }}
+                {{ ws.display_workout_name }}
             </h1>
             <p
                 class="tag text-muted mt-2"

@@ -608,7 +608,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261219_sharing"
+            == "20261219_workouts"
         )
 
 
@@ -1097,6 +1097,7 @@ async def test_official_upgrade_review_preserves_history(
     )
     assert "Goblet Squat" in (await client.get(preview)).text
     assert "Goblet Squat" not in (await client.get(first)).text
+    assert "5×5 A" not in (await client.get("/workouts")).text
     assert (await client.post(f"{first}/start")).headers["location"] == history
     assert (await client.post(f"{history}/finish")).status_code == 303
     assert (await client.post(f"{copy}/archive")).status_code == 303

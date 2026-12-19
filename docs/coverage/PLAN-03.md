@@ -31,3 +31,5 @@ In `tests/test_workout_submissions.py`, the prescription cases of `test_only_edi
 `test_picker_ranks_exact_private_name_before_substrings` checks that an exact private name appears first despite ten alphabetically earlier partial matches and a difference in case.
 
 At 390px, `test_matching_private_and_shared_walks` checks that Private is fully visible in the picker for one of two Outdoor Walking results. Selecting the shared walk clears the label and selecting the private walk restores it. The saved Workout and Active Session identify the private walk. `test_inline_private_alternative` checks the same label on return from creation.
+
+`test_save_and_copy_workout_preserves_order_targets_and_private_edits` checks repeated cardio occurrences in order, distance, incline and notes in both copies. `test_saved_workout_restores_equipment_and_refuses_foreign_copy` checks that the original barbell, plates and rack survive a catalog edit. `test_reuse_workout_and_review_library_changes` adds a dumbbell alternative in the Library editor.

@@ -39,3 +39,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_adopt_reviewed_exercise` rejects a missing selection revision and stale add and replacement requests, including malformed sets. It keeps the original cue, description and video until adoption and rejects stale adoption. After withdrawal the Workout shows the adopted details, the ongoing Session keeps its starting cue and both active and finished views mark the listing unavailable without linking it. Progress retains the logged 42 kg result. `test_exercise_consent_across_alternatives` keeps a follower’s reviewed cue after withdrawal. Exercise revision adoption has HTTP coverage only.
 
 `test_review_shows_changed_alternative_requirements[author]` swaps same-name alternatives and checks both the revision comparison and restart review identify the removed and added Exercises by reviewed author.
+
+`test_followed_workout_and_runs_keep_prescription_and_history` checks a fresh follow leaves Intervals out of Library. `test_official_upgrade_review_preserves_history` upgrades twice, checks 5×5 A stays out of Library and resumes the same placement and session.

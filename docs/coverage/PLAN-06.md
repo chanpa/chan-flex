@@ -21,3 +21,5 @@
 `test_restart_and_adoption_keep_reviewed_alternatives_and_records` exercises both sources. A change to an alternative’s Exercise type rejects adoption and preserves the original Workout. After adoption a 45 kg set beats the prior 40 kg best while history keeps the earlier name. `test_finished_session_keeps_name_and_progress_after_rename` checks the previous label in history and the performance under the new label in Progress.
 
 `test_review_shows_changed_alternative_requirements` checks that the preview, restart review and adoption comparison show an alternative changing from unknown requirements to an adjustable bench even when its Exercise revision stays the same. It also checks a description-only edit appears in the review.
+
+`test_library_workout_is_private_and_restores_with_edits` restores the edited name and notes. `test_saved_workout_restores_equipment_and_refuses_foreign_copy` restores the original equipment and denies another account access to copy, save, review and adoption.

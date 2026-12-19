@@ -15,6 +15,8 @@ class WorkoutCreate(BaseModel):
         name = form.get("name", "").strip()
         if not name:
             raise ValueError("Name is required")
+        if len(name) > 100:
+            raise ValueError("Workout name must be at most 100 characters")
         return cls(name=name, notes=form.get("notes") or None)
 
 

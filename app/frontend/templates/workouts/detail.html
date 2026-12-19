@@ -1,22 +1,28 @@
 {% extends "base.html" %}
 {% from "exercises/_source.html" import exercise_label, exercise_link, reviewed_details %}
 {% from "sessions/_cardio.html" import measurements %}
-{% block title %}{{ workout.name }} — {{ program.name }}{% endblock %}
+{% block title %}
+    {{ workout.name }}
+    — {{ program.name if program else "Workouts" }}
+{% endblock %}
 
 {% block content %}
+    {% set parent = '/programs/' ~ program.id if program else '/workouts?archived=true' if workout.is_archived else '/workouts' %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
             <a href="/programs">Library</a>
             /
-            <a href="/programs/{{ program.id }}">{{ program.name }}</a>
+            <a href="{{ parent }}"
+                >{{ program.name if program else "Workouts" }}</a
+            >
             /
             <span class="breadcrumb-active">{{ workout.name }}</span>
         </nav>
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             <form
                 method="post"
-                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
+                action="{{ collection }}/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
                 class="shrink-0"
             >
                 <button
@@ -26,11 +32,13 @@
                     {{ "Restore Workout" if workout.is_archived else "Archive Workout" }}
                 </button>
             </form>
-            <a
-                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
-                href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}%2Fworkouts%2F{{ workout.id }}"
-                >View Workout Progress</a
-            >
+            {% if program %}
+                <a
+                    class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
+                    href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}%2Fworkouts%2F{{ workout.id }}"
+                    >View Workout Progress</a
+                >
+            {% endif %}
         </div>
     </div>
 
@@ -75,27 +83,79 @@
                 </div>
             {% endif %}
         </div>
-        {% set status = program_status(program, current_user.timezone) %}
-        {% with paused_only=true %}
-            {% include "programs/_run.html" %}
-        {% endwith %}
-        {% if status.can_start(workout) %}
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                class="mt-5 sm:mt-6"
-            >
-                <button
-                    type="submit"
-                    class="btn-primary min-h-11 w-full sm:w-auto sm:px-6"
+        {% if available %}
+            {% if program %}
+                <form
+                    class="mt-4"
+                    method="post"
+                    action="{{ collection }}/{{ workout.id }}/save"
                 >
-                    ▶ Start
-                </button>
-            </form>
-        {% elif workout.is_archived %}
-            <span class="tag text-muted">Archived Workout</span>
-        {% elif program.is_archived %}
-            <span class="tag text-muted">Program archived</span>
+                    <button class="btn-ghost">Save to Library</button>
+                </form>
+                {% if workout.source_workout_id %}
+                    <a
+                        class="btn-ghost"
+                        href="/workouts/{{ workout.source_workout_id }}"
+                        >Library source · copied revision
+                        {{ workout.source_revision[:8] }}</a
+                    >
+                    <a
+                        class="btn-ghost"
+                        href="{{ collection }}/{{ workout.id }}/review"
+                        >Review source changes</a
+                    >
+                {% endif %}
+            {% endif %}
+            <details class="mt-4">
+                <summary class="btn-ghost cursor-pointer">Edit Workout</summary>
+                <form
+                    class="space-y-3 mt-4"
+                    method="post"
+                    action="{{ collection }}/{{ workout.id }}/edit"
+                >
+                    <label class="block"
+                        >Workout Name<input
+                            class="input-field"
+                            required
+                            maxlength="100"
+                            name="name"
+                            value="{{ workout.name }}"
+                    /></label>
+                    <label class="block"
+                        >Workout notes<textarea
+                            class="input-field"
+                            name="notes"
+                        >
+{{ workout.notes or '' }}</textarea
+                        >
+                    </label>
+                    <button class="btn-primary">Save Workout</button>
+                </form>
+            </details>
+        {% endif %}
+        {% if program %}
+            {% set status = program_status(program, current_user.timezone) %}
+            {% with paused_only=true %}
+                {% include "programs/_run.html" %}
+            {% endwith %}
+            {% if status.can_start(workout) %}
+                <form
+                    method="post"
+                    action="{{ collection }}/{{ workout.id }}/start"
+                    class="mt-5 sm:mt-6"
+                >
+                    <button
+                        type="submit"
+                        class="btn-primary min-h-11 w-full sm:w-auto sm:px-6"
+                    >
+                        ▶ Start
+                    </button>
+                </form>
+            {% elif workout.is_archived %}
+                <span class="tag text-muted">Archived Workout</span>
+            {% elif program.is_archived %}
+                <span class="tag text-muted">Program archived</span>
+            {% endif %}
         {% endif %}
     </div>
 
@@ -157,7 +217,7 @@
                                                                 <form
                                                                     method="post"
                                                                     data-move
-                                                                    action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/move/{{ direction }}"
+                                                                    action="{{ collection }}/{{ workout.id }}/exercises/{{ we.id }}/move/{{ direction }}"
                                                                 >
                                                                     <button
                                                                         id="move-{{ we.id }}-{{ direction }}"
@@ -208,7 +268,7 @@
                                     {% if available %}
                                         <form
                                             method="post"
-                                            action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/delete"
+                                            action="{{ collection }}/{{ workout.id }}/exercises/{{ we.id }}/delete"
                                             data-exercise-name="{{ label }}"
                                             onsubmit="return confirm(`Remove ${this.dataset.exerciseName}?`)"
                                             class="shrink-0"
@@ -226,7 +286,7 @@
                                 {% if available and we.exercise.revisions and not we.exercise.is_archived and we.reviewed_exercise and we.exercise.revisions[-1].revision != we.reviewed_exercise.revision %}
                                     <form
                                         method="post"
-                                        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises/{{ we.id }}/adopt"
+                                        action="{{ collection }}/{{ workout.id }}/exercises/{{ we.id }}/adopt"
                                         class="mb-4"
                                     >
                                         <input
@@ -427,11 +487,13 @@
                     {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
                 </h2>
                 <form method="get" action="/exercises/new">
-                    <input
-                        type="hidden"
-                        name="program_id"
-                        value="{{ program.id }}"
-                    />
+                    {% if program %}
+                        <input
+                            type="hidden"
+                            name="program_id"
+                            value="{{ program.id }}"
+                        />
+                    {% endif %}
                     <input
                         type="hidden"
                         name="workout_id"
@@ -487,7 +549,7 @@
             {% endif %}
             <form
                 method="post"
-                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/exercises"
+                action="{{ collection }}/{{ workout.id }}/exercises"
                 id="add-exercise-form"
                 class="hidden"
             >

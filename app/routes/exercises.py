@@ -330,7 +330,8 @@ async def create_exercise(
 
     await db.commit()
 
-    if program_id and workout_id:
+    if workout_id:
+        prefix = f"/programs/{program_id}" if program_id else ""
         params = {
             key: request.query_params[key]
             for key in ("edit_id", "alternative_to")
@@ -338,7 +339,7 @@ async def create_exercise(
         }
         params["new_exercise"] = exercise_id
         return RedirectResponse(
-            f"/programs/{program_id}/workouts/{workout_id}?{urlencode(params)}#exercise-editor",
+            f"{prefix}/workouts/{workout_id}?{urlencode(params)}#exercise-editor",
             status_code=303,
         )
     library = request.url.replace(path="/exercises/mine").remove_query_params("offset")

@@ -347,3 +347,38 @@ async def test_start_and_archive_respect_commit_order(
                 )
                 is None
             )
+
+
+async def test_saved_workout_restores_equipment_and_refuses_foreign_copy(
+    client, db_session, workout_with_exercise, login_as
+):
+    exercise = workout_with_exercise["exercise"]
+    exercise.requirements = ["barbell", "plates", "rack"]
+    await db_session.commit()
+    item = workout_with_exercise["workout"]
+    original = f"/programs/{item.program_id}/workouts/{item.id}"
+    source = (await client.post(original + "/save")).headers["location"]
+    await client.post(source + "/archive")
+    exercise.requirements = ["barbell", "plates"]
+    await db_session.commit()
+    await client.post(source + "/restore")
+    assert "Barbell, Plates, Rack" in (await client.get(source)).text
+    copy_form = {"source_id": source.split("/")[-1]}
+    placement = (
+        await client.post(f"/programs/{item.program_id}/workouts/copy", data=copy_form)
+    ).headers["location"]
+    assert "Barbell, Plates, Rack" in (await client.get(placement)).text
+    other = User(google_id="visitor", email="visitor@test.com")
+    db_session.add(other)
+    await db_session.commit()
+    client.cookies.clear()
+    login_as(client, other.id)
+    program = (await client.post("/programs", data={"name": "Mine"})).headers[
+        "location"
+    ]
+    assert (
+        await client.post(program + "/workouts/copy", data=copy_form)
+    ).status_code == 404
+    assert (await client.post(original + "/save")).status_code == 404
+    assert (await client.get(placement + "/review")).status_code == 404
+    assert (await client.post(placement + "/adopt")).status_code == 404

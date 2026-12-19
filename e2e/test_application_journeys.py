@@ -2394,7 +2394,14 @@ async def test_official_program_discovery_from_programs(browser_app):
                         }"""
                     )
                     assert all(0 < alpha < 255 for alpha in fills), fills
-                    labels = ["Current", "Programs", "Exercises", "Saved", "Published"]
+                    labels = [
+                        "Current",
+                        "Programs",
+                        "Workouts",
+                        "Exercises",
+                        "Saved",
+                        "Published",
+                    ]
                     for label in labels:
                         await destinations.get_by_role(
                             "link", name=label, exact=True

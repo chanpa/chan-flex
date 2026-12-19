@@ -823,6 +823,7 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
     await db_session.commit()
     fresh = (await client.post(follow_url(listing))).headers["location"]
     assert fresh != copy
+    assert "Intervals" not in (await client.get("/workouts")).text
     assert "Updated guidance." in (await client.get(fresh)).text
     assert "Increase effort when ready." in (await client.get(copy)).text
     assert (await client.get(history)).status_code == 200
@@ -1666,3 +1667,49 @@ async def test_legacy_follow_rejects_unicode_casefold_collision(
     }
     await db_session.commit()
     assert (await client.post(follow_url(community_listing))).status_code == 409
+
+
+async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
+    client, listing
+):
+    original = (await client.post(follow_url(listing))).headers["location"]
+    workout = findall(
+        f'href="({original}/workouts/[a-f0-9-]+)"', (await client.get(original)).text
+    )[0]
+    source = (await client.post(workout + "/save")).headers["location"]
+    assert source in (await client.get("/workouts")).text
+    copies = []
+    for title in ("Weekends", "Travel"):
+        program = (await client.post("/programs", data={"name": title})).headers[
+            "location"
+        ]
+        assert (
+            source.split("/")[-1] in (await client.get(program + "/workouts/new")).text
+        )
+        placement = (
+            await client.post(
+                program + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+            )
+        ).headers["location"]
+        copies.append(placement)
+        page = (await client.get(placement)).text
+        assert source in page and "Warm up first." in page
+        assert (
+            page.index("Dumbbell Bench Press")
+            < page.index("First interval")
+            < page.index("Second interval")
+        )
+        assert "0.3 km" in page and "4%" in page
+    assert (
+        await client.post(copies[0] + "/edit", data={"name": "Local change"})
+    ).status_code == 303
+    assert "Local change" in (await client.get(copies[0])).text
+    for other in (workout, source, copies[1]):
+        assert "Local change" not in (await client.get(other)).text
+    await client.post(source + "/archive")
+    assert (
+        await client.post(
+            program + "/workouts/copy", data={"source_id": source.split("/")[-1]}
+        )
+    ).status_code == 409
+    assert "First interval" in (await client.get(copies[1])).text
