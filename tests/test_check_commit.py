@@ -169,6 +169,9 @@ def test_branch_push_checks_committed_scope_and_separates_cache(checkout, monkey
     git("update-ref", "refs/remotes/origin/main", "HEAD")
     assert HEALTH in push()  # Same tree, different base.
     commit_file("alembic/versions/change.py")
+    assert "upgrade" in push()
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    commit_file("app/official_program_templates_v2.py")
     monkeypatch.setenv("FAIL_SUITE", "upgrade or migration or downgrade")
     with pytest.raises(subprocess.CalledProcessError):
         push()

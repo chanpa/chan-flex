@@ -262,7 +262,7 @@ def status(parent, batch, *, worker=None, read=live.api):
             )
         if not later and batch["overlap"] and queued_clear:
             print(
-                f"While CI runs, prepare #{queued['issue']} with --allow-overlap "
+                f"If CI is still running, prepare #{queued['issue']} with --allow-overlap "
                 "only if independent and authorized. Hold shared edits until merge."
             )
         print("Next: monitor CI and run eligible before any authorized merge")

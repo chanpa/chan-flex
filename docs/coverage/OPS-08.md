@@ -266,7 +266,8 @@ All nine hook cases passed. The two real suites passed separately
 For #308, `test_branch_push_checks_committed_scope_and_separates_cache`
 uses a real Git checkout and recording uv to check an earlier commit on
 the branch, changed bases, health, privacy and migration selection, and a
-failed migration retry. `test_verify_requires_integrated_head` checks that
+failed migration retry when only a versioned catalog input changed.
+`test_verify_requires_integrated_head` checks that
 the batch supplies the reviewed base. The cancellation suite checks
 that a moved main invalidates the focused result and
 `test_focused_cache_never_substitutes_for_full_verification` verifies that

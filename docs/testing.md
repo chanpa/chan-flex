@@ -52,8 +52,8 @@ Push branches from a clean checkout of the commit being pushed. Fetch
 To reproduce either run, use `make verify-focused BASE="$(git merge-base HEAD origin/main)"`.
 
 This checks coverage consistency, Ruff, formatting and health. The committed
-diff selects migration tests for Alembic and database changes, plus privacy
-and ownership tests for application, migration and seed changes. Selection
+diff selects migration tests for Alembic, database and versioned catalog
+inputs under `app/`, plus privacy and ownership tests for application, migration and seed changes. Selection
 includes deletions and both sides of renames. Run the specific tests for
 your behavior as you work, including any affected browser journey. For data
 and access changes, also run the relevant migration and privacy cases if the
