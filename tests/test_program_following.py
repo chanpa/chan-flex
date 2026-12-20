@@ -722,11 +722,6 @@ async def test_follow_resolves_cardio_when_the_published_name_is_taken(
         )
     await db_session.commit()
     followed = await client.post(follow_url(listing))
-    if official_alias_taken:
-        assert followed.status_code == 409
-        assert "Treadmill Walking" in followed.text
-        assert "Mixed Plan" not in (await client.get("/programs")).text
-        return
     assert followed.status_code == 303
     copy = followed.headers["location"]
     detail = await client.get(copy)
@@ -1945,3 +1940,34 @@ async def test_reviewed_bodyweight_hold_keeps_its_setup(
     assert "No extra equipment" in (await client.get(url)).text
     discover = await client.get("/discover/programs?setup=bodyweight")
     assert url + "?" in discover.text
+
+
+async def test_reserved_choice_reuses_bound_id_after_rename(
+    client, db_session, listing, user
+):
+    from app.tendon_workouts_v1 import listings
+
+    _, knee = next(listings())
+    listing.workouts = knee["workouts"]
+    db_session.add(
+        Exercise(
+            id="original",
+            official_key="Wall Sit",
+            name="Seated wall hold",
+            strength_unit="seconds",
+            equipment=Equipment.BODYWEIGHT,
+        )
+    )
+    await db_session.commit()
+    followed = await client.post(follow_url(listing))
+    assert followed.status_code == 303
+    copy = await ProgramRepository(db_session).get_by_id(
+        followed.headers["location"].split("/")[-1], user.id
+    )
+    choice = next(
+        row for row in copy.workouts[0].exercises if row.prescribed_name == "Wall Sit"
+    )
+    assert choice.exercise_id == "original"
+    assert choice.reviewed_exercise["id"] == "original"
+    assert choice.seconds == 30
+    assert "original" in (await client.get("/discover/exercises?isometric=true")).text

@@ -101,17 +101,12 @@ class Exercise(Base):
     is_archived: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()
     )
+    official_key: Mapped[str | None] = mapped_column(Text)
     source_id: Mapped[str | None] = mapped_column(String(36), unique=True)
     public_author: Mapped[str | None] = mapped_column(String(100))
     revisions: Mapped[list[dict] | None] = mapped_column(JSON)
     __table_args__ = (
-        Index(
-            "uq_shared_name",
-            "name",
-            unique=True,
-            sqlite_where=text("is_shared AND source_id IS NULL"),
-            postgresql_where=text("is_shared AND source_id IS NULL"),
-        ),
+        Index("uq_official_key", "official_key", unique=True),
         Index(
             "uq_personal_name",
             "created_by",

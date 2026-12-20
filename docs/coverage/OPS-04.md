@@ -7,3 +7,5 @@
 ## Other evidence and remaining checks
 
 [Docker rollout rehearsal](../../rehearsals/test_rollout.py) checks failed pull, changed database, rejection of an empty current schema during migration and readiness, failed backups, recovery before migration, installed image and saved record after upgrade and separate restore on SQLite and PostgreSQL. Real schema changes need a separate rehearsal.
+
+`test_upgrade_preserves_bindings_and_allows_corrected_retry` migrates from the prior revision on SQLite and PostgreSQL. Ambiguous aliases, unsupported measurements and a creator at a reserved ID stop the upgrade with diagnostics. The old revision and name survive failure. Correcting the data allows retry, preserves the bookmark and enforces unique keys. The PostgreSQL fixture uses a 64-character revision column because an earlier revision exceeds Alembic’s default 32. Fresh PostgreSQL installation remains open for #334.

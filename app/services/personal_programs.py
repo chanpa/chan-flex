@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.db.models import Exercise, Program, Workout
 from app.db.models.exercise import Equipment, ExerciseType
 from app.db.models.official_program import recommended_rest_days
-from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME
+from app.exercise_catalog import DEFAULT_EXERCISES_BY_ID, DEFAULT_EXERCISES_BY_NAME
 from app.official_program_templates_v1 import ProgramTemplate
 from app.repositories.exercise_repo import ExerciseRepository
 from app.services.activity_types import (
@@ -18,7 +18,7 @@ from app.services.activity_types import (
     MEASUREMENT_UNITS,
     exercise_supported_measurements,
 )
-from app.services.exercise_revisions import compatible, official_id, reviewed_exercise
+from app.services.exercise_revisions import compatible, reviewed_exercise
 from app.services.plan_writes import PlanUnavailable
 from app.services.program_catalog import CatalogListing
 from app.services.published_workouts import (
@@ -108,44 +108,51 @@ async def validate_publication(
     names = {option.name for option in options if not option.exercise}
     ids = await _resolve_exercise_ids(db, names, source)
     required = {option.exercise["id"] for option in options if option.exercise}
+    reserved = {
+        identity: DEFAULT_EXERCISES_BY_ID[identity]
+        for identity in required
+        if source == "official" and identity in DEFAULT_EXERCISES_BY_ID
+    }
+    keys = [definition["official_key"] for definition in reserved.values()]
     existing = {
         e.id: e
         for e in await db.scalars(
             select(Exercise)
             .options(selectinload(Exercise.muscles))
-            .where(Exercise.is_shared, Exercise.id.in_(required | set(ids.values())))
+            .where(
+                Exercise.is_shared,
+                Exercise.id.in_(required | set(ids.values()))
+                | Exercise.official_key.in_(keys),
+            )
         )
     }
-    legacy = {
-        (option.name, option.saved_equipment): reviewed_exercise(
+    bound = {e.official_key: e.id for e in existing.values() if e.official_key}
+    resolved = {
+        option.reference: option.exercise
+        or reviewed_exercise(
             existing[ids[option.name]],
             published_name=option.name,
             published_equipment=option.saved_equipment,
         )
         for option in options
-        if not option.exercise
     }
     for option in options:
-        details = option.exercise or legacy[option.name, option.saved_equipment]
+        details = resolved[option.reference]
         key = details["id"]
-        if (
-            key not in existing
-            and source == "official"
-            and key == official_id(option.name)
-        ):
-            definition = DEFAULT_EXERCISES_BY_NAME.get(option.name)
-            if definition:
+        definition = reserved.get(key)
+        if definition:
+            key = bound.get(definition["official_key"], key)
+            if key not in existing:
                 repository = ExerciseRepository(db)
-                for name in (option.name, f"{option.name} (Official)"):
-                    await repository.create(
-                        {**definition, "name": name, "id": key}, user_id=None
-                    )
-                    if exercise := await repository.get_by_id(key):
-                        existing[key] = exercise
-                        break
+                await repository.create(definition, user_id=None)
+                if exercise := await repository.get_by_id(key):
+                    existing[key] = exercise
+            if key != details["id"]:
+                resolved[option.reference] = {**details, "id": key}
         exercise = existing.get(key)
         if (
             not exercise
+            or (definition and exercise.official_key != definition["official_key"])
             or exercise.is_archived
             or not compatible(exercise, details)
             or (
@@ -178,7 +185,7 @@ async def validate_publication(
             raise PlanUnavailable(
                 f'The published Exercise "{option.name}" is unavailable.'
             )
-    return legacy
+    return resolved
 
 
 async def _resolve_exercise_ids(
@@ -190,6 +197,8 @@ async def _resolve_exercise_ids(
         exercises = await db.execute(
             select(Exercise.name, Exercise.id).where(
                 legacy_or_seed,
+                Exercise.created_by.is_(None),
+                Exercise.official_key.is_not(None),
                 Exercise.name.in_(names),
             )
         )
@@ -214,14 +223,12 @@ async def _resolve_exercise_ids(
             Exercise.name.in_(matching),
         )
     )
-    existing = {exercise.name: exercise for exercise in found}
+    existing = list(found)
     exercise_ids = {}
     repository = ExerciseRepository(db)
     for name in sorted(names):
         if source == "community":
-            matches = [
-                e for e in existing.values() if e.name.casefold() == name.casefold()
-            ]
+            matches = [e for e in existing if e.name.casefold() == name.casefold()]
             if len(matches) != 1:
                 raise PlanUnavailable(
                     f'The published Exercise "{name}" is unavailable.'
@@ -233,30 +240,21 @@ async def _resolve_exercise_ids(
             aliases = {candidate.casefold() for candidate in candidates[name]}
             matches = [
                 e
-                for e in existing.values()
+                for e in existing
                 if e.name.casefold() in aliases and _matches_seed(e, definition)
             ]
             if len(matches) == 1:
                 exercise_ids[name] = matches[0].id
             elif not matches:
-                for candidate in candidates[name]:
-                    if candidate in existing:
-                        continue
-                    created = await repository.create(
-                        {**definition, "name": candidate}, user_id=None
+                await repository.create(definition, user_id=None)
+                created = await db.scalar(
+                    select(Exercise).where(
+                        Exercise.official_key == definition["official_key"],
+                        legacy_or_seed,
                     )
-                    if created:
-                        exercise_ids[name] = created
-                        break
-                    concurrent = await db.scalar(
-                        select(Exercise).where(
-                            legacy_or_seed,
-                            Exercise.name == candidate,
-                        )
-                    )
-                    if concurrent and _matches_seed(concurrent, definition):
-                        exercise_ids[name] = concurrent.id
-                        break
+                )
+                if created and _matches_seed(created, definition):
+                    exercise_ids[name] = created.id
         if name not in exercise_ids:
             raise PlanUnavailable(f'The published Exercise "{name}" is unavailable.')
     return exercise_ids
@@ -269,6 +267,8 @@ def _matches_seed(existing: Exercise, definition: dict) -> bool:
     )
     return (
         existing.created_by is None
+        and existing.public_author is None
+        and existing.official_key in (None, definition["official_key"])
         and existing.exercise_type
         == definition.get("exercise_type", ExerciseType.STRENGTH)
         and existing.activity_type == activity

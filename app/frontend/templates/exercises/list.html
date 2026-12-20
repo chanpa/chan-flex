@@ -31,6 +31,11 @@
                     class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
                 >
                     <div class="flex gap-2 mb-3 sm:mb-4 flex-wrap">
+                        {% if exercise.is_shared %}
+                            <span class="tag text-muted"
+                                >{{ 'Community' if exercise.created_by else 'Official' }}</span
+                            >
+                        {% endif %}
                         {% if exercise.is_archived %}
                             <span class="tag text-muted">Archived</span>
                         {% endif %}

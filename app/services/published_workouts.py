@@ -37,6 +37,12 @@ class PublishedOption:
     requirements: frozenset[str] | None
 
     @property
+    def reference(self):
+        if self.exercise:
+            return self.exercise["id"], self.exercise["revision"]
+        return self.name, self.saved_equipment
+
+    @property
     def requirements_label(self) -> str:
         return describe_requirements(
             sorted(self.requirements) if self.requirements is not None else None
@@ -252,7 +258,7 @@ def snapshot_workout(workout: Workout, releases: dict) -> dict:
 def build_workouts(
     program_id: str | None,
     workouts: list[PublishedWorkout],
-    legacy: dict[tuple[str, str | None], dict],
+    resolved: dict[tuple[str, str | None], dict],
     previous: dict[str, Workout] | None = None,
 ) -> list[Workout]:
 
@@ -282,12 +288,9 @@ def build_workouts(
             notes=workout.notes,
             exercises=[
                 WorkoutExercise(
-                    exercise_id=(
-                        option.exercise or legacy[option.name, option.saved_equipment]
-                    )["id"],
+                    exercise_id=resolved[option.reference]["id"],
                     published_equipment={
-                        "exercise": option.exercise
-                        or legacy[option.name, option.saved_equipment],
+                        "exercise": resolved[option.reference],
                         "requirements": sorted(option.requirements)
                         if option.requirements is not None
                         else None,

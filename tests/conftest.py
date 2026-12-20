@@ -110,7 +110,9 @@ def pytest_collection_modifyitems(config, items):
         selected = [
             item
             for item in items
-            if {"race_posts", "request_database"}.intersection(item.fixturenames)
+            if {"race_posts", "request_database", "migration_url"}.intersection(
+                item.fixturenames
+            )
         ]
         config.hook.pytest_deselected(
             items=[item for item in items if item not in selected]
