@@ -125,7 +125,7 @@ async def catalog_listing(request, listing, community_listing, follower):
 
 
 def follow_url(listing):
-    return f"/programs/discover/{listing.id}/follow"
+    return f"/discover/programs/{listing.id}/follow"
 
 
 @pytest.fixture
@@ -167,7 +167,7 @@ async def test_preview_offers_only_my_copies(
     follow = follow_url(catalog_listing)
     foreign = (await anonymous_client.post(follow)).headers["location"]
 
-    url = f"/programs/discover/{catalog_listing.id}"
+    url = f"/discover/programs/{catalog_listing.id}"
     preview = (await client.get(url)).text
     assert foreign not in preview
     assert "Start fresh" in preview
@@ -188,7 +188,7 @@ async def test_preview_offers_only_my_copies(
 async def test_old_catalog_preview_cannot_restore_a_later_run(client, catalog_listing):
     copy = (await client.post(follow_url(catalog_listing))).headers["location"]
     assert (await client.post(f"{copy}/archive")).status_code == 303
-    url = f"/programs/discover/{catalog_listing.id}"
+    url = f"/discover/programs/{catalog_listing.id}"
     action, fields = preview_restore_form((await client.get(url)).text, copy)
     assert (await client.post(action, data=fields)).headers["location"] == copy
     assert (await client.post(f"{copy}/archive")).status_code == 303
@@ -196,7 +196,7 @@ async def test_old_catalog_preview_cannot_restore_a_later_run(client, catalog_li
     stale = await client.post(action, data=fields)
     assert stale.status_code == 409
     assert "archived Run has changed" in stale.text
-    assert copy in (await client.get("/programs?archived=true")).text
+    assert copy in (await client.get("/programs/archived")).text
     current, fields = preview_restore_form((await client.get(url)).text, copy)
     assert (await client.post(current, data=fields)).headers["location"] == copy
 
@@ -204,7 +204,7 @@ async def test_old_catalog_preview_cannot_restore_a_later_run(client, catalog_li
 async def test_preview_restores_the_selected_archived_copy(
     client, catalog_listing, two_archived_copies
 ):
-    url = f"/programs/discover/{catalog_listing.id}"
+    url = f"/discover/programs/{catalog_listing.id}"
     (older, monday, history), (newer, friday, _) = two_archived_copies
     preview = (await client.get(url)).text
     assert "Start fresh" in preview
@@ -240,7 +240,7 @@ async def test_preview_starts_fresh_once_and_keeps_archives_and_history(
             "description": "New edition",
         }
     await db_session.commit()
-    preview = await client.get(f"/programs/discover/{catalog_listing.id}")
+    preview = await client.get(f"/discover/programs/{catalog_listing.id}")
     assert "Start fresh" in preview.text
     follow = follow_url(catalog_listing)
     fresh = (await client.post(follow)).headers["location"]
@@ -249,7 +249,7 @@ async def test_preview_starts_fresh_once_and_keeps_archives_and_history(
     detail = (await client.get(fresh)).text
     assert "New edition" in detail
     assert "Clear schedule" not in detail and "Private day" not in detail
-    past = (await client.get("/programs?archived=true")).text
+    past = (await client.get("/programs/archived")).text
     for copy, _, history in two_archived_copies:
         assert copy != fresh and copy in past
         assert "Private day" in (await client.get(copy)).text
@@ -288,7 +288,7 @@ async def test_restart_review_identifies_supplementary_workouts(
     listing.snapshot = snapshot(after)
     listing.revision = 2
     await db_session.commit()
-    preview = await client.get(f"/programs/discover/{listing.id}")
+    preview = await client.get(f"/discover/programs/{listing.id}")
     assert (await client.post(f"{copy}/archive")).status_code == 303
     review = await client.post(f"{copy}/restore")
     changes = publication_changes(preview.text, review.text)
@@ -360,7 +360,7 @@ async def test_follow_and_adopt_preserve_repeated_exercise_and_alternative(
         )
         html = compact_html((await client.get(url)).text)
         assert "Warm up first" in html
-        assert findall(r'href="/exercises/([a-f0-9-]+)"', html) == [
+        assert findall(r'href="/discover/exercises/([a-f0-9-]+)"', html) == [
             lift.id,
             other.id,
             lift.id,
@@ -568,14 +568,14 @@ async def test_restart_review_cannot_apply_to_a_later_run(
 
 
 async def test_missing_listing_rejects_preview_and_catalog_actions(client):
-    preview = "/programs/discover/missing"
+    preview = "/discover/programs/missing"
     assert (await client.get(preview)).status_code == 404
     for action in ("save", "unsave", "follow"):
         assert (await client.post(f"{preview}/{action}")).status_code == 404
 
 
 async def withdraw_after_preview(client, observer, community_listing):
-    preview = f"/programs/discover/{community_listing.id}"
+    preview = f"/discover/programs/{community_listing.id}"
     assert (await client.get(preview)).status_code == 200
     async with AsyncSession(observer) as author:
         listing = await author.get(CommunityProgram, community_listing.id)
@@ -596,7 +596,7 @@ async def test_public_actions_recheck_withdrawal_after_preview(
     )
     assert blocked.status_code == 404
     assert "Intervals" not in blocked.text
-    assert preview not in (await client.get("/programs/discover")).text
+    assert preview not in (await client.get("/discover/programs")).text
     assert "Mixed Plan" not in (await client.get("/programs/saved")).text
     assert "Mixed Plan" not in (await client.get("/programs/published")).text
     assert "Mixed Plan" not in (await client.get("/programs")).text
@@ -654,7 +654,7 @@ async def test_withdrawal_blocks_preview_confirmation_but_allows_personal_restor
             restore, data={**review_fields(stale), "choice": choice}
         )
         assert result.status_code == 404
-    assert copy in (await client.get("/programs?archived=true")).text
+    assert copy in (await client.get("/programs/archived")).text
     kept = await client.post(
         review_action(personal), data={**review_fields(personal), "choice": "keep"}
     )
@@ -673,7 +673,7 @@ async def test_preview_scopes_matching_listing_ids_by_source(
     assert (await client.post(f"{copy}/archive")).status_code == 303
     listing.id = community_listing.id
     await db_session.commit()
-    official_preview = f"/programs/discover/{listing.id}"
+    official_preview = f"/discover/programs/{listing.id}"
     assert copy not in (await client.get(official_preview)).text
     restore = f"{copy}/restore"
     rejected = await client.post(restore, data={"listing_id": listing.id})
@@ -802,13 +802,13 @@ async def test_follow_restore_race_keeps_archive(
         restored, followed = await race_posts(restore, follow)
         assert restored.status_code == followed.status_code == 303
         assert followed.headers["location"] == copy
-        assert "Mixed Plan" not in (await client.get("/programs?archived=true")).text
+        assert "Mixed Plan" not in (await client.get("/programs/archived")).text
     else:
         followed, restored = await race_posts(follow, restore)
         assert followed.status_code == 303
         assert followed.headers["location"] != copy
         assert restored.status_code == 409
-        assert "Mixed Plan" in (await client.get("/programs?archived=true")).text
+        assert "Mixed Plan" in (await client.get("/programs/archived")).text
     assert (await client.get("/programs")).text.count("Mixed Plan") == 1
 
 
@@ -845,7 +845,7 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
     assert (await client.get(history)).status_code == 200
     assert (await client.post(f"{copy}/restore")).status_code == 303
     assert "Recovery" not in (await client.get(copy)).text
-    assert "Recovery" in (await client.get(f"{copy}?archived_workouts=true")).text
+    assert "Recovery" in (await client.get(f"{copy}/workouts/archived")).text
 
     program_id = copy.rsplit("/", 1)[-1]
     runs = list(
@@ -882,7 +882,7 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
     assert replacement.source_listing_id == original.source_listing_id == listing.id
 
     assert (await client.post(f"{fresh}/archive")).status_code == 303
-    preview = await client.get(f"/programs/discover/{listing.id}")
+    preview = await client.get(f"/discover/programs/{listing.id}")
     assert f'action="{fresh}/restore?ended_run=' in preview.text
     assert f'action="{copy}/restore?ended_run=' in preview.text
     assert (await client.post(f"{fresh}/restore")).status_code == 303
@@ -915,10 +915,10 @@ async def test_discover_matches_each_position_and_follow_keeps_options(
         }
     ]
     await db_session.commit()
-    discover = "/programs/discover?equipment=barbell"
+    discover = "/discover/programs?equipment=barbell"
     assert listing.name not in (await client.get(discover)).text
     assert listing.name in (await client.get(discover + "&equipment=machine")).text
-    preview = await client.get(f"/programs/discover/{listing.id}")
+    preview = await client.get(f"/discover/programs/{listing.id}")
     assert "Slow press" in preview.text
     assert "3 sets × 8 reps" in " ".join(preview.text.split())
     copy = (await client.post(follow_url(listing))).headers["location"]
@@ -973,7 +973,7 @@ async def test_weekday_assignments_are_private_to_each_copy(
     await db_session.commit()
     client.cookies.clear()
     login_as(client, person.id)
-    preview = await client.get(f"/programs/discover/{listing.id}")
+    preview = await client.get(f"/discover/programs/{listing.id}")
     assert preview.status_code == 200
     assert first not in preview.text
     assert "Weekly schedule" not in preview.text
@@ -991,7 +991,7 @@ async def test_weekday_assignments_are_private_to_each_copy(
 
 
 async def compare_update(client, listing, copy):
-    preview = await client.get(f"/programs/discover/{listing.id}")
+    preview = await client.get(f"/discover/programs/{listing.id}")
     assert preview.status_code == 200
     assert (await client.post(f"{copy}/archive")).status_code == 303
     review = await client.post(f"{copy}/restore")
@@ -1141,14 +1141,16 @@ async def test_legacy_optional_fields_and_mixed_equipment(
         listing.snapshot = {**listing.snapshot, "workouts": workouts}
         source = "community"
     await db_session.commit()
-    discover = f"/programs/discover?source={source}&equipment="
+    discover = f"/discover/programs?source={source}&equipment="
     assert listing.name in (await client.get(discover + "dumbbell")).text
     assert listing.name in (await client.get(discover + "machine")).text
     assert listing.name not in (await client.get(discover + "barbell")).text
-    preview = await client.get(f"/programs/discover/{listing.id}")
+    preview = await client.get(f"/discover/programs/{listing.id}")
     assert "2 sets × 8 reps" in " ".join(preview.text.split())
     assert "s rest" not in preview.text
-    assert "None" not in preview.text.split("1. Presses", 1)[1].split("</ol>", 1)[0]
+    html = compact_html(preview.text)
+    assert "Workout 01" in html
+    assert "None" not in html.split("Workout 01", 1)[1].split("</ol>", 1)[0]
 
 
 async def test_verified_requirements_per_option(client, db_session, catalog_listing):
@@ -1214,7 +1216,7 @@ async def test_verified_requirements_per_option(client, db_session, catalog_list
     else:
         listing.snapshot = {**listing.snapshot, "workouts": workouts}
     await db_session.commit()
-    preview = await client.get(f"/programs/discover/{listing.id}")
+    preview = await client.get(f"/discover/programs/{listing.id}")
     assert ("Pull-up bar" in preview.text) == official
     assert preview.text.count("Requirements unknown") == (10 if official else 11)
     assert preview.text.count("Treadmill") == 1
@@ -1251,8 +1253,8 @@ async def test_setup_filters_require_one_verified_option_at_every_position(
         await db_session.commit()
 
     async def matches(setup):
-        response = await client.get(f"/programs/discover?setup={setup}")
-        return f"/programs/discover/{listing.id}?" in response.text
+        response = await client.get(f"/discover/programs?setup={setup}")
+        return f"/discover/programs/{listing.id}?" in response.text
 
     await publish(pull, squat)
     assert not await matches("barbell")
@@ -1307,7 +1309,7 @@ async def test_setup_is_private_to_a_personal_program(
     client, catalog_listing, follower, community_listing, login_as
 ):
     follower_id = follower.id
-    url = f"/programs/discover/{catalog_listing.id}"
+    url = f"/discover/programs/{catalog_listing.id}"
 
     def selected(page):
         return findall(r'<option\s+value="([^"]*)"\s+selected', page.text)
@@ -1396,7 +1398,7 @@ async def test_setup_uses_reviewed_options_in_new_and_existing_copies(
     else:
         listing.snapshot = {**listing.snapshot, "workouts": workouts}
     await db_session.commit()
-    url = f"/programs/discover/{listing.id}"
+    url = f"/discover/programs/{listing.id}"
     preview = await client.get(url + "?setup=" + setup)
     assert gear in preview.text
     assert "Pull-up bar" in preview.text
@@ -1457,7 +1459,7 @@ async def test_community_setup_uses_published_requirements_when_catalog_changes(
         "workouts": [{"name": "Training", "exercises": [position]}],
     }
     await db_session.commit()
-    assert listing.name in (await client.get("/programs/discover?setup=barbell")).text
+    assert listing.name in (await client.get("/discover/programs?setup=barbell")).text
     copy = (await client.post(follow_url(listing), data={"setup": "barbell"})).headers[
         "location"
     ]
@@ -1500,7 +1502,7 @@ async def test_publication_keeps_reviewed_exercise_after_rename(
     await db_session.commit()
     client.cookies.clear()
     login_as(client, follower.id)
-    public = await client.get(f"/programs/discover/{listing.id}")
+    public = await client.get(f"/discover/programs/{listing.id}")
     assert "Pause on the box." in public.text
     copy = (await client.post(follow_url(listing))).headers["location"]
     workout = await single_workout_url(client, copy)
@@ -1626,7 +1628,10 @@ async def test_restart_and_adoption_keep_reviewed_alternatives_and_records(
     assert (await client.post(action, data=form)).headers["location"] == copy
     after = await workout()
     assert "Lower slowly." in after and "Pause at the bottom." not in after
-    assert findall(r'href="/exercises/([a-f0-9-]+)"', after) == [press.id, row.id]
+    assert findall(r'href="/discover/exercises/([a-f0-9-]+)"', after) == [
+        press.id,
+        row.id,
+    ]
     new_session = await perform(45)
     assert "previous best 40 kg" in " ".join(
         (await client.get(new_session)).text.split()
@@ -1845,9 +1850,9 @@ async def test_republish_legacy_machine_with_unknown_requirements(
     saved = listing.snapshot["workouts"][0]["exercises"][0]
     assert saved["equipment"] == saved["exercise"]["equipment"] == "machine"
     assert saved["requirements"] is None
-    url = f"/programs/discover/{listing.id}"
+    url = f"/discover/programs/{listing.id}"
     assert "Rope attachment" in (await client.get(url)).text
-    assert url not in (await client.get("/programs/discover?setup=full_gym")).text
+    assert url not in (await client.get("/discover/programs?setup=full_gym")).text
 
 
 async def test_legacy_follow_rejects_unicode_casefold_collision(
@@ -1936,7 +1941,7 @@ async def test_reviewed_bodyweight_hold_keeps_its_setup(
         "workouts": [{"name": "Training", "exercises": [option]}],
     }
     await db_session.commit()
-    url = f"/programs/discover/{community_listing.id}"
+    url = f"/discover/programs/{community_listing.id}"
     assert "No extra equipment" in (await client.get(url)).text
-    discover = await client.get("/programs/discover?setup=bodyweight")
+    discover = await client.get("/discover/programs?setup=bodyweight")
     assert url + "?" in discover.text

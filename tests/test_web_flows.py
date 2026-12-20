@@ -39,7 +39,7 @@ async def test_landing_page_and_protected_routes(anonymous_client, client):
         assert dashboard.status_code == 200
         assert "Test User" in dashboard.text
         assert 'href="/programs/new"' in dashboard.text
-        assert 'href="/programs/discover"' in dashboard.text
+        assert 'href="/discover/programs"' in dashboard.text
 
 
 async def test_signed_out_dashboard_addresses_hide_training(
@@ -88,7 +88,7 @@ async def test_exercise_create_validation_and_search(client, db_session, user):
         follow_redirects=False,
     )
     assert created.status_code == 303
-    assert created.headers["location"] == "/exercises/mine"
+    assert created.headers["location"] == "/exercises"
 
     exercise = await db_session.scalar(
         select(Exercise).where(Exercise.name == "Test Squat")
@@ -378,9 +378,12 @@ async def test_custom_exercises_are_shared_across_users(
 
     login_as(client, other_user.id)
 
-    listing = await client.get("/exercises", params={"search": "Owner Only"})
+    listing = await client.get("/discover/exercises", params={"search": "Owner Only"})
     search = await client.get("/exercises/search", params={"q": "Owner Only"})
-    detail = await client.get(f"/exercises/{private_exercise.id}")
+    legacy = await client.get(f"/exercises/{private_exercise.id}")
+    assert legacy.status_code == 303
+    assert legacy.headers["location"] == f"/discover/exercises/{private_exercise.id}"
+    detail = await client.get(legacy.headers["location"])
     attach = await client.post(
         f"/programs/{attacker_program.id}/workouts/{attacker_workout.id}/exercises",
         data={"exercise_id": private_exercise.id},

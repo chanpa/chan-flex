@@ -39,7 +39,7 @@ async def test_stop_after_completion_shows_latest_outcome(
     await client.post(f"{path}/complete/new")
     await client.post(f"{path}/restore")
     await client.post(f"{path}/archive")
-    past = (await client.get("/programs?archived=true")).text
+    past = (await client.get("/programs/archived")).text
     assert "Programs I created" in past
     assert "Stopped early" in past
     assert "Completed" not in past
@@ -65,7 +65,7 @@ async def test_concurrent_completion_blocks_start(
     assert completion.status_code == 303
     assert started.status_code == 409
     assert "archived" in started.text
-    assert "Completed" in (await client.get("/programs?archived=true")).text
+    assert "Completed" in (await client.get("/programs/archived")).text
 
 
 @pytest.mark.parametrize("days, due", [(7, False), (13, False), (14, True), (70, True)])
@@ -159,7 +159,7 @@ async def test_old_restart_cannot_restore_a_later_archive(
     assert first.status_code == second.status_code == 303
     await client.post(f"{path}/archive")
     assert (await client.post(restart)).status_code == 409
-    assert "Stopped early" in (await client.get("/programs?archived=true")).text
+    assert "Stopped early" in (await client.get("/programs/archived")).text
 
 
 @pytest.mark.parametrize(
@@ -185,7 +185,7 @@ async def test_old_stop_cannot_end_next_run(
             )
         )
         await db_session.commit()
-        path = (await client.post("/programs/discover/starter/follow")).headers[
+        path = (await client.post("/discover/programs/starter/follow")).headers[
             "location"
         ]
         assert (await client.post(f"{path}/following/stop")).status_code == 409
@@ -197,12 +197,12 @@ async def test_old_stop_cannot_end_next_run(
         assert (await client.post(url)).status_code == 303
         assert link not in (await client.get("/programs")).text
         mine = (await client.get("/programs/mine")).text
-        past = (await client.get("/programs?archived=true")).text
+        past = (await client.get("/programs/archived")).text
         assert (link in mine) == (action == "following/stop")
         assert (link in past) == (action == "archive")
         assert (await client.post(f"{path}/{restart}")).status_code == 303
         assert link in (await client.get("/programs")).text
-        assert link not in (await client.get("/programs?archived=true")).text
+        assert link not in (await client.get("/programs/archived")).text
         assert (link in (await client.get("/programs/mine")).text) == (not copy)
         detail = (await client.get(path)).text
         current = re.search(rf'action="({path}/complete/[^"]+)"', detail)[1]

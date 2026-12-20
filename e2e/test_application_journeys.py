@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from itsdangerous import TimestampSigner
 from playwright.async_api import async_playwright, expect
-from progress_helpers import select_exercise_metric
+from progress_helpers import assert_tab_spacing, select_exercise_metric
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
@@ -764,7 +764,7 @@ async def test_exercise_filters_persist_across_catalog_pages(browser_app):
                 ]
             )
             page = await context.new_page()
-            await page.goto(f"{browser_app['base_url']}/exercises")
+            await page.goto(f"{browser_app['base_url']}/discover/exercises")
 
             await page.locator('input[name="search"]').fill("Pagination Match")
             await page.locator('select[name="type"]').select_option("strength")
@@ -881,6 +881,35 @@ async def test_exercise_filters_persist_across_catalog_pages(browser_app):
             await browser.close()
 
 
+async def assert_exercise_anatomy(page, base_url):
+    await page.evaluate("document.fonts.ready")
+    card = page.get_by_role("region", name="Muscles worked")
+    legend = card.locator(".workout-muscle-map-legend")
+    await expect(legend.locator("p")).to_have_text(["Primary", "Secondary", "Tertiary"])
+    diagram = card.locator("svg")
+    await expect(diagram).to_be_visible()
+    for outline in ("outline", "outline_back"):
+        await expect(diagram.locator(f'use[href$="#{outline}"]')).to_have_count(1)
+    key = await legend.bounding_box()
+    image = await diagram.bounding_box()
+    bounds = await card.bounding_box()
+    assert key["x"] + key["width"] <= image["x"]
+    assert image["x"] + image["width"] <= bounds["x"] + bounds["width"]
+    workout = await page.context.new_page()
+    try:
+        await workout.set_viewport_size(page.viewport_size)
+        await workout.goto(base_url + "/discover/workouts/beginner-5x5-1")
+        await workout.evaluate("document.fonts.ready")
+        reference = workout.get_by_role("region", name="Muscles worked")
+        for actual, target in ((bounds, reference), (image, reference.locator("svg"))):
+            expected = await target.bounding_box()
+            for dimension in ("width", "height"):
+                assert actual[dimension] == pytest.approx(expected[dimension], abs=1)
+    finally:
+        await workout.close()
+    return card
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("viewport_name", "viewport"),
@@ -932,7 +961,7 @@ async def test_exercise_catalog_discovers_cardio_and_strength_on_mobile_and_desk
                 ]
             )
             page = await context.new_page()
-            await page.goto(f"{browser_app['base_url']}/exercises")
+            await page.goto(f"{browser_app['base_url']}/discover/exercises")
 
             await page.get_by_label("Type", exact=True).select_option("cardio")
             await page.get_by_role("button", name="Filter").click()
@@ -962,11 +991,12 @@ async def test_exercise_catalog_discovers_cardio_and_strength_on_mobile_and_desk
             await expect(
                 page.get_by_role("link", name="Track personal progress")
             ).to_be_visible()
-            await expect(page.locator(".exercise-muscle-anatomy")).to_have_count(0)
-            await expect(page.get_by_text("Muscles Worked")).to_have_count(0)
+            await expect(
+                page.get_by_role("region", name="Muscles worked")
+            ).to_have_count(0)
 
             await page.goto(
-                f"{browser_app['base_url']}/exercises?type=strength&activity_type=walking&search=Playwright"
+                f"{browser_app['base_url']}/discover/exercises?type=strength&activity_type=walking&search=Playwright"
             )
             await expect(
                 page.get_by_role("link", name="Playwright Bench Press")
@@ -975,12 +1005,15 @@ async def test_exercise_catalog_discovers_cardio_and_strength_on_mobile_and_desk
             await expect(page.locator('select[name="muscle"]')).to_be_visible()
             await expect(page.get_by_label("Activity", exact=True)).to_have_count(0)
 
+            await page.get_by_role("link", name="Playwright Bench Press").click()
+            await assert_exercise_anatomy(page, browser_app["base_url"])
+            await page.go_back()
             await page.locator('input[name="search"]').fill("Discovery")
             await page.get_by_role("button", name="Filter").click()
             await expect(page.get_by_text("No exercises found")).to_be_visible()
 
             await page.goto(
-                f"{browser_app['base_url']}/exercises?type=cardio&muscle=quads&category=strength&search={treadmill_name}"
+                f"{browser_app['base_url']}/discover/exercises?type=cardio&muscle=quads&category=strength&search={treadmill_name}"
             )
             await expect(page.get_by_role("link", name=treadmill_name)).to_be_visible()
         finally:
@@ -1032,14 +1065,73 @@ async def test_create_and_inspect_private_exercise(browser_app):
                 ]
             )
             page = await context.new_page()
-            await page.goto(f"{browser_app['base_url']}/exercises/mine")
+            await page.goto(f"{browser_app['base_url']}/exercises")
             await page.get_by_role("link", name="New Exercise").click()
+
+            roles = page.locator("dl").filter(has_text="Secondary")
+            await expect(roles.locator("dt")).to_have_text(
+                ["Primary", "Secondary", "Tertiary"]
+            )
+            await page.evaluate("document.fonts.ready")
+            for width in (320, 390, 1024, 1280):
+                await page.set_viewport_size({"width": width, "height": 800})
+                gaps = await page.evaluate(
+                    """() => {
+                        const fields = ["strength_unit", "category", "description"]
+                            .map(id => document.getElementById(id));
+                        return fields.map((field, i) => {
+                            const label = field.labels[0].getBoundingClientRect();
+                            const previous = i ? fields[i - 1] : document.getElementById("required-equipment");
+                            return [label.top - previous.getBoundingClientRect().bottom,
+                                    field.getBoundingClientRect().top - label.bottom];
+                        });
+                    }"""
+                )
+                assert gaps == [[20, 8]] * 3, (width, gaps)
+                assert await roles.evaluate(
+                    """guide => [...guide.querySelectorAll("dt")].every(term => {
+                        const description = term.nextElementSibling.getBoundingClientRect();
+                        const label = term.getBoundingClientRect();
+                        return term.scrollWidth <= term.clientWidth &&
+                            label.right < description.left &&
+                            description.right <= guide.getBoundingClientRect().right + 1;
+                    })"""
+                ), width
 
             await page.get_by_role("button", name="Create Exercise").click()
             await expect(page.get_by_text("Name is required")).to_be_visible()
 
+            category = page.get_by_role("combobox", name="Equipment category")
+            summary = page.locator("#required-equipment summary")
+            await category.select_option("barbell")
+            await expect(summary).to_contain_text("Barbell, Plates")
+            await summary.click()
+            bench = page.get_by_role("checkbox", name="Adjustable bench")
+            await bench.check()
+            await category.select_option("dumbbell")
+            await expect(summary).to_contain_text("Dumbbells, Adjustable bench")
+            await bench.uncheck()
+            await category.select_option("")
+            await summary.click()
+
+            await page.set_viewport_size({"width": 390, "height": 844})
+            await expect(summary).to_contain_text("Not specified")
+            await expect(page.locator("#required-equipment fieldset")).to_be_hidden()
+            await summary.click()
+            await page.get_by_role("checkbox", name="No extra equipment").check()
+            await expect(summary).to_contain_text("No extra equipment")
             await page.get_by_role("checkbox", name="Dumbbells").check()
             await page.get_by_role("checkbox", name="Adjustable bench").check()
+            await expect(
+                page.get_by_role("checkbox", name="No extra equipment")
+            ).not_to_be_checked()
+            rack = page.get_by_role("checkbox", name="Rack", exact=True)
+            await rack.check()
+            await expect(summary).to_contain_text("3 selected")
+            await rack.uncheck()
+            await summary.click()
+            await expect(summary).to_contain_text("Dumbbells, Adjustable bench")
+            await page.set_viewport_size({"width": 1280, "height": 800})
             await page.locator('input[name="name"]').fill("Personal Dumbbell Press")
             await page.locator('select[name="category"]').select_option("strength")
             await page.locator('select[name="equipment"]').select_option("dumbbell")
@@ -1049,8 +1141,9 @@ async def test_create_and_inspect_private_exercise(browser_app):
                 .select_option("chest")
             )
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
             await page.get_by_role("link", name="New Exercise").click()
+            await summary.click()
             await page.get_by_role("checkbox", name="Dumbbells").check()
             await page.get_by_role("checkbox", name="Adjustable bench").check()
             await page.locator('input[name="name"]').fill("Personal Dumbbell Press")
@@ -1103,6 +1196,8 @@ async def test_create_and_inspect_private_exercise(browser_app):
                 page.locator('.muscle-row select[name="muscles[2][role]"]')
             ).to_have_value("tertiary")
 
+            await expect(summary).to_contain_text("Dumbbells, Adjustable bench")
+            await summary.click()
             await expect(page.get_by_role("checkbox", name="Dumbbells")).to_be_checked()
             await page.locator('input[name="name"]').fill("Community Single Leg RDL")
             await page.locator('textarea[name="description"]').fill(
@@ -1119,10 +1214,8 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await first_row.locator('select[name$="[muscle]"]').select_option("quads")
             await first_row.locator('select[name$="[role]"]').select_option("primary")
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
 
-            await page.locator('input[name="search"]').fill("Community Single Leg RDL")
-            await page.get_by_role("button", name="Filter").click()
             exercise_link = page.get_by_role("link", name="Community Single Leg RDL")
             await expect(exercise_link).to_be_visible()
             await exercise_link.click()
@@ -1143,9 +1236,29 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await expect(
                 page.get_by_text("Dumbbells, Adjustable bench")
             ).to_be_visible()
+            editors = page.get_by_role("region", name="Exercise settings")
+            await expect(editors.locator("summary")).to_have_text(
+                ["Edit details", "Edit required equipment"]
+            )
+            publication = page.get_by_role("region", name="Community publication")
+            archive = page.get_by_role("button", name="Archive Exercise")
+            for width in (390, 1280):
+                await page.set_viewport_size({"width": width, "height": 844})
+                await page.evaluate("document.fonts.ready")
+                settings_box = await editors.bounding_box()
+                panel = await publication.bounding_box()
+                button = await archive.bounding_box()
+                assert panel["y"] >= settings_box["y"] + settings_box["height"]
+                assert button["y"] >= panel["y"] + panel["height"]
+                assert await archive.evaluate(
+                    "b => parseFloat(getComputedStyle(b).borderRadius) >= b.offsetHeight / 2"
+                )
+                assert await page.evaluate(
+                    "document.documentElement.scrollWidth <= innerWidth"
+                )
             await page.get_by_text("Edit required equipment").click()
             await expect(
-                page.get_by_role("combobox", name="Equipment", exact=True)
+                page.get_by_role("combobox", name="Equipment category", exact=True)
             ).to_have_value("dumbbell")
             await page.get_by_role("checkbox", name="Adjustable bench").uncheck()
             await page.get_by_role("button", name="Save equipment").click()
@@ -1162,16 +1275,19 @@ async def test_create_and_inspect_private_exercise(browser_app):
                     has_text="Brace and hinge from the hips"
                 )
             ).to_be_visible()
-            await expect(page.locator(".exercise-muscle-anatomy svg")).to_be_visible()
-            primary_group = page.locator("div.mb-4").filter(
-                has=page.get_by_text("Primary", exact=True)
-            )
-            await expect(primary_group.get_by_text("Quads", exact=True)).to_be_visible()
-            for role, muscle in (("Secondary", "Glutes"), ("Tertiary", "Hamstrings")):
-                group = page.locator("div.mb-4").filter(
+            card = await assert_exercise_anatomy(page, browser_app["base_url"])
+            for role, muscle, color in (
+                ("Primary", "Quads", "rgb(239, 68, 68)"),
+                ("Secondary", "Glutes", "rgb(250, 204, 21)"),
+                ("Tertiary", "Hamstrings", "rgb(34, 197, 94)"),
+            ):
+                await expect(
+                    card.locator(f'use[href$="#{muscle.lower()}"]')
+                ).to_have_css("fill", color)
+                row = page.locator("div.justify-between").filter(
                     has=page.get_by_text(role, exact=True)
                 )
-                await expect(group.get_by_text(muscle, exact=True)).to_be_visible()
+                await expect(row.get_by_text(muscle, exact=True)).to_be_visible()
             await expect(
                 page.get_by_role("link", name="▶ Watch Demo")
             ).to_have_attribute("href", "https://example.test/single-leg-rdl")
@@ -1199,7 +1315,7 @@ async def test_create_and_inspect_private_exercise(browser_app):
             )
             second_page = await second_context.new_page()
             await second_page.goto(
-                f"{browser_app['base_url']}/exercises?search=Community%20Single%20Leg%20RDL"
+                f"{browser_app['base_url']}/discover/exercises?search=Community%20Single%20Leg%20RDL"
             )
             await expect(
                 second_page.get_by_role("link", name="Community Single Leg RDL")
@@ -1215,13 +1331,19 @@ async def test_create_and_inspect_private_exercise(browser_app):
             preview_nav = page.get_by_role("navigation", name="Breadcrumb")
             await expect(
                 preview_nav.get_by_role("link", name="Exercises")
-            ).to_have_attribute("href", "/exercises/mine" + filters)
+            ).to_have_attribute("href", "/exercises" + filters)
             await page.get_by_role("link", name="Cancel").click()
             await expect(page).to_have_url(draft + filters)
             await page.get_by_label("Public author name").fill("Coach R")
             await page.get_by_role("button", name="Preview publication").click()
             await page.get_by_role("button", name="Publish Exercise").click()
             listing = page.url
+            await expect(
+                page.get_by_role("button", name="Save Exercise")
+            ).to_have_count(0)
+            await expect(
+                page.get_by_role("link", name="Open your Exercise")
+            ).to_have_attribute("href", urlparse(draft).path)
             program = browser_app["base_url"] + "/programs/" + browser_app["program_id"]
             await page.goto(f"{program}/workouts/{workout_id}")
             await page.get_by_placeholder("Search exercises...").fill("Coach R")
@@ -1245,10 +1367,11 @@ async def test_create_and_inspect_private_exercise(browser_app):
             await page.get_by_role("button", name="Withdraw Exercise").click()
             await second_page.goto(browser_app["base_url"] + "/programs/saved")
             await (
-                second_page.get_by_role("navigation", name="Content type")
+                second_page.get_by_role("navigation", name="Library destinations")
                 .get_by_role("link", name="Exercises")
                 .click()
             )
+            await second_page.get_by_role("link", name="Saved", exact=True).click()
             await expect(second_page.get_by_text("Unavailable")).to_be_visible()
             published_draft = draft + "?from_published=true"
             await page.goto(published_draft)
@@ -1368,7 +1491,7 @@ async def test_create_and_rediscover_custom_cardio_exercise(
             await page.locator('select[name="exercise_type"]').select_option("cardio")
 
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
 
             await page.goto(f"{browser_app['base_url']}/exercises/new")
             await page.locator('select[name="exercise_type"]').select_option("cardio")
@@ -1412,7 +1535,7 @@ async def test_create_and_rediscover_custom_cardio_exercise(
 
             await page.locator('input[name="name"]').fill(corrected_name)
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
 
             standard_name = f"Playwright Equipment-Free Walk {viewport_name}"
             await page.goto(f"{browser_app['base_url']}/exercises/new")
@@ -1423,9 +1546,7 @@ async def test_create_and_rediscover_custom_cardio_exercise(
             await expect(page.get_by_label("Floors climbed")).to_be_hidden()
             await page.get_by_label("Exercise Name").fill(standard_name)
             await page.get_by_role("button", name="Create Exercise").click()
-            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises/mine")
-            await page.locator('input[name="search"]').fill(standard_name)
-            await page.get_by_role("button", name="Filter").click()
+            await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
             await page.get_by_role("link", name=standard_name).click()
             await expect(page.get_by_text("Distance (km)")).to_be_visible()
             await expect(page.get_by_text("Floors climbed")).to_have_count(0)
@@ -1436,9 +1557,7 @@ async def test_create_and_rediscover_custom_cardio_exercise(
                 page.get_by_text("Required equipment · Requirements unknown")
             ).to_be_visible()
 
-            await page.goto(f"{browser_app['base_url']}/exercises/mine")
-            await page.locator('input[name="search"]').fill(exercise_name)
-            await page.get_by_role("button", name="Filter").click()
+            await page.goto(f"{browser_app['base_url']}/exercises")
             await page.get_by_role("link", name=exercise_name).click()
 
             await expect(
@@ -1460,8 +1579,9 @@ async def test_create_and_rediscover_custom_cardio_exercise(
             await expect(
                 page.get_by_role("paragraph").filter(has_text="Keep the stroke long")
             ).to_be_visible()
-            await expect(page.locator(".exercise-muscle-anatomy")).to_have_count(0)
-            await expect(page.get_by_text("Muscles Worked")).to_have_count(0)
+            await expect(
+                page.get_by_role("region", name="Muscles worked")
+            ).to_have_count(0)
             await expect(
                 page.get_by_role("link", name="▶ Watch Demo")
             ).to_have_attribute("href", "https://example.test/custom-rower")
@@ -1477,9 +1597,7 @@ async def test_create_and_rediscover_custom_cardio_exercise(
                 ]
             )
             second_page = await second_context.new_page()
-            await second_page.goto(f"{browser_app['base_url']}/exercises/mine")
-            await second_page.locator('input[name="search"]').fill(exercise_name)
-            await second_page.get_by_role("button", name="Filter").click()
+            await second_page.goto(f"{browser_app['base_url']}/exercises")
             await expect(
                 second_page.get_by_role("link", name=exercise_name)
             ).to_have_count(0)
@@ -1609,7 +1727,7 @@ async def test_removing_prescribed_exercise_keeps_order_and_session_history(
             await page.get_by_role("link", name="Browser Test Program").click()
             await page.get_by_role("link", name="Browser Test Workout").click()
 
-            prescription_links = page.locator("a[href^='/exercises/']")
+            prescription_links = page.locator("a[href^='/discover/exercises/']")
             await expect(prescription_links).to_have_count(2)
             await expect(prescription_links.nth(0)).to_have_text(
                 "Playwright Bench Press"
@@ -1625,7 +1743,7 @@ async def test_removing_prescribed_exercise_keeps_order_and_session_history(
                 "button", name="Remove Playwright Bench Press"
             ).click()
 
-            remaining_links = page.locator("a[href^='/exercises/']")
+            remaining_links = page.locator("a[href^='/discover/exercises/']")
             await expect(remaining_links).to_have_count(1)
             await expect(remaining_links.first).to_have_text("Playwright Back Squat")
             await expect(page.get_by_text("No exercises yet")).to_have_count(0)
@@ -2281,7 +2399,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             await page.get_by_role("button", name="Finish Workout").click()
             assert page.url.endswith(f"/sessions/{session_url.rsplit('/', 1)[-1]}")
             await expect(page.locator("#exercise-list")).to_have_count(0)
-            finished_names = page.locator("main a[href^='/exercises/']")
+            finished_names = page.locator("main a[href^='/discover/exercises/']")
             assert await finished_names.all_text_contents() == [
                 exercise_names[index] for index in [3, 1, 0, 2]
             ]
@@ -2312,7 +2430,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
             ) == [workout_exercise_ids[index] for index in completion_order]
             page.once("dialog", lambda dialog: dialog.accept())
             await page.get_by_role("button", name="Finish Workout").click()
-            finished_names = page.locator("main a[href^='/exercises/']")
+            finished_names = page.locator("main a[href^='/discover/exercises/']")
             assert await finished_names.all_text_contents() == [
                 exercise_names[index] for index in completion_order
             ]
@@ -2325,6 +2443,17 @@ async def open_section(page, width, name):
     if width == 390:
         await page.get_by_role("button", name="Navigation menu").click()
     await page.locator("header").get_by_role("link", name=name, exact=True).click()
+
+
+async def check_collection_tabs(tabs, width):
+    active = tabs.locator('[aria-current="page"]')
+    await expect(active).to_be_in_viewport(ratio=1)
+    await expect(active).to_have_css("border-bottom-width", "2px")
+    await expect(active).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    assert await active.evaluate(
+        "link => getComputedStyle(link).borderBottomColor === getComputedStyle(link).color"
+    )
+    await assert_tab_spacing(tabs.page, width)
 
 
 async def test_official_program_discovery_from_programs(browser_app):
@@ -2376,6 +2505,16 @@ async def test_official_program_discovery_from_programs(browser_app):
                         destinations.locator('[aria-current="page"]')
                     ).to_have_text("Current")
                     await page.get_by_text("Create", exact=True).click()
+                    links = page.locator("main details[open]").get_by_role("link")
+                    await expect(links).to_have_text(
+                        ["New Program", "New Workout", "New Exercise"]
+                    )
+                    for link in await links.all():
+                        await expect(link).to_have_css("text-align", "left")
+                        await expect(link).to_have_css("border-width", "0px")
+                    await expect(links.nth(1)).to_have_attribute(
+                        "href", "/workouts/new"
+                    )
                     await expect(
                         page.get_by_role("link", name="New Exercise")
                     ).to_have_attribute("href", "/exercises/new")
@@ -2383,25 +2522,11 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await expect(page).to_have_url(f"{base_url}/programs/new")
                     await page.go_back()
                     await page.reload()
-                    fills = await destinations.get_by_role("link").evaluate_all(
-                        """links => {
-                            const context = document.createElement('canvas').getContext('2d');
-                            return links.map(link => {
-                                context.clearRect(0, 0, 1, 1);
-                                context.fillStyle = getComputedStyle(link).backgroundColor;
-                                context.fillRect(0, 0, 1, 1);
-                                return context.getImageData(0, 0, 1, 1).data[3];
-                            });
-                        }"""
-                    )
-                    assert all(0 < alpha < 255 for alpha in fills), fills
                     labels = [
                         "Current",
                         "Programs",
                         "Workouts",
                         "Exercises",
-                        "Saved",
-                        "Published",
                     ]
                     for label in labels:
                         await destinations.get_by_role(
@@ -2421,20 +2546,84 @@ async def test_official_program_discovery_from_programs(browser_app):
                         await expect(
                             breadcrumb.locator('[aria-current="page"]')
                         ).to_have_text(label)
-                        if label == "Programs":
-                            await expect(
-                                page.get_by_role("link", name="New Program")
-                            ).to_have_attribute("href", "/programs/new")
-                        if label in ("Saved", "Published"):
+                        await page.evaluate("document.fonts.ready")
+                        await check_collection_tabs(destinations, width)
+                        if label in ("Programs", "Workouts", "Exercises"):
                             await expect(
                                 page.get_by_role(
-                                    "navigation", name="Content type"
-                                ).locator('[aria-current="page"]')
-                            ).to_have_text("Programs")
+                                    "link", name=f"+ New {label[:-1]}", exact=True
+                                )
+                            ).to_have_attribute("href", f"/{label.lower()}/new")
+                            views = page.get_by_role(
+                                "navigation", name=f"{label[:-1]} filter"
+                            )
+                            await expect(views.get_by_role("link")).to_have_text(
+                                ["Unarchived", "Archived", "Saved", "Published"]
+                            )
+                            for view in (
+                                "Unarchived",
+                                "Archived",
+                                "Saved",
+                                "Published",
+                            ):
+                                if view != "Unarchived":
+                                    await views.get_by_role(
+                                        "link", name=view, exact=True
+                                    ).click()
+                                selected = views.locator('[aria-current="page"]')
+                                await expect(selected).to_have_text(view)
+                                await expect(selected).to_be_in_viewport(ratio=1)
+                                await expect(selected).to_have_css(
+                                    "border-bottom-width", "0px"
+                                )
+                                await expect(selected).to_have_css("font-weight", "600")
+                                assert await selected.evaluate(
+                                    """link => {
+                                        const track = getComputedStyle(link.parentElement);
+                                        const fill = getComputedStyle(link).backgroundColor;
+                                        return fill !== track.backgroundColor &&
+                                            fill !== 'rgba(0, 0, 0, 0)';
+                                    }"""
+                                )
+                                await expect(
+                                    destinations.locator('[aria-current="page"]')
+                                ).to_have_text(label)
+                                await expect(
+                                    breadcrumb.locator('[aria-current="page"]')
+                                ).to_have_text(label)
+                                if view in ("Archived", "Saved", "Published"):
+                                    await expect(page).to_have_url(
+                                        f"{base_url}/{label.lower()}/{view.lower()}"
+                                    )
+                                if label == "Exercises":
+                                    await expect(
+                                        page.locator("#filter-form")
+                                    ).to_have_count(0)
+                                    await expect(
+                                        page.get_by_text("Private to you")
+                                    ).to_have_count(0)
+                                if account == "new":
+                                    message = page.get_by_text(
+                                        f"No {view.lower()} {label} yet.", exact=True
+                                    )
+                                    discover = page.get_by_role(
+                                        "link", name=f"Discover {label}", exact=True
+                                    )
+                                    await expect(message).to_be_visible()
+                                    await expect(discover).to_have_attribute(
+                                        "href", f"/discover/{label.lower()}"
+                                    )
+                                    text_box = await message.bounding_box()
+                                    link_box = await discover.bounding_box()
+                                    assert (
+                                        link_box["y"]
+                                        >= text_box["y"] + text_box["height"] + 16
+                                    )
                     await page.go_back()
                     await expect(
                         destinations.locator('[aria-current="page"]')
-                    ).to_have_text("Saved")
+                    ).to_have_text("Exercises")
+                    await expect(page).to_have_url(f"{base_url}/exercises/saved")
                     await destinations.get_by_role(
                         "link", name="Current", exact=True
                     ).click()
@@ -2447,9 +2636,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                         await page.get_by_role(
                             "link", name="Archived", exact=True
                         ).click()
-                        await expect(page).to_have_url(
-                            f"{base_url}/programs?archived=true"
-                        )
+                        await expect(page).to_have_url(f"{base_url}/programs/archived")
                         await expect(
                             destinations.locator('[aria-current="page"]')
                         ).to_have_text("Programs")
@@ -2459,7 +2646,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                         ).to_be_visible()
 
                     await open_section(page, width, "Discover")
-                    await expect(page).to_have_url(f"{base_url}/programs/discover")
+                    await expect(page).to_have_url(f"{base_url}/discover/programs")
                     catalogs = page.get_by_role(
                         "navigation", name="Discover destinations"
                     )
@@ -2469,6 +2656,42 @@ async def test_official_program_discovery_from_programs(browser_app):
                     await expect(
                         catalogs.locator('[aria-current="page"]')
                     ).to_have_text("Programs")
+                    breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
+                    for label in ("Workouts", "Exercises", "Programs"):
+                        await breadcrumb.get_by_role("link", name="Discover").click()
+                        await expect(page).to_have_url(f"{base_url}/discover")
+                        await expect(catalogs.get_by_role("link")).to_have_count(3)
+                        assert await page.evaluate(
+                            "document.documentElement.scrollWidth <= window.innerWidth"
+                        )
+                        await catalogs.get_by_role(
+                            "link", name=label, exact=True
+                        ).click()
+                        await expect(page).to_have_url(
+                            f"{base_url}/discover/{label.lower()}"
+                        )
+                    tab_positions = []
+                    for entity in ("Program", "Workout", "Exercise"):
+                        await catalogs.get_by_role("link", name=f"{entity}s").click()
+                        await expect(
+                            catalogs.locator('[aria-current="page"]')
+                        ).to_have_text(f"{entity}s")
+                        action = page.get_by_role(
+                            "link", name=f"+ New {entity}", exact=True
+                        )
+                        await expect(action).to_be_visible()
+                        await expect(action).to_have_attribute(
+                            "href", f"/{entity.lower()}s/new"
+                        )
+                        await page.evaluate("document.fonts.ready")
+                        await check_collection_tabs(catalogs, width)
+                        tab_positions.append(
+                            await catalogs.get_by_role("link").evaluate_all(
+                                "links => links.map(link => [link.offsetLeft, link.offsetTop])"
+                            )
+                        )
+                    assert tab_positions[0] == tab_positions[1] == tab_positions[2]
+                    await catalogs.get_by_role("link", name="Programs").click()
                     await expect(
                         page.get_by_role("link").get_by_text("Official", exact=True)
                     ).to_have_count(len(names))
@@ -2485,6 +2708,9 @@ async def test_official_program_discovery_from_programs(browser_app):
                             page.get_by_role("heading", level=1, name=name)
                         ).to_be_visible()
                         await expect(
+                            page.get_by_role("navigation", name="Breadcrumb")
+                        ).to_have_text(f"/ Discover / Programs / {name}")
+                        await expect(
                             page.get_by_text("Chan Flex", exact=True)
                         ).to_be_visible()
                         await expect(
@@ -2500,7 +2726,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                         )
                         await (
                             page.get_by_role("navigation", name="Breadcrumb")
-                            .get_by_role("link", name="Discover", exact=True)
+                            .get_by_role("link", name="Programs", exact=True)
                             .click()
                         )
 
@@ -2525,8 +2751,8 @@ async def test_official_program_discovery_from_programs(browser_app):
                         .click()
                     )
                     await expect(
-                        page.get_by_role("list", name="Workout sequence").get_by_role(
-                            "heading", level=2
+                        page.get_by_role("list", name="Workout sequence").locator(
+                            ":scope > li > details > summary"
                         )
                     ).to_have_count(2)
                     await page.get_by_role("button", name="Save Program").click()
@@ -2535,7 +2761,7 @@ async def test_official_program_discovery_from_programs(browser_app):
                     ).to_be_visible()
                     await (
                         page.get_by_role("navigation", name="Breadcrumb")
-                        .get_by_role("link", name="Discover")
+                        .get_by_role("link", name="Programs")
                         .click()
                     )
                     await expect(search).to_have_value("cHaN fLeX")
@@ -2557,8 +2783,14 @@ async def test_official_program_discovery_from_programs(browser_app):
 
                     await open_section(page, width, "Library")
                     await expect(page).to_have_url(f"{base_url}/programs")
+                    await destinations.get_by_role(
+                        "link", name="Programs", exact=True
+                    ).click()
                     await page.get_by_role("link", name="Saved", exact=True).click()
                     await page.get_by_role("link", name="Upper / Lower").click()
+                    await expect(
+                        page.get_by_role("navigation", name="Breadcrumb")
+                    ).to_have_text("/ Library / Saved / Upper / Lower")
                     await expect(
                         page.get_by_role("heading", level=1, name="Upper / Lower")
                     ).to_be_visible()
@@ -2613,8 +2845,8 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
         browser = await playwright.chromium.launch()
         try:
             for width, name, workout in (
-                (390, "Full Body A/B", "Full Body A"),
-                (1280, "Upper / Lower", "Upper"),
+                (390, "Full Body A/B", "Full Body A · Squat and Bench"),
+                (1280, "Upper / Lower", "Upper · Bench and Row"),
             ):
                 context = await browser.new_context(
                     viewport={"width": width, "height": 800}
@@ -2637,6 +2869,7 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                 preview = page.url
                 follow = page.get_by_role("button", name="Follow Program", exact=True)
                 await assert_preview_actions_share_row(page, follow)
+                await page.get_by_text("Workout 01", exact=True).click()
                 await expect(
                     page.get_by_role("heading", name="Dumbbell Bench Press", exact=True)
                 ).to_be_visible()
@@ -2725,6 +2958,13 @@ async def test_publish_preview_journey_on_phone_and_desktop(browser_app):
                 ).to_be_visible()
                 await page.get_by_label("Public author name").fill("Browser Author")
                 frequency = page.get_by_label("Sessions per week")
+                layout = page.locator(".publication-review")
+                summary = await layout.locator(":scope > div").bounding_box()
+                form = await layout.locator(":scope > form").bounding_box()
+                if width == 390:
+                    assert form["y"] >= summary["y"] + summary["height"] + 16
+                else:
+                    assert form["x"] >= summary["x"] + summary["width"] + 16
                 assert await frequency.evaluate(
                     """input => input.offsetWidth >= 120 &&
                         parseFloat(getComputedStyle(input).borderWidth) > 0 &&
@@ -2966,12 +3206,21 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                     ]
                 )
                 viewer_page = await viewer_context.new_page()
-                await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")
+                await viewer_page.goto(
+                    f"{base_url}/discover/programs/{listing_id}?source=community"
+                )
+                trail = viewer_page.get_by_role("navigation", name="Breadcrumb")
+                await expect(
+                    trail.get_by_role("link", name="Discover")
+                ).to_have_attribute("href", "/discover")
+                await expect(
+                    trail.get_by_role("link", name="Programs")
+                ).to_have_attribute("href", "/discover/programs?source=community")
                 await viewer_page.get_by_role("button", name="Save Program").click()
                 await viewer_page.get_by_role("button", name="Follow Program").click()
                 copy_id = viewer_page.url.rstrip("/").split("/")[-1]
 
-                preview = f"{base_url}/programs/discover/{listing_id}"
+                preview = f"{base_url}/discover/programs/{listing_id}"
                 stop = viewer_page.get_by_role(
                     "button", name="Stop Following", exact=True
                 )
@@ -3037,7 +3286,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                     .click()
                 )
                 await author_page.get_by_role("button", name="Confirm update").click()
-                await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")
+                await viewer_page.goto(f"{base_url}/discover/programs/{listing_id}")
                 await expect(
                     viewer_page.get_by_role(
                         "heading", name="Update available: revision 1 to 3"
@@ -3063,7 +3312,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                     .click()
                 )
                 response = await viewer_page.goto(
-                    f"{base_url}/programs/discover/{listing_id}"
+                    f"{base_url}/discover/programs/{listing_id}"
                 )
                 assert response is not None and response.status == 404
                 await viewer_page.goto(base_url + "/programs/saved")
@@ -3090,7 +3339,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 ).click()
                 await viewer_page.goto(base_url + "/programs/saved")
                 await expect(viewer_page.get_by_text("Unavailable")).to_have_count(0)
-                await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")
+                await viewer_page.goto(f"{base_url}/discover/programs/{listing_id}")
                 await expect(viewer_page.get_by_text("Revision 4")).to_be_visible()
                 await expect(
                     viewer_page.get_by_role("link", name="Already following")
@@ -3152,7 +3401,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 await expect(
                     viewer_page.get_by_role("heading", name=name)
                 ).to_be_visible()
-                await viewer_page.goto(f"{base_url}/programs/discover/{listing_id}")
+                await viewer_page.goto(f"{base_url}/discover/programs/{listing_id}")
                 await expect(
                     viewer_page.get_by_text("Update available", exact=False)
                 ).to_have_count(0)
@@ -3169,33 +3418,37 @@ async def test_exercise_bookmark_and_filtered_return(browser_app, width):
         browser = await playwright.chromium.launch()
         try:
             page = await browser.new_page(viewport={"width": width, "height": 800})
-            detail = f"{base}/exercises/{browser_app['exercise_id']}"
+            detail = f"{base}/discover/exercises/{browser_app['exercise_id']}"
             assert (await page.goto(detail)).status == 403
             await page.goto(base)
             await page.get_by_role("link", name="Sign in with Google").click()
             await page.goto(detail)
             breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
+            await expect(
+                breadcrumb.get_by_role("link", name="Discover")
+            ).to_have_attribute("href", "/discover")
             await breadcrumb.get_by_role("link", name="Exercises").click()
-            await expect(page).to_have_url(f"{base}/exercises")
+            await expect(page).to_have_url(f"{base}/discover/exercises")
             catalogs = page.get_by_role("navigation", name="Discover destinations")
             await catalogs.get_by_role("link", name="Programs").click()
-            await expect(page).to_have_url(f"{base}/programs/discover")
+            await expect(page).to_have_url(f"{base}/discover/programs")
             await catalogs.get_by_role("link", name="Exercises").click()
             await expect(
                 page.get_by_role("link", name="New Exercise")
             ).to_have_attribute("href", "/exercises/new")
-            filtered = f"{base}/exercises?search=Playwright+Bench&type=strength&limit=1"
+            filtered = f"{base}/discover/exercises?search=Playwright+Bench&type=strength&limit=1"
             await page.goto(filtered)
             await page.get_by_role("link", name="New Exercise").click()
             await expect(breadcrumb).to_contain_text("Library")
             await breadcrumb.get_by_role("link", name="Exercises").click()
             await expect(page).to_have_url(
-                filtered.replace("/exercises?", "/exercises/mine?")
+                filtered.replace("/discover/exercises?", "/exercises?")
             )
             await page.goto(filtered)
             await page.get_by_role("link", name="Playwright Bench Press").click()
             await expect(breadcrumb).to_contain_text("Discover")
-            filtered_detail = page.url
+            filtered_detail = detail + "?" + filtered.split("?", 1)[1]
+            await expect(page).to_have_url(filtered_detail)
             await page.get_by_role("button", name="Save Exercise").click()
             await page.get_by_role("button", name="Remove from Saved").click()
             await expect(page).to_have_url(filtered_detail)
@@ -3267,7 +3520,7 @@ async def test_program_exercise_approval(browser_app):
             await page.get_by_label("Publish Lake swim").check()
             await preview.click()
             await expect(
-                page.get_by_role("heading", name="Publish Pool swim · By Swim coach")
+                page.get_by_role("heading", name="Publish Pool swim By Swim coach")
             ).to_be_visible()
             await page.get_by_role("link", name="Cancel").click()
             assert all(
@@ -3291,10 +3544,11 @@ async def test_program_exercise_approval(browser_app):
             await page.get_by_label("Sessions per week").fill("3")
             await page.get_by_role("button", name="Confirm publication").click()
             await (
-                page.get_by_role("navigation", name="Content type")
+                page.get_by_role("navigation", name="Library destinations")
                 .get_by_role("link", name="Exercises")
                 .click()
             )
+            await page.get_by_role("link", name="Published", exact=True).click()
             for name in ("Pool swim", "Lake swim"):
                 await expect(
                     page.get_by_role("listitem")

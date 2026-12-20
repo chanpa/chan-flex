@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User
-from app.dependencies import get_current_user, get_db
+from app.dependencies import get_current_user, get_db, require_current_user
 from app.frontend import render
 from app.routes import (
     auth,
@@ -51,6 +51,18 @@ async def root(
     )
 
 
+@router.get("/discover", response_class=HTMLResponse)
+async def discover(
+    request: Request, current_user: User = Depends(require_current_user)
+):
+    return render(
+        request,
+        "home/discover.html",
+        active_page="discover",
+        current_user=current_user,
+    )
+
+
 @router.get("/health")
 def health():
     return {"ok": True}
@@ -61,6 +73,15 @@ def register_routes(app: FastAPI):
     app.include_router(user.router)
     app.include_router(settings.router)
     app.include_router(auth.router)
+    app.include_router(exercises.catalog_router)
+    for resource, catalog in (
+        ("programs", program.catalog_router),
+        ("workouts", workout_publication.catalog_router),
+    ):
+        app.include_router(catalog, prefix=f"/discover/{resource}")
+        app.include_router(
+            catalog, prefix=f"/{resource}/discover", include_in_schema=False
+        )
     app.include_router(exercises.router)
     app.include_router(progress.router)
     app.include_router(program.router)

@@ -23,6 +23,12 @@ def compact_html(html: str) -> str:
     )
 
 
+def exercise_text(html):
+    """Read exercise names, targets and notes across inline and grouped layouts."""
+    html = re.sub(r"<p[^>]*>\s*Required equipment[^<]*</p>", "", html)
+    return " ".join(re.sub(r"<[^>]*>|·", " ", html).split())
+
+
 def publication_changes(preview: str, review: str) -> list[str]:
     """Read the follower's published changes and require both screens to agree."""
     section = preview.split('aria-label="Publication changes"')[1].split("</section>")[

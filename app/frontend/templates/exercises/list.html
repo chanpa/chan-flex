@@ -2,170 +2,32 @@
 {% block title %}Exercises — ChanFlex{% endblock %}
 
 {% block content %}
+    {% from "components/collections.html" import empty_library %}
     {% from "exercises/_navigation.html" import query_suffix with context %}
     {% from "components/collections.html" import discover %}
     {% if personal %}
         {% set destination = "Exercises" %}
-        {% include "programs/_navigation.html" %}
-        <p class="tag text-muted mb-4">Private to you</p>
+        {% with query_suffix="" if archived else query_suffix %}
+            {% include "programs/_navigation.html" %}
+        {% endwith %}
     {% else %}
         {{ discover("Exercises",query_suffix) }}
     {% endif %}
 
-    <form
-        method="get"
-        action="{{ request.url.path }}"
-        id="filter-form"
-        class="flex flex-col sm:flex-row flex-wrap gap-3 mb-6 sm:mb-8 p-4 sm:p-5 border border-theme"
-    >
-        <div class="w-full sm:flex-1 sm:min-w-48">
-            <label class="tag text-muted block mb-1.5">Search</label>
-            <input
-                type="text"
-                name="search"
-                placeholder="e.g. bench press..."
-                value="{{ filters.search or '' }}"
-                class="input-field"
-            />
-        </div>
-        <div class="w-full sm:w-40">
-            <label for="filter-type" class="tag text-muted block mb-1.5"
-                >Type</label
-            >
-            <select id="filter-type" name="type" class="select-field">
-                <option value="">All types</option>
-                {% for t in exercise_types %}
-                    <option
-                        value="{{ t.value }}"
-                        {% if filters.type == t %}selected{% endif %}
-                    >
-                        {{ t.value | title }}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
-        {% if not filters.type or filters.type.value != "cardio" %}
-            <div class="w-full sm:w-44">
-                <label class="tag text-muted block mb-1.5">Muscle</label>
-                <select name="muscle" class="select-field">
-                    <option value="">All muscles</option>
-                    {% for m in muscle_groups %}
-                        <option
-                            value="{{ m.value }}"
-                            {% if filters.muscle == m %}selected{% endif %}
-                        >
-                            {{ m.value | replace("_", " ") | title }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="w-full sm:w-44">
-                <label class="tag text-muted block mb-1.5">Category</label>
-                <select name="category" class="select-field">
-                    <option value="">All categories</option>
-                    {% for c in categories %}
-                        <option
-                            value="{{ c.value }}"
-                            {% if filters.category == c %}selected{% endif %}
-                        >
-                            {{ c.value | title }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-            {% if not personal %}
-                {% for key, label, options, selected in [("body_area", "Body area", body_areas, filters.body_area), ("tendon", "Tendon target", tendons, filters.tendon)] %}
-                    <div class="w-full sm:w-44">
-                        <label
-                            for="filter-{{ key }}"
-                            class="tag text-muted block mb-1.5"
-                            >{{ label }}</label
-                        >
-                        <select
-                            id="filter-{{ key }}"
-                            name="{{ key }}"
-                            class="select-field"
-                        >
-                            <option value="">All</option>
-                            {% for option in options %}
-                                <option
-                                    value="{{ option }}"
-                                    {% if selected == option %}selected{% endif %}
-                                >
-                                    {{ option }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                {% endfor %}
-                <label class="tag text-muted flex items-center gap-2">
-                    <input
-                        type="checkbox"
-                        name="isometric"
-                        value="true"
-                        {% if filters.isometric %}checked{% endif %}
-                    />
-                    Isometric
-                </label>
-            {% endif %}
-        {% endif %}
-        {% if not filters.type or filters.type.value != "strength" %}
-            <div class="w-full sm:w-44">
-                <label for="filter-activity" class="tag text-muted block mb-1.5"
-                    >Activity</label
-                >
-                <select
-                    id="filter-activity"
-                    name="activity_type"
-                    class="select-field"
-                >
-                    <option value="">All activities</option>
-                    {% for a in activity_types %}
-                        <option
-                            value="{{ a.value }}"
-                            {% if filters.activity_type == a %}selected{% endif %}
-                        >
-                            {{ activity_labels[a.value] }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-        {% endif %}
-        <div class="w-full sm:w-44">
-            <label class="tag text-muted block mb-1.5">Equipment</label>
-            <select name="equipment" class="select-field">
-                <option value="">All equipment</option>
-                {% for e in equipment_list %}
-                    <option
-                        value="{{ e.value }}"
-                        {% if filters.equipment == e %}selected{% endif %}
-                    >
-                        {{ e.value | replace("_", " ") | title }}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="flex gap-3 sm:items-end">
-            <button type="submit" class="btn-primary flex-1 sm:flex-none">
-                Filter
-            </button>
-            {% if filters.search or filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type or filters.isometric or filters.body_area or filters.tendon %}
-                <a
-                    href="{{ request.url.path }}"
-                    class="btn-ghost flex-1 sm:flex-none text-center"
-                    >Clear</a
-                >
-            {% endif %}
-        </div>
-    </form>
-
-    {% if exercises %}
-        <div
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
+    {% if not personal %}
+        {% include "exercises/_filters.html" %}
+    {% elif filters.search or filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type %}
+        <a
+            class="inline-block text-muted mb-4 underline"
+            href="/exercises{% if archived %}/archived{% endif %}"
+            >Clear filters</a
         >
+    {% endif %}
+    {% if exercises %}
+        <div class="library-grid">
             {% for exercise in exercises %}
                 <a
-                    href="/exercises/{{ exercise.id }}{{ query_suffix }}"
+                    href="{{ '/discover' if exercise.is_shared else '' }}/exercises/{{ exercise.id }}{{ query_suffix }}"
                     class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
                 >
                     <div class="flex gap-2 mb-3 sm:mb-4 flex-wrap">
@@ -250,6 +112,8 @@
                 {% endif %}
             </div>
         {% endif %}
+    {% elif personal %}
+        {{ empty_library("Exercises", "Archived" if archived else "Unarchived") }}
     {% else %}
         <div
             class="border border-theme p-10 sm:p-16 text-center"
@@ -268,17 +132,4 @@
             >
         </div>
     {% endif %}
-
-    <script>
-        document
-            .getElementById("filter-form")
-            .addEventListener("submit", function (e) {
-                e.preventDefault();
-                const params = new URLSearchParams();
-                for (const [key, value] of new FormData(e.target)) {
-                    if (value) params.append(key, value);
-                }
-                window.location.href = `?${params.toString()}`;
-            });
-    </script>
 {% endblock %}

@@ -1,54 +1,62 @@
 {% extends "base.html" %}
 {% block title %}Published Workouts — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/collections.html" import empty_library %}
     {% set destination = 'Published' %}
     {% set content_type = 'Workouts' %}
     {% include "programs/_navigation.html" %}
-    <h1 class="display text-3xl font-bold my-4">Published Workouts</h1>
-    {% for listing, archived in workouts %}
-        <article class="border border-theme p-5 my-4 space-y-4 wrap-anywhere">
-            <h3 class="display text-xl font-bold">
-                {{ listing.snapshot.workouts[0].name }}
-            </h3>
-            <p>
-                By {{ listing.snapshot.display_name }} · Revision
-                {{ listing.revision }} ·
-                {{ 'Withdrawn' if listing.withdrawn else 'Published' }}
-            </p>
-            {% if archived %}
-                <p>
-                    Restore the archived Workout to update or republish this
-                    listing.
-                </p>
-                <a
-                    class="btn-primary"
-                    href="/workouts/{{ listing.source_workout_id }}"
-                    >View archived Workout</a
-                >
-            {% else %}
-                <a
-                    class="btn-primary"
-                    href="/workouts/{{ listing.source_workout_id }}/publish"
-                    >{{ 'Review and republish' if listing.withdrawn else 'Preview update' }}</a
-                >
-            {% endif %}
-            {% if not listing.withdrawn %}
-                <a class="btn-ghost" href="/workouts/discover/{{ listing.id }}"
-                    >View public listing</a
-                >
-                <form
-                    method="post"
-                    action="/workouts/discover/{{ listing.id }}/withdraw"
-                >
-                    <input
-                        type="hidden"
-                        name="revision"
-                        value="{{ listing.revision }}"
-                    /><button class="btn-ghost">Withdraw</button>
-                </form>
-            {% endif %}
-        </article>
+    {% if workouts %}
+        <div class="library-grid">
+            {% for listing, archived in workouts %}
+                <article class="library-card">
+                    <h2 class="display">
+                        {{ listing.snapshot.workouts[0].name }}
+                    </h2>
+                    <p class="text-sm text-muted">
+                        By {{ listing.snapshot.display_name }} · Revision
+                        {{ listing.revision }} ·
+                        {{ 'Withdrawn' if listing.withdrawn else 'Published' }}
+                    </p>
+                    <div class="library-actions">
+                        {% if archived %}
+                            <p>
+                                Restore the archived Workout to update or
+                                republish this listing.
+                            </p>
+                            <a
+                                class="btn-primary"
+                                href="/workouts/{{ listing.source_workout_id }}"
+                                >View archived Workout</a
+                            >
+                        {% else %}
+                            <a
+                                class="btn-primary"
+                                href="/workouts/{{ listing.source_workout_id }}/publish?from_published=true"
+                                >{{ 'Review and republish' if listing.withdrawn else 'Preview update' }}</a
+                            >
+                        {% endif %}
+                        {% if not listing.withdrawn %}
+                            <a
+                                class="btn-ghost"
+                                href="/discover/workouts/{{ listing.id }}?from_published=true"
+                                >View public listing</a
+                            >
+                            <form
+                                method="post"
+                                action="/discover/workouts/{{ listing.id }}/withdraw"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="revision"
+                                    value="{{ listing.revision }}"
+                                /><button class="btn-ghost">Withdraw</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
     {% else %}
-        <p>No published Workouts yet.</p>
-    {% endfor %}
+        {{ empty_library("Workouts", "Published") }}
+    {% endif %}
 {% endblock %}

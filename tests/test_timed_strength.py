@@ -222,7 +222,7 @@ async def test_official_timed_plank_and_two_sides(client, db_session):
     )
     db_session.add(official)
     await db_session.commit()
-    url = "/programs/discover/holds"
+    url = "/discover/programs/holds"
     preview = " ".join((await client.get(url)).text.split())
     assert "20 seconds · 3 kg · Separate" in preview
     copy = (await client.post(url + "/follow")).headers["location"]

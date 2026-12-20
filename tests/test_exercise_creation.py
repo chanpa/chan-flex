@@ -368,6 +368,25 @@ async def test_requirement_validation_preserves_confirmed_none(client):
         )
         assert response.status_code == 422
         assert "Check required equipment" in response.text
+        assert re.search(
+            r'<details[^>]*id="required-equipment"[^>]*\bopen\b', response.text
+        )
+
+
+async def test_missing_plates_identifies_the_unchecked_item(client):
+    form = {
+        **exercise_form(),
+        "name": "Custom press",
+        "equipment": "barbell",
+        "requirements": ["barbell", "rack", "bench"],
+    }
+    response = await client.post("/exercises", data=form)
+    assert response.status_code == 422
+    assert "Select Plates under Required equipment." in response.text
+    for value in form["requirements"]:
+        assert re.search(rf'value="{value}"\s+checked', response.text)
+    form["requirements"].append("plates")
+    assert (await client.post("/exercises", data=form)).status_code == 303
 
 
 async def test_pull_up_requires_a_bar_even_when_lowercase(client):
@@ -459,8 +478,7 @@ async def test_equipment_correction_keeps_exercise_filters(client):
     assert invalid.status_code == 422
     assert f'action="{escape(action)}"' in invalid.text
     assert (
-        'href="/exercises/mine?search=Incline&amp;type=strength&amp;limit=1"'
-        in invalid.text
+        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in invalid.text
     )
 
     saved = await client.post(
@@ -468,8 +486,7 @@ async def test_equipment_correction_keeps_exercise_filters(client):
     )
     assert saved.url.path == url
     assert (
-        'href="/exercises/mine?search=Incline&amp;type=strength&amp;limit=1"'
-        in saved.text
+        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in saved.text
     )
 
 
@@ -484,12 +501,11 @@ async def test_new_exercise_keeps_catalog_filters(client):
     assert "Private to you" in invalid.text
     assert f'action="{escape(action)}"' in invalid.text
     assert (
-        'href="/exercises/mine?search=Incline&amp;type=strength&amp;limit=1"'
-        in invalid.text
+        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in invalid.text
     )
     saved = await client.post(action, data=exercise_form())
     assert saved.status_code == 303
-    assert saved.headers["location"] == "/exercises/mine" + filters
+    assert saved.headers["location"] == "/exercises" + filters
 
 
 async def test_personal_exercises_are_isolated_by_owner(
@@ -505,12 +521,11 @@ async def test_personal_exercises_are_isolated_by_owner(
     [mine] = await find_exercises(client, "Incline")
     assert await find_exercises(anonymous_client, "Incline") == []
     assert (
-        "Incline Dumbbell Press"
-        in (await client.get("/exercises/mine?search=Incline")).text
+        "Incline Dumbbell Press" in (await client.get("/exercises?search=Incline")).text
     )
     assert (
         "Incline Dumbbell Press"
-        not in (await anonymous_client.get("/exercises/mine?search=Incline")).text
+        not in (await anonymous_client.get("/exercises?search=Incline")).text
     )
     progress = f"/progress/exercises?exercise_id={mine['id']}"
     assert "Incline Dumbbell Press" in (await client.get(progress)).text
@@ -519,7 +534,9 @@ async def test_personal_exercises_are_isolated_by_owner(
     assert (await anonymous_client.get(url)).status_code == 404
     for action in ("edit", "archive", "restore", "equipment"):
         assert (await anonymous_client.post(f"{url}/{action}")).status_code == 404
-    assert "Incline Dumbbell Press" not in (await client.get("/exercises")).text
+    assert (
+        "Incline Dumbbell Press" not in (await client.get("/discover/exercises")).text
+    )
     assert (await anonymous_client.post("/exercises", data=form)).status_code == 303
     [other] = await find_exercises(anonymous_client, "Incline")
     assert other["id"] != mine["id"]
@@ -532,6 +549,26 @@ async def test_personal_exercises_are_isolated_by_owner(
         await client.get(editor, params={"new_exercise": other["id"]})
     ).status_code == 404
     assert_name_conflict(await anonymous_client.post("/exercises", data=form))
+
+
+async def test_archived_exercise_filter_and_pagination(client):
+    for name in ("Press A", "Press B", "Press C"):
+        await client.post("/exercises", data={**exercise_form(), "name": name})
+    for item in await find_exercises(client, "Press"):
+        if item["name"] in ("Press A", "Press B"):
+            await client.post(f"/exercises/{item['id']}/archive")
+    mine = "/exercises"
+    active = (await client.get(mine)).text
+    assert "Press C" in active and "Press A" not in active
+    page = (await client.get(mine + "/archived?search=Press&limit=1")).text
+    assert "Press A" in page and "Press C" not in page
+    assert 'id="filter-form"' not in page
+    assert 'href="/exercises/archived"' in page
+    assert 'href="/exercises/new"' in page
+    next_page = re.search(r'href="(\?offset=1[^"]+)"', page).group(1)
+    assert "archived=" not in next_page
+    second = (await client.get(mine + "/archived" + unescape(next_page))).text
+    assert "Press B" in second and "Press C" not in second
 
 
 async def test_personal_corrections_and_archive_keep_trained_exercise(
@@ -609,7 +646,7 @@ async def test_anchored_band_exercise_keeps_its_category_and_accessory(client):
         "requirements": ["resistance_band", "band_anchor"],
     }
     assert (await client.post("/exercises", data=form)).status_code == 303
-    results = await client.get("/exercises/mine?equipment=resistance_band")
+    results = await client.get("/exercises?equipment=resistance_band")
     assert "Anchored press" in results.text
     [item] = await find_exercises(client, "Anchored press")
     detail = await client.get(f"/exercises/{item['id']}")
@@ -627,11 +664,8 @@ async def test_correct_equipment_and_requirements_together(client):
         {**item, "equipment": "barbell"}
     ]
     detail = await client.get(url)
-    assert "High press" in (await client.get("/exercises/mine?equipment=barbell")).text
-    assert (
-        "High press"
-        not in (await client.get("/exercises/mine?equipment=dumbbell")).text
-    )
+    assert "High press" in (await client.get("/exercises?equipment=barbell")).text
+    assert "High press" not in (await client.get("/exercises?equipment=dumbbell")).text
     assert 'name="equipment"' in detail.text
     assert re.search(r'value="barbell"\s+selected', detail.text)
     invalid = await client.post(
@@ -651,13 +685,13 @@ async def test_leaving_inline_creation_discards_workout_but_keeps_filters(
     inline = f"{filters}&program_id={workout.program_id}&workout_id={workout.id}&alternative_to={option.id}"
     new = await client.get("/exercises/new" + inline)
     assert f'action="/exercises{escape(inline)}"' in new.text
-    assert f'href="/exercises/mine{escape(filters)}"' in new.text
-    library = await client.get("/exercises/mine" + filters)
+    assert f'href="/exercises{escape(filters)}"' in new.text
+    library = await client.get("/exercises" + filters)
     assert f'href="/exercises/new{escape(filters)}"' in library.text
     form = await client.get("/exercises/new" + filters)
     assert f'action="/exercises{escape(filters)}"' in form.text
     saved = await client.post("/exercises" + filters, data=exercise_form())
-    assert saved.headers["location"] == "/exercises/mine" + filters
+    assert saved.headers["location"] == "/exercises" + filters
 
 
 @pytest.mark.parametrize(
@@ -695,7 +729,7 @@ async def test_creation_resets_catalog_offset_in_library(client):
     saved = await client.post(
         "/exercises?offset=20&limit=20&type=strength", data=exercise_form()
     )
-    assert saved.headers["location"] == "/exercises/mine?limit=20&type=strength"
+    assert saved.headers["location"] == "/exercises?limit=20&type=strength"
     assert (
         "Incline Dumbbell Press" in (await client.get(saved.headers["location"])).text
     )
@@ -808,7 +842,7 @@ async def test_exercise_release_consent(client, anonymous_client, login_as, db_s
         assert "visitor@example.test" not in page.text
     [match] = await find_exercises(client, "coach b")
     assert match["author"] == "Coach B" and match["id"] == listing.split("/")[-1]
-    results = await client.get("/exercises?search=Incline")
+    results = await client.get("/discover/exercises?search=Incline")
     assert "Coach A" in results.text and "Coach B" in results.text
     assert (await client.post(url + "/preview", data=data)).status_code == 404
 
@@ -970,14 +1004,24 @@ async def test_exercise_bookmarks_and_reports(
     path = "/exercises/" + mine["id"]
 
     listing = await publish_exercise(client, path)
+    assert listing.startswith("/discover/exercises/")
+    own = (await client.get(listing)).text
+    assert "Open your Exercise" in own and "Save Exercise" not in own
+    for target in (listing, listing.removeprefix("/discover")):
+        assert (await client.post(target + "/save")).status_code == 409
+    assert (await client.get("/discover" + path)).status_code == 404
     reader = anonymous_client
     [official] = [
         e
         for e in await find_exercises(reader, "")
-        if "/exercises/" + e["id"] != listing
+        if "/discover/exercises/" + e["id"] != listing
     ]
-    source = "/exercises/" + official["id"]
+    source = "/discover/exercises/" + official["id"]
     for url in (source, listing):
+        query = "?search=bench+press&equipment=barbell&equipment=rack"
+        legacy = await reader.get(url.removeprefix("/discover") + query)
+        assert legacy.status_code == 303
+        assert legacy.headers["location"] == url + query
         assert (await reader.post(url + "/save")).status_code == 303
         assert url in (await reader.get("/exercises/saved")).text
         assert url not in (await client.get("/exercises/saved")).text
@@ -1002,7 +1046,7 @@ async def test_exercise_bookmarks_and_reports(
     ).status_code == 303
     assert (await reader.get(listing)).status_code == 404
     assert await find_exercises(reader, "Incline") == []
-    assert "Incline" not in (await reader.get("/exercises")).text
+    assert "Incline" not in (await reader.get("/discover/exercises")).text
     assert "Unavailable" in (await reader.get("/exercises/saved")).text
     assert await publish_exercise(client, path) == listing
     assert listing in (await reader.get("/exercises/saved")).text
@@ -1130,7 +1174,9 @@ async def test_discover_and_prescribe_official_hold(
     assert "Use a low incline" in private_detail
 
     async def results(**params):
-        response = await client.get("/exercises", params={"limit": 100, **params})
+        response = await client.get(
+            "/discover/exercises", params={"limit": 100, **params}
+        )
         assert response.status_code == 200
         return set(re.findall(r"<h2[^>]*>\s*([^<]+?)\s*</h2>", response.text))
 
@@ -1156,7 +1202,7 @@ async def test_discover_and_prescribe_official_hold(
     ) == {"Dumbbell Calf Raise Hold"}
     assert not await results(tendon="Achilles", body_area="Knee")
     for movement in HOLD_REQUIREMENTS:
-        detail = (await client.get("/exercises/" + official_id(movement))).text
+        detail = (await client.get("/discover/exercises/" + official_id(movement))).text
         for label in (
             "Body area:",
             "Tendon target:",

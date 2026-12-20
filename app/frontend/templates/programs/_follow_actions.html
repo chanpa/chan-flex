@@ -22,7 +22,7 @@
         <form
             id="setup-form"
             method="post"
-            action="/programs/discover/{{ listing.id }}/follow"
+            action="/discover/programs/{{ listing.id }}/follow"
         >
             <button type="submit" class="btn-primary">
                 {{ "Start fresh" if actions.archived_copies else "Follow Program" }}

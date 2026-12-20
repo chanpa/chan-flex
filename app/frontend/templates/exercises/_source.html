@@ -21,7 +21,7 @@
                 href="{{ exercise.video_url }}"
                 target="_blank"
                 rel="noopener"
-                class="btn-ghost inline-flex items-center gap-2"
+                class="btn-ghost inline-flex items-center gap-2 my-3"
                 >▶ Watch Demo</a
             >
         {% endif %}
@@ -33,7 +33,7 @@
         <strong>{{ name }} · Unavailable</strong>
     {% else %}
         <a
-            href="/exercises/{{ exercise.id }}"
+            href="{{ '/discover' if exercise.is_shared else '' }}/exercises/{{ exercise.id }}"
             class="display font-bold {{ size }} uppercase hover:[color:var(--accent)] transition-colors"
             >{{ name }}</a
         >

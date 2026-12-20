@@ -7,7 +7,10 @@
 {% endblock %}
 
 {% block content %}
-    {% set parent = '/programs/' ~ program.id if program else '/workouts?archived=true' if workout.is_archived else '/workouts' %}
+    {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
+    {% if workout.is_archived %}
+        {% set parent = collection ~ '/archived' %}
+    {% endif %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
@@ -46,68 +49,31 @@
     </div>
 
     <div class="mb-5 sm:mb-6">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-8">
-            <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-3 mb-3">
-                    {% if workout.day_number %}
-                        <span
-                            class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
-                            >Day {{ workout.day_number }}</span
-                        >
-                    {% endif %}
-                    <p class="tag text-muted text-sm">
-                        {{ workout.position_count }}
-                        {{ "Exercise" if workout.position_count == 1 else "Exercises" }}
-                    </p>
-                    {% if not workout.has_alternatives %}
-                        {% set total_sets = workout.exercises | selectattr("sets") | sum(attribute="sets") %}
-                        {% if total_sets %}
-                            <p class="tag text-muted text-sm">
-                                · {{ total_sets }}
-                                {{ "Set" if total_sets == 1 else "Sets" }}
-                            </p>
-                        {% endif %}
-                    {% endif %}
-                </div>
-                <h1
-                    class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none break-words"
-                >
-                    {{ workout.name }}
-                </h1>
-                {% if workout.notes %}
-                    <p class="text-muted mt-3 text-sm sm:text-base break-words">
-                        {{ workout.notes }}
-                    </p>
-                {% endif %}
-            </div>
-            {% if has_muscles %}
-                <div class="workout-muscle-map border border-theme p-4 sm:px-6">
-                    {% include "components/anatomy_map.html" %}
-                </div>
-            {% endif %}
-        </div>
+        {% from "workouts/_summary.html" import summary with context %}
+        {{ summary(workout, "Day " ~ workout.day_number if workout.day_number else "", workout.position_count) }}
         {% if available %}
             {% if program %}
-                <form
-                    class="mt-4"
-                    method="post"
-                    action="{{ collection }}/{{ workout.id }}/save"
-                >
-                    <button class="btn-ghost">Save to Library</button>
-                </form>
-                {% if workout.source_workout_id %}
-                    <a
-                        class="btn-ghost"
-                        href="/workouts/{{ workout.source_workout_id }}"
-                        >Library source · copied revision
-                        {{ workout.source_revision[:8] }}</a
+                <div class="flex flex-wrap items-center gap-3 my-4">
+                    <form
+                        method="post"
+                        action="{{ collection }}/{{ workout.id }}/save"
                     >
-                    <a
-                        class="btn-ghost"
-                        href="{{ collection }}/{{ workout.id }}/review"
-                        >Review source changes</a
-                    >
-                {% endif %}
+                        <button class="btn-ghost">Save to Library</button>
+                    </form>
+                    {% if workout.source_workout_id %}
+                        <a
+                            class="btn-ghost"
+                            href="/workouts/{{ workout.source_workout_id }}"
+                            >Library source · copied revision
+                            {{ workout.source_revision[:8] }}</a
+                        >
+                        <a
+                            class="btn-ghost"
+                            href="{{ collection }}/{{ workout.id }}/review"
+                            >Review source changes</a
+                        >
+                    {% endif %}
+                </div>
             {% endif %}
             {% if workout.role == "supplementary" %}
                 <p class="text-muted">Supplementary Workout</p>
@@ -356,7 +322,7 @@
                                         />
                                         <a
                                             class="btn-ghost"
-                                            href="/exercises/{{ we.exercise.id }}"
+                                            href="/discover/exercises/{{ we.exercise.id }}"
                                             >Review current Exercise</a
                                         >
                                         <button class="btn-primary">

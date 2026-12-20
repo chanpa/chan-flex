@@ -1,33 +1,53 @@
 {% extends "base.html" %}
+{% from "components/publication.html" import heading, actions %}
 {% block title %}Publish Workout — ChanFlex{% endblock %}
 {% block content %}
-    <h1 class="display text-3xl font-bold mb-6">Publish {{ workout.name }}</h1>
-    <form
-        action="/workouts/{{ workout.id }}/publish/preview"
-        method="post"
-        class="space-y-4"
-    >
-        <label class="block"
-            >Public author name<input
-                class="input-field"
-                required
-                maxlength="100"
-                name="display_name"
-                value="{{ details.display_name }}"
-        /></label>
-        <label class="block"
-            >Recommended usage (optional)<input
-                class="input-field"
-                name="usage"
-                value="{{ details.usage }}"
-        /></label>
-        <label class="block"
-            >Recommended frequency (optional)<input
-                class="input-field"
-                name="frequency"
-                value="{{ details.frequency }}"
-        /></label>
-        <button class="btn-primary">Preview publication</button>
-        <a class="btn-ghost" href="/workouts/{{ workout.id }}">Cancel</a>
-    </form>
+    <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
+        / <a href="/programs">Library</a> /
+        {% if publication_suffix %}
+            <a href="/workouts/published">Published Workouts</a>
+        {% else %}
+            <a href="/workouts">Workouts</a>
+        {% endif %}
+        /
+        <span class="breadcrumb-active" aria-current="page">Publish</span>
+    </nav>
+    <div class="max-w-3xl">
+        {{ heading("Workout", "Publish " ~ workout.name, "Choose the name others will see in Discover. You can review the full Workout before publishing.") }}
+        <form
+            action="/workouts/{{ workout.id }}/publish/preview{{ publication_suffix }}"
+            method="post"
+            class="publication-panel space-y-5"
+        >
+            <label class="publication-field"
+                >Public author name
+                <input
+                    class="input-field"
+                    required
+                    maxlength="100"
+                    name="display_name"
+                    value="{{ details.display_name }}"
+                />
+            </label>
+            <label class="publication-field"
+                >Recommended usage (optional)
+                <input
+                    class="input-field"
+                    name="usage"
+                    value="{{ details.usage }}"
+                    placeholder="e.g. After a light warm-up"
+                />
+            </label>
+            <label class="publication-field"
+                >Recommended frequency (optional)
+                <input
+                    class="input-field"
+                    name="frequency"
+                    value="{{ details.frequency }}"
+                    placeholder="e.g. Twice a week"
+                />
+            </label>
+            {{ actions("Preview publication", "/workouts/published" if publication_suffix else "/workouts/" ~ workout.id) }}
+        </form>
+    </div>
 {% endblock %}

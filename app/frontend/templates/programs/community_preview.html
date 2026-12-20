@@ -3,7 +3,7 @@
 {% block title %}{{ listing.name }} — ChanFlex{% endblock %}
 
 {% block content %}
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <nav class="breadcrumbs mb-6 sm:mb-8 wrap-anywhere" aria-label="Breadcrumb">
         {% if from_published %}
             / <a href="/programs">Library</a> /
             <a href="/programs/published">Published</a>
@@ -11,47 +11,15 @@
             / <a href="/programs">Library</a> /
             <a href="/programs/saved">Saved</a>
         {% else %}
-            / <a href="/programs/discover{{ query_suffix }}">Discover</a> /
-            Programs
+            / <a href="/discover">Discover</a> /
+            <a href="/discover/programs{{ query_suffix }}">Programs</a>
         {% endif %}
-        / {{ listing.name }}
-    </nav>
-    <header class="mt-4 mb-6 space-y-3 wrap-anywhere">
-        <h1 class="display text-3xl sm:text-4xl font-bold">
-            {{ listing.name }}
-        </h1>
-        <p class="font-semibold">Community Program by {{ listing.author }}</p>
-        {% include "programs/_snapshot_rest_days.html" %}
-        {% if listing.description %}
-            <p class="leading-relaxed whitespace-pre-line">
-                {{ listing.description }}
-            </p>
-        {% endif %}
-        <div
-            class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted"
+        /
+        <span class="breadcrumb-active" aria-current="page"
+            >{{ listing.name }}</span
         >
-            <span class="accent-text font-semibold capitalize"
-                >{{ listing.experience }}</span
-            >
-            {% if listing.weekly_frequency %}
-                <span
-                    >{{ listing.weekly_frequency[0] }}
-                    {{ 'session' if listing.weekly_frequency[0] == 1 else 'sessions' }}
-                    per
-                    week{{ ' (Regular only)' if listing.supplementary_count else '' }}</span
-                >
-            {% endif %}
-            <span
-                >{% if listing.duration_weeks %}
-                    {{ listing.duration_weeks }}
-                    {{ 'week' if listing.duration_weeks == 1 else 'weeks' }}
-                {% else %}
-                    Open-ended
-                {% endif %}</span
-            >
-            <span>Revision {{ listing.revision }}</span>
-        </div>
-    </header>
+    </nav>
+    {% include "programs/_preview_summary.html" %}
     {% if listing.community.source_catalog_listing_id %}
         <p>
             Variation based on {{ listing.snapshot.source_name }} by
@@ -73,72 +41,46 @@
         </section>
     {% endif %}
     {% include "programs/_follow_actions.html" %}
-    {% for role, workouts in published_workouts(snapshot) | groupby("role") %}
-        {% if role == "supplementary" %}
-            <h2 class="font-bold my-4">Supplementary Workouts</h2>
+    {% include "programs/_preview_workouts.html" %}
+    {% if not actions.is_author %}
+        {% if reported %}
+            <p role="status" class="mt-6 accent-text">
+                Report submitted. Thank you.
+            </p>
         {% endif %}
-        <ol
-            class="space-y-4 wrap-anywhere"
-            role="list"
-            aria-label="{{ 'Workout sequence' if role == 'regular' else 'Supplementary Workouts' }}"
-        >
-            {% for workout in workouts %}
-                <li class="border border-theme p-5 sm:p-6 space-y-3">
-                    <h2 class="display text-xl font-bold">
-                        {{ loop.index }}. {{ workout.name }}
-                    </h2>
-                    {% if workout.role=="supplementary" %}
-                        <p>{{ workout.recommendation_label }}</p>
-                    {% endif %}
-                    {% if workout.notes %}
-                        <p class="text-muted whitespace-pre-line">
-                            {{ workout.notes }}
-                        </p>
-                    {% endif %}
-                    {% for choices in workout.positions %}
-                        {% include "programs/_exercise_snapshot.html" %}
-                    {% endfor %}
-                </li>
-            {% endfor %}
-        </ol>
-    {% endfor %}
-    {% if reported %}
-        <p role="status" class="mt-6 accent-text">
-            Report submitted. Thank you.
-        </p>
+        <details class="mt-8 border-t border-theme pt-5">
+            <summary class="cursor-pointer text-muted font-semibold">
+                Report inappropriate Program
+            </summary>
+            <form
+                class="mt-5 space-y-4"
+                method="post"
+                action="/discover/programs/{{ listing.id }}/report{{ query_suffix }}"
+            >
+                <input
+                    type="hidden"
+                    name="revision"
+                    value="{{ listing.revision }}"
+                />
+                <div>
+                    <label class="block font-semibold mb-2" for="report-reason"
+                        >Reason</label
+                    >
+                    <textarea
+                        id="report-reason"
+                        class="input-field block resize-y"
+                        rows="4"
+                        name="reason"
+                        required
+                        minlength="1"
+                        maxlength="2000"
+                        placeholder="Describe what concerns you about this program."
+                    ></textarea>
+                </div>
+                <button class="btn-ghost w-full sm:w-auto" type="submit">
+                    Submit report
+                </button>
+            </form>
+        </details>
     {% endif %}
-    <details class="mt-8 border-t border-theme pt-5">
-        <summary class="cursor-pointer text-muted font-semibold">
-            Report inappropriate Program
-        </summary>
-        <form
-            class="mt-5 space-y-4"
-            method="post"
-            action="/programs/discover/{{ listing.id }}/report{{ query_suffix }}"
-        >
-            <input
-                type="hidden"
-                name="revision"
-                value="{{ listing.revision }}"
-            />
-            <div>
-                <label class="block font-semibold mb-2" for="report-reason"
-                    >Reason</label
-                >
-                <textarea
-                    id="report-reason"
-                    class="input-field block resize-y"
-                    rows="4"
-                    name="reason"
-                    required
-                    minlength="1"
-                    maxlength="2000"
-                    placeholder="Describe what concerns you about this program."
-                ></textarea>
-            </div>
-            <button class="btn-ghost w-full sm:w-auto" type="submit">
-                Submit report
-            </button>
-        </form>
-    </details>
 {% endblock %}

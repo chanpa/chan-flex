@@ -67,7 +67,7 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
                     ]
                 )
                 response = await page.goto(
-                    f"{browser_app['base_url']}/programs/discover/{listing_id}"
+                    f"{browser_app['base_url']}/discover/programs/{listing_id}"
                 )
                 assert response is not None and response.status == 200
                 await expect(
@@ -95,7 +95,7 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
                     with engine.begin() as connection:
                         connection.exec_driver_sql("DROP TRIGGER reject_report")
                     await page.get_by_role("link", name="Go Back").click()
-                    await page.wait_for_url(f"**/programs/discover/{listing_id}")
+                    await page.wait_for_url(f"**/discover/programs/{listing_id}")
                     if not await reason.is_visible():
                         await page.get_by_text("Report inappropriate Program").click()
                 await reason.fill(concern)
@@ -105,7 +105,7 @@ async def test_report_submission_confirmation_on_phone_and_desktop(browser_app):
                 )
                 # Reporting leaves the published listing available.
                 response = await page.goto(
-                    f"{browser_app['base_url']}/programs/discover/{listing_id}"
+                    f"{browser_app['base_url']}/discover/programs/{listing_id}"
                 )
                 assert response is not None and response.status == 200
                 await expect(

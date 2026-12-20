@@ -120,8 +120,8 @@ async def test_library_workout_is_private_and_restores_with_edits(
     ).status_code == 303
     assert (await client.post(path + "/archive")).status_code == 303
     assert path not in (await client.get("/workouts")).text
-    assert path in (await client.get("/workouts?archived=true")).text
-    assert 'href="/workouts?archived=true"' in (await client.get(path)).text
+    assert path in (await client.get("/workouts/archived")).text
+    assert 'href="/workouts/archived"' in (await client.get(path)).text
     assert (await client.post(path + "/restore")).status_code == 303
     detail = (await client.get(path)).text
     assert "Core balance" in detail and "Before breakfast" in detail

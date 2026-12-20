@@ -1,24 +1,53 @@
 {% extends "base.html" %}
 {% block title %}Workouts — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/collections.html" import empty_library %}
     {% set destination = 'Workouts' %}
     {% include "programs/_navigation.html" %}
-    {% from "components/collections.html" import tabs %}
-    {{ tabs("Workout filter", [('Unarchived','/workouts'),('Archived','/workouts?archived=true')], 'Archived' if archived else 'Unarchived') }}
-    <div class="card-stack">
-        {% for workout in workouts %}
-            <a
-                class="block border border-theme p-4 break-words"
-                href="/workouts/{{ workout.id }}"
-                ><h2 class="display font-bold text-xl">{{ workout.name }}</h2>
-                {% if workout.notes %}
-                    <p class="text-muted">{{ workout.notes }}</p>
-                {% endif %}</a
-            >
-        {% else %}
-            <p class="text-muted">
-                {{ 'No archived Workouts' if archived else 'Create a Workout here or save one from a Program to reuse it.' }}
-            </p>
-        {% endfor %}
-    </div>
+    {% if workouts %}
+        <div class="library-grid">
+            {% for workout in workouts %}
+                <a
+                    class="bg-[var(--bg)] hover:bg-surface transition-colors group flex flex-col p-4 sm:p-6 break-words"
+                    href="/workouts/{{ workout.id }}"
+                >
+                    {% if archived %}
+                        <p class="tag text-muted mb-2">Archived</p>
+                    {% endif %}
+                    <h2
+                        class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2"
+                    >
+                        {{ workout.name }}
+                    </h2>
+                    {% if workout.notes %}
+                        <p
+                            class="text-muted text-sm leading-relaxed mb-3 sm:mb-4 line-clamp-2"
+                        >
+                            {{ workout.notes }}
+                        </p>
+                    {% endif %}
+                    <div
+                        class="flex gap-4 sm:gap-6 mt-auto pt-4 border-t border-subtle"
+                    >
+                        {% set count = workout.position_count %}
+                        {% set sets = workout_set_total(workout) %}
+                        {% for label, value in [('Exercise' if count == 1 else 'Exercises', count), ('Set' if sets == 1 else 'Sets', sets or none)] if value is not none %}
+                            <div>
+                                <p
+                                    class="display font-bold text-xl sm:text-2xl"
+                                >
+                                    {{ value }}
+                                </p>
+                                <p class="tag text-faint text-xs">
+                                    {{ label }}
+                                </p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        {{ empty_library("Workouts", "Archived" if archived else "Unarchived") }}
+    {% endif %}
 {% endblock %}

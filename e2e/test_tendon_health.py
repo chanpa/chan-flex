@@ -36,7 +36,7 @@ async def test_tendon_health(browser_app, width):
             await expect(page.locator("#finish-form")).to_have_count(0)
             await page.goto(base)
             rest = await page.get_by_text("Rest until").inner_text()
-            await page.goto(base + "/programs/discover/tendon-health")
+            await page.goto(base + "/discover/programs/tendon-health")
             await page.get_by_label("Private setup").select_option("bodyweight")
             await expect(page.get_by_role("checkbox", checked=True)).to_have_count(0)
             await page.get_by_label("Knee", exact=True).check()

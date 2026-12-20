@@ -1,6 +1,6 @@
 <form
     method="post"
-    action="/programs/discover/{{ listing.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
+    action="/discover/programs/{{ listing.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
 >
     <button class="btn-ghost" type="submit">
         {{ 'Remove from Saved' if saved else 'Save Program' }}

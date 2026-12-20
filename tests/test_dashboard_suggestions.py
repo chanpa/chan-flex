@@ -480,7 +480,7 @@ async def test_empty_and_archived_workouts_have_no_start_across_views(
 
     await expect_no_start(f"{url}/workouts/{empty.id}", url)
     assert (await client.post(f"{saved}/archive")).status_code == 303
-    await expect_no_start(saved, f"{url}?archived_workouts=true")
+    await expect_no_start(saved, f"{url}/workouts/archived")
     assert (await client.post(f"{saved}/restore")).status_code == 303
     assert (await client.post(f"{url}/archive")).status_code == 303
     await expect_no_start(saved, url)

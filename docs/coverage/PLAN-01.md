@@ -2,11 +2,17 @@
 
 ## Current browser evidence
 
+`test_reuse_workout_and_review_library_changes` checks a Library Workout card shows one Exercise and one Set, uses three columns at 1280px, two at 768px and one at 390px, and opens the saved Workout.
+
+`test_official_program_discovery_from_programs` checks that Discover offers New Program at /programs/new and New Workout at /workouts/new at 390px and 1280px.
+
 `test_official_program_discovery_from_programs` opens Library on Current, follows Create to /programs/new and checks Programs has a direct New Program action at 390px and 1280px.
 
 `test_ui_screenshots` compares all three states in both themes and widths. `test_pause_resume_current_programs` verifies Start matches the dashboard suggestion, distinct ready and active colors, planned weeks beside the counts, aligned desktop headings and dividers and dashed paused cards at both widths. `test_pause_resume_current_programs` checks Ready to start, Week 1, paused-last order and Resume on a personal Program and Official copy at 390px and 1280px. `test_person_can_create_and_reopen_a_prescribed_workout` creates a Program from Programs, enters description and duration, and sees its detail page. `test_contextual_progress_shortcuts_and_return_navigation` opens its filtered Program Progress tab and returns.
 
 ## Other evidence and remaining checks
+
+`test_set_totals_count_each_position_once` checks Library cards and Workout details show five sets for a choice of two three-set options followed by two sets, and hide totals when one option changes to four.
 
 `test_local_program_weeks_exclude_multiple_pauses_across_dst` checks local Friday boundaries, same-day and multiple pauses including an eight-day break.
 

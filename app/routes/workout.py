@@ -2,7 +2,7 @@ from collections import Counter
 from contextlib import contextmanager
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -11,6 +11,7 @@ from app.db.models import User
 from app.db.models.program import WEEKDAYS
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.routes.archives import archive_redirect
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
@@ -92,14 +93,20 @@ def _copy_errors():
         raise HTTPException(409, str(exc)) from exc
 
 
+@library_router.get("/workouts/archived", response_class=HTMLResponse)
 @library_router.get("/workouts", response_class=HTMLResponse)
 async def library_workouts(
     request: Request,
-    archived: bool = False,
+    archived: bool = Query(False, include_in_schema=False),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    workouts = await WorkoutRepository(db).library(current_user.id, archived)
+    if archived:
+        return archive_redirect(request, "/workouts/archived")
+    archived = request.url.path.endswith("/archived")
+    workouts = await WorkoutRepository(db).library(
+        current_user.id, archived, with_counts=True
+    )
     return render(
         request,
         "workouts/list.html",
@@ -196,7 +203,6 @@ async def _render_workout_detail(
             "weekdays": WEEKDAYS,
             "placements": placements,
             "muscle_colors": muscle_colors,
-            "has_muscles": any(we.exercise.muscles for we in workout.exercises),
             "prescription_rows": build_prescription_rows(workout.exercises),
             "exercise_progress": exercise_progress,
             "cardio_progress": cardio_progress,

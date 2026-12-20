@@ -160,7 +160,7 @@ async def test_dashboard_shortcuts_and_empty_state(browser_app):
             ).to_have_attribute("href", "/programs/new")
             await expect(
                 page.get_by_role("link", name="Browse Exercises")
-            ).to_have_attribute("href", "/exercises")
+            ).to_have_attribute("href", "/discover/exercises")
             await expect(page.get_by_text("In Progress")).to_be_visible()
             await expect(page.get_by_text("Done")).to_have_count(2)
             await page.get_by_role(
@@ -245,19 +245,21 @@ async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
             await page.get_by_role("link", name="View Progress activity").click()
             await expect(page).to_have_url(f"{base_url}/progress?range=1y")
 
-            await page.goto(f"{base_url}/exercises/{browser_app['exercise_id']}")
+            await page.goto(
+                f"{base_url}/discover/exercises/{browser_app['exercise_id']}"
+            )
             exercise_progress = page.get_by_role("link", name="Track personal progress")
             await expect(exercise_progress).to_be_visible()
             await exercise_progress.click()
             await expect(page).to_have_url(
-                f"{base_url}/progress/exercises?exercise_id={browser_app['exercise_id']}&return_to=%2Fexercises%2F{browser_app['exercise_id']}"
+                f"{base_url}/progress/exercises?exercise_id={browser_app['exercise_id']}&return_to=%2Fdiscover%2Fexercises%2F{browser_app['exercise_id']}"
             )
             await expect(
                 page.get_by_role("heading", name="Playwright Bench Press")
             ).to_be_visible()
             await page.get_by_role("link", name="Back to Exercise").click()
             await expect(page).to_have_url(
-                f"{base_url}/exercises/{browser_app['exercise_id']}"
+                f"{base_url}/discover/exercises/{browser_app['exercise_id']}"
             )
 
             await page.goto(
@@ -306,7 +308,9 @@ async def test_contextual_progress_shortcuts_and_return_navigation(browser_app):
                 page.get_by_role("link", name="Back to Program")
             ).to_be_visible()
 
-            await page.goto(f"{base_url}/exercises/{browser_app['exercise_id']}")
+            await page.goto(
+                f"{base_url}/discover/exercises/{browser_app['exercise_id']}"
+            )
             await expect(
                 page.get_by_role("link", name="Track personal progress")
             ).to_be_visible()

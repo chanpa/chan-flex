@@ -48,28 +48,45 @@
         <button class="btn-primary">Apply filters</button
         ><a
             class="btn-ghost"
-            href="/workouts/discover{% if filters.program_id %}?program_id={{ filters.program_id|urlencode }}{% endif %}"
+            href="/discover/workouts{% if filters.program_id %}?program_id={{ filters.program_id|urlencode }}{% endif %}"
             >Clear filters</a
         >
     </form>
-    <div class="card-stack">
-        {% for listing in workouts %}
-            <a
-                class="block border border-theme p-4 break-words"
-                href="/workouts/discover/{{ listing.id }}{{ suffix }}"
-            >
-                <h2 class="display font-bold text-xl">
-                    {{ listing.snapshot.workouts[0].name }}
-                </h2>
-                <p>
-                    {{ 'Community' if listing.author_id else 'Official' }} · By
-                    {{ listing.snapshot.display_name }}
-                </p>
-            </a>
-        {% else %}
-            <p>
-                {{ 'No matching Workouts.' if filters else 'No published Workouts yet.' }}
-            </p>
-        {% endfor %}
-    </div>
+    {% if workouts %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)]">
+            {% for listing in workouts %}
+                {% set workout = listing.snapshot.workouts[0] %}
+                <a
+                    class="bg-[var(--bg)] hover:bg-surface transition-colors block p-4 sm:p-6 break-words"
+                    href="/discover/workouts/{{ listing.id }}{{ suffix }}"
+                >
+                    <p class="mb-3 text-sm text-muted">
+                        <span
+                            class="tag accent-text border accent-border px-2 py-0.5"
+                            >{{ 'Community' if listing.author_id else 'Official' }}</span
+                        >
+                        <span class="ml-2"
+                            >By {{ listing.snapshot.display_name }}</span
+                        >
+                    </p>
+                    <h2
+                        class="display font-bold text-xl sm:text-2xl uppercase leading-tight mb-2"
+                    >
+                        {{ workout.name }}
+                    </h2>
+                    {% if workout.notes %}
+                        <p
+                            class="text-muted text-sm leading-relaxed line-clamp-2"
+                        >
+                            {{ workout.notes }}
+                        </p>
+                    {% endif %}
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted">
+            {{ 'No matching Workouts.' if filters else 'No published Workouts yet.' }}
+        </p>
+    {% endif %}
 {% endblock %}

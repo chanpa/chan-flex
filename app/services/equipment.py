@@ -86,6 +86,16 @@ SETUP_INVENTORIES = {
 NONE = "none"
 REQUIREMENT_OPTIONS = {**ITEMS, NONE: "No extra equipment"}
 
+BAR_TYPES = ("barbell", "trap_bar", "ez_bar")
+CABLE_STATIONS = ("cable", "dual_cable", "cable_row", "lat_pulldown")
+CATEGORY_ITEMS = {
+    "barbell": ["plates"],
+    "dumbbell": ["dumbbell"],
+    "kettlebell": ["kettlebell"],
+    "resistance_band": ["resistance_band"],
+}
+CATEGORY_CHOICES = {"barbell": BAR_TYPES, "cable": CABLE_STATIONS}
+
 ACTIVITY_ITEMS = {
     "treadmill": "treadmill",
     "cycling": "bicycle",
@@ -129,33 +139,43 @@ _REQUIRED_ITEMS = {
 }
 
 
-def valid_requirements(values: object, context: EquipmentContext) -> bool:
+def _requirements_error(values: object, context: EquipmentContext) -> str | None:
     if not isinstance(values, list) or not all(
         isinstance(v, str) and v in ITEMS for v in values
     ):
-        return False
-    category = context.category
-    required = ACTIVITY_ITEMS.get(context.activity_type)
-    if required and required not in values:
-        return False
-    minimum = _REQUIRED_ITEMS.get(_validation_name(context.name))
-    if minimum and not minimum.issubset(values):
-        return False
+        return "Choose items from the list or select No extra equipment on its own."
     if len(set(values)) != len(values):
-        return False
-    if category == "barbell":
-        return "plates" in values and bool(
-            {"barbell", "trap_bar", "ez_bar"}.intersection(values)
+        return "Select each item only once."
+
+    category = context.category
+    required = set(CATEGORY_ITEMS.get(category, ()))
+    required.update(_REQUIRED_ITEMS.get(_validation_name(context.name), ()))
+    if activity_item := ACTIVITY_ITEMS.get(context.activity_type):
+        required.add(activity_item)
+    missing = required.difference(values)
+    if missing:
+        labels = ", ".join(label for key, label in ITEMS.items() if key in missing)
+        return f"Select {labels} under Required equipment."
+    if category == "barbell" and not set(BAR_TYPES).intersection(values):
+        return "Select a Barbell, Trap bar or EZ bar to use with the plates."
+    if category == "machine" and MACHINES.keys().isdisjoint(values):
+        return "Select the machine this exercise uses."
+    if category == "cable" and not set(CABLE_STATIONS).intersection(values):
+        return (
+            "Select a cable station, lat pulldown station or seated cable row station."
         )
-    if category == "machine":
-        return not MACHINES.keys().isdisjoint(values)
-    if category == "cable":
-        return bool(
-            {"cable", "dual_cable", "cable_row", "lat_pulldown"}.intersection(values)
-        )
-    if category in {"dumbbell", "kettlebell", "resistance_band"}:
-        return category in values
-    return category in (None, "bodyweight") or (category == "other" and bool(values))
+    if category == "other" and not values:
+        return "Select the items needed or leave the list blank if unknown."
+    if (
+        category not in (None, "bodyweight", "other", "machine", "cable")
+        and category not in CATEGORY_ITEMS
+    ):
+        return "Choose a valid equipment category."
+    return None
+
+
+def valid_requirements(values: object, context: EquipmentContext) -> bool:
+    return _requirements_error(values, context) is None
 
 
 def parse_requirements(
@@ -165,8 +185,6 @@ def parse_requirements(
         return None
     if values == [NONE]:
         values = []
-    if not valid_requirements(values, context):
-        raise ValueError(
-            "Check required equipment. Select all items the exercise needs, including accessories, or leave blank if unknown."
-        )
+    if error := _requirements_error(values, context):
+        raise ValueError(f"Check required equipment. {error}")
     return values

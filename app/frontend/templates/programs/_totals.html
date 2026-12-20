@@ -1,0 +1,26 @@
+{% macro totals(workout_count, exercise_count, weeks=none) %}
+    <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2 mb-6">
+        <p>
+            <strong
+                class="display font-extrabold text-3xl sm:text-4xl accent-text"
+            >
+                {{ workout_count }}
+            </strong>
+            <span class="tag text-muted">Workouts</span>
+        </p>
+        <p>
+            <strong class="display font-extrabold text-3xl sm:text-4xl">
+                {{ exercise_count }}
+            </strong>
+            <span class="tag text-muted">Exercises</span>
+        </p>
+        {% if weeks %}
+            <p>
+                <strong class="display font-extrabold text-3xl sm:text-4xl">
+                    {{ weeks }}
+                </strong>
+                <span class="tag text-muted">Weeks</span>
+            </p>
+        {% endif %}
+    </div>
+{% endmacro %}

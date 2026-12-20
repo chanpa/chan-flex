@@ -6,7 +6,7 @@
     {% from "components/collections.html" import discover %}
     {{ discover("Programs") }}
 
-    <form method="get" action="/programs/discover" class="space-y-4 mb-6">
+    <form method="get" action="/discover/programs" class="space-y-4 mb-6">
         <label class="block">
             <span class="text-sm text-muted">Search Programs</span>
             <input
@@ -61,7 +61,7 @@
         <div class="flex flex-wrap gap-3">
             <button type="submit" class="btn-primary">Apply filters</button>
             {% if filters.active %}
-                <a class="btn-ghost" href="/programs/discover">Clear filters</a>
+                <a class="btn-ghost" href="/discover/programs">Clear filters</a>
             {% endif %}
         </div>
     </form>

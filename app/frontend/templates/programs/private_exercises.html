@@ -2,7 +2,9 @@
 {% from "exercises/_source.html" import exercise_label %}
 {% block title %}Private Exercises — ChanFlex{% endblock %}
 {% block content %}
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+    {% from "components/publication.html" import heading %}
+    {% set parent = "/workouts/" ~ library_id if library_id else "/programs/" ~ program_id %}
+    <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
         / <a href="/programs">Library</a>
         {% if error.has_listing %}
             {% set published_path = '/workouts/published' if library_id else '/programs/published' %}
@@ -10,61 +12,77 @@
         {% endif %}
         / Private Exercises
     </nav>
-    <h1 class="display font-bold text-3xl mb-4">Private Exercises</h1>
-    <p class="mb-4">{{ error }}</p>
-    {% if error.drafts %}
-        <form
-            method="post"
-            action="{% if library_id %}/workouts/{{ library_id }}{% else %}/programs/{{ program_id }}{% endif %}/publish/preview"
-            class="space-y-3 mb-6"
-        >
-            <label
-                >Public author name<input
-                    class="input-field"
-                    required
-                    maxlength="100"
-                    name="display_name"
-                    value="{{ details.display_name if library_id else '' }}"
-            /></label>
-            {% if library_id %}
-                {% for field in ['usage','frequency'] %}
-                    <input
-                        type="hidden"
-                        name="{{ field }}"
-                        value="{{ details[field] }}"
-                    />
-                {% endfor %}
-            {% endif %}
-            {% for release in error.drafts %}
-                <label class="block"
-                    ><input
-                        type="checkbox"
+    {{ heading("Workout" if library_id else "Program", "Private Exercises", error) }}
+    <div class="publication-review">
+        {% if error.drafts %}
+            <form
+                method="post"
+                action="{{ parent }}/publish/preview{{ publication_suffix|default("") }}"
+                class="publication-panel space-y-5"
+            >
+                <h2 class="display text-xl font-bold">Publish together</h2>
+                <label class="publication-field"
+                    >Public author name<input
+                        class="input-field"
                         required
-                        name="publish_exercise"
-                        value="{{ release.draft.id }}"
-                    />
-                    {{ release.action }} {{ release.draft.name }} in Discover
-                    with this
-                    {{ "Workout" if library_id else "Program" }}</label
-                >
-            {% endfor %}
-            <button class="btn-primary">Preview all publications</button>
-        </form>
-    {% endif %}
-    <ul class="space-y-3 mb-6">
-        {% for workout_id, option_id, name, author in error.choices %}
-            <li>
-                <a
-                    class="btn-primary"
-                    href="{% if not library_id %}/programs/{{ program_id }}{% endif %}/workouts/{{ workout_id }}?edit_id={{ option_id }}#exercise-editor"
-                    >Replace {{ exercise_label(name, author) }}</a
-                >
-            </li>
-        {% endfor %}
-    </ul>
-    <a
-        class="btn-ghost"
-        href="{% if library_id %}/workouts/{{ library_id }}{% else %}/programs/{{ program_id }}{% endif %}"
-        >Cancel</a
-    >
+                        maxlength="100"
+                        name="display_name"
+                        value="{{ details.display_name if library_id else '' }}"
+                /></label>
+                {% if library_id %}
+                    {% for field in ['usage','frequency'] %}
+                        <input
+                            type="hidden"
+                            name="{{ field }}"
+                            value="{{ details[field] }}"
+                        />
+                    {% endfor %}
+                {% endif %}
+                {% for release in error.drafts %}
+                    <label
+                        class="flex items-start gap-3 cursor-pointer border-t border-subtle pt-4"
+                        ><input
+                            class="mt-1 shrink-0 accent-[var(--accent)]"
+                            type="checkbox"
+                            required
+                            name="publish_exercise"
+                            value="{{ release.draft.id }}"
+                        />
+                        {{ release.action }} {{ release.draft.name }} in
+                        Discover with this
+                        {{ "Workout" if library_id else "Program" }}</label
+                    >
+                {% endfor %}
+                <div class="publication-actions">
+                    <button class="btn-primary">
+                        Preview all publications
+                    </button>
+                </div>
+            </form>
+        {% endif %}
+        <section class="publication-panel space-y-4">
+            <h2 class="display text-xl font-bold">Replace Exercises</h2>
+            <p class="text-muted text-sm">
+                Choose a catalog Exercise to keep a movement private.
+            </p>
+            <ul class="flex flex-col items-start gap-3">
+                {% for workout_id, option_id, name, author in error.choices %}
+                    <li>
+                        <a
+                            class="btn-ghost inline-flex"
+                            href="{% if not library_id %}/programs/{{ program_id }}{% endif %}/workouts/{{ workout_id }}?edit_id={{ option_id }}#exercise-editor"
+                            >Replace {{ exercise_label(name, author) }}</a
+                        >
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+    <div class="publication-actions mt-6">
+        <a
+            class="btn-ghost"
+            href="{{ '/workouts/published' if publication_suffix else parent }}"
+            >Cancel</a
+        >
+    </div>
 {% endblock %}

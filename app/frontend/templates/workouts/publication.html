@@ -1,186 +1,62 @@
 {% extends "base.html" %}
 {% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
 {% block content %}
-    {% set workout = published_workouts(snapshot)|first %}
-    {% if not preview %}
-        {% if filters.from_saved %}
-            <a class="btn-ghost" href="/workouts/saved">Back to Saved</a>
-        {% else %}
-            <a class="btn-ghost" href="/workouts/discover{{ suffix }}"
-                >Back to results</a
+    {% set back = "/workouts/published" if from_published else "/workouts/saved" if filters.from_saved else "/discover/workouts" ~ suffix %}
+    <div class="top-container flex-wrap gap-3">
+        <nav class="breadcrumbs min-w-0" aria-label="Breadcrumb">
+            {% if from_published or filters.from_saved %}
+                / <a href="/programs">Library</a> /
+                <a href="{{ back }}"
+                    >{{ "Published Workouts" if from_published else "Saved Workouts" }}</a
+                >
+            {% else %}
+                / <a href="/discover">Discover</a> /
+                <a href="{{ back }}">Workouts</a>
+            {% endif %}
+            /
+            <span class="breadcrumb-active wrap-anywhere" aria-current="page"
+                >{{ workout.name }}</span
             >
-        {% endif %}
-        {% if filters.setup in setups %}
-            <p>
-                {{ 'Fits' if fits else 'Cannot confirm fit for' }}
-                {{ setups[filters.setup] }}
+        </nav>
+        <a
+            class="btn-ghost shrink-0 text-xs sm:text-sm px-3 sm:px-4"
+            href="{{ back }}"
+            >{{ 'Back to Published' if from_published else 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
+        >
+    </div>
+    {% from "workouts/_summary.html" import summary with context %}
+    {% set source = "Community" if listing.author_id else "Official" %}
+    <header class="mb-5 sm:mb-6">
+        {% call summary(workout, source, workout.positions|length) %}
+            <p class="text-muted mt-3 text-sm">
+                By {{ snapshot.display_name }} · Revision {{ listing.revision }}
             </p>
-        {% endif %}
-    {% endif %}
-    {% if preview %}
-        <p>
-            Review the shared Workout before confirming. Training history and
-            schedules stay private.
-        </p>
-    {% else %}
-        <p>
-            {{ 'Community' if listing.author_id else 'Official' }} Workout ·
-            Revision {{ listing.revision }}
-        </p>
-    {% endif %}
-    <h1 class="display text-3xl font-bold my-4">{{ workout.name }}</h1>
-    <p>By {{ snapshot.display_name }}</p>
-    {% if snapshot.origin %}
-        <p>
-            Variation based on {{ snapshot.origin.name }} by
-            {{ snapshot.origin.author }}
-        </p>
-    {% endif %}
-    {% if snapshot.usage %}
-        <p>Recommended usage · {{ snapshot.usage }}</p>
-    {% endif %}
-    {% if snapshot.frequency %}
-        <p>Recommended frequency · {{ snapshot.frequency }}</p>
-    {% endif %}
-    <p class="whitespace-pre-line">{{ workout.notes }}</p>
-    {% for choices in workout.positions %}
-        <section class="border border-theme p-5 my-4 space-y-2">
-            {% include "programs/_exercise_snapshot.html" %}
-        </section>
-    {% endfor %}
-    {% if preview %}
-        {% for release in preview.releases %}{% include 'exercises/_release.html' %}{% endfor %}
-        <form
-            method="post"
-            action="/workouts/{{ workout_id }}/publish"
-            class="my-4"
-        >
-            {% for release in preview.releases %}
-                <input
-                    type="hidden"
-                    name="publish_exercise"
-                    value="{{ release.draft.id }}"
-                />
-            {% endfor %}
-            <input
-                type="hidden"
-                name="preview_digest"
-                value="{{ preview.digest }}"
-            />
-            {% for field in ['display_name','usage','frequency'] %}
-                <input
-                    type="hidden"
-                    name="{{ field }}"
-                    value="{{ snapshot[field] }}"
-                />
-            {% endfor %}
-            <button class="btn-primary">
-                {{ 'Republish Workout' if listing and listing.withdrawn else 'Update Workout listing' if listing else 'Confirm publication' }}
-            </button>
-            <a class="btn-ghost" href="/workouts/{{ workout_id }}">Cancel</a>
-        </form>
-    {% endif %}
-    {% if not preview %}
-        {% if matches %}
-            <h2 class="display text-xl font-bold">Start workout</h2>
-            <p>Choose the scheduled copy to credit, or train independently.</p>
-            {% for plan,placement,state in matches %}
-                <form
-                    method="post"
-                    action="/programs/{{ plan.id }}/workouts/{{ placement.id }}/start"
-                >
-                    <button class="btn-ghost whitespace-normal">
-                        Start {{ plan.name }} · Day {{ placement.day_number }} ·
-                        {{ placement.name }} · {{ state }}
-                    </button>
-                </form>
-            {% endfor %}
-        {% endif %}
-        {% if workout.positions %}
-            <form
-                method="post"
-                action="/workouts/discover/{{ listing.id }}/start"
-            >
-                <input
-                    type="hidden"
-                    name="revision"
-                    value="{{ listing.revision }}"
-                />
-                <button class="btn-primary">
-                    {{ 'Train independently' if matches else 'Start workout' }}
-                </button>
-                <p>
-                    Train independently without changing any Program schedule.
+            {% if filters.setup in setups %}
+                <p class="text-sm font-bold mt-2">
+                    {{ 'Fits' if fits else 'Cannot confirm fit for' }}
+                    {{ setups[filters.setup] }}
                 </p>
-            </form>
-        {% else %}
-            <p>No Exercises to start.</p>
-        {% endif %}
-        {% if programs %}
-            <form
-                class="my-4 space-y-2"
-                method="post"
-                action="/workouts/discover/{{ listing.id }}/add"
-            >
-                <input
-                    type="hidden"
-                    name="revision"
-                    value="{{ listing.revision }}"
-                />
-                <label
-                    >Destination Program<select
-                        required
-                        class="input-field block"
-                        name="program_id"
-                    >
-                        <option value="">Choose a Program</option>
-                        {% for program in programs %}
-                            <option
-                                value="{{ program.id }}"
-                                {% if filters.program_id == program.id %}selected{% endif %}
-                            >
-                                {{ program.name }}
-                            </option>
-                        {% endfor %}
-                    </select></label
-                >
-                <button class="btn-ghost">Add to Program</button>
-            </form>
-        {% else %}
-            <a class="btn-ghost" href="/programs/new"
-                >Add to Program · Create a Program first</a
-            >
-        {% endif %}
-        <p>
-            Save a bookmark to follow the latest listing. Create a personal copy
-            to edit it privately.
-        </p>
-        <form
-            method="post"
-            action="/workouts/discover/{{ listing.id }}/{{ 'unsave' if saved else 'save' }}{{ suffix }}"
-        >
-            <button class="btn-ghost">
-                {{ 'Remove bookmark' if saved else 'Save for later' }}
-            </button>
-        </form>
-        <form method="post" action="/workouts/discover/{{ listing.id }}/copy">
-            <input
-                type="hidden"
-                name="revision"
-                value="{{ listing.revision }}"
-            /><button class="btn-primary">Create personal copy</button>
-        </form>
-    {% endif %}
+            {% endif %}
+        {% endcall %}
+    </header>
+    {% include "workouts/_publication_info.html" %}
+    {% for choices in workout.positions %}
+        {% set position = loop.index %}
+        {% include "workouts/_preview_position.html" %}
+    {% endfor %}
+    {% include "workouts/_catalog_actions.html" %}
     {% if can_report %}
         {% if reported %}
-            <p role="status">Report submitted. Thank you.</p>
+            <p class="mt-6" role="status">Report submitted. Thank you.</p>
         {% else %}
             <details class="mt-8 border-t border-theme pt-5">
-                <summary>Report inappropriate Workout</summary>
+                <summary class="cursor-pointer text-muted">
+                    Report inappropriate Workout
+                </summary>
                 <form
                     method="post"
                     class="mt-5 space-y-4"
-                    action="/workouts/discover/{{ listing.id }}/report{{ suffix }}"
+                    action="/discover/workouts/{{ listing.id }}/report{{ suffix }}"
                 >
                     <input
                         type="hidden"

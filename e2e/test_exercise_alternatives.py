@@ -173,10 +173,15 @@ async def test_follow_choose_resume_and_switch_options(browser_app, width):
                 [{"name": "session", "value": cookie, "url": base}]
             )
             await page.goto(
-                f"{base}/programs/discover?equipment=dumbbell&equipment=other"
+                f"{base}/discover/programs?equipment=dumbbell&equipment=other"
             )
             await page.get_by_role("link", name=re.compile(name)).click()
             await expect(page.get_by_text("or", exact=True)).to_have_count(3)
+            await page.get_by_text("Workout 01", exact=True).click()
+            press = page.get_by_role("article").filter(
+                has=page.get_by_role("heading", name="Barbell Bench Press")
+            )
+            await press.get_by_text("Instructions", exact=True).click()
             await expect(
                 page.get_by_text("Unrack and lower the bar", exact=False)
             ).to_be_visible()
@@ -907,6 +912,19 @@ async def test_reuse_workout_and_review_library_changes(browser_app):
         await page.get_by_role("button", name="Save to Library").click()
         await expect(page).to_have_url(re.compile(r"/workouts/[a-f0-9-]+$"))
         source = page.url
+        await page.goto(f"{base}/workouts")
+        card = page.get_by_role("link", name=re.compile("Press squat and move", re.I))
+        await expect(card).to_contain_text(re.compile(r"1\s*Exercise\s*1\s*Set", re.I))
+        for width, columns in ((1280, 3), (768, 2), (390, 1)):
+            await page.set_viewport_size({"width": width, "height": 844})
+            assert (
+                await card.evaluate(
+                    "a => getComputedStyle(a.parentElement).gridTemplateColumns.split(' ').length"
+                )
+                == columns
+            )
+        await card.click()
+        await expect(page).to_have_url(source)
         await page.goto(f"{base}/programs/{program}")
         await page.locator(f'a[href="/programs/{program}/workouts/new"]').first.click()
         await page.get_by_label("Library Workout").select_option(
@@ -914,6 +932,20 @@ async def test_reuse_workout_and_review_library_changes(browser_app):
         )
         await page.get_by_role("button", name="Add editable copy").click()
         await expect(page.get_by_text("Review source changes")).to_be_visible()
+        for width in (1280, 390):
+            await page.set_viewport_size({"width": width, "height": 844})
+            actions = [
+                page.get_by_role("button", name="Save to Library"),
+                page.get_by_role("link", name="Library source"),
+                page.get_by_role("link", name="Review source changes"),
+                page.get_by_text("Edit Workout", exact=True),
+            ]
+            boxes = [await action.bounding_box() for action in actions]
+            for first, second in zip(boxes, boxes[1:]):
+                assert (
+                    first["x"] + first["width"] + 10 <= second["x"]
+                    or first["y"] + first["height"] + 10 <= second["y"]
+                ), boxes
         placement = page.url
         await page.get_by_text("Edit Workout", exact=True).click()
         await page.get_by_label("Program role").select_option("supplementary")

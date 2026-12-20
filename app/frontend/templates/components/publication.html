@@ -1,0 +1,18 @@
+{% macro heading(kind, title, description) %}
+    <header class="mb-6 sm:mb-8 wrap-anywhere">
+        <p class="tag text-sm accent-text mb-2">{{ kind }} · Community</p>
+        <h1
+            class="display font-extrabold text-3xl sm:text-5xl uppercase leading-tight"
+        >
+            {{ title }}
+        </h1>
+        <p class="text-muted mt-3 max-w-2xl">{{ description }}</p>
+    </header>
+{% endmacro %}
+
+{% macro actions(label, cancel) %}
+    <div class="publication-actions">
+        <button type="submit" class="btn-primary">{{ label }}</button>
+        <a class="btn-ghost" href="{{ cancel }}">Cancel</a>
+    </div>
+{% endmacro %}
