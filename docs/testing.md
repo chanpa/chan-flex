@@ -134,7 +134,7 @@ Each pytest group reports its 25 slowest phases.
 | `make test-browser-navigation` | Library and Discover navigation at both widths for new and existing accounts |
 | `make test-browser-alternatives` | Exercise alternatives |
 | `make test-browser-training` | Dashboard, timers and Cardio sessions |
-| `make test-browser-workouts` | Workout creation and publication |
+| `make test-browser-workouts` | Workout creation, publication and Active Session ordering |
 | `make test-browser-progress` | Progress charts, Hold results and diagnostic rehearsals |
 | `make test-browser-remaining` | All other browser files |
 

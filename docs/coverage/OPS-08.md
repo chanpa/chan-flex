@@ -89,6 +89,12 @@ then passed with delayed Session setup. All 117 Chromium cases passed in
 50.89s with diagnostics. [EX-01](../coverage/EX-01.md) records the remaining
 risk before the form handler loads.
 
+On four CPUs with diagnostics, shifting the seven Active Session ordering
+cases to Workouts reduced the slower group from 18.68s to 15.93s. With
+four workers per group running concurrently, all 14 alternatives and 20
+Workout cases passed in 17.4s. The eight groups still collected all 117
+Chromium cases once each.
+
 For #346, the source, migrations, tooling and publication selections
 collected 572, 90, 137 and 73 cases. The combined node IDs matched all 872 Python cases
 exactly once.
