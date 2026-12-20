@@ -75,8 +75,11 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
   reviews and pending main CI. Matching story and criterion bullets
   reporting an unrun, skipped or pending check also left the criterion
   open with a nonzero exit, including passive wording such as “has not
-  been run”. `test_audit_keeps_negative_assertions` allowed a recorded
-  result that a standalone finish did not run a schedule update. `test_cross_parent_placement_requires_both_observations`
+  been run”. It also rejected “Did not run test_ready on this branch.”
+  and instructions to run a test.
+  `test_audit_keeps_negative_assertions` allowed a recorded
+  result that a standalone finish did not run a schedule update.
+  `test_cross_parent_placement_requires_both_observations`
   kept a changed source open. A read-only #280 audit verified all ten
   children and #300. It paired #326 (PLAN-09, PLAN-12) and #327 (PLAN-13)
   with `test_tendon_placement` observations. Standalone training preserved

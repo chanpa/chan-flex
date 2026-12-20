@@ -438,8 +438,12 @@ The coordinator judges the evidence. Use `null` for a gap.
 
 For [parent audit](#parent-audit), use one story bullet per observation
 in `stories`. Use IDs from the product spec. Join multiple IDs with a comma and space, then use a spaced
-em dash and repeat the criterion result exactly. Include the test name
-and what it established, or start a recorded observation with `Manual`.
+em dash and repeat the criterion result exactly. Begin the result with a
+bare test name such as `test_ready` or the word `Manual`. Follow it with
+a space and at least two words describing the observed outcome, as in
+`test_ready reports active` or `Manual finish left both dates unchanged.`
+The audit leaves other opening formats and explicit non-results open.
+The maintainer checks that the observation demonstrates the criterion.
 
 Under a single `## Acceptance criteria` or `### Acceptance criteria` heading, list one unique criterion
 per line until the next heading. Use a dash or a numbered marker with up

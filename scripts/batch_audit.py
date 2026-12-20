@@ -71,9 +71,9 @@ def observation(child, text, known):
     require(len(results) == 1, "missing or ambiguous assertion")
     result = results[0]
     require(
-        re.search(r"\b(?:test_\w+|manual(?:ly)?)\b.*\s+\S+\s+\S+", result, re.I)
+        re.fullmatch(r"(?:test_\w+|Manual)\s+\S+\s+\S+.*", result)
         and not MISSING_RESULT.search(result),
-        "missing assertion or manual observation",
+        "missing assertion or manual observation. Start with test_NAME or Manual and record the outcome",
     )
     stories = [
         line.split(" — ", 1)[0].removeprefix("- ")
