@@ -940,7 +940,12 @@ async def test_reuse_workout_and_review_library_changes(browser_app):
                 page.get_by_role("link", name="Review source changes"),
                 page.get_by_text("Edit Workout", exact=True),
             ]
-            boxes = [await action.bounding_box() for action in actions]
+            # The header changes height during resize. Read every gap in one frame.
+            boxes = await page.evaluate(
+                "actions => actions.map(action => action.getBoundingClientRect().toJSON())",
+                [await action.element_handle() for action in actions],
+            )
+            assert all(box["width"] and box["height"] for box in boxes), boxes
             for first, second in zip(boxes, boxes[1:]):
                 assert (
                     first["x"] + first["width"] + 10 <= second["x"]
