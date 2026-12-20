@@ -1,8 +1,11 @@
 """Publish a reviewed ticket using explicit acceptance evidence."""
 
+import difflib
 import json
 import re
 import subprocess
+import tempfile
+from pathlib import Path
 from urllib.parse import urlencode
 
 from batch_live import (
@@ -11,6 +14,7 @@ from batch_live import (
     check_pr_identity,
     eligible,
     checklist,
+    issue_lines,
     issue_state,
     git,
     integrated,
@@ -97,14 +101,89 @@ def current_pr(ticket, *, before_push=False):
     return pr
 
 
+def comparison(folder, name, number, original, proposed, live):
+    versions = {"original": original, "proposed": proposed, "live": live}
+    for label, text in versions.items():
+        if text is not None:
+            (folder / f"{name.lower()}.{label}.md").write_bytes(text.encode())
+    if live == proposed:
+        status = "already applied"
+    elif live is None:
+        status = "absent"
+    else:
+        status = "unchanged" if original == live else "changed"
+    print(f"{name} #{number}: {status}")
+    for label, text in versions.items():
+        if text is None or text == original or (label == "live" and text == proposed):
+            continue
+        print(f"  original -> {label}")
+        lines = difflib.unified_diff(
+            issue_lines(original),
+            issue_lines(text),
+            n=0,
+        )
+        for index, line in enumerate(lines):
+            if index < 2:
+                continue
+            if index >= 12:
+                print("  … see files for full text")
+                break
+            visible = json.dumps(line.rstrip("\r\n"), ensure_ascii=False)[1:-1]
+            print("  " + (visible if len(visible) <= 160 else visible[:159] + "…"))
+
+
+def compare(ticket, folder, approved):
+    require(ticket.get("pending_body"), "No pending publication")
+    issue = api(f"issues/{ticket['issue']}")
+    pr = current_pr(ticket, before_push=True)
+    files = Path(tempfile.mkdtemp(prefix="publication-", dir=folder))
+    head = ticket.get("pending_head")
+    base = ticket.get("pending_base")
+    print(f"Proposal for {head or 'unknown'} against {base or 'unknown'}")
+    stale = (
+        not approved
+        or head != ticket["head"]
+        or base != ticket["base"]
+        or head != ticket.get("verified")
+    )
+    if stale:
+        print(
+            "Proposal is stale. Refresh reviews, verification and evidence before editing."
+        )
+    comparison(
+        files,
+        "Issue",
+        ticket["issue"],
+        ticket["original_issue"],
+        ticket["pending_issue"],
+        issue["body"] or "",
+    )
+    comparison(
+        files,
+        "PR",
+        pr["number"] if pr else "new",
+        ticket.get("original_pr"),
+        ticket["pending_body"],
+        (pr["body"] or "") if pr else None,
+    )
+    print(f"Files: {files}")
+    if not stale:
+        print(
+            "Preserve live edits during manual resolution. Repeat publish with current evidence."
+        )
+
+
 def pr_conflict(reason="PR changed"):
     raise ValueError(
-        f"{reason}. Use show to compare original_pr and pending_body "
+        f"{reason}. Use compare ISSUE (or show) "
         "with GitHub for manual resolution, then repeat publish"
     )
 
 
-def publish(ticket, report, save):
+def publish(ticket, report, save, *, body_guards=None):
+    # Only an authorized atomic compare-and-swap adapter may replace a body.
+    # Neither GitHub resource provides that guarantee. Default to manual edits.
+    guards = body_guards or {}
     body = description(ticket, report)
     head = integrated(ticket)
     require(ticket.get("verified") == head, "Run verify first")
@@ -159,11 +238,17 @@ def publish(ticket, report, save):
     if not pr or pr["body"] != body:
         pr = current_pr(ticket)
     require(pr, "Confirm PR publication")
+    if pr["body"] != body and pr["body"] == old and old and "pulls" in guards:
+        guards["pulls"](f"pulls/{pr['number']}", old, body)
+        pr = current_pr(ticket)
     if pr["body"] != body:
         pr_conflict("PR update pending" if pr["body"] == old else "PR changed")
     ticket.update(pr=pr["number"], published_head=head, publication_body=body)
     save()
     marks, updated, live = issue_state(ticket, criteria)
+    if live != updated and live == ticket["original_issue"] and "issues" in guards:
+        guards["issues"](f"issues/{ticket['issue']}", live, updated)
+        marks, updated, live = issue_state(ticket, criteria)
     if live != updated:
         latest = api(f"issues/{ticket['issue']}")["body"]
         reason = (
@@ -172,7 +257,7 @@ def publish(ticket, report, save):
             else "Checklist pending"
         )
         raise ValueError(
-            f"{reason}. Use show to compare original_issue and pending_issue "
+            f"{reason}. Use compare ISSUE (or show) "
             "with GitHub for manual resolution, then repeat publish"
         )
     if current_pr(ticket)["body"] != body:

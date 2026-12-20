@@ -13,6 +13,14 @@ key = (
 prs = db["pulls?state=all&per_page=100"][0]
 if "--method" in sys.argv:
     payload = json.load(sys.stdin)
+    if "expected" in payload:
+        target = db["issues/2"] if key == "issues/2" else prs[-1]
+        if db.get("edit_at_write") == key:
+            target["body"] += "\nContributor edit"
+            del db["edit_at_write"]
+            pathlib.Path(__file__).with_name("responses").write_text(json.dumps(db))
+        if target["body"] != payload.pop("expected"):
+            sys.exit("Body changed")
     if key == "pulls":
         import subprocess
 
