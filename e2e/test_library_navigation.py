@@ -1,5 +1,5 @@
 import pytest
-from browser_helpers import open_section
+from browser_helpers import open_section, signed_in_page
 from playwright.async_api import expect
 from progress_helpers import assert_tab_spacing
 
@@ -36,21 +36,12 @@ async def test_official_program_discovery_from_programs(
         "Power / Hypertrophy Upper / Lower",
         "Tendon Health",
     )
-    context = await browser.new_context()
-    page = await context.new_page()
     if account == "existing":
-        await context.add_cookies(
-            [
-                {
-                    "name": "session",
-                    "value": browser_app["session_cookie"],
-                    "url": base_url,
-                }
-            ]
-        )
-        await page.goto(base_url)
+        page = await signed_in_page(browser, browser_app)
     else:
-        await page.goto(base_url)
+        page = await browser.new_page()
+    await page.goto(base_url)
+    if account == "new":
         await page.get_by_role("link", name="Sign in with Google").click()
         await expect(page.get_by_role("heading", name="Local")).to_be_visible()
     await page.set_viewport_size({"width": width, "height": 800})
@@ -292,4 +283,3 @@ async def test_official_program_discovery_from_programs(
         await expect(page.get_by_text("No programs yet")).to_be_visible()
         response = await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
         assert response is not None and response.status == 404
-    await context.close()

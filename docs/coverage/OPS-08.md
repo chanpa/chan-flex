@@ -76,7 +76,10 @@ passed in 105s. The final check queued for 3s. Catalog and Workouts each
 took 78s, prompting a separate navigation group. With diagnostics enabled
 locally, all 4 navigation, 17 catalog and 13 Workout cases passed in 20.6s
 concurrently. `test_overlap_prepare_checks_preceding_ci` rejected a
-navigation check from another run.
+navigation check from another run. The split passed all 993 local cases
+in 57.0s on `3772794`. When the hosted drag preview failed, the alternatives
+job saved the screenshot and trace and `verify` blocked the run. See
+[SESSION-07](SESSION-07.md) for reproduction and the corrected drag check.
 
 For #346, the source, migrations, tooling and publication selections
 collected 572, 90, 137 and 73 cases. The combined node IDs matched all 872 Python cases

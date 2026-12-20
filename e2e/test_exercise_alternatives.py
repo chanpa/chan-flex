@@ -360,8 +360,12 @@ async def session_to_reorder(browser, browser_app, name, *, row_sets=1):
 
 async def drag_first_past_third(cards, *, drop=True):
     await expect(cards.first).to_have_css("transform", "none")
-    target = await cards.nth(2).bounding_box()
     await cards.first.get_by_title("Drag to reorder").hover()
+    # The previous source can still be sliding into third place. A stale
+    # bounding box would send this drag back onto the first card.
+    third = cards.nth(2)
+    await expect(third).to_have_css("transform", "none")
+    target = await third.bounding_box()
     mouse = cards.page.mouse
     await mouse.down()
     await mouse.move(
