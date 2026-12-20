@@ -247,7 +247,8 @@ def prepare(parent, batch, ticket, kind, path, update, preceding):
     number = ticket["issue"]
     require(number in children(parent), "No longer a child")
     prs = pulls()
-    info = inspect_issue(number, prs)
+    issue = api(f"issues/{number}")
+    info = inspect_issue(number, prs, issue=issue)
     require(not info.get("stage"), "Already merged. Reconcile first")
     require(not info["blockers"], ", ".join(info["blockers"]))
     allowed = {ticket.get("pr")}
@@ -256,6 +257,7 @@ def prepare(parent, batch, ticket, kind, path, update, preceding):
     for pr in prs:
         if pr["state"] == "open":
             require(pr["number"] in allowed, f"Reconcile existing PR #{pr['number']}")
+    acceptance_items(issue_lines(issue["body"]))
     slug = re.sub("[^a-z0-9]+", "-", info["title"].lower()).strip("-")
     require(
         re.fullmatch("[a-z][a-z0-9-]*", kind) and slug, "Invalid branch kind or slug"
@@ -362,8 +364,9 @@ def acceptance_items(lines):
                 )
                 fence = marker
                 continue
-        if line.rstrip(" \t") == heading:
+        if line.rstrip(" \t") in (heading, "#" + heading):
             require(not seen, f"Repeated {heading} on line {i + 1}")
+            heading_line = i + 1
             seen = active = True
         elif re.match(r"^\s*#+\s*acceptance\s+criteria\b", line, re.I):
             raise ValueError(f"Ambiguous heading on line {i + 1}. Use '{heading}' once")
@@ -385,7 +388,10 @@ def acceptance_items(lines):
             )
             items[match[2]] = (i, match[1])
     require(seen, f"Missing '{heading}' section")
-    require(items, f"Empty '{heading}' section. Add '- [ ] text'")
+    require(
+        items,
+        f"Empty Acceptance criteria section on line {heading_line}. Add '- [ ] text'",
+    )
     return items
 
 

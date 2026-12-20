@@ -308,7 +308,7 @@ def compact_result(args, batch):
     elif ticket.get("verified") != ticket["head"]:
         step = "check status before running verify"
     elif ticket.get("pending_body"):
-        step = "check show and reconcile pending edits before resuming publish"
+        step = "run compare and reconcile pending edits before resuming publish"
     elif batch_inspect.missing_evidence(ticket):
         step = "fill evidence gaps and repeat publish"
     elif stage == "verifying":
@@ -320,7 +320,7 @@ def compact_result(args, batch):
     return f"{result}. Next: {step}"
 
 
-def main():
+def main(*, body_guards=None):
     sys.dont_write_bytecode = True
     import batch_live as live
     import batch_context
@@ -351,7 +351,7 @@ def main():
             help="Compare current instructions with the pending order",
         )
     commands.add_parser("audit")
-    for command in ("verify", "reconcile", "eligible", "cleanup"):
+    for command in ("verify", "reconcile", "eligible", "cleanup", "compare"):
         commands.add_parser(command).add_argument("issue", type=int)
     merge = commands.add_parser("merge")
     merge.add_argument("issue", type=int)
@@ -377,7 +377,7 @@ def main():
     for name in ("standards", "spec"):
         record.add_argument("--" + name, choices=["pass", "blocked"], action="append")
     for action, command_parser in commands.choices.items():
-        if action not in {"show", "status", "handoff", "audit", "eligible"}:
+        if action not in {"show", "status", "handoff", "audit", "eligible", "compare"}:
             command_parser.add_argument(
                 "--compact",
                 action="store_true",
@@ -455,6 +455,7 @@ def main():
                     )
                 if args.action in (
                     "merge",
+                    "compare",
                     "publish",
                     "prepare",
                     "verify",
@@ -468,6 +469,11 @@ def main():
                     live.require(ticket, "Unknown ticket")
                     if args.action in {"verify", "eligible", "publish", "merge"}:
                         check_order(batch, ticket, "verifying")
+                    if args.action == "compare":
+                        import batch_publish
+
+                        batch_publish.compare(ticket, folder, approved(ticket))
+                        return
                     if args.action == "merge":
                         import batch_publish
 
@@ -482,6 +488,7 @@ def main():
                             ticket,
                             json.loads(args.evidence.read_text()),
                             lambda: save(path, batch),
+                            body_guards=body_guards,
                         )
                     elif args.action == "eligible":
                         live.require(approved(ticket), "Missing current reviews")

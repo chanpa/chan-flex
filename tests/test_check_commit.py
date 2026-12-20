@@ -70,6 +70,7 @@ def check_commit():
         "scripts/verification.py",
         "scripts/verify-local.sh",
         "scripts/check-focused.sh",
+        "scripts/focused_browser.py",
         "scripts/change_scope.py",
         "tests/batch_gh.py",
     ],
@@ -138,8 +139,16 @@ def test_unstaged_batch_change_keeps_focused_checks(checkout):
 def push(checkout, monkeypatch):
     for key in ("CI", "FORCE_VERIFY"):
         monkeypatch.delenv(key, raising=False)
-    for name in ("verification.py", "verify-local.sh", "check-focused.sh"):
+    for name in (
+        "verification.py",
+        "verify-local.sh",
+        "check-focused.sh",
+        "focused_browser.py",
+    ):
         shutil.copy(ROOT / "scripts" / name, "scripts")
+    font = Path("node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2")
+    font.parent.mkdir(parents=True)
+    font.touch()
     Path("uv").write_text(Path("uv").read_text().replace(">> calls", ">> .git/calls"))
     git("add", ".")
     git("commit", "-qm", "base tools")
@@ -203,6 +212,122 @@ def test_docs_only_commit_and_push_skip_tests(push, monkeypatch):
     subprocess.run([ROOT / ".githooks/pre-commit"], check=True)
     git("commit", "-qm", "docs")
     assert push() == ""
+
+
+PLANK = "e2e/test_exercise_alternatives.py::test_separate_plank_correction"
+TIMER = "e2e/test_hold_timer.py::test_mobile_hold_and_cardio"
+PROGRESS = "e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds"
+RECORDS = "e2e/test_progress_workout_journey.py::test_personal_records_agree_across_exercise_overview_and_finished_session"
+
+
+def commit_paths(*paths):
+    for path in map(Path, paths):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(path))
+    git("add", ".")
+    git("commit", "-qm", "change")
+
+
+def test_focused_journeys_report_overlapping_paths_and_reuse_success(push, capfd):
+    git("init", "--bare", ".git/origin")
+    git("remote", "add", "origin", ".git/origin")
+    git("push", "origin", "HEAD:main")
+    git("switch", "-c", "topic")
+    active = "app/frontend/templates/sessions/active.html"
+    script = "app/frontend/static/active-session.js"
+    commit_paths(active, script)
+    commit_paths("README.md")
+    batch = ["python3", ROOT / BATCH, "100"]
+    subprocess.run([*batch, "init", "1"], check=True)
+    base, head = subprocess.check_output(
+        ["git", "rev-parse", "origin/main", "HEAD"], text=True
+    ).splitlines()
+    subprocess.run(
+        [
+            *batch,
+            "record",
+            "1",
+            "implementing",
+            "--branch",
+            "topic",
+            "--worktree",
+            Path.cwd(),
+            "--base",
+            base,
+            "--head",
+            head,
+            "--depends",
+        ],
+        check=True,
+    )
+    subprocess.run([*batch, "record", "1", "review"], check=True)
+    capfd.readouterr()
+    subprocess.run([*batch, "verify", "1"], check=True)
+    output = capfd.readouterr().err
+    assert active in output and script in output
+    calls = Path(".git/calls").read_text()
+    for journey in (PLANK, TIMER, PROGRESS):
+        assert journey in output
+        assert calls.count(journey) == 1
+    cached = push()
+    assert HEALTH not in cached and "e2e/" not in cached
+
+
+def test_focused_journeys_follow_renames_and_deletions(push, monkeypatch, capfd):
+    detail = "app/frontend/templates/sessions/detail.html"
+    timer = "app/frontend/static/cardio-timers.js"
+    overview = "app/frontend/templates/progress/_overview.html"
+    commit_paths(detail, timer, "other.html")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git("mv", detail, "archive.html")
+    git("rm", timer)
+    Path(overview).parent.mkdir()
+    git("mv", "other.html", overview)
+    git("commit", "-qm", "move")
+    monkeypatch.setenv("FAIL_SUITE", PLANK)
+    with pytest.raises(subprocess.CalledProcessError):
+        subprocess.run(["make", "verify-focused", "BASE=origin/main"], check=True)
+    with pytest.raises(subprocess.CalledProcessError):
+        push()
+    monkeypatch.delenv("FAIL_SUITE")
+    calls = push()
+    assert PLANK in calls and TIMER in calls and RECORDS in calls
+    output = capfd.readouterr().out
+    assert all(path in output for path in (detail, timer, overview))
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    commit_paths("app/routes/access.py")
+    assert "e2e/" not in push()
+
+
+def test_focused_journeys_invalidate_replaced_head_and_changed_base(push):
+    commit_paths("app/services/workout_history.py")
+    commit_paths("app/services/strength_progress.py")
+    calls = push()
+    assert PLANK in calls and RECORDS in calls
+    git("commit", "--allow-empty", "-qm", "replacement")
+    assert PLANK in push()
+    git("update-ref", "refs/remotes/origin/main", "HEAD~2")
+    calls = push()
+    assert RECORDS in calls and PLANK not in calls
+
+
+@pytest.mark.parametrize(
+    ("path", "journey"),
+    [
+        ("app/services/session_writes.py", PLANK),
+        ("app/routes/sessions.py", PLANK),
+        ("app/services/cardio_timers.py", TIMER),
+        ("app/frontend/templates/sessions/_cardio.html", TIMER),
+        ("app/frontend/templates/progress/_exercise.html", RECORDS),
+        (
+            "app/services/cardio_exercise_progress.py",
+            "e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown",
+        ),
+    ],
+)
+def test_focused_journeys_cover_session_and_progress_inputs(push, path, journey):
+    commit_paths(path)
+    assert journey in push()
 
 
 def test_mixed_and_renamed_paths_still_test(checkout):
