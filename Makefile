@@ -78,22 +78,27 @@ check-css: check-node
 
 tooling_files := tests/test_batch_audit.py tests/test_batch_order.py tests/test_check_commit.py \
     tests/test_obsolete_verification.py tests/test_workflow.py
-PYTEST_WORKERS ?= 2
-python_suite := uv run --locked pytest --durations=25 -n $(PYTEST_WORKERS) --dist=worksteal
+migration_files := tests/test_exercise_identity.py tests/test_exercise_seeding.py \
+    tests/test_exercise_types.py tests/test_runtime.py tests/test_seed_programs.py
+PYTEST_WORKERS ?= auto
+pytest_suite := uv run --locked pytest --durations=25 -n $(PYTEST_WORKERS) --maxprocesses=8 --dist=worksteal
 
-.PHONY: test-tooling test-source
+.PHONY: test-tooling test-migrations test-source
 test-tooling: check-uv
-	$(python_suite) $(tooling_files)
+	$(pytest_suite) $(tooling_files)
 
-# Keep local verification complete. CI runs the excluded files in test-tooling.
-test-source: pytest_selection := $(addprefix --ignore=,$(tooling_files))
+test-migrations: check-uv check-node
+	$(pytest_suite) $(migration_files)
+
+# New files default to source. Local make test always runs the entire suite.
+test-source: pytest_selection := $(addprefix --ignore=,$(tooling_files) $(migration_files))
 test test-source: check-uv check-node check-coverage
 	npm ci
 	$(MAKE) check-css check-html
 	uv sync --locked --all-groups
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
-	$(python_suite) $(pytest_selection)
+	$(pytest_suite) $(pytest_selection)
 	@set -eu; prod_root=$$(mktemp -d); trap 'rm -rf "$$prod_root"' EXIT; \
 		prod_env="$$prod_root/.venv"; \
 		UV_PROJECT_ENVIRONMENT="$$prod_env" uv sync --locked --no-dev; \
@@ -103,7 +108,7 @@ test test-source: check-uv check-node check-coverage
 browser-deps: check-uv check-node
 	@test -f node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2 || npm ci
 	uv sync --locked --all-groups
-	uv run --locked playwright install chromium
+	uv run --locked playwright install --only-shell chromium
 
 # Focused runs share their selections with test-ui so the combined suite
 # starts pytest once and can reuse module-scoped browser fixtures.
@@ -131,8 +136,22 @@ python_targets := test-python-programs test-python-sessions test-python-progress
 $(python_targets): check-uv
 	uv run --locked pytest -q $($@_files)
 
+browser-journeys := e2e/test_application_journeys.py
+browser-catalog := e2e/test_catalog_journeys.py
+browser-alternatives := e2e/test_exercise_alternatives.py
+browser-training := e2e/test_dashboard_training.py e2e/test_dashboard_visit.py \
+    e2e/test_equipment_setups.py e2e/test_hold_timer.py e2e/test_cardio_session.py
+browser_groups := journeys catalog alternatives training
+browser-remaining := e2e $(addprefix --ignore=,$(foreach group,$(browser_groups),$(browser-$(group))))
+
 test-e2e: browser-deps
-	uv run --locked pytest e2e
+	$(pytest_suite) e2e
+
+# CI installs the browser in a separate step before running each group.
+browser_targets := $(addprefix test-browser-,$(browser_groups) remaining)
+.PHONY: $(browser_targets)
+$(browser_targets): test-browser-%: check-uv
+	$(pytest_suite) $(browser-$*)
 
 # ── Prod ──────────────────────────────────────────────────────────────────────
 
@@ -178,7 +197,7 @@ check-coverage: check-uv
 
 test-postgres: check-uv
 	@test -n "$$CHANFLEX_TEST_POSTGRES_URL" || { echo "Set CHANFLEX_TEST_POSTGRES_URL to a disposable database"; exit 1; }
-	uv run --locked pytest --postgres -q
+	$(pytest_suite) --postgres -q
 
 .PHONY: check-quality check-focused verify-focused
 check-quality: check-coverage

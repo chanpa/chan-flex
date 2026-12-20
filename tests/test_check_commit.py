@@ -12,6 +12,7 @@ HEALTH = "tests/test_health.py"
 WORKFLOW = "tests/test_workflow.py"
 CANCELLATION = "tests/test_obsolete_verification.py"
 BATCH = "scripts/batch.py"
+PARALLEL = "run --locked pytest -q -n auto --maxprocesses=8 --dist=worksteal"
 
 
 def git(*args):
@@ -23,6 +24,7 @@ def checkout(tmp_path, monkeypatch):
     for key in list(os.environ):
         if key.startswith("GIT_"):
             monkeypatch.delenv(key)
+    monkeypatch.delenv("PYTEST_WORKERS", raising=False)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     Path("scripts").mkdir()
@@ -83,7 +85,7 @@ def test_staged_batch_change(checkout, path):
         "run --locked python scripts/story_coverage.py --check",
         "run --locked ruff check .",
         "run --locked ruff format --check .",
-        f"run --locked pytest -q {HEALTH} {WORKFLOW} {CANCELLATION}",
+        f"{PARALLEL} {HEALTH} {WORKFLOW} {CANCELLATION}",
     ]
 
 
@@ -91,7 +93,7 @@ def test_staged_batch_rename_and_deletion(checkout):
     git("mv", BATCH, "scripts/other.py")
     git("rm", CANCELLATION)
     Path(CANCELLATION).write_text("unstaged replacement")
-    assert check_commit()[-1] == f"run --locked pytest -q {HEALTH} {WORKFLOW}"
+    assert check_commit()[-1] == f"{PARALLEL} {HEALTH} {WORKFLOW}"
 
 
 def test_mixed_staged_changes_run_each_suite_once(checkout):
@@ -107,7 +109,7 @@ def test_mixed_staged_changes_run_each_suite_once(checkout):
     git("add", ".")
     assert (
         check_commit()[-1]
-        == f"run --locked pytest -q {HEALTH} {WORKFLOW} {CANCELLATION} tests/test_more.py"
+        == f"{PARALLEL} {HEALTH} {WORKFLOW} {CANCELLATION} tests/test_more.py"
     )
 
 
@@ -119,7 +121,7 @@ def test_staged_deletion_blocks_commit_on_failure(checkout, monkeypatch):
     assert result.returncode != 0
     assert (
         Path("calls").read_text().splitlines()[-1]
-        == f"run --locked pytest -q {HEALTH} {WORKFLOW} {CANCELLATION}"
+        == f"{PARALLEL} {HEALTH} {WORKFLOW} {CANCELLATION}"
     )
     assert subprocess.check_output(["git", "log", "-1", "--format=%s"]) == b"base\n"
 

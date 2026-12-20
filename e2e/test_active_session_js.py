@@ -1,18 +1,17 @@
 from pathlib import Path
+
 import pytest
-from playwright.async_api import async_playwright, expect
+from playwright.async_api import expect
+
+pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.asyncio
-async def test_rendered_set_row_saves_retries_and_shows_finish_winner():
-    async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch()
-        try:
-            page = await browser.new_page()
-            await page.set_content(
-                """
+async def test_rendered_set_row_saves_retries_and_shows_finish_winner(browser):
+    page = await browser.new_page()
+    await page.set_content(
+        """
                 <p id="elapsed-time" data-started-at="2026-03-08T10:00:00Z"></p>
                 <textarea id="mobile-session-notes"></textarea>
                 <textarea id="session-notes"></textarea>
@@ -28,9 +27,9 @@ async def test_rendered_set_row_saves_retries_and_shows_finish_winner():
                   </section>
                 </div>
                 """
-            )
-            await page.evaluate(
-                """() => {
+    )
+    await page.evaluate(
+        """() => {
                   const replies = [
                     { status: 200, body: { ok: true, completed: true, weight_kg: 50, reps_completed: 8, notes: "" } },
                     { status: 500, body: { detail: "temporary failure" } },
@@ -42,60 +41,50 @@ async def test_rendered_set_row_saves_retries_and_shows_finish_winner():
                     return new Response(JSON.stringify(reply.body), { status: reply.status });
                   };
                 }"""
-            )
-            await page.add_script_tag(
-                content=(ROOT / "app/frontend/static/active-session.js").read_text()
-            )
-
-            row = page.locator(".set-row")
-            weight = row.locator('input[name="weight_kg"]')
-            reps = row.locator('input[name="reps_completed"]')
-            notes = row.locator('input[name="notes"]')
-            status = row.get_by_role("status")
-            action = row.get_by_role("button", name="Complete set 1")
-
-            await weight.fill("50")
-            await reps.fill("8")
-            await action.click()
-            await expect(status).to_have_text("Saved.")
-            await expect(row.get_by_role("button", name="Edit set 1")).to_be_visible()
-
-            await row.get_by_role("button", name="Edit set 1").click()
-            await weight.fill("55")
-            await reps.fill("9")
-            await notes.fill("retry")
-            await row.get_by_role("button", name="Save set 1").click()
-            await expect(status).to_contain_text("Could not save")
-            await expect(weight).to_have_value("55")
-            await expect(reps).to_have_value("9")
-            await expect(notes).to_have_value("retry")
-            await row.get_by_role("button", name="Retry set 1").click()
-            await expect(status).to_have_text("Saved.")
-
-            await row.get_by_role("button", name="Edit set 1").click()
-            await weight.fill("60")
-            await reps.fill("10")
-            await row.get_by_role("button", name="Save set 1").click()
-            await expect(status).to_have_text("Session finished. Showing saved values.")
-            await expect(weight).to_have_value("55")
-            await expect(reps).to_have_value("9")
-            await expect(notes).to_have_value("retry")
-            await expect(weight).to_be_disabled()
-            await expect(reps).to_be_disabled()
-            await expect(notes).to_be_disabled()
-            await expect(row.locator("[data-set-action]")).to_be_hidden()
-        finally:
-            await browser.close()
+    )
+    await page.add_script_tag(
+        content=(ROOT / "app/frontend/static/active-session.js").read_text()
+    )
+    row = page.locator(".set-row")
+    weight = row.locator('input[name="weight_kg"]')
+    reps = row.locator('input[name="reps_completed"]')
+    notes = row.locator('input[name="notes"]')
+    status = row.get_by_role("status")
+    action = row.get_by_role("button", name="Complete set 1")
+    await weight.fill("50")
+    await reps.fill("8")
+    await action.click()
+    await expect(status).to_have_text("Saved.")
+    await expect(row.get_by_role("button", name="Edit set 1")).to_be_visible()
+    await row.get_by_role("button", name="Edit set 1").click()
+    await weight.fill("55")
+    await reps.fill("9")
+    await notes.fill("retry")
+    await row.get_by_role("button", name="Save set 1").click()
+    await expect(status).to_contain_text("Could not save")
+    await expect(weight).to_have_value("55")
+    await expect(reps).to_have_value("9")
+    await expect(notes).to_have_value("retry")
+    await row.get_by_role("button", name="Retry set 1").click()
+    await expect(status).to_have_text("Saved.")
+    await row.get_by_role("button", name="Edit set 1").click()
+    await weight.fill("60")
+    await reps.fill("10")
+    await row.get_by_role("button", name="Save set 1").click()
+    await expect(status).to_have_text("Session finished. Showing saved values.")
+    await expect(weight).to_have_value("55")
+    await expect(reps).to_have_value("9")
+    await expect(notes).to_have_value("retry")
+    await expect(weight).to_be_disabled()
+    await expect(reps).to_be_disabled()
+    await expect(notes).to_be_disabled()
+    await expect(row.locator("[data-set-action]")).to_be_hidden()
 
 
-@pytest.mark.asyncio
-async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending():
-    async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch()
-        try:
-            page = await browser.new_page()
-            await page.set_content(
-                """
+async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending(browser):
+    page = await browser.new_page()
+    await page.set_content(
+        """
                 <p id="elapsed-time" data-started-at="2026-03-08T10:00:00Z"></p>
                 <textarea id="mobile-session-notes"></textarea>
                 <textarea id="session-notes"></textarea>
@@ -111,9 +100,9 @@ async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending():
                   </section>
                 </div>
                 """
-            )
-            await page.evaluate(
-                """() => {
+    )
+    await page.evaluate(
+        """() => {
                   window.saveRequests = 0;
                   window.fetch = () => {
                     window.saveRequests += 1;
@@ -124,21 +113,17 @@ async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending():
                     });
                   };
                 }"""
-            )
-            await page.add_script_tag(
-                content=(ROOT / "app/frontend/static/active-session.js").read_text()
-            )
-
-            row = page.locator(".set-row")
-            action = row.get_by_role("button", name="Complete set 1")
-            status = row.get_by_role("status")
-            await action.click()
-            await expect(status).to_have_text("Saving…")
-            await action.click(force=True)
-            assert await page.evaluate("window.saveRequests") == 1
-            await expect(status).to_have_text("Saving…")
-
-            await page.evaluate("window.resolveSave()")
-            await expect(status).to_have_text("Saved.")
-        finally:
-            await browser.close()
+    )
+    await page.add_script_tag(
+        content=(ROOT / "app/frontend/static/active-session.js").read_text()
+    )
+    row = page.locator(".set-row")
+    action = row.get_by_role("button", name="Complete set 1")
+    status = row.get_by_role("status")
+    await action.click()
+    await expect(status).to_have_text("Saving…")
+    await action.click(force=True)
+    assert await page.evaluate("window.saveRequests") == 1
+    await expect(status).to_have_text("Saving…")
+    await page.evaluate("window.resolveSave()")
+    await expect(status).to_have_text("Saved.")

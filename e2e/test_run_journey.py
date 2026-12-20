@@ -1,7 +1,7 @@
 from datetime import datetime
 
 import pytest
-from playwright.async_api import async_playwright, expect
+from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
@@ -14,9 +14,11 @@ from app.db.models import (
     WorkoutSession,
 )
 
+pytestmark = pytest.mark.asyncio(loop_scope="session")
+
 
 @pytest.mark.parametrize("width", [390, 1280])
-async def test_past_programs(browser_app, width):
+async def test_past_programs(browser, browser_app, width):
     url = browser_app["base_url"]
     with Session(create_engine(browser_app["database_url"])) as db:
         owner = db.scalar(select(User.id).where(User.google_id == "playwright-user"))
@@ -60,84 +62,69 @@ async def test_past_programs(browser_app, width):
         session_url = f"{url}/sessions/{history.id}"
         db.commit()
 
-    async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch()
-        try:
-            page = await browser.new_page(viewport={"width": width, "height": 820})
-            await page.context.add_cookies(
-                [
-                    {
-                        "name": "session",
-                        "value": browser_app["session_cookie"],
-                        "url": url,
-                    }
-                ]
+    page = await browser.new_page(viewport={"width": width, "height": 820})
+    await page.context.add_cookies(
+        [
+            {
+                "name": "session",
+                "value": browser_app["session_cookie"],
+                "url": url,
+            }
+        ]
+    )
+    for path, action in zip(
+        paths, ["Archive Program", "Stop Following", "Complete Run"]
+    ):
+        await page.goto(path)
+        await expect(
+            page.get_by_text("Archiving stops training", exact=False)
+        ).to_be_visible()
+        await page.get_by_role("button", name=action, exact=True).click()
+    await page.get_by_role("link", name="Done", exact=True).click()
+    await page.get_by_role("link", name="Programs", exact=True).click()
+    await page.get_by_role("link", name="Archived", exact=True).click()
+    for index, outcome in enumerate(
+        ["Stopped early", "Stopped early", "Completed", "Archived"]
+    ):
+        card = page.locator(f'a[href="{paths[index].removeprefix(url)}"]')
+        await expect(card).to_contain_text(outcome)
+        heading = "Programs I created" if index in (0, 3) else "Catalog copies"
+        await expect(
+            card.locator(
+                "xpath=preceding::h2[normalize-space(.)='Programs I created' or normalize-space(.)='Catalog copies'][1]"
             )
-            for path, action in zip(
-                paths, ["Archive Program", "Stop Following", "Complete Run"]
-            ):
-                await page.goto(path)
-                await expect(
-                    page.get_by_text("Archiving stops training", exact=False)
-                ).to_be_visible()
-                await page.get_by_role("button", name=action, exact=True).click()
-            await page.get_by_role("link", name="Done", exact=True).click()
-            await page.get_by_role("link", name="Programs", exact=True).click()
-            await page.get_by_role("link", name="Archived", exact=True).click()
-            for index, outcome in enumerate(
-                ["Stopped early", "Stopped early", "Completed", "Archived"]
-            ):
-                card = page.locator(f'a[href="{paths[index].removeprefix(url)}"]')
-                await expect(card).to_contain_text(outcome)
-                heading = "Programs I created" if index in (0, 3) else "Catalog copies"
-                await expect(
-                    card.locator(
-                        "xpath=preceding::h2[normalize-space(.)='Programs I created' or normalize-space(.)='Catalog copies'][1]"
-                    )
-                ).to_have_text(heading)
-            await page.goto(paths[1])
-            await page.get_by_role("button", name="Restore Program").click()
-            await expect(
-                page.get_by_text("Published changes since revision 1")
-            ).to_be_visible()
-            await page.get_by_role("button", name="Keep my plan").click()
-            await expect(
-                page.get_by_role("button", name="Stop Following")
-            ).to_be_visible()
-            await page.goto(f"{url}/programs")
-            await expect(
-                page.get_by_text(f"Edited copy {width}", exact=True)
-            ).to_be_visible()
-            await page.goto(session_url)
-            await expect(
-                page.get_by_text(f"Custom day {width}", exact=True).first
-            ).to_be_visible()
-            await page.goto(paths[2])
-            message = page.get_by_text("Run again keeps your edits")
-            bounds = await message.bounding_box()
-            for label in ("Find another Program", "Done"):
-                action = page.get_by_role("link", name=label, exact=True)
-                button = await action.bounding_box()
-                assert button["y"] >= bounds["y"] + bounds["height"] + 12
-            await page.get_by_role("link", name="Find another Program").click()
-            await expect(page).to_have_url(f"{url}/discover/programs")
-            await page.goto(paths[2])
-            await page.get_by_role("button", name="Run again").click()
-            await expect(
-                page.get_by_text("Adopting replaces your entire plan")
-            ).to_be_visible()
-            await page.get_by_role("button", name="Confirm adoption").click()
-            await expect(
-                page.get_by_role("heading", name=published_name, exact=True)
-            ).to_be_visible()
-            await expect(
-                page.get_by_role("button", name="Complete Run")
-            ).to_be_visible()
-        finally:
-            await browser.close()
+        ).to_have_text(heading)
+    await page.goto(paths[1])
+    await page.get_by_role("button", name="Restore Program").click()
+    await expect(page.get_by_text("Published changes since revision 1")).to_be_visible()
+    await page.get_by_role("button", name="Keep my plan").click()
+    await expect(page.get_by_role("button", name="Stop Following")).to_be_visible()
+    await page.goto(f"{url}/programs")
+    await expect(page.get_by_text(f"Edited copy {width}", exact=True)).to_be_visible()
+    await page.goto(session_url)
+    await expect(
+        page.get_by_text(f"Custom day {width}", exact=True).first
+    ).to_be_visible()
+    await page.goto(paths[2])
+    message = page.get_by_text("Run again keeps your edits")
+    bounds = await message.bounding_box()
+    for label in ("Find another Program", "Done"):
+        action = page.get_by_role("link", name=label, exact=True)
+        button = await action.bounding_box()
+        assert button["y"] >= bounds["y"] + bounds["height"] + 12
+    await page.get_by_role("link", name="Find another Program").click()
+    await expect(page).to_have_url(f"{url}/discover/programs")
+    await page.goto(paths[2])
+    await page.get_by_role("button", name="Run again").click()
+    await expect(page.get_by_text("Adopting replaces your entire plan")).to_be_visible()
+    await page.get_by_role("button", name="Confirm adoption").click()
+    await expect(
+        page.get_by_role("heading", name=published_name, exact=True)
+    ).to_be_visible()
+    await expect(page.get_by_role("button", name="Complete Run")).to_be_visible()
 
 
-async def test_restore_one_recommendation(browser_app):
+async def test_restore_one_recommendation(browser, browser_app):
     url = browser_app["base_url"]
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
@@ -165,66 +152,61 @@ async def test_restore_one_recommendation(browser_app):
         )
         db.commit()
 
-    async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch()
-        try:
-            page = await browser.new_page(viewport={"width": 390, "height": 820})
-            await page.context.add_cookies(
-                [
-                    {
-                        "name": "session",
-                        "value": browser_app["session_cookie"],
-                        "url": url,
-                    }
-                ]
+    try:
+        page = await browser.new_page(viewport={"width": 390, "height": 820})
+        await page.context.add_cookies(
+            [
+                {
+                    "name": "session",
+                    "value": browser_app["session_cookie"],
+                    "url": url,
+                }
+            ]
+        )
+        await page.goto(url + "/discover/programs/optional-practice")
+        await expect(
+            page.get_by_text("Every 3 days · Before Regular Workout")
+        ).to_have_count(2)
+        await page.get_by_role("button", name="Follow Program").click()
+        copy = page.url
+        links = page.locator('a[href*="/workouts/"]').filter(has_text="Practice")
+        await expect(links).to_have_count(2)
+        for i in range(2):
+            path = await links.nth(i).get_attribute("href")
+            response = await page.request.post(
+                url + path + "/reminder",
+                form={"mode": "weeks", "every": i + 2, "first": f"2033-01-1{i}"},
             )
-            await page.goto(url + "/discover/programs/optional-practice")
-            await expect(
-                page.get_by_text("Every 3 days · Before Regular Workout")
-            ).to_have_count(2)
-            await page.get_by_role("button", name="Follow Program").click()
-            copy = page.url
-            links = page.locator('a[href*="/workouts/"]').filter(has_text="Practice")
-            await expect(links).to_have_count(2)
-            for i in range(2):
-                path = await links.nth(i).get_attribute("href")
-                response = await page.request.post(
-                    url + path + "/reminder",
-                    form={"mode": "weeks", "every": i + 2, "first": f"2033-01-1{i}"},
-                )
-                assert response.ok
-            with Session(engine) as db:
-                publication = db.get(OfficialProgram, "optional-practice")
-                publication.revision = 2
-                publication.workouts = [
-                    publication.workouts[0],
-                    {
-                        **publication.workouts[1],
-                        "recommendation": {"mode": "days", "every": 5},
-                    },
-                ]
-                db.commit()
-            await page.get_by_role("button", name="Stop Following", exact=True).click()
+            assert response.ok
+        with Session(engine) as db:
+            publication = db.get(OfficialProgram, "optional-practice")
+            publication.revision = 2
+            publication.workouts = [
+                publication.workouts[0],
+                {
+                    **publication.workouts[1],
+                    "recommendation": {"mode": "days", "every": 5},
+                },
+            ]
+            db.commit()
+        await page.get_by_role("button", name="Stop Following", exact=True).click()
+        await page.goto(copy)
+        await page.get_by_role("button", name="Restore Program").click()
+        first = page.get_by_label("Workout 1 · Practice · Restore Every 3 days")
+        second = page.get_by_label("Workout 2 · Practice · Restore Every 5 days")
+        await expect(first).not_to_be_checked()
+        await expect(second).not_to_be_checked()
+        await second.check()
+        await page.get_by_role("button", name="Confirm adoption").click()
+        await expect(page).to_have_url(copy)
+        for i, (mode, interval, first_date) in enumerate(
+            [("weeks", "2", "2033-01-10"), ("days", "5", "")]
+        ):
+            await links.nth(i).click()
+            await page.get_by_text("Private schedule", exact=True).click()
+            await expect(page.get_by_label("Reminder cadence")).to_have_value(mode)
+            await expect(page.get_by_label("Interval size")).to_have_value(interval)
+            await expect(page.get_by_label("First due date")).to_have_value(first_date)
             await page.goto(copy)
-            await page.get_by_role("button", name="Restore Program").click()
-            first = page.get_by_label("Workout 1 · Practice · Restore Every 3 days")
-            second = page.get_by_label("Workout 2 · Practice · Restore Every 5 days")
-            await expect(first).not_to_be_checked()
-            await expect(second).not_to_be_checked()
-            await second.check()
-            await page.get_by_role("button", name="Confirm adoption").click()
-            await expect(page).to_have_url(copy)
-            for i, (mode, interval, first_date) in enumerate(
-                [("weeks", "2", "2033-01-10"), ("days", "5", "")]
-            ):
-                await links.nth(i).click()
-                await page.get_by_text("Private schedule", exact=True).click()
-                await expect(page.get_by_label("Reminder cadence")).to_have_value(mode)
-                await expect(page.get_by_label("Interval size")).to_have_value(interval)
-                await expect(page.get_by_label("First due date")).to_have_value(
-                    first_date
-                )
-                await page.goto(copy)
-        finally:
-            await browser.close()
-            engine.dispose()
+    finally:
+        engine.dispose()

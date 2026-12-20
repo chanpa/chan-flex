@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
 import sys
 import json
-import pathlib
-from urllib.parse import parse_qs
+import os
 
-db = json.loads(pathlib.Path(__file__).with_name("responses").read_text())
+# This CLI starts thousands of times. Keep less common imports on their paths.
+directory = os.path.dirname(__file__)
+responses = os.path.join(directory, "responses")
+with open(responses) as stream:
+    db = json.load(stream)
+
+
+def save():
+    with open(responses, "w") as stream:
+        json.dump(db, stream)
+
+
 key = (
     sys.argv[2].removeprefix("repos/chanpa/chan-flex/")
     if sys.argv[1] == "api"
@@ -18,7 +28,7 @@ if "--method" in sys.argv:
         if db.get("edit_at_write") == key:
             target["body"] += "\nContributor edit"
             del db["edit_at_write"]
-            pathlib.Path(__file__).with_name("responses").write_text(json.dumps(db))
+            save()
         if target["body"] != payload.pop("expected"):
             sys.exit("Body changed")
     if key == "pulls":
@@ -61,9 +71,11 @@ if "--method" in sys.argv:
     else:
         raise AssertionError(key)
     db.setdefault("writes", []).append(key)
-    pathlib.Path(__file__).with_name("responses").write_text(json.dumps(db))
+    save()
     sys.exit(int(db.get("drop") == key))
 if key.startswith("pulls?") and key != "pulls?state=all&per_page=100":
+    from urllib.parse import parse_qs
+
     query = parse_qs(key.split("?")[1])
     head = query.get("head")
     data = [
@@ -79,7 +91,7 @@ elif key.endswith("/timeline?per_page=100"):
     data = db.get(key, [[]])
 else:
     data = db[key]
-with pathlib.Path(__file__).with_name("requests").open("a") as trace:
+with open(os.path.join(directory, "requests"), "a") as trace:
     count = len(data) if "--paginate" in sys.argv else 1
     trace.write((key + "\n") * max(1, count))
 # Commit an edit after serving a snapshot, just before a possible PATCH.
@@ -92,7 +104,7 @@ if edit and edit["after"] == key and len(prs) == 2:
         target = db["issues/2"] if edit["issue"] else prs[-1]
         target["body"] = edit["body"]
         del db["edit"]
-    pathlib.Path(__file__).with_name("responses").write_text(json.dumps(db))
+    save()
 print(
     json.dumps(
         data

@@ -44,5 +44,11 @@ if (( ${#targets[@]} )); then
     make "${!targets[@]}"
 fi
 if (( ${#tests[@]} )); then
-    uv run --locked pytest -q "${tests[@]}"
+    # Starting workers costs more than the health check. Reserve them for
+    # workflow rehearsals, which each spawn many Git and Python processes.
+    workers=()
+    if [[ -v selected[tests/test_workflow.py] ]]; then
+        workers=(-n "${PYTEST_WORKERS:-auto}" --maxprocesses=8 --dist=worksteal)
+    fi
+    uv run --locked pytest -q "${workers[@]}" "${tests[@]}"
 fi

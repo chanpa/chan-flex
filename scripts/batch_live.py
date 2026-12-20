@@ -513,6 +513,10 @@ def evidence(ticket, prs, *, allow_pending=False, observed_main=None, issue=None
             "postgres",
             "source",
             "tooling",
+            "migrations",
+            "browser (catalog)",
+            "browser (alternatives)",
+            "browser (training)",
             "browser (journeys)",
             "browser (remaining)",
         }

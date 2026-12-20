@@ -6,6 +6,12 @@
 
 ## Other evidence and remaining checks
 
+For #346, local checks ran the workflow's tag lookup filter with each
+required job missing, skipped, cancelled or failed. Only a complete successful
+set returned the verify job ID. The verification shell step rejected each
+unexpected job result across normal, documentation-only and reused runs.
+Live protected tag publication remains untested.
+
 For #344, 12 local executions of the workflow verification script checked
 normal runs, documentation changes and release reuse against success,
 failure, cancellation and skipped tooling. The tag lookup filter returned

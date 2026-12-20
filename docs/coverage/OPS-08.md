@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+For #346, the five Chromium groups collected 21, 11, 21, 17 and 46
+cases. The combined node IDs matched all 116 cases exactly once.
+`test_official_program_discovery_from_programs` now reports each account
+and width combination separately.
+
 For #328, replaying the app changes from #283 and #284 selected
 `test_separate_plank_correction` once each. On the corrected checkout all
 six and eight selected Chromium cases passed respectively. Running the
@@ -30,6 +35,10 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+For #346, the source, migrations and tooling selections collected 572,
+90 and 210 cases. The combined node IDs matched all 872 Python cases
+exactly once.
 
 For #344, collecting node IDs from the three Make targets confirmed that
 662 source and 210 tooling cases cover all 872 tests exactly once. Both

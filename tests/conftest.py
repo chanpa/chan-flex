@@ -17,7 +17,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from itsdangerous import TimestampSigner
-from sqlalchemy import event
+from sqlalchemy import create_engine, event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -96,11 +96,25 @@ def reset_database(reset_template, tmp_path):
     return shutil.copyfile(template, tmp_path / template.name), output
 
 
+@pytest.fixture(scope="session")
+def sqlite_schema():
+    # Build the schema once per worker. Replay only DDL into a new in-memory
+    # database so test commits and rollbacks remain completely independent.
+    engine = create_engine("sqlite://")
+    try:
+        Base.metadata.create_all(engine)
+        with engine.connect() as connection:
+            return "\n".join(connection.connection.driver_connection.iterdump())
+    finally:
+        engine.dispose()
+
+
 @pytest_asyncio.fixture
-async def db_session():
+async def db_session(sqlite_schema):
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
+    async with engine.connect() as connection:
+        raw = await connection.get_raw_connection()
+        await raw.driver_connection.executescript(sqlite_schema)
 
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
     async with session_factory() as session:
