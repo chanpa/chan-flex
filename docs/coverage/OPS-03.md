@@ -6,6 +6,12 @@
 
 ## Other evidence and remaining checks
 
+For #344, 12 local executions of the workflow verification script checked
+normal runs, documentation changes and release reuse against success,
+failure, cancellation and skipped tooling. The tag lookup filter returned
+the verification job only for successful tooling and rejected failed,
+cancelled, skipped and missing tooling. A live tag rehearsal remains pending.
+
 [scripts/test-release.sh](../../scripts/test-release.sh) checks tag and actor eligibility, failed smoke, isolated registry publication, revision after digest pull and duplicate refusal. The [tag-push scenario](../../rehearsals/test_tag_journey.py) rejects branch pushes and invalid tags through a local Git remote and publishes a stable tag. Pushing a stable tag with a broken production import to a disposable remote stopped the rehearsal hook before image build or publication. The [CI workflow](../../.github/workflows/ci.yml) gates publication on `verify`, including Chromium and a clean image build. [Image smoke](../../scripts/smoke-docker.sh) follows Full Body A/B on an unseeded installation and checks the new Barbell Squat link after replacement and restart. The HTTP and persistence checks passed with production dependencies and no seed scripts. Docker execution is pending CI. The [initial PR #128 run](https://github.com/chanpa/chan-flex/actions/runs/49369711357) passed 130 pytest tests and 27 Chromium tests and skipped `publish` on the pull request event. This run predates the explicit uv pin. For #201, local execution of the workflow lookup with mocked Actions responses confirmed reuse and the summary link for an exact successful main push. A different SHA, PR or tag runs, unfinished and failed main runs, an unsuccessful latest job, an unrelated job, API errors and malformed data all selected the full suite. Workflow inspection confirmed that PRs and direct main pushes still run both suites, the clean image smoke runs on both tag paths, and `publish` requires successful `verify`. The isolated Docker rehearsal is pending because the Docker daemon was unavailable. The hosted [ruleset and CI rehearsal](../releases.md) remains pending for both successful tag paths and publication blocking after failed tag verification.
 
 For #225, the publish job requires the PostgreSQL job alongside verify. The tag publication path has not been exercised for this change.

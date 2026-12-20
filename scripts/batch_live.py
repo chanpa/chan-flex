@@ -512,6 +512,7 @@ def evidence(ticket, prs, *, allow_pending=False, observed_main=None, issue=None
             "image",
             "postgres",
             "source",
+            "tooling",
             "browser (journeys)",
             "browser (remaining)",
         }

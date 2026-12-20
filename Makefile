@@ -76,13 +76,24 @@ check-css: check-node
 		git show :app/frontend/static/styles.css | cmp -s - "$$output" || \
 		{ echo 'Run make css and stage app/frontend/static/styles.css'; exit 1; }
 
-test: check-uv check-node check-coverage
+tooling_files := tests/test_batch_audit.py tests/test_batch_order.py tests/test_check_commit.py \
+    tests/test_obsolete_verification.py tests/test_workflow.py
+PYTEST_WORKERS ?= 2
+python_suite := uv run --locked pytest --durations=25 -n $(PYTEST_WORKERS) --dist=worksteal
+
+.PHONY: test-tooling test-source
+test-tooling: check-uv
+	$(python_suite) $(tooling_files)
+
+# Keep local verification complete. CI runs the excluded files in test-tooling.
+test-source: pytest_selection := $(addprefix --ignore=,$(tooling_files))
+test test-source: check-uv check-node check-coverage
 	npm ci
 	$(MAKE) check-css check-html
 	uv sync --locked --all-groups
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
-	uv run --locked pytest
+	$(python_suite) $(pytest_selection)
 	@set -eu; prod_root=$$(mktemp -d); trap 'rm -rf "$$prod_root"' EXIT; \
 		prod_env="$$prod_root/.venv"; \
 		UV_PROJECT_ENVIRONMENT="$$prod_env" uv sync --locked --no-dev; \

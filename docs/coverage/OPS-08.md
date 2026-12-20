@@ -31,6 +31,13 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
+For #344, collecting node IDs from the three Make targets confirmed that
+662 source and 210 tooling cases cover all 872 tests exactly once. Both
+groups passed locally with two workers and reported the 25 slowest phases.
+The 45 cases in `test_seed_programs.py` and `test_exercise_seeding.py` passed
+serially in 26.38 seconds with private database copies, down from 54.37
+seconds with a reset per test. Hosted timings depend on runner capacity.
+
 ### Ordered batches and focused verification (#328)
 
 - `test_resume_shared_plan_from_linked_worktree` checked phases, parents and
