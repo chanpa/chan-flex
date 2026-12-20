@@ -213,8 +213,10 @@ Exercise definitions for all selections are maintained in
 [`app/exercise_catalog.py`](../app/exercise_catalog.py). Follow uses the same
 defaults when an Official Program needs a missing Exercise.
 
-Each run reports how many Exercises it added or skipped. An existing name
-keeps its ID, description, and Muscle roles. Both `make dev` and `make reset`
+Each run reports how many Exercises it added or skipped. An existing Official key
+keeps its ID, description and muscle roles. The default selection uses the same
+installer as production initialization and migration. Partial selections only
+add missing entries. Both `make dev` and `make reset`
 run `uv run python -m seed_catalog default` after migrations. On a fresh
 database this loads 107 Exercises using the core definitions first, followed by
 PPL entries with new names, 43 additional strength Exercises, 21 isometric holds and 11 cardio

@@ -13,3 +13,5 @@
 `test_every_official_position_fits_one_complete_setup` reads back all seeded plans, independently checks every position with each setup, and compares choices, targets, notes and requirements with the publication. `test_official_guidance_from_discovery_to_follow` checks matching sample progression.
 
 `test_one_definition_reaches_discover` seeds a new movement without a sample reference and opens it in Discover. `test_seeding_one_selection_preserves_its_definitions` and `test_first_selection_wins_and_reruns_preserve_ids` check both partial selections against historical fixtures in both orders. `test_make_reset_recreates_the_expanded_core_first_catalog` checks the complete seed and stable IDs. These checks cover SQLite only.
+
+`test_make_reset_recreates_the_expanded_core_first_catalog` checks the full local catalog. `test_runtime_provisions_official_exercises` checks production installs every active key without personal Programs. `test_first_selection_wins_and_reruns_preserve_ids` covers additive partial seeds.

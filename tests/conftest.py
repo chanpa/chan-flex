@@ -390,3 +390,8 @@ async def anonymous_client(app):
 def _signed_session(user_id: str) -> str:
     session_data = base64.b64encode(json.dumps({"user_id": user_id}).encode("utf-8"))
     return TimestampSigner("test-secret-key").sign(session_data).decode("utf-8")
+
+
+@pytest.fixture
+def migration_url(transaction_url):
+    return make_url(transaction_url).render_as_string(hide_password=False)

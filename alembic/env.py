@@ -1,6 +1,6 @@
 from logging.config import fileConfig
 
-from sqlalchemy import pool
+from sqlalchemy import inspect, pool
 
 import app.db.models  # noqa: F401 - register model metadata for Alembic
 from alembic import context
@@ -40,6 +40,20 @@ def do_run_migrations(connection):
         render_as_batch=True,  # required for SQLite ALTER TABLE support
     )
     with context.begin_transaction():
+        # A historical revision (20261216_community_program_revisions)
+        # exceeds Alembic's default VARCHAR(32) on PostgreSQL.
+        if connection.dialect.name == "postgresql":
+            inspector = inspect(connection)
+            if not inspector.has_table("alembic_version"):
+                connection.exec_driver_sql(
+                    "CREATE TABLE alembic_version(version_num VARCHAR(64) PRIMARY KEY)"
+                )
+            else:
+                column = inspector.get_columns("alembic_version")[0]
+                if getattr(column["type"], "length", None) == 32:
+                    connection.exec_driver_sql(
+                        "ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(64)"
+                    )
         context.run_migrations()
 
 

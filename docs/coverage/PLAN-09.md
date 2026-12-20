@@ -61,3 +61,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.
 
 `test_follow_creates_the_same_exercises_as_default_seeding` compares Exercise IDs and keys after follow and seed. `test_reserved_choice_reuses_bound_id_after_rename` maps a reviewed Wall Sit to the existing renamed choice, retaining the reviewed name and seconds. `test_follow_resolves_cardio_when_the_published_name_is_taken` starts the correct intervals even with contributions occupying both historical spellings.
+
+`test_discover_and_copy_installed_exercises` follows Full Body A/B and copies Knee Tendon Conditioning on SQLite and PostgreSQL. Both kinds of Workout use installed IDs and leave the Exercise ID set unchanged.

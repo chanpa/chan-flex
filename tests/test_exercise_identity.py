@@ -3,17 +3,11 @@ import subprocess
 import sys
 
 import pytest
-from sqlalchemy.engine import make_url
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.services.exercise_revisions import official_id
-
-
-@pytest.fixture
-def migration_url(transaction_url):
-    return make_url(transaction_url).render_as_string(hide_password=False)
 
 
 @pytest.fixture
@@ -28,14 +22,6 @@ async def migration(migration_url):
         )
 
     engine = create_async_engine(migration_url)
-    if engine.dialect.name == "postgresql":
-        # Legacy revision IDs exceed Alembic’s default 32-character column.
-        async with engine.begin() as db:
-            await db.execute(
-                text(
-                    "CREATE TABLE alembic_version(version_num VARCHAR(64) PRIMARY KEY)"
-                )
-            )
     yield engine, migrate
     await engine.dispose()
 
