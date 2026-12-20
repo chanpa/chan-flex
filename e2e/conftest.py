@@ -3,7 +3,6 @@ import json
 import os
 import shutil
 import socket
-import subprocess
 import sys
 import time
 from contextlib import contextmanager
@@ -41,6 +40,7 @@ from app.db.models.exercise import (  # noqa: E402
     ExerciseType,
 )
 from app.services.timezones import local_datetime  # noqa: E402
+from tests import sqlite_migrations  # noqa: E402
 from tests.database_templates import shared_template  # noqa: E402
 
 SECRET_KEY = "playwright-test-secret"
@@ -67,20 +67,11 @@ async def browser(chromium, browser_diagnostics):
 
 
 def build_database(database_path, *, fresh):
+    sqlite_migrations.upgrade(
+        database_path, "head" if fresh else "20261216_program_runs", timeout=30
+    )
+
     db_engine = create_engine(f"sqlite:///{database_path}")
-    database_url = f"sqlite+aiosqlite:///{database_path}"
-
-    def upgrade(revision):
-        subprocess.run(
-            [sys.executable, "-m", "alembic", "upgrade", revision],
-            cwd=ROOT,
-            env={**os.environ, "DATABASE_URL": database_url},
-            check=True,
-            timeout=30,
-        )
-
-    upgrade("head" if fresh else "20261216_program_runs")
-
     with Session(db_engine) as db:
         user = User(
             google_id="playwright-user",
@@ -94,7 +85,7 @@ def build_database(database_path, *, fresh):
 
     db_engine.dispose()
     if not fresh:
-        upgrade("head")
+        sqlite_migrations.upgrade(database_path, "head", timeout=30)
 
 
 @pytest.fixture(scope="module")

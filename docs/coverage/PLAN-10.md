@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+`test_community_revision_withdraw_and_republish_on_phone_and_desktop`
+creates Day One with a note through New Workout at both widths. The test
+checks the saved note on the Workout and then checks that the follower’s
+update preview compares it with the author’s revision three note.
+
 `test_publish_preview_journey_on_phone_and_desktop` checks the publication form stacks below the Program review at 390px and sits alongside it at 1280px, with a visible gap and no horizontal overflow.
 
 `test_publish_workout_variation_on_phone` copies Full Body A, reviews Chan Flex credit and a private swimming alternative, confirms publication, archives the source, checks that Published replaces Preview update with an archived Workout link, withdraws, follows that link to restore the source and republishes at the original address with frequency advice intact.

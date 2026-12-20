@@ -1,3 +1,9 @@
+async def sign_in_locally(page, base_url):
+    # Use the local login flow for the account without an active Session.
+    response = await page.request.get(f"{base_url}/auth/login")
+    assert response.status == 200 and response.url == f"{base_url}/"
+
+
 async def signed_in_page(browser, browser_app, width=None, *, height=844):
     viewport = {"width": width, "height": height} if width else None
     page = await browser.new_page(viewport=viewport)

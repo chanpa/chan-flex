@@ -1,4 +1,5 @@
 import pytest
+from browser_helpers import sign_in_locally, start_workout
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -15,8 +16,7 @@ async def test_discover_and_train_with_setup(browser, browser_app, width, setup,
     page = await browser.new_page(viewport={"width": width, "height": 800})
     page.set_default_timeout(5000)
     base = browser_app["base_url"]
-    await page.goto(base)
-    await page.get_by_role("link", name="Sign in with Google").click()
+    await sign_in_locally(page, base)
     await page.goto(base + "/discover/programs")
     selector = page.locator('select[name="setup"]')
     await selector.select_option(setup)
@@ -35,9 +35,11 @@ async def test_discover_and_train_with_setup(browser, browser_app, width, setup,
     )
     copy = page.url
     await expect(selector).to_have_value(setup)
-    await page.get_by_role(
-        "button", name="Start Full Body A · Squat and Bench", exact=True
-    ).click()
+    await start_workout(
+        page.get_by_role(
+            "button", name="Start Full Body A · Squat and Bench", exact=True
+        )
+    )
 
     def bench(key):
         return page.get_by_role(
@@ -76,8 +78,7 @@ async def test_setup_inventories(browser, browser_app, width):
     page = await browser.new_page(viewport={"width": width, "height": 800})
     page.set_default_timeout(5000)
     base = browser_app["base_url"]
-    await page.goto(base)
-    await page.get_by_role("link", name="Sign in with Google").click()
+    await sign_in_locally(page, base)
     await page.goto(base + "/discover/programs")
     await page.get_by_text("What each setup includes").click()
     await expect(page.get_by_text("No dedicated equipment")).to_be_visible()
