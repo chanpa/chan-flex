@@ -13,6 +13,7 @@ from app.exercise_catalog import DEFINITIONS
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.services.activity_types import exercise_supported_measurements
+from tests import sqlite_migrations
 
 DEFAULT_COUNT = len(DEFINITIONS)
 ROOT = Path(__file__).resolve().parents[1]
@@ -330,15 +331,7 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
 
     database = tmp_path / "test.db"
 
-    def upgrade(target):
-        subprocess.run(
-            [sys.executable, "-m", "alembic", "upgrade", target],
-            env={**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{database}"},
-            cwd=ROOT,
-            check=True,
-        )
-
-    upgrade("20261217_rest")
+    sqlite_migrations.upgrade(database, "20261217_rest")
     with sqlite3.connect(database) as db:
         db.executescript("""
         INSERT INTO users (id, google_id, email, email_verified, name, created_at)
@@ -362,17 +355,17 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
                 ),
             ],
         )
-    upgrade("20261219_private")
+    sqlite_migrations.upgrade(database, "20261219_private")
     with sqlite3.connect(database) as db:
         db.execute("""INSERT INTO exercises (id,name,category,equipment,created_by,created_at,is_shared)
             VALUES ('draft','Push-Up','STRENGTH','BODYWEIGHT','user','2026-01-01',0)""")
-    upgrade("20261222_workout_names")
+    sqlite_migrations.upgrade(database, "20261222_workout_names")
     if not customized:
         # Both historical spellings received the correction. Resolve this
         # duplicate before crossing the one-to-one binding migration.
         with sqlite3.connect(database) as db:
             db.execute("UPDATE exercises SET created_by='user' WHERE id='alias'")
-    upgrade("head")
+    sqlite_migrations.upgrade(database, "head")
     with sqlite3.connect(database) as db:
         assert db.execute(
             "SELECT id,created_by,is_shared,source_id FROM exercises WHERE name='Push-Up' ORDER BY id"
@@ -397,9 +390,9 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
             ("user", "listing")
         ]
     # SQLite can commit column drops before an older downgrade refuses.
-    upgrade("head")
+    sqlite_migrations.upgrade(database, "head")
     assert seed(tmp_path, "default") == report(DEFAULT_COUNT - 2, 2)
-    upgrade("head")
+    sqlite_migrations.upgrade(database, "head")
     assert seed(tmp_path, "default") == report(0, DEFAULT_COUNT)
     with sqlite3.connect(database) as db:
         corrected = "A single-leg exercise that uses a stable step or box to train the legs and hips."
@@ -438,15 +431,7 @@ def test_plank_upgrade_retains_rep_targets_and_results(tmp_path):
 
     database = tmp_path / "test.db"
 
-    def upgrade(target):
-        subprocess.run(
-            [sys.executable, "-m", "alembic", "upgrade", target],
-            env={**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{database}"},
-            cwd=ROOT,
-            check=True,
-        )
-
-    upgrade("20261219_workouts")
+    sqlite_migrations.upgrade(database, "20261219_workouts")
     with sqlite3.connect(database) as db:
         db.executescript("""
         INSERT INTO exercises (id,name,category,equipment,created_at,is_shared)
@@ -455,7 +440,7 @@ def test_plank_upgrade_retains_rep_targets_and_results(tmp_path):
         INSERT INTO workout_exercises (id,workout_id,exercise_id,position,sets,reps) VALUES ('p','w','old',1,2,8);
         INSERT INTO session_sets (id,session_id,workout_exercise_id,set_number,completed,reps_completed) VALUES ('set','s','p',1,1,7);
         """)
-    upgrade("head")
+    sqlite_migrations.upgrade(database, "head")
     with sqlite3.connect(database) as db:
         assert db.execute(
             "SELECT exercise_id,reps,seconds FROM workout_exercises WHERE id='p'"
@@ -481,15 +466,7 @@ def test_plank_upgrade_ignores_unrelated_legacy_names(tmp_path, with_originals):
 
     database = tmp_path / "test.db"
 
-    def migrate(direction, target):
-        subprocess.run(
-            [sys.executable, "-m", "alembic", direction, target],
-            env={**os.environ, "DATABASE_URL": f"sqlite+aiosqlite:///{database}"},
-            cwd=ROOT,
-            check=True,
-        )
-
-    migrate("upgrade", "20261219_workouts")
+    sqlite_migrations.upgrade(database, "20261219_workouts")
     names = ("Plank", "Side Plank")
     with sqlite3.connect(database) as db:
         for name in names:
@@ -511,7 +488,7 @@ def test_plank_upgrade_ignores_unrelated_legacy_names(tmp_path, with_originals):
             "SELECT * FROM exercise_muscles ORDER BY exercise_id"
         ).fetchall()
 
-    migrate("upgrade", "head")
+    sqlite_migrations.upgrade(database, "head")
     with sqlite3.connect(database) as db:
         mapped = db.execute("""SELECT old.id,old.is_archived,new.name FROM exercises old
             JOIN exercises new ON old.timed_replacement_id=new.id ORDER BY new.name""").fetchall()
@@ -536,7 +513,7 @@ def test_plank_upgrade_ignores_unrelated_legacy_names(tmp_path, with_originals):
             ]
         )
 
-    migrate("downgrade", "20261219_workouts")
+    sqlite_migrations.downgrade(database, "20261219_workouts")
     with sqlite3.connect(database) as db:
         assert db.execute("SELECT * FROM exercises ORDER BY id").fetchall() == before
         assert (

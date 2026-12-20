@@ -58,6 +58,7 @@ async def test_workout_archive_keeps_finished_session_readable(
 
 
 def breadcrumb(page):
+    assert page.status_code == 200
     nav = page.text.split('aria-label="Breadcrumb"', 1)[1].split("</nav>", 1)[0]
     return " ".join(nav.split(">", 1)[1].split())
 
@@ -86,6 +87,7 @@ async def test_program_detail_breadcrumb(client, workout_with_exercise, view):
 
 async def test_library_workout_breadcrumb(client):
     created = await client.post("/workouts", data={"name": "Balance"})
+    assert created.status_code == 303
     path = created.headers["location"]
     assert breadcrumb(await client.get(path)) == (
         '/ <a href="/programs">Library</a> / <a href="/workouts">Workouts</a> / '
@@ -136,9 +138,9 @@ async def test_program_restore_keeps_independent_workout_archive(
     assert legacy.headers["location"] == f"{program_path}/workouts/archived"
     archives = await client.get(f"{program_path}/workouts/archived")
     assert independent.name in archives.text
-    archived_detail = await client.get(independent_path)
-    assert 'href="/programs/mine">Programs</a>' in breadcrumb(archived_detail)
-    assert f'href="{program_path}/workouts/archived"' in breadcrumb(archived_detail)
+    trail = breadcrumb(await client.get(independent_path))
+    assert 'href="/programs/mine">Programs</a>' in trail
+    assert f'href="{program_path}/workouts/archived"' in trail
     assert f'action="{workout_path}/start"' in (await client.get("/")).text
     assert (await client.post(f"{independent_path}/start")).status_code == 409
     assert (await client.post(f"{independent_path}/restore")).status_code == 303

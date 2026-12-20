@@ -216,6 +216,7 @@ coverage: check-uv
 check-coverage: check-uv
 	uv run --locked python scripts/story_coverage.py --check
 
+test-postgres: pytest_dist := loadgroup
 test-postgres: check-uv
 	@test -n "$$CHANFLEX_TEST_POSTGRES_URL" || { echo "Set CHANFLEX_TEST_POSTGRES_URL to a disposable database"; exit 1; }
 	$(pytest_suite) --postgres -q

@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+After #354, the four Library and reminder cases that start with a single
+Bench Press passed serially with diagnostics in 6.68s, down from 8.37s.
+The six stored prescription rows, Program roles and schedules matched the
+editor setup apart from save timestamps. The tests still edit the role,
+add an alternative and review source changes in Chromium. All four
+Dashboard training cases passed with the Session script delayed by 650ms.
+
 For #348, `test_mobile_hold_and_cardio` passed 12 runs with diagnostics
 enabled, six at a time. Both tabs and the server advanced together through
 preparation, the target, overtime and three one-second holds. The session
@@ -47,6 +54,20 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+For #353, the 34 Exercise seeding and type checks passed in 3.96s on four
+CPUs, down from 6.69s. The 90 migration cases took 10.32s, down from
+15.90s. The ten SQLite files produced by the changed tests matched the
+CLI runs on revision, column definitions, foreign keys, indexes and table
+counts. `test_plank_upgrade_ignores_unrelated_legacy_names` still restores
+the original rows on downgrade. `test_upgrade_preserves_custom_and_provisions_defaults_once`
+still checks CLI refusal and a successful retry. An invalid revision
+raised an error and left the caller's database URL and log handlers intact.
+
+On a disposable PostgreSQL 17 server, scheduling the 15 migration cases
+first took 7.67–7.95s for all 70 cases on four workers. The original order
+with work stealing took 7.96–8.08s. The selected node IDs were identical
+and no test schemas remained after each run.
 
 For #348, 203 HTTP and database cases took 13.55s after reusing route
 registration, down from 26.51s. All 138 workflow cases passed in 10.88s

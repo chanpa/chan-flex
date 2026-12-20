@@ -3,7 +3,7 @@ import re
 from contextlib import asynccontextmanager
 
 import pytest
-from browser_helpers import start_workout
+from browser_helpers import signed_in_page, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -449,26 +449,31 @@ async def test_finish_refresh_after_another_tab_times_a_different_option(
         await expect(page.get_by_text("Skipped", exact=True).first).to_be_visible()
 
 
+BENCH_PRESS = ({"Barbell Bench Press": dict(sets=1, reps=5, rest_seconds=90)},)
+
+
 @asynccontextmanager
-async def private_workout(browser, browser_app, name):
+async def private_workout(browser, browser_app, name, *, width=390, positions=()):
     base = browser_app["base_url"]
     program, workout, cookie = prepare_workout(
-        browser_app["database_url"], name, personal=True
+        browser_app["database_url"], name, personal=True, positions=positions
     )
-    page = await browser.new_page(viewport={"width": 390, "height": 844})
+    account = {**browser_app, "session_cookie": cookie}
+    page = await signed_in_page(browser, account, width)
     page.set_default_timeout(4000)
-    await page.context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": cookie,
-                "url": base,
-            }
-        ]
-    )
     await page.goto(f"{base}/programs/{program}/workouts/{workout}")
     page.on("dialog", lambda dialog: dialog.accept())
+    for options in positions:
+        for label in options:
+            await expect_prescription(page, label)
     yield page, program
+
+
+async def make_supplementary(page):
+    await page.get_by_text("Edit Workout", exact=True).click()
+    await page.get_by_label("Program role").select_option("supplementary")
+    await page.get_by_role("button", name="Save Workout", exact=True).click()
+    await expect(page.get_by_text("Supplementary Workout", exact=True)).to_be_visible()
 
 
 async def create_private_walk(page, name):
@@ -594,11 +599,9 @@ async def test_matching_private_and_shared_walks(browser, browser_app):
 
 async def test_reuse_workout_and_review_library_changes(browser, browser_app):
     base = browser_app["base_url"]
-    async with private_workout(browser, browser_app, "Reusable presses") as (
-        page,
-        program,
-    ):
-        await prescribe(page, "Barbell Bench Press")
+    async with private_workout(
+        browser, browser_app, "Reusable presses", positions=BENCH_PRESS
+    ) as (page, program):
         await page.get_by_role("button", name="Save to Library").click()
         await expect(page).to_have_url(re.compile(r"/workouts/[a-f0-9-]+$"))
         source = page.url
@@ -645,12 +648,7 @@ async def test_reuse_workout_and_review_library_changes(browser, browser_app):
                     or first["y"] + first["height"] + 10 <= second["y"]
                 ), boxes
         placement = page.url
-        await page.get_by_text("Edit Workout", exact=True).click()
-        await page.get_by_label("Program role").select_option("supplementary")
-        await page.get_by_role("button", name="Save Workout", exact=True).click()
-        await expect(
-            page.get_by_text("Supplementary Workout", exact=True)
-        ).to_be_visible()
+        await make_supplementary(page)
         await page.goto(source)
         await expect(page.get_by_label("Program role")).to_have_count(0)
         await prescribe(page, "Dumbbell Bench Press", alternative=True)
@@ -675,8 +673,10 @@ async def test_reuse_workout_and_review_library_changes(browser, browser_app):
 
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_separate_plank_correction(browser, browser_app, width):
-    async with private_workout(browser, browser_app, f"Plank {width}") as (page, _):
-        await page.set_viewport_size({"width": width, "height": 844})
+    async with private_workout(browser, browser_app, f"Plank {width}", width=width) as (
+        page,
+        _,
+    ):
         await page.locator("#exercise-search").fill("Side Plank")
         await (
             page.locator("#exercise-results")
@@ -713,14 +713,13 @@ async def test_separate_plank_correction(browser, browser_app, width):
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_supplementary_workout_settings(browser, browser_app, width):
     name = f"Schedule {width}"
-    async with private_workout(browser, browser_app, name) as (page, _):
-        await page.set_viewport_size({"width": width, "height": 844})
-        await prescribe(page, "Barbell Bench Press")
-        await page.get_by_text("Edit Workout", exact=True).click()
-        await page.get_by_label("Program role").select_option("supplementary")
-        await page.get_by_role("button", name="Save Workout", exact=True).click()
+    async with private_workout(
+        browser, browser_app, name, width=width, positions=BENCH_PRESS
+    ) as (page, _):
+        await make_supplementary(page)
         settings = page.get_by_role("region", name="Workout settings")
         start = page.get_by_role("button", name="▶ Start")
+        await page.evaluate("document.fonts.ready")
         await expect(start).to_be_in_viewport(ratio=1)
         assert (await start.bounding_box())["y"] < (await settings.bounding_box())["y"]
         editor = await page.locator("#exercise-editor").bounding_box()
@@ -797,11 +796,10 @@ async def test_supplementary_workout_settings(browser, browser_app, width):
 
 async def test_manage_supplementary_reminder(browser, browser_app):
     base = browser_app["base_url"]
-    async with private_workout(browser, browser_app, "Optional presses") as (page, _):
-        await prescribe(page, "Barbell Bench Press")
-        await page.get_by_text("Edit Workout", exact=True).click()
-        await page.get_by_label("Program role").select_option("supplementary")
-        await page.get_by_role("button", name="Save Workout", exact=True).click()
+    async with private_workout(
+        browser, browser_app, "Optional presses", positions=BENCH_PRESS
+    ) as (page, _):
+        await make_supplementary(page)
         await page.get_by_text("Private schedule", exact=True).click(timeout=3000)
         await page.get_by_label("Reminder cadence").select_option("days")
         await page.get_by_label("Interval size").fill("3")
