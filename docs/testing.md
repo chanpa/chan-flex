@@ -228,6 +228,42 @@ With the default exercise catalog already loaded, `uv run python -m seed_program
 adds missing sample Programs to the Local Developer account. Rerunning the command
 preserves edits, archived plans, and Workout Sessions.
 
+### Author an Official Exercise
+
+Add one dictionary to `EXPANDED_EXERCISES` or `CARDIO_EXERCISES` in
+[`app/exercise_catalog.py`](../app/exercise_catalog.py). For a focused hold add one
+`Hold` to [`HOLDS`](../app/isometric_exercises.py). Its first argument is the permanent
+key and its second is the display name. Copy a nearby example and supply a
+unique key and name, description, instructions, verified video URL or empty
+string, equipment category and all required item codes from
+[`ITEMS`](../app/services/equipment.py). Use `[]` for confirmed no equipment.
+Strength needs a category and unique muscle assignments including a primary.
+Reps are the default. Use `strength_unit="seconds"` for a hold. Cardio needs
+an activity and empty muscles. Its activity determines supported measurements.
+The legacy core and PPL selections share definitions with a few inline
+`ppl` overrides. Leave versioned equipment and hold migration inputs unchanged.
+
+Keep the key through a rename. Original keys use the original names, including
+Plank and Side Plank whose IDs reserve the timed versions. A new movement,
+activity or measurement needs a new key. Check any Program or Workout using
+the previous name. To retire a key, remove its definition and put its exact
+key and previous measurement signature in `RETIRED`, for example
+`{"Old Press": "reps"}`. Keep that entry until restoring the same movement.
+Before removal, print the signatures with
+
+```sh
+uv run python -c 'from app.exercise_catalog import DEFINITIONS; from app.official_exercise import inventory; print(inventory(DEFINITIONS))'
+```
+
+CI compares with the target branch, including keys added after the initial
+catalog. The original 107 keys in `tests/fixtures/exercise_keys_v1.json` are
+a frozen baseline for releases before explicit keys. Run
+`EXERCISE_BASE=origin/main uv run pytest tests/test_official_catalog.py tests/test_exercise_seeding.py`
+locally. Seed a fresh migrated local database with
+`uv run python -m seed_catalog default`, then search Discover by name,
+filter by equipment and check the detail page. Seeding skips existing rows.
+A retirement prevents inclusion in fresh seeds and does not archive existing rows.
+
 Run the Playwright browser tests with:
 
 ```sh

@@ -24,6 +24,7 @@ PUSHDOWN = Focus("Elbow and forearm", "Triceps", MuscleGroup.TRICEPS)
 
 @dataclass(frozen=True)
 class Hold:
+    key: str
     name: str
     focus: Focus
     equipment: Equipment
@@ -35,7 +36,19 @@ class Hold:
     harder: str = "Increase the weight slightly"
 
     def definition(self) -> dict:
+        guidance = (
+            self.focus.area,
+            self.focus.tendon,
+            self.start,
+            self.resistance,
+            self.avoid,
+            self.easier,
+            self.harder,
+        )
+        if not all(isinstance(value, str) and value.strip() for value in guidance):
+            raise ValueError(f"Incomplete hold guidance for {self.key!r}")
         return {
+            "key": self.key,
             "name": self.name,
             "category": ExerciseCategory.STRENGTH,
             "strength_unit": "seconds",
@@ -50,12 +63,13 @@ class Hold:
                 f"Easier: {self.easier}.\nHarder: {self.harder}."
             ),
             "video_url": "",
-            "muscles": [{"muscle": self.focus.muscle, "role": MuscleRole.PRIMARY}],
+            "muscles": [(self.focus.muscle, MuscleRole.PRIMARY)],
         }
 
 
 HOLDS = (
     Hold(
+        "Leg Extension Hold",
         "Leg Extension Hold",
         KNEE,
         Equipment.MACHINE,
@@ -65,6 +79,7 @@ HOLDS = (
         "Lifting your hips or kicking the pad",
     ),
     Hold(
+        "Wall Sit",
         "Wall Sit",
         KNEE,
         Equipment.BODYWEIGHT,
@@ -77,6 +92,7 @@ HOLDS = (
     ),
     Hold(
         "Spanish Squat Hold",
+        "Spanish Squat Hold",
         KNEE,
         Equipment.RESISTANCE_BAND,
         ("resistance_band", "band_anchor"),
@@ -87,6 +103,7 @@ HOLDS = (
         "Sit slightly deeper with heels down",
     ),
     Hold(
+        "Standing Calf Raise Hold",
         "Standing Calf Raise Hold",
         CALF,
         Equipment.BODYWEIGHT,
@@ -99,6 +116,7 @@ HOLDS = (
     ),
     Hold(
         "Single-Leg Calf Raise Hold",
+        "Single-Leg Calf Raise Hold",
         CALF,
         Equipment.BODYWEIGHT,
         (),
@@ -110,6 +128,7 @@ HOLDS = (
     ),
     Hold(
         "Dumbbell Calf Raise Hold",
+        "Dumbbell Calf Raise Hold",
         CALF,
         Equipment.DUMBBELL,
         ("dumbbell",),
@@ -118,6 +137,7 @@ HOLDS = (
         "Swinging the weights or rocking forward",
     ),
     Hold(
+        "Bent-Knee Calf Raise Hold",
         "Bent-Knee Calf Raise Hold",
         CALF,
         Equipment.BODYWEIGHT,
@@ -130,6 +150,7 @@ HOLDS = (
     ),
     Hold(
         "Seated Calf Raise Hold",
+        "Seated Calf Raise Hold",
         CALF,
         Equipment.MACHINE,
         ("seated_calf_raise",),
@@ -138,6 +159,7 @@ HOLDS = (
         "Bouncing or sliding your feet off the platform",
     ),
     Hold(
+        "Push-Up Hold",
         "Push-Up Hold",
         PRESS,
         Equipment.BODYWEIGHT,
@@ -150,6 +172,7 @@ HOLDS = (
     ),
     Hold(
         "Wall Press Hold",
+        "Wall Press Hold",
         PRESS,
         Equipment.BODYWEIGHT,
         (),
@@ -161,6 +184,7 @@ HOLDS = (
     ),
     Hold(
         "Dumbbell Bench Press Hold",
+        "Dumbbell Bench Press Hold",
         PRESS,
         Equipment.DUMBBELL,
         ("dumbbell", "bench"),
@@ -169,6 +193,7 @@ HOLDS = (
         "Letting wrists fold back or weights drift toward your face",
     ),
     Hold(
+        "Wall External Rotation Hold",
         "Wall External Rotation Hold",
         ROTATION,
         Equipment.BODYWEIGHT,
@@ -181,6 +206,7 @@ HOLDS = (
     ),
     Hold(
         "Cable External Rotation Hold",
+        "Cable External Rotation Hold",
         ROTATION,
         Equipment.CABLE,
         ("cable", "cable_handle"),
@@ -189,6 +215,7 @@ HOLDS = (
         "Turning your trunk or moving the elbow away from your side",
     ),
     Hold(
+        "Dumbbell Curl Hold",
         "Dumbbell Curl Hold",
         CURL,
         Equipment.DUMBBELL,
@@ -199,6 +226,7 @@ HOLDS = (
     ),
     Hold(
         "Cable Curl Hold",
+        "Cable Curl Hold",
         CURL,
         Equipment.CABLE,
         ("cable", "cable_handle"),
@@ -207,6 +235,7 @@ HOLDS = (
         "Swinging the shoulder forward",
     ),
     Hold(
+        "Self-Resisted Curl Hold",
         "Self-Resisted Curl Hold",
         CURL,
         Equipment.BODYWEIGHT,
@@ -219,6 +248,7 @@ HOLDS = (
     ),
     Hold(
         "Dumbbell Wrist Extension Hold",
+        "Dumbbell Wrist Extension Hold",
         EXTENSION,
         Equipment.DUMBBELL,
         ("dumbbell",),
@@ -227,6 +257,7 @@ HOLDS = (
         "Lifting the elbow or bending the wrist back",
     ),
     Hold(
+        "Self-Resisted Wrist Extension",
         "Self-Resisted Wrist Extension",
         EXTENSION,
         Equipment.BODYWEIGHT,
@@ -239,6 +270,7 @@ HOLDS = (
     ),
     Hold(
         "Dumbbell Wrist Flexion Hold",
+        "Dumbbell Wrist Flexion Hold",
         FLEXION,
         Equipment.DUMBBELL,
         ("dumbbell",),
@@ -247,6 +279,7 @@ HOLDS = (
         "Curling the fingers instead of keeping the wrist steady",
     ),
     Hold(
+        "Self-Resisted Wrist Flexion",
         "Self-Resisted Wrist Flexion",
         FLEXION,
         Equipment.BODYWEIGHT,
@@ -258,6 +291,7 @@ HOLDS = (
         "Increase hand pressure gradually",
     ),
     Hold(
+        "Cable Triceps Pushdown Hold",
         "Cable Triceps Pushdown Hold",
         PUSHDOWN,
         Equipment.CABLE,

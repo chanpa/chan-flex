@@ -9,10 +9,12 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.db.models import OfficialProgram, Program, User, WorkoutExercise
 from app.db.models.exercise import Equipment, ExerciseCategory, MuscleGroup, MuscleRole
+from app.exercise_catalog import DEFINITIONS
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.services.activity_types import exercise_supported_measurements
 
+DEFAULT_COUNT = len(DEFINITIONS)
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -59,8 +61,8 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
     tmp_path, file_db_session, client, db_session
 ):
     # Seed a separate database so Follow must create every Exercise itself.
-    assert seed(tmp_path, "default") == report(107, 0)
-    seeded, _ = await ExerciseRepository(file_db_session).get_all(limit=150)
+    assert seed(tmp_path, "default") == report(DEFAULT_COUNT, 0)
+    seeded, _ = await ExerciseRepository(file_db_session).get_all(limit=DEFAULT_COUNT)
     listing = OfficialProgram(
         id="all-defaults",
         name="All defaults",
@@ -90,8 +92,8 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
             "created_by": exercise.created_by,
         }
 
-    followed, total = await ExerciseRepository(db_session).get_all(limit=150)
-    assert total == 107
+    followed, total = await ExerciseRepository(db_session).get_all(limit=DEFAULT_COUNT)
+    assert total == DEFAULT_COUNT
     assert {row.name: catalog_fields(row) for row in followed} == {
         row.name: catalog_fields(row) for row in seeded
     }
@@ -148,7 +150,7 @@ async def test_first_selection_wins_and_reruns_preserve_ids(
     ("name", "runs"),
     [
         ("Barbell Bench Press", [("core", 12, 0), ("ppl", 20, 12)]),
-        ("Push-Up", [("default", 107, 0), ("default", 0, 107)]),
+        ("Push-Up", [("default", DEFAULT_COUNT, 0), ("default", 0, DEFAULT_COUNT)]),
     ],
 )
 async def test_existing_edited_exercise_keeps_its_workout_reference(
@@ -202,14 +204,16 @@ async def test_existing_edited_exercise_keeps_its_workout_reference(
 async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_database):
     database, output = reset_database
     assert [line for line in output.splitlines() if line.startswith("Done")] == [
-        report(107, 0),
+        report(DEFAULT_COUNT, 0),
     ]
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
     try:
         async with async_sessionmaker(engine)() as session:
-            exercises, total = await ExerciseRepository(session).get_all(limit=150)
-            assert total == 107
+            exercises, total = await ExerciseRepository(session).get_all(
+                limit=DEFAULT_COUNT
+            )
+            assert total == DEFAULT_COUNT
             legacy = {**original_selection("ppl"), **original_selection("core")}
             saved = {exercise.name: exercise_fields(exercise) for exercise in exercises}
             assert {name: saved[name] for name in legacy} == legacy
@@ -244,7 +248,7 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
             expanded = {
                 name: fields
                 for name, fields in saved.items()
-                if name not in legacy and name not in cardio
+                if name not in legacy and classification[name][0] == "strength"
             }
             assert expanded["Front Squat"]["equipment"] == "barbell"
             assert expanded["Push-Up"]["video_url"] == (
@@ -260,10 +264,14 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
                 assert any(role == "primary" for _, role in fields["muscles"])
 
             ids_before = {exercise.name: exercise.id for exercise in exercises}
-        assert seed(database.parent, "default", database.name) == report(0, 107)
+        assert seed(database.parent, "default", database.name) == report(
+            0, DEFAULT_COUNT
+        )
         async with async_sessionmaker(engine)() as session:
-            reseeded, total = await ExerciseRepository(session).get_all(limit=150)
-            assert total == 107
+            reseeded, total = await ExerciseRepository(session).get_all(
+                limit=DEFAULT_COUNT
+            )
+            assert total == DEFAULT_COUNT
             assert {exercise.name: exercise.id for exercise in reseeded} == ids_before
     finally:
         await engine.dispose()
@@ -271,9 +279,9 @@ async def test_make_reset_recreates_the_expanded_core_first_catalog(reset_databa
 
 async def test_default_equipment_and_free_weight_movements(tmp_path, file_db_session):
     seed(tmp_path, "default")
-    rows, total = await ExerciseRepository(file_db_session).get_all(limit=150)
+    rows, total = await ExerciseRepository(file_db_session).get_all(limit=DEFAULT_COUNT)
     by_name = {row.name: row for row in rows}
-    assert total == len(by_name) == 107
+    assert total == len(by_name) == DEFAULT_COUNT
     assert (
         by_name["Plank"].strength_unit
         == by_name["Side Plank"].strength_unit
@@ -382,9 +390,9 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
         ]
     # SQLite can commit column drops before an older downgrade refuses.
     upgrade("head")
-    assert seed(tmp_path, "default") == report(104, 3)
+    assert seed(tmp_path, "default") == report(DEFAULT_COUNT - 3, 3)
     upgrade("head")
-    assert seed(tmp_path, "default") == report(0, 107)
+    assert seed(tmp_path, "default") == report(0, DEFAULT_COUNT)
     with sqlite3.connect(database) as db:
         corrected = "A single-leg exercise that uses a stable step or box to train the legs and hips."
         descriptions = dict(
@@ -554,9 +562,9 @@ async def test_official_holds(tmp_path, file_db_session):
     from app.services.exercise_revisions import official_id
 
     seed(tmp_path, "default")
-    rows, _ = await ExerciseRepository(file_db_session).get_all(limit=150)
+    rows, _ = await ExerciseRepository(file_db_session).get_all(limit=DEFAULT_COUNT)
     timed = {row.name: row for row in rows if row.strength_unit == "seconds"}
-    assert timed.keys() == HOLD_REQUIREMENTS.keys() | {"Plank", "Side Plank"}
+    assert timed.keys() >= HOLD_REQUIREMENTS.keys() | {"Plank", "Side Plank"}
     for name, items in HOLD_REQUIREMENTS.items():
         row = timed[name]
         assert row.id == official_id(name)
