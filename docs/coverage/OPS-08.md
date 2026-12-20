@@ -79,7 +79,15 @@ concurrently. `test_overlap_prepare_checks_preceding_ci` rejected a
 navigation check from another run. The split passed all 993 local cases
 in 57.0s on `3772794`. When the hosted drag preview failed, the alternatives
 job saved the screenshot and trace and `verify` blocked the run. See
-[SESSION-07](SESSION-07.md) for reproduction and the corrected drag check.
+[SESSION-07](../coverage/SESSION-07.md) for reproduction and the corrected drag check.
+
+The [corrected run](https://github.com/chanpa/chan-flex/actions/runs/50648039032)
+passed in 101s. A repeat local run exposed an early Session submission.
+Both delayed script checks passed after waiting for DOMContentLoaded.
+Five related journeys, including both widths of `test_catalog_workout_actions`,
+then passed with delayed Session setup. All 117 Chromium cases passed in
+50.89s with diagnostics. [EX-01](../coverage/EX-01.md) records the remaining
+risk before the form handler loads.
 
 For #346, the source, migrations, tooling and publication selections
 collected 572, 90, 137 and 73 cases. The combined node IDs matched all 872 Python cases

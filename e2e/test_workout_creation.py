@@ -1,7 +1,7 @@
 import re
 
 import pytest
-from browser_helpers import signed_in_page
+from browser_helpers import signed_in_page, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -168,7 +168,7 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
         return page.url
 
     first_workout_url = await create_program_and_workout("Resume Program", "Resume Day")
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     await expect(page.get_by_role("heading", name="Resume Day")).to_be_visible()
     await expect(page.locator("#elapsed-time")).to_be_visible()
     session_url = page.url
@@ -186,7 +186,7 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
         re.compile(r"^(?!0:00$)\d+:[0-5]\d$")
     )
     await page.goto(first_workout_url)
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     await expect(page).to_have_url(session_url)
     resumed_first_row = page.locator(".set-row").nth(0)
     await expect(resumed_first_row).to_have_attribute("data-completed", "")
@@ -197,7 +197,7 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
         resumed_first_row.locator('input[name="reps_completed"]')
     ).to_have_value("8")
     await create_program_and_workout("Other Program", "Other Day")
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     await expect(
         page.get_by_role("heading", name="Resume an Active Session")
     ).to_be_visible()

@@ -17,3 +17,10 @@ async def open_section(page, width, name):
     if width == 390:
         await page.get_by_role("button", name="Navigation menu").click()
     await page.locator("header").get_by_role("link", name=name, exact=True).click()
+
+
+async def start_workout(button):
+    await button.click()
+    # The form is visible before the module handling its submit event runs.
+    # An early click can navigate to the JSON response instead of updating it.
+    await button.page.wait_for_load_state("domcontentloaded")

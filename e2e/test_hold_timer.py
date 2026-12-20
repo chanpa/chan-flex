@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
+from browser_helpers import start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -99,9 +100,8 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     # The session's own start timestamp must match the paused browser clock.
     with patch("app.services.session_writes.datetime") as session_time:
         session_time.now.return_value = now
-        await page.get_by_role("button", name="Start").click()
+        await start_workout(page.get_by_role("button", name="Start"))
         await expect(page.locator("#elapsed-time")).to_be_visible()
-    await page.wait_for_load_state("domcontentloaded")
     rows = page.locator("[data-set-url]").filter(
         has=page.locator("[name=duration_seconds]")
     )

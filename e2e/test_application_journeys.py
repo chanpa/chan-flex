@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from browser_helpers import start_workout
 from itsdangerous import TimestampSigner
 from playwright.async_api import expect
 from progress_helpers import select_exercise_metric
@@ -1298,7 +1299,7 @@ async def test_archive_conflict_and_independent_restore_preserve_history(
     await page.get_by_role("link", name="Browser Test Program").click()
     program_url = page.url
     await page.get_by_role("link", name="Browser Test Workout").click()
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     active_session_url = page.url
     await expect(
         page.get_by_role("heading", name="Browser Test Workout")
@@ -1451,7 +1452,7 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
         )
         db.commit()
     engine.dispose()
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     bench = page.locator("#exercise-list > div").filter(
         has=page.get_by_role("link", name="Playwright Bench Press")
     )
@@ -1500,13 +1501,13 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
     await page.get_by_role("link", name="Recording Paths Program").click()
     await page.get_by_role("link", name="After Abandon Day").click()
     await add_exercise("Playwright Bench Press", 1, 5)
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     await expect(page.get_by_role("heading", name="After Abandon Day")).to_be_visible()
     page.once("dialog", lambda dialog: dialog.accept())
     await page.get_by_role("button", name="Abandon").click()
     await expect(page).to_have_url(f"{base_url}/sessions")
     await page.goto(recording_workout_url)
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     await expect(
         page.get_by_role("heading", name="Recording Paths Day")
     ).to_be_visible()
@@ -1565,7 +1566,7 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await page.locator('input[name="sets"]').fill("1")
     await page.locator('input[name="reps"]').fill("8")
     await page.get_by_role("button", name="Add to Workout").click()
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     active_url = page.url
     active_session_id = active_url.rstrip("/").split("/")[-1]
     await page.goto(f"{base_url}/sessions")
@@ -1591,7 +1592,7 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await page.goto(f"{base_url}/programs")
     await page.get_by_role("link", name="History Journey Program").click()
     await page.get_by_role("link", name="History Journey Day").click()
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     second_active_url = page.url
     second_active_id = second_active_url.rstrip("/").split("/")[-1]
     await page.goto(f"{base_url}/sessions")
@@ -1692,7 +1693,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
     await page.goto(f"{browser_app['base_url']}/programs")
     await page.get_by_role("link", name="Session Order Program").click()
     await page.get_by_role("link", name="Session Order Workout").click()
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     cards = page.locator("#exercise-list > [data-exercise-card]")
     await expect(cards).to_have_count(4)
     await expect(cards.nth(0).get_by_role("link")).to_have_text(exercise_names[0])
@@ -1786,7 +1787,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
     await page.goto(
         f"{browser_app['base_url']}/programs/{program_id}/workouts/{workout_id}"
     )
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     await expect(page).to_have_url(session_url)
     cards = page.locator("#exercise-list > [data-exercise-card]")
     assert (
@@ -1831,7 +1832,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
     await page.goto(
         f"{browser_app['base_url']}/programs/{program_id}/workouts/{workout_id}"
     )
-    await page.get_by_role("button", name="▶ Start").click()
+    await start_workout(page.get_by_role("button", name="▶ Start"))
     second_cards = page.locator("#exercise-list > [data-exercise-card]")
     completion_order = [3, 1, 0, 2]
     for exercise_index in completion_order:

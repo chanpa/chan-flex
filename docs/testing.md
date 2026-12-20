@@ -349,6 +349,8 @@ measure the gap when matching another page's spacing.
   exercises the editor. After navigation, wait for a visible destination
   before reading an immediate count or checking that something is absent.
   Use [signed_in_page](../e2e/browser_helpers.py) for the default account.
+  Pass the start button to `start_workout` before interacting with an Active
+  Session. Its forms can be visible before the submit handlers have loaded.
   See [Workout publication](../e2e/test_workout_publication.py).
 
 - **Custom HTTP handlers.** Exercise the factory-built app over HTTP. Check

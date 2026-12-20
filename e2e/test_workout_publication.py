@@ -1,5 +1,5 @@
 import pytest
-from browser_helpers import signed_in_page
+from browser_helpers import signed_in_page, start_workout
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -171,7 +171,7 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
                     return box.top >= prev.bottom + 12 || box.left >= prev.right + 12;
                 })"""
     )
-    await button("Start workout").click()
+    await start_workout(button("Start workout"))
     await expect(page.locator("#finish-form")).to_be_visible()
     assert (await post(page.url + "/abandon")).ok
     await page.goto(preview)
@@ -220,13 +220,13 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
             await post(page.url + "/reminder", form={"mode": "days", "every": 3})
         ).ok
     await page.goto(preview)
-    await button("Train independently").click()
+    await start_workout(button("Train independently"))
     await qualify()
     await expect(page.get_by_text("Standalone Session", exact=True)).to_be_visible()
     await page.goto(preview)
     await expect(page.get_by_role("button").filter(has_text="· Due ")).to_have_count(2)
     evening = page.get_by_role("button", name=f"Start Evening {width}")
-    await evening.click()
+    await start_workout(evening)
     await qualify()
     await page.goto(preview)
     await expect(evening).to_contain_text("Upcoming")
