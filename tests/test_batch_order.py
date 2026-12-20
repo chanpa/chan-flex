@@ -2,7 +2,7 @@
 
 import json
 
-import test_workflow
+from tests import test_workflow
 
 BATCH = test_workflow.BATCH
 repo = test_workflow.repo

@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 import pytest
+from browser_helpers import start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -52,7 +53,7 @@ async def test_cardio_only_finish_updates_dashboard_and_overview(browser, browse
     await page.get_by_role("button", name="Abandon").click()
     await expect(page).to_have_url(f"{base_url}/sessions")
     await page.goto(f"{base_url}/programs/{program_id}/workouts/{workout_id}")
-    await page.get_by_role("button", name="Start").click()
+    await start_workout(page.get_by_role("button", name="Start"))
     session_url = page.url
     await page.get_by_label("Duration").fill("00:15:00")
     await page.get_by_label("Distance").fill("1.25")

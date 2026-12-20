@@ -46,8 +46,7 @@ if [ -f "$cache/$key" ] && [ -z "${CI:-}" ] && [ -z "${FORCE_VERIFY:-}" ]; then
 fi
 rm -f "$cache/$key"
 if [ "$mode" = full ]; then
-    make test
-    make test-e2e
+    make test-full
 else
     make check-focused BASE="$base"
 fi

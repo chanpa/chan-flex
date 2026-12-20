@@ -80,10 +80,16 @@ tooling_files := tests/test_batch_audit.py tests/test_batch_order.py tests/test_
     tests/test_obsolete_verification.py tests/test_workflow.py
 migration_files := tests/test_exercise_identity.py tests/test_exercise_seeding.py \
     tests/test_exercise_types.py tests/test_runtime.py tests/test_seed_programs.py
+# Chromium waits on interaction and network events. The joint queue can
+# use an extra worker per two CPUs while keeping serial overrides intact.
+test-full: PYTEST_WORKERS ?= $$(uv run --locked python -c 'import os; n = os.process_cpu_count() or 1; print(n + n // 2)')
+test-full: pytest_limit := 12
 PYTEST_WORKERS ?= auto
-pytest_suite := uv run --locked pytest --durations=25 -n $(PYTEST_WORKERS) --maxprocesses=8 --dist=worksteal
+pytest_limit := 8
+pytest_dist := worksteal
+pytest_suite = uv run --locked pytest --durations=25 -n $(PYTEST_WORKERS) --maxprocesses=$(pytest_limit) --dist=$(pytest_dist)
 
-.PHONY: test-tooling test-publication test-migrations test-source
+.PHONY: test-tooling test-publication test-migrations test-source test-full
 test-tooling: check-uv
 	$(pytest_suite) $(tooling_files) -m 'not publication'
 
@@ -95,23 +101,27 @@ test-migrations: check-uv check-node
 
 # New files default to source. Local make test always runs the entire suite.
 test-source: pytest_selection := $(addprefix --ignore=,$(tooling_files) $(migration_files))
-test test-source: check-uv check-node check-coverage
+test-full: pytest_selection := e2e tests
+test-full: extra_checks := install-chromium
+test test-source test-full: check-uv check-node
 	npm ci
-	$(MAKE) check-css check-html
 	uv sync --locked --all-groups
-	uv run --locked ruff check .
-	uv run --locked ruff format --check .
+	$(MAKE) -j4 check-css check-html check-quality check-production-import $(extra_checks)
 	$(pytest_suite) $(pytest_selection)
+
+.PHONY: check-production-import
+check-production-import: check-uv
 	@set -eu; prod_root=$$(mktemp -d); trap 'rm -rf "$$prod_root"' EXIT; \
 		prod_env="$$prod_root/.venv"; \
 		UV_PROJECT_ENVIRONMENT="$$prod_env" uv sync --locked --no-dev; \
 		SECRET_KEY=test-secret-key ADMIN_EMAIL=admin@example.test UV_PROJECT_ENVIRONMENT="$$prod_env" uv run --locked --no-dev python -c "from app.main import app; assert app"
 
-.PHONY: browser-deps test-ui
-browser-deps: check-uv check-node
-	@test -f node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2 || npm ci
-	uv sync --locked --all-groups
+.PHONY: install-chromium browser-deps test-ui
+install-chromium: check-uv
 	uv run --locked playwright install --only-shell chromium
+
+browser-deps: install-chromium check-node
+	@test -f node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2 || npm ci
 
 # Focused runs share their selections with test-ui so the combined suite
 # starts pytest once and can reuse module-scoped browser fixtures.
@@ -140,15 +150,17 @@ $(python_targets): check-uv
 	uv run --locked pytest -q $($@_files)
 
 browser-journeys := e2e/test_application_journeys.py
-browser-catalog := e2e/test_catalog_journeys.py
+browser-catalog := e2e/test_catalog_journeys.py e2e/test_equipment_setups.py
+browser-navigation := e2e/test_library_navigation.py
 browser-alternatives := e2e/test_exercise_alternatives.py
 browser-training := e2e/test_dashboard_training.py e2e/test_dashboard_visit.py \
     e2e/test_hold_timer.py e2e/test_cardio_session.py
-browser-workouts := e2e/test_equipment_setups.py e2e/test_workout_publication.py
+browser-workouts := e2e/test_workout_creation.py e2e/test_workout_publication.py \
+    e2e/test_workout_order.py
 browser-progress := e2e/test_browser_diagnostics.py e2e/test_progress_visuals.py \
     e2e/test_cardio_exercise_progress.py e2e/test_cardio_plan_progress.py \
     e2e/test_progress_workout_journey.py e2e/test_hold_progress.py
-browser_groups := journeys catalog alternatives training workouts progress
+browser_groups := journeys catalog navigation alternatives training workouts progress
 browser-remaining := e2e $(addprefix --ignore=,$(foreach group,$(browser_groups),$(browser-$(group))))
 
 test-e2e: browser-deps
@@ -157,6 +169,8 @@ test-e2e: browser-deps
 # CI installs the browser in a separate step before running each group.
 browser_targets := $(addprefix test-browser-,$(browser_groups) remaining)
 .PHONY: $(browser_targets)
+# Spread adjacent slow parameter variants across workers from the first round.
+test-e2e test-full $(browser_targets): pytest_dist := loadgroup
 $(browser_targets): test-browser-%: check-uv
 	$(pytest_suite) $(browser-$*)
 

@@ -40,10 +40,10 @@ def checkout(tmp_path, monkeypatch):
 	@sh {ROOT}/scripts/verify-local.sh $(BASE)
 check-uv check-node:
 	@true
-check-focused test test-e2e:
+check-focused test-full:
 	@echo $@ >> .git/log
 	@if test -f .git/noisy; then head -c 2097152 /dev/zero; echo tail-marker; fi
-	@if test -p .git/gate && test "$@" != test-e2e; then echo ready > .git/ready; read reply < .git/gate; fi
+	@if test -p .git/gate; then echo ready > .git/ready; read reply < .git/gate; fi
 """)
     run("git", "add", ".")
     run("git", "commit", "-m", "feature")
@@ -214,8 +214,7 @@ def test_focused_cache_never_substitutes_for_full_verification(checkout):
     run("sh", ROOT / "scripts/verify-local.sh")
     assert Path(".git/log").read_text().splitlines() == [
         "check-focused",
-        "test",
-        "test-e2e",
+        "test-full",
     ]
 
 

@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+For #348, `test_mobile_hold_and_cardio` passed 12 runs with diagnostics
+enabled, six at a time. Both tabs and the server advanced together through
+preparation, the target, overtime and three one-second holds. The session
+clock showed 0:00 at the start, 0:01 after preparation and 0:04 after a
+reload. Rest used real time. Comparing stored prescriptions across all 21
+alternatives cases found the same Exercises, order, options, targets and
+set counts before and after seeding the repeated setups. The editor
+journey still adds alternatives at both widths.
+
 For #346, the seven Chromium groups collected 21, 11, 21, 7, 19, 18 and 19
 cases. The combined node IDs matched all 116 cases exactly once.
 `test_official_program_discovery_from_programs` now reports each account
@@ -38,6 +47,53 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+For #348, 203 HTTP and database cases took 13.55s after reusing route
+registration, down from 26.51s. All 138 workflow cases passed in 10.88s
+with static simulator reads through jq and 14.35s with Python alone.
+`test_staged_batch_change` checks both simulator files trigger the workflow
+and cancellation tests. `test_verification_cache` and
+`test_focused_cache_never_substitutes_for_full_verification` exercise the
+combined target, including invalidation and recovery after failure.
+
+After #351, comparing collected node IDs matched all 876 Python and
+117 browser cases once each across the CI groups. The seven new or modified
+cases from that PR passed serially with diagnostics in 8.06s. Their three
+modules passed together in 8.24s on four workers (31 cases).
+
+With four workers, the 23 runtime cases took 3.84s, down from 6.56s.
+The 12 SQLite installations used distinct databases and account markers.
+The original retained zero accounts and 107 Exercises. Seeding the three
+review transitions in process cut 138 workflow cases from 16.96s to 15.53s.
+`test_only_separate_review_records_can_approve` still exercises the CLI.
+
+On eight CPUs, three uncached full runs on `0aae44d` passed in 59.8s,
+58.5s and 60.8s including setup. The [first hosted run](https://github.com/chanpa/chan-flex/actions/runs/50645509013)
+took 119s. The last test jobs finished at 95s. The final check queued for
+18s. These timings prompted the Workout split and lightweight runners for
+the scope and aggregate checks. The [next run](https://github.com/chanpa/chan-flex/actions/runs/50646559214)
+passed in 105s. The final check queued for 3s. Catalog and Workouts each
+took 78s, prompting a separate navigation group. With diagnostics enabled
+locally, all 4 navigation, 17 catalog and 13 Workout cases passed in 20.6s
+concurrently. `test_overlap_prepare_checks_preceding_ci` rejected a
+navigation check from another run. The split passed all 993 local cases
+in 57.0s on `3772794`. When the hosted drag preview failed, the alternatives
+job saved the screenshot and trace and `verify` blocked the run. See
+[SESSION-07](../coverage/SESSION-07.md) for reproduction and the corrected drag check.
+
+The [corrected run](https://github.com/chanpa/chan-flex/actions/runs/50648039032)
+passed in 101s. A repeat local run exposed an early Session submission.
+Both delayed script checks passed after waiting for DOMContentLoaded.
+Five related journeys, including both widths of `test_catalog_workout_actions`,
+then passed with delayed Session setup. All 117 Chromium cases passed in
+50.89s with diagnostics. [EX-01](../coverage/EX-01.md) records the remaining
+risk before the form handler loads.
+
+On four CPUs with diagnostics, shifting the seven Active Session ordering
+cases to Workouts reduced the slower group from 18.68s to 15.93s. With
+four workers per group running concurrently, all 14 alternatives and 20
+Workout cases passed in 17.4s. The eight groups still collected all 117
+Chromium cases once each.
 
 For #346, the source, migrations, tooling and publication selections
 collected 572, 90, 137 and 73 cases. The combined node IDs matched all 872 Python cases

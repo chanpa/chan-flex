@@ -23,8 +23,8 @@ jobs:
         ports:
           - 5432/tcp
         options: >-
-          --health-cmd "pg_isready -U postgres -d chanflex_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d chanflex_test"
+          --health-interval 1s --health-timeout 5s --health-retries 50
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v9.0.0
@@ -41,13 +41,14 @@ jobs:
     permissions:
       contents: read
       actions: read
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Detect documentation-only changes
+        shell: bash
         id: scope
         if: github.event_name == 'pull_request' || github.ref_type == 'branch'
         env:
@@ -59,6 +60,7 @@ jobs:
             echo "docs=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Look up main verification
+        shell: bash
         id: main-verification
         if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && github.ref_protected
         env:
@@ -87,8 +89,9 @@ jobs:
               ! job_id=$(jq -r '
                 [.[].jobs[] | select(.status == "completed" and .conclusion == "success")]
                 | select((["source", "tooling", "publication", "migrations",
-                           "browser (journeys)", "browser (catalog)", "browser (progress)", "browser (workouts)",
-                           "browser (alternatives)", "browser (training)", "browser (remaining)"] - map(.name)) == [])
+                           "browser (journeys)", "browser (catalog)", "browser (navigation)",
+                           "browser (alternatives)", "browser (training)", "browser (workouts)",
+                           "browser (progress)", "browser (remaining)"] - map(.name)) == [])
                 | .[] | select(.name == "verify") | .id | numbers
               ' <<< "$jobs"); then
               echo "Could not confirm the jobs for CI run $attempt. Running the full suite."
@@ -157,7 +160,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [journeys, catalog, alternatives, training, workouts, progress, remaining]
+        group: [journeys, catalog, navigation, alternatives, training, workouts, progress, remaining]
+        include:
+          - group: progress
+            fonts: true
+          - group: remaining
+            fonts: true
     name: browser (${{ matrix.group }})
     needs: reuse
     if: needs.reuse.outputs.docs != 'true' && needs.reuse.outputs.verified != 'true'
@@ -167,11 +175,13 @@ jobs:
       - uses: astral-sh/setup-uv@v9.0.0
         with:
           version-file: .tool-versions
+      # The screenshot suite and its diagnostic rehearsal use local fonts.
       - uses: actions/setup-node@v7
+        if: matrix.fonts
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: make browser-deps
+      - run: make ${{ matrix.fonts && 'browser-deps' || 'install-chromium' }}
       - name: Check Chromium system dependencies
         run: |
           # Hosted runners usually have the runtime libraries already.
@@ -214,9 +224,10 @@ jobs:
   verify:
     needs: [reuse, image, postgres, source, python, browser]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - name: Require checks for the detected scope
+        shell: bash
         env:
           DOCS: ${{ needs.reuse.outputs.docs }}
           REUSED: ${{ needs.reuse.outputs.verified }}
