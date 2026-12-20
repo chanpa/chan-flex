@@ -19,6 +19,14 @@ with artifacts retained only for the deliberately failing child run.
 This reproduces a missed update. The cause of #297's failure in PR #323
 remains unknown after five successful local repeats and an unchanged CI rerun.
 
+Run 50565664236 failed all four screenshot teardowns when a passing test
+removed diagnostics before its browser closed. All four reproduced locally.
+`test_only_failed_teardown_keeps_screenshot_diagnostics` checks that the
+passing case leaves no files and a teardown failure retains the chart JSON,
+screenshot and trace. With diagnostics enabled, all 11 focused cases passed,
+including the four screenshots, Cardio journeys and the separate workout
+reuse spacing check. The hosted spacing failure did not reproduce locally.
+
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks

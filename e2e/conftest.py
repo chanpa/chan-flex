@@ -303,7 +303,7 @@ def browser_app(tmp_path_factory, request):
 
 @pytest.fixture(autouse=True)
 def browser_diagnostics(request, monkeypatch, tmp_path_factory):
-    """The journeys own and close browsers before pytest knows the outcome."""
+    """Capture browsers closed by journeys or during fixture teardown."""
     if not os.environ.get("CHANFLEX_BROWSER_DIAGNOSTICS"):
         return
     from playwright.async_api import Browser, BrowserContext, Error
@@ -394,5 +394,9 @@ def pytest_runtest_makereport(item, call):
 
     report = (yield).get_result()
     output = getattr(item, "diagnostics", None)
-    if output is not None and report.when == "call" and report.passed:
+    if output is None:
+        return
+    if report.failed:
+        item.keep_diagnostics = True
+    if report.when == "teardown" and not getattr(item, "keep_diagnostics", False):
         shutil.rmtree(output)
