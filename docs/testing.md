@@ -29,7 +29,7 @@ to normal checks.
 
 On pull requests and pushes to main, the `reuse` job classifies the diff.
 For documentation alone, `verify` requires the classification to succeed
-and the source, tooling, browser, image and PostgreSQL jobs to be skipped. Empty or
+and the source, migration, publication, tooling, browser, image and PostgreSQL jobs to be skipped. Empty or
 unavailable diffs select normal checks. Release tags always use the
 [release verification rules](releases.md#release-and-retrieve).
 
@@ -107,19 +107,41 @@ on that base and head. Full verification needs its own result.
 Use `FORCE_VERIFY=1` with either command after changing local
 system dependencies.
 
-Hosted PR and main runs with code changes execute both suites. The image smoke test,
-PostgreSQL, source checks, tooling tests and two Chromium groups can run concurrently.
-`make test-tooling` runs the workflow, batch and Git hook files listed in
-`tooling_files`. `make test-source` excludes exactly those files so new files
-run by default. Local `make test` includes both groups. Each target uses two
-pytest-xdist workers and reports the 25 slowest phases. Use
-`make test PYTEST_WORKERS=0` for serial debugging.
-The journeys group runs `e2e/test_application_journeys.py`. The remaining
-group runs `e2e --ignore=e2e/test_application_journeys.py` so new files
-are included automatically. The combined `verify` check requires all groups.
-A protected release tag can reuse successful source, tooling and browser jobs from
-a verified main push of the exact tagged commit. Image and PostgreSQL
-checks still run for tags.
+Full Make targets use pytest-xdist with up to eight workers, based on the
+available CPUs. Use `make test PYTEST_WORKERS=0` or
+`make test-e2e PYTEST_WORKERS=0` for serial debugging. Set a smaller positive
+count to limit memory use. Commit checks use workers when the workflow
+suite is selected. Health checks alone stay serial.
+
+Hosted PR and main runs with code changes run these groups concurrently.
+Each pytest group reports its 25 slowest phases.
+
+| Target | Tests |
+| --- | --- |
+| `make test-publication` | Tooling tests using the publication or overlapping worker fixtures |
+| `make test-tooling` | All other workflow, batch and Git hook tests in `tooling_files` |
+| `make test-migrations` | Runtime, migration and seed files in `migration_files` |
+| `make test-source` | All other Python files and the shared checks |
+| `make test-browser-journeys` | Application journeys |
+| `make test-browser-catalog` | Catalog discovery and publication |
+| `make test-browser-alternatives` | Exercise alternatives |
+| `make test-browser-training` | Dashboard, timers and Cardio sessions |
+| `make test-browser-workouts` | Equipment setups and Workout publication |
+| `make test-browser-progress` | Progress charts, Hold results and diagnostic rehearsals |
+| `make test-browser-remaining` | All other browser files |
+
+Run `make browser-deps` before an individual browser group. New files
+automatically run in source or remaining. The local `make test` and
+`make test-e2e` targets include every group in their respective suites.
+Each Chromium worker reuses a browser process and closes all contexts after
+each test. Use `pytestmark = pytest.mark.asyncio(loop_scope="session")`
+in async browser modules and request the `browser` fixture. Each module gets
+a writable copy of the appropriate fresh or upgraded SQLite template.
+
+The combined `verify` check requires all groups plus the image smoke test
+and PostgreSQL. A protected release tag can reuse successful Python and
+browser jobs from a verified main push of the exact tagged commit. Image
+and PostgreSQL checks still run for tags.
 
 The default suite uses SQLite. For the same race and request transaction
 cases on PostgreSQL, point `CHANFLEX_TEST_POSTGRES_URL` at a disposable
@@ -292,8 +314,9 @@ Run focused integration tests under `tests/` and browser tests under `e2e/`
 in separate pytest invocations. Modules with the same filename in both suites
 can collide during collection.
 
-The first browser test run installs Playwright's Chromium build. CI installs
-Chromium system dependencies and runs `make browser-deps` on each runner before pytest.
+The first browser test run installs Playwright's Chromium headless shell. CI runs
+`make browser-deps` and checks Chromium launches on each runner. It installs
+system dependencies when that check fails.
 The browser tests create a temporary SQLite database and start a local test
 server; they do not use `chanflex.db` or call Google's OAuth service.
 

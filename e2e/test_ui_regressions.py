@@ -3,8 +3,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+import pytest_asyncio
 from PIL import Image, ImageChops
-from playwright.async_api import async_playwright, expect
+from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,8 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
+
+pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINES = Path(__file__).with_name("screenshots")
@@ -85,8 +88,8 @@ def visual_history(browser_app):
     return browser_app
 
 
-@pytest.fixture
-async def ui_page(visual_history):
+@pytest_asyncio.fixture(loop_scope="session")
+async def ui_page(browser, visual_history):
     base = visual_history["base_url"]
     fonts = ROOT / "node_modules/@fontsource/barlow/files"
     css = "".join(
@@ -108,26 +111,20 @@ async def ui_page(visual_history):
         else:
             await route.abort()
 
-    async with async_playwright() as playwright:
-        # Use grayscale text even when the host enables RGB subpixel rendering.
-        browser = await playwright.chromium.launch(args=["--disable-lcd-text"])
-        try:
-            page = await browser.new_page(
-                base_url=base, has_touch=True, viewport={"width": 390, "height": 844}
-            )
-            await page.route("**/*", local_assets)
-            await page.context.add_cookies(
-                [
-                    {
-                        "name": "session",
-                        "value": visual_history["session_cookie"],
-                        "url": base,
-                    }
-                ]
-            )
-            yield page
-        finally:
-            await browser.close()
+    page = await browser.new_page(
+        base_url=base, has_touch=True, viewport={"width": 390, "height": 844}
+    )
+    await page.route("**/*", local_assets)
+    await page.context.add_cookies(
+        [
+            {
+                "name": "session",
+                "value": visual_history["session_cookie"],
+                "url": base,
+            }
+        ]
+    )
+    yield page
 
 
 async def compare_image(locator, path):

@@ -1,17 +1,21 @@
 import base64
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
+from functools import cache
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
 import pytest
+import pytest_asyncio
 from itsdangerous import TimestampSigner
+from playwright.async_api import async_playwright
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -38,8 +42,38 @@ from app.services.timezones import local_datetime  # noqa: E402
 SECRET_KEY = "playwright-test-secret"
 
 
-@pytest.fixture(scope="module")
-def browser_app(tmp_path_factory, request):
+@pytest_asyncio.fixture(scope="session")
+async def chromium():
+    async with async_playwright() as playwright:
+        # Keep screenshot text grayscale even on hosts with RGB subpixel rendering.
+        browser = await playwright.chromium.launch(args=["--disable-lcd-text"])
+        try:
+            yield browser
+        finally:
+            await browser.close()
+
+
+@pytest_asyncio.fixture(loop_scope="session")
+async def browser(chromium, browser_diagnostics):
+    try:
+        yield chromium
+    finally:
+        for context in chromium.contexts:
+            await context.close()
+
+
+@pytest.fixture(scope="session")
+def database_template(tmp_path_factory):
+    # Each worker builds only the migration paths it needs. Never serve a
+    # template directly; browser modules write to independent copies.
+    @cache
+    def template(fresh):
+        return build_database(tmp_path_factory, fresh=fresh)
+
+    return template
+
+
+def build_database(tmp_path_factory, *, fresh):
     temp_dir = tmp_path_factory.mktemp("playwright")
     database_path = temp_dir / "playwright.db"
     db_engine = create_engine(f"sqlite:///{database_path}")
@@ -54,11 +88,7 @@ def browser_app(tmp_path_factory, request):
             timeout=30,
         )
 
-    upgrade(
-        "head"
-        if getattr(request, "param", None) == "fresh"
-        else "20261216_program_runs"
-    )
+    upgrade("head" if fresh else "20261216_program_runs")
 
     with Session(db_engine) as db:
         user = User(
@@ -72,8 +102,18 @@ def browser_app(tmp_path_factory, request):
         db.commit()
         user_id = user.id
 
-    upgrade("head")
+    db_engine.dispose()
+    if not fresh:
+        upgrade("head")
+    return database_path, user_id
 
+
+@pytest.fixture(scope="module")
+def browser_app(tmp_path_factory, request, database_template):
+    template, user_id = database_template(getattr(request, "param", None) == "fresh")
+    database_path = tmp_path_factory.mktemp("app") / "playwright.db"
+    shutil.copyfile(template, database_path)
+    db_engine = create_engine(f"sqlite:///{database_path}")
     with Session(db_engine) as db:
         user = db.get(User, user_id)
         exercise = Exercise(
@@ -390,8 +430,6 @@ def browser_diagnostics(request, monkeypatch, tmp_path_factory):
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    import shutil
-
     report = (yield).get_result()
     output = getattr(item, "diagnostics", None)
     if output is None:

@@ -32,8 +32,9 @@ git push origin refs/tags/v1.2.3
 Open the tag's CI run. Branch pushes, unrelated tags, prereleases and build
 suffixes cannot publish. For a newly created protected stable tag, CI looks for
 a successful main push of the exact tagged commit. Its latest run attempt
-must have successful `source`, `tooling`, `browser (journeys)`, `browser (remaining)`
-and `verify` jobs. A [documentation-only run](testing.md#documentation-only-changes)
+must have successful `source`, `migrations`, `publication`, `tooling` and `verify`
+jobs plus all seven browser groups (journeys, catalog, alternatives, training,
+workouts, progress and remaining). A [documentation-only run](testing.md#documentation-only-changes)
 cannot qualify because it skips the suites. When CI finds a qualifying
 run, the tag's run
 summary links to that job. If the result is missing, unfinished, or cannot be

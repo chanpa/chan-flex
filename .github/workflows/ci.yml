@@ -86,7 +86,9 @@ jobs:
             if ! jobs=$(gh api --paginate --slurp "$repo/actions/runs/$attempt/jobs?per_page=100") ||
               ! job_id=$(jq -r '
                 [.[].jobs[] | select(.status == "completed" and .conclusion == "success")]
-                | select((["source", "tooling", "browser (journeys)", "browser (remaining)"] - map(.name)) == [])
+                | select((["source", "tooling", "publication", "migrations",
+                           "browser (journeys)", "browser (catalog)", "browser (progress)", "browser (workouts)",
+                           "browser (alternatives)", "browser (training)", "browser (remaining)"] - map(.name)) == [])
                 | .[] | select(.name == "verify") | .id | numbers
               ' <<< "$jobs"); then
               echo "Could not confirm the jobs for CI run $attempt. Running the full suite."
@@ -132,7 +134,12 @@ jobs:
         env:
           EXERCISE_BASE: ${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}
 
-  tooling:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [tooling, publication, migrations]
+    name: ${{ matrix.group }}
     needs: reuse
     if: needs.reuse.outputs.docs != 'true' && needs.reuse.outputs.verified != 'true'
     runs-on: ubuntu-latest
@@ -144,17 +151,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - run: make test-tooling
+      - run: make test-${{ matrix.group }}
 
   browser:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - group: journeys
-            selection: e2e/test_application_journeys.py
-          - group: remaining
-            selection: e2e --ignore=e2e/test_application_journeys.py
+        group: [journeys, catalog, alternatives, training, workouts, progress, remaining]
     name: browser (${{ matrix.group }})
     needs: reuse
     if: needs.reuse.outputs.docs != 'true' && needs.reuse.outputs.verified != 'true'
@@ -168,12 +171,21 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Install Chromium system dependencies
-        run: uv run --locked playwright install-deps chromium
       - run: make browser-deps
+      - name: Check Chromium system dependencies
+        run: |
+          # Hosted runners usually have the runtime libraries already.
+          if ! uv run --locked python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              playwright.chromium.launch().close()
+          PY
+          then
+            uv run --locked playwright install-deps chromium
+          fi
       - name: Run Chromium tests
         id: browser
-        run: uv run --locked pytest ${{ matrix.selection }}
+        run: make test-browser-${{ matrix.group }}
         env:
           CHANFLEX_BROWSER_DIAGNOSTICS: "1"
           PYTEST_ADDOPTS: --basetemp=${{ runner.temp }}/chan-flex-e2e
@@ -182,7 +194,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: browser-diagnostics-${{ matrix.group }}
-          path: ${{ runner.temp }}/chan-flex-e2e/browser*/diagnostics/**
+          path: |
+            ${{ runner.temp }}/chan-flex-e2e/browser[0-9]*/diagnostics/**
+            ${{ runner.temp }}/chan-flex-e2e/popen-gw*/browser[0-9]*/diagnostics/**
           if-no-files-found: ignore
           retention-days: 3
       - name: Save UI screenshots and diffs
@@ -190,13 +204,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ui-screenshots-${{ matrix.group }}
-          path: ${{ runner.temp }}/chan-flex-e2e/test_ui_screenshots_*[0-9]/*.png
+          path: |
+            ${{ runner.temp }}/chan-flex-e2e/test_ui_screenshots_*[0-9]/*.png
+            ${{ runner.temp }}/chan-flex-e2e/popen-gw*/test_ui_screenshots_*[0-9]/*.png
           if-no-files-found: ignore
           retention-days: 3
 
   # Keep the existing required check and protected-tag lookup stable.
   verify:
-    needs: [reuse, image, postgres, source, tooling, browser]
+    needs: [reuse, image, postgres, source, python, browser]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -208,20 +224,20 @@ jobs:
           IMAGE: ${{ needs.image.result }}
           POSTGRES: ${{ needs.postgres.result }}
           SOURCE: ${{ needs.source.result }}
-          TOOLING: ${{ needs.tooling.result }}
+          PYTHON: ${{ needs.python.result }}
           BROWSER: ${{ needs.browser.result }}
         run: |
-          echo "lookup=$LOOKUP image=$IMAGE postgres=$POSTGRES source=$SOURCE tooling=$TOOLING browser=$BROWSER"
+          echo "lookup=$LOOKUP image=$IMAGE postgres=$POSTGRES source=$SOURCE python=$PYTHON browser=$BROWSER"
           [[ "$LOOKUP" == success ]]
           if [[ "$DOCS" == true ]]; then
             [[ "$GITHUB_REF_TYPE" != tag && "$IMAGE" == skipped && "$POSTGRES" == skipped ]]
-            [[ "$SOURCE" == skipped && "$TOOLING" == skipped && "$BROWSER" == skipped ]]
+            [[ "$SOURCE" == skipped && "$PYTHON" == skipped && "$BROWSER" == skipped ]]
             exit 0
           fi
           [[ "$IMAGE" == success && "$POSTGRES" == success ]]
           expected=success
           if [[ "$REUSED" == true ]]; then expected=skipped; fi
-          [[ "$SOURCE" == "$expected" && "$TOOLING" == "$expected" && "$BROWSER" == "$expected" ]]
+          [[ "$SOURCE" == "$expected" && "$PYTHON" == "$expected" && "$BROWSER" == "$expected" ]]
 
   publish:
     needs: verify
