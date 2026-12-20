@@ -164,10 +164,10 @@ def schedule_label(rule: dict) -> str:
         label = {
             "days": "Every day",
             "weeks": "Every week",
-            "count": "After each Regular finish",
+            "count": "After each regular workout",
         }[mode]
     else:
-        unit = "Regular finishes" if mode == "count" else mode
+        unit = "regular workouts" if mode == "count" else mode
         label = f"Every {rule['every']} {unit}"
     if mode == "count" and "scope" in rule:
         label += {

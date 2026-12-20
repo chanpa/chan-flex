@@ -203,7 +203,7 @@ async def test_restore_one_recommendation(browser, browser_app):
             [("weeks", "2", "2033-01-10"), ("days", "5", "")]
         ):
             await links.nth(i).click()
-            await page.get_by_text("Private schedule", exact=True).click()
+            await page.get_by_text("My schedule", exact=True).click()
             await expect(page.get_by_label("Reminder cadence")).to_have_value(mode)
             await expect(page.get_by_label("Interval size")).to_have_value(interval)
             await expect(page.get_by_label("First due date")).to_have_value(first_date)

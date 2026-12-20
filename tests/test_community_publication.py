@@ -1976,7 +1976,7 @@ async def test_supplementary_only_publication_and_private_copy(
         await client.post(placement + "/reminder", data=recommendation)
     ).status_code == 303
     preview = (await client.get(url + "/publish")).text
-    assert "Every 2 Regular finishes across all followed Programs" in preview
+    assert "Every 2 regular workouts across all followed Programs" in preview
     assert "Supplementary Workouts" in preview
     assert 'name="weekly_frequency"' not in preview
     form = publication_data_with_preview_digest(preview)
@@ -2008,7 +2008,7 @@ async def test_supplementary_only_publication_and_private_copy(
         await client.post(url + "/workouts", data={"name": "Main lift"})
     ).status_code == 303
     mixed = (await client.get(url + "/publish")).text
-    assert "Every 2 Regular finishes in this Program" in mixed
+    assert "Every 2 regular workouts in this Program" in mixed
     assert "Regular only" in mixed
     assert (
         await client.post(
@@ -2028,8 +2028,8 @@ async def test_supplementary_only_publication_and_private_copy(
     assert 'value="all" selected' in await private_schedule()
     await anonymous_client.post(copy + "/archive")
     review = compact_html((await anonymous_client.post(copy + "/restore")).text)
-    assert "Every 2 Regular finishes across all followed Programs" in review
-    assert "Every 2 Regular finishes in this Program" in review
+    assert "Every 2 regular workouts across all followed Programs" in review
+    assert "Every 2 regular workouts in this Program" in review
     token = review.split('name="review" value="')[1].split('"')[0]
     confirm = {"choice": "adopt", "review": token}
     assert (
@@ -2088,7 +2088,7 @@ async def test_review_supplementary_defaults(
             await client.post(placement + "/reminder", data=setting)
         ).status_code == 303
         preview = (await client.get(url + "/publish")).text
-        assert "2032-01-11" not in preview and "17 Regular finishes" not in preview
+        assert "2032-01-11" not in preview and "17 regular workouts" not in preview
         assert f"Every {interval} days · After" in preview
         data = publication_data_with_preview_digest(preview)
         del data["weekly_frequency"]
@@ -2126,7 +2126,7 @@ async def test_review_supplementary_defaults(
     original = "Manual only" if legacy else "Every 3 days · After"
     page = (await follower.get(public)).text
     assert original in page
-    assert "2032-01-11" not in page and "17 Regular finishes" not in page
+    assert "2032-01-11" not in page and "17 regular workouts" not in page
     copy = (await follower.post(public + "/follow")).headers["location"]
 
     async def copied():

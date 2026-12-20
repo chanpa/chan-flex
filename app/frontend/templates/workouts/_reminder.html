@@ -4,10 +4,8 @@
     {% set rule = (workout.recommendation or {}) if public else state.get("rule", {}) %}
     <details>
         <summary>
-            {{ icon("globe" if public else "calendar") }}
-            <span
-                >{{ "Publication recommendation" if public else "Private schedule" }}</span
-            >
+            {{ icon("repeat" if public else "calendar") }}
+            <span>{{ "Suggested schedule" if public else "My schedule" }}</span>
             <small>{{ rule|schedule_label }}</small>
         </summary>
         {% if not public and rule.mode == "manual" and not rule.placement and workout.recommendation and workout.recommendation.mode == "days" %}
@@ -21,9 +19,9 @@
         >
             <div class="workout-fields">
                 <label
-                    >{{ "Recommended cadence" if public else "Reminder cadence" }}
+                    >{{ "Frequency" if public else "Reminder cadence" }}
                     <select class="select-field" name="mode">
-                        {% for value,label in [('manual','Manual only'),('days','Calendar days'),('weeks','Calendar weeks'),('weekdays','Fixed weekdays'),('count','Regular finishes')] %}
+                        {% for value,label in [('manual','Manual only'),('days','Calendar days'),('weeks','Calendar weeks'),('weekdays','Fixed weekdays'),('count','Regular workouts')] %}
                             <option
                                 value="{{ value }}"
                                 {% if rule.mode == value %}selected{% endif %}
@@ -35,7 +33,7 @@
                 </label>
                 <label data-modes="days weeks count">
                     <span
-                        >{{ "Recommended interval" if public else "Interval size" }}
+                        >{{ "Every" if public else "Interval size" }}
                         <span class="text-faint font-normal" data-unit></span>
                     </span>
                     <input
@@ -114,7 +112,7 @@
                         </label>
                     {% endif %}
                     <label
-                        >{{ "Recommended placement" if public else "Preferred placement" }}
+                        >{{ "Placement" if public else "Preferred placement" }}
                         <select name="placement" class="select-field">
                             {% for value,label in [('either','No preference'),('before','Before Regular Workout'),('after','After Regular Workout')] %}
                                 <option
@@ -130,7 +128,8 @@
             </div>
             {% if public %}
                 <p class="text-muted text-sm">
-                    This recommendation appears in your publication preview.
+                    When you publish, people see how often and when you suggest
+                    doing this workout. They can customize their own schedule.
                     Your personal schedule, dates and linked Programs stay
                     private.
                 </p>
@@ -139,7 +138,7 @@
                     name="action"
                     value="recommend"
                 >
-                    Save recommendation
+                    Save suggested schedule
                 </button>
             {% else %}
                 <p class="text-muted text-sm">
@@ -171,7 +170,7 @@
         const { mode, scope, every } = form.elements;
         function updateFields() {
             const cadence = mode.value;
-            const unit = cadence === "count" ? "finishes" : cadence;
+            const unit = cadence === "count" ? "regular workouts" : cadence;
             form.querySelector("[data-unit]").textContent = "(" + unit + ")";
             for (const field of form.querySelectorAll("[data-modes]")) {
                 const applicable = field.dataset.modes

@@ -1611,7 +1611,7 @@ async def test_tendon_follow(anonymous_client, seeded_programs, login_as):
         for i, path in enumerate(paths):
             detail = compact_html((await client.get(path)).text)
             if i not in (0, 4):
-                private = detail.split("Publication recommendation")[0]
+                private = detail.split("Suggested schedule")[0]
                 assert 'name="every" value="3"' in private
                 assert 'value="after" selected' in private
                 assert 'value="manual" selected' in detail

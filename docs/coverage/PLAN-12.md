@@ -8,7 +8,7 @@
 
 ## Other evidence and remaining checks
 
-`test_private_and_recommended_schedule_summaries` checks each successful HTTP response for the private and public summaries separately. Every day appears in the private summary and Every week in the publication recommendation. The public form omits private scope and dates. After disabling reminders, the private summary shows Manual only even when the publication recommends a placement.
+`test_private_and_recommended_schedule_summaries` checks each successful HTTP response for the private and public summaries separately. Every day appears under My schedule and Every week under Suggested schedule. Count summaries show the number of regular workouts. The public form omits private scope and dates. After disabling reminders, the private summary shows Manual only even when the publication recommends a placement.
 
 `test_interval_across_midnight_and_clock_change` checks late and early finishes, empty logs, local midnight, the spring clock change and deletion. `test_fixed_dates_actions_and_restart` checks a two-week interval, fixed weekdays, first date, skip, snooze, pause, resume, restart and reset. `test_count_sources_partial_and_standalone` checks two placements, each source scope, partial sides, a Library start and finish, an empty finish, deletion and the Library placement chooser. `test_oldest_first_manual_archive_and_no_invented_history` checks one start per placement and no fabricated history. `test_review_supplementary_defaults` checks private links and dates, changed rules, and both adoption choices.
 

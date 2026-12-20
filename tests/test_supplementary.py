@@ -43,16 +43,16 @@ async def test_private_and_recommended_schedule_summaries(
     async def summaries():
         detail = await client.get(path)
         assert detail.status_code == 200
-        return detail.text.split("Publication recommendation")
+        return detail.text.split("Suggested schedule")
 
     await save(client, path, mode="count", every=1, scope="all", placement="after")
     await save(client, path, action="recommend", mode="count", every=4)
     private, public = await summaries()
     assert (
-        "After each Regular finish across all followed Programs · After Regular Workout"
+        "After each regular workout across all followed Programs · After Regular Workout"
         in private
     )
-    assert "<small>Every 4 Regular finishes</small>" in public
+    assert "<small>Every 4 regular workouts</small>" in public
     assert 'name="scope"' not in public and 'name="first"' not in public
 
     await save(client, path, mode="days", every=1)

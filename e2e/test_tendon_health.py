@@ -48,7 +48,7 @@ async def test_tendon_health(browser, browser_app, width):
     )
     await page.get_by_role("button", name="Follow Program", exact=True).click()
     await page.get_by_role("link", name="Upper Body Tendon Conditioning").click()
-    await page.get_by_text("Private schedule", exact=True).click()
+    await page.get_by_text("My schedule", exact=True).click()
     interval = page.get_by_label("Interval size")
     await expect(interval).to_have_value("5")
     await expect(page.get_by_label("First due date")).to_have_value(later)

@@ -727,10 +727,8 @@ async def test_supplementary_workout_settings(browser, browser_app, width):
             box = await page.get_by_role("button", name=action).bounding_box()
             assert box["y"] >= editor["y"] + editor["height"]
 
-        private = settings.locator("summary").filter(has_text="Private schedule")
-        public = settings.locator("summary").filter(
-            has_text="Publication recommendation"
-        )
+        private = settings.locator("summary").filter(has_text="My schedule")
+        public = settings.locator("summary").filter(has_text="Suggested schedule")
         await expect(private).to_contain_text("Manual only")
         await private.click()
         mode = settings.get_by_label("Reminder cadence")
@@ -750,20 +748,20 @@ async def test_supplementary_workout_settings(browser, browser_app, width):
         await settings.get_by_role("checkbox", name=name).check()
         await settings.get_by_role("button", name="Save schedule").click()
         await expect(private).to_contain_text(
-            "Every 4 Regular finishes across selected Programs"
+            "Every 4 regular workouts across selected Programs"
         )
         await expect(public).to_contain_text("Manual only")
 
         await public.click()
-        await settings.get_by_label("Recommended cadence").select_option("weekdays")
-        await expect(settings.get_by_label("Recommended interval")).to_be_hidden()
-        await settings.get_by_role("button", name="Save recommendation").click()
+        await settings.get_by_label("Frequency").select_option("weekdays")
+        await expect(settings.get_by_label("Every")).to_be_hidden()
+        await settings.get_by_role("button", name="Save suggested schedule").click()
         monday = settings.get_by_role("checkbox", name="Monday")
         await expect(monday).to_be_focused()
         await monday.press("Space")
         await settings.get_by_role("checkbox", name="Friday").check()
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        await settings.get_by_role("button", name="Save recommendation").click()
+        await settings.get_by_role("button", name="Save suggested schedule").click()
         await expect(public).to_contain_text("Monday, Friday")
         await private.click()
         await expect(first).to_have_value("2033-01-15")
@@ -784,7 +782,7 @@ async def test_supplementary_workout_settings(browser, browser_app, width):
         async with page.expect_event("dialog") as confirmation:
             await settings.get_by_role("button", name="Reset schedule").click()
         assert "Your saved cadence stays the same" in (await confirmation.value).message
-        await expect(private).to_have_text("Private schedule Wednesday")
+        await expect(private).to_have_text("My schedule Wednesday")
         await private.click()
         await expect(first).to_have_value("")
         await expect(settings.get_by_label("Preferred placement")).to_have_value(
@@ -800,7 +798,7 @@ async def test_manage_supplementary_reminder(browser, browser_app):
         browser, browser_app, "Optional presses", positions=BENCH_PRESS
     ) as (page, _):
         await make_supplementary(page)
-        await page.get_by_text("Private schedule", exact=True).click(timeout=3000)
+        await page.get_by_text("My schedule", exact=True).click(timeout=3000)
         await page.get_by_label("Reminder cadence").select_option("days")
         await page.get_by_label("Interval size").fill("3")
         await page.get_by_role("button", name="Save schedule").click()
