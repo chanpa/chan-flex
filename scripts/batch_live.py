@@ -720,29 +720,3 @@ def main_verified(sha):
         status="completed",
         conclusion="success",
     )
-
-
-def audit(parent):
-    fetch()
-    prs = pulls()
-    scope = children(parent)
-    require(scope, "No children found")
-    failed = False
-    for number in scope:
-        issue = api(f"issues/{number}")
-        try:
-            items = acceptance_items(issue_lines(issue["body"]))
-            gaps = [
-                f"unchecked: {text}" for text, (_, mark) in items.items() if mark == " "
-            ]
-        except ValueError as exc:
-            gaps = [str(exc)]
-        matches = landed(number, prs)
-        if issue["state"] != "closed" or len(matches) != 1:
-            gaps.append("unresolved issue or merge on main")
-        if len(matches) == 1 and not main_verified(matches[0]["merge_commit_sha"]):
-            gaps.append("missing main verification")
-        print(f"#{number}", ", ".join(gaps) or "verified")
-        if gaps:
-            failed = True
-    require(not failed, "Audit gaps remain")

@@ -343,7 +343,11 @@ def main(*, body_guards=None):
         "--shared", default="Confirm shared files with coordinator before editing"
     )
     handoff.add_argument("--stories", nargs="+")
-    commands.add_parser("audit")
+    commands.add_parser("audit").add_argument(
+        "--mapping",
+        type=Path,
+        help="JSON file linking parent criteria to child evidence",
+    )
     for command in ("verify", "reconcile", "eligible", "cleanup", "compare"):
         commands.add_parser(command).add_argument("issue", type=int)
     merge = commands.add_parser("merge")
@@ -395,6 +399,14 @@ def main(*, body_guards=None):
         verification.quiet = True
         live.diagnostics = folder
     path = folder / f"{args.parent}.json"
+    if args.action == "audit":
+        import batch_audit
+
+        try:
+            batch_audit.audit(args.parent, args.mapping)
+        except (ValueError, OSError, subprocess.CalledProcessError, KeyError) as err:
+            parser.error(str(err))
+        return
     if args.action in {"reports", "summary", "diagnose", "phase"}:
         try:
             batch_context.run(args, path)
@@ -422,9 +434,6 @@ def main(*, body_guards=None):
     with path.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
-            if args.action == "audit":
-                live.audit(args.parent)
-                return
             if args.action == "init":
                 if path.exists():
                     parser.error("Already initialized. Use show to resume")

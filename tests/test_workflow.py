@@ -998,6 +998,13 @@ def audit_closed(repo, tmp_path):
         path = tmp_path / "responses"
         db = json.loads(path.read_text())
         db["issues/100/sub_issues"] = [[{"number": 1}]]
+        db["issues/100"]["body"] = HEADING + "- [ ] Ready"
+        merged = db["pulls?state=all&per_page=100"][0][0]
+        sha = merged["head"]["sha"]
+        merged["body"] = (
+            "## User story validation\n\n- OPS-08 — test_ready reports active\n\n"
+            f"Reviewed {sha} against {sha}\n\n- Ready — test_ready reports active\n\nCloses #1"
+        )
         db["issues/1"]["body"] = body
         db["run"] = [
             dict(
