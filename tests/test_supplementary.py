@@ -39,11 +39,15 @@ async def test_private_and_recommended_schedule_summaries(
     client, workout_with_exercise
 ):
     path = await optional(client, workout_with_exercise["workout"])
+
+    async def summaries():
+        detail = await client.get(path)
+        assert detail.status_code == 200
+        return detail.text.split("Publication recommendation")
+
     await save(client, path, mode="count", every=1, scope="all", placement="after")
     await save(client, path, action="recommend", mode="count", every=4)
-    detail = await client.get(path)
-    assert detail.status_code == 200
-    private, public = detail.text.split("Publication recommendation")
+    private, public = await summaries()
     assert (
         "After each Regular finish across all followed Programs · After Regular Workout"
         in private
@@ -53,15 +57,15 @@ async def test_private_and_recommended_schedule_summaries(
 
     await save(client, path, mode="days", every=1)
     await save(client, path, action="recommend", mode="weeks", every=1)
-    detail = await client.get(path)
-    assert "Every day" in detail.text and "Every week" in detail.text
+    private, public = await summaries()
+    assert "<small>Every day</small>" in private
+    assert "<small>Every week</small>" in public
 
     await save(
         client, path, action="recommend", mode="days", every=3, placement="after"
     )
     await save(client, path, action="disable")
-    detail = await client.get(path)
-    private, public = detail.text.split("Publication recommendation")
+    private, public = await summaries()
     assert "<small>Manual only</small>" in private
     assert "Every 3 days · After Regular Workout" in public
 
@@ -218,9 +222,11 @@ async def test_count_sources_partial_and_standalone(
         await client.post(selected + "/delete", data={"intent": "delete_finished"})
         assert "Due " not in (await client.get("/")).text
         assert (await client.post(source + "/archive")).status_code == 303
-        archived = (await client.get(source)).text
-        assert "Restore Workout" in archived
-        assert source + "/start" not in archived and same + "/start" not in archived
+        archived = await client.get(source)
+        assert archived.status_code == 200
+        assert "Restore Workout" in archived.text
+        assert source + "/start" not in archived.text
+        assert same + "/start" not in archived.text
 
 
 async def test_oldest_first_manual_archive_and_no_invented_history(

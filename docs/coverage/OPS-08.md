@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+After #354, the four Library and reminder cases that start with a single
+Bench Press passed serially with diagnostics in 6.68s, down from 8.37s.
+The six stored prescription rows, Program roles and schedules matched the
+editor setup apart from save timestamps. The tests still edit the role,
+add an alternative and review source changes in Chromium. All four
+Dashboard training cases passed with the Session script delayed by 650ms.
+
 For #348, `test_mobile_hold_and_cardio` passed 12 runs with diagnostics
 enabled, six at a time. Both tabs and the server advanced together through
 preparation, the target, overtime and three one-second holds. The session

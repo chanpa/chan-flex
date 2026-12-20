@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 import pytest
+from browser_helpers import signed_in_page, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -60,17 +61,7 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     engine.dispose()
 
     base_url = browser_app["base_url"]
-    context = await browser.new_context(viewport={"width": width, "height": 900})
-    await context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base_url,
-            }
-        ]
-    )
-    page = await context.new_page()
+    page = await signed_in_page(browser, browser_app, width, height=900)
     programs = page.get_by_role("region", name="Followed Programs")
     main = programs.get_by_role("article", name=name)
     other = programs.get_by_role("article", name=other_name)
@@ -122,14 +113,14 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await expect(day_a).to_contain_text("Scheduled today")
     await expect(day_a).to_contain_text("Next Workout")
     await expect(day_a.get_by_role("button")).to_have_count(1)
-    await main.get_by_role("button", name="Start Day C").click()
+    await start_workout(main.get_by_role("button", name="Start Day C"))
     await expect(page.get_by_role("heading", name="Day C")).to_be_visible()
     session_url = page.url
     await dashboard()
     await expect(active).to_contain_text("Day C")
     assert (await active.bounding_box())["y"] < (await programs.bounding_box())["y"]
     await expect(programs.get_by_role("article").first).to_have_accessible_name(name)
-    await main.get_by_role("button", name="Start Day C").click()
+    await start_workout(main.get_by_role("button", name="Start Day C"))
     await expect(page).to_have_url(session_url)
     await dashboard()
     await other.get_by_role("button", name="Start Other B").click()
@@ -152,13 +143,13 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await expect(schedule).to_be_visible()
     await dashboard()
     await expect(main).not_to_contain_text("Scheduled today")
-    await main.get_by_role("button", name="Start next workout: Day D").click()
+    await start_workout(main.get_by_role("button", name="Start next workout: Day D"))
     await expect(page.get_by_role("heading", name="Day D")).to_be_visible()
     await finish()
     await expect(
         main.get_by_role("button", name="Start next workout: Day A")
     ).to_be_visible()
-    await other.get_by_role("button", name="Start Other B").click()
+    await start_workout(other.get_by_role("button", name="Start Other B"))
     await expect(page.get_by_role("heading", name="Other B")).to_be_visible()
     page.once("dialog", lambda dialog: dialog.accept())
     await page.get_by_role("button", name="Abandon").click()
@@ -219,7 +210,7 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await dashboard()
     await expect(programs.get_by_role("article").first).to_have_accessible_name(name)
     await expect(other.get_by_role("button", name="Start Extra Day")).to_have_count(0)
-    await other.get_by_role("button", name="Start next workout: Other A").click()
+    await start_workout(other.get_by_role("button", name="Start next workout: Other A"))
     await expect(page.get_by_role("heading", name="Other A")).to_be_visible()
     await finish()
     await expect(programs.get_by_role("article").first).to_have_accessible_name(
@@ -266,7 +257,7 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await expect(
         other.get_by_role("listitem").filter(has_text="Other A")
     ).to_contain_text("Scheduled today")
-    await day_a.get_by_role("button").click()
+    await start_workout(day_a.get_by_role("button"))
     await expect(page.get_by_role("heading", name="Day A")).to_be_visible()
     await dashboard()
     await expect(active).to_contain_text("Day A")
@@ -295,16 +286,14 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await dashboard()
     await expect_rest(main, 2)
     for action in ("archive", "restore"):
-        response = await context.request.post(
-            f"{program_url}/{action}", max_redirects=0
-        )
+        response = await page.request.post(f"{program_url}/{action}", max_redirects=0)
         assert response.status == 303
     await dashboard()
     await expect(main).not_to_contain_text("Rest until")
     await expect(day_a).to_contain_text("Next Workout")
     await expect_rest(other, 1)
     for completed_program in (program_id, other_program_id):
-        response = await context.request.post(
+        response = await page.request.post(
             f"{base_url}/programs/{completed_program}/archive", max_redirects=0
         )
         assert response.status == 303
@@ -324,16 +313,7 @@ async def test_pause_resume_current_programs(browser, browser_app, width):
         db.get(Program, plan_id).duration_weeks = 10
         db.commit()
     engine.dispose()
-    page = await browser.new_page(viewport={"width": width, "height": 850})
-    await page.context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base,
-            }
-        ]
-    )
+    page = await signed_in_page(browser, browser_app, width, height=850)
     await page.goto(base)
     active = page.get_by_role("region", name="Active Session")
     if await active.count():
@@ -371,7 +351,7 @@ async def test_pause_resume_current_programs(browser, browser_app, width):
         ready_color = await current.locator(".ready-run").evaluate(
             "el => getComputedStyle(el).color"
         )
-        await start.click()
+        await start_workout(start)
         await finish_workout(page)
         await page.goto(base)
         next_label = await suggestion.get_attribute("aria-label")
