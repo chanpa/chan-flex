@@ -6,22 +6,20 @@ import asyncio
 from app.db.cli import AsyncSessionLocal
 from app.exercise_catalog import SELECTIONS
 from app.repositories.exercise_repo import ExerciseRepository
-from app.services.exercise_revisions import official_id
+
+
+async def seed_exercises(session, exercises):
+    repository = ExerciseRepository(session)
+    added = 0
+    for row in exercises:
+        if await repository.create(row, user_id=None) is not None:
+            added += 1
+    return added
 
 
 async def seed(exercises):
-    added = 0
     async with AsyncSessionLocal.begin() as session:
-        repository = ExerciseRepository(session)
-        for definition in exercises:
-            if (
-                await repository.create(
-                    dict(definition, id=official_id(definition["name"])), user_id=None
-                )
-                is not None
-            ):
-                added += 1
-
+        added = await seed_exercises(session, exercises)
     print(f"Done — {added} exercises added, {len(exercises) - added} skipped.")
 
 

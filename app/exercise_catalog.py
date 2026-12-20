@@ -8,11 +8,17 @@ from app.db.models.exercise import (
     MuscleGroup,
     MuscleRole,
 )
-from app.equipment_requirements_v2 import REQUIREMENTS
 from app.isometric_exercises import HOLDS
+from app.official_exercise import validate_definition
+from app.services.exercise_revisions import official_id
 
 CORE_EXERCISES = [
     {
+        "key": "Barbell Bench Press",
+        "requirements": ["barbell", "plates", "rack", "bench"],
+        "ppl": {
+            "description": "The king of chest exercises. A horizontal pressing movement that builds mass and strength across the chest, shoulders, and triceps."
+        },
         "name": "Barbell Bench Press",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -26,6 +32,12 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Barbell Squat",
+        "requirements": ["barbell", "plates", "rack"],
+        "ppl": {
+            "description": "The foundational lower body compound movement for quad, glute and overall leg development.",
+            "instructions": "Bar rests on upper traps, feet shoulder width apart\nBreath, brace core, and initiate with hips back and down\nDescend until hips are at or below parallel\nDrive through full foot to stand, keeping chest up",
+        },
         "name": "Barbell Squat",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -40,6 +52,12 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Deadlift",
+        "requirements": ["barbell", "plates"],
+        "ppl": {
+            "description": "The ultimate posterior chain compound lift — builds total body strength and muscle.",
+            "instructions": "Stand with bar over mid-foot, hip width stance\nHinge down and grip just outside legs\nCreate tension by pushing floor away, not pulling bar up\nLock out hips and knees at the top, lower with control",
+        },
         "name": "Deadlift",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -56,6 +74,8 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Overhead Press",
+        "requirements": ["barbell", "plates", "rack"],
         "name": "Overhead Press",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -70,6 +90,12 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Barbell Row",
+        "requirements": ["barbell", "plates"],
+        "ppl": {
+            "description": "A heavy compound rowing movement for building thickness and strength in the back.",
+            "instructions": "Hinge at hips until torso is roughly parallel to floor\nGrip bar just outside legs with overhand grip\nPull bar to lower chest/upper abdomen\nControl the descent",
+        },
         "name": "Barbell Row",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -85,6 +111,11 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Romanian Deadlift",
+        "requirements": ["barbell", "plates"],
+        "ppl": {
+            "instructions": "Stand holding bar at hips with overhand grip\nHinge at hips, pushing them back as bar travels down legs\nFeel hamstring stretch, then drive hips forward to stand\nKeep bar close, back flat throughout"
+        },
         "name": "Romanian Deadlift",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -98,6 +129,11 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Hip Thrust",
+        "requirements": ["barbell", "plates", "bench"],
+        "ppl": {
+            "instructions": "Sit with upper back against bench, bar across hips\nFeet flat on floor, shoulder width\nDrive hips up to full extension, squeezing glutes hard\nLower with control until hips nearly touch floor"
+        },
         "name": "Hip Thrust",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -111,6 +147,13 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Incline Dumbbell Press",
+        "requirements": ["dumbbell", "bench"],
+        "ppl": {
+            "category": ExerciseCategory.STRENGTH,
+            "description": "Targets the upper chest with dumbbells on an incline bench.",
+            "instructions": "Set bench to 30–45 degrees\nHold dumbbells at shoulder height\nPress up and slightly inward\nLower with control",
+        },
         "name": "Incline Dumbbell Press",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -124,6 +167,11 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Bulgarian Split Squat",
+        "requirements": ["dumbbell", "bench"],
+        "ppl": {
+            "instructions": "Rest rear foot on bench, hold dumbbells at sides\nLower front leg until rear knee nearly touches floor\nFront shin stays relatively vertical\nDrive through front heel to stand"
+        },
         "name": "Bulgarian Split Squat",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -138,6 +186,11 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Lateral Raise",
+        "requirements": ["dumbbell"],
+        "ppl": {
+            "instructions": "Hold dumbbells at sides with slight elbow bend\nRaise arms out to the sides to shoulder height\nPause briefly at the top\nLower with control"
+        },
         "name": "Lateral Raise",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -150,6 +203,12 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Pull-Up",
+        "requirements": ["pull_up_bar"],
+        "ppl": {
+            "description": "A foundational upper body pulling movement that builds width and strength in the back.",
+            "instructions": "Hang from bar with overhand grip, slightly wider than shoulders\nDepress and retract shoulder blades to initiate\nPull until chin clears the bar\nLower with full control to dead hang",
+        },
         "name": "Pull-Up",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -164,6 +223,12 @@ CORE_EXERCISES = [
         ],
     },
     {
+        "key": "Face Pull",
+        "requirements": ["cable", "rope_attachment"],
+        "ppl": {
+            "description": "A rear delt and external rotation exercise important for shoulder health.",
+            "instructions": "Set cable to face height with rope attachment\nGrip rope with thumbs facing you\nPull to face, separating hands and externally rotating\nHold briefly at end range, control back",
+        },
         "name": "Face Pull",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.CABLE,
@@ -182,19 +247,8 @@ CORE_EXERCISES = [
 PPL_EXERCISES = [
     # ── PUSH ──────────────────────────────────────────────────────
     {
-        "name": "Barbell Bench Press",
-        "category": ExerciseCategory.STRENGTH,
-        "equipment": Equipment.BARBELL,
-        "description": "The king of chest exercises. A horizontal pressing movement that builds mass and strength across the chest, shoulders, and triceps.",
-        "instructions": "Lie flat on the bench with eyes under the bar\nGrip the bar slightly wider than shoulder width\nUnrack and lower the bar to your lower chest with control\nPress back up to full extension, keeping shoulders packed",
-        "video_url": "https://www.youtube.com/watch?v=vcBig73ojpE",
-        "muscles": [
-            (MuscleGroup.CHEST, MuscleRole.PRIMARY),
-            (MuscleGroup.FRONT_DELTS, MuscleRole.SECONDARY),
-            (MuscleGroup.TRICEPS, MuscleRole.SECONDARY),
-        ],
-    },
-    {
+        "key": "Incline Barbell Bench Press",
+        "requirements": ["barbell", "plates", "rack", "bench"],
         "name": "Incline Barbell Bench Press",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -208,6 +262,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Bench Press",
+        "requirements": ["dumbbell", "bench"],
         "name": "Dumbbell Bench Press",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
@@ -221,33 +277,8 @@ PPL_EXERCISES = [
         ],
     },
     {
-        "name": "Incline Dumbbell Press",
-        "category": ExerciseCategory.STRENGTH,
-        "equipment": Equipment.DUMBBELL,
-        "description": "Targets the upper chest with dumbbells on an incline bench.",
-        "instructions": "Set bench to 30–45 degrees\nHold dumbbells at shoulder height\nPress up and slightly inward\nLower with control",
-        "video_url": "https://www.youtube.com/watch?v=5CECBjd7HLQ",
-        "muscles": [
-            (MuscleGroup.CHEST, MuscleRole.PRIMARY),
-            (MuscleGroup.FRONT_DELTS, MuscleRole.SECONDARY),
-            (MuscleGroup.TRICEPS, MuscleRole.SECONDARY),
-        ],
-    },
-    {
-        "name": "Overhead Press",
-        "category": ExerciseCategory.STRENGTH,
-        "equipment": Equipment.BARBELL,
-        "description": "A vertical pressing movement that builds shoulder mass and overhead strength.",
-        "instructions": "Stand with bar at collarbone height, grip just outside shoulders\nBrace core and glutes\nPress bar overhead to full lockout\nLower back to starting position with control",
-        "video_url": "https://www.youtube.com/watch?v=G2qpTG1Eh40",
-        "muscles": [
-            (MuscleGroup.FRONT_DELTS, MuscleRole.PRIMARY),
-            (MuscleGroup.SIDE_DELTS, MuscleRole.SECONDARY),
-            (MuscleGroup.TRICEPS, MuscleRole.SECONDARY),
-            (MuscleGroup.TRAPS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
+        "key": "Dumbbell Shoulder Press",
+        "requirements": ["dumbbell"],
         "name": "Dumbbell Shoulder Press",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
@@ -261,18 +292,8 @@ PPL_EXERCISES = [
         ],
     },
     {
-        "name": "Lateral Raise",
-        "category": ExerciseCategory.HYPERTROPHY,
-        "equipment": Equipment.DUMBBELL,
-        "description": "An isolation exercise for the side delts that widens the shoulder silhouette.",
-        "instructions": "Hold dumbbells at sides with slight elbow bend\nRaise arms out to the sides to shoulder height\nPause briefly at the top\nLower with control",
-        "video_url": "",
-        "muscles": [
-            (MuscleGroup.SIDE_DELTS, MuscleRole.PRIMARY),
-            (MuscleGroup.FRONT_DELTS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
+        "key": "Cable Lateral Raise",
+        "requirements": ["cable"],
         "name": "Cable Lateral Raise",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.CABLE,
@@ -284,6 +305,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Tricep Pushdown",
+        "requirements": ["cable", "pushdown_attachment"],
         "name": "Tricep Pushdown",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.CABLE,
@@ -295,6 +318,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Overhead Tricep Extension",
+        "requirements": ["dumbbell"],
         "name": "Overhead Tricep Extension",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -306,6 +331,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Chest Fly",
+        "requirements": ["dual_cable"],
         "name": "Chest Fly",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.CABLE,
@@ -319,20 +346,8 @@ PPL_EXERCISES = [
     },
     # ── PULL ──────────────────────────────────────────────────────
     {
-        "name": "Pull-Up",
-        "category": ExerciseCategory.STRENGTH,
-        "equipment": Equipment.BODYWEIGHT,
-        "description": "A foundational upper body pulling movement that builds width and strength in the back.",
-        "instructions": "Hang from bar with overhand grip, slightly wider than shoulders\nDepress and retract shoulder blades to initiate\nPull until chin clears the bar\nLower with full control to dead hang",
-        "video_url": "https://www.youtube.com/watch?v=iWpoegdfgtc",
-        "muscles": [
-            (MuscleGroup.LATS, MuscleRole.PRIMARY),
-            (MuscleGroup.BICEPS, MuscleRole.SECONDARY),
-            (MuscleGroup.REAR_DELTS, MuscleRole.SECONDARY),
-            (MuscleGroup.RHOMBOIDS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
+        "key": "Chin-Up",
+        "requirements": ["pull_up_bar"],
         "name": "Chin-Up",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -346,21 +361,8 @@ PPL_EXERCISES = [
         ],
     },
     {
-        "name": "Barbell Row",
-        "category": ExerciseCategory.STRENGTH,
-        "equipment": Equipment.BARBELL,
-        "description": "A heavy compound rowing movement for building thickness and strength in the back.",
-        "instructions": "Hinge at hips until torso is roughly parallel to floor\nGrip bar just outside legs with overhand grip\nPull bar to lower chest/upper abdomen\nControl the descent",
-        "video_url": "https://www.youtube.com/watch?v=6FZHJGzMFEc",
-        "muscles": [
-            (MuscleGroup.LATS, MuscleRole.PRIMARY),
-            (MuscleGroup.RHOMBOIDS, MuscleRole.SECONDARY),
-            (MuscleGroup.REAR_DELTS, MuscleRole.SECONDARY),
-            (MuscleGroup.BICEPS, MuscleRole.SECONDARY),
-            (MuscleGroup.TRAPS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
+        "key": "Seated Cable Row",
+        "requirements": ["cable_row"],
         "name": "Seated Cable Row",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.CABLE,
@@ -375,6 +377,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Lat Pulldown",
+        "requirements": ["lat_pulldown"],
         "name": "Lat Pulldown",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.CABLE,
@@ -388,6 +392,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Single Arm Dumbbell Row",
+        "requirements": ["dumbbell", "bench"],
         "name": "Single Arm Dumbbell Row",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -402,19 +408,8 @@ PPL_EXERCISES = [
         ],
     },
     {
-        "name": "Face Pull",
-        "category": ExerciseCategory.HYPERTROPHY,
-        "equipment": Equipment.CABLE,
-        "description": "A rear delt and external rotation exercise important for shoulder health.",
-        "instructions": "Set cable to face height with rope attachment\nGrip rope with thumbs facing you\nPull to face, separating hands and externally rotating\nHold briefly at end range, control back",
-        "video_url": "",
-        "muscles": [
-            (MuscleGroup.REAR_DELTS, MuscleRole.PRIMARY),
-            (MuscleGroup.RHOMBOIDS, MuscleRole.SECONDARY),
-            (MuscleGroup.TRAPS, MuscleRole.SECONDARY),
-        ],
-    },
-    {
+        "key": "Barbell Curl",
+        "requirements": ["barbell", "plates"],
         "name": "Barbell Curl",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -428,6 +423,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Curl",
+        "requirements": ["dumbbell"],
         "name": "Dumbbell Curl",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -440,6 +437,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Hammer Curl",
+        "requirements": ["dumbbell"],
         "name": "Hammer Curl",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -454,49 +453,8 @@ PPL_EXERCISES = [
     },
     # ── LEGS ──────────────────────────────────────────────────────
     {
-        "name": "Barbell Squat",
-        "category": ExerciseCategory.STRENGTH,
-        "equipment": Equipment.BARBELL,
-        "description": "The foundational lower body compound movement for quad, glute and overall leg development.",
-        "instructions": "Bar rests on upper traps, feet shoulder width apart\nBreath, brace core, and initiate with hips back and down\nDescend until hips are at or below parallel\nDrive through full foot to stand, keeping chest up",
-        "video_url": "",
-        "muscles": [
-            (MuscleGroup.QUADS, MuscleRole.PRIMARY),
-            (MuscleGroup.GLUTES, MuscleRole.SECONDARY),
-            (MuscleGroup.HAMSTRINGS, MuscleRole.TERTIARY),
-            (MuscleGroup.ADDUCTORS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
-        "name": "Romanian Deadlift",
-        "category": ExerciseCategory.STRENGTH,
-        "equipment": Equipment.BARBELL,
-        "description": "A hip hinge movement that builds hamstring and glute strength through a long range of motion.",
-        "instructions": "Stand holding bar at hips with overhand grip\nHinge at hips, pushing them back as bar travels down legs\nFeel hamstring stretch, then drive hips forward to stand\nKeep bar close, back flat throughout",
-        "video_url": "",
-        "muscles": [
-            (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
-            (MuscleGroup.GLUTES, MuscleRole.SECONDARY),
-            (MuscleGroup.SPINE_ERECTORS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
-        "name": "Deadlift",
-        "category": ExerciseCategory.STRENGTH,
-        "equipment": Equipment.BARBELL,
-        "description": "The ultimate posterior chain compound lift — builds total body strength and muscle.",
-        "instructions": "Stand with bar over mid-foot, hip width stance\nHinge down and grip just outside legs\nCreate tension by pushing floor away, not pulling bar up\nLock out hips and knees at the top, lower with control",
-        "video_url": "https://www.youtube.com/watch?v=AweC3UaM14o",
-        "muscles": [
-            (MuscleGroup.HAMSTRINGS, MuscleRole.PRIMARY),
-            (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
-            (MuscleGroup.QUADS, MuscleRole.SECONDARY),
-            (MuscleGroup.LATS, MuscleRole.SECONDARY),
-            (MuscleGroup.TRAPS, MuscleRole.SECONDARY),
-            (MuscleGroup.SPINE_ERECTORS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
+        "key": "Leg Press",
+        "requirements": ["leg_press"],
         "name": "Leg Press",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.MACHINE,
@@ -511,6 +469,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Hack Squat",
+        "requirements": ["hack_squat"],
         "name": "Hack Squat",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.MACHINE,
@@ -524,20 +484,8 @@ PPL_EXERCISES = [
         ],
     },
     {
-        "name": "Bulgarian Split Squat",
-        "category": ExerciseCategory.HYPERTROPHY,
-        "equipment": Equipment.DUMBBELL,
-        "description": "A unilateral leg exercise that builds quad and glute strength while improving balance.",
-        "instructions": "Rest rear foot on bench, hold dumbbells at sides\nLower front leg until rear knee nearly touches floor\nFront shin stays relatively vertical\nDrive through front heel to stand",
-        "video_url": "",
-        "muscles": [
-            (MuscleGroup.QUADS, MuscleRole.PRIMARY),
-            (MuscleGroup.GLUTES, MuscleRole.SECONDARY),
-            (MuscleGroup.HAMSTRINGS, MuscleRole.TERTIARY),
-            (MuscleGroup.ADDUCTORS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
+        "key": "Leg Curl",
+        "requirements": ["leg_curl"],
         "name": "Leg Curl",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.MACHINE,
@@ -550,6 +498,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Leg Extension",
+        "requirements": ["leg_extension"],
         "name": "Leg Extension",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.MACHINE,
@@ -561,19 +511,8 @@ PPL_EXERCISES = [
         ],
     },
     {
-        "name": "Hip Thrust",
-        "category": ExerciseCategory.HYPERTROPHY,
-        "equipment": Equipment.BARBELL,
-        "description": "The most effective glute isolation exercise, loading the glutes at peak contraction.",
-        "instructions": "Sit with upper back against bench, bar across hips\nFeet flat on floor, shoulder width\nDrive hips up to full extension, squeezing glutes hard\nLower with control until hips nearly touch floor",
-        "video_url": "https://www.youtube.com/watch?v=xDmFkJxPzeM",
-        "muscles": [
-            (MuscleGroup.GLUTES, MuscleRole.PRIMARY),
-            (MuscleGroup.HAMSTRINGS, MuscleRole.SECONDARY),
-            (MuscleGroup.ADDUCTORS, MuscleRole.TERTIARY),
-        ],
-    },
-    {
+        "key": "Calf Raise",
+        "requirements": ["calf_raise"],
         "name": "Calf Raise",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.MACHINE,
@@ -586,6 +525,8 @@ PPL_EXERCISES = [
         ],
     },
     {
+        "key": "Walking Lunge",
+        "requirements": ["dumbbell"],
         "name": "Walking Lunge",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -604,6 +545,8 @@ PPL_EXERCISES = [
 
 EXPANDED_EXERCISES = [
     {
+        "key": "Push-Up",
+        "requirements": [],
         "name": "Push-Up",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -622,6 +565,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Parallel Bar Dip",
+        "requirements": ["parallel_bars"],
         "name": "Parallel Bar Dip",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -639,6 +584,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Close-Grip Bench Press",
+        "requirements": ["barbell", "plates", "rack", "bench"],
         "name": "Close-Grip Bench Press",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -656,6 +603,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Machine Chest Press",
+        "requirements": ["machine_chest_press"],
         "name": "Machine Chest Press",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.MACHINE,
@@ -673,6 +622,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Skull Crusher",
+        "requirements": ["ez_bar", "plates", "bench"],
         "name": "Skull Crusher",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -688,6 +639,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Reverse Fly",
+        "requirements": ["dumbbell"],
         "name": "Dumbbell Reverse Fly",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -705,6 +658,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Shrug",
+        "requirements": ["dumbbell"],
         "name": "Dumbbell Shrug",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -721,6 +676,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Farmer's Walk",
+        "requirements": ["dumbbell"],
         "name": "Farmer's Walk",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
@@ -739,6 +696,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Front Squat",
+        "requirements": ["barbell", "plates", "rack"],
         "name": "Front Squat",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -757,6 +716,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Trap Bar Deadlift",
+        "requirements": ["trap_bar", "plates"],
         "name": "Trap Bar Deadlift",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -776,6 +737,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Sumo Deadlift",
+        "requirements": ["barbell", "plates"],
         "name": "Sumo Deadlift",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -795,6 +758,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Barbell Good Morning",
+        "requirements": ["barbell", "plates", "rack"],
         "name": "Barbell Good Morning",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -812,6 +777,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Romanian Deadlift",
+        "requirements": ["dumbbell"],
         "name": "Dumbbell Romanian Deadlift",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
@@ -829,6 +796,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Goblet Squat",
+        "requirements": ["dumbbell"],
         "name": "Goblet Squat",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
@@ -847,6 +816,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Bodyweight Squat",
+        "requirements": [],
         "name": "Bodyweight Squat",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -865,6 +836,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Reverse Lunge",
+        "requirements": ["dumbbell"],
         "name": "Dumbbell Reverse Lunge",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
@@ -883,6 +856,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Step-Up",
+        "requirements": ["dumbbell", "step"],
         "name": "Dumbbell Step-Up",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
@@ -900,6 +875,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Glute Bridge",
+        "requirements": [],
         "name": "Glute Bridge",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -917,6 +894,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Seated Leg Curl",
+        "requirements": ["seated_leg_curl"],
         "name": "Seated Leg Curl",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.MACHINE,
@@ -933,6 +912,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Seated Calf Raise",
+        "requirements": ["seated_calf_raise"],
         "name": "Seated Calf Raise",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.MACHINE,
@@ -948,6 +929,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Kettlebell Swing",
+        "requirements": ["kettlebell"],
         "name": "Kettlebell Swing",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.KETTLEBELL,
@@ -967,6 +950,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Plank",
+        "requirements": [],
         "name": "Plank",
         "strength_unit": "seconds",
         "category": ExerciseCategory.STRENGTH,
@@ -985,6 +970,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Side Plank",
+        "requirements": [],
         "name": "Side Plank",
         "strength_unit": "seconds",
         "category": ExerciseCategory.STRENGTH,
@@ -1003,6 +990,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Dead Bug",
+        "requirements": [],
         "name": "Dead Bug",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -1019,6 +1008,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Bird Dog",
+        "requirements": [],
         "name": "Bird Dog",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -1037,6 +1028,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Crunch",
+        "requirements": [],
         "name": "Crunch",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BODYWEIGHT,
@@ -1052,6 +1045,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Hanging Knee Raise",
+        "requirements": ["pull_up_bar"],
         "name": "Hanging Knee Raise",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BODYWEIGHT,
@@ -1069,6 +1064,8 @@ EXPANDED_EXERCISES = [
         ],
     },
     {
+        "key": "Barbell Ab Rollout",
+        "requirements": ["barbell", "plates"],
         "name": "Barbell Ab Rollout",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.BARBELL,
@@ -1090,6 +1087,8 @@ EXPANDED_EXERCISES = [
 
 CARDIO_EXERCISES = [
     {
+        "key": "Outdoor Walking",
+        "requirements": [],
         "name": "Outdoor Walking",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.WALKING,
@@ -1104,6 +1103,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Outdoor Running",
+        "requirements": [],
         "name": "Outdoor Running",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.RUNNING,
@@ -1118,6 +1119,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Treadmill Walking",
+        "requirements": ["treadmill"],
         "name": "Treadmill Walking",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.TREADMILL,
@@ -1132,6 +1135,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Treadmill Running",
+        "requirements": ["treadmill"],
         "name": "Treadmill Running",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.TREADMILL,
@@ -1146,6 +1151,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Cycling",
+        "requirements": ["bicycle"],
         "name": "Cycling",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.CYCLING,
@@ -1160,6 +1167,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Stationary Cycling",
+        "requirements": ["stationary_bike"],
         "name": "Stationary Cycling",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.STATIONARY_CYCLING,
@@ -1174,6 +1183,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Rowing",
+        "requirements": ["rowing_machine"],
         "name": "Rowing",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.ROWING,
@@ -1188,6 +1199,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Swimming",
+        "requirements": ["pool"],
         "name": "Swimming",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.SWIMMING,
@@ -1202,6 +1215,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Elliptical",
+        "requirements": ["elliptical"],
         "name": "Elliptical",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.ELLIPTICAL,
@@ -1216,6 +1231,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Stair Climbing",
+        "requirements": ["stair_climber"],
         "name": "Stair Climbing",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.STAIR_CLIMBING,
@@ -1230,6 +1247,8 @@ CARDIO_EXERCISES = [
         "muscles": [],
     },
     {
+        "key": "Jump Rope",
+        "requirements": ["jump_rope"],
         "name": "Jump Rope",
         "exercise_type": ExerciseType.CARDIO,
         "activity_type": ActivityType.JUMP_ROPE,
@@ -1248,6 +1267,8 @@ CARDIO_EXERCISES = [
 
 FREE_WEIGHT_EXERCISES = [
     {
+        "key": "Dumbbell Fly",
+        "requirements": ["dumbbell", "bench"],
         "name": "Dumbbell Fly",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -1257,6 +1278,8 @@ FREE_WEIGHT_EXERCISES = [
         "muscles": [(MuscleGroup.CHEST, MuscleRole.PRIMARY)],
     },
     {
+        "key": "Barbell Reverse Lunge",
+        "requirements": ["barbell", "plates", "rack"],
         "name": "Barbell Reverse Lunge",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -1266,6 +1289,8 @@ FREE_WEIGHT_EXERCISES = [
         "muscles": [(MuscleGroup.QUADS, MuscleRole.PRIMARY)],
     },
     {
+        "key": "Lying Barbell Triceps Extension",
+        "requirements": ["barbell", "plates", "bench"],
         "name": "Lying Barbell Triceps Extension",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -1275,6 +1300,8 @@ FREE_WEIGHT_EXERCISES = [
         "muscles": [(MuscleGroup.TRICEPS, MuscleRole.PRIMARY)],
     },
     {
+        "key": "Barbell Reverse Curl",
+        "requirements": ["barbell", "plates"],
         "name": "Barbell Reverse Curl",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -1284,6 +1311,8 @@ FREE_WEIGHT_EXERCISES = [
         "muscles": [(MuscleGroup.BRACHIALIS, MuscleRole.PRIMARY)],
     },
     {
+        "key": "Barbell Rear Delt Row",
+        "requirements": ["barbell", "plates"],
         "name": "Barbell Rear Delt Row",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -1293,6 +1322,8 @@ FREE_WEIGHT_EXERCISES = [
         "muscles": [(MuscleGroup.REAR_DELTS, MuscleRole.PRIMARY)],
     },
     {
+        "key": "Underhand Barbell Row",
+        "requirements": ["barbell", "plates"],
         "name": "Underhand Barbell Row",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -1302,6 +1333,8 @@ FREE_WEIGHT_EXERCISES = [
         "muscles": [(MuscleGroup.LATS, MuscleRole.PRIMARY)],
     },
     {
+        "key": "Barbell Pullover",
+        "requirements": ["barbell", "plates", "bench"],
         "name": "Barbell Pullover",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -1315,6 +1348,8 @@ FREE_WEIGHT_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Pullover",
+        "requirements": ["dumbbell", "bench"],
         "name": "Dumbbell Pullover",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -1328,6 +1363,8 @@ FREE_WEIGHT_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Deadlift",
+        "requirements": ["dumbbell"],
         "name": "Dumbbell Deadlift",
         "category": ExerciseCategory.STRENGTH,
         "equipment": Equipment.DUMBBELL,
@@ -1342,6 +1379,8 @@ FREE_WEIGHT_EXERCISES = [
         ],
     },
     {
+        "key": "Barbell Calf Raise",
+        "requirements": ["barbell", "plates", "rack"],
         "name": "Barbell Calf Raise",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -1351,6 +1390,8 @@ FREE_WEIGHT_EXERCISES = [
         "muscles": [(MuscleGroup.CALF, MuscleRole.PRIMARY)],
     },
     {
+        "key": "Standing Dumbbell Calf Raise",
+        "requirements": ["dumbbell"],
         "name": "Standing Dumbbell Calf Raise",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -1360,6 +1401,8 @@ FREE_WEIGHT_EXERCISES = [
         "muscles": [(MuscleGroup.CALF, MuscleRole.PRIMARY)],
     },
     {
+        "key": "Chest-Supported Dumbbell Row",
+        "requirements": ["dumbbell", "bench"],
         "name": "Chest-Supported Dumbbell Row",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -1375,6 +1418,8 @@ FREE_WEIGHT_EXERCISES = [
         ],
     },
     {
+        "key": "Hamstring Walkout",
+        "requirements": [],
         "name": "Hamstring Walkout",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BODYWEIGHT,
@@ -1387,6 +1432,8 @@ FREE_WEIGHT_EXERCISES = [
         ],
     },
     {
+        "key": "Barbell Upright Row",
+        "requirements": ["barbell", "plates"],
         "name": "Barbell Upright Row",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.BARBELL,
@@ -1400,6 +1447,8 @@ FREE_WEIGHT_EXERCISES = [
         ],
     },
     {
+        "key": "Dumbbell Skull Crusher",
+        "requirements": ["dumbbell", "bench"],
         "name": "Dumbbell Skull Crusher",
         "category": ExerciseCategory.HYPERTROPHY,
         "equipment": Equipment.DUMBBELL,
@@ -1411,30 +1460,50 @@ FREE_WEIGHT_EXERCISES = [
 ]
 
 
-def _exercise_data(definition: dict) -> dict:
-    return {
-        **definition,
-        "requirements": REQUIREMENTS[definition["name"]].copy(),
-        "muscles": [
-            {"muscle": muscle, "role": role} for muscle, role in definition["muscles"]
-        ],
-    }
+RETIRED: dict[str, str] = {}
 
-
-_core = [_exercise_data(row) for row in CORE_EXERCISES]
-_ppl = [_exercise_data(row) for row in PPL_EXERCISES]
-_core_names = {row["name"] for row in _core}
-DEFAULT_EXERCISES = [
-    *_core,
-    *(row for row in _ppl if row["name"] not in _core_names),
-    *(_exercise_data(row) for row in EXPANDED_EXERCISES),
-    *(_exercise_data(row) for row in CARDIO_EXERCISES),
-    *(_exercise_data(row) for row in FREE_WEIGHT_EXERCISES),
+DEFINITIONS = [
+    *CORE_EXERCISES,
+    *PPL_EXERCISES,
+    *EXPANDED_EXERCISES,
+    *CARDIO_EXERCISES,
+    *FREE_WEIGHT_EXERCISES,
     *(hold.definition() for hold in HOLDS),
 ]
-DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
+
+
+def catalog_rows(definitions, *, ppl=False):
+    keys = set()
+    names = set()
+    for definition in definitions:
+        row = definition.copy()
+        variants = row.pop("ppl", {})
+        if variants.keys() - {"category", "description", "instructions"}:
+            raise ValueError(f"Invalid ppl overrides for {row.get('key')!r}")
+        if ppl:
+            row.update(variants)
+        validate_definition(row)
+        key = row.pop("key")
+        if key in keys:
+            raise ValueError(f"Duplicate key {key!r}")
+        keys.add(key)
+        if row["name"] in names:
+            raise ValueError(f"Duplicate Official name {row['name']!r}")
+        names.add(row["name"])
+        row["id"] = official_id(key)
+        row["muscles"] = [
+            {"muscle": muscle, "role": role} for muscle, role in row["muscles"]
+        ]
+        yield row
+
+
+DEFAULT_EXERCISES = list(catalog_rows(DEFINITIONS))
+DEFAULT_EXERCISES_BY_NAME = {
+    row["name"]: {k: v for k, v in row.items() if k != "id"}
+    for row in DEFAULT_EXERCISES
+}
 SELECTIONS = {
-    "core": _core,
-    "ppl": _ppl,
+    "core": list(catalog_rows(CORE_EXERCISES)),
+    "ppl": list(catalog_rows([*CORE_EXERCISES, *PPL_EXERCISES], ppl=True)),
     "default": DEFAULT_EXERCISES,
 }

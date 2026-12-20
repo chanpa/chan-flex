@@ -2,7 +2,7 @@
 
 from app.db.models import Exercise
 from app.db.models.exercise import ExerciseMuscle, ExerciseType
-from app.isometric_exercises import HOLDS
+from app.isometric_exercises_v1 import HOLDS
 from app.services.exercise_revisions import official_id, reviewed_exercise
 
 KNEE = ("Leg Extension Hold", "Wall Sit", "Spanish Squat Hold")

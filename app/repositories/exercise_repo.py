@@ -50,15 +50,15 @@ class ExerciseRepository:
     def _matching(self, filters: ExerciseFilters, scope):
         query = select(Exercise).where(scope)
         if filters.isometric or filters.body_area or filters.tendon:
-            names = [
-                hold.name
+            keys = [
+                hold.key
                 for hold in HOLDS
                 if (not filters.body_area or filters.body_area == hold.focus.area)
                 and (not filters.tendon or filters.tendon == hold.focus.tendon)
             ]
             if not filters.body_area and not filters.tendon:
-                names.extend(("Plank", "Side Plank"))
-            query = query.where(Exercise.id.in_([official_id(name) for name in names]))
+                keys.extend(("Plank", "Side Plank"))
+            query = query.where(Exercise.id.in_([official_id(key) for key in keys]))
         if filters.muscle:
             query = query.join(ExerciseMuscle).where(
                 ExerciseMuscle.muscle == filters.muscle
