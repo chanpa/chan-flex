@@ -29,7 +29,7 @@ to normal checks.
 
 On pull requests and pushes to main, the `reuse` job classifies the diff.
 For documentation alone, `verify` requires the classification to succeed
-and the source, browser, image and PostgreSQL jobs to be skipped. Empty or
+and the source, tooling, browser, image and PostgreSQL jobs to be skipped. Empty or
 unavailable diffs select normal checks. Release tags always use the
 [release verification rules](releases.md#release-and-retrieve).
 
@@ -48,7 +48,7 @@ invocation. A failed suite blocks the commit. Unstaged edits alone do not
 expand selection. Checks read the working
 tree and use the index for test selection and the generated stylesheet.
 
-CI runs `make test`. From a clean checkout, run it to
+From a clean checkout, run `make test` to
 reproduce the shared checks: install locked dependencies, check generated CSS and Jinja formatting,
 run Ruff lint and formatting checks, run pytest, and import the app in a
 fresh production-only Python environment. Node and Python versions are
@@ -108,11 +108,16 @@ Use `FORCE_VERIFY=1` with either command after changing local
 system dependencies.
 
 Hosted PR and main runs with code changes execute both suites. The image smoke test,
-PostgreSQL, source checks and two Chromium groups can run concurrently.
+PostgreSQL, source checks, tooling tests and two Chromium groups can run concurrently.
+`make test-tooling` runs the workflow, batch and Git hook files listed in
+`tooling_files`. `make test-source` excludes exactly those files so new files
+run by default. Local `make test` includes both groups. Each target uses two
+pytest-xdist workers and reports the 25 slowest phases. Use
+`make test PYTEST_WORKERS=0` for serial debugging.
 The journeys group runs `e2e/test_application_journeys.py`. The remaining
 group runs `e2e --ignore=e2e/test_application_journeys.py` so new files
 are included automatically. The combined `verify` check requires all groups.
-A protected release tag can reuse successful source and browser jobs from
+A protected release tag can reuse successful source, tooling and browser jobs from
 a verified main push of the exact tagged commit. Image and PostgreSQL
 checks still run for tags.
 
