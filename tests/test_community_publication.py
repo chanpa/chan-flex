@@ -16,13 +16,7 @@ from app.db.models import (
     WorkoutExercise,
 )
 from app.dependencies import get_db
-from tests.html_helpers import compact_html, publication_changes
-
-
-def exercise_text(html):
-    """Read exercise names, targets and notes across inline and grouped layouts."""
-    html = sub(r"<p[^>]*>\s*Required equipment[^<]*</p>", "", html)
-    return " ".join(sub(r"<[^>]*>|·", " ", html).split())
+from tests.html_helpers import compact_html, exercise_text, publication_changes
 
 
 def preview_digest(html):
