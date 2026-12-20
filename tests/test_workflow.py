@@ -483,6 +483,33 @@ def test_audit_includes_previous_children_outside_scope(repo, tracker):
     assert "Dependency #1 unresolved" in repo(*BATCH, "status").stdout
 
 
+@pytest.mark.parametrize(
+    "extra, diagnostic",
+    [
+        ("### Acceptance criteria", "Repeated"),
+        ("#### Acceptance criteria", "Ambiguous"),
+        ("- [ ] pending", "Duplicate"),
+        ("- [x] ", "line 3"),
+    ],
+)
+def test_prepare_checks_live_criteria(repo, tracker, tmp_path, extra, diagnostic):
+    repo(*BATCH, "init", "--github", "1", "2")
+    db, save = tracker
+    issue = db["issues/2"]
+    issue["body"] += "\n" + extra
+    save()
+    work = tmp_path / "work"
+    prepare = (*BATCH, "prepare", "2", "feature", work)
+    result = repo(*prepare, check=False)
+    assert result.returncode and diagnostic in result.stderr
+    assert "line 3" in result.stderr and not work.exists()
+    assert pending_ticket(tmp_path)["stage"] == "queued"
+    issue["body"] = "### Acceptance criteria\n- [ ] fixed"
+    save()
+    repo(*prepare)
+    assert work.is_dir()
+
+
 def test_prepare_refreshes_manual_blocks_and_open_prs(tmp_path, repo, tracker):
     db, save = tracker
     repo(*BATCH, "init", "2")
@@ -971,6 +998,13 @@ def audit_closed(repo, tmp_path):
         path = tmp_path / "responses"
         db = json.loads(path.read_text())
         db["issues/100/sub_issues"] = [[{"number": 1}]]
+        db["issues/100"]["body"] = HEADING + "- [ ] Ready"
+        merged = db["pulls?state=all&per_page=100"][0][0]
+        sha = merged["head"]["sha"]
+        merged["body"] = (
+            "## User story validation\n\n- OPS-08 — test_ready reports active\n\n"
+            f"Reviewed {sha} against {sha}\n\n- Ready — test_ready reports active\n\nCloses #1"
+        )
         db["issues/1"]["body"] = body
         db["run"] = [
             dict(
@@ -992,7 +1026,10 @@ def test_ordered_criteria(
     repo, publication, tracker, audit_closed, tmp_path, first, second
 ):
     db, save = tracker
-    prefix = "- [ ] Planning\n## Acceptance criteria\r\n"
+    heading = "###" if first == "1." else "##"
+    prefix = (
+        f"- [ ] Planning\n~~~\n{HEADING}{DONE}~~~\n{heading} Acceptance criteria\r\n"
+    )
     suffix = f"\r\n{second} [X] Tested\r\n## Follow-up\n- [ ] Later"
     body = prefix + f"{first} [ ] Ready" + suffix
     db["issues/2"]["body"] = body
@@ -1153,6 +1190,7 @@ def test_pending_publication_missing_proof(
     del batch["tickets"][1][field]
     checkpoint.write_text(json.dumps(batch))
     assert "fresh evidence" in repo(*BATCH, "status").stdout.split("Next: ")[-1]
+    assert "stale" in repo(*BATCH, "compare", "2").stdout
 
 
 def test_pending_publication_after_revision_change(
@@ -1163,9 +1201,114 @@ def test_pending_publication_after_revision_change(
     repo(*BATCH, "record", "2", "implementing", "--head", head)
     action = repo(*BATCH, "status").stdout.split("Next: ")[-1]
     assert "same evidence" not in action
+    assert "stale" in repo(*BATCH, "compare", "2").stdout
     assert (
         "reviews" in action and "verification" in action and "fresh evidence" in action
     )
+
+
+def guarded_target(repo, publication, tmp_path, resource):
+    path = tmp_path / "responses"
+    if resource == "pulls":
+        resolve_publication(repo, publication, tmp_path)
+        report = json.loads(publication[-1].read_text())
+        report["summary"] = "Updated feature"
+        publication[-1].write_text(json.dumps(report))
+    db = json.loads(path.read_text())
+    target = "issues/2" if resource == "issues" else "pulls/10"
+    return path, db, target
+
+
+def guarded_publication(publication, resource):
+    # The substitute provides a real compare-and-swap in its write operation.
+    # No production GitHub endpoint is configured for body replacement.
+    adapter = f"""
+import sys
+sys.path.insert(0, {str(ROOT / "scripts")!r})
+import batch
+import batch_publish
+
+def replace(path, original, proposed):
+    batch_publish.write("PATCH", path, expected=original, body=proposed)
+
+batch.main(body_guards={{{resource!r}: replace}})
+"""
+    return ("python3", "-c", adapter, *publication[2:])
+
+
+@pytest.mark.parametrize("resource", ["issues", "pulls"])
+def test_guarded_update_lost_response(repo, publication, tmp_path, resource):
+    path, db, target = guarded_target(repo, publication, tmp_path, resource)
+    db["drop"] = target
+    path.write_text(json.dumps(db))
+    command = guarded_publication(publication, resource)
+    assert repo(*command, check=False).returncode
+    applied = json.loads(path.read_text())
+    assert applied["writes"] == ["pulls", target]
+    assert pending_ticket(tmp_path)["pending_body"]
+    repo(*command)
+    assert "pending_body" not in pending_ticket(tmp_path)
+    assert json.loads(path.read_text()) == applied
+
+
+@pytest.mark.parametrize("resource", ["issues", "pulls"])
+def test_guarded_update_preserves_edit(repo, publication, tmp_path, resource):
+    path, db, target = guarded_target(repo, publication, tmp_path, resource)
+    db["edit_at_write"] = target
+    path.write_text(json.dumps(db))
+    command = guarded_publication(publication, resource)
+    result = repo(*command, check=False)
+    assert result.returncode and "Body changed" in result.stderr
+    remote = json.loads(path.read_text())
+    assert remote["writes"] == ["pulls"]
+    edited = remote["issues/2"] if resource == "issues" else latest_pr(remote)
+    assert edited["body"].endswith("Contributor edit")
+    assert pending_ticket(tmp_path)["pending_body"]
+    assert "publication" in repo(*BATCH, "eligible", "2", check=False).stderr
+    assert repo(*command, check=False).returncode
+    assert json.loads(path.read_text()) == remote
+
+
+def test_only_guarded_resource_is_written(repo, publication, tmp_path):
+    resolve_publication(repo, publication, tmp_path)
+    report = json.loads(publication[-1].read_text())
+    report["criteria"]["Tested"] = "Manual run returned 200"
+    publication[-1].write_text(json.dumps(report))
+    path = tmp_path / "responses"
+    issue = json.loads(path.read_text())["issues/2"]
+    command = guarded_publication(publication, "pulls")
+    assert "manual" in repo(*command, check=False).stderr
+    remote = json.loads(path.read_text())
+    assert remote["issues/2"] == issue
+    assert remote["writes"] == ["pulls", "pulls/10"]
+    output = repo(*BATCH, "compare", "2").stdout
+    assert "Issue #2: unchanged" in output and "PR #10: already applied" in output
+    assert "Manual run returned 200" in output
+    repo(*guarded_publication(publication, "issues"))
+    assert json.loads(path.read_text())["writes"] == ["pulls", "pulls/10", "issues/2"]
+
+
+def test_compare_after_lost_create(repo, interrupted_publication, tmp_path):
+    path = tmp_path / "responses"
+    db = json.loads(path.read_text())
+    issue = db["issues/2"]
+    original = issue["body"]
+    issue["body"] += "\r\nContributor note"
+    path.write_text(json.dumps(db))
+    before = pending_ticket(tmp_path)
+    output = repo(*BATCH, "compare", "2").stdout
+    assert "Issue #2: changed" in output and "PR #10: already applied" in output
+    assert "+- [x] Ready" in output and "+Contributor note" in output
+    folder = Path(output.split("Files: ")[1].splitlines()[0])
+    assert (folder / "issue.original.md").read_bytes() == original.encode()
+    assert (folder / "issue.proposed.md").read_bytes() == original.replace(
+        "[ ] Ready", "[x] Ready"
+    ).encode()
+    assert (folder / "issue.live.md").read_bytes() == issue["body"].encode()
+    assert (folder / "pr.proposed.md").read_text() == latest_pr(db)["body"]
+    assert not (folder / "pr.original.md").exists()
+    assert pending_ticket(tmp_path) == before
+    assert json.loads(path.read_text()) == db
 
 
 def test_resume_writes_with_human_edits(
@@ -1551,7 +1694,7 @@ def test_inspection_serial_and_stale(repo, tracker, prepared, tmp_path):
 def test_inspection_scoped_handoff(repo, tracker, tmp_path):
     db, save = tracker
     db["issues/1"]["body"] = "unrelated"
-    db["issues/2"]["body"] = "Preserve OPS-03 and OPS-08"
+    db["issues/2"]["body"] = "Preserve OPS-03 and OPS-08\n" + HEADING + DONE
     db["issues/2/dependencies/blocked_by"] = [[dict(number=1, state="closed")]]
     save()
     repo(*BATCH, "init", "--github", "1", "2")
@@ -2094,7 +2237,7 @@ def add_closed_pages(db):
 def test_reopened_issue_blocks_inspection_and_prepare(repo, tracker, prepared):
     db, save = tracker
     pr = latest_pr(db)
-    db["issues/2"]["body"] = "Preserve OPS-08"
+    db["issues/2"]["body"] = "Preserve OPS-08\n" + HEADING + DONE
     db["issues/2/timeline?per_page=100"] = [
         [dict(event="reopened")],
         [

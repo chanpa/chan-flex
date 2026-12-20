@@ -303,7 +303,7 @@ def browser_app(tmp_path_factory, request):
 
 @pytest.fixture(autouse=True)
 def browser_diagnostics(request, monkeypatch, tmp_path_factory):
-    """The journeys own and close browsers before pytest knows the outcome."""
+    """Capture browsers closed by journeys or during fixture teardown."""
     if not os.environ.get("CHANFLEX_BROWSER_DIAGNOSTICS"):
         return
     from playwright.async_api import Browser, BrowserContext, Error
@@ -335,6 +335,7 @@ def browser_diagnostics(request, monkeypatch, tmp_path_factory):
         context.on(
             "requestfailed", lambda req: log(f"{req.method} {req.url} {req.failure}")
         )
+        await context.add_init_script(path=ROOT / "e2e/chart_diagnostics.js")
         await context.tracing.start(screenshots=True, snapshots=True, sources=True)
 
     async def open_context(browser, **kwargs):
@@ -352,6 +353,15 @@ def browser_diagnostics(request, monkeypatch, tmp_path_factory):
         if index is None:
             return
         for number, page in enumerate(context.pages):
+            try:
+                chart = await page.evaluate("window.exerciseChartDiagnostic?.()")
+            except Error:
+                chart = {"status": "unavailable"}
+            if chart is not None:
+                chart["viewport"] = page.viewport_size or "unavailable"
+                (output / f"{index}-{number}-chart.json").write_text(
+                    json.dumps(chart, indent=2)
+                )
             try:
                 await page.screenshot(
                     path=output / f"{index}-{number}.png", timeout=3000
@@ -384,5 +394,9 @@ def pytest_runtest_makereport(item, call):
 
     report = (yield).get_result()
     output = getattr(item, "diagnostics", None)
-    if output is not None and report.when == "call" and report.passed:
+    if output is None:
+        return
+    if report.failed:
+        item.keep_diagnostics = True
+    if report.when == "teardown" and not getattr(item, "keep_diagnostics", False):
         shutil.rmtree(output)

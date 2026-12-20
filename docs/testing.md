@@ -40,7 +40,7 @@ check, staged Python tests and focused suites selected by changed app paths.
 Frontend changes also run CSS and template checks.
 
 Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`,
-`scripts/check-focused.sh`, `scripts/change_scope.py` or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
+`scripts/check-focused.sh`, `scripts/focused_browser.py`, `scripts/change_scope.py` or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
 and `tests/test_obsolete_verification.py`. Additions, edits, deletions and
 either side of a rename count. Each selected file runs once in the hook’s
 health and staged test invocation. Staged deletions are omitted from that
@@ -83,11 +83,28 @@ and access changes, also run the relevant migration and privacy cases if the
 path or test name falls outside the selectors in `scripts/check-focused.sh`.
 Use the commit hook results for checks already run on the same code.
 
+For Chromium, [the selector](../scripts/focused_browser.py) prints each
+journey and every path that triggered it across the committed diff.
+It installs browser dependencies only when needed and runs each selected
+test once with all its parameters. A failure blocks verification and push.
+
+| Changed area | Selected journeys |
+| --- | --- |
+| Active Session template or script, sessions route, session writes | Separate-side Plank correction at 390 and 1280 pixels, mobile Hold and Cardio timers, resistance review |
+| Cardio timer script, service or session partial | Mobile Hold and Cardio timers |
+| Session detail template or workout history service | All three Active Session checks plus personal records across Exercise, overview and finished session |
+| Progress templates or strength progress service | Personal records |
+| Progress Exercise partial, Progress service or route | Personal records and Cardio chart selection and drilldown |
+| Cardio Exercise progress service | Cardio chart selection and drilldown |
+
 Use `make verify-local` for an optional full local run of `make test` and
 `make test-e2e`. Successful results are shared across worktrees under the
 common Git directory in `verified/`, keyed by mode, focused base, Git tree
 (including lockfiles), OS, kernel, architecture and Python, uv, Node and
-npm versions. Use `FORCE_VERIFY=1` with either command after changing local
+npm versions. Focused results also require the same head SHA, even if a
+replacement commit has the same tree. A push can reuse batch verification
+on that base and head. Full verification needs its own result.
+Use `FORCE_VERIFY=1` with either command after changing local
 system dependencies.
 
 Hosted PR and main runs with code changes execute both suites. The image smoke test,
@@ -110,6 +127,15 @@ and console, page and network errors under pytest's temporary directory.
 CI retains failed journeys in `browser-diagnostics-<group>` for three days alongside
 visual comparisons. Match `test.txt` to the failure and open its zip locally
 with `uv run playwright show-trace PATH.zip`. Traces may contain test cookies.
+
+For an Exercise Progress mismatch, compare the selected, last requested
+and visible metrics in `<context>-<page>-chart.json`. Check the viewport,
+whether HTMX processed the filter form and the last 24 observed events
+for changes, requests, swaps and settling. Missing observations and
+metrics outside Duration, Distance, Average pace and Average speed show
+as unavailable. The JSON omits URLs, credentials and training data.
+Passing cases discard diagnostics. A missing event alone cannot establish
+why the chart failed.
 
 For a CI run, use `sh scripts/watch-ci.sh RUN_ID`. It prints a compact
 status and selected failure lines. Coordinators use `sh scripts/watch-ci.sh RUN_ID --quiet`
@@ -282,7 +308,7 @@ scenario and hosted checks.
 
 ## Batch tooling
 
-Run `uv run pytest tests/test_workflow.py` to rehearse the
+Run `uv run pytest tests/test_workflow.py tests/test_batch_order.py tests/test_batch_audit.py` to rehearse the
 [batch commands](../.agents/skills/implement-batch/SKILL.md) with temporary
 Git remotes, linked worktrees and a simulated GitHub CLI. No credentials
 are needed for these tests. For real batches use a full clone of
@@ -295,10 +321,26 @@ PR, next queued ticket and next action. Use `show` for full checkpoint
 history and `gh run view RUN --log-failed` for job diagnostics. After
 prepare, use `python3 scripts/batch.py PARENT handoff ISSUE --shared "hold docs"`
 with your shared file constraints. Check the last recorded note and story
-IDs from the issue body. Supply `--stories OPS-03 OPS-08` to override them.
+IDs from the issue body. Handoff expands and deduplicates inclusive ranges
+like `SESSION-01–05` and `SESSION-01-SESSION-05` against the product spec
+beside the CLI. Keep the same prefix and padding. Mark additions in the
+issue, for example `new PLAN-13`, and add coverage with each new story.
+Resolve unknown IDs or invalid ranges before delegation. Supply the entire
+corrected scope with `--stories EX-02-03 OPS-08` to replace inferred IDs.
 Both views use read-only observations. They neither refresh tracking
 refs nor record decisions. Resolve missing or stale observations with
 prepare or reconcile and check manual blockers before resuming.
+
+For a shared Implementation order like #291 and #280, initialize both
+checkpoints with each parent's full ordered list of native children.
+Inspection compares both live tables, children and checkpoints with merge
+history on origin/main. It reports the source, phase, owning parent and
+next ticket. After #296, for example, `python3 scripts/batch.py 291 status --order 281 282`
+checks the first two pending tickets against current instructions.
+Use `--order` on status or handoff for a pending prefix or the full
+remaining sequence. Without it, compare current instructions yourself.
+Reconcile conflicts before continuing. This shared plan is serial.
+Without a phase table, inspection follows the explicit checkpoint order.
 
 Add `--compact` to a mutation, for example
 `python3 scripts/batch.py PARENT verify ISSUE --compact`, for a short
@@ -386,7 +428,7 @@ The coordinator judges the evidence. Use `null` for a gap.
   "base": "FULL_BASE_SHA",
   "head": "FULL_HEAD_SHA",
   "summary": "Resume publication",
-  "stories": "OPS-08 — the interrupted publication test found one PR.",
+  "stories": "- OPS-08 — test_resume_writes_with_human_edits recorded one PR creation.",
   "criteria": {
     "Reuse an existing PR.": "test_resume_writes_with_human_edits recorded one PR creation.",
     "Verify the deployment.": null
@@ -394,12 +436,22 @@ The coordinator judges the evidence. Use `null` for a gap.
 }
 ```
 
-Under a single `## Acceptance criteria` heading, list one unique criterion
+For [parent audit](#parent-audit), use one story bullet per observation
+in `stories`. Use IDs from the product spec. Join multiple IDs with a comma and space, then use a spaced
+em dash and repeat the criterion result exactly. Begin the result with a
+bare test name such as `test_ready` or the word `Manual`. Follow it with
+a space and at least two words describing the observed outcome, as in
+`test_ready reports active` or `Manual finish left both dates unchanged.`
+The audit leaves other opening formats and explicit non-results open.
+The maintainer checks that the observation demonstrates the criterion.
+
+Under a single `## Acceptance criteria` or `### Acceptance criteria` heading, list one unique criterion
 per line until the next heading. Use a dash or a numbered marker with up
 to nine digits, such as `- [ ] Ready`, `1. [x] Tested` or `2) [X] Reviewed`.
 Both `[x]` and `[X]` mean checked. Put examples under a separate heading.
 Start headings and code fences in column one, outside lists and quotes.
-Publication and audit reject ambiguous indentation because a nested
+Preparation checks the live list before creating a worktree. Correct any
+reported line and retry. Preparation, publication and audit reject ambiguous indentation because a nested
 heading or fence could hide an open item. Only CR, LF and CRLF start
 new lines. Unicode separators remain part of the text.
 A gap leaves the checkbox alone, appears in User story validation and prevents automatic
@@ -416,10 +468,14 @@ and create a PR. It never replaces an existing body. The [merge SHA
 guard](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request)
 protects the head only.
 
-When a body needs manual resolution, run
-`python3 scripts/batch.py PARENT show` and find the ticket. Compare
-`original_issue` with `pending_issue` and `original_pr` with `pending_body`
-against the live text. A new PR has no original body. If the PR was
+For pending publication run `python3 scripts/batch.py PARENT compare ISSUE`.
+Check the proposed revision and any stale evidence warning. Review the
+separate issue and PR diffs from original to proposed and original to live.
+Each comparison saves available versions in a fresh private directory
+under `batches/publication-*/` in the common Git directory. Inspect
+`issue.original.md`, `issue.proposed.md`, `issue.live.md` and their
+`pr.*.md` counterparts there. These files capture a snapshot only.
+A new PR has no original body. If the PR was
 edited before the first read, publish saves the revised proposal before
 stopping without a push. After a lost create response, use the submitted
 description in `original_pr` as the comparison point for that edit. Coordinate with
@@ -500,3 +556,33 @@ when enabled, a later worker needs current permission and an explicit
 A blocked decision, changed base or head, or return to implementing clears
 current approvals and verification. Inspect history for previous decisions.
 Record the revision first, then each decision in its own review command.
+
+### Parent audit
+
+Run `python3 scripts/batch.py PARENT audit` after the final merge.
+The report checks every native child, even earlier merges outside the
+checkpoint. Each needs a complete checklist, closure, one matching merge
+on main and successful main CI on that merge commit. A parent criterion
+matches automatically only when exactly one native child has identical
+criterion text.
+
+For differing wording, multiple sources or another parent's child, add
+`--mapping FILE`. Copy the exact parent and child criterion text without
+checkboxes into this JSON structure. For example, the first #280 criterion
+needs observations from both #300 under #291 and #290 under #280.
+
+```json
+{
+  "Parent criterion": [
+    {"parent": 291, "issue": 300, "criterion": "First child criterion"},
+    {"issue": 290, "criterion": "Second child criterion"}
+  ]
+}
+```
+
+Omitting `parent` selects the audited parent. Check each `REVIEW` line
+against the linked child, merged PR, reviewed head, story IDs and test
+or manual result. A missing or ambiguous observation, superseded review
+or pending main check can leave a criterion `OPEN`. Gaps cause a nonzero
+exit. The report leaves issues and checkpoints unchanged. The maintainer
+judges the combined evidence and decides on checklist edits and closure.

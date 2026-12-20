@@ -3,10 +3,11 @@
 import fcntl
 from functools import cache
 import os
-import re
 import subprocess
 
 import batch_live as live
+import batch_order
+import batch_stories
 
 OBSERVATION_ERRORS = (
     OSError,
@@ -120,11 +121,24 @@ def attempt_outcome(last):
     return "uncertain"
 
 
-def status(parent, batch, *, worker=None, read=live.api):
+def status(parent, batch, checkpoint, *, worker=None, read=live.api, order=None):
     os.environ["GIT_OPTIONAL_LOCKS"] = "0"
+    unavailable = False
+    history = cache(live.pulls)
+    try:
+        parent, batch, children = batch_order.select(
+            parent, batch, read, order, worker, history, checkpoint
+        )
+    except OBSERVATION_ERRORS as exc:
+        print(f"Observation unavailable: {exc}")
+        unavailable = True
     tickets = [t for t in batch["tickets"] if t["stage"] != "merged"]
     if not tickets:
-        print(f"Next: audit #{parent}")
+        print(
+            "Next: Pause and reconcile before continuing"
+            if unavailable
+            else f"Next: audit #{parent}"
+        )
         return
     first = tickets[0]
     focus = [t for t in tickets if t["stage"] != "queued"]
@@ -167,6 +181,16 @@ def status(parent, batch, *, worker=None, read=live.api):
                 )
             if ticket == first and outcome in {"running", "uncertain"}:
                 waiting = outcome
+    if unavailable:
+        if later:
+            print(
+                f"Pause later worker #{later['issue']} until earlier work is resolved"
+            )
+        if waiting:
+            print("Next: Pause and confirm checks have stopped before retrying verify")
+        else:
+            print("Next: Pause and reconcile before continuing")
+        return
     queued_clear = False
     paused = False
     later_blocked = hold_later
@@ -174,9 +198,9 @@ def status(parent, batch, *, worker=None, read=live.api):
         print(f"Pause later worker #{later['issue']} until earlier work is resolved")
         focus.remove(later)
     try:
-        children = live.children(parent)
+        if children is None:
+            children = {i["number"] for i in live.pages(f"issues/{parent}/sub_issues")}
         prs = live.open_pulls()
-        history = cache(live.pulls)
         branches = [f"refs/heads/{t['branch']}" for t in focus if t.get("branch")]
         refs = live.git("ls-remote", "origin", "refs/heads/main", *branches)
         remote = {ref: sha for sha, ref in (line.split() for line in refs.splitlines())}
@@ -285,23 +309,26 @@ def status(parent, batch, *, worker=None, read=live.api):
         print(f"Next: check manual blockers and repeat prepare for #{first['issue']}")
 
 
-def handoff(args, batch):
+def handoff(args, batch, checkpoint):
     ticket = next((t for t in batch["tickets"] if t["issue"] == args.issue), None)
     live.require(
         ticket and ticket["stage"] in {"implementing", "review"},
         "Select a prepared worker",
     )
     read = cache(live.api)
-    stories = args.stories
-    if not stories:
-        try:
-            body = read(f"issues/{args.issue}").get("body") or ""
-            stories = sorted(set(re.findall(r"\b[A-Z]+-\d+\b", body)))
-        except OBSERVATION_ERRORS:
-            pass
-    if not stories:
-        print("Pause and confirm affected stories with --stories before delegation")
-    status(args.parent, batch, worker=ticket, read=read)
+    try:
+        body = (
+            " ".join(args.stories)
+            if args.stories
+            else read(f"issues/{args.issue}").get("body") or ""
+        )
+        stories = batch_stories.scope(body, explicit=bool(args.stories))
+    except OBSERVATION_ERRORS as exc:
+        print(
+            f"Pause and confirm affected stories with --stories before delegation: {exc}"
+        )
+        stories = []
+    status(args.parent, batch, checkpoint, worker=ticket, read=read, order=args.order)
     print(f"""Respect any pause above before starting a fresh session (fork_turns="none"). Read AGENTS.md and the tracker workflow.
 Ticket {ISSUES}{args.issue}
 Parent spec {ISSUES}{args.parent}

@@ -308,7 +308,7 @@ def compact_result(args, batch):
     elif ticket.get("verified") != ticket["head"]:
         step = "check status before running verify"
     elif ticket.get("pending_body"):
-        step = "check show and reconcile pending edits before resuming publish"
+        step = "run compare and reconcile pending edits before resuming publish"
     elif batch_inspect.missing_evidence(ticket):
         step = "fill evidence gaps and repeat publish"
     elif stage == "verifying":
@@ -320,7 +320,7 @@ def compact_result(args, batch):
     return f"{result}. Next: {step}"
 
 
-def main():
+def main(*, body_guards=None):
     sys.dont_write_bytecode = True
     import batch_live as live
     import batch_context
@@ -336,15 +336,26 @@ def main():
     overlap.add_argument("mode", choices=["enable", "disable"])
     overlap.add_argument("--note")
     commands.add_parser("show")
-    commands.add_parser("status")
+    status = commands.add_parser("status")
     handoff = commands.add_parser("handoff")
     handoff.add_argument("issue", type=int)
     handoff.add_argument(
         "--shared", default="Confirm shared files with coordinator before editing"
     )
     handoff.add_argument("--stories", nargs="+")
-    commands.add_parser("audit")
-    for command in ("verify", "reconcile", "eligible", "cleanup"):
+    for view in (status, handoff):
+        view.add_argument(
+            "--order",
+            type=int,
+            nargs="+",
+            help="Compare current instructions with the pending order",
+        )
+    commands.add_parser("audit").add_argument(
+        "--mapping",
+        type=Path,
+        help="JSON file linking parent criteria to child evidence",
+    )
+    for command in ("verify", "reconcile", "eligible", "cleanup", "compare"):
         commands.add_parser(command).add_argument("issue", type=int)
     merge = commands.add_parser("merge")
     merge.add_argument("issue", type=int)
@@ -370,7 +381,7 @@ def main():
     for name in ("standards", "spec"):
         record.add_argument("--" + name, choices=["pass", "blocked"], action="append")
     for action, command_parser in commands.choices.items():
-        if action not in {"show", "status", "handoff", "audit", "eligible"}:
+        if action not in {"show", "status", "handoff", "audit", "eligible", "compare"}:
             command_parser.add_argument(
                 "--compact",
                 action="store_true",
@@ -395,6 +406,14 @@ def main():
         verification.quiet = True
         live.diagnostics = folder
     path = folder / f"{args.parent}.json"
+    if args.action == "audit":
+        import batch_audit
+
+        try:
+            batch_audit.audit(args.parent, args.mapping)
+        except (ValueError, OSError, subprocess.CalledProcessError, KeyError) as err:
+            parser.error(str(err))
+        return
     if args.action in {"reports", "summary", "diagnose", "phase"}:
         try:
             batch_context.run(args, path)
@@ -404,17 +423,21 @@ def main():
     if args.action in {"status", "handoff"}:
         import batch_inspect
 
-        try:
-            batch = json.loads(path.read_text())
+        def checkpoint(parent):
+            batch = json.loads((folder / f"{parent}.json").read_text())
             live.require(batch["version"] == 1, "Unknown checkpoint version")
             for ticket in batch["tickets"]:
                 invalidate_legacy_verification(ticket)
                 if ticket["stage"] in {"review", "verifying"} and not approved(ticket):
                     ticket["reviews_stale"] = True
+            return batch
+
+        try:
+            batch = checkpoint(args.parent)
             if args.action == "handoff":
-                batch_inspect.handoff(args, batch)
+                batch_inspect.handoff(args, batch, checkpoint)
             else:
-                batch_inspect.status(args.parent, batch)
+                batch_inspect.status(args.parent, batch, checkpoint, order=args.order)
         except (ValueError, KeyError, OSError) as exc:
             parser.error(str(exc))
         return
@@ -422,9 +445,6 @@ def main():
     with path.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
-            if args.action == "audit":
-                live.audit(args.parent)
-                return
             if args.action == "init":
                 if path.exists():
                     parser.error("Already initialized. Use show to resume")
@@ -444,6 +464,7 @@ def main():
                     )
                 if args.action in (
                     "merge",
+                    "compare",
                     "publish",
                     "prepare",
                     "verify",
@@ -457,6 +478,11 @@ def main():
                     live.require(ticket, "Unknown ticket")
                     if args.action in {"verify", "eligible", "publish", "merge"}:
                         check_order(batch, ticket, "verifying")
+                    if args.action == "compare":
+                        import batch_publish
+
+                        batch_publish.compare(ticket, folder, approved(ticket))
+                        return
                     if args.action == "merge":
                         import batch_publish
 
@@ -471,6 +497,7 @@ def main():
                             ticket,
                             json.loads(args.evidence.read_text()),
                             lambda: save(path, batch),
+                            body_guards=body_guards,
                         )
                     elif args.action == "eligible":
                         live.require(approved(ticket), "Missing current reviews")
