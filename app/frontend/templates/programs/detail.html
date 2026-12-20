@@ -5,11 +5,9 @@
     {% set status = program_status(program, current_user.timezone) %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            /
-            <a href="/programs{% if program.is_archived %}/archived{% endif %}"
-                >Library</a
-            >
-            /
+            / <a href="/programs">Library</a> /
+            {% set view = "archived" if program.is_archived else "mine" %}
+            <a href="/programs/{{ view }}">Programs</a> /
             <span class="breadcrumb-active">{{ program.name }}</span>
         </nav>
         <div class="ml-auto flex flex-wrap items-center justify-end gap-2">

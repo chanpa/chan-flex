@@ -57,6 +57,22 @@ async def test_workout_archive_keeps_finished_session_readable(
     assert (await client.get(session_path)).status_code == 404
 
 
+@pytest.mark.parametrize("view", ["mine", "archived"])
+async def test_program_detail_breadcrumb(client, workout_with_exercise, view):
+    program = workout_with_exercise["program"]
+    path = f"/programs/{program.id}"
+    if view == "archived":
+        assert (await client.post(f"{path}/archive")).status_code == 303
+
+    page = await client.get(path)
+    breadcrumb = page.text.split('aria-label="Breadcrumb">')[1].split("</nav>")[0]
+    assert " ".join(breadcrumb.split()) == (
+        '/ <a href="/programs">Library</a> / '
+        f'<a href="/programs/{view}">Programs</a> / '
+        f'<span class="breadcrumb-active">{program.name}</span>'
+    )
+
+
 async def test_program_restore_keeps_independent_workout_archive(
     client, db_session, workout_with_exercise
 ):
