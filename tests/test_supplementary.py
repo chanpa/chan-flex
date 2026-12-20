@@ -280,6 +280,7 @@ async def test_same_name_reminders_credit_selected_day(
         plan = f"/programs/{program.id}"
         regular = f"{plan}/workouts/{workout_with_exercise['workout'].id}"
         source = (await client.post(regular + "/save")).headers["location"]
+        paths = []
         for _ in range(2):
             path = (
                 await client.post(
@@ -289,15 +290,21 @@ async def test_same_name_reminders_credit_selected_day(
             await client.post(
                 path + "/edit", data={"role": "supplementary", "name": "Extra"}
             )
+            paths.append(path)
             await save(client, path, mode="days", every=3)
         page = " ".join((await client.get("/")).text.split())
-        for day in (2, 3):
-            assert f"{program.name} · Extra · Day {day}" in page
-            assert f'aria-label="Start Extra in {program.name} · Day {day}"' in page
-        await finish(client, path)
-        due, upcoming = (await client.get("/")).text.split("Upcoming (")
-        assert "Extra · Day 2" in " ".join(due.split())
-        assert "Extra · Day 3" in " ".join(upcoming.split())
+        assert page.count(f"{program.name} · Extra</a") == 2
+        assert page.count(f'aria-label="Start Extra in {program.name}"') == 2
+        await finish(client, paths[1])
+        dashboard = (await client.get("/")).text
+        reminders = dashboard.split('aria-label="Supplementary reminders"')[1].split(
+            "</section>"
+        )[0]
+        due, upcoming = reminders.split("Upcoming (")
+        for section, target in zip((due, upcoming), paths, strict=True):
+            assert f'href="{target}"' in section
+            assert f'action="{target}/start"' in section
+            assert "Extra · Day" not in section
         assert "Due 2026-03-26" in upcoming
 
 

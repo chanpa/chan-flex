@@ -125,14 +125,11 @@ async def test_dashboard_visit(browser, browser_app):
         await check_visit(dashboard_breadcrumb, "Lift")
         await expect(active).to_have_count(0)
         await expect(button("Start next workout: Lift")).to_be_visible()
-        await expect(
-            reminders.get_by_text("Rotation · Practice · Day 3")
-        ).to_be_visible()
+        practice = reminders.get_by_role("link", name="Rotation · Practice", exact=True)
+        await expect(practice).to_have_count(1)
         await expect(reminders.get_by_text("Upcoming (1)")).to_be_visible()
         await reminders.get_by_text("Upcoming (1)").click()
-        await expect(
-            reminders.get_by_text("Rotation · Practice · Day 4")
-        ).to_be_visible()
+        await expect(practice).to_have_count(2)
         await button("Start next session").click()
         await expect(
             page.get_by_role("heading", name="Lift", exact=True)

@@ -9,15 +9,14 @@
             <a
                 class="font-bold"
                 href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
-                >{{ program.name }} · {{ workout.name }} · Day
-                {{ workout.day_number }}</a
+                >{{ program.name }} · {{ workout.name }}</a
             >
             {% set path="/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
             <div class="flex flex-wrap gap-3 mt-3">
                 <form method="post" action="{{ path }}/start">
                     <button
                         class="btn-primary"
-                        aria-label="Start {{ workout.name }} in {{ program.name }} · Day {{ workout.day_number }}"
+                        aria-label="Start {{ workout.name }} in {{ program.name }}"
                     >
                         Start
                     </button>
@@ -68,7 +67,7 @@
         <h2 class="display text-xl font-bold">Supplementary reminders</h2>
         {{ reminders(due,true) }}
         {% if upcoming %}
-            <details>
+            <details class="mt-3">
                 <summary class="btn-ghost cursor-pointer">
                     Upcoming ({{ upcoming|length }})
                 </summary>
