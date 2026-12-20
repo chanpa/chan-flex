@@ -35,7 +35,8 @@ remains unknown after five successful local repeats and an unchanged CI rerun.
   above the phase table paused preparation. `test_explicit_single_parent_order` resumed
   an existing batch without a phase table.
 - `test_handoff_expands_282_scope` matched all 21 distinct IDs including
-  SESSION-01 through SESSION-05 despite overlapping ranges.
+  SESSION-01 through SESSION-05 despite overlapping ranges and a
+  hyphenated label preceding the range.
   `test_correct_unresolved_scope_before_delegation` distinguished proposed
   and unknown IDs, rejected bad ranges and checked explicit corrections.
   `test_handoff_pauses_for_malformed_first_endpoint` paused on
@@ -65,7 +66,9 @@ remains unknown after five successful local repeats and an unchanged CI rerun.
 - `test_audit_leaves_gaps_open` flagged missing observations, superseded
   reviews and pending main CI. Matching story and criterion bullets
   reporting an unrun, skipped or pending check also left the criterion
-  open with a nonzero exit. `test_cross_parent_placement_requires_both_observations`
+  open with a nonzero exit, including passive wording such as “has not
+  been run”. `test_audit_keeps_negative_assertions` allowed a recorded
+  result that a standalone finish did not run a schedule update. `test_cross_parent_placement_requires_both_observations`
   kept a changed source open. A read-only #280 audit verified all ten
   children and #300. It paired #326 (PLAN-09, PLAN-12) and #327 (PLAN-13)
   with `test_tendon_placement` observations. Standalone training preserved

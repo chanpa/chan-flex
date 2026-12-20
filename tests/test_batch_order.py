@@ -14,7 +14,7 @@ def test_handoff_expands_282_scope(repo, prepared, tracker):
     db, save = tracker
     db["issues/2"]["body"] = (
         "### Product stories\n\nEX-02–03, PLAN-03–04, PLAN-06, PLAN-08–11, "
-        "SESSION-01–05, SESSION-07, HISTORY-02, PROGRESS-03–07.\n"
+        "\n- UI-only – SESSION-01–05, SESSION-07, HISTORY-02, PROGRESS-03–07.\n"
         "Also SESSION-02-SESSION-04, PLAN-08-09 and PLAN-06. See UTF-compatible-8 and HTTP-only headers."
     )
     save()

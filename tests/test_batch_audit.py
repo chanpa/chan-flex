@@ -48,6 +48,17 @@ def test_audit_reports_current_observation_without_checking_parent(
     assert (tmp_path / "responses").read_bytes() == before
 
 
+def test_audit_keeps_negative_assertions(repo, placement_audit):
+    db, save = placement_audit
+    pr = latest_pr(db)
+    pr["body"] = pr["body"].replace(
+        "advanced only Upper / Lower on finish.",
+        "confirmed a standalone finish did not run the schedule update.",
+    )
+    save()
+    assert "REVIEW: Placement" in repo(*BATCH, "audit").stdout
+
+
 @pytest.mark.parametrize(
     "change, reason",
     [
@@ -57,6 +68,13 @@ def test_audit_reports_current_observation_without_checking_parent(
         ("Manual check still pending", "missing assertion"),
         ("Manual verification still pending", "missing assertion"),
         ("test_ready was skipped", "missing assertion"),
+        ("Manual verification has not been performed", "missing assertion"),
+        ("test_ready has not been run", "missing assertion"),
+        ("test_ready hasn't yet been executed", "missing assertion"),
+        ("Manual check has not been completed", "missing assertion"),
+        ("Manual review is yet to be performed", "missing assertion"),
+        ("Manual verification has not taken place", "missing assertion"),
+        ("Manual check remains outstanding", "missing assertion"),
         ("Manual check to be done", "missing assertion"),
         ("story", "missing or ambiguous story"),
         ("obsolete", "unknown story"),

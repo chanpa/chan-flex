@@ -9,12 +9,17 @@ from batch_live import acceptance_items, issue_lines, require
 from batch_stories import known_stories
 
 
+# Match missing execution against the check itself so a negative assertion
+# about the behavior under test can still be reviewed.
 MISSING_RESULT = re.compile(
-    r"\b(?:unverified|unrun|todo|tbd|to be (?:done|run|verified)"
-    r"|(?:not|never|wasn't|didn't|hasn't) (?:yet )?(?:run|ran|execute|executed|performed|tested|verified|checked|done)"
-    r"|(?:still|was|is|remains|verification|check|test_\w+)\W+(?:pending|skipped)"
-    r"|(?:pending|skipped)\W+(?:manual|test_\w+)"
-    r"|(?:pending|skipped)(?=\W*$))\b",
+    r"\b(?:unverified|unrun|todo|tbd|to be (?:done|run|verified|performed|completed|executed)"
+    r"|(?:test_\w+|manual(?: (?:verification|check|test|review|validation))?)\W+"
+    r"(?:(?:has|had|was|is|did|could|have)\s+)?"
+    r"(?:not|never|\w+n['’]t)\s+(?:(?:yet|been|actually|even)\s+)*"
+    r"(?:run|ran|executed?|perform(?:ed)?|test(?:ed)?|verified|checked|done|completed?|taken place|carried out)"
+    r"|(?:still|was|is|remains|verification|check|test_\w+)\W+(?:pending|skipped|outstanding)"
+    r"|(?:pending|skipped|outstanding)\W+(?:manual|test_\w+)"
+    r"|(?:pending|skipped|outstanding)(?=\W*$))\b",
     re.I,
 )
 
