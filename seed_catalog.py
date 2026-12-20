@@ -12,7 +12,8 @@ async def seed(selection):
     exercises = SELECTIONS[selection]
     async with AsyncSessionLocal.begin() as session:
         if selection == "default":
-            added = await synchronize(session, exercises, retired=RETIRED)
+            counts = await synchronize(session, exercises, retired=RETIRED)
+            added = counts.added
         else:
             added = await seed_exercises(session, exercises, additive=True)
     print(f"Done — {added} exercises added, {len(exercises) - added} existing.")

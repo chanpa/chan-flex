@@ -13,3 +13,5 @@
 `test_upgrade_reserves_original_plank_ids` verifies on SQLite and PostgreSQL that Push-Up occupying either original rep ID stops the upgrade at the prior revision. The diagnostic identifies the ID, both movements and what to verify before retry. Restoring the archived rep row and replacement link allows the upgrade.
 
 `test_runtime_provisions_official_exercises` removes one installed Exercise at the current revision, then runs production migration twice on SQLite and PostgreSQL. Both runs yield the original complete key and ID list.
+
+`test_catalog_preview_matches_mixed_release` runs the production CLI on SQLite and PostgreSQL. Preview identifies a retired reference by permanent key despite an earlier display name. After correcting that publication, preview preserves users, Exercises, muscle assignments, schema revision and the account marker. Migration matches preview for an addition, update, retirement, restoration and unchanged rows. Retry counts every installed key as unchanged. `test_migration_corrects_discover_in_place` verifies one update for multiple changes to one key. Image rollout remains a separate rehearsal.

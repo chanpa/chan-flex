@@ -155,42 +155,39 @@ async def validate_publication(
             if key != details["id"]:
                 resolved[option.reference] = {**details, "id": key}
         exercise = existing.get(key)
-        if (
-            not exercise
-            or (definition and exercise.official_key != definition["official_key"])
-            or exercise.is_archived
-            or not compatible(exercise, details)
-            or (
-                option.sets
-                and (exercise.strength_unit == "seconds")
-                != (option.seconds is not None)
-            )
-            or (
-                not option.exercise
-                and option.saved_equipment is not None
-                and (
-                    option.saved_equipment != details["equipment"]
-                    or option.saved_equipment not in {item.value for item in Equipment}
-                )
-            )
-            or any(
-                unit in RECORDING_UNITS and unit != details["units"].get(key)
-                for key, unit in (option.measurement_units or {}).items()
-            )
-            or (source == "official" and exercise.created_by is not None)
-            or (
-                option.activity_type
-                and option.activity_type != details["activity_type"]
-            )
-            or (
-                option.targets
-                and not set(option.targets).issubset(details["measurements"])
-            )
-        ):
-            raise PlanUnavailable(
-                f'The published Exercise "{option.name}" is unavailable.'
-            )
+        validate_option(option, exercise, details, source, definition)
     return resolved
+
+
+def validate_option(option, exercise, details, source, definition=None):
+    if (
+        not exercise
+        or (definition and exercise.official_key != definition["official_key"])
+        or exercise.is_archived
+        or not compatible(exercise, details)
+        or (
+            option.sets
+            and (exercise.strength_unit == "seconds") != (option.seconds is not None)
+        )
+        or (
+            not option.exercise
+            and option.saved_equipment is not None
+            and (
+                option.saved_equipment != details["equipment"]
+                or option.saved_equipment not in {item.value for item in Equipment}
+            )
+        )
+        or any(
+            unit in RECORDING_UNITS and unit != details["units"].get(key)
+            for key, unit in (option.measurement_units or {}).items()
+        )
+        or (source == "official" and exercise.created_by is not None)
+        or (option.activity_type and option.activity_type != details["activity_type"])
+        or (
+            option.targets and not set(option.targets).issubset(details["measurements"])
+        )
+    ):
+        raise PlanUnavailable(f'The published Exercise "{option.name}" is unavailable.')
 
 
 async def _resolve_exercise_ids(
