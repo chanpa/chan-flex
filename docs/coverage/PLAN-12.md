@@ -2,9 +2,13 @@
 
 ## Current browser evidence
 
+`test_supplementary_workout_settings` verifies that manual starts keep placement but hide interval, date and count controls. It selects a Program for counting finishes, saves a separate weekday recommendation using the keyboard and pointer, and switches to fixed weekdays with an invalid interval hidden and disabled. At 390px and 1280px, it confirms a reset keeps the saved weekday and clears the first due date and preferred placement.
+
 `test_manage_supplementary_reminder` saves a three-day rule, defers until tomorrow, expands Upcoming and disables the reminder.
 
 ## Other evidence and remaining checks
+
+`test_private_and_recommended_schedule_summaries` checks singular intervals and separate private and public counts over HTTP. The public form omits private scope and dates. After disabling reminders, the private summary shows Manual only even when the publication recommends a placement.
 
 `test_interval_across_midnight_and_clock_change` checks late and early finishes, empty logs, local midnight, the spring clock change and deletion. `test_fixed_dates_actions_and_restart` checks a two-week interval, fixed weekdays, first date, skip, snooze, pause, resume, restart and reset. `test_count_sources_partial_and_standalone` checks two placements, each source scope, partial sides, a Library start and finish, an empty finish, deletion and the Library placement chooser. `test_oldest_first_manual_archive_and_no_invented_history` checks one start per placement and no fabricated history. `test_review_supplementary_defaults` checks private links and dates, changed rules, and both adoption choices.
 

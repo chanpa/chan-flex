@@ -204,9 +204,18 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
         name="+ Workout" if width == 390 else "+ Add Workout",
         exact=True,
     ).click()
+    breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
+    await expect(breadcrumb).to_have_text(
+        f"/ Library / Programs / {other_name} / New Workout"
+    )
     await page.get_by_label("Workout Name").fill("Extra Day")
     await page.get_by_role("button", name="Create Workout").click()
     await expect(page.get_by_role("heading", name="Extra Day")).to_be_visible()
+    await expect(breadcrumb).to_have_text(
+        f"/ Library / Programs / {other_name} / Extra Day"
+    )
+    await breadcrumb.get_by_role("link", name="Programs", exact=True).click()
+    await expect(page).to_have_url(f"{base_url}/programs/mine")
     await dashboard()
     await expect(programs.get_by_role("article").first).to_have_accessible_name(name)
     await expect(other.get_by_role("button", name="Start Extra Day")).to_have_count(0)

@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 from app.db.models.user import User
 from app.services.cardio_targets import format_duration
 from app.services.program_status import ProgramStatus
-from app.services.published_workouts import published_workouts
+from app.services.published_workouts import published_workouts, schedule_label
 from app.services.timezones import local_datetime
 from app.services.workout_views import workout_set_total
 
@@ -18,6 +18,7 @@ templates = Jinja2Templates(
 templates.env.globals["workout_set_total"] = workout_set_total
 templates.env.globals["published_workouts"] = published_workouts
 templates.env.filters["format_duration"] = format_duration
+templates.env.filters["schedule_label"] = schedule_label
 
 templates.env.globals["stylesheet_version"] = sha256(
     (Path(__file__).parent / "static/styles.css").read_bytes()

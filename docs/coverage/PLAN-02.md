@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_supplementary_workout_settings` changes the Program role to Supplementary at 390px and 1280px. It saves a private schedule and a separate publication recommendation, reopens the settings and checks that saving either leaves the other row’s summary intact.
+
 `test_catalog_workout_actions` checks the Library and Discover panel sits below creation at 390px and to its right at 1280px, fits the screen and carries the destination Program into Discover. At both widths it selects
 Supplementary for that Program and another destination, then checks the
 saved role before creating reminders.

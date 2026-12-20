@@ -57,6 +57,11 @@ async def test_workout_archive_keeps_finished_session_readable(
     assert (await client.get(session_path)).status_code == 404
 
 
+def breadcrumb(page):
+    nav = page.text.split('aria-label="Breadcrumb"', 1)[1].split("</nav>", 1)[0]
+    return " ".join(nav.split(">", 1)[1].split())
+
+
 @pytest.mark.parametrize("view", ["mine", "archived"])
 async def test_program_detail_breadcrumb(client, workout_with_exercise, view):
     program = workout_with_exercise["program"]
@@ -64,12 +69,27 @@ async def test_program_detail_breadcrumb(client, workout_with_exercise, view):
     if view == "archived":
         assert (await client.post(f"{path}/archive")).status_code == 303
 
-    page = await client.get(path)
-    breadcrumb = page.text.split('aria-label="Breadcrumb">')[1].split("</nav>")[0]
-    assert " ".join(breadcrumb.split()) == (
+    collection = (
         '/ <a href="/programs">Library</a> / '
         f'<a href="/programs/{view}">Programs</a> / '
-        f'<span class="breadcrumb-active">{program.name}</span>'
+    )
+    assert breadcrumb(await client.get(path)) == (
+        f'{collection}<span class="breadcrumb-active">{program.name}</span>'
+    )
+    workout = workout_with_exercise["workout"]
+    detail = await client.get(f"{path}/workouts/{workout.id}")
+    assert breadcrumb(detail) == (
+        f'{collection}<a href="{path}">{program.name}</a> / '
+        f'<span class="breadcrumb-active">{workout.name}</span>'
+    )
+
+
+async def test_library_workout_breadcrumb(client):
+    created = await client.post("/workouts", data={"name": "Balance"})
+    path = created.headers["location"]
+    assert breadcrumb(await client.get(path)) == (
+        '/ <a href="/programs">Library</a> / <a href="/workouts">Workouts</a> / '
+        '<span class="breadcrumb-active">Balance</span>'
     )
 
 
@@ -117,7 +137,8 @@ async def test_program_restore_keeps_independent_workout_archive(
     archives = await client.get(f"{program_path}/workouts/archived")
     assert independent.name in archives.text
     archived_detail = await client.get(independent_path)
-    assert f'href="{program_path}/workouts/archived"' in archived_detail.text
+    assert 'href="/programs/mine">Programs</a>' in breadcrumb(archived_detail)
+    assert f'href="{program_path}/workouts/archived"' in breadcrumb(archived_detail)
     assert f'action="{workout_path}/start"' in (await client.get("/")).text
     assert (await client.post(f"{independent_path}/start")).status_code == 409
     assert (await client.post(f"{independent_path}/restore")).status_code == 303

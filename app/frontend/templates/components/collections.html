@@ -26,6 +26,24 @@
     </script>
 {% endmacro %}
 
+{% macro plan_breadcrumb(program, label, workout_parent=none) %}
+    <nav
+        class="breadcrumbs min-w-0 wrap-anywhere text-xs sm:text-sm lg:text-base"
+        aria-label="Breadcrumb"
+    >
+        / <a href="/programs">Library</a> /
+        {% if program %}
+            {% set view = "archived" if program.is_archived else "mine" %}
+            <a href="/programs/{{ view }}">Programs</a> /
+        {% endif %}
+        {% if workout_parent %}
+            {% set parent_label = program.name if program else "Workouts" %}
+            <a href="{{ workout_parent }}">{{ parent_label }}</a> /
+        {% endif %}
+        <span class="breadcrumb-active">{{ label }}</span>
+    </nav>
+{% endmacro %}
+
 {% macro creation_action(destination, query_suffix="") %}
     {% if destination == "Workouts" %}
         <a href="/workouts/new" class="btn-primary whitespace-nowrap"

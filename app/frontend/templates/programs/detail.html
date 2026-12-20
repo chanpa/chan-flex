@@ -1,15 +1,11 @@
 {% extends "base.html" %}
+{% from "components/collections.html" import plan_breadcrumb %}
 {% block title %}{{ program.name }} — ChanFlex{% endblock %}
 
 {% block content %}
     {% set status = program_status(program, current_user.timezone) %}
     <div class="top-container flex-wrap gap-3">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/programs">Library</a> /
-            {% set view = "archived" if program.is_archived else "mine" %}
-            <a href="/programs/{{ view }}">Programs</a> /
-            <span class="breadcrumb-active">{{ program.name }}</span>
-        </nav>
+        {{ plan_breadcrumb(program, program.name) }}
         <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
             <a
                 class="btn-ghost text-[var(--text)] text-xs sm:text-sm px-3 sm:px-4"
