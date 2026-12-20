@@ -21,3 +21,5 @@ In `tests/test_workout_prescription.py`, `test_move_group_then_remove_each_optio
 `test_separate_hold_prescription` checks the Workout shows the timed target, Separate and 4.5 kg, then the last Left result of 33 seconds. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_pre_upgrade_library_revision_detects_strength_edits` reviews a placement saved before timed prescriptions. The Library source still matches until its load or side changes.
+
+`test_correction_preserves_reviewed_workout_choices` checks both copies of Knee Tendon Conditioning retain Wall Sit at option index one for 30 seconds with no extra equipment, even when the renamed catalog entry requires a bench. The stored prescription is checked on SQLite and PostgreSQL.

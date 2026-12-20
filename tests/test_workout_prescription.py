@@ -594,8 +594,13 @@ async def test_resume_from_detail_needs_no_new_choice(client, workout_with_exerc
 async def test_finished_session_keeps_name_and_progress_after_rename(
     client, db_session, workout_with_exercise
 ):
+    from app.exercise_catalog import CORE_EXERCISES, catalog_rows
+    from app.services.official_exercises import seed_exercises
+
     source = workout_with_exercise
     lift = source["exercise"]
+    lift.official_key = "Barbell Bench Press"
+    await db_session.commit()
     workout = f"/programs/{source['program'].id}/workouts/{source['workout'].id}"
     session = (await client.post(workout + "/start")).headers["location"]
     set_id = re.search('data-set-url="([^"]+)"', (await client.get(session)).text)[1]
@@ -605,8 +610,19 @@ async def test_finished_session_keeps_name_and_progress_after_rename(
         )
     ).status_code == 200
     assert (await client.post(session + "/finish")).status_code == 303
-    lift.name = "Corrected press"
+    edited = source["workout_exercise"]
+    edited.notes = "Use a close grip"
+    edited.reps = 11
     await db_session.commit()
+    active = (await client.post(workout + "/start")).headers["location"]
+    await seed_exercises(
+        db_session, catalog_rows([dict(CORE_EXERCISES[0], name="Corrected press")])
+    )
+    await db_session.commit()
+    resumed = (await client.get(active)).raise_for_status().text
+    assert "Regression Exercise" in resumed and 'data-suggestion="11"' in resumed
+    await db_session.refresh(edited)
+    assert edited.notes == "Use a close grip" and edited.reps == 11
     detail = (await client.get(session)).text
     assert "Regression Exercise" in detail
     progress = (await client.get(f"/progress/exercises?exercise_id={lift.id}")).text

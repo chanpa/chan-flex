@@ -39,3 +39,5 @@ At 390px, `test_matching_private_and_shared_walks` checks that Private is fully 
 `test_plank_upgrade_ignores_unrelated_legacy_names` checks both Plank variants on SQLite with occupied legacy names, with and without original catalog entries. It checks the replacement links, copied muscles and descriptions, and exact restoration on downgrade. `test_plank_review_preserves_rep_history` checks only the linked Exercise offers target review even when the archived label needs a suffix.
 
 `test_discover_and_prescribe_official_hold` finds the dynamic Tricep Pushdown and timed Cable Triceps Pushdown Hold in the Workout picker, submits the timed selection and verifies its name and 30-second target on reopening the personal Workout. This selection is covered through HTTP only.
+
+`test_finished_session_keeps_name_and_progress_after_rename` synchronizes a press correction and reloads the personal prescription. It keeps the edited 11 reps and grip note. This case uses SQLite.

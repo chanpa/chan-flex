@@ -24,8 +24,8 @@ def original_selection(selection):
     return json.loads(fixture.read_text(encoding="utf-8"))
 
 
-def report(added, skipped):
-    return f"Done — {added} exercises added, {skipped} skipped."
+def report(added, existing):
+    return f"Done — {added} exercises added, {existing} existing."
 
 
 def seed(tmp_path, selection, database_name="test.db"):
@@ -410,7 +410,8 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
         )
         assert descriptions == {
             "step": old if customized else corrected,
-            "alias": edited if customized else corrected,
+            # Only the creatorless alias is bound when the original is personal.
+            "alias": corrected,
         }
         assert db.execute(
             "SELECT requirements FROM exercises WHERE id='custom'"

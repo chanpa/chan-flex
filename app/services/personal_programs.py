@@ -18,7 +18,7 @@ from app.services.activity_types import (
     MEASUREMENT_UNITS,
     exercise_supported_measurements,
 )
-from app.services.exercise_revisions import compatible, reviewed_exercise
+from app.services.exercise_revisions import compatible, official_id, reviewed_exercise
 from app.services.plan_writes import PlanUnavailable
 from app.services.program_catalog import CatalogListing
 from app.services.published_workouts import (
@@ -217,13 +217,22 @@ async def _resolve_exercise_ids(
     folded = {alias.casefold() for aliases in candidates.values() for alias in aliases}
     shared_names = await db.scalars(select(Exercise.name).where(Exercise.is_shared))
     matching = [name for name in shared_names if name.casefold() in folded]
+    # Legacy Official templates used the original names as permanent keys.
+    definitions = {
+        name: DEFAULT_EXERCISES_BY_ID.get(official_id(name))
+        or DEFAULT_EXERCISES_BY_NAME.get(name)
+        for name in names
+        if source == "official"
+    }
+    keys = [row["official_key"] for row in definitions.values() if row]
     found = await db.scalars(
         select(Exercise).where(
             legacy_or_seed,
-            Exercise.name.in_(matching),
+            Exercise.name.in_(matching) | Exercise.official_key.in_(keys),
         )
     )
     existing = list(found)
+    bindings = {e.official_key: e for e in existing if e.official_key}
     exercise_ids = {}
     repository = ExerciseRepository(db)
     for name in sorted(names):
@@ -235,8 +244,15 @@ async def _resolve_exercise_ids(
                 )
             exercise_ids[name] = matches[0].id
             continue
-        definition = DEFAULT_EXERCISES_BY_NAME.get(name)
+        definition = definitions[name]
         if definition:
+            if bound := bindings.get(definition["official_key"]):
+                if not _matches_seed(bound, definition):
+                    raise PlanUnavailable(
+                        f'The published Exercise "{name}" is unavailable.'
+                    )
+                exercise_ids[name] = bound.id
+                continue
             aliases = {candidate.casefold() for candidate in candidates[name]}
             matches = [
                 e

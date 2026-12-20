@@ -31,3 +31,5 @@ After Finish, `test_separate_hold_prescription` returns to Sessions and checks z
 `test_plank_upgrade_retains_rep_targets_and_results` upgrades a SQLite installation, keeps the eight-rep target and seven completed reps on the old ID and binds Plank and Side Plank keys to the separate timed replacements. This historical fixture has not run on PostgreSQL.
 
 `test_upgrade_reserves_original_plank_ids` checks both original Plank and Side Plank IDs on SQLite and PostgreSQL. After correction, each archived rep row keeps its link to the seconds row, and only the seconds row receives the Official key.
+
+`test_finished_session_keeps_name_and_progress_after_rename` checks the Finished Session still displays the original name while Progress for the same ID shows the corrected name and 42 kg. This HTTP case uses SQLite.

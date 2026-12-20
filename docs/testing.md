@@ -213,8 +213,9 @@ Exercise definitions for all selections are maintained in
 [`app/exercise_catalog.py`](../app/exercise_catalog.py). Follow uses the same
 defaults when an Official Program needs a missing Exercise.
 
-Each run reports how many Exercises it added or skipped. An existing Official key
-keeps its ID, description and muscle roles. The default selection uses the same
+Each run reports how many Exercises it added and how many already existed.
+An existing Official key keeps its ID. The default selection applies corrections
+to existing Official Exercises using the same
 installer as production initialization and migration. Partial selections only
 add missing entries. Both `make dev` and `make reset`
 run `uv run python -m seed_catalog default` after migrations. On a fresh
@@ -244,6 +245,11 @@ Reps are the default. Use `strength_unit="seconds"` for a hold. Cardio needs
 an activity and empty muscles. Its activity determines supported measurements.
 The legacy core and PPL selections share definitions with a few inline
 `ppl` overrides. Leave versioned equipment and hold migration inputs unchanged.
+
+Set `description` or `instructions` explicitly to `None` to remove that guidance.
+Missing fields and blank text fail validation. Use `""` to clear a video.
+Full seeds and migrations replace the guidance and equipment for that key.
+Partial selections only add missing Exercises.
 
 Keep the key through a rename. Original keys use the original names, including
 Plank and Side Plank whose IDs reserve the timed versions. A new movement,

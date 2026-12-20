@@ -39,3 +39,5 @@
 `test_private_standalone_resume_and_archived_workout_history` reopens the same two sets after adding another Exercise. `test_simultaneous_starts_create_at_most_one_active_session` races Library and Program requests and checks one redirect and one Resume conflict.
 
 `test_catalog_session_survives_withdrawal` checks stale revision rejection, same-session retry, a conflicting copy start, recording 137 kg after withdrawal, private history and refusal of a new direct start. `test_catalog_workout_actions` starts with and without matching schedules at both widths. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_finished_session_keeps_name_and_progress_after_rename` resumes a second session after synchronizing an Official correction. It keeps the captured press name and 11-rep suggestion. This check uses SQLite and HTTP.

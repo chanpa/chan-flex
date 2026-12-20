@@ -52,7 +52,7 @@ def test_duplicate_key_cannot_be_hidden_by_a_rename():
         {"name": " "},
         {"key": ""},
         {"instructions": ""},
-        {"description": None},
+        {"description": " "},
         {"category": ExerciseCategory.CARDIO},
         {"equipment": None},
         {"requirements": ["bench"]},
@@ -179,3 +179,28 @@ def test_duplicate_display_name_cannot_silently_skip_a_seed():
     first = DEFINITIONS[0]
     with pytest.raises(ValueError, match="Duplicate Official name"):
         list(catalog_rows([first, dict(first, key="another-press")]))
+
+
+async def test_release_can_explicitly_clear_guidance(client, db_session):
+    from app.exercise_catalog import CORE_EXERCISES, catalog_rows
+    from app.services.official_exercises import seed_exercises
+
+    original = CORE_EXERCISES[0]
+    await seed_exercises(db_session, catalog_rows([original]))
+    await db_session.commit()
+    changed = dict(
+        original,
+        description=None,
+        instructions=None,
+        video_url="https://www.youtube.com/watch?v=new",
+    )
+    path = "/discover/exercises/" + official_id("Barbell Bench Press")
+    await seed_exercises(db_session, catalog_rows([changed]))
+    await db_session.commit()
+    detail = (await client.get(path)).raise_for_status().text
+    assert "watch?v=new" in detail
+    assert "foundational horizontal" not in detail
+    assert "Lie flat on the bench" not in detail
+    for field in ("description", "instructions"):
+        with pytest.raises(ValueError):
+            next(catalog_rows([{k: v for k, v in changed.items() if k != field}]))

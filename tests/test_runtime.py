@@ -3,7 +3,7 @@ import sys
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.application import create_app
@@ -215,3 +215,169 @@ async def test_discover_and_copy_installed_exercises(installation, login_as):
         ).all()
         assert {program is None for program, _ in choices} == {True, False}
         assert all(exercise_id in ids for _, exercise_id in choices)
+
+
+async def test_migration_corrects_discover_in_place(production, installation, login_as):
+    exercise_id = official_id("Barbell Squat")
+    path = f"/discover/exercises/{exercise_id}"
+    async with installation.begin() as db:
+        await db.execute(
+            text(
+                "INSERT INTO users (id,google_id,email) VALUES ('1','1','test@example.org')"
+            )
+        )
+        params = {"id": exercise_id}
+        await db.execute(
+            text("INSERT INTO saved_exercises (user_id,exercise_id) VALUES ('1',:id)"),
+            params,
+        )
+        await db.execute(
+            text("""
+            UPDATE exercises SET name='Old squat', description='Stale description',
+            instructions='Old cues', video_url='https://www.youtube.com/watch?v=old',
+            equipment='DUMBBELL', requirements='["dumbbell","bench"]'
+            WHERE id=:id
+        """),
+            params,
+        )
+        await db.execute(
+            text("DELETE FROM exercise_muscles WHERE exercise_id=:id"), params
+        )
+        await db.execute(
+            text("""
+            INSERT INTO exercise_muscles (exercise_id,muscle,role)
+            VALUES (:id,'CHEST','PRIMARY'),(:id,'QUADS','SECONDARY')
+        """),
+            params,
+        )
+    for _ in range(2):
+        result = run(production, "migrate")
+        assert result.returncode == 0, result.stderr
+        with TestClient(create_app()) as client:
+            login_as(client, "1")
+            search = "/discover/exercises?search="
+            assert (
+                path
+                in client.get(
+                    search + "Barbell+Squat&equipment=barbell&muscle=quads"
+                ).text
+            )
+            for query in (
+                "Old+squat",
+                "Squat&equipment=dumbbell",
+                "Squat&muscle=chest",
+            ):
+                assert path not in client.get(search + query).text
+            detail = client.get(path).raise_for_status().text
+            assert "The king of lower body exercises" in detail
+            assert "Brace core and initiate" in detail
+            assert "watch?v=old" not in detail and "Adjustable bench" not in detail
+            assert "Rack" in detail
+            assert path in client.get("/exercises/saved").text
+        async with installation.connect() as db:
+            assignments = await db.execute(
+                text("SELECT muscle,role FROM exercise_muscles WHERE exercise_id=:id"),
+                params,
+            )
+            muscles = dict(assignments.all())
+            assert muscles["QUADS"] == "PRIMARY" and muscles["GLUTES"] == "SECONDARY"
+            assert "CHEST" not in muscles
+
+
+@pytest.mark.parametrize(
+    ("key", "change"),
+    [
+        ("Wall Sit", "strength_unit='reps'"),
+        ("Outdoor Walking", "activity_type='RUNNING'"),
+        ("Outdoor Walking", "exercise_type='STRENGTH', activity_type=NULL"),
+    ],
+)
+async def test_migration_rejects_incompatible_binding(
+    production, installation, key, change
+):
+    async with installation.begin() as db:
+        await db.execute(
+            text(
+                "UPDATE exercises SET name='Earlier press' WHERE official_key='Barbell Bench Press'"
+            )
+        )
+        await db.execute(
+            text(f"UPDATE exercises SET {change} WHERE official_key=:key"), {"key": key}
+        )
+    result = run(production, "migrate")
+    assert result.returncode != 0
+    assert key in result.stderr and official_id(key) in result.stderr
+    async with installation.connect() as db:
+        assert (
+            await db.scalar(
+                text(
+                    "SELECT name FROM exercises WHERE official_key='Barbell Bench Press'"
+                )
+            )
+            == "Earlier press"
+        )
+
+
+async def test_correction_preserves_reviewed_workout_choices(installation, login_as):
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.db.models import Exercise, WorkoutExercise
+    from app.exercise_catalog import catalog_rows
+    from app.services.official_exercises import seed_exercises
+
+    sessions = async_sessionmaker(installation)
+    key = "Wall Sit"
+    original = next(row for row in DEFINITIONS if row["key"] == key)
+    correction = dict(original, name="Seated wall hold", requirements=["bench"])
+    async with installation.begin() as db:
+        await db.execute(
+            text(
+                "INSERT INTO users (id,google_id,email) VALUES ('1','1','test@example.org')"
+            )
+        )
+    async with sessions.begin() as db:
+        for shared in (True, False):
+            db.add(
+                Exercise(
+                    name=correction["name"],
+                    created_by="1",
+                    is_shared=shared,
+                    instructions="My own cue",
+                )
+            )
+    with TestClient(create_app(), follow_redirects=False) as client:
+        login_as(client, "1")
+        for _ in range(2):
+            copy = client.post(
+                "/discover/workouts/tendon-knee/copy", data={"revision": 1}
+            )
+            assert copy.status_code == 303, copy.text
+            async with sessions.begin() as db:
+                await seed_exercises(db, catalog_rows([correction]))
+    async with sessions() as db:
+        rows = (
+            await db.scalars(
+                select(WorkoutExercise).where(
+                    WorkoutExercise.exercise_id == official_id(key)
+                )
+            )
+        ).all()
+        assert len(rows) == 2
+        for choice in rows:
+            assert choice.option_index == 1 and choice.seconds == 30
+            assert choice.prescribed_name == key
+            assert choice.published_equipment["requirements"] == []
+            assert choice.reviewed_exercise["requirements"] == []
+        exercises = (
+            await db.scalars(
+                select(Exercise).where(Exercise.name == correction["name"])
+            )
+        ).all()
+        assert len(exercises) == 3
+        official = next(e for e in exercises if e.official_key == key)
+        assert official.id == official_id(key) and official.requirements == ["bench"]
+        assert {
+            e.is_shared
+            for e in exercises
+            if e.created_by == "1" and e.instructions == "My own cue"
+        } == {False, True}
