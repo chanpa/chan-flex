@@ -2613,8 +2613,8 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
         browser = await playwright.chromium.launch()
         try:
             for width, name, workout in (
-                (390, "Full Body A/B", "Full Body A"),
-                (1280, "Upper / Lower", "Upper"),
+                (390, "Full Body A/B", "Full Body A · Squat and Bench"),
+                (1280, "Upper / Lower", "Upper · Bench and Row"),
             ):
                 context = await browser.new_context(
                     viewport={"width": width, "height": 800}

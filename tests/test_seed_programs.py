@@ -19,13 +19,14 @@ from app.db.models import (
     User,
     Workout,
     WorkoutExercise,
+    WorkoutListing,
     WorkoutSession,
 )
 from app.db.models.exercise import ExerciseMuscle
 from app.dependencies import get_db
 from app.isometric_exercises import HOLDS
 from app.services.exercise_revisions import official_id
-from app.official_program_templates_v2 import PROGRAMS
+from app.official_program_templates_v3 import PROGRAMS
 from app.repositories.program_repo import ProgramRepository
 from app.services.community_publication import snapshot_program
 from app.services.program_catalog import ProgramCatalog
@@ -468,15 +469,19 @@ async def test_official_previews_are_available_without_personal_copies(
         ),
         "/programs/discover/full-body-ab": (
             "Full Body A/B",
-            "Full Body A",
-            "Full Body B",
+            "Full Body A · Squat and Bench",
+            "Full Body B · Hinge and Press",
         ),
-        "/programs/discover/upper-lower": ("Upper / Lower", "Upper", "Lower"),
+        "/programs/discover/upper-lower": (
+            "Upper / Lower",
+            "Upper · Bench and Row",
+            "Lower · Squat and Hinge",
+        ),
         "/programs/discover/push-pull-legs": (
             "Push / Pull / Legs",
-            "Push",
-            "Pull",
-            "Legs",
+            "Push · Chest and Shoulders",
+            "Pull · Back and Biceps",
+            "Legs · Squats and Hinges",
         ),
         "/programs/discover/everyday-strength": (
             "Everyday Strength",
@@ -491,20 +496,20 @@ async def test_official_previews_are_available_without_personal_copies(
         "/programs/discover/core-and-balance": (
             "Core and Balance",
             "Floor-Based Core",
-            "Standing Control",
+            "Squats, Steps and Balance",
         ),
         "/programs/discover/beginner-5x5": (
             "Beginner 5×5",
-            "5×5 A",
-            "5×5 B",
+            "5×5 A · Bench and Row",
+            "5×5 B · Overhead Press and Deadlift",
         ),
         "/programs/discover/classic-body-part-split": (
             "Classic Body-Part Split",
-            "Chest",
-            "Back",
-            "Legs",
-            "Shoulders",
-            "Arms",
+            "Chest Presses and Flyes",
+            "Back Rows and Pulldowns",
+            "Legs · Quads and Hamstrings",
+            "Shoulder Press and Raises",
+            "Arms · Biceps and Triceps",
         ),
         "/programs/discover/power-hypertrophy-upper-lower": (
             "Power / Hypertrophy Upper / Lower",
@@ -628,13 +633,14 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
             "power-hypertrophy-upper-lower",
         }
         listing = await session.get(OfficialProgram, "full-body-ab")
-        assert listing.revision == 2
-        [prior] = listing.revisions
+        assert listing.revision == 3
+        prior, renamed_from = listing.revisions
+        assert renamed_from["revision"] == 2
         assert prior["revision"] == 1
         assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261221_tendon_health"
+            == "20261222_workout_names"
         )
 
 
@@ -1001,8 +1007,8 @@ async def test_every_official_position_fits_one_complete_setup(
         if listing.id == "tendon-health":
             assert_setup_fits("official", listing.name, workouts, available)
             continue
-        [prior] = listing.revisions
-        assert prior["revision"] == 1 and listing.revision == 2
+        prior = listing.revisions[0]
+        assert prior["revision"] == 1 and listing.revision == len(listing.revisions) + 1
         assert [[group[0].name for group in day.positions] for day in workouts] == [
             [row["name"] for row in day["exercises"]]
             for day in prior["snapshot"]["workouts"]
@@ -1035,12 +1041,12 @@ async def test_every_official_position_fits_one_complete_setup(
                 if options[0] == "Seated Cable Row":
                     assert (
                         "Underhand Barbell Row"
-                        if workout.name == "Back"
+                        if listing.id == "classic-body-part-split"
                         else "Barbell Row"
                     ) in options
                     assert (
                         "Chest-Supported Dumbbell Row"
-                        if workout.name == "Pull"
+                        if listing.id == "push-pull-legs"
                         else "Single Arm Dumbbell Row"
                     ) in options
                 for option in choices:
@@ -1058,6 +1064,30 @@ async def test_every_official_position_fits_one_complete_setup(
                             assert option.sets == (
                                 1 if "Deadlift" in option.name else 5
                             )
+
+
+async def test_official_workout_names_match_programs_and_preserve_snapshots(
+    seeded_programs,
+):
+    _, sessions = seeded_programs
+    async with sessions() as db:
+        for template in PROGRAMS:
+            program = await db.get(OfficialProgram, template.key)
+            for index, (day, expected) in enumerate(
+                zip(program.workouts, template.workouts, strict=True), 1
+            ):
+                listing = await db.get(WorkoutListing, f"{template.key}-{index}")
+                [standalone] = listing.snapshot["workouts"]
+                assert standalone["name"] == day["name"] == expected.name
+                if program.revision == 3:
+                    old_day = program.revisions[-1]["snapshot"]["workouts"][index - 1]
+                    assert day == {**old_day, "name": expected.name}
+                    if day["name"] != old_day["name"]:
+                        assert listing.revision == 2
+                        [original] = listing.revisions
+                        [old_listing] = original["workouts"]
+                        assert old_listing["name"] == old_day["name"]
+                        assert standalone == {**old_listing, "name": expected.name}
 
 
 async def test_official_revisions_survive_migration_round_trip(programs_before_holds):
@@ -1091,8 +1121,8 @@ async def test_official_upgrade_review_preserves_history(
     preview = f"/programs/discover/{key}"
     async with sessions.begin() as db:
         listing = await db.get(OfficialProgram, key)
-        [prior] = listing.revisions
-        assert prior["revision"] == 1 and listing.revision == 2
+        prior = listing.revisions[0]
+        assert prior["revision"] == 1 and listing.revision == len(listing.revisions) + 1
         listing.revision = 1
         listing.workouts = prior["snapshot"]["workouts"]
         listing.progression = prior["snapshot"]["progression"]
@@ -1137,7 +1167,7 @@ async def test_official_upgrade_review_preserves_history(
     restore = f"{copy}/restore"
     form = {"listing_id": key} if choice == "keep" else {}
     review = await client.post(restore, data=form)
-    assert "Review revision 2" in review.text
+    assert "Review revision 3" in review.text
     published, private = review.text.split("Your private edits")
     assert "Goblet Squat" in published and "Earlier value unavailable" not in published
     assert "Private day" in private.split("What adopting would change")[0]
@@ -1153,9 +1183,9 @@ async def test_official_upgrade_review_preserves_history(
     if choice == "adopt":
         async with sessions.begin() as db:
             listing = await db.get(OfficialProgram, key)
-            listing.revision = 3
+            listing.revision = 4
         stale = await client.post(restore, data=confirm(review))
-        assert stale.status_code == 409 and "Review revision 3" in stale.text
+        assert stale.status_code == 409 and "Review revision 4" in stale.text
         async with sessions.begin() as db:
             plan = await db.get(Program, copy.split("/")[-1])
             plan.name = "Edited again"
@@ -1164,6 +1194,7 @@ async def test_official_upgrade_review_preserves_history(
     assert (await client.post(restore, data=confirm(review))).status_code == 303
     detail = await client.get(copy)
     assert ("Private day" in detail.text) == (choice == "keep")
+    assert ("5×5 A · Bench and Row" in detail.text) == (choice == "adopt")
     current = workout_links(detail)[0]
     assert ("Goblet Squat" in (await client.get(current)).text) == (choice == "adopt")
     result = await client.get(history)
@@ -1172,7 +1203,7 @@ async def test_official_upgrade_review_preserves_history(
     )
     async with sessions() as db:
         plan = await db.get(Program, copy.split("/")[-1])
-        assert plan.source_revision == (1 if choice == "keep" else 3)
+        assert plan.source_revision == (1 if choice == "keep" else 4)
         assert plan.schedule == (
             {"Monday": first.split("/")[-1]} if choice == "keep" else {}
         )
@@ -1310,13 +1341,14 @@ async def test_official_workout_can_be_copied_independently(
     assert page.status_code == 200
     for value in (
         "Official Workout",
+        "Full Body A · Squat and Bench",
         "By Chan Flex",
         "Required equipment",
         ">or<",
         "Dumbbell",
     ):
         assert value in page.text
-    result = await anonymous_client.post(url + "/copy", data={"revision": "1"})
+    result = await anonymous_client.post(url + "/copy", data={"revision": "2"})
     copy = result.headers["location"]
     assert copy in (await anonymous_client.get("/workouts")).text
     preview = await anonymous_client.post(

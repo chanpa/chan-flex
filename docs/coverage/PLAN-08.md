@@ -4,7 +4,7 @@
 
 `test_official_program_discovery_from_programs` opens the Supplementary list with new and existing accounts at both widths.
 
-`test_publish_workout_variation_on_phone` copies Full Body A, reviews Chan Flex credit and a private swimming alternative, confirms publication, withdraws through Published Workouts and republishes at the original address with frequency advice intact.
+`test_publish_workout_variation_on_phone` copies Full Body A · Squat and Bench, reviews Chan Flex credit and a private swimming alternative, confirms publication, withdraws through Published Workouts and republishes at the original address with frequency advice intact.
 
 `test_setup_inventories` opens the inventory at 390 and 1280 px in Chromium. It checks Bodyweight needs no gear, bands list an anchor and Full gym lists machines and cables. It filters Full Body A/B by Full gym and opens the same inventory on the preview.
 
@@ -42,7 +42,7 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 
 `test_restore_one_recommendation` opens a fixture Official preview on a phone and finds both three-day recommendations before a Regular Workout. The production Official catalog has no optional plans. These checks use SQLite. PostgreSQL remains unverified locally.
 
-`test_official_workout_can_be_copied_independently` opens Full Body A after a fresh migration and checks Official and Chan Flex credit, alternative separators and dumbbell requirements. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+`test_official_workout_can_be_copied_independently` opens Full Body A · Squat and Bench after a fresh migration and checks Official and Chan Flex credit, alternative separators and dumbbell requirements. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_private_workout_alternative_requires_current_consent` finds a Community Exercise by name, rejects a mismatched source and setup, and verifies that a dumbbell alternative fits. `test_catalog_workout_actions` searches Official Workouts by author with a setup and checks fit on mobile and desktop. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
 
@@ -51,3 +51,5 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 `test_tendon_program_preview` finds Tendon Health under All levels with each of the five equipment setups. It checks all six recommendations, alternatives, timed targets, rest and progression.
 
 Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.
+
+`test_official_workout_names_match_programs_and_preserve_snapshots` compares the standalone titles with the Official Programs and sample templates. For renamed Workouts it checks that both catalog revisions retain the old titles and only the names changed.

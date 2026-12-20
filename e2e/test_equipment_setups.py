@@ -37,7 +37,7 @@ async def test_discover_and_train_with_setup(browser_app, width, setup, other):
             copy = page.url
             await expect(selector).to_have_value(setup)
             await page.get_by_role(
-                "button", name="Start Full Body A", exact=True
+                "button", name="Start Full Body A · Squat and Bench", exact=True
             ).click()
 
             def bench(key):

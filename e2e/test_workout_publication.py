@@ -64,7 +64,9 @@ async def test_publish_workout_variation_on_phone(browser_app):
             await page.get_by_role("button", name="Preview all publications").click()
             await expect(page.get_by_text("Gentle kick").first).to_be_visible()
             await expect(
-                page.get_by_text("Variation based on Full Body A by Chan Flex")
+                page.get_by_text(
+                    "Variation based on Full Body A · Squat and Bench by Chan Flex"
+                )
             ).to_be_visible()
             await page.get_by_role("button", name="Confirm publication").click()
             await expect(page.get_by_text("By Mobile coach").first).to_be_visible()
