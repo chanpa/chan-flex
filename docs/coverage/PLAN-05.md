@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_supplementary_workout_settings` verifies that Remove from Program and Archive Workout both appear below the Exercise editor at 390px and 1280px, away from Start.
+
 On a phone, `test_remove_supplementary_workout` accepts the removal prompt,
 waits for the empty Program to load, checks that the Workout is absent and
 finds its link in Library.
@@ -24,6 +26,6 @@ finds its link in Library.
 
 `test_oldest_first_manual_archive_and_no_invented_history` and `test_fixed_dates_actions_and_restart` verify hidden reminders and rejected edits on archived Workouts and Programs through HTTP. Browser checks cover active reminders only.
 
-`test_private_standalone_resume_and_archived_workout_history` blocks Library archival during training, preserves the finished record and rejects another start after archival.
+`test_private_standalone_resume_and_archived_workout_history` blocks Library archival during training, preserves the finished record and rejects another start after archival. `test_count_sources_partial_and_standalone` checks an archived Library Workout offers Restore and hides both independent and Supplementary copy starts.
 
 `test_remove_to_library` verifies that removal blocks an active session, clears weekday scheduling, keeps the prescription in Library and the completed session in history and Program progress, and leaves the Program archive empty. `test_remove_scheduled_supplementary` checks that the reminder and role are cleared without archiving.

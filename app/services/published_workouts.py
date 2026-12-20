@@ -160,10 +160,16 @@ def schedule_label(rule: dict) -> str:
         label = "Manual only"
     elif mode == "weekdays":
         label = ", ".join(rule["weekdays"])
+    elif rule["every"] == 1:
+        label = {
+            "days": "Every day",
+            "weeks": "Every week",
+            "count": "After each Regular finish",
+        }[mode]
     else:
         unit = "Regular finishes" if mode == "count" else mode
         label = f"Every {rule['every']} {unit}"
-    if mode == "count":
+    if mode == "count" and "scope" in rule:
         label += {
             "same": " in this Program",
             "all": " across all followed Programs",

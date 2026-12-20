@@ -11,6 +11,11 @@
             <section class="border border-theme p-4 break-words min-w-0">
                 <h2 class="tag accent-text">{{ label }}</h2>
                 <h3 class="display text-xl font-bold">{{ workout.name }}</h3>
+                {% if loop.first and workout.source_revision %}
+                    <p class="text-faint text-sm">
+                        Copied revision {{ workout.source_revision[:8] }}
+                    </p>
+                {% endif %}
                 {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
                 {% for position,options in rows | groupby("workout_exercise.position") %}
                     <div class="mt-4">
