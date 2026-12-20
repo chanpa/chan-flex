@@ -65,3 +65,5 @@ Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 12
 `test_discover_and_copy_installed_exercises` follows Full Body A/B and copies Knee Tendon Conditioning on SQLite and PostgreSQL. Both kinds of Workout use installed IDs and leave the Exercise ID set unchanged.
 
 `test_follow_original_official_name_after_correction` follows a legacy Program using its original Dumbbell Bench Press name. The copy keeps the local ID and reviewed bench requirement without adding the reserved ID. On both databases `test_correction_preserves_reviewed_workout_choices` copies an Official Workout before and after the rename and both choices reference the same ID. The legacy follow case uses SQLite.
+
+`test_retirement_preserves_community_program` rejects a fresh follow and previously reviewed adoption with HTTP 409. Keeping the archived copy succeeds. Retirement-specific checks use service and HTTP tests only.

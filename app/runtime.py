@@ -71,13 +71,13 @@ async def schema(url):
 
 
 async def install_exercises(url):
-    from app.exercise_catalog import DEFAULT_EXERCISES
-    from app.services.official_exercises import seed_exercises
+    from app.exercise_catalog import DEFAULT_EXERCISES, RETIRED
+    from app.services.official_exercises import synchronize
 
     engine = create_async_engine(url)
     try:
         async with async_sessionmaker(engine).begin() as session:
-            await seed_exercises(session, DEFAULT_EXERCISES)
+            await synchronize(session, DEFAULT_EXERCISES, retired=RETIRED)
     finally:
         await engine.dispose()
 

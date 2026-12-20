@@ -4,16 +4,17 @@ import argparse
 import asyncio
 
 from app.db.cli import AsyncSessionLocal
-from app.exercise_catalog import SELECTIONS
-from app.services.official_exercises import seed_exercises
+from app.exercise_catalog import RETIRED, SELECTIONS
+from app.services.official_exercises import seed_exercises, synchronize
 
 
 async def seed(selection):
     exercises = SELECTIONS[selection]
     async with AsyncSessionLocal.begin() as session:
-        added = await seed_exercises(
-            session, exercises, additive=selection != "default"
-        )
+        if selection == "default":
+            added = await synchronize(session, exercises, retired=RETIRED)
+        else:
+            added = await seed_exercises(session, exercises, additive=True)
     print(f"Done — {added} exercises added, {len(exercises) - added} existing.")
 
 

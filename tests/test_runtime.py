@@ -381,3 +381,143 @@ async def test_correction_preserves_reviewed_workout_choices(installation, login
             for e in exercises
             if e.created_by == "1" and e.instructions == "My own cue"
         } == {False, True}
+
+
+async def test_retirement_restores_bookmark_and_identity(installation, login_as):
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.exercise_catalog import DEFAULT_EXERCISES
+    from app.services.official_exercises import seed_exercises, synchronize
+
+    sessions = async_sessionmaker(installation)
+    key = "Chin-Up"
+    remaining = [row for row in DEFAULT_EXERCISES if row["official_key"] != key]
+    path = f"/discover/exercises/{official_id(key)}"
+    async with installation.begin() as db:
+        await db.execute(
+            text(
+                "INSERT INTO users (id,google_id,email) VALUES ('1','1','test@example.org')"
+            )
+        )
+    with TestClient(create_app()) as client:
+        login_as(client, "1")
+        client.post(path + "/save").raise_for_status()
+        with pytest.raises(RuntimeError, match="Chin-Up"):
+            async with sessions.begin() as db:
+                await synchronize(db, remaining)
+        for retired in (True, True, False, False):
+            async with sessions.begin() as db:
+                if retired:
+                    await synchronize(db, remaining, retired={key: "reps"})
+                    await seed_exercises(db, DEFAULT_EXERCISES, additive=True)
+                else:
+                    await synchronize(db, DEFAULT_EXERCISES)
+            saved = client.get("/exercises/saved").raise_for_status().text
+            assert ("Unavailable" in saved) == retired
+            assert (f'href="{path}' in saved) != retired
+            assert (
+                path in client.get("/discover/exercises?search=Chin-Up").text
+            ) != retired
+            assert client.get(path).status_code == (404 if retired else 200)
+
+
+async def test_retirement_requires_coordinated_official_alternatives(installation):
+    from copy import deepcopy
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.db.models import OfficialProgram, WorkoutListing
+    from app.exercise_catalog import DEFAULT_EXERCISES
+    from app.services.official_exercises import synchronize
+
+    sessions = async_sessionmaker(installation)
+    remaining = [row for row in DEFAULT_EXERCISES if row["official_key"] != "Wall Sit"]
+
+    async def retire(db):
+        await synchronize(db, remaining, retired={"Wall Sit": "seconds"})
+
+    def replace(workouts):
+        updated = deepcopy(workouts)
+        for workout in updated:
+            for movement in workout["exercises"]:
+                for i, option in enumerate(movement.get("alternatives", [])):
+                    if option["name"] == "Wall Sit":
+                        movement["alternatives"][i] = replacement
+        return updated
+
+    async with sessions.begin() as db:
+        program = await db.get(OfficialProgram, "tendon-health")
+        previous = program.workouts
+        replacement = next(
+            option
+            for workout in previous
+            for movement in workout["exercises"]
+            for option in movement.get("alternatives", [])
+            if option["name"] == "Spanish Squat Hold"
+        )
+    with pytest.raises(RuntimeError, match="tendon-health.*Wall Sit"):
+        async with sessions.begin() as db:
+            await retire(db)
+    async with sessions.begin() as db:
+        program = await db.get(OfficialProgram, "tendon-health")
+        program.revisions = [{"workouts": previous}]
+        program.workouts = replace(previous)
+    with pytest.raises(RuntimeError, match="tendon-.*Wall Sit"):
+        async with sessions.begin() as db:
+            await retire(db)
+    async with sessions.begin() as db:
+        for key in ("tendon-knee", "tendon-lower-body"):
+            listing = await db.get(WorkoutListing, key)
+            listing.revisions = [listing.snapshot]
+            listing.snapshot = {
+                **listing.snapshot,
+                "workouts": replace(listing.snapshot["workouts"]),
+            }
+        await retire(db)
+    async with sessions() as db:
+        assert (await db.get(OfficialProgram, "tendon-health")).revisions[0][
+            "workouts"
+        ] == previous
+        assert "Wall Sit" in str(
+            (await db.get(WorkoutListing, "tendon-knee")).revisions
+        )
+
+
+async def test_retirement_prevents_stale_follow_and_new_choices(installation, login_as):
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.db.models import OfficialProgram
+    from app.exercise_catalog import DEFAULT_EXERCISES
+    from app.services.official_exercises import synchronize
+
+    sessions = async_sessionmaker(installation)
+    key = "Chin-Up"
+    remaining = [row for row in DEFAULT_EXERCISES if row["official_key"] != key]
+    async with sessions.begin() as db:
+        await db.execute(
+            text(
+                "INSERT INTO users (id,google_id,email) VALUES ('1','1','test@example.org')"
+            )
+        )
+        await synchronize(db, remaining, retired={key: "reps"})
+        # Simulate an outdated process with an old publication and seed defaults.
+        db.add(
+            OfficialProgram(
+                id="old",
+                name="Earlier",
+                description="",
+                progression="",
+                workouts=[
+                    {"name": "Pull", "exercises": [{"name": key, "sets": 1, "reps": 5}]}
+                ],
+            )
+        )
+    with TestClient(create_app(), follow_redirects=False) as client:
+        login_as(client, "1")
+        assert client.post("/discover/programs/old/follow").status_code == 409
+        source = client.post("/workouts", data={"name": "New"}).headers["location"]
+        response = client.post(
+            source + "/exercises",
+            data={"exercise_id": official_id(key), "sets": 1, "reps": 5},
+        )
+        assert response.status_code == 404
+        assert client.get("/discover/exercises/" + official_id(key)).status_code == 404

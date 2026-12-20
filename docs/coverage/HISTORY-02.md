@@ -33,3 +33,5 @@ After Finish, `test_separate_hold_prescription` returns to Sessions and checks z
 `test_upgrade_reserves_original_plank_ids` checks both original Plank and Side Plank IDs on SQLite and PostgreSQL. After correction, each archived rep row keeps its link to the seconds row, and only the seconds row receives the Official key.
 
 `test_finished_session_keeps_name_and_progress_after_rename` checks the Finished Session still displays the original name while Progress for the same ID shows the corrected name and 42 kg. This HTTP case uses SQLite.
+
+`test_retirement_keeps_training_but_blocks_distribution` finds the recorded 137 kg on the Finished Session after retirement. Restoration of the original ID is tested separately from session detail. Retirement-specific checks use service and HTTP tests only.

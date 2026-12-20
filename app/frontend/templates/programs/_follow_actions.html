@@ -1,4 +1,10 @@
-{% if not actions.is_author and not actions.followed_copy and (setup in setup_labels or listing.is_tendon_health) %}
+{% if retired %}
+    <p role="status" class="my-6">
+        {{ retired }} is retired. Following and adopting updates are unavailable
+        until the author replaces it or the Exercise returns.
+    </p>
+{% endif %}
+{% if not retired and not actions.is_author and not actions.followed_copy and (setup in setup_labels or listing.is_tendon_health) %}
     {% include "programs/_setup.html" %}
     {% if listing.is_tendon_health %}
         {% include "programs/_routine_selection.html" %}
@@ -18,7 +24,7 @@
         <a class="btn-primary" href="/programs/{{ actions.followed_copy.id }}"
             >Already following · Open your Program</a
         >
-    {% else %}
+    {% elif not retired %}
         <form
             id="setup-form"
             method="post"

@@ -15,3 +15,5 @@ Manual Chromium checks on December 20, 2026 used a fresh install at 390 pixels a
 `test_tendon_follow` restores the archived Program and checks the retained hold, private schedules and dates from the individual Workout previews.
 
 Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.
+
+`test_retirement_requires_coordinated_official_alternatives` verifies Tendon Health and both affected Workout listings require a replacement. `test_retirement_keeps_training_but_blocks_distribution` starts a retained Library copy after retirement. The latter uses a rep-based Workout and leaves timed routines untested. Retirement-specific checks use service and HTTP tests only.

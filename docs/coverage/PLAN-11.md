@@ -33,3 +33,5 @@ The Community case of `test_verified_requirements_per_option` distinguishes a co
 `test_restore_one_of_two_placements` checks that a second account sees three Regular sessions per week alongside three-day and seven-day recommendations. `test_supplementary_only_publication_and_private_copy` compares the original all-Programs count with the new Program-only count. These checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_reports_and_copies_across_workout_revisions` denies an author report, confirms a reader’s first report, hides its reason from the author, rejects the obsolete revision and accepts a new report. The same address returns 404 during withdrawal and shows revision 3 after republication. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_retirement_preserves_community_program` and `test_retirement_keeps_training_but_blocks_distribution` identify the retired Exercise on both previews and remove blocked actions. Direct requests to follow, copy, place or start still fail. Retirement-specific checks use service and HTTP tests only.

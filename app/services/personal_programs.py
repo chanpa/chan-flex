@@ -97,7 +97,12 @@ async def _install_workouts(
 
 
 async def validate_publication(
-    db: AsyncSession, options: list[PublishedOption], source: Source
+    db: AsyncSession,
+    options: list[PublishedOption],
+    source: Source,
+    *,
+    by_id=DEFAULT_EXERCISES_BY_ID,
+    by_name=DEFAULT_EXERCISES_BY_NAME,
 ) -> dict:
     """Resolve and verify all options before installing any personal copies."""
     for option in options:
@@ -106,12 +111,12 @@ async def validate_publication(
                 f'The published Exercise "{option.name}" is unavailable.'
             )
     names = {option.name for option in options if not option.exercise}
-    ids = await _resolve_exercise_ids(db, names, source)
+    ids = await _resolve_exercise_ids(db, names, source, by_id, by_name)
     required = {option.exercise["id"] for option in options if option.exercise}
     reserved = {
-        identity: DEFAULT_EXERCISES_BY_ID[identity]
+        identity: by_id[identity]
         for identity in required
-        if source == "official" and identity in DEFAULT_EXERCISES_BY_ID
+        if source == "official" and identity in by_id
     }
     keys = [definition["official_key"] for definition in reserved.values()]
     existing = {
@@ -189,7 +194,7 @@ async def validate_publication(
 
 
 async def _resolve_exercise_ids(
-    db: AsyncSession, names: set[str], source: Source
+    db: AsyncSession, names: set[str], source: Source, by_id, by_name
 ) -> dict[str, str]:
     # A name alone cannot identify a Community publication.
     legacy_or_seed = and_(Exercise.is_shared, Exercise.source_id.is_(None))
@@ -219,8 +224,7 @@ async def _resolve_exercise_ids(
     matching = [name for name in shared_names if name.casefold() in folded]
     # Legacy Official templates used the original names as permanent keys.
     definitions = {
-        name: DEFAULT_EXERCISES_BY_ID.get(official_id(name))
-        or DEFAULT_EXERCISES_BY_NAME.get(name)
+        name: by_id.get(official_id(name)) or by_name.get(name)
         for name in names
         if source == "official"
     }
@@ -295,3 +299,27 @@ def _matches_seed(existing: Exercise, definition: dict) -> bool:
         )
         == measurements
     )
+
+
+async def retired_choice(db: AsyncSession, snapshot: dict) -> str | None:
+    """Identify a retired movement using the Community revision's reviewed name."""
+    retired = (
+        await db.execute(
+            select(Exercise.id, Exercise.name).where(
+                Exercise.official_key.is_not(None),
+                Exercise.is_shared,
+                Exercise.is_archived,
+            )
+        )
+    ).all()
+    if retired:
+        ids = {row.id for row in retired}
+        names = {row.name.casefold() for row in retired}
+        for workout in published_workouts(snapshot):
+            for option in workout.options().values():
+                if option.exercise:
+                    if option.exercise["id"] in ids:
+                        return option.name
+                elif option.name.casefold() in names:
+                    return option.name
+    return None

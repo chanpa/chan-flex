@@ -592,3 +592,56 @@ async def test_set_totals_count_each_position_once(
             assert "5 Sets" in text
         else:
             assert "Sets" not in text
+
+
+async def test_retirement_keeps_training_but_blocks_distribution(
+    client, anonymous_client, login_as, db_session, workout_with_exercise
+):
+    from app.services.official_exercises import synchronize
+
+    exercise = workout_with_exercise["exercise"]
+    exercise.official_key = exercise.name
+    viewer = User(google_id="viewer", email="viewer@example.org")
+    db_session.add(viewer)
+    await db_session.commit()
+    login_as(anonymous_client, viewer.id)
+    program = workout_with_exercise["program"]
+    original = f"/programs/{program.id}/workouts/{workout_with_exercise['workout'].id}"
+    source = (await client.post(original + "/save")).headers["location"]
+    publish = source + "/publish"
+    details = {"display_name": "Coach"}
+    form = {
+        **details,
+        "preview_digest": digest(await client.post(publish + "/preview", data=details)),
+    }
+    link = (await client.post(publish, data=form)).headers["location"]
+    reader = anonymous_client
+    copy = (await reader.post(link + "/copy", data={"revision": 1})).headers["location"]
+    private = (await reader.post("/programs", data={"name": "New plan"})).headers[
+        "location"
+    ]
+    session = (await reader.post(link + "/start", data={"revision": 1})).headers[
+        "location"
+    ]
+    await synchronize(db_session, [], retired={exercise.name: "reps"})
+    await db_session.commit()
+    log = re.search(r'data-set-url="([^"]+)"', (await reader.get(session)).text)[1]
+    assert (
+        await reader.post(log + "/log", data={"weight_kg": 137, "reps_completed": 7})
+    ).status_code == 200
+    await reader.post(session + "/finish")
+    assert "137.0<span" in (await reader.get(session)).text
+    page = (await reader.get(link)).text
+    assert "Regression Exercise is retired" in page
+    assert source in (await client.get(link)).text
+    for action in ("/copy", "/add", "/start"):
+        assert link + action not in page
+        response = await reader.post(
+            link + action, data={"revision": 1, "program_id": private.split("/")[-1]}
+        )
+        assert response.status_code == 409 and "unavailable" in response.text
+    blocked = await reader.post(
+        private + "/workouts/copy", data={"source_id": copy.split("/")[-1]}
+    )
+    assert blocked.status_code == 409
+    assert (await reader.post(copy + "/start")).status_code == 303

@@ -41,3 +41,5 @@
 `test_catalog_session_survives_withdrawal` checks stale revision rejection, same-session retry, a conflicting copy start, recording 137 kg after withdrawal, private history and refusal of a new direct start. `test_catalog_workout_actions` starts with and without matching schedules at both widths. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_finished_session_keeps_name_and_progress_after_rename` resumes a second session after synchronizing an Official correction. It keeps the captured press name and 11-rep suggestion. This check uses SQLite and HTTP.
+
+`test_retirement_keeps_training_but_blocks_distribution` logs a set and finishes a direct session after retirement. A new direct start fails with HTTP 409 while a previously copied Workout starts. Retirement-specific checks use service and HTTP tests only.

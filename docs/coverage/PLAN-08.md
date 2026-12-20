@@ -67,3 +67,5 @@ Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 12
 `test_official_workout_names_match_programs_and_preserve_snapshots` compares the standalone titles with the Official Programs and sample templates. For renamed Workouts it checks that both catalog revisions retain the old titles and only the names changed.
 
 `test_discover_and_copy_installed_exercises` opens Discover as the first account on SQLite and PostgreSQL and checks every installed Exercise link before following Full Body A/B or copying Knee Tendon Conditioning.
+
+On SQLite and PostgreSQL, `test_retirement_requires_coordinated_official_alternatives` rejects a retired Wall Sit alternative in Tendon Health and then in its independent Workouts. Replacing the current choices passes while the old revisions retain Wall Sit. Retirement-specific checks use service and HTTP tests only.

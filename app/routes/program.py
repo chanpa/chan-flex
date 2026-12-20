@@ -32,6 +32,7 @@ from app.services.program_catalog import (
     CatalogListing,
     ProgramCatalog,
 )
+from app.services.personal_programs import retired_choice
 from app.services.program_following import follow_program
 from app.services.program_lifecycle import (
     FollowingAction,
@@ -221,6 +222,7 @@ async def preview_catalog_program(
             {
                 **preview,
                 "comparison": comparison,
+                "retired": await retired_choice(db, listing.snapshot),
                 "from_published": from_published and actions.is_author,
                 "reported": request.query_params.get("reported") == "true"
                 and await has_report(db, current_user.id, listing_id, listing.revision),
