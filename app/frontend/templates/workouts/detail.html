@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "components/collections.html" import plan_breadcrumb %}
 {% from "exercises/_source.html" import exercise_label, exercise_link, reviewed_details %}
 {% from "sessions/_cardio.html" import measurements %}
 {% block title %}
@@ -11,96 +12,87 @@
     {% if workout.is_archived %}
         {% set parent = collection ~ '/archived' %}
     {% endif %}
-    <div class="top-container flex-wrap gap-3">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            /
-            <a href="/programs">Library</a>
-            /
-            <a href="{{ parent }}"
-                >{{ program.name if program else "Workouts" }}</a
-            >
-            /
-            <span class="breadcrumb-active">{{ workout.name }}</span>
-        </nav>
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-            {% if not program and not workout.is_archived %}
-                <a class="btn-ghost" href="/workouts/{{ workout.id }}/publish"
-                    >Publish Workout</a
-                >
-            {% endif %}
-            {% if program and available %}
-                <form
-                    method="post"
-                    action="{{ collection }}/{{ workout.id }}/remove"
-                    onsubmit="return confirm('Remove this workout from the program? It will stay in Library with its history. Its schedule and reminders will be cleared.')"
-                >
-                    <button class="btn-ghost text-xs sm:text-sm px-3 sm:px-4">
-                        Remove from Program
-                    </button>
-                </form>
-            {% endif %}
-            <form
-                method="post"
-                action="{{ collection }}/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
-                class="shrink-0"
-            >
-                <button
-                    type="submit"
-                    class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
-                >
-                    {{ "Restore Workout" if workout.is_archived else "Archive Workout" }}
-                </button>
-            </form>
-            <a
-                class="btn-ghost text-xs sm:text-sm px-3 sm:px-4"
-                href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to={% if program %}%2Fprograms%2F{{ program.id }}{% endif %}%2Fworkouts%2F{{ workout.id }}"
-                >View Workout Progress</a
-            >
-        </div>
+    <div class="top-container">
+        {{ plan_breadcrumb(program, workout.name, parent) }}
     </div>
 
-    <div class="mb-5 sm:mb-6">
-        {% from "workouts/_summary.html" import summary with context %}
-        {{ summary(workout, "Day " ~ workout.day_number if workout.day_number and workout.role == "regular" else "", workout.position_count) }}
-        {% if available %}
-            {% if program %}
-                <div class="flex flex-wrap items-center gap-3 my-4">
-                    <form
-                        method="post"
-                        action="{{ collection }}/{{ workout.id }}/save"
-                    >
-                        <button class="btn-ghost">Save to Library</button>
-                    </form>
-                    {% if workout.source_workout_id %}
-                        <a
-                            class="btn-ghost"
-                            href="/workouts/{{ workout.source_workout_id }}"
-                            >Library source · copied revision
-                            {{ workout.source_revision[:8] }}</a
-                        >
-                        <a
-                            class="btn-ghost"
-                            href="{{ collection }}/{{ workout.id }}/review"
-                            >Review source changes</a
-                        >
-                    {% endif %}
-                </div>
-            {% endif %}
-            {% if workout.role == "supplementary" %}
-                <p class="text-muted">Supplementary Workout</p>
-                {% include "workouts/_reminder.html" %}
-            {% endif %}
-            {% if not program and prescription_rows %}
+    {% from "workouts/_summary.html" import summary with context %}
+    {% from "workouts/_icons.html" import icon %}
+    {% set badge = "Supplementary Workout" if workout.role == "supplementary" else "Day " ~ workout.day_number if workout.day_number and workout.role == "regular" else "" %}
+    {{ summary(workout, badge, workout.position_count) }}
+
+    {% if program %}
+        {% set status = program_status(program, current_user.timezone) %}
+        {% with paused_only=true %}
+            {% include "programs/_run.html" %}
+        {% endwith %}
+    {% endif %}
+    <div class="flex flex-wrap items-center gap-3 sm:gap-5 my-5 sm:my-6">
+        {% if workout.is_archived %}
+            <span class="tag text-muted">Archived Workout</span>
+            <form
+                method="post"
+                action="{{ collection }}/{{ workout.id }}/restore"
+            >
+                <button class="btn-primary">Restore Workout</button>
+            </form>
+        {% elif program and program.is_archived %}
+            <span class="tag text-muted">Program archived</span>
+        {% elif (program and status.can_start(workout)) or (not program and prescription_rows) %}
+            <form
+                method="post"
+                action="{{ collection }}/{{ workout.id }}/start"
+                class="grow sm:grow-0"
+            >
+                <button class="btn-primary min-h-11 w-full sm:px-8">
+                    {{ "▶ Start" if program else "Start independently" }}
+                </button>
+            </form>
+        {% endif %}
+        <a
+            class="btn-ghost inline-flex items-center gap-2 justify-center min-h-11 grow sm:grow-0"
+            aria-label="View Workout Progress"
+            href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to={% if program %}%2Fprograms%2F{{ program.id }}{% endif %}%2Fworkouts%2F{{ workout.id }}"
+        >
+            {{ icon("progress") }}
+            <span
+                ><span class="hidden sm:inline">View Workout </span
+                >Progress</span
+            >
+        </a>
+        {% if available and program %}
+            <div
+                class="workout-library-actions"
+                role="group"
+                aria-label="Library actions"
+            >
                 <form
                     method="post"
-                    action="{{ collection }}/{{ workout.id }}/start"
-                    class="mt-4"
+                    action="{{ collection }}/{{ workout.id }}/save"
                 >
-                    <button class="btn-primary">Start independently</button>
+                    <button>{{ icon("save") }} Save to Library</button>
                 </form>
-            {% endif %}
-            {% if placements %}
-                <h2 class="font-bold mt-4">Train a Supplementary copy</h2>
+                {% if workout.source_workout_id %}
+                    <a href="/workouts/{{ workout.source_workout_id }}"
+                        >{{ icon("source") }} Library source</a
+                    >
+                    <a href="{{ collection }}/{{ workout.id }}/review"
+                        >{{ icon("review") }} Review source changes</a
+                    >
+                {% endif %}
+            </div>
+        {% elif available %}
+            <a
+                class="btn-ghost sm:ml-auto"
+                href="/workouts/{{ workout.id }}/publish"
+                >Publish Workout</a
+            >
+        {% endif %}
+    </div>
+    {% if available and placements %}
+        <section class="mb-6">
+            <h2 class="font-bold mb-3">Train a Supplementary copy</h2>
+            <div class="flex flex-wrap gap-3">
                 {% for plan,copy in placements %}
                     <form
                         method="post"
@@ -112,84 +104,25 @@
                         </button>
                     </form>
                 {% endfor %}
-            {% endif %}
-            <details class="mt-4">
-                <summary class="btn-ghost cursor-pointer">Edit Workout</summary>
-                <form
-                    class="space-y-3 mt-4"
-                    method="post"
-                    action="{{ collection }}/{{ workout.id }}/edit"
-                >
-                    <label class="block"
-                        >Workout Name<input
-                            class="input-field"
-                            required
-                            maxlength="100"
-                            name="name"
-                            value="{{ workout.name }}"
-                    /></label>
-                    <label class="block"
-                        >Workout notes<textarea
-                            class="input-field"
-                            name="notes"
-                        >
-{{ workout.notes or '' }}</textarea
-                        >
-                    </label>
-                    {% if program %}
-                        <label class="block"
-                            >Program role
-                            <select class="input-field" name="role">
-                                <option
-                                    value="regular"
-                                    {% if workout.role == "regular" %}selected{% endif %}
-                                >
-                                    Regular
-                                </option>
-                                <option
-                                    value="supplementary"
-                                    {% if workout.role == "supplementary" %}selected{% endif %}
-                                >
-                                    Supplementary
-                                </option>
-                            </select>
-                        </label>
-                        <p class="text-muted text-sm">
-                            Supplementary Workouts are optional. Choosing this
-                            role clears weekday assignments and keeps future
-                            sessions out of rotation and rest advice.
-                        </p>
-                    {% endif %}
-                    <button class="btn-primary">Save Workout</button>
-                </form>
-            </details>
-        {% endif %}
-        {% if program %}
-            {% set status = program_status(program, current_user.timezone) %}
-            {% with paused_only=true %}
-                {% include "programs/_run.html" %}
-            {% endwith %}
-            {% if status.can_start(workout) %}
-                <form
-                    method="post"
-                    action="{{ collection }}/{{ workout.id }}/start"
-                    class="mt-5 sm:mt-6"
-                >
-                    <button
-                        type="submit"
-                        class="btn-primary min-h-11 w-full sm:w-auto sm:px-6"
-                    >
-                        ▶ Start
-                    </button>
-                </form>
-            {% elif workout.is_archived %}
-                <span class="tag text-muted">Archived Workout</span>
-            {% elif program.is_archived %}
-                <span class="tag text-muted">Program archived</span>
-            {% endif %}
-        {% endif %}
-    </div>
+            </div>
+        </section>
+    {% endif %}
+    {% if available %}
+        {% include "workouts/_settings.html" %}
+    {% endif %}
 
+    {% if prescription_rows %}
+        <div class="flex items-center justify-between gap-3 mb-4 sm:mb-5">
+            <h2 class="display font-bold text-2xl sm:text-3xl uppercase">
+                Exercises
+            </h2>
+            {% if available and not add_form %}
+                <a class="btn-ghost text-sm" href="#exercise-editor"
+                    >+ Add Exercise</a
+                >
+            {% endif %}
+        </div>
+    {% endif %}
     <!-- Exercise list -->
     <div class="card-stack mb-6 sm:mb-10">
         {% for position, options in prescription_rows | groupby("workout_exercise.position") %}
@@ -220,7 +153,7 @@
                                 <div
                                     class="flex items-start justify-between gap-2 mb-2"
                                 >
-                                    <div class="min-w-0">
+                                    <div class="flex-1 min-w-0">
                                         <div
                                             class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-1"
                                         >
@@ -228,7 +161,7 @@
                                             {{ exercise_link(we.exercise, label, "text-lg sm:text-2xl min-w-0 break-words") }}
                                             {% if available %}
                                                 <div
-                                                    class="flex flex-wrap items-center gap-2"
+                                                    class="flex flex-wrap items-center gap-2 lg:ml-auto"
                                                 >
                                                     {% if first_choice %}
                                                         <a
@@ -313,7 +246,7 @@
                                             <button
                                                 type="submit"
                                                 aria-label="Remove {{ label }}"
-                                                class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl bg-transparent border-0 cursor-pointer"
+                                                class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl size-9 -mr-2 bg-transparent border-0 cursor-pointer"
                                             >
                                                 ×
                                             </button>
@@ -519,7 +452,10 @@
 
     {% if available %}
         <!-- Add exercise -->
-        <div id="exercise-editor" class="border border-theme p-4 sm:p-6">
+        <div
+            id="exercise-editor"
+            class="scroll-mt-20 border border-theme p-4 sm:p-6"
+        >
             <div
                 class="flex flex-wrap items-center justify-between gap-4 mb-4 sm:mb-5"
             >
@@ -998,5 +934,26 @@
             );
             if (selectedExercise) selectExercise(selectedExercise, true);
         </script>
+    {% endif %}
+    {% if not workout.is_archived %}
+        <div
+            class="mt-8 border-t border-subtle pt-6 flex flex-wrap items-center gap-3"
+        >
+            {% if program and available %}
+                <form
+                    method="post"
+                    action="{{ collection }}/{{ workout.id }}/remove"
+                    onsubmit="return confirm('Remove this workout from the program? It will stay in Library with its history. Its schedule and reminders will be cleared.')"
+                >
+                    <button class="btn-ghost">Remove from Program</button>
+                </form>
+            {% endif %}
+            <form
+                method="post"
+                action="{{ collection }}/{{ workout.id }}/archive"
+            >
+                <button class="btn-ghost">Archive Workout</button>
+            </form>
+        </div>
     {% endif %}
 {% endblock %}

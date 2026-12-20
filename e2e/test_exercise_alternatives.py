@@ -895,6 +895,9 @@ async def test_reuse_workout_and_review_library_changes(browser, browser_app):
         )
         await page.get_by_role("button", name="Add editable copy").click()
         await expect(page.get_by_text("Review source changes")).to_be_visible()
+        await expect(page.get_by_role("link", name="Library source")).to_have_text(
+            "Library source"
+        )
         for width in (1280, 390):
             await page.set_viewport_size({"width": width, "height": 844})
             actions = [
@@ -929,6 +932,9 @@ async def test_reuse_workout_and_review_library_changes(browser, browser_app):
             page.get_by_text("Dumbbell Bench Press", exact=True)
         ).to_have_count(0)
         await page.get_by_text("Review source changes").click()
+        await expect(
+            page.get_by_text(re.compile(r"Copied revision [0-9a-f]{8}"))
+        ).to_be_visible()
         await expect(page.get_by_text("or Dumbbell Bench Press")).to_be_visible()
         await page.get_by_role("button", name="Adopt source changes").click()
         await expect(page).to_have_url(placement)
@@ -975,6 +981,91 @@ async def test_separate_plank_correction(browser, browser_app, width):
         assert await page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"
         )
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_supplementary_workout_settings(browser, browser_app, width):
+    name = f"Schedule {width}"
+    async with private_workout(browser, browser_app, name) as (page, _):
+        await page.set_viewport_size({"width": width, "height": 844})
+        await prescribe(page, "Barbell Bench Press")
+        await page.get_by_text("Edit Workout", exact=True).click()
+        await page.get_by_label("Program role").select_option("supplementary")
+        await page.get_by_role("button", name="Save Workout", exact=True).click()
+        settings = page.get_by_role("region", name="Workout settings")
+        start = page.get_by_role("button", name="▶ Start")
+        await expect(start).to_be_in_viewport(ratio=1)
+        assert (await start.bounding_box())["y"] < (await settings.bounding_box())["y"]
+        editor = await page.locator("#exercise-editor").bounding_box()
+        for action in ("Remove from Program", "Archive Workout"):
+            box = await page.get_by_role("button", name=action).bounding_box()
+            assert box["y"] >= editor["y"] + editor["height"]
+
+        private = settings.locator("summary").filter(has_text="Private schedule")
+        public = settings.locator("summary").filter(
+            has_text="Publication recommendation"
+        )
+        await expect(private).to_contain_text("Manual only")
+        await private.click()
+        mode = settings.get_by_label("Reminder cadence")
+        interval = settings.get_by_label("Interval size")
+        scope = settings.get_by_label("Count Regular finishes from")
+        first = settings.get_by_label("First due date")
+        await expect(interval).to_be_hidden()
+        await expect(first).to_be_hidden()
+        await expect(scope).to_be_hidden()
+        await settings.get_by_label("Preferred placement").select_option("before")
+        await mode.select_option("count")
+        await interval.fill("4")
+        await first.fill("2033-01-15")
+        await scope.select_option("same")
+        await expect(settings.get_by_role("checkbox")).to_have_count(0)
+        await scope.select_option("selected")
+        await settings.get_by_role("checkbox", name=name).check()
+        await settings.get_by_role("button", name="Save schedule").click()
+        await expect(private).to_contain_text(
+            "Every 4 Regular finishes across selected Programs"
+        )
+        await expect(public).to_contain_text("Manual only")
+
+        await public.click()
+        await settings.get_by_label("Recommended cadence").select_option("weekdays")
+        await expect(settings.get_by_label("Recommended interval")).to_be_hidden()
+        await settings.get_by_role("button", name="Save recommendation").click()
+        monday = settings.get_by_role("checkbox", name="Monday")
+        await expect(monday).to_be_focused()
+        await monday.press("Space")
+        await settings.get_by_role("checkbox", name="Friday").check()
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        await settings.get_by_role("button", name="Save recommendation").click()
+        await expect(public).to_contain_text("Monday, Friday")
+        await private.click()
+        await expect(first).to_have_value("2033-01-15")
+        await expect(scope).to_have_value("selected")
+        await expect(settings.get_by_role("checkbox", name=name)).to_be_checked()
+        await expect(settings.get_by_label("Preferred placement")).to_have_value(
+            "before"
+        )
+        await interval.fill("0")
+        await mode.select_option("weekdays")
+        await expect(interval).to_be_disabled()
+        await expect(scope).to_be_hidden()
+        await settings.get_by_role("checkbox", name="Wednesday").check()
+        await settings.get_by_role("button", name="Save schedule").click()
+        await expect(private).to_contain_text("Wednesday")
+        await expect(public).to_contain_text("Monday, Friday")
+        await private.click()
+        async with page.expect_event("dialog") as confirmation:
+            await settings.get_by_role("button", name="Reset schedule").click()
+        assert "Your saved cadence stays the same" in (await confirmation.value).message
+        await expect(private).to_have_text("Private schedule Wednesday")
+        await private.click()
+        await expect(first).to_have_value("")
+        await expect(settings.get_by_label("Preferred placement")).to_have_value(
+            "either"
+        )
+        await page.get_by_role("link", name="+ Add Exercise").click()
+        await expect(page.get_by_placeholder("Search exercises...")).to_be_in_viewport()
 
 
 async def test_manage_supplementary_reminder(browser, browser_app):

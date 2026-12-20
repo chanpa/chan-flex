@@ -2,7 +2,9 @@
 
 ## Current browser evidence
 
-`test_reuse_workout_and_review_library_changes` measures the space between Save to Library, the source link, Review source changes and Edit Workout at 390px and 1280px.
+`test_reuse_workout_and_review_library_changes` measures the space between Save to Library, the source link, Review source changes and Edit Workout at 390px and 1280px. It checks the source link uses just the Library source label and the review shows the copied revision.
+
+`test_supplementary_workout_settings` checks Start is fully in view above settings and follows + Add Exercise to the search field at both widths. A local Chromium check with a four-Exercise, five-set Supplementary Workout verified the role and totals together in both themes and no horizontal scrolling from 320px to 1280px.
 
 `test_plans_two_walks_around_a_lift` reloads the mixed Workout and verifies ordered targets, units, notes and the strength prescription. `test_contextual_progress_shortcuts_and_return_navigation` opens the selected Workout's Progress view and returns to its detail. The mixed-session journey reopens the Workout and checks the last cardio results.
 

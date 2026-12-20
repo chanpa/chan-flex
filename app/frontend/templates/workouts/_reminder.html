@@ -1,126 +1,200 @@
-{% for public in [false,true] %}
-    {% set state=workout.reminder or {} %}
-    {% set rule=(workout.recommendation or {}) if public else state.get("rule",{}) %}
-    {% if not public and rule.mode == "manual" and not rule.placement and workout.recommendation and workout.recommendation.mode == "days" %}
-        {% set rule=dict(workout.recommendation, mode="manual") %}
-    {% endif %}
-    <details class="mt-4">
-        <summary class="btn-ghost cursor-pointer">
-            {{ "Publication recommendation" if public else "Private schedule" }}
+{% from "components/ui.html" import checkbox_option %}
+{% set state = workout.reminder or {} %}
+{% for public in [false, true] %}
+    {% set rule = (workout.recommendation or {}) if public else state.get("rule", {}) %}
+    <details>
+        <summary>
+            {{ icon("globe" if public else "calendar") }}
+            <span
+                >{{ "Publication recommendation" if public else "Private schedule" }}</span
+            >
+            <small>{{ rule|schedule_label }}</small>
         </summary>
+        {% if not public and rule.mode == "manual" and not rule.placement and workout.recommendation and workout.recommendation.mode == "days" %}
+            {% set rule = dict(workout.recommendation, mode="manual") %}
+        {% endif %}
         <form
             method="post"
             action="{{ collection }}/{{ workout.id }}/reminder"
-            class="mt-3 space-y-3"
+            class="grid gap-4 pb-5"
+            data-schedule
         >
-            <label class="block"
-                >{{ "Recommended cadence" if public else "Reminder cadence" }}
-                <select class="input-field" name="mode">
-                    {% for value,label in [('manual','Manual only'),('days','Calendar days'),('weeks','Calendar weeks'),('weekdays','Fixed weekdays'),('count','Regular finishes')] %}
-                        <option
-                            value="{{ value }}"
-                            {% if rule.mode==value %}selected{% endif %}
-                        >
-                            {{ label }}
-                        </option>
-                    {% endfor %}
-                </select></label
-            >
-            <label class="block"
-                >{{ "Recommended interval" if public else "Interval size" }}
-                (days, weeks or finishes)
-                <input
-                    class="input-field"
-                    type="number"
-                    min="1"
-                    max="9999"
-                    name="every"
-                    value="{{ rule.every or 1 }}"
-            /></label>
-            <fieldset class="flex flex-wrap gap-3">
-                <legend>Fixed weekdays only</legend>
-                {% for day in weekdays %}
-                    <label
-                        ><input
-                            type="checkbox"
-                            name="weekday"
-                            value="{{ day }}"
-                            {% if day in rule.weekdays %}checked{% endif %}
-                        />
-                        {{ day }}</label
-                    >
-                {% endfor %}
-            </fieldset>
-            {% if not public %}
-                <label class="block"
-                    >Count Regular finishes from
-                    <select class="input-field" name="scope">
-                        {% for value,label in [('same','This Program'),('all','All Followed Programs'),('selected','Selected Programs')] %}
+            <div class="workout-fields">
+                <label
+                    >{{ "Recommended cadence" if public else "Reminder cadence" }}
+                    <select class="select-field" name="mode">
+                        {% for value,label in [('manual','Manual only'),('days','Calendar days'),('weeks','Calendar weeks'),('weekdays','Fixed weekdays'),('count','Regular finishes')] %}
                             <option
                                 value="{{ value }}"
-                                {% if (rule.scope or default_scope)==value %}selected{% endif %}
+                                {% if rule.mode == value %}selected{% endif %}
                             >
                                 {{ label }}
                             </option>
                         {% endfor %}
-                    </select></label
-                >
-                <fieldset class="flex flex-wrap gap-3">
-                    <legend>Selected Programs only</legend>
-                    {% for id,name in program_choices %}
-                        <label class="break-words"
-                            ><input
-                                type="checkbox"
-                                name="program"
-                                value="{{ id }}"
-                                {% if id in rule.programs %}checked{% endif %}
-                            />
-                            {{ name }}</label
-                        >
-                    {% endfor %}
-                </fieldset>
-                <label class="block"
-                    >First due date (optional)
+                    </select>
+                </label>
+                <label data-modes="days weeks count">
+                    <span
+                        >{{ "Recommended interval" if public else "Interval size" }}
+                        <span class="text-faint font-normal" data-unit></span>
+                    </span>
                     <input
-                        type="date"
                         class="input-field"
-                        name="first"
-                        value="{{ state.first or '' }}"
-                /></label>
-            {% endif %}<label class="block"
-                >{{ "Recommended placement" if public else "Preferred placement" }}
-                <select name="placement" class="input-field">
-                    {% for value,label in [('either','No preference'),('before','Before Regular Workout'),('after','After Regular Workout')] %}
-                        <option
-                            value="{{ value }}"
-                            {% if rule.placement==value %}selected{% endif %}
+                        type="number"
+                        min="1"
+                        max="9999"
+                        name="every"
+                        value="{{ rule.every or 1 }}"
+                    />
+                </label>
+                {% if not public %}
+                    <label data-modes="count"
+                        >Count Regular finishes from
+                        <select class="select-field" name="scope">
+                            {% for value,label in [('same','This Program'),('all','All Followed Programs'),('selected','Selected Programs')] %}
+                                <option
+                                    value="{{ value }}"
+                                    {% if (rule.scope or default_scope)==value %}selected{% endif %}
+                                    {% if value == "selected" and not program_choices %}disabled{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <fieldset data-modes="count" data-selected-programs>
+                        <legend>Selected Programs</legend>
+                        <div
+                            class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 wrap-anywhere"
                         >
-                            {{ label }}
-                        </option>
-                    {% endfor %}
-                </select></label
-            >
+                            {% for id,name in program_choices %}
+                                {{ checkbox_option("program", id, name, id in rule.programs) }}
+                            {% else %}
+                                <p class="text-muted">
+                                    Follow a Program to select it here.
+                                </p>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endif %}
+                <fieldset data-modes="weekdays">
+                    <legend>Repeat on</legend>
+                    <div class="grid grid-cols-7 gap-1 sm:gap-2">
+                        {% for day in weekdays %}
+                            <label class="weekday-option">
+                                <input
+                                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                    type="checkbox"
+                                    name="weekday"
+                                    aria-label="{{ day }}"
+                                    value="{{ day }}"
+                                    {% if day in rule.weekdays %}checked{% endif %}
+                                />
+                                {{ day[:3] }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <div class="workout-fields">
+                    {% if not public %}
+                        <label data-modes="days weeks weekdays count">
+                            <span
+                                >First due date
+                                <span class="text-faint font-normal"
+                                    >(optional)</span
+                                ></span
+                            >
+                            <input
+                                type="date"
+                                class="input-field"
+                                name="first"
+                                max="9700-01-01"
+                                value="{{ state.first or '' }}"
+                            />
+                        </label>
+                    {% endif %}
+                    <label
+                        >{{ "Recommended placement" if public else "Preferred placement" }}
+                        <select name="placement" class="select-field">
+                            {% for value,label in [('either','No preference'),('before','Before Regular Workout'),('after','After Regular Workout')] %}
+                                <option
+                                    value="{{ value }}"
+                                    {% if rule.placement==value %}selected{% endif %}
+                                >
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                </div>
+            </div>
             {% if public %}
-                <p class="text-muted">
-                    Preview this recommendation before publishing. Your private
-                    schedule, dates and linked Programs stay private.
+                <p class="text-muted text-sm">
+                    This recommendation appears in your publication preview.
+                    Your personal schedule, dates and linked Programs stay
+                    private.
                 </p>
-                <button class="btn-primary" name="action" value="recommend">
+                <button
+                    class="btn-primary sm:justify-self-start"
+                    name="action"
+                    value="recommend"
+                >
                     Save recommendation
                 </button>
             {% else %}
-                <p class="text-muted">
-                    Changing cadence or first date restarts the schedule. Reset
-                    keeps the rule and clears the first date, counts, deferrals
-                    and preferred placement.
+                <p class="text-muted text-sm">
+                    Changing the cadence or first due date restarts your
+                    schedule.
                 </p>
-                <button class="btn-primary">Save schedule</button>
-                {% if rule.mode and rule.mode!='manual' %}
-                    <button class="btn-ghost" name="action" value="reset">
-                        Reset schedule
-                    </button>
-                {% endif %}
+                <div
+                    class="flex flex-wrap gap-3 items-center max-[375px]:flex-col max-[375px]:items-stretch"
+                >
+                    <button class="btn-primary">Save schedule</button>
+                    {% if rule.mode and rule.mode != "manual" %}
+                        <button
+                            class="btn-ghost"
+                            name="action"
+                            value="reset"
+                            formnovalidate
+                            onclick="return confirm('Reset this schedule? Your saved cadence stays the same. This clears your first due date, counts, snoozes and preferred placement.')"
+                        >
+                            Reset schedule
+                        </button>
+                    {% endif %}
+                </div>
             {% endif %}
         </form>
     </details>
 {% endfor %}
+<script>
+    for (const form of document.querySelectorAll("form[data-schedule]")) {
+        const { mode, scope, every } = form.elements;
+        function updateFields() {
+            const cadence = mode.value;
+            const unit = cadence === "count" ? "finishes" : cadence;
+            form.querySelector("[data-unit]").textContent = "(" + unit + ")";
+            for (const field of form.querySelectorAll("[data-modes]")) {
+                const applicable = field.dataset.modes
+                    .split(" ")
+                    .includes(cadence);
+                field.hidden =
+                    !applicable ||
+                    (field.hasAttribute("data-selected-programs") &&
+                        scope.value !== "selected");
+                for (const input of field.querySelectorAll("input, select")) {
+                    input.disabled = field.hidden;
+                }
+                if (field.matches("fieldset")) {
+                    const first = field.querySelector("input");
+                    if (first)
+                        first.required =
+                            !field.hidden && !field.querySelector(":checked");
+                }
+            }
+            every.required = !every.disabled;
+        }
+        form.addEventListener("change", updateFields);
+        window.addEventListener("pageshow", updateFields);
+        updateFields();
+    }
+</script>

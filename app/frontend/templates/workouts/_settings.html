@@ -1,0 +1,73 @@
+<section
+    class="settings-list workout-settings border border-theme mb-6 sm:mb-8"
+    aria-label="Workout settings"
+>
+    {% if workout.role == "supplementary" %}
+        {% include "workouts/_reminder.html" %}
+    {% endif %}
+    <details>
+        <summary>
+            {{ icon("edit") }}
+            <span>Edit Workout</span>
+            <small
+                >{{ "Name, notes and role" if program else "Name and notes" }}</small
+            >
+        </summary>
+        <form
+            class="grid gap-4 pb-5"
+            method="post"
+            action="{{ collection }}/{{ workout.id }}/edit"
+        >
+            <div class="workout-fields">
+                <label
+                    >Workout Name
+                    <input
+                        class="input-field"
+                        required
+                        maxlength="100"
+                        name="name"
+                        value="{{ workout.name }}"
+                    />
+                </label>
+                {% if program %}
+                    <label
+                        >Program role
+                        <select class="select-field" name="role">
+                            <option
+                                value="regular"
+                                {% if workout.role == "regular" %}selected{% endif %}
+                            >
+                                Regular
+                            </option>
+                            <option
+                                value="supplementary"
+                                {% if workout.role == "supplementary" %}selected{% endif %}
+                            >
+                                Supplementary
+                            </option>
+                        </select>
+                    </label>
+                {% endif %}
+                <label class="full-row"
+                    >Workout notes
+                    <textarea
+                        class="input-field resize-y"
+                        name="notes"
+                        rows="3"
+                    >
+{{ workout.notes or '' }}</textarea
+                    >
+                </label>
+            </div>
+            {% if program %}
+                <p class="text-muted text-sm">
+                    Choosing Supplementary clears weekday assignments. Future
+                    sessions stay out of rotation and rest advice.
+                </p>
+            {% endif %}
+            <button class="btn-primary sm:justify-self-start">
+                Save Workout
+            </button>
+        </form>
+    </details>
+</section>

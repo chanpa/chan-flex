@@ -33,6 +33,37 @@ async def finish(client, path, empty=False):
     return session
 
 
+async def test_private_and_recommended_schedule_summaries(
+    client, workout_with_exercise
+):
+    path = await optional(client, workout_with_exercise["workout"])
+    await save(client, path, mode="count", every=1, scope="all", placement="after")
+    await save(client, path, action="recommend", mode="count", every=4)
+    detail = await client.get(path)
+    assert detail.status_code == 200
+    private, public = detail.text.split("Publication recommendation")
+    assert (
+        "After each Regular finish across all followed Programs · After Regular Workout"
+        in private
+    )
+    assert "<small>Every 4 Regular finishes</small>" in public
+    assert 'name="scope"' not in public and 'name="first"' not in public
+
+    await save(client, path, mode="days", every=1)
+    await save(client, path, action="recommend", mode="weeks", every=1)
+    detail = await client.get(path)
+    assert "Every day" in detail.text and "Every week" in detail.text
+
+    await save(
+        client, path, action="recommend", mode="days", every=3, placement="after"
+    )
+    await save(client, path, action="disable")
+    detail = await client.get(path)
+    private, public = detail.text.split("Publication recommendation")
+    assert "<small>Manual only</small>" in private
+    assert "Every 3 days · After Regular Workout" in public
+
+
 async def test_interval_across_midnight_and_clock_change(
     anonymous_client, login_as, user, workout_with_exercise
 ):
@@ -184,6 +215,10 @@ async def test_count_sources_partial_and_standalone(
         await save(client, same, action="tomorrow")
         await client.post(selected + "/delete", data={"intent": "delete_finished"})
         assert "Due " not in (await client.get("/")).text
+        assert (await client.post(source + "/archive")).status_code == 303
+        archived = (await client.get(source)).text
+        assert "Restore Workout" in archived
+        assert source + "/start" not in archived and same + "/start" not in archived
 
 
 async def test_oldest_first_manual_archive_and_no_invented_history(

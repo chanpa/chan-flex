@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_dashboard_trains_across_two_programs` checks the full Library / Programs / Program name path on New Workout and the saved Workout at 390px and 1280px. Selecting Programs opens the Unarchived collection at `/programs/mine`.
+
 `test_official_program_discovery_from_programs` verifies that the main Discover link opens Programs, the Discover breadcrumb in each catalog opens the chooser, all three choices reach the matching catalog on phone and desktop, and the Programs breadcrumb restores the filtered results.
 
 `test_official_program_discovery_from_programs` and `test_catalog_workout_actions` verify that Discover and Saved breadcrumbs end with the Program or Workout name on phone and desktop and that return links preserve the originating view.
@@ -18,7 +20,7 @@
 
 ## Other evidence and remaining checks
 
-`test_program_detail_breadcrumb` checks the Program name and both breadcrumb links. Library opens Current and Programs targets Unarchived or Archived according to the Program’s status.
+`test_program_detail_breadcrumb` checks the exact trail and link destinations on a Program and its Workout over HTTP. Library opens Current, Programs targets Unarchived or Archived according to the Program’s status, and the Program name opens the parent plan. `test_program_restore_keeps_independent_workout_archive` checks the link back to the parent’s Archived Workouts. `test_library_workout_breadcrumb` checks a standalone Workout stays under Library / Workouts.
 
 `test_published_links_to_archived_source_only_for_author` checks the Published return path for the public listing and update or republication form. `test_publish_workout_variation_on_phone` follows Back to Published after private Exercise approval and republication, then reopens the listing.
 

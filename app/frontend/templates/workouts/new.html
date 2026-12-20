@@ -1,19 +1,11 @@
 {% extends "base.html" %}
+{% from "components/collections.html" import plan_breadcrumb %}
 {% block title %}New Workout — {{ program.name if program else "Workouts" }}{% endblock %}
 
 {% block content %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
     <div class="top-container">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            /
-            <a href="/programs">Library</a>
-            /
-            <a href="{{ parent }}"
-                >{{ program.name if program else "Workouts" }}</a
-            >
-            /
-            <span class="breadcrumb-active">New Workout</span>
-        </nav>
+        {{ plan_breadcrumb(program, "New Workout", parent) }}
     </div>
 
     <div class="mb-6 sm:mb-10">
