@@ -11,17 +11,18 @@ from app.exercise_catalog import DEFINITIONS
 from app.services.exercise_revisions import official_id
 
 
-def run(environment, action):
+def run(environment, action, *, cwd=None):
     return subprocess.run(
         [sys.executable, "-m", "app.runtime", action],
         env=environment,
+        cwd=cwd,
         capture_output=True,
         text=True,
     )
 
 
 def test_fresh_installation_is_explicit(production, tmp_path):
-    for action in ("check", "migrate", "serve"):
+    for action in ("check", "migrate", "serve", "preview"):
         assert run(production, action).returncode
         assert not (tmp_path / "training.db").exists()
     for action in ("init", "check", "migrate"):
@@ -117,6 +118,7 @@ async def installation(production, migration_url, monkeypatch):
     production["DATABASE_URL"] = migration_url
     result = run(production, "init")
     assert result.returncode == 0, result.stderr
+    assert "Catalog committed: added=" in result.stdout
     monkeypatch.setenv("DATABASE_URL", migration_url)
     engine = create_async_engine(migration_url)
     try:
@@ -149,8 +151,12 @@ async def test_runtime_provisions_official_exercises(production, installation):
     with TestClient(create_app()) as client:
         assert client.get("/healthz").json() == {"status": "ok"}
     assert await installed() == initial[1:]
-    for _ in range(2):
+    for added in (1, 0):
         result = run(production, "migrate")
+        assert (
+            f"Catalog committed: added={added} updated=0 archived=0 restored=0 unchanged={len(initial) - added}"
+            in result.stdout
+        )
         assert result.returncode == 0, result.stderr
         assert await installed() == initial
 
@@ -166,10 +172,18 @@ async def test_failed_migration_rolls_back_exercises_and_allows_retry(
         await db.execute(
             text("DELETE FROM exercises WHERE id <> :id"), {"id": reserved}
         )
-        await db.execute(text("UPDATE exercises SET official_key=NULL"))
-    failed = run(production, "migrate")
-    assert failed.returncode != 0
-    assert key in failed.stderr and reserved in failed.stderr
+        await db.execute(
+            text(
+                "UPDATE exercises SET official_key=NULL, name='Private name', is_shared=false"
+            )
+        )
+    for action, outcome in (("preview", "preview failed"), ("migrate", "rolled back")):
+        failed = run(production, action)
+        assert failed.returncode != 0
+        assert f"Catalog {outcome}: Cannot install" in failed.stderr
+        assert key in failed.stderr and reserved in failed.stderr
+        assert "Private name" not in failed.stderr + failed.stdout
+        assert "added=" not in failed.stdout + failed.stderr
     async with installation.begin() as db:
         assert await db.scalar(text("SELECT count(*) FROM exercises")) == 1
         assert await db.scalar(text("SELECT count(*) FROM exercise_muscles")) == 0
@@ -250,8 +264,9 @@ async def test_migration_corrects_discover_in_place(production, installation, lo
         """),
             params,
         )
-    for _ in range(2):
+    for updated in (1, 0):
         result = run(production, "migrate")
+        assert f"Catalog committed: added=0 updated={updated} " in result.stdout
         assert result.returncode == 0, result.stderr
         with TestClient(create_app()) as client:
             login_as(client, "1")
@@ -521,3 +536,99 @@ async def test_retirement_prevents_stale_follow_and_new_choices(installation, lo
         )
         assert response.status_code == 404
         assert client.get("/discover/exercises/" + official_id(key)).status_code == 404
+
+
+async def test_catalog_preview_matches_mixed_release(
+    production, installation, tmp_path
+):
+    import shutil
+    from pathlib import Path
+
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from app.db.models import OfficialProgram
+
+    for entry in ("app", "alembic", "alembic.ini"):
+        if entry == "app":
+            shutil.copytree(
+                entry, tmp_path / entry, ignore=shutil.ignore_patterns("__pycache__")
+            )
+        else:
+            (tmp_path / entry).symlink_to(Path(entry).resolve())
+    with (tmp_path / "app/exercise_catalog.py").open("a") as catalog:
+        catalog.write(
+            '\nRETIRED["Chin-Up"] = "reps"\nDEFAULT_EXERCISES[:] = [r for r in DEFAULT_EXERCISES if r["official_key"] != "Chin-Up"]\n'
+        )
+
+    async with installation.begin() as db:
+        await db.execute(
+            text(
+                "INSERT INTO users (id,google_id,email) VALUES ('1','1','private@example.org')"
+            )
+        )
+        await db.execute(
+            text("UPDATE exercises SET description='old' WHERE official_key='Wall Sit'")
+        )
+        await db.execute(
+            text("UPDATE exercises SET is_archived=true WHERE official_key='Push-Up'")
+        )
+        await db.execute(
+            text("DELETE FROM exercise_muscles WHERE exercise_id=:id"),
+            {"id": official_id("Plank")},
+        )
+        await db.execute(text("DELETE FROM exercises WHERE official_key='Plank'"))
+
+    async def snapshot():
+        async with installation.connect() as db:
+            return [
+                sorted(
+                    (await db.execute(text(f"SELECT * FROM {table}"))).all(), key=str
+                )
+                for table in (
+                    "users",
+                    "exercises",
+                    "exercise_muscles",
+                    "alembic_version",
+                )
+            ]
+
+    sessions = async_sessionmaker(installation)
+    async with sessions.begin() as db:
+        program = await db.get(OfficialProgram, "tendon-health")
+        previous = program.workouts
+        program.workouts = [
+            {
+                "name": "Pull",
+                "exercises": [
+                    {
+                        "name": "Earlier label",
+                        "exercise": {"id": official_id("Chin-Up")},
+                        "sets": 1,
+                        "reps": 5,
+                    }
+                ],
+            }
+        ]
+    unsafe = run(production, "preview", cwd=tmp_path)
+    assert unsafe.returncode != 0
+    assert "Chin-Up" in unsafe.stderr and "unavailable" in unsafe.stderr
+    async with sessions.begin() as db:
+        program = await db.get(OfficialProgram, "tendon-health")
+        program.workouts = previous
+
+    before = await snapshot()
+    marker = tmp_path / ".expected-users"
+    preview = run(production, "preview", cwd=tmp_path)
+    assert preview.returncode == 0, preview.stderr
+    totals = f"added=1 updated=1 archived=1 restored=1 unchanged={len(DEFINITIONS) - 4}"
+    assert f"Catalog preview: {totals}" in preview.stdout
+    assert await snapshot() == before and marker.read_text() == "[]"
+    migration = run(production, "migrate", cwd=tmp_path)
+    assert migration.returncode == 0, migration.stderr
+    assert f"Catalog committed: {totals}" in migration.stdout
+    retry = run(production, "migrate", cwd=tmp_path)
+    assert retry.returncode == 0, retry.stderr
+    assert (
+        f"added=0 updated=0 archived=0 restored=0 unchanged={len(DEFINITIONS)}"
+        in retry.stdout
+    )

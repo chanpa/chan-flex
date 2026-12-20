@@ -59,6 +59,26 @@ has the full catalog before anyone follows a Program or copies a Workout.
 Personal sample Programs stay in development. Startup, `check` and health
 checks leave the catalog unchanged.
 
+To preview a candidate release on SQLite or PostgreSQL, point Compose at
+that image and an existing database with the matching Alembic revision
+and its account marker. Run this read-only command before migration.
+
+```sh
+docker compose run --rm app python -m app.runtime preview
+```
+
+Preview checks the projected catalog and current Official publications
+without running migrations, updating the account marker or writing rows.
+For a schema change, rehearse the upgrade on a recovery copy instead.
+Compare the `Catalog preview` line with `Catalog committed` from `migrate`
+against the same data. Both `init` and `migrate` report the catalog step
+after schema upgrade. Each installed Official key counts once. New rows
+are `added`, active corrections are `updated`, and visibility changes are
+`archived` or `restored` even when metadata also changes. An immediate
+retry should count every row as `unchanged`, including prior retirements.
+
+An unsafe change exits nonzero. `Catalog preview failed` leaves the
+database untouched. `Catalog rolled back` reports no committed totals.
 If catalog installation fails, keep writers stopped. The command exits
 unsuccessfully and rolls back that catalog transaction. Schema changes
 may already have committed. For a binding conflict, inspect the reported
