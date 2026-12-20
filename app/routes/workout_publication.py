@@ -14,6 +14,7 @@ from app.routes.workout import _copy_errors
 from app.services.community_publication import PrivateExercises
 from app.services.community_reports import file_report, has_report
 from app.services.equipment import SETUP_LABELS
+from app.services.personal_programs import retired_choice
 from app.services.published_workouts import published_workouts
 from app.services.workout_publication import (
     WorkoutDetails,
@@ -148,6 +149,9 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
             "muscle_colors": published_muscle_colors(workout),
             "fits": fits_workout(workout, request.query_params.get("setup")),
             "snapshot": listing.snapshot,
+            "retired": await retired_choice(db, listing.snapshot)
+            if listing.author_id
+            else None,
             "listing": listing,
             "can_report": listing.author_id and listing.author_id != current_user.id,
             "reported": await has_report(

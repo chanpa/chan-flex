@@ -27,7 +27,13 @@
             </div>
         </div>
     {% endif %}
-    {% if workout.positions %}
+    {% if retired %}
+        <p role="status" class="py-5">
+            {{ retired }} is retired. Starting directly, adding to a Program and
+            copying are unavailable until the author replaces it or the Exercise
+            returns.
+        </p>
+    {% elif workout.positions %}
         <form class="workout-action" method="post" action="{{ path }}/start">
             <input
                 type="hidden"
@@ -45,7 +51,7 @@
     {% else %}
         <p class="py-5">No Exercises to start.</p>
     {% endif %}
-    {% if programs %}
+    {% if programs and not retired %}
         <form class="workout-action" method="post" action="{{ path }}/add">
             <input
                 type="hidden"
@@ -78,7 +84,7 @@
                 <button class="btn-ghost">Add to Program</button>
             </div>
         </form>
-    {% else %}
+    {% elif not retired %}
         <div class="workout-action">
             <div>
                 <h2>Add to a Program</h2>
@@ -116,7 +122,7 @@
                 >
             </div>
         {% endif %}
-    {% else %}
+    {% elif not retired %}
         <form class="workout-action" method="post" action="{{ path }}/copy">
             <input
                 type="hidden"

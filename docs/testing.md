@@ -269,8 +269,13 @@ a frozen baseline for releases before explicit keys. Run
 `EXERCISE_BASE=origin/main uv run pytest tests/test_official_catalog.py tests/test_exercise_seeding.py`
 locally. Seed a fresh migrated local database with
 `uv run python -m seed_catalog default`, then search Discover by name,
-filter by equipment and check the detail page. Seeding skips existing rows.
-A retirement prevents inclusion in fresh seeds and does not archive existing rows.
+filter by equipment and check the detail page. A full seed or production migration archives explicitly retired keys and restores
+returning keys on the same IDs. Partial seeds leave existing rows alone.
+Replace retired choices in current Official Programs and Workout listings,
+including alternatives, in the same release. Preserve earlier revisions.
+An unexplained missing installed key or a broken current Official choice
+aborts synchronization. Community references remain available for review
+and block new distribution until repaired or restored.
 
 Run the Playwright browser tests with:
 

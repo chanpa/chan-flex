@@ -13,6 +13,14 @@ from app.services.exercise_revisions import reviewed_exercise
 from app.services.plan_writes import PlanNotFound, PlanUnavailable, lock_owned_program
 
 
+def _check_copyable(workout: Workout) -> None:
+    for row in workout.exercises:
+        if row.exercise.official_key and row.exercise.is_archived:
+            raise PlanUnavailable(
+                f"{row.prescribed_name} is retired. Replace it before copying this Workout."
+            )
+
+
 def _prescription(row: WorkoutExercise) -> dict:
     return dict(
         exercise_id=row.exercise_id,
@@ -113,6 +121,7 @@ class WorkoutCopies:
         source = await self._source(
             user_id, workout_id, program_id if to_library else None
         )
+        _check_copyable(source)
         copy = Workout.create(
             user_id,
             None if to_library else program,
@@ -149,5 +158,6 @@ class WorkoutCopies:
     async def adopt(self, user_id: str, program_id: str, workout_id: str, token: str):
         await lock_owned_program(self.db, user_id, program_id)
         review = await self.review(user_id, program_id, workout_id)
+        _check_copyable(review.source)
         review.apply(token)
         await self.db.commit()

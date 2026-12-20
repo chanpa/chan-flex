@@ -2280,3 +2280,47 @@ async def test_restore_one_of_two_placements(
     assert (await follower.post(copy + "/restore", data=confirm)).status_code == 303
     dashboard = (await follower.get("/")).text
     assert "Due 2032-01-11" in dashboard and "Due 2032-01-13" not in dashboard
+
+
+async def test_retirement_preserves_community_program(
+    client,
+    anonymous_client,
+    login_as,
+    db_session,
+    published_program,
+    workout_with_exercise,
+):
+    from app.services.official_exercises import synchronize
+
+    exercise = workout_with_exercise["exercise"]
+    exercise.official_key = exercise.name
+    url, listing_id, _ = published_program
+    link = f"/discover/programs/{listing_id}"
+    viewer = User(google_id="viewer", email="viewer@example.org")
+    db_session.add(viewer)
+    await db_session.commit()
+    login_as(anonymous_client, viewer.id)
+    copy = (await anonymous_client.post(link + "/follow")).headers["location"]
+    await anonymous_client.post(copy + "/archive")
+    workout_with_exercise["program"].name = "Revision two"
+    await db_session.commit()
+    data = publication_data_with_preview_digest((await client.get(url)).text)
+    assert (await client.post(url, data=data)).status_code == 303
+    restore = copy + "/restore"
+    review = compact_html((await anonymous_client.post(restore)).text)
+    token = review.split('name="review" value="')[1].split('"')[0]
+    await synchronize(db_session, [], retired={exercise.name: "reps"})
+    await db_session.commit()
+    preview = (await anonymous_client.get(link)).text
+    assert (
+        "Regression Exercise is retired" in preview and link + "/follow" not in preview
+    )
+    assert (await anonymous_client.post(link + "/follow")).status_code == 409
+    assert (
+        await anonymous_client.post(restore, data={"choice": "adopt", "review": token})
+    ).status_code == 409
+    assert (
+        await anonymous_client.post(restore, data={"choice": "keep"})
+    ).status_code == 303
+    assert "Open your Program" in (await client.get(link)).text
+    assert link in (await client.get("/programs/published")).text
