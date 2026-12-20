@@ -297,12 +297,16 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         name = f"Revision Journey {width}"
         program_url = await create_program(author_page, base_url, name)
         program_id = program_url.rsplit("/", 1)[-1]
-        workout = await author_page.request.post(
-            f"{program_url}/workouts",
-            form={"name": "Day One", "notes": "Version one notes"},
-            max_redirects=0,
-        )
-        assert workout.status == 303
+        await author_page.goto(program_url)
+        await author_page.get_by_role(
+            "link", name=re.compile("Add.*Workout")
+        ).first.click()
+        await author_page.get_by_label("Workout Name").fill("Day One")
+        await author_page.get_by_label("Notes").fill("Version one notes")
+        await author_page.get_by_role("button", name="Create Workout").click()
+        await expect(
+            author_page.locator("p").filter(has_text="Version one notes")
+        ).to_be_visible()
         await author_page.goto(program_url)
         await author_page.get_by_role("link", name="Publish").click()
         await author_page.get_by_label("Public author name").fill("Browser Author")

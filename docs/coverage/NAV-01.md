@@ -4,7 +4,7 @@
 
 `test_dashboard_trains_across_two_programs` checks the full Library / Programs / Program name path on New Workout and the saved Workout at 390px and 1280px. Selecting Programs opens the Unarchived collection at `/programs/mine`.
 
-`test_official_program_discovery_from_programs` verifies that the main Discover link opens Programs, the Discover breadcrumb in each catalog opens the chooser, all three choices reach the matching catalog on phone and desktop, and the Programs breadcrumb restores the filtered results.
+`test_official_program_discovery_from_programs` opens the landing page at 390px and 1280px. The new account clicks Sign in with Google at each width and sees the Local heading. The main Discover link opens Programs, the Discover breadcrumb in each catalog opens the chooser, all three choices reach the matching catalog, and the Programs breadcrumb restores the filtered results.
 
 `test_official_program_discovery_from_programs` and `test_catalog_workout_actions` verify that Discover and Saved breadcrumbs end with the Program or Workout name on phone and desktop and that return links preserve the originating view.
 

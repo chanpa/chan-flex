@@ -2,14 +2,19 @@
 
 ## Current browser evidence
 
-For #356, the 17 catalog cases with diagnostics took 12.88–12.99s on
+For #356, the 17 catalog cases with diagnostics took 13.19–13.24s on
 four CPUs, down from 14.52–14.79s. Serial time fell from 35.21s to
-31.76s. The comparison covered four working databases and both closed
+32.91s. The comparison covered four working databases and both closed
 templates, ignoring generated IDs, timestamps and Exercise revision values
 derived from those IDs. Account details, 24 Programs, 32 Workouts, 264 Exercise
-rows, seven listings and 22 Sessions matched. The login journey still
-clicks Sign in with Google. Catalog journeys keep publication, withdrawal,
+rows, seven listings and 22 Sessions matched. Catalog journeys keep publication, withdrawal,
 revision adoption and equipment changes in Chromium at both widths.
+
+On `d8c324d`, the new-account journey at 390px missed a deliberately hidden
+Sign in with Google link because the viewport changed after login. The
+revision journey missed a renamed Notes field because setup posted the
+Workout directly. Starting at 390px and checking the note saved through
+New Workout caught both regressions. Each failure kept a screenshot and trace.
 
 After #354, the four Library and reminder cases that start with a single
 Bench Press passed serially with diagnostics in 6.68s, down from 8.37s.

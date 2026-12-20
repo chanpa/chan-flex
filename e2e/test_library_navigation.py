@@ -37,14 +37,13 @@ async def test_official_program_discovery_from_programs(
         "Tendon Health",
     )
     if account == "existing":
-        page = await signed_in_page(browser, browser_app)
+        page = await signed_in_page(browser, browser_app, width, height=800)
     else:
-        page = await browser.new_page()
+        page = await browser.new_page(viewport={"width": width, "height": 800})
     await page.goto(base_url)
     if account == "new":
         await page.get_by_role("link", name="Sign in with Google").click()
         await expect(page.get_by_role("heading", name="Local")).to_be_visible()
-    await page.set_viewport_size({"width": width, "height": 800})
     await open_section(page, width, "Library")
     destinations = page.get_by_role("navigation", name="Library destinations")
     await expect(destinations.locator('[aria-current="page"]')).to_have_text("Current")
