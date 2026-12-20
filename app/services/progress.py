@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -597,7 +597,11 @@ class ProgressService:
                 selectinload(WorkoutSession.cardio_results),
             )
             .join(Workout, Workout.id == WorkoutSession.workout_id)
-            .join(Program, Program.id == Workout.program_id)
+            .outerjoin(ProgramRun, ProgramRun.id == WorkoutSession.program_run_id)
+            .join(
+                Program,
+                Program.id == func.coalesce(ProgramRun.program_id, Workout.program_id),
+            )
             .where(
                 WorkoutSession.user_id == user_id,
                 Program.user_id == user_id,

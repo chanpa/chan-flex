@@ -126,6 +126,11 @@ class PlanMutations:
             raise InvalidWorkout(program, str(exc)) from exc
 
         workout = Workout.create(user_id, program, name=values.name, notes=values.notes)
+        role = submission.fields().get("role")
+        if role is not None:
+            if not program or role not in ("regular", "supplementary"):
+                raise InvalidWorkout(program, "Invalid Program role")
+            workout.role = role
         self.db.add(workout)
         await self.db.flush()
         workout_id = workout.id
@@ -183,20 +188,45 @@ class PlanMutations:
         await editor.remove(workout_exercise_id)
         await self.db.commit()
 
+    async def remove_from_program(self, user_id: str, program_id: str, workout_id: str):
+        program = await self._lock_program_for_settings(user_id, program_id)
+        workout = await self._get_workout(user_id, workout_id, program_id)
+        if workout.is_archived:
+            raise PlanUnavailable("Restore this Workout first.")
+        await self._require_inactive(workout_id)
+        program.schedule = {
+            day: assigned
+            for day, assigned in (program.schedule or {}).items()
+            if assigned != workout_id
+        }
+        workout.program_id = None
+        workout.library_user_id = user_id
+        workout.role = workout.day_number = None
+        workout.reminder = workout.recommendation = None
+        workout.publication_key = None
+        for day, remaining in enumerate(
+            (w for w in program.workouts if w.id != workout_id), 1
+        ):
+            remaining.day_number = day
+        await self.db.commit()
+
+    async def _require_inactive(self, workout_id: str):
+        active = select(WorkoutSession.id).where(
+            WorkoutSession.workout_id == workout_id,
+            WorkoutSession.finished_at.is_(None),
+        )
+        if await self.db.scalar(select(exists(active))):
+            raise PlanHasActiveSession(
+                "Finish or abandon the Active Session before changing this plan."
+            )
+
     async def set_workout_archived(
         self, user_id: str, program_id: str | None, *, workout_id: str, archived: bool
     ) -> None:
         await self._lock_owner(user_id, program_id)
         workout = await self._get_workout(user_id, workout_id, program_id)
         if archived and not workout.is_archived:
-            active = select(WorkoutSession.id).where(
-                WorkoutSession.workout_id == workout.id,
-                WorkoutSession.finished_at.is_(None),
-            )
-            if await self.db.scalar(select(exists(active))):
-                raise PlanHasActiveSession(
-                    "Finish or abandon the Active Session before archiving this plan."
-                )
+            await self._require_inactive(workout_id)
         workout.is_archived = archived
         await self.db.commit()
 

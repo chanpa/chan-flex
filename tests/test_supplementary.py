@@ -314,3 +314,78 @@ async def test_private_visit_keeps_selected_day_across_retry(
     await client.post(started + "/finish")
     assert "/visits/" not in (await client.get("/")).text
     assert 'value="before" selected' in " ".join((await client.get(extra)).text.split())
+
+
+async def test_visible_workout_numbers_and_roles(client, workout_with_exercise):
+    plan = "/programs/" + workout_with_exercise["program"].id
+    collection = plan + "/workouts"
+    assert 'name="role"' in (await client.get(collection + "/new")).text
+    middle = (await client.post(collection, data={"name": "Middle"})).headers[
+        "location"
+    ]
+    assert (await client.post(middle + "/archive")).status_code == 303
+    await client.post(collection, data={"name": "Next"})
+    extra = (
+        await client.post(
+            collection, data={"name": "Mobility", "role": "supplementary"}
+        )
+    ).headers["location"]
+    assert "Supplementary Workout" in (await client.get(extra)).text
+
+    async def numbers():
+        html = (await client.get(plan)).text
+        return re.findall(r"data-workout-number[^>]*\s*>\s*(\d+)", html)
+
+    assert await numbers() == ["1", "2"]
+    await client.post(middle + "/restore")
+    assert await numbers() == ["1", "2", "3"]
+    assert (
+        await client.post(collection, data={"name": "Bad", "role": "other"})
+    ).status_code == 422
+
+
+async def test_remove_to_library(client, workout_with_exercise, db_session):
+    workout = workout_with_exercise["workout"]
+    program = workout_with_exercise["program"]
+    plan = "/programs/" + program.id
+    path = plan + "/workouts/" + workout.id
+    library = "/workouts/" + workout.id
+    program.schedule = {"mon": workout.id}
+    await db_session.commit()
+    assert "Remove from Program" in (await client.get(path)).text
+    session = (await client.post(path + "/start")).headers["location"]
+    assert (await client.post(path + "/remove")).status_code == 409
+    url = re.search(r'data-set-url="([^"]+)"', (await client.get(session)).text)[1]
+    await client.post(url + "/log", data={"reps_completed": "6", "weight_kg": "20"})
+    await client.post(session + "/finish")
+    assert (await client.post(path + "/remove")).status_code == 303
+    assert (await client.get(path)).status_code == 404
+    assert "Regression Exercise" in (await client.get(library)).text
+    assert "Regression Workout" in (await client.get(session)).text
+    progress = await client.get("/progress/programs", params={"program_id": program.id})
+    assert "1 session. View sessions" in progress.text
+    workout_id = workout.id
+    await db_session.refresh(program)
+    assert not program.schedule
+    assert (
+        "Regression Workout" not in (await client.get(plan + "/workouts/archived")).text
+    )
+    copy = await client.post(
+        plan + "/workouts/copy", data={"source_id": workout_id, "role": "supplementary"}
+    )
+    assert "Supplementary Workout" in (await client.get(copy.headers["location"])).text
+
+
+async def test_remove_scheduled_supplementary(
+    client, workout_with_exercise, db_session
+):
+    workout = workout_with_exercise["workout"]
+    path = await optional(client, workout)
+    await save(client, path, mode="days", every=3)
+    await db_session.refresh(workout)
+    assert workout.reminder
+    assert (await client.post(path + "/remove")).status_code == 303
+    await db_session.refresh(workout)
+    assert workout.reminder is None
+    assert workout.role is None
+    assert not workout.is_archived

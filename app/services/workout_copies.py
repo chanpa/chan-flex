@@ -10,7 +10,12 @@ from app.db.models import Workout, WorkoutExercise
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.services.exercise_revisions import reviewed_exercise
-from app.services.plan_writes import PlanNotFound, PlanUnavailable, lock_owned_program
+from app.services.plan_writes import (
+    PlanNotFound,
+    PlanUnavailable,
+    lock_owned_program,
+    set_copy_role,
+)
 
 
 def _check_copyable(workout: Workout) -> None:
@@ -113,7 +118,13 @@ class WorkoutCopies:
         return workout
 
     async def copy(
-        self, user_id: str, program_id: str, workout_id: str, *, to_library: bool
+        self,
+        user_id: str,
+        program_id: str,
+        workout_id: str,
+        *,
+        to_library: bool,
+        role=None,
     ) -> str:
         program = await lock_owned_program(self.db, user_id, program_id)
         if program.is_archived:
@@ -135,6 +146,7 @@ class WorkoutCopies:
                 for row in source.exercises
             ],
         )
+        set_copy_role(copy, role)
         self.db.add(copy)
         await self.db.flush()
         result = copy.id

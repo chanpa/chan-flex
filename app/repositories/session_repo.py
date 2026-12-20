@@ -249,20 +249,24 @@ class SessionRepository:
     async def get_followed_program_activity(self, user_id: str) -> dict[str, datetime]:
         rows = await self.session.execute(
             select(
-                Workout.program_id,
+                Program.id,
                 func.max(
                     func.coalesce(WorkoutSession.finished_at, WorkoutSession.started_at)
                 ),
             )
             .select_from(WorkoutSession)
             .join(Workout)
-            .join(Program)
+            .outerjoin(ProgramRun, ProgramRun.id == WorkoutSession.program_run_id)
+            .join(
+                Program,
+                Program.id == func.coalesce(ProgramRun.program_id, Workout.program_id),
+            )
             .where(
                 WorkoutSession.user_id == user_id,
                 Program.user_id == user_id,
                 Program.is_archived.is_(False),
             )
-            .group_by(Workout.program_id)
+            .group_by(Program.id)
         )
         return {program_id: activity for program_id, activity in rows}
 
@@ -271,12 +275,12 @@ class SessionRepository:
     ) -> dict[str, tuple[str, datetime]]:
         finishes = (
             select(
-                Workout.program_id,
+                ProgramRun.program_id,
                 WorkoutSession.workout_id,
                 WorkoutSession.finished_at,
                 func.row_number()
                 .over(
-                    partition_by=Workout.program_id,
+                    partition_by=ProgramRun.program_id,
                     order_by=(
                         WorkoutSession.finished_at.desc(),
                         WorkoutSession.id.desc(),
@@ -285,15 +289,14 @@ class SessionRepository:
                 .label("finish_rank"),
             )
             .select_from(WorkoutSession)
-            .join(Workout)
-            .join(Program)
-            .join(Program.current_run)
+            .join(ProgramRun, ProgramRun.id == WorkoutSession.program_run_id)
+            .join(Program, Program.id == ProgramRun.program_id)
             .where(
                 WorkoutSession.user_id == user_id,
                 WorkoutSession.finished_at.is_not(None),
                 Program.user_id == user_id,
                 Program.is_archived.is_(False),
-                ProgramRun.id == WorkoutSession.program_run_id,
+                ProgramRun.is_closed.is_(False),
                 WorkoutSession.workout_role == "regular",
             )
             .subquery()

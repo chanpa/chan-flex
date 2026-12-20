@@ -272,10 +272,13 @@
                         class="flex items-center justify-between flex-1 min-w-0 hover:bg-elevated transition-colors py-4 sm:py-5 group"
                     >
                         <div class="flex items-center gap-3 sm:gap-5 min-w-0">
-                            <span
-                                class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0"
-                                >{{ workout.day_number or loop.index }}</span
-                            >
+                            {% if workout.role == "regular" %}
+                                <span
+                                    data-workout-number
+                                    class="display font-extrabold text-2xl sm:text-3xl text-faint w-6 sm:w-8 shrink-0"
+                                    >{{ loop.index }}</span
+                                >
+                            {% endif %}
                             <div class="min-w-0">
                                 <h3
                                     class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate"

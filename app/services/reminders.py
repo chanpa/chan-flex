@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
 
-from app.db.models import Program, Workout, WorkoutSession
+from app.db.models import Program, ProgramRun, WorkoutSession
 from app.db.models.program import WEEKDAYS
 from app.services.plan_writes import PlanNotFound, PlanUnavailable, lock_owned_program
 from app.services.progress import qualifying_finish
@@ -210,11 +210,11 @@ async def placement_dates(db, user_id, zone, placements, today):
         select(
             sessions.id,
             sessions.workout_id,
-            Workout.program_id,
+            ProgramRun.program_id,
             sessions.workout_role,
             sessions.finished_at,
         )
-        .join(Workout, Workout.id == sessions.workout_id)
+        .join(ProgramRun, ProgramRun.id == sessions.program_run_id)
         .where(qualifying_finish(user_id), sessions.program_run_id.is_not(None))
         .order_by(sessions.finished_at)
     )
