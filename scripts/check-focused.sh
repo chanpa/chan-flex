@@ -10,3 +10,4 @@ fi
 if ! git diff --quiet --no-renames "$base" HEAD -- app alembic 'seed*.py'; then
     uv run --locked pytest -q tests -k 'private or privacy or owner or another_user or another_account or access or isolated'
 fi
+python3 scripts/focused_browser.py "$base"

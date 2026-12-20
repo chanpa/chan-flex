@@ -24,7 +24,7 @@ if [ "$#" -gt 0 ]; then
             exit 0 ;;
     esac
     make check-uv check-node
-    mode="focused:$base"
+    mode="focused:$base:$(git rev-parse HEAD)"
 fi
 cache=$(git rev-parse --path-format=absolute --git-common-dir)/verified
 mkdir -p "$cache"
