@@ -104,7 +104,7 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
             ).to_be_visible()
             await expect(
                 programs.get_by_role("link", name="Discover")
-            ).to_have_attribute("href", "/programs/discover")
+            ).to_have_attribute("href", "/discover/programs")
             assert await programs.evaluate(
                 "(section) => section.getBoundingClientRect().right <= window.innerWidth && section.scrollWidth <= section.clientWidth"
             )
@@ -199,9 +199,23 @@ async def test_dashboard_trains_across_two_programs(browser_app, width):
             ]
             positions = [(await section.bounding_box())["y"] for section in sections]
             assert positions == sorted(positions)
-            await expect(page.locator("main details + details summary")).to_have_text(
-                "Weekly schedule"
+            settings = page.get_by_role("region", name="Program settings")
+            await expect(settings.locator(":scope > details > summary")).to_have_text(
+                [
+                    "Recommended rest days: 0",
+                    "Weekly schedule Flexible",
+                    "Equipment setup No preference",
+                ]
             )
+            setup = settings.get_by_label("Private setup for this Program")
+            await expect(setup).to_be_hidden()
+            await settings.get_by_text("Equipment setup", exact=True).click()
+            await setup.select_option("barbell")
+            await settings.get_by_role("button", name="Save setup").click()
+            await expect(
+                settings.locator(":scope > details > summary").last
+            ).to_contain_text("Barbell setup")
+            await expect(setup).to_be_hidden()
             await page.get_by_role(
                 "link",
                 name="+ Workout" if width == 390 else "+ Add Workout",
@@ -352,7 +366,7 @@ async def test_pause_resume_current_programs(browser_app, width):
                 page.once("dialog", lambda dialog: dialog.accept())
                 await page.get_by_role("button", name="Abandon").click()
                 await expect(page).to_have_url(f"{base}/sessions")
-            await page.goto(base + "/programs/discover")
+            await page.goto(base + "/discover/programs")
             await (
                 page.get_by_role("link")
                 .filter(has=page.get_by_role("heading", name=catalog, exact=True))
@@ -412,7 +426,7 @@ async def test_pause_resume_current_programs(browser_app, width):
                 await expect(current).to_contain_text("Paused")
                 await expect(current).to_have_css("border-top-style", "dashed")
                 await expect(page.get_by_role("article").last).to_contain_text(title)
-                for suffix in ("/saved", "?archived=true"):
+                for suffix in ("/saved", "/archived"):
                     await page.goto(base + "/programs" + suffix)
                     await expect(
                         page.get_by_role("heading", name=title, exact=True)

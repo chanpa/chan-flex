@@ -104,14 +104,14 @@ async def test_training_details_link_to_filtered_progress_and_back(
     program = workout_with_exercise["program"]
     workout = workout_with_exercise["workout"]
 
-    exercise_page = await client.get(f"/exercises/{exercise.id}")
+    exercise_page = await client.get(f"/discover/exercises/{exercise.id}")
     workout_page = await client.get(f"/programs/{program.id}/workouts/{workout.id}")
     program_page = await client.get(f"/programs/{program.id}")
 
     assert exercise_page.status_code == 200
     assert (
         f'href="/progress/exercises?exercise_id={exercise.id}'
-        f'&amp;return_to=%2Fexercises%2F{exercise.id}"'
+        f'&amp;return_to=%2Fdiscover%2Fexercises%2F{exercise.id}"'
     ) in exercise_page.text
     assert workout_page.status_code == 200
     assert (
@@ -242,7 +242,7 @@ async def test_shared_exercise_progress_shows_only_current_users_history(
         "/programs/new",
         "/programs/mine",
         "/programs/saved",
-        "/programs/discover",
+        "/discover/programs",
         "/programs/published",
         "/programs/plan/workouts/new",
     ],

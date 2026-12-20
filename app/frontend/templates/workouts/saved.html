@@ -1,35 +1,40 @@
 {% extends "base.html" %}
 {% block title %}Saved Workouts — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/collections.html" import empty_library %}
     {% set destination = 'Saved' %}
     {% set content_type = 'Workouts' %}
     {% include "programs/_navigation.html" %}
-    <div class="card-stack">
-        {% for listing in workouts %}
-            <section class="border border-theme p-4 break-words">
-                <h2 class="display font-bold text-xl">
-                    {{ listing.snapshot.workouts[0].name }}
-                </h2>
-                <p>By {{ listing.snapshot.display_name }}</p>
-                {% if listing.withdrawn %}
-                    <p>Unavailable</p>
-                {% else %}
-                    <a
-                        class="btn-ghost"
-                        href="/workouts/discover/{{ listing.id }}?from_saved=true"
-                        >View Workout</a
-                    >
-                {% endif %}
-                <form
-                    method="post"
-                    action="/workouts/discover/{{ listing.id }}/unsave?from_saved=true"
-                >
-                    <button class="btn-ghost">Remove bookmark</button>
-                </form>
-            </section>
-        {% else %}
-            <p>No saved Workouts yet.</p>
-        {% endfor %}
-    </div>
-    <a class="btn-ghost" href="/workouts/discover">Discover Workouts</a>
+    {% if workouts %}
+        <div class="library-grid">
+            {% for listing in workouts %}
+                <article class="library-card">
+                    <h2 class="display">
+                        {{ listing.snapshot.workouts[0].name }}
+                    </h2>
+                    <p class="text-muted text-sm">
+                        By {{ listing.snapshot.display_name }}
+                    </p>
+                    {% if listing.withdrawn %}<p>Unavailable</p>{% endif %}
+                    <div class="library-actions">
+                        {% if not listing.withdrawn %}
+                            <a
+                                class="btn-ghost"
+                                href="/discover/workouts/{{ listing.id }}?from_saved=true"
+                                >View Workout</a
+                            >
+                        {% endif %}
+                        <form
+                            method="post"
+                            action="/discover/workouts/{{ listing.id }}/unsave?from_saved=true"
+                        >
+                            <button class="btn-ghost">Remove bookmark</button>
+                        </form>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        {{ empty_library("Workouts", "Saved") }}
+    {% endif %}
 {% endblock %}

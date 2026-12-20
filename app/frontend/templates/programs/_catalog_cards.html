@@ -1,7 +1,9 @@
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)]">
+<div
+    class="{{ 'library-grid' if destination == 'Saved' else 'grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)]' }}"
+>
     {% for listing in listings %}
         <a
-            href="/programs/discover/{{ listing.id }}{{ query_suffix }}"
+            href="/discover/programs/{{ listing.id }}{{ query_suffix }}"
             class="bg-[var(--bg)] hover:bg-surface transition-colors block p-4 sm:p-6"
         >
             <p class="mb-3 text-sm text-muted">

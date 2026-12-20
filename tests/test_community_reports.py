@@ -63,7 +63,7 @@ async def test_failed_report_needs_an_exact_match_to_confirm(
     db_session.add(previous)
     await db_session.commit()
     previous_id = previous.id
-    url = f"/programs/discover/{listing.id}"
+    url = f"/discover/programs/{listing.id}"
     # Force a real uniqueness violation unrelated to the report key.
     await db_session.execute(
         text("CREATE UNIQUE INDEX unique_reason ON community_reports(reason)")
@@ -89,7 +89,7 @@ async def test_failed_report_needs_an_exact_match_to_confirm(
 
 
 async def test_report_can_be_retried_after_write_lock(client, db_session, listing):
-    url = f"/programs/discover/{listing.id}/report"
+    url = f"/discover/programs/{listing.id}/report"
     data = {"revision": 1, "reason": "Unsafe"}
     await db_session.execute(text("PRAGMA busy_timeout = 0"))
     async with db_session.bind.connect() as writer:
@@ -109,7 +109,7 @@ async def test_report_can_be_retried_after_write_lock(client, db_session, listin
 
 @pytest.mark.asyncio
 async def test_community_report_submission_retry_and_stale(client, db_session, listing):
-    url = f"/programs/discover/{listing.id}/report"
+    url = f"/discover/programs/{listing.id}/report"
     assert (
         await client.post(url, data={"revision": 1, "reason": " "})
     ).status_code == 400
@@ -137,7 +137,7 @@ async def test_community_report_submission_retry_and_stale(client, db_session, l
     await db_session.commit()
     stale = await client.post(url, data={"revision": 1, "reason": "Unsafe"})
     assert stale.status_code == 409
-    assert "/programs/discover" in stale.text
+    assert "/discover/programs" in stale.text
     assert listing.id in stale.text
     assert rows[0].snapshot["name"] == "Shared"
     assert rows[0].snapshot["display_name"] == "Author"
@@ -157,7 +157,7 @@ async def test_community_report_submission_retry_and_stale(client, db_session, l
 async def test_concurrent_reports_keep_first_reason_and_snapshot(
     race_posts, db_session, listing
 ):
-    preview = f"/programs/discover/{listing.id}"
+    preview = f"/discover/programs/{listing.id}"
     responses = await race_posts(
         f"{preview}/report",
         f"{preview}/report",
@@ -177,7 +177,7 @@ async def test_author_cannot_report_own_listing(client, db_session, listing, use
     listing.author_id = user.id
     await db_session.commit()
     response = await client.post(
-        f"/programs/discover/{listing.id}/report",
+        f"/discover/programs/{listing.id}/report",
         data={"revision": 1, "reason": "Unsafe"},
     )
     assert response.status_code == 403
@@ -191,11 +191,11 @@ async def test_withdrawn_report_submission_returns_discover_link(
     listing.withdrawn = True
     await db_session.commit()
     response = await client.post(
-        f"/programs/discover/{listing.id}/report",
+        f"/discover/programs/{listing.id}/report",
         data={"revision": 1, "reason": "Unsafe"},
     )
     assert response.status_code == 409
-    assert "/programs/discover" in response.text
+    assert "/discover/programs" in response.text
     assert await db_session.scalar(select(CommunityReport.id)) is None
 
 
@@ -204,7 +204,7 @@ async def test_signed_out_report_submission_is_rejected_without_creating_report(
     anonymous_client, db_session, listing
 ):
     response = await anonymous_client.post(
-        f"/programs/discover/{listing.id}/report",
+        f"/discover/programs/{listing.id}/report",
         data={"revision": 1, "reason": "Unsafe"},
     )
     assert response.status_code == 403
@@ -243,7 +243,7 @@ async def test_reports_have_no_author_or_ordinary_account_read_routes(
     db_session.add(listing)
     await db_session.commit()
     submitted = await client.post(
-        f"/programs/discover/{listing.id}/report",
+        f"/discover/programs/{listing.id}/report",
         data={"revision": 1, "reason": "Unsafe"},
     )
     assert submitted.status_code == 303
@@ -251,7 +251,7 @@ async def test_reports_have_no_author_or_ordinary_account_read_routes(
     for ordinary_user in (author, second):
         client.cookies.clear()
         login_as(client, ordinary_user.id)
-        preview = await client.get(f"/programs/discover/{listing.id}?reported=true")
+        preview = await client.get(f"/discover/programs/{listing.id}?reported=true")
         assert preview.status_code == 200
         assert "Report submitted" not in preview.text
         assert "Unsafe" not in preview.text
@@ -329,7 +329,7 @@ async def test_operator_cli_reads_frozen_report_from_disposable_database(tmp_pat
     [
         (
             "?search=Shared&frequency=3",
-            "/programs/discover?search=Shared&amp;frequency=3",
+            "/discover/programs?search=Shared&amp;frequency=3",
         ),
         ("?from_saved=true", "/programs/saved"),
     ],
@@ -337,7 +337,7 @@ async def test_operator_cli_reads_frozen_report_from_disposable_database(tmp_pat
 async def test_report_returns_to_original_collection(
     client, listing, origin, return_path
 ):
-    preview = f"/programs/discover/{listing.id}"
+    preview = f"/discover/programs/{listing.id}"
     action = f"{preview}/report{origin}"
     page = await client.get(preview + origin)
     assert f'action="{escape(action)}"' in page.text

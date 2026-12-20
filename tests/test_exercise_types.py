@@ -380,7 +380,9 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
 def _exercise_links(markup: str) -> list[str]:
     return [
         html.unescape(link)
-        for link in re.findall(r'href="(/exercises/[0-9a-f-]{36}(?:\?[^"]*)?)"', markup)
+        for link in re.findall(
+            r'href="((?:/discover)?/exercises/[0-9a-f-]{36}(?:\?[^"]*)?)"', markup
+        )
     ]
 
 
@@ -409,12 +411,12 @@ async def test_cardio_exercise_requires_activity_type_and_accepts_optional_equip
     assert created.status_code == 303
 
     detail = await client.get(
-        "/exercises/mine", params={"search": "Treadmill Intervals", "type": "cardio"}
+        "/exercises", params={"search": "Treadmill Intervals", "type": "cardio"}
     )
     assert detail.status_code == 200
     (exercise_link,) = _exercise_links(detail.text)
     assert "Treadmill" in detail.text
-    assert "Muscles Worked" not in detail.text
+    assert 'aria-label="Muscles worked"' not in detail.text
 
     page = await client.get(exercise_link)
     assert page.status_code == 200
@@ -424,8 +426,7 @@ async def test_cardio_exercise_requires_activity_type_and_accepts_optional_equip
     assert "Distance" in page.text
     assert "Incline" in page.text
     assert "Track personal progress" in page.text
-    assert "Muscles Worked" not in page.text
-    assert "exercise-muscle-anatomy" not in page.text
+    assert 'aria-label="Muscles worked"' not in page.text
 
 
 async def test_strength_exercise_still_requires_category_equipment_and_primary_muscle(
@@ -471,7 +472,7 @@ async def test_other_cardio_exercise_stores_selected_supported_measurements(clie
     assert created.status_code == 303
 
     listing = await client.get(
-        "/exercises/mine", params={"search": "Skierg Machine", "type": "cardio"}
+        "/exercises", params={"search": "Skierg Machine", "type": "cardio"}
     )
     (exercise_link,) = _exercise_links(listing.text)
     page = await client.get(exercise_link)
@@ -577,14 +578,15 @@ async def test_quick_search_matches_first_catalog_page(
     client, filter_catalog, exercise_type, search, expected
 ):
     catalog = await client.get(
-        "/exercises", params={"type": exercise_type, "search": search, "limit": 10}
+        "/discover/exercises",
+        params={"type": exercise_type, "search": search, "limit": 10},
     )
     quick = await client.get(
         "/exercises/search", params={"type": exercise_type, "q": search}
     )
     assert catalog.status_code == quick.status_code == 200
     assert [item["name"] for item in quick.json()] == expected
-    assert [f"/exercises/{item['id']}" for item in quick.json()] == [
+    assert [f"/discover/exercises/{item['id']}" for item in quick.json()] == [
         urlsplit(link).path for link in _exercise_links(catalog.text)
     ]
 
@@ -593,7 +595,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     client, filter_catalog
 ):
     strength_page = await client.get(
-        "/exercises",
+        "/discover/exercises",
         params={
             "search": "Filter Match",
             "type": "strength",
@@ -621,7 +623,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
         "equipment": ["barbell"],
     }
 
-    second_page = await client.get("/exercises" + next_url)
+    second_page = await client.get("/discover/exercises" + next_url)
     second_text = " ".join(second_page.text.split())
     assert "10–10 of 10" in second_text
     assert "Filter Match Strength 09" in second_page.text
@@ -630,7 +632,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     assert re.search(r'<option\s+value="barbell"[^>]*selected', second_page.text)
 
     cardio_page = await client.get(
-        "/exercises",
+        "/discover/exercises",
         params={"search": "Filter Match", "type": "cardio"},
     )
     assert "Filter Match Cardio Walk 00" in cardio_page.text
@@ -641,7 +643,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     assert 'name="activity_type"' in cardio_page.text
 
     activity_page = await client.get(
-        "/exercises",
+        "/discover/exercises",
         params={
             "search": "Filter Match",
             "type": "cardio",
@@ -653,7 +655,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     assert re.search(r'<option\s+value="treadmill"[^>]*selected', activity_page.text)
 
     cardio_equipment = await client.get(
-        "/exercises",
+        "/discover/exercises",
         params={
             "search": "Filter Match",
             "type": "cardio",
@@ -665,7 +667,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     assert "Filter Match Strength 00" not in cardio_equipment.text
 
     paged_cardio = await client.get(
-        "/exercises",
+        "/discover/exercises",
         params={
             "search": "Filter Match",
             "type": "cardio",
@@ -683,7 +685,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     assert "category" not in cardio_query
     assert cardio_query["type"] == ["cardio"]
     assert cardio_query["activity_type"] == ["walking"]
-    paged_second = await client.get("/exercises" + cardio_next_url)
+    paged_second = await client.get("/discover/exercises" + cardio_next_url)
     assert "2–2 of 2" in " ".join(paged_second.text.split())
     assert "Filter Match Cardio Walk 01" in paged_second.text
     assert "Filter Match Cardio Walk 00" not in paged_second.text
@@ -703,17 +705,17 @@ async def test_legacy_cardio_exercise_remains_readable_without_inventing_measure
     await db_session.commit()
 
     listing = await client.get(
-        "/exercises", params={"search": "Legacy Cardio Machine", "type": "cardio"}
+        "/discover/exercises",
+        params={"search": "Legacy Cardio Machine", "type": "cardio"},
     )
     assert "Activity not set" in listing.text
 
-    page = await client.get(f"/exercises/{exercise.id}")
+    page = await client.get(f"/discover/exercises/{exercise.id}")
     assert page.status_code == 200
     assert "Activity not specified" in page.text
     assert "historical measurements stay unknown" in " ".join(page.text.split())
     assert "Track personal progress" in page.text
-    assert "Muscles Worked" not in page.text
-    assert "exercise-muscle-anatomy" not in page.text
+    assert 'aria-label="Muscles worked"' not in page.text
 
 
 def test_upgrade_keeps_legacy_ties_as_separate_exercises(tmp_path):

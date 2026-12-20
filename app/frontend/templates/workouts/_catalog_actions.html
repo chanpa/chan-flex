@@ -1,0 +1,133 @@
+{% set path = "/discover/workouts/" ~ listing.id %}
+<section
+    aria-label="Workout actions"
+    class="border border-theme mt-6 px-4 sm:px-6"
+>
+    {% if matches %}
+        <div class="py-5">
+            <h2 class="display text-xl font-bold">Scheduled workouts</h2>
+            <p class="text-muted text-sm mt-1">
+                Choose which Program gets credit for this session.
+            </p>
+            <div class="flex flex-wrap gap-3 mt-4">
+                {% for plan,placement,state in matches %}
+                    <form
+                        method="post"
+                        action="/programs/{{ plan.id }}/workouts/{{ placement.id }}/start"
+                    >
+                        <button
+                            class="btn-ghost whitespace-normal wrap-anywhere"
+                        >
+                            Start {{ plan.name }} · Day
+                            {{ placement.day_number }} · {{ placement.name }} ·
+                            {{ state }}
+                        </button>
+                    </form>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    {% if workout.positions %}
+        <form class="workout-action" method="post" action="{{ path }}/start">
+            <input
+                type="hidden"
+                name="revision"
+                value="{{ listing.revision }}"
+            />
+            <div>
+                <h2>Independent session</h2>
+                <p>Your Program schedule stays the same.</p>
+            </div>
+            <button class="btn-primary">
+                {{ 'Train independently' if matches else 'Start workout' }}
+            </button>
+        </form>
+    {% else %}
+        <p class="py-5">No Exercises to start.</p>
+    {% endif %}
+    {% if programs %}
+        <form class="workout-action" method="post" action="{{ path }}/add">
+            <input
+                type="hidden"
+                name="revision"
+                value="{{ listing.revision }}"
+            />
+            <div>
+                <label for="destination-program">Destination Program</label>
+                <p>Add an editable copy to your training plan.</p>
+            </div>
+            <div
+                class="flex flex-col sm:flex-row gap-3 sm:items-center min-w-0"
+            >
+                <select
+                    required
+                    id="destination-program"
+                    class="select-field min-w-0"
+                    name="program_id"
+                >
+                    <option value="">Choose a Program</option>
+                    {% for program in programs %}
+                        <option
+                            value="{{ program.id }}"
+                            {% if filters.program_id == program.id %}selected{% endif %}
+                        >
+                            {{ program.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <button class="btn-ghost">Add to Program</button>
+            </div>
+        </form>
+    {% else %}
+        <div class="workout-action">
+            <div>
+                <h2>Add to a Program</h2>
+                <p>Create a Program first to add this workout to your plan.</p>
+            </div>
+            <a class="btn-ghost text-center" href="/programs/new"
+                >Create a Program</a
+            >
+        </div>
+    {% endif %}
+    {% set own_listing = listing.author_id == current_user.id %}
+    {% if not own_listing or saved %}
+        <form
+            class="workout-action"
+            method="post"
+            action="{{ path }}/{{ 'unsave' if saved else 'save' }}{{ suffix }}"
+        >
+            <div>
+                <h2>{{ 'Saved in Library' if saved else 'Bookmark' }}</h2>
+                <p>Follow updates in your Saved Workouts.</p>
+            </div>
+            <button class="btn-ghost">
+                {{ 'Remove bookmark' if saved else 'Save for later' }}
+            </button>
+        </form>
+    {% endif %}
+    {% if own_listing %}
+        {% if listing.source_workout_id %}
+            <div class="workout-action">
+                <h2>Your Library</h2>
+                <a
+                    class="btn-ghost text-center"
+                    href="/workouts/{{ listing.source_workout_id }}"
+                    >Open your Workout</a
+                >
+            </div>
+        {% endif %}
+    {% else %}
+        <form class="workout-action" method="post" action="{{ path }}/copy">
+            <input
+                type="hidden"
+                name="revision"
+                value="{{ listing.revision }}"
+            />
+            <div>
+                <h2>Personal copy</h2>
+                <p>Save a private version you can edit in your Library.</p>
+            </div>
+            <button class="btn-ghost">Create personal copy</button>
+        </form>
+    {% endif %}
+</section>

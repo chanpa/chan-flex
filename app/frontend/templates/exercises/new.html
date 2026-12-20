@@ -21,7 +21,7 @@
     </div>
 
     {% if errors %}
-        {% for field, message in errors.items() if field not in ['name', 'muscles', 'activity_type', 'measurements', 'exercise_type', 'equipment', 'category'] %}
+        {% for field, message in errors.items() if field not in ['name', 'muscles', 'activity_type', 'measurements', 'exercise_type', 'equipment', 'category', 'requirements'] %}
             <p class="tag text-[var(--color-red-400)] mb-3">{{ message }}</p>
         {% endfor %}
     {% endif %}
@@ -79,17 +79,14 @@
                 </div>
                 <div>
                     <label class="tag text-muted block mb-2" for="equipment"
-                        >Equipment
-                        <span class="text-faint normal-case font-normal ml-1"
-                            >(optional for cardio)</span
-                        ></label
+                        >Equipment category</label
                     >
                     <select
                         id="equipment"
                         name="equipment"
                         class="select-field"
                     >
-                        <option value="">Select equipment</option>
+                        <option value="">Select a category</option>
                         {% for e in equipment_list %}
                             <option
                                 value="{{ e.value }}"
@@ -99,6 +96,9 @@
                             </option>
                         {% endfor %}
                     </select>
+                    <p class="text-sm text-muted mt-2">
+                        Used for filtering. Optional for cardio.
+                    </p>
                     {% if errors and errors['equipment'] %}
                         <p class="tag text-[var(--color-red-400)] mt-1.5">
                             {{ errors['equipment'] }}
@@ -107,9 +107,34 @@
                 </div>
             </div>
 
-            {% include "exercises/_requirements.html" %}
+            <details
+                id="required-equipment"
+                class="border border-theme p-4"
+                {% if errors and errors['requirements'] %}open{% endif %}
+            >
+                <summary class="cursor-pointer">
+                    <span class="tag text-muted">Required equipment</span>
+                    <span
+                        class="text-sm text-muted ml-2"
+                        aria-live="polite"
+                    ></span>
+                </summary>
+                <div class="mt-4">
+                    {% if errors and errors['requirements'] %}
+                        <p
+                            role="alert"
+                            class="text-[var(--color-red-400)] mb-2"
+                        >
+                            {{ errors['requirements'] }}
+                        </p>
+                    {% endif %}
+                    {% with collapsible=true %}
+                        {% include "exercises/_requirements.html" %}
+                    {% endwith %}
+                </div>
+            </details>
             <div data-strength-only {% if not is_strength %}hidden{% endif %}>
-                <label for="strength_unit" class="tag text-muted"
+                <label for="strength_unit" class="tag text-muted block mb-2"
                     >Measured in</label
                 >
                 <select
@@ -125,6 +150,9 @@
                         Seconds
                     </option>
                 </select>
+            </div>
+
+            <div data-strength-only {% if not is_strength %}hidden{% endif %}>
                 <label class="tag text-muted block mb-2" for="category"
                     >Category</label
                 >
@@ -331,20 +359,16 @@
                 {% if not is_strength %}hidden{% endif %}
             >
                 <p class="tag text-muted mb-3">Role guide</p>
-                <div class="flex items-center gap-2">
-                    <span class="tag accent-text w-20">Primary</span
-                    ><span class="text-muted text-xs">Main target muscle</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="tag text-muted w-20">Secondary</span
-                    ><span class="text-muted text-xs"
-                        >Significantly involved</span
-                    >
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="tag text-faint w-20">Tertiary</span
-                    ><span class="text-faint text-xs">Stabiliser / minor</span>
-                </div>
+                <dl
+                    class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2"
+                >
+                    <dt class="tag accent-text">Primary</dt>
+                    <dd class="text-muted text-xs">Main target muscle</dd>
+                    <dt class="tag text-muted">Secondary</dt>
+                    <dd class="text-muted text-xs">Significantly involved</dd>
+                    <dt class="tag text-faint">Tertiary</dt>
+                    <dd class="text-faint text-xs">Stabiliser / minor</dd>
+                </dl>
             </div>
 
             <div

@@ -1,16 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Saved Programs — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/collections.html" import empty_library %}
     {% set destination = 'Saved' %}
     {% include "programs/_navigation.html" %}
 
     {% if listings %}
         {% include "programs/_catalog_cards.html" %}
-    {% else %}
-        <p class="text-muted">No saved Programs yet.</p>
-        <a class="btn-ghost inline-block mt-4" href="/programs/discover"
-            >Discover Programs</a
-        >
+    {% elif not unavailable %}
+        {{ empty_library("Programs", "Saved") }}
     {% endif %}
     {% if unavailable %}
         <h2 class="display text-xl font-bold mt-6">Unavailable</h2>
@@ -25,7 +23,7 @@
                     >
                     <form
                         method="post"
-                        action="/programs/discover/{{ listing.id }}/unsave"
+                        action="/discover/programs/{{ listing.id }}/unsave"
                     >
                         <button class="btn-ghost" type="submit">Remove</button>
                     </form>

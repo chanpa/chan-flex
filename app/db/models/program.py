@@ -245,10 +245,6 @@ class Workout(Base):
     def position_count(self) -> int:
         return len({row.position for row in self.exercises})
 
-    @property
-    def has_alternatives(self) -> bool:
-        return self.position_count < len(self.exercises)
-
     def is_available_in(self, program: Program | None) -> bool:
         return not self.is_archived and (program is None or not program.is_archived)
 

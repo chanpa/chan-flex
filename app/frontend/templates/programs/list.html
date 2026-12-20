@@ -2,6 +2,7 @@
 {% block title %}Programs — ChanFlex{% endblock %}
 
 {% block content %}
+    {% from "components/collections.html" import empty_library %}
     {% set destination = 'Programs' if created or archived else 'Current' %}
     {% include "programs/_navigation.html" %}
 
@@ -13,9 +14,7 @@
                     {{ heading }}
                 </h2>
             {% endif %}
-            <div
-                class="program-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--border)]"
-            >
+            <div class="program-grid library-grid">
                 {% for program in items %}
                     {% set workouts = program.workouts if archived else program.available_workouts %}
                     {% set total_exercises = namespace(count=0) %}
@@ -78,6 +77,8 @@
                 {% endfor %}
             </div>
         {% endfor %}
+    {% elif created or archived %}
+        {{ empty_library("Programs", "Archived" if archived else "Unarchived") }}
     {% else %}
         <div
             class="border border-theme p-10 sm:p-20 text-center"
@@ -86,21 +87,17 @@
             <p
                 class="display font-bold text-3xl sm:text-4xl uppercase text-faint mb-3"
             >
-                {{ "No created Programs yet" if created else "No archived programs" if archived else "No programs yet" }}
+                No programs yet
             </p>
-            {% if not archived and not created %}
-                <p class="text-faint mb-6 sm:mb-8 text-sm">
-                    Discover a Program to follow or create your own.
-                </p>
-                <div class="flex flex-wrap justify-center gap-2">
-                    <a href="/programs/discover" class="btn-ghost"
-                        >Discover Programs</a
-                    >
-                    <a href="/programs/new" class="btn-primary"
-                        >+ Create Program</a
-                    >
-                </div>
-            {% endif %}
+            <p class="text-faint mb-6 sm:mb-8 text-sm">
+                Discover a Program to follow or create your own.
+            </p>
+            <div class="flex flex-wrap justify-center gap-2">
+                <a href="/discover/programs" class="btn-ghost"
+                    >Discover Programs</a
+                >
+                <a href="/programs/new" class="btn-primary">+ Create Program</a>
+            </div>
         </div>
     {% endif %}
 {% endblock %}

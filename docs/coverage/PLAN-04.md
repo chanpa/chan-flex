@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_reuse_workout_and_review_library_changes` measures the space between Save to Library, the source link, Review source changes and Edit Workout at 390px and 1280px.
+
 `test_plans_two_walks_around_a_lift` reloads the mixed Workout and verifies ordered targets, units, notes and the strength prescription. `test_contextual_progress_shortcuts_and_return_navigation` opens the selected Workout's Progress view and returns to its detail. The mixed-session journey reopens the Workout and checks the last cardio results.
 
 ## Other evidence and remaining checks

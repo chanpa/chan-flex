@@ -21,7 +21,7 @@ async def test_filter_holds_and_check_anchor(browser_app):
             await page.context.add_cookies(
                 [dict(name="session", value=browser_app["session_cookie"], url=base)]
             )
-            await page.goto(base + "/exercises")
+            await page.goto(base + "/discover/exercises")
             await page.get_by_label("Isometric").check()
             await page.get_by_role("button", name="Filter").click()
             await page.get_by_role("link", name="Next").click()
@@ -58,9 +58,9 @@ async def test_new_hold_returns_to_library_without_discover_filters(browser_app)
             filters = (
                 "?equipment=bodyweight&isometric=true&body_area=Knee&tendon=Patellar"
             )
-            await page.goto(base + "/exercises" + filters)
+            await page.goto(base + "/discover/exercises" + filters)
             await page.get_by_role("link", name="New Exercise").click()
-            library = "/exercises/mine?equipment=bodyweight"
+            library = "/exercises?equipment=bodyweight"
             breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
             await expect(
                 breadcrumb.get_by_role("link", name="Exercises")
@@ -74,10 +74,10 @@ async def test_new_hold_returns_to_library_without_discover_filters(browser_app)
             await expect(page).to_have_url(base + library)
             hold = page.get_by_role("heading", name="Personal Knee Hold")
             await expect(hold).to_be_visible()
-            await page.goto(base + "/exercises/mine" + filters)
+            await page.goto(base + "/exercises" + filters)
             await expect(hold).to_be_visible()
-            await expect(page.locator("select[name=equipment]")).to_have_value(
-                "bodyweight"
-            )
+            await expect(page.locator("#filter-form")).to_have_count(0)
+            await page.get_by_role("link", name="Clear filters").click()
+            await expect(page).to_have_url(base + "/exercises")
         finally:
             await browser.close()

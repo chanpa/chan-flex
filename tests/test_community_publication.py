@@ -16,7 +16,7 @@ from app.db.models import (
     WorkoutExercise,
 )
 from app.dependencies import get_db
-from tests.html_helpers import compact_html, publication_changes
+from tests.html_helpers import compact_html, exercise_text, publication_changes
 
 
 def preview_digest(html):
@@ -168,14 +168,14 @@ async def test_update_and_withdraw_require_current_review(
 ):
     url, listing_id, snapshot = published_program
     withdraw = f"/programs/published/{listing_id}/withdraw"
-    public = f"/programs/discover/{listing_id}"
+    public = f"/discover/programs/{listing_id}"
     viewer = User(google_id="viewer", email="viewer@example.test")
     db_session.add(viewer)
     await db_session.commit()
     login_as(anonymous_client, viewer.id)
     assert (await anonymous_client.post(f"{public}/save")).status_code == 303
     saved = await anonymous_client.get("/programs/saved")
-    [bookmark] = findall(r'href="(/programs/discover/[^"]+)"', saved.text)
+    [bookmark] = findall(r'href="(/discover/programs/[^"]+)"', saved.text)
     copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
 
     workout_with_exercise["program"].name = "New plan"
@@ -224,7 +224,7 @@ async def test_update_and_withdraw_require_current_review(
             await client.post(withdraw, data=await review_withdrawal())
         ).status_code == 303
     assert (await client.post(url, data=update)).status_code == 409
-    assert public not in (await anonymous_client.get("/programs/discover")).text
+    assert public not in (await anonymous_client.get("/discover/programs")).text
     assert (await anonymous_client.get(bookmark)).status_code == 404
     assert (await anonymous_client.post(f"{public}/follow")).status_code == 404
     unavailable = await anonymous_client.get("/programs/saved")
@@ -256,7 +256,7 @@ async def test_update_and_withdraw_require_current_review(
     assert (
         await anonymous_client.post(withdraw, data=await review_withdrawal())
     ).status_code == 404
-    assert public in (await anonymous_client.get("/programs/discover")).text
+    assert public in (await anonymous_client.get("/discover/programs")).text
     saved = await anonymous_client.get("/programs/saved")
     assert bookmark in saved.text
     assert "Unavailable" not in saved.text
@@ -267,6 +267,8 @@ async def test_update_and_withdraw_require_current_review(
     author_program = url.removesuffix("/publish")
     author_preview = (await client.get(public)).text
     assert f'href="{author_program}"' in author_preview and copy not in author_preview
+    assert "Report inappropriate Program" not in author_preview
+    assert "Report inappropriate Program" in republished.text
     assert f'action="{public}/follow"' not in author_preview
     assert (await client.post(f"{public}/follow")).headers["location"] == author_program
     assert (await anonymous_client.post(f"{public}/follow")).headers["location"] == copy
@@ -310,7 +312,7 @@ async def test_publish_followed_variation(
     db_session.add_all([source, follower])
     await db_session.commit()
     login_as(client, follower.id)
-    follow = await client.post(f"/programs/discover/{source.id}/follow")
+    follow = await client.post(f"/discover/programs/{source.id}/follow")
     copy_url = follow.headers["location"]
     copy = await db_session.get(Program, copy_url.rsplit("/", 1)[1])
     copy.name = "My variation"
@@ -337,7 +339,7 @@ async def test_publish_followed_variation(
     assert listing.source_catalog_listing_id == source.id
     assert listing.source_author == author
     assert listing.snapshot["source_name"] == "Foundation"
-    public = await client.get(f"/programs/discover/{listing.id}")
+    public = await client.get(f"/discover/programs/{listing.id}")
     assert credit in compact_html(public.text)
     assert "Warm up first" in public.text
 
@@ -384,7 +386,7 @@ async def test_publish_followed_variation(
     copy.workouts[0].notes = "Personal reminder"
     await db_session.commit()
     login_as(anonymous_client, user.id)
-    public = await anonymous_client.get(f"/programs/discover/{listing.id}")
+    public = await anonymous_client.get(f"/discover/programs/{listing.id}")
     assert public.status_code == 200
     assert credit in compact_html(public.text)
     assert "Coach Taylor" in public.text
@@ -417,7 +419,7 @@ async def test_publication_metadata_errors_require_a_current_preview(
     stale = await client.post(url, data=invalid)
     assert stale.status_code == 409
     assert "Review a fresh preview" in stale.text
-    public = await client.get(f"/programs/discover/{listing_id}")
+    public = await client.get(f"/discover/programs/{listing_id}")
     assert "Revision 2" in public.text
 
 
@@ -448,7 +450,7 @@ async def test_publication_excludes_personal_selections_and_training(
     db_session.add(viewer)
     await db_session.commit()
     login_as(anonymous_client, viewer.id)
-    public_url = f"/programs/discover/{listing.id}"
+    public_url = f"/discover/programs/{listing.id}"
     assert (await anonymous_client.post(f"{public_url}/save")).status_code == 303
     form = publication_data_with_preview_digest((await client.get(url)).text)
 
@@ -554,10 +556,10 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert listing.source_author is None
     assert listing.source_catalog_listing_id is None
     assert "source_name" not in listing.snapshot
-    own_preview = await client.get(f"/programs/discover/{listing.id}")
+    own_preview = await client.get(f"/discover/programs/{listing.id}")
     assert "Open your Program" in own_preview.text
     for _ in range(2):
-        own_follow = await client.post(f"/programs/discover/{listing.id}/follow")
+        own_follow = await client.post(f"/discover/programs/{listing.id}/follow")
         assert own_follow.status_code == 303
         assert own_follow.headers["location"] == f"/programs/{program.id}"
     assert listing.snapshot["workouts"][0]["notes"] == "Shared workout note"
@@ -585,20 +587,20 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert visitor_publications.status_code == 200
     assert "Coach Jo" not in visitor_publications.text
     assert management_link not in visitor_publications.text
-    public = await anonymous_client.get(f"/programs/discover/{listing.id}")
+    public = await anonymous_client.get(f"/discover/programs/{listing.id}")
     assert public.status_code == 200
     assert "Coach Jo" in public.text
     assert "viewer@example.test" not in public.text
     assert "Shared prescription note" in public.text
     assert "Recommended rest days: 3" in public.text
-    followed = await anonymous_client.post(f"/programs/discover/{listing.id}/follow")
+    followed = await anonymous_client.post(f"/discover/programs/{listing.id}/follow")
     copy_url = followed.headers["location"]
     assert "Recommended rest days: 3" in (await anonymous_client.get(copy_url)).text
     await anonymous_client.post(copy_url + "/rest", data={"rest_days": "1"})
     assert "Recommended rest days: 1" in (await anonymous_client.get(copy_url)).text
     assert (
         "Recommended rest days: 3"
-        in (await anonymous_client.get(f"/programs/discover/{listing.id}")).text
+        in (await anonymous_client.get(f"/discover/programs/{listing.id}")).text
     )
 
     program.name = "Updated private title"
@@ -733,18 +735,18 @@ async def test_published_counts_follow_save_stop_restore_lifecycle_and_listing_s
     client.cookies.clear()
     login_as(client, follower_one.id)
     assert (
-        await client.post(f"/programs/discover/{first_listing.id}/save")
+        await client.post(f"/discover/programs/{first_listing.id}/save")
     ).status_code == 303
     assert (
-        await client.post(f"/programs/discover/{first_listing.id}/save")
+        await client.post(f"/discover/programs/{first_listing.id}/save")
     ).status_code == 303
-    first_follow = await client.post(f"/programs/discover/{first_listing.id}/follow")
+    first_follow = await client.post(f"/discover/programs/{first_listing.id}/follow")
     assert first_follow.status_code == 303
     copy_url = first_follow.headers["location"]
     client.cookies.clear()
     login_as(client, follower_two.id)
     assert (
-        await client.post(f"/programs/discover/{first_listing.id}/save")
+        await client.post(f"/discover/programs/{first_listing.id}/save")
     ).status_code == 303
 
     client.cookies.clear()
@@ -764,10 +766,10 @@ async def test_published_counts_follow_save_stop_restore_lifecycle_and_listing_s
     client.cookies.clear()
     login_as(client, follower_one.id)
     assert (
-        await client.post(f"/programs/discover/{first_listing.id}/unsave")
+        await client.post(f"/discover/programs/{first_listing.id}/unsave")
     ).status_code == 303
     assert (
-        await client.post(f"/programs/discover/{first_listing.id}/unsave")
+        await client.post(f"/discover/programs/{first_listing.id}/unsave")
     ).status_code == 303
     client.cookies.clear()
     login_as(client, source.user_id)
@@ -860,8 +862,8 @@ async def test_community_follow_creates_one_independent_copy(
     db_session.add(follower)
     await db_session.commit()
     login_as(client, follower.id)
-    first = await client.post(f"/programs/discover/{listing_id}/follow")
-    second = await client.post(f"/programs/discover/{listing_id}/follow")
+    first = await client.post(f"/discover/programs/{listing_id}/follow")
+    second = await client.post(f"/discover/programs/{listing_id}/follow")
     assert first.status_code == second.status_code == 303
     detail = await client.get(first.headers["location"])
     assert detail.status_code == 200
@@ -901,10 +903,10 @@ async def test_saved_orders_each_source_by_name_then_shows_unavailable(
     await db_session.commit()
     login_as(client, viewer.id)
     for key in ("stride", "tempo", "core", "balance", "agility"):
-        assert (await client.post(f"/programs/discover/{key}/save")).status_code == 303
+        assert (await client.post(f"/discover/programs/{key}/save")).status_code == 303
 
     def saved_links(html):
-        return findall(r'href="/programs/discover/([^?"]+)\?from_saved=true"', html)
+        return findall(r'href="/discover/programs/([^?"]+)\?from_saved=true"', html)
 
     saved = await client.get("/programs/saved")
     assert saved_links(saved.text) == ["balance", "tempo", "agility", "core", "stride"]
@@ -917,10 +919,16 @@ async def test_saved_orders_each_source_by_name_then_shows_unavailable(
     available, unavailable = saved.text.split("Unavailable")
     assert saved_links(available) == ["balance", "tempo", "core", "stride"]
     assert "agility description" not in saved.text
-    assert 'href="/programs/discover/agility' not in saved.text
+    assert 'href="/discover/programs/agility' not in saved.text
     assert ">agility<" in compact_html(unavailable)
     assert "by Coach" in unavailable
-    assert 'action="/programs/discover/agility/unsave"' in unavailable
+    assert 'action="/discover/programs/agility/unsave"' in unavailable
+    removed = await client.post(
+        "/discover/programs/agility/unsave", follow_redirects=True
+    )
+    assert removed.status_code == 200 and removed.url.path == "/programs/saved"
+    assert "Unavailable" not in removed.text
+    assert saved_links(removed.text) == saved_links(available)
 
 
 async def test_saved_community_listing_opens_latest_and_can_be_removed(
@@ -961,7 +969,7 @@ async def test_saved_community_listing_opens_latest_and_can_be_removed(
         async with request_database() as reader:
             return list(await reader.scalars(select(SavedProgram.listing_id)))
 
-    save = f"/programs/discover/{listing.id}/save"
+    save = f"/discover/programs/{listing.id}/save"
     with fail_commit():
         await client.post(save)
     assert await bookmarks() == []
@@ -972,7 +980,7 @@ async def test_saved_community_listing_opens_latest_and_can_be_removed(
     page = await client.get("/programs/saved")
     assert page.status_code == 200
     assert "Saved community plan" in page.text
-    assert f"/programs/discover/{listing.id}" in page.text
+    assert f"/discover/programs/{listing.id}" in page.text
 
     listing.withdrawn = True
     await db_session.commit()
@@ -980,7 +988,7 @@ async def test_saved_community_listing_opens_latest_and_can_be_removed(
     assert unavailable.status_code == 200
     assert "Unavailable" in unavailable.text
     assert "Snapshot description" not in unavailable.text
-    unsave = f"/programs/discover/{listing.id}/unsave"
+    unsave = f"/discover/programs/{listing.id}/unsave"
     with fail_commit():
         await client.post(unsave)
     assert await bookmarks() == [listing.id]
@@ -1021,7 +1029,7 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     db_session.add(follower)
     await db_session.commit()
     login_as(client, follower.id)
-    follow = await client.post(f"/programs/discover/{listing.id}/follow")
+    follow = await client.post(f"/discover/programs/{listing.id}/follow")
     assert follow.status_code == 303
     copy_id = follow.headers["location"].rsplit("/", 1)[-1]
     copy = await db_session.get(Program, copy_id)
@@ -1098,7 +1106,7 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     listing.description = "v3"
     await db_session.commit()
 
-    preview = await client.get(f"/programs/discover/{listing.id}")
+    preview = await client.get(f"/discover/programs/{listing.id}")
     assert preview.status_code == 200
     assert "Update available" in preview.text
     assert "revision 1 to 3" in compact_html(preview.text)
@@ -1151,11 +1159,11 @@ async def test_followed_revision_comparison_survives_skipped_updates_and_withdra
     kept = await client.post(restore, data={"choice": "keep"})
     assert kept.headers["location"] == path
     assert "My private name" in (await client.get(path)).text
-    assert (await client.get("/programs/discover")).status_code == 200
-    assert listing.name not in (await client.get("/programs/discover")).text
-    assert (await client.get(f"/programs/discover/{listing.id}")).status_code == 404
+    assert (await client.get("/discover/programs")).status_code == 200
+    assert listing.name not in (await client.get("/discover/programs")).text
+    assert (await client.get(f"/discover/programs/{listing.id}")).status_code == 404
     assert (
-        await client.post(f"/programs/discover/{listing.id}/follow")
+        await client.post(f"/discover/programs/{listing.id}/follow")
     ).status_code == 404
     assert (await client.get(f"/programs/{copy_id}")).status_code == 200
 
@@ -1228,13 +1236,13 @@ async def test_publication_preserves_choices_until_follower_starts_fresh(
 
     await publish_revision()
     listing = await db_session.scalar(select(CommunityProgram))
-    url = f"/programs/discover/{listing.id}"
+    url = f"/discover/programs/{listing.id}"
     login_as(anonymous_client, follower.id)
     assert (
         program.name
         in (
             await anonymous_client.get(
-                "/programs/discover?source=community&equipment=dumbbell"
+                "/discover/programs?source=community&equipment=dumbbell"
             )
         ).text
     )
@@ -1299,7 +1307,8 @@ async def test_publication_preview_displays_cardio_alternative_units(
     db_session.expire_all()
     preview = compact_html((await client.get(f"{url}/publish")).text)
     assert (
-        "Bike · Duration 20:00 · Distance 5 km · Average heart rate 140 bpm" in preview
+        "Bike Duration 20:00 Distance 5 km Average heart rate 140 bpm"
+        in exercise_text(preview)
     )
 
 
@@ -1337,13 +1346,13 @@ async def test_editing_followed_walk_adds_only_new_target_units(
     db_session.add_all([official, follower])
     await db_session.commit()
     login_as(anonymous_client, follower.id)
-    followed = await client.post("/programs/discover/walk-and-build/follow")
+    followed = await client.post("/discover/programs/walk-and-build/follow")
     program = followed.headers["location"]
     publish = f"{program}/publish"
     data = publication_data_with_preview_digest((await client.get(publish)).text)
     assert (await client.post(publish, data=data)).status_code == 303
     listing = await db_session.scalar(select(CommunityProgram))
-    public = f"/programs/discover/{listing.id}"
+    public = f"/discover/programs/{listing.id}"
     copy = (await anonymous_client.post(f"{public}/follow")).headers["location"]
 
     row = await db_session.scalar(
@@ -1385,7 +1394,7 @@ async def test_editing_followed_walk_adds_only_new_target_units(
         " · Average heart rate 130 bpm"
     )
     confirmation = await client.get(publish)
-    assert expected in compact_html(confirmation.text)
+    assert expected.replace(" · ", " ") in exercise_text(confirmation.text)
     data = publication_data_with_preview_digest(confirmation.text)
     assert (await client.post(publish, data=data)).status_code == 303
     preview = await anonymous_client.get(public)
@@ -1442,7 +1451,7 @@ async def test_cardio_choices_match_across_previews_and_follow(
     db_session.add_all([official, follower])
     await db_session.commit()
     login_as(anonymous_client, follower.id)
-    source = "/programs/discover/intervals"
+    source = "/discover/programs/intervals"
     author_copy = (await client.post(f"{source}/follow")).headers["location"]
 
     # Neither the changed activity nor the sibling can supply a missing unit.
@@ -1455,7 +1464,8 @@ async def test_cardio_choices_match_across_previews_and_follow(
 
     def check_options(html):
         assert swim_target in compact_html(html)
-        rendered = " ".join(sub(r"<[^>]*>|·", " ", html).split())
+        # Discover cards show equipment between the targets and coaching note.
+        rendered = exercise_text(html)
         assert (
             "Treadmill Walking Duration 1:02:03 Distance 5 km Incline 4% Steady effort"
             in rendered
@@ -1467,12 +1477,11 @@ async def test_cardio_choices_match_across_previews_and_follow(
     publish = f"{author_copy}/publish"
     confirmation = await client.get(publish)
     check_options(confirmation.text)
-    assert f"Swimming · {swim_target} · Easy lengths" in compact_html(confirmation.text)
     data = publication_data_with_preview_digest(confirmation.text)
     assert (await client.post(publish, data=data)).status_code == 303
     listing = await db_session.scalar(select(CommunityProgram))
-    public = f"/programs/discover/{listing.id}"
-    discover = "/programs/discover?source=community&equipment="
+    public = f"/discover/programs/{listing.id}"
+    discover = "/discover/programs?source=community&equipment="
     first, second = listing.snapshot["workouts"][0]["exercises"]
     assert first["equipment"] == "machine"
     assert first["activity_type"] == "treadmill"
@@ -1594,7 +1603,7 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
     db_session.add_all([listing, viewer])
     await db_session.commit()
     login_as(client, viewer.id)
-    url = f"/programs/discover/{listing.id}"
+    url = f"/discover/programs/{listing.id}"
     copy = (await client.post(f"{url}/follow")).headers["location"]
 
     async def current_workout():
@@ -1697,7 +1706,7 @@ async def test_cardio_alternative_comparison_ignores_target_order(
 
     await publish_revision()
     listing = await db_session.scalar(select(CommunityProgram))
-    url = f"/programs/discover/{listing.id}"
+    url = f"/discover/programs/{listing.id}"
     login_as(anonymous_client, follower.id)
     copy = (await anonymous_client.post(f"{url}/follow")).headers["location"]
 
@@ -1736,7 +1745,7 @@ async def test_private_alternative_blocks_preview_and_confirmation(
     client, published_program, workout_with_exercise
 ):
     url, listing_id, _ = published_program
-    public = f"/programs/discover/{listing_id}"
+    public = f"/discover/programs/{listing_id}"
     confirmation = publication_data_with_preview_digest((await client.get(url)).text)
     await add_private_alternative(client, workout_with_exercise)
     for response in (await client.get(url), await client.post(url, data=confirmation)):
@@ -1809,7 +1818,7 @@ async def test_exercise_consent_across_alternatives(
     login_as(anonymous_client, visitor.id)
     reader = anonymous_client
     url, listing_id, _ = published_program
-    public = f"/programs/discover/{listing_id}"
+    public = f"/discover/programs/{listing_id}"
     await add_private_alternative(client, workout_with_exercise)
     [private] = (await client.get("/exercises/search?q=Private")).json()
     path = "/exercises/" + private["id"]
@@ -1832,7 +1841,7 @@ async def test_exercise_consent_across_alternatives(
         },
     )
     assert (await client.post(url, data=data)).status_code == 409
-    assert "Private swim" not in (await reader.get("/exercises")).text
+    assert "Private swim" not in (await reader.get("/discover/exercises")).text
     assert "Private swim" not in (await reader.get(public)).text
     preview = await client.post(url + "/preview", data=choices)
     data.update(publication_data_with_preview_digest(preview.text))
@@ -1935,7 +1944,7 @@ async def test_timed_choice_publication_and_review(
     await release()
     listing = await db_session.scalar(select(CommunityProgram))
     login_as(anonymous_client, follower.id)
-    url = f"/programs/discover/{listing.id}"
+    url = f"/discover/programs/{listing.id}"
     preview = compact_html((await anonymous_client.get(url)).text)
     assert "35 seconds" in preview and "10.0 kg" in preview and "Separate" in preview
     copy = (await anonymous_client.post(url + "/follow")).headers["location"]
@@ -1974,7 +1983,7 @@ async def test_supplementary_only_publication_and_private_copy(
     del form["weekly_frequency"]
     assert (await client.post(url + "/publish", data=form)).status_code == 303
     listing = await reload_publication(db_session)
-    public = f"/programs/discover/{listing.id}"
+    public = f"/discover/programs/{listing.id}"
     viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")
     db_session.add(viewer)
     await db_session.commit()
@@ -1986,7 +1995,7 @@ async def test_supplementary_only_publication_and_private_copy(
     assert "Supplementary Workouts" in page and "per week" not in page
     assert (
         public
-        not in (await anonymous_client.get("/programs/discover?frequency=1")).text
+        not in (await anonymous_client.get("/discover/programs?frequency=1")).text
     )
     copy = (await anonymous_client.post(public + "/follow")).headers["location"]
     assert "Supplementary Workouts" in (await anonymous_client.get(copy)).text
@@ -2105,7 +2114,7 @@ async def test_review_supplementary_defaults(
         "sessions",
     ):
         assert secret not in snapshot
-    public = f"/programs/discover/{listing.id}"
+    public = f"/discover/programs/{listing.id}"
     viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")
     db_session.add(viewer)
     await db_session.commit()
@@ -2185,7 +2194,7 @@ async def test_manual_placement_preview_and_review(
 
     await publish("before")
     listing = await reload_publication(db_session)
-    public = f"/programs/discover/{listing.id}"
+    public = f"/discover/programs/{listing.id}"
     follower = anonymous_client
     viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")
     db_session.add(viewer)
@@ -2228,7 +2237,7 @@ async def test_restore_one_of_two_placements(
     await publish()
     assert "No published Workouts yet" in (await client.get("/workouts/published")).text
     listing = await reload_publication(db_session)
-    public = f"/programs/discover/{listing.id}"
+    public = f"/discover/programs/{listing.id}"
     viewer = User(name="Viewer", google_id="viewer", email="viewer@example.test")
     db_session.add(viewer)
     await db_session.commit()

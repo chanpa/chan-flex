@@ -6,7 +6,9 @@
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
-            <a href="/programs">Library</a>
+            <a href="/programs{% if program.is_archived %}/archived{% endif %}"
+                >Library</a
+            >
             /
             <span class="breadcrumb-active">{{ program.name }}</span>
         </nav>
@@ -99,110 +101,101 @@
     {% endif %}
     {% set total_exercises = namespace(count=0) %}
     {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.position_count) %}{% endfor %}
+    {% from "programs/_totals.html" import totals %}
+    {{ totals(workouts|length, total_exercises.count, program.duration_weeks) }}
 
-    <div class="flex flex-wrap items-baseline gap-x-6 gap-y-2 mb-6">
-        <p>
-            <strong
-                class="display font-extrabold text-3xl sm:text-4xl accent-text"
-            >
-                {{ workouts | length }}
-            </strong>
-            <span class="tag text-muted">Workouts</span>
-        </p>
-        <p>
-            <strong class="display font-extrabold text-3xl sm:text-4xl">
-                {{ total_exercises.count }}
-            </strong>
-            <span class="tag text-muted">Exercises</span>
-        </p>
-        {% if program.duration_weeks %}
-            <p>
-                <strong class="display font-extrabold text-3xl sm:text-4xl">
-                    {{ program.duration_weeks }}
-                </strong>
-                <span class="tag text-muted">Weeks</span>
-            </p>
-        {% endif %}
-    </div>
-
-    {% if not (archived_workouts or program.is_archived) %}
-        <details class="border border-theme p-4 mb-3">
-            <summary class="display font-bold cursor-pointer">
-                Recommended rest days: {{ program.rest_days or 0 }}
-            </summary>
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/rest"
-                class="grid gap-3"
-            >
-                <label
-                    >Full days off between sessions (optional)
-                    <input
-                        class="input-field"
-                        type="number"
-                        name="rest_days"
-                        min="0"
-                        max="999999"
-                        value="{{ program.rest_days if program.rest_days is not none else '' }}"
-                    />
-                </label>
-                <button class="btn-primary">Save rest days</button>
-            </form>
-        </details>
-    {% endif %}
-    {% if not archived_workouts and status.training_open and (workouts | selectattr("role", "equalto", "regular") | list or program.schedule) %}
-        <details class="border border-theme p-4 mb-3">
-            <summary class="display font-bold cursor-pointer">
-                Weekly schedule
-            </summary>
-            <p class="text-muted my-4">
-                Choose your usual training days or leave them flexible. Only you
-                can see this schedule. You can always start a different Workout.
-            </p>
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/schedule"
-                class="grid gap-3"
-            >
-                {% for day in weekdays %}
-                    <label class="min-w-0"
-                        >{{ day }}
-                        <select class="select-field" name="{{ day }}">
-                            <option value="">Flexible</option>
-                            {% for workout in workouts if workout.role == "regular" %}
-                                <option
-                                    value="{{ workout.id }}"
-                                    {% if program.schedule and program.schedule.get(day) == workout.id %}selected{% endif %}
-                                >
-                                    {{ workout.name }}
-                                </option>
-                            {% endfor %}
-                        </select>
+    <section class="settings-list mb-6" aria-label="Program settings">
+        {% if not (archived_workouts or program.is_archived) %}
+            <details>
+                <summary>
+                    Recommended rest days: {{ program.rest_days or 0 }}
+                </summary>
+                <form
+                    method="post"
+                    action="/programs/{{ program.id }}/rest"
+                    class="flex flex-wrap gap-3 items-end pb-4"
+                >
+                    <label class="grid gap-2"
+                        >Full days off between sessions (optional)
+                        <input
+                            class="input-field"
+                            type="number"
+                            name="rest_days"
+                            min="0"
+                            max="999999"
+                            value="{{ program.rest_days if program.rest_days is not none else '' }}"
+                        />
                     </label>
-                {% endfor %}
-                <button type="submit" class="btn-primary">Save schedule</button>
-            </form>
-            {% if program.schedule %}
+                    <button class="btn-primary">Save rest days</button>
+                </form>
+            </details>
+        {% endif %}
+        {% if not archived_workouts and status.training_open and (workouts | selectattr("role", "equalto", "regular") | list or program.schedule) %}
+            <details>
+                <summary>
+                    <span>Weekly schedule</span>
+                    <small
+                        >{{ (program.schedule|length ~ " days") if program.schedule and program.schedule|length > 1 else "1 day" if program.schedule else "Flexible" }}</small
+                    >
+                </summary>
+                <p class="text-muted mb-4">
+                    Choose your usual training days or leave them flexible. Only
+                    you can see this schedule. You can always start a different
+                    Workout.
+                </p>
                 <form
                     method="post"
                     action="/programs/{{ program.id }}/schedule"
+                    class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 pb-4"
                 >
-                    <button type="submit" class="btn-ghost mt-3">
-                        Clear schedule
+                    {% for day in weekdays %}
+                        <label class="min-w-0 grid gap-2"
+                            >{{ day }}
+                            <select class="select-field" name="{{ day }}">
+                                <option value="">Flexible</option>
+                                {% for workout in workouts if workout.role == "regular" %}
+                                    <option
+                                        value="{{ workout.id }}"
+                                        {% if program.schedule and program.schedule.get(day) == workout.id %}selected{% endif %}
+                                    >
+                                        {{ workout.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endfor %}
+                    <button type="submit" class="btn-primary self-end">
+                        Save schedule
                     </button>
                 </form>
-            {% endif %}
+                {% if program.schedule %}
+                    <form
+                        method="post"
+                        action="/programs/{{ program.id }}/schedule"
+                    >
+                        <button type="submit" class="btn-ghost mb-4">
+                            Clear schedule
+                        </button>
+                    </form>
+                {% endif %}
+            </details>
+        {% endif %}
+        <details>
+            <summary>
+                <span>Equipment setup</span>
+                <small>{{ setup_labels.get(setup, "No preference") }}</small>
+            </summary>
+            <form
+                id="setup-form"
+                method="post"
+                action="/programs/{{ program.id }}/setup"
+                class="max-w-xl pb-4 space-y-3"
+            >
+                {% include "programs/_setup.html" %}
+                <button type="submit" class="btn-primary">Save setup</button>
+            </form>
         </details>
-    {% endif %}
-    <form
-        id="setup-form"
-        method="post"
-        action="/programs/{{ program.id }}/setup"
-        class="mb-6"
-    >
-        {% include "programs/_setup.html" %}
-        <button type="submit" class="btn-ghost">Save setup</button>
-    </form>
+    </section>
 
     {% if outcome and outcome.completed %}
         <section class="mb-6">
@@ -212,7 +205,7 @@
                 stays in the Programs archive.
             </p>
             <div class="mt-4 flex flex-wrap gap-3">
-                <a class="btn-ghost" href="/programs/discover"
+                <a class="btn-ghost" href="/discover/programs"
                     >Find another Program</a
                 >
                 <a class="btn-ghost" href="/programs">Done</a>
@@ -253,7 +246,7 @@
                 {% else %}
                     <a
                         class="btn-ghost"
-                        href="/programs/{{ program.id }}?archived_workouts=true"
+                        href="/programs/{{ program.id }}/workouts/archived"
                         >Archived Workouts</a
                     >
                     <a

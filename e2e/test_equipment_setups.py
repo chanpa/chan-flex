@@ -18,7 +18,7 @@ async def test_discover_and_train_with_setup(browser_app, width, setup, other):
             base = browser_app["base_url"]
             await page.goto(base)
             await page.get_by_role("link", name="Sign in with Google").click()
-            await page.goto(base + "/programs/discover")
+            await page.goto(base + "/discover/programs")
             selector = page.locator('select[name="setup"]')
             await selector.select_option(setup)
             await page.get_by_label("Search Programs").fill("Full Body A/B")
@@ -37,7 +37,7 @@ async def test_discover_and_train_with_setup(browser_app, width, setup, other):
             copy = page.url
             await expect(selector).to_have_value(setup)
             await page.get_by_role(
-                "button", name="Start Full Body A", exact=True
+                "button", name="Start Full Body A · Squat and Bench", exact=True
             ).click()
 
             def bench(key):
@@ -86,7 +86,7 @@ async def test_setup_inventories(browser_app, width):
             base = browser_app["base_url"]
             await page.goto(base)
             await page.get_by_role("link", name="Sign in with Google").click()
-            await page.goto(base + "/programs/discover")
+            await page.goto(base + "/discover/programs")
             await page.get_by_text("What each setup includes").click()
             await expect(page.get_by_text("No dedicated equipment")).to_be_visible()
             await expect(

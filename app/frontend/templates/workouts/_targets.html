@@ -1,0 +1,19 @@
+{% from "_strength.html" import target_label %}
+{% if item.targets or item.sets or item.rest_seconds is not none %}
+    <div class="flex flex-wrap gap-2 items-center">
+        {% if item.targets %}
+            <p class="font-semibold">{{ item.cardio_targets | join(" · ") }}</p>
+        {% elif item.sets %}
+            <p class="font-semibold">
+                {{ item.sets }}
+                {{ 'set' if item.sets == 1 else 'sets' }}
+                × {{ target_label(item) }}
+            </p>
+        {% endif %}
+        {% if item.rest_seconds is not none %}
+            <span class="rounded-full bg-elevated text-sm px-3 py-1"
+                >{{ item.rest_seconds }}s rest</span
+            >
+        {% endif %}
+    </div>
+{% endif %}

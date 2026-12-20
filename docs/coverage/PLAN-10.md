@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_publish_preview_journey_on_phone_and_desktop` checks the publication form stacks below the Program review at 390px and sits alongside it at 1280px, with a visible gap and no horizontal overflow.
+
 `test_publish_workout_variation_on_phone` copies Full Body A, reviews Chan Flex credit and a private swimming alternative, confirms publication, archives the source, checks that Published replaces Preview update with an archived Workout link, withdraws, follows that link to restore the source and republishes at the original address with frequency advice intact.
 
 `test_program_exercise_approval` checks two private alternatives at phone width, requires both approvals, cancels and opens the replacement editor, then confirms and finds both listings under Published → Exercises.

@@ -2,9 +2,13 @@
 
 ## Current browser evidence
 
+`test_follow_choose_resume_and_switch_options` expands Workout 01 in a Community preview, opens the instructions for Barbell Bench Press and verifies the reviewed cues before following the Program.
+
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop` saves and follows, starts fresh, checks two Restore actions without horizontal overflow, restores the first copy and sees the current copy link after republication. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the author’s original instead of offering Follow. `test_report_submission_confirmation_on_phone_and_desktop` sees retry guidance without success after a rejected insert at 390px, returns to submit successfully and retries at 1280px with a different reason. One report retains the original reason.
 
 ## Other evidence and remaining checks
+
+`test_update_and_withdraw_require_current_review` checks the reader sees the report form on a republished Program and the author does not.
 
 `test_publication_preserves_choices_until_follower_starts_fresh` verifies Community choices and the revision comparison. Retained notes and weekday assignments after preview restoration have HTTP coverage only. `test_failed_report_needs_an_exact_match_to_confirm` checks a real uniqueness failure with another reporter, listing or revision, then succeeds after repair. `test_report_can_be_retried_after_write_lock` holds a SQLite write lock, verifies HTTP 503 with retry guidance, no confirmation and no report, then releases the lock and saves one report. `test_concurrent_reports_keep_first_reason_and_snapshot` confirms both submissions and finds one immutable report. `test_community_report_submission_retry_and_stale` verifies the first reason and snapshot survive a retry and author edits, rejects the stale revision and records a separate report for revision 2. Report races use SQLite only. `test_cardio_choices_match_across_previews_and_follow` checks Community options against the Official and author previews and reloads the followed positions, targets, units and notes. Missing, empty and partial unit mappings have HTTP coverage only. `test_editing_followed_walk_adds_only_new_target_units` verifies the Community listing shows the same edited targets as the confirmation and restart review.
 

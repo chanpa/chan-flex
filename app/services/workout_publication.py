@@ -152,8 +152,7 @@ class WorkoutPublications:
         listing.withdrawn = True
         await self.db.commit()
 
-    async def _prescription(self, listing_id, revision, program_id=None):
-        listing = await self.public(listing_id, lock=True)
+    async def _prescription(self, listing: WorkoutListing, revision, program_id=None):
         if str(listing.revision) != revision:
             raise PlanUnavailable("Review the current Workout before continuing.")
         snapshot = listing.snapshot
@@ -176,7 +175,8 @@ class WorkoutPublications:
 
     async def session_workout(self, listing_id, revision):
         # Caller holds the user write lock. Revalidate even on a repeat visit.
-        copy = await self._prescription(listing_id, revision)
+        listing = await self.public(listing_id, lock=True)
+        copy = await self._prescription(listing, revision)
         key = f"{listing_id}:{revision}"
         existing = await self.db.scalar(
             select(Workout.id).filter_by(
@@ -198,7 +198,10 @@ class WorkoutPublications:
                 raise PlanUnavailable("Choose a current Program.")
         else:
             await lock_user_writes(self.db, self.user_id)
-        copy = await self._prescription(listing_id, revision, program_id)
+        listing = await self.public(listing_id, lock=True)
+        if program_id is None and listing.author_id == self.user_id:
+            raise PlanUnavailable("You already own the original Workout.")
+        copy = await self._prescription(listing, revision, program_id)
         if program:
             copy.day_number = len(program.workouts) + 1
         self.db.add(copy)
@@ -253,7 +256,9 @@ class WorkoutPublications:
         await lock_user_writes(self.db, self.user_id)
         existing = await self.bookmark(listing_id)
         if saved:
-            await self.public(listing_id, lock=True)
+            listing = await self.public(listing_id, lock=True)
+            if listing.author_id == self.user_id:
+                raise PlanUnavailable("You cannot bookmark your own Workout.")
             if not existing:
                 self.db.add(SavedWorkout(user_id=self.user_id, listing_id=listing_id))
         elif existing:

@@ -1,34 +1,69 @@
-{% macro tabs(name, destinations, current) %}
+{% macro tabs(name, destinations, current, segmented=false) %}
+    {% set primary = "progress-tabs library-tabs" if destinations|length == 4 else "progress-tabs" %}
     <nav
-        class="flex flex-wrap items-center gap-2 mb-6 sm:mb-8"
+        class="{{ 'library-views' if segmented else primary }}"
         aria-label="{{ name }}"
     >
         {% for label, href in destinations %}
             <a
                 href="{{ href }}"
-                class="{{ 'btn-ghost-accent' if current == label else 'btn-ghost' }}"
+                class="{{ "library-view" if segmented else "progress-tab" }} {% if current == label %}is-active{% endif %}"
                 {% if current == label %}aria-current="page"{% endif %}
                 >{{ label }}</a
             >
         {% endfor %}
     </nav>
+    <script>
+        {
+            const tabs = document.currentScript.previousElementSibling;
+            const active = tabs.querySelector('[aria-current="page"]');
+            if (active && tabs.scrollWidth > tabs.clientWidth)
+                tabs.scrollLeft =
+                    active.offsetLeft -
+                    tabs.offsetLeft -
+                    (tabs.clientWidth - active.offsetWidth) / 2;
+        }
+    </script>
 {% endmacro %}
 
+{% macro creation_action(destination, query_suffix="") %}
+    {% if destination == "Workouts" %}
+        <a href="/workouts/new" class="btn-primary whitespace-nowrap"
+            >+ New Workout</a
+        >
+    {% elif destination == "Exercises" %}
+        <a
+            href="/exercises/new{{ query_suffix }}"
+            class="btn-primary whitespace-nowrap"
+            >+ New Exercise</a
+        >
+    {% elif destination == "Programs" %}
+        <a href="/programs/new" class="btn-primary whitespace-nowrap"
+            >+ New Program</a
+        >
+    {% endif %}
+{% endmacro %}
+
+{% set catalogs = [('Programs', '/discover/programs'), ('Workouts','/discover/workouts'),('Exercises', '/discover/exercises')] %}
+
 {% macro discover(destination, query_suffix="") %}
-    <div class="top-container">
+    <div class="tab-heading">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/programs/discover">Discover</a> /
+            / <a href="/discover">Discover</a> /
             <span class="breadcrumb-active" aria-current="page"
                 >{{ destination }}</span
             >
         </nav>
-        {% if destination == 'Exercises' %}
-            <a
-                href="/exercises/new{{ query_suffix }}"
-                class="btn-primary whitespace-nowrap"
-                >New Exercise</a
-            >
-        {% endif %}
+        {{ creation_action(destination, query_suffix) }}
     </div>
-    {{ tabs("Discover destinations", [('Programs', '/programs/discover'), ('Workouts','/workouts/discover'),('Exercises', '/exercises')], destination) }}
+    {{ tabs("Discover destinations", catalogs, destination) }}
+{% endmacro %}
+
+{% macro empty_library(collection, view) %}
+    <div class="flex flex-col items-start gap-4">
+        <p class="text-muted">No {{ view|lower }} {{ collection }} yet.</p>
+        <a class="btn-ghost" href="/discover/{{ collection|lower }}"
+            >Discover {{ collection }}</a
+        >
+    </div>
 {% endmacro %}

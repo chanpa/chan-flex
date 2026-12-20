@@ -1,0 +1,72 @@
+<div class="border-t border-subtle pt-6 sm:pt-8 mb-4">
+    <h2 class="display font-bold text-2xl sm:text-3xl uppercase">Workouts</h2>
+</div>
+{% for role, workouts in published_workouts(snapshot) | groupby("role") %}
+    {% if role == "supplementary" %}
+        <h2 class="font-bold my-4">Supplementary Workouts</h2>
+    {% endif %}
+    <ol
+        class="card-stack wrap-anywhere"
+        role="list"
+        aria-label="{{ 'Workout sequence' if role == 'regular' else 'Supplementary Workouts' }}"
+    >
+        {% for workout in workouts %}
+            <li class="bg-surface rounded-2xl border border-theme">
+                {% set workout_number = loop.index %}
+                {% set count = workout.positions|length %}
+                <details class="group">
+                    <summary
+                        class="flex items-center gap-3 sm:gap-5 cursor-pointer p-4 sm:p-5 [&::-webkit-details-marker]:hidden"
+                    >
+                        <span class="min-w-0 flex-1">
+                            <span class="tag accent-text text-xs block mb-1"
+                                >Workout
+                                {{ "%02d"|format(workout_number) }}</span
+                            >
+                            <span
+                                class="display font-bold text-lg sm:text-xl uppercase leading-tight block"
+                                >{{ workout.name }}</span
+                            >
+                            {% if workout.role == "supplementary" %}
+                                <span class="block text-sm mt-1"
+                                    >{{ workout.recommendation_label }}</span
+                                >
+                            {% endif %}
+                            {% if workout.notes %}
+                                <span
+                                    class="block text-muted text-sm mt-1 truncate group-open:whitespace-pre-line"
+                                    >{{- workout.notes -}}</span
+                                >
+                            {% endif %}
+                        </span>
+                        <span class="text-right shrink-0">
+                            <strong class="display text-xl block"
+                                >{{ count }}</strong
+                            >
+                            <span class="tag text-faint text-xs"
+                                >{{ "Exercise" if count == 1 else "Exercises" }}</span
+                            >
+                        </span>
+                        <svg
+                            aria-hidden="true"
+                            class="w-5 h-5 shrink-0 text-muted group-open:rotate-180"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                        >
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </summary>
+                    <div class="flex flex-col gap-4 px-3 pb-3 sm:px-5 sm:pb-5">
+                        {% for choices in workout.positions %}
+                            {% set position = loop.index %}
+                            {% set position_prefix = role ~ "-" ~ workout_number ~ "-" %}
+                            {% include "workouts/_preview_position.html" %}
+                        {% endfor %}
+                    </div>
+                </details>
+            </li>
+        {% endfor %}
+    </ol>
+{% endfor %}

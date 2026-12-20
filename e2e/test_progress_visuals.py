@@ -1,5 +1,6 @@
 import pytest
 from playwright.async_api import async_playwright, expect
+from progress_helpers import assert_tab_spacing
 
 
 async def assert_svg_tooltips(page):
@@ -50,6 +51,7 @@ async def test_progress_visuals(browser_app, width, theme, tmp_path):
                 await assert_svg_tooltips(page)
                 tabs = page.get_by_role("navigation", name="Progress views")
                 await expect(tabs.locator('[aria-current="page"]')).to_have_text(label)
+                await assert_tab_spacing(page, width)
                 # Compare the same strip across pages, masking only selected styling.
                 image = await tabs.screenshot(
                     path=tmp_path / f"{label}.png",

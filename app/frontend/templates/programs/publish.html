@@ -7,7 +7,8 @@
     — ChanFlex
 {% endblock %}
 {% block content %}
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+    {% from "components/publication.html" import heading, actions %}
+    <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
         / <a href="/programs">Library</a>
         {% if publication %}
             / <a href="/programs/published">Published</a> / {{ review_title }}
@@ -15,163 +16,179 @@
             / Preview publication
         {% endif %}
     </nav>
-    <h1 class="display text-3xl font-bold my-4">
-        {{ review_title if publication else 'Preview shared snapshot' }}
-    </h1>
-    {% if republishing %}
-        <p>
-            You withdrew {{ publication.name }} at revision
-            {{ publication.revision }}. Republishing returns this Program to
-            Discover.
-        </p>
-    {% elif publication %}
-        <p>
-            Updating listing {{ publication.name }} from revision
-            {{ publication.revision }}.
-        </p>
-    {% endif %}
-    <p class="text-muted mb-6">
-        This preview shows the public plan fields. Account details and training
-        history are never included.
-    </p>
-    {% set snapshot = preview.snapshot %}
-    <h2 class="text-xl font-bold">{{ snapshot.name }}</h2>
-    {% if preview.source_id %}
-        <p>
-            Variation based on {{ snapshot.source_name }} by
-            {{ preview.source_author }}
-        </p>
-    {% endif %}
-    <p>{{ snapshot.description }}</p>
-    <p>{{ snapshot.progression }}</p>
-    {% include "programs/_snapshot_rest_days.html" %}
-    {% for workout in published_workouts(snapshot) | sort(attribute="role") %}
-        {% if workout.role == "supplementary" and loop.changed(workout.role) %}
-            <h2 class="font-bold">Supplementary Workouts</h2>
-        {% endif %}
-        <section class="border border-theme p-5 my-4 space-y-2">
-            <h3 class="font-bold">{{ loop.index }}. {{ workout.name }}</h3>
-            {% if workout.role=="supplementary" %}
-                <p>{{ workout.recommendation_label }}</p>
+    {{ heading("Program", review_title if publication else "Preview shared snapshot", "Review what people will see in Discover. Your account details and training history stay private.") }}
+    <div class="publication-review">
+        <div class="min-w-0 space-y-4 wrap-anywhere">
+            {% if republishing %}
+                <p>
+                    You withdrew {{ publication.name }} at revision
+                    {{ publication.revision }}. Republishing returns this
+                    Program to Discover.
+                </p>
+            {% elif publication %}
+                <p>
+                    Updating listing {{ publication.name }} from revision
+                    {{ publication.revision }}.
+                </p>
             {% endif %}
-            <p>{{ workout.notes }}</p>
-            {% for choices in workout.positions %}
-                {% include "programs/_exercise_snapshot.html" %}
+            {% set snapshot = preview.snapshot %}
+            <div class="space-y-3">
+                <h2 class="display text-2xl sm:text-3xl font-bold">
+                    {{ snapshot.name }}
+                </h2>
+                {% if preview.source_id %}
+                    <p>
+                        Variation based on {{ snapshot.source_name }} by
+                        {{ preview.source_author }}
+                    </p>
+                {% endif %}
+                {% if snapshot.description %}
+                    <p
+                        class="border-l-2 accent-border pl-4 text-muted whitespace-pre-line"
+                    >
+                        {{- snapshot.description -}}
+                    </p>
+                {% endif %}
+                {% if snapshot.progression %}
+                    <h3 class="font-bold">Progression</h3>
+                    <p class="text-muted whitespace-pre-line">
+                        {{- snapshot.progression -}}
+                    </p>
+                {% endif %}
+                {% include "programs/_snapshot_rest_days.html" %}
+            </div>
+            {% for workout in published_workouts(snapshot) | sort(attribute="role") %}
+                {% if workout.role == "supplementary" and loop.changed(workout.role) %}
+                    <h2 class="font-bold">Supplementary Workouts</h2>
+                {% endif %}
+                <section class="publication-panel space-y-3">
+                    <p class="tag accent-text text-xs">
+                        Workout {{ "%02d"|format(loop.index) }}
+                    </p>
+                    <h3 class="display text-xl font-bold">
+                        {{ workout.name }}
+                    </h3>
+                    {% if workout.role=="supplementary" %}
+                        <p>{{ workout.recommendation_label }}</p>
+                    {% endif %}
+                    {% if workout.notes %}
+                        <p class="text-muted">{{ workout.notes }}</p>
+                    {% endif %}
+                    {% for choices in workout.positions %}
+                        {% include "programs/_exercise_snapshot.html" %}
+                    {% endfor %}
+                </section>
             {% endfor %}
-        </section>
-    {% endfor %}
-    {% for release in preview.releases %}{% include 'exercises/_release.html' %}{% endfor %}
-    <form
-        method="post"
-        action="/programs/{{ request.path_params.program_id }}/publish"
-        class="mt-8 border-t border-theme pt-6 space-y-6"
-    >
-        <input
-            type="hidden"
-            name="preview_digest"
-            value="{{ preview.digest }}"
-        />
-        {% for release in preview.releases %}
+            {% if preview.releases %}
+                <h2 class="display text-2xl font-bold">
+                    Exercise publications
+                </h2>
+                {% for release in preview.releases %}{% include 'exercises/_release.html' %}{% endfor %}
+            {% endif %}
+        </div>
+        <form
+            method="post"
+            action="/programs/{{ request.path_params.program_id }}/publish"
+            class="publication-panel space-y-5"
+        >
             <input
                 type="hidden"
-                name="publish_exercise"
-                value="{{ release.draft.id }}"
+                name="preview_digest"
+                value="{{ preview.digest }}"
             />
-        {% endfor %}
-        <h2 class="display text-xl font-bold">Publication details</h2>
-        <div>
-            <label class="block font-semibold mb-2" for="display-name"
-                >Public author name</label
-            >
-            <input
-                id="display-name"
-                aria-describedby="author-name-help"
-                class="input-field"
-                name="display_name"
-                {% if preview.releases %}readonly{% endif %}
-                value="{{ preview.releases[0].author if preview.releases else form.get('display_name', '') if form else (publication.display_name if publication else '') }}"
-                required
-            />
-            <p id="author-name-help" class="mt-2 text-sm text-muted">
-                This name will appear alongside your published programs. You can
-                use a nickname.
-            </p>
-            {% if errors.display_name %}
-                <p role="alert">{{ errors.display_name }}</p>
-            {% endif %}
-        </div>
-        <fieldset>
-            <legend class="font-semibold">Training goals</legend>
-            <p class="text-sm text-muted mb-3">Select one or more goals.</p>
-            {% set selected = form.getlist('goal') if form else (publication.goals if publication else []) %}
-            <div
-                class="grid grid-cols-1 min-[370px]:grid-cols-2 sm:grid-cols-3 gap-3"
-            >
-                {% for key,label in goals.items() %}
-                    {{ checkbox_option('goal', key, label, key in selected) }}
-                {% endfor %}
-            </div>
-            {% if errors.goal %}<p role="alert">{{ errors.goal }}</p>{% endif %}
-        </fieldset>
-        <div class="grid sm:grid-cols-2 gap-5">
+            {% for release in preview.releases %}
+                <input
+                    type="hidden"
+                    name="publish_exercise"
+                    value="{{ release.draft.id }}"
+                />
+            {% endfor %}
+            <h2 class="display text-xl font-bold">Publication details</h2>
             <div>
-                <label class="block font-semibold mb-2" for="experience"
-                    >Experience</label
+                <label class="block font-semibold mb-2" for="display-name"
+                    >Public author name</label
                 >
-                <select id="experience" name="experience" class="select-field">
-                    {% for key,label in experience.items() %}
-                        <option
-                            value="{{ key }}"
-                            {% if key == (form.get('experience') if form else publication.experience if publication else '') %}selected{% endif %}
-                        >
-                            {{ label }}
-                        </option>
-                    {% endfor %}
-                </select>
-                {% if errors.experience %}
-                    <p role="alert">{{ errors.experience }}</p>
+                <input
+                    id="display-name"
+                    aria-describedby="author-name-help"
+                    class="input-field"
+                    name="display_name"
+                    {% if preview.releases %}readonly{% endif %}
+                    value="{{ preview.releases[0].author if preview.releases else form.get('display_name', '') if form else (publication.display_name if publication else '') }}"
+                    required
+                />
+                <p id="author-name-help" class="mt-2 text-sm text-muted">
+                    This name will appear alongside your published programs. You
+                    can use a nickname.
+                </p>
+                {% if errors.display_name %}
+                    <p role="alert">{{ errors.display_name }}</p>
                 {% endif %}
             </div>
-            {% if not preview.supplementary_only %}
+            <fieldset>
+                <legend class="font-semibold">Training goals</legend>
+                <p class="text-sm text-muted mb-3">Select one or more goals.</p>
+                {% set selected = form.getlist('goal') if form else (publication.goals if publication else []) %}
+                <div
+                    class="grid grid-cols-1 min-[370px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3"
+                >
+                    {% for key,label in goals.items() %}
+                        {{ checkbox_option('goal', key, label, key in selected) }}
+                    {% endfor %}
+                </div>
+                {% if errors.goal %}
+                    <p role="alert">{{ errors.goal }}</p>
+                {% endif %}
+            </fieldset>
+            <div class="grid sm:grid-cols-2 gap-5">
                 <div>
-                    <label
-                        class="block font-semibold mb-2"
-                        for="weekly-frequency"
-                        >Sessions per
-                        week{{ ' (Regular only)' if snapshot.workouts | selectattr("role", "equalto", "supplementary") | list else '' }}</label
+                    <label class="block font-semibold mb-2" for="experience"
+                        >Experience</label
                     >
-                    <input
-                        id="weekly-frequency"
-                        class="input-field"
-                        type="number"
-                        min="1"
-                        max="7"
-                        placeholder="1–7"
-                        name="weekly_frequency"
-                        value="{{ form.get('weekly_frequency', '') if form else (publication.weekly_frequency[0] if publication and publication.weekly_frequency else '') }}"
-                        required
-                    />
-                    {% if errors.weekly_frequency %}
-                        <p role="alert">{{ errors.weekly_frequency }}</p>
+                    <select
+                        id="experience"
+                        name="experience"
+                        class="select-field"
+                    >
+                        {% for key,label in experience.items() %}
+                            <option
+                                value="{{ key }}"
+                                {% if key == (form.get('experience') if form else publication.experience if publication else '') %}selected{% endif %}
+                            >
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if errors.experience %}
+                        <p role="alert">{{ errors.experience }}</p>
                     {% endif %}
                 </div>
-            {% endif %}
-        </div>
-        <button class="btn-primary w-full sm:w-auto" type="submit">
-            {% if republishing %}
-                Republish Program
-            {% elif publication %}
-                Confirm update
-            {% else %}
-                Confirm publication
-            {% endif %}
-        </button>
-        {% if preview.releases %}
-            <a
-                class="btn-ghost"
-                href="/programs/{{ request.path_params.program_id }}"
-                >Cancel</a
-            >
-        {% endif %}
-    </form>
+                {% if not preview.supplementary_only %}
+                    <div>
+                        <label
+                            class="block font-semibold mb-2"
+                            for="weekly-frequency"
+                            >Sessions per
+                            week{{ ' (Regular only)' if snapshot.workouts | selectattr("role", "equalto", "supplementary") | list else '' }}</label
+                        >
+                        <input
+                            id="weekly-frequency"
+                            class="input-field"
+                            type="number"
+                            min="1"
+                            max="7"
+                            placeholder="1–7"
+                            name="weekly_frequency"
+                            value="{{ form.get('weekly_frequency', '') if form else (publication.weekly_frequency[0] if publication and publication.weekly_frequency else '') }}"
+                            required
+                        />
+                        {% if errors.weekly_frequency %}
+                            <p role="alert">{{ errors.weekly_frequency }}</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+            {{ actions("Republish Program" if republishing else "Confirm update" if publication else "Confirm publication", "/programs/" ~ request.path_params.program_id) }}
+        </form>
+    </div>
 {% endblock %}

@@ -12,11 +12,15 @@
                 / <a href="/programs">Library</a> /
                 <a href="/exercises/saved">Saved Exercises</a> /
             {% elif exercise and exercise.is_shared %}
-                / <a href="/programs/discover">Discover</a> /
-                <a href="/exercises{{ query_suffix }}">Exercises</a> /
+                / <a href="/discover">Discover</a> /
+                <a href="/discover/exercises{{ query_suffix }}">Exercises</a> /
             {% else %}
                 / <a href="/programs">Library</a> /
-                <a href="/exercises/mine{{ collection_suffix }}">Exercises</a> /
+                <a
+                    href="/exercises{% if exercise and exercise.is_archived %}/archived{% endif %}{{ collection_suffix }}"
+                    >Exercises</a
+                >
+                /
             {% endif %}
             <span class="breadcrumb-active">{{ label }}</span>
         </nav>

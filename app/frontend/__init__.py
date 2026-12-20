@@ -10,10 +10,12 @@ from app.services.cardio_targets import format_duration
 from app.services.program_status import ProgramStatus
 from app.services.published_workouts import published_workouts
 from app.services.timezones import local_datetime
+from app.services.workout_views import workout_set_total
 
 templates = Jinja2Templates(
     directory=Path(__file__).parent.parent / "frontend/templates"
 )
+templates.env.globals["workout_set_total"] = workout_set_total
 templates.env.globals["published_workouts"] = published_workouts
 templates.env.filters["format_duration"] = format_duration
 

@@ -93,13 +93,18 @@ class ExerciseRepository:
         filters: ExerciseFilters | None = None,
         *,
         owner_id: str | None = None,
+        archived: bool = False,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[list[Exercise], int]:
         scope = (
             Exercise.is_shared & ~Exercise.is_archived
             if owner_id is None
-            else (~Exercise.is_shared & (Exercise.created_by == owner_id))
+            else (
+                ~Exercise.is_shared
+                & (Exercise.created_by == owner_id)
+                & Exercise.is_archived.is_(archived)
+            )
         )
         query = self._matching(filters or ExerciseFilters(), scope)
         count_query = select(func.count()).select_from(query.order_by(None).subquery())

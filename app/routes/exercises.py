@@ -19,6 +19,7 @@ from app.db.models.exercise import (
 )
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.routes.archives import archive_redirect
 from app.isometric_exercises import HOLDS
 from app.repositories.exercise_repo import ExerciseFilters, ExerciseRepository
 from app.schemas.exercise import parse_exercise_form, selected_values, video_url_error
@@ -30,6 +31,8 @@ from app.services.activity_types import (
 )
 from app.services.community_reports import has_report, file_report
 from app.services.equipment import (
+    CATEGORY_CHOICES,
+    CATEGORY_ITEMS,
     NONE,
     REQUIREMENT_OPTIONS,
     EquipmentContext,
@@ -42,11 +45,14 @@ from app.services.muscles import MUSCLE_ROLE_COLORS
 from app.services.workout_views import workout_exercise_selection
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
+catalog_router = APIRouter(prefix="/discover", tags=["discover"])
 
 
 def _equipment_context(selected):
     return {
         "requirement_options": REQUIREMENT_OPTIONS,
+        "category_items": CATEGORY_ITEMS,
+        "category_choices": CATEGORY_CHOICES,
         "selected_requirements": selected,
     }
 
@@ -77,23 +83,30 @@ def _new_exercise_context(form=None) -> dict:
     }
 
 
-@router.get("/mine", response_class=HTMLResponse)
+@catalog_router.get("/exercises", response_class=HTMLResponse)
+@router.get("/archived", response_class=HTMLResponse)
+@router.get("/mine", response_class=HTMLResponse, include_in_schema=False)
 @router.get("", response_class=HTMLResponse)
 async def list_exercises(
     request: Request,
     filters: ExerciseFilters = Depends(),
+    archived: bool = Query(False, include_in_schema=False),
     offset: int = Query(0, ge=0),
     limit: int = Query(9, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    personal = request.url.path.endswith("/mine")
+    personal = not request.url.path.endswith("/discover/exercises")
+    if archived and personal:
+        return archive_redirect(request, "/exercises/archived")
+    archived = request.url.path.endswith("/archived")
     if personal:
         filters.isometric = False
         filters.body_area = filters.tendon = None
     exercises, total = await ExerciseRepository(db).get_all(
         filters,
         owner_id=current_user.id if personal else None,
+        archived=personal and archived,
         offset=offset,
         limit=limit,
     )
@@ -102,6 +115,7 @@ async def list_exercises(
         template="exercises/list.html",
         context={
             "personal": personal,
+            "archived": personal and archived,
             "exercises": exercises,
             "total": total,
             "offset": offset,
@@ -205,17 +219,28 @@ async def get_exercise(
         raise HTTPException(status_code=404, detail="Exercise not found")
 
     if exercise.is_shared:
-        key = (current_user.id, exercise_id)
-        return _detail(
-            request,
-            current_user,
-            exercise,
-            saved=await db.get(SavedExercise, key),
-            reported=exercise.revisions
-            and await has_report(db, *key, exercise.revision_number),
-        )
+        return _exercise_redirect(request, f"/discover/exercises/{exercise_id}")
     return _detail(
         request, current_user, exercise, listing=await publication(db, exercise.id)
+    )
+
+
+@catalog_router.get("/exercises/{exercise_id}", response_class=HTMLResponse)
+async def preview_exercise(
+    request: Request,
+    exercise_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    exercise = await _active_catalog_exercise(db, exercise_id)
+    key = (current_user.id, exercise_id)
+    return _detail(
+        request,
+        current_user,
+        exercise,
+        saved=await db.get(SavedExercise, key),
+        reported=exercise.revisions
+        and await has_report(db, *key, exercise.revision_number),
     )
 
 
@@ -348,7 +373,7 @@ async def create_exercise(
             f"{prefix}/workouts/{workout_id}?{urlencode(params)}#exercise-editor",
             status_code=303,
         )
-    library = request.url.replace(path="/exercises/mine").remove_query_params(
+    library = request.url.replace(path="/exercises").remove_query_params(
         ["offset", "isometric", "body_area", "tendon"]
     )
     return RedirectResponse(
@@ -445,7 +470,7 @@ async def publish_exercise(
     if form.get("preview_digest") != release.digest:
         raise HTTPException(409, "Exercise or listing changed. Review a new preview.")
     listing = release.apply(db)
-    url = f"/exercises/{listing.id}" + (
+    url = f"/discover/exercises/{listing.id}" + (
         "?from_published=true" if from_published else ""
     )
     await db.commit()
@@ -481,9 +506,12 @@ async def _active_catalog_exercise(db: AsyncSession, exercise_id: str) -> Exerci
     return exercise
 
 
-@router.post("/{exercise_id}/save")
-@router.post("/{exercise_id}/unsave")
-@router.post("/{exercise_id}/report")
+@catalog_router.post("/exercises/{exercise_id}/save")
+@router.post("/{exercise_id}/save", include_in_schema=False)
+@catalog_router.post("/exercises/{exercise_id}/unsave")
+@router.post("/{exercise_id}/unsave", include_in_schema=False)
+@catalog_router.post("/exercises/{exercise_id}/report")
+@router.post("/{exercise_id}/report", include_in_schema=False)
 async def catalog_action(
     request: Request,
     exercise_id: str,
@@ -511,7 +539,7 @@ async def catalog_action(
         )
         if not await file_report(db, report):
             raise HTTPException(503, "We couldn't save your report. Please try again.")
-        return _exercise_redirect(request, f"/exercises/{exercise_id}")
+        return _exercise_redirect(request, f"/discover/exercises/{exercise_id}")
     await lock_user_writes(db, current_user.id)
     if request.url.path.endswith("/unsave"):
         if bookmark := await db.get(SavedExercise, key):
@@ -519,12 +547,14 @@ async def catalog_action(
         await db.commit()
         if request.query_params.get("from_saved") == "true":
             return RedirectResponse("/exercises/saved", 303)
-        return _exercise_redirect(request, f"/exercises/{exercise_id}")
-    await _active_catalog_exercise(db, exercise_id)
+        return _exercise_redirect(request, f"/discover/exercises/{exercise_id}")
+    exercise = await _active_catalog_exercise(db, exercise_id)
+    if exercise.created_by == current_user.id:
+        raise HTTPException(409, "You cannot bookmark your own Exercise.")
     if not await db.get(SavedExercise, key):
         db.add(SavedExercise(user_id=current_user.id, exercise_id=exercise_id))
     await db.commit()
-    return _exercise_redirect(request, f"/exercises/{exercise_id}")
+    return _exercise_redirect(request, f"/discover/exercises/{exercise_id}")
 
 
 @router.post("/{exercise_id}/{action}")
