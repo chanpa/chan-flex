@@ -26,7 +26,7 @@ def prescription(page):
     return [
         (int(position), name)
         for position, name in re.findall(
-            r'>(\d+)</span\s*>.*?href="/exercises/[^"]+"[^>]*>([^<]+)</a',
+            r'>(\d+)</span\s*>.*?href="/discover/exercises/[^"]+"[^>]*>([^<]+)</a',
             page.text,
             re.DOTALL,
         )

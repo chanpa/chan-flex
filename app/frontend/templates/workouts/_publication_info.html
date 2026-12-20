@@ -1,0 +1,16 @@
+{% if snapshot.origin or snapshot.usage or snapshot.frequency %}
+    <div class="mb-6 space-y-2 wrap-anywhere text-muted">
+        {% if snapshot.origin %}
+            <p>
+                Variation based on {{ snapshot.origin.name }} by
+                {{ snapshot.origin.author }}
+            </p>
+        {% endif %}
+        {% if snapshot.usage %}
+            <p>Recommended usage · {{ snapshot.usage }}</p>
+        {% endif %}
+        {% if snapshot.frequency %}
+            <p>Recommended frequency · {{ snapshot.frequency }}</p>
+        {% endif %}
+    </div>
+{% endif %}

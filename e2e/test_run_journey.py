@@ -120,7 +120,7 @@ async def test_past_programs(browser_app, width):
                 button = await action.bounding_box()
                 assert button["y"] >= bounds["y"] + bounds["height"] + 12
             await page.get_by_role("link", name="Find another Program").click()
-            await expect(page).to_have_url(f"{url}/programs/discover")
+            await expect(page).to_have_url(f"{url}/discover/programs")
             await page.goto(paths[2])
             await page.get_by_role("button", name="Run again").click()
             await expect(
@@ -178,7 +178,7 @@ async def test_restore_one_recommendation(browser_app):
                     }
                 ]
             )
-            await page.goto(url + "/programs/discover/optional-practice")
+            await page.goto(url + "/discover/programs/optional-practice")
             await expect(
                 page.get_by_text("Every 3 days · Before Regular Workout")
             ).to_have_count(2)

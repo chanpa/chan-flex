@@ -2,13 +2,17 @@
 
 ## Current browser evidence
 
+`test_publish_workout_variation_on_phone` checks the author sees Open your Workout pointing to the original and no Save for later or Create personal copy button. `test_create_and_inspect_private_exercise` checks Open your Exercise returns to the private source and Save Exercise is absent for the author.
+
 `test_program_exercise_approval` opens Manage publication from Published Exercises, checks its breadcrumb, opens View listing and follows the breadcrumb back to Published Exercises.
 
 `test_create_and_inspect_private_exercise` saves another author’s Exercise, sees Unavailable under Saved → Exercises and opens the republished listing from the same bookmark. Removing it there returns to Saved Exercises. `test_exercise_bookmark_and_filtered_return` removes a bookmark in Discover and follows the breadcrumb to the same filtered results on mobile and desktop.
 
-`test_official_program_discovery_from_programs` checks Programs is selected in Saved and Published, opens a saved listing, removes it and follows Discover Programs from empty Saved at 390px and 1280px.
+`test_official_program_discovery_from_programs` checks Saved and Published are both available under Programs, opens a saved listing, removes it and follows Discover Programs from empty Saved at 390px and 1280px.
 
 ## Other evidence and remaining checks
+
+`test_reports_and_copies_across_workout_revisions` rejects direct author saves and personal copies while allowing a reader to save and copy. `test_exercise_bookmarks_and_reports` rejects author saves through the Discover and legacy Exercise routes and checks a reader can still bookmark.
 
 `test_saved_programs_are_private_and_independent_of_personal_programs` checks repeated saves and removes, cross-account isolation, current publication content, and independence from the personal Programs list. `test_official_program_discovery_from_programs` checks save and remove controls and return to filtered Discover at 390px and 1280px. `test_update_and_withdraw_require_current_review` sees Unavailable on Saved during withdrawal and opens the republished plan from the original saved link. `test_saved_orders_each_source_by_name_then_shows_unavailable` checks interleaved names in Saved. Official links precede live Community links, each sorted by name ignoring case. After withdrawal the bookmark appears below them with its name, author and Remove action but no description or preview link. Mixed-source order has HTTP coverage only. `test_saved_community_listing_opens_latest_and_can_be_removed` checks Save and Remove on fresh SQLite connections after commit failure, lost redirects and retries. PostgreSQL failure injection remains untested.
 

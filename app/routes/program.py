@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import FormData
@@ -10,6 +10,7 @@ from app.db.models.program import WEEKDAYS
 from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.routes.archives import archive_redirect
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
@@ -41,15 +42,20 @@ from app.services.program_restart import ProgramRestart
 from app.services.timezones import local_today
 
 router = APIRouter(prefix="/programs", tags=["programs"])
+catalog_router = APIRouter(tags=["discover"])
 
 
+@router.get("/archived", response_class=HTMLResponse)
 @router.get("", response_class=HTMLResponse)
 async def list_programs(
     request: Request,
-    archived: bool = False,
+    archived: bool = Query(False, include_in_schema=False),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    if archived:
+        return archive_redirect(request, "/programs/archived")
+    archived = request.url.path.endswith("/archived")
     programs = await ProgramRepository(db).get_all_for_user(
         current_user.id, archived=archived
     )
@@ -128,7 +134,7 @@ async def saved_programs(
     )
 
 
-@router.get("/discover", response_class=HTMLResponse)
+@catalog_router.get("", response_class=HTMLResponse)
 async def discover_programs(
     request: Request,
     db: AsyncSession = Depends(get_db),
@@ -182,7 +188,7 @@ async def discover_programs(
     )
 
 
-@router.get("/discover/{listing_id}", response_class=HTMLResponse)
+@catalog_router.get("/{listing_id}", response_class=HTMLResponse)
 async def preview_catalog_program(
     request: Request,
     listing_id: str,
@@ -233,7 +239,7 @@ async def preview_catalog_program(
     )
 
 
-@router.post("/discover/{listing_id}/save")
+@catalog_router.post("/{listing_id}/save")
 async def save_program(
     request: Request,
     listing_id: str,
@@ -246,7 +252,7 @@ async def save_program(
     return catalog_preview_redirect(request, listing_id)
 
 
-@router.post("/discover/{listing_id}/unsave")
+@catalog_router.post("/{listing_id}/unsave")
 async def unsave_program(
     request: Request,
     listing_id: str,
@@ -311,7 +317,7 @@ async def change_setup(
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
 
 
-@router.post("/discover/{listing_id}/follow")
+@catalog_router.post("/{listing_id}/follow")
 async def follow_official_program(
     request: Request,
     listing_id: str,
@@ -335,7 +341,7 @@ async def follow_official_program(
     return RedirectResponse(url=f"/programs/{program_id}", status_code=303)
 
 
-@router.post("/discover/{listing_id}/report", response_class=HTMLResponse)
+@catalog_router.post("/{listing_id}/report", response_class=HTMLResponse)
 async def report_community_program(
     request: Request,
     listing_id: str,
@@ -352,7 +358,7 @@ async def report_community_program(
         raise HTTPException(status_code=400, detail="A reason is required")
     listing = await ProgramCatalog(db).public_community(listing_id)
     if not listing or listing.revision != revision:
-        href = f"/programs/discover/{listing_id}" if listing else "/programs/discover"
+        href = f"/discover/programs/{listing_id}" if listing else "/discover/programs"
         return HTMLResponse(
             f'<main><h1>Publication unavailable</h1><p>This publication changed or was withdrawn. Return to Discover to choose an available Program.</p><a href="{href}">Return to Discover</a></main>',
             status_code=409,
@@ -528,19 +534,25 @@ async def publish_program(
     )
 
 
+@router.get("/{program_id}/workouts/archived", response_class=HTMLResponse)
 @router.get("/{program_id}", response_class=HTMLResponse)
 async def get_program(
     request: Request,
     program_id: str,
-    archived_workouts: bool = False,
+    archived_workouts: bool = Query(False, include_in_schema=False),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     repo = ProgramRepository(db)
-    program = await repo.get_by_id(program_id, current_user.id)
+    program = await repo.get_by_id(program_id, current_user.id, fresh=True)
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
 
+    if archived_workouts:
+        return archive_redirect(
+            request, f"/programs/{program.id}/workouts/archived", "archived_workouts"
+        )
+    archived_workouts = request.url.path.endswith("/workouts/archived")
     if archived_workouts:
         workouts = [workout for workout in program.workouts if workout.is_archived]
     elif program.is_archived:

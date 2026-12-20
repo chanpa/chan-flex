@@ -1,47 +1,28 @@
-{% from "components/collections.html" import tabs %}
-<div class="top-container">
+{% from "components/collections.html" import tabs, creation_action %}
+{% set collection = (content_type or "Programs") if destination in ("Saved", "Published") else destination %}
+<div class="tab-heading">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
         / <a href="/programs">Library</a> /
         <span class="breadcrumb-active" aria-current="page"
-            >{{ destination }}</span
+            >{{ collection }}</span
         >
     </nav>
     {% if destination == "Current" %}
-        <details class="relative">
+        <details class="relative z-10">
             <summary class="btn-primary cursor-pointer">Create</summary>
-            <div
-                class="absolute right-0 mt-2 z-10 bg-surface border border-theme p-2 whitespace-nowrap"
-            >
-                <a class="btn-ghost block" href="/programs/new">New Program</a>
-                <a class="btn-ghost block" href="/workouts/new">New Workout</a>
-                <a class="btn-ghost block" href="/exercises/new"
-                    >New Exercise</a
-                >
+            <div class="menu-panel">
+                <a class="menu-item" href="/programs/new">New Program</a>
+                <a class="menu-item" href="/workouts/new">New Workout</a>
+                <a class="menu-item" href="/exercises/new">New Exercise</a>
             </div>
         </details>
-    {% elif destination == "Workouts" %}
-        <a href="/workouts/new" class="btn-primary whitespace-nowrap"
-            >New Workout</a
-        >
-    {% elif destination == "Exercises" %}
-        <a
-            href="/exercises/new{{ query_suffix }}"
-            class="btn-primary whitespace-nowrap"
-            >New Exercise</a
-        >
-    {% elif destination == "Programs" %}
-        <a href="/programs/new" class="btn-primary whitespace-nowrap"
-            >New Program</a
-        >
+    {% else %}
+        {{ creation_action(collection, query_suffix) }}
     {% endif %}
 </div>
-{{ tabs("Library destinations", [('Current', '/programs'), ('Programs', '/programs/mine'), ('Workouts','/workouts'), ('Exercises', '/exercises/mine'), ('Saved', '/programs/saved'), ('Published', '/programs/published')], destination) }}
-{% if destination == "Programs" %}
-    {{ tabs("Program filter", [('Unarchived', '/programs/mine'), ('Archived', '/programs?archived=true')], 'Archived' if archived else 'Unarchived') }}
-{% elif destination in ("Saved", "Published") %}
-    {% if destination == 'Published' %}
-        {{ tabs("Content type", [('Programs','/programs/published'),('Workouts','/workouts/published'),('Exercises','/exercises/published')],content_type or 'Programs') }}
-    {% else %}
-        {{ tabs("Content type", [('Programs', '/programs/saved'), ('Workouts', '/workouts/saved'), ('Exercises', '/exercises/saved')], content_type or 'Programs') }}
-    {% endif %}
+{{ tabs("Library destinations", [('Current', '/programs'), ('Programs', '/programs/mine'), ('Workouts','/workouts'), ('Exercises', '/exercises')], collection) }}
+{% if collection != "Current" %}
+    {% set base = "/" ~ collection|lower %}
+    {% set active = destination if destination in ("Saved", "Published") else "Archived" if archived else "Unarchived" %}
+    {{ tabs(collection[:-1] ~ " filter", [("Unarchived", "/programs/mine" if collection == "Programs" else base), ("Archived", base ~ "/archived"), ("Saved", base ~ "/saved"), ("Published", base ~ "/published")], active, segmented=true) }}
 {% endif %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Preview Workout — ChanFlex{% endblock %}
+{% block content %}
+    {% from "components/publication.html" import heading, actions %}
+    <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
+        / <a href="/programs">Library</a> / <a href="/workouts">Workouts</a> /
+        <span class="breadcrumb-active" aria-current="page"
+            >Preview publication</span
+        >
+    </nav>
+    <div class="max-w-3xl">
+        {{ heading("Workout", workout.name, "Review what people will see in Discover. Your training history and schedule stay private.") }}
+        <div class="publication-panel space-y-3 mb-5">
+            <h2 class="display font-bold text-xl">
+                By {{ snapshot.display_name }}
+            </h2>
+            {% if workout.notes %}
+                <p class="text-muted whitespace-pre-line">
+                    {{- workout.notes -}}
+                </p>
+            {% endif %}
+            {% include "workouts/_publication_info.html" %}
+        </div>
+        {% for choices in workout.positions %}
+            <section class="publication-panel my-4 space-y-3">
+                <h2 class="tag text-sm accent-text">
+                    Exercise {{ "%02d"|format(loop.index) }}
+                </h2>
+                {% include "programs/_exercise_snapshot.html" %}
+            </section>
+        {% endfor %}
+        {% if preview.releases %}
+            <div class="space-y-4 mt-6">
+                <h2 class="display text-2xl font-bold">
+                    Exercise publications
+                </h2>
+                {% for release in preview.releases %}{% include 'exercises/_release.html' %}{% endfor %}
+            </div>
+        {% endif %}
+        <form
+            method="post"
+            action="/workouts/{{ workout_id }}/publish"
+            class="my-4"
+        >
+            {% for release in preview.releases %}
+                <input
+                    type="hidden"
+                    name="publish_exercise"
+                    value="{{ release.draft.id }}"
+                />
+            {% endfor %}
+            <input
+                type="hidden"
+                name="preview_digest"
+                value="{{ preview.digest }}"
+            />
+            {% for field in ['display_name','usage','frequency'] %}
+                <input
+                    type="hidden"
+                    name="{{ field }}"
+                    value="{{ snapshot[field] }}"
+                />
+            {% endfor %}
+            {{ actions('Republish Workout' if listing and listing.withdrawn else 'Update Workout listing' if listing else 'Confirm publication', "/workouts/" ~ workout_id) }}
+        </form>
+    </div>
+{% endblock %}

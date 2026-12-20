@@ -75,7 +75,7 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
     )
     db_session.add(listing)
     await db_session.commit()
-    response = await client.post("/programs/discover/all-defaults/follow")
+    response = await client.post("/discover/programs/all-defaults/follow")
     assert response.status_code == 303
 
     def catalog_fields(exercise):

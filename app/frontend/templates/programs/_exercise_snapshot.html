@@ -1,24 +1,48 @@
+{% from "_strength.html" import target_label %}
 {% from "exercises/_source.html" import reviewed_details %}
-{% for item in choices %}
-    {% if not loop.first %}<p class="text-muted">or</p>{% endif %}
-    <p>
-        {{ item.name }}{% if item.targets %}
-            · {{ item.cardio_targets | join(" · ") }}
-            {% if item.notes %}·{% endif %}
-        {% else %}
-            {% if item.sets %}
-                — {{ item.sets }} sets ×
-                {% from "_strength.html" import target_label %}{{ target_label(item) }}
-            {% endif %}
-            {% if item.rest_seconds is not none %}
-                · {{ item.rest_seconds }}s rest
-            {% endif %}
+<div class="border-t border-subtle pt-4 space-y-3 wrap-anywhere">
+    {% for item in choices %}
+        {% if not loop.first %}
+            <p class="preview-or tag text-faint">or</p>
         {% endif %}
-        {{ item.notes or "" }}
-    </p>
-    {% if item.exercise and item.exercise.author %}
-        <p>By {{ item.exercise.author }}</p>
-    {% endif %}
-    {{ reviewed_details(item.exercise) }}
-    {% include "programs/_required_equipment.html" %}
-{% endfor %}
+        <div class="space-y-2">
+            <p class="display text-lg font-bold">{{ item.name }}</p>
+            {% if item.exercise and item.exercise.author %}
+                <p class="text-sm text-muted">By {{ item.exercise.author }}</p>
+            {% endif %}
+            {% if item.targets or item.sets or item.rest_seconds is not none %}
+                <div class="flex flex-wrap gap-2 items-center">
+                    {% if item.targets %}
+                        <p class="font-semibold">
+                            {{ item.cardio_targets | join(" · ") }}
+                        </p>
+                    {% elif item.sets %}
+                        <p class="font-semibold">
+                            {{ item.sets }}
+                            {{ 'set' if item.sets == 1 else 'sets' }}
+                            × {{ target_label(item) }}
+                        </p>
+                    {% endif %}
+                    {% if item.rest_seconds is not none %}
+                        <span class="rounded-full bg-elevated text-sm px-3 py-1"
+                            >{{ item.rest_seconds }}s rest</span
+                        >
+                    {% endif %}
+                </div>
+            {% endif %}
+            {% include "programs/_required_equipment.html" %}
+            {% if item.notes %}
+                <p class="border-l-2 accent-border pl-3 whitespace-pre-line">
+                    {{- item.notes -}}
+                </p>
+            {% endif %}
+            {% if item.exercise and (item.exercise.instructions or item.exercise.description or item.exercise.video_url) %}
+                <div
+                    class="space-y-3 text-muted text-sm leading-relaxed [&_p]:whitespace-pre-line"
+                >
+                    {{ reviewed_details(item.exercise) }}
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>

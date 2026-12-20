@@ -1,22 +1,60 @@
-<section class="border border-theme p-5 space-y-3 wrap-anywhere">
-    <h2 class="display text-xl font-bold">
-        {{ release.action }} {{ release.draft.name }} · By {{ release.author }}
+{% set movement = release.details %}
+<section class="publication-panel space-y-5">
+    <h2 class="display text-2xl font-bold leading-tight">
+        {{ release.action }} {{ release.draft.name }}
+        <span
+            class="block font-normal text-base text-muted mt-1 tracking-normal"
+            >By {{ release.author }}</span
+        >
     </h2>
-    {% set movement=release.details %}
-    <p>
-        {{ movement.exercise_type }} ·
-        {{ movement.activity_type or movement.category }} ·
-        {{ movement.equipment or 'No equipment' }}
-    </p>
-    <p>
-        Required equipment ·
-        {{ 'Unknown' if movement.requirements is none else movement.requirements|join(', ') or 'None' }}
-    </p>
-    <p>Measurements · {{ movement.measurements|join(', ') }}</p>
-    {% for muscle, role in movement.muscles.items() %}
-        <p>{{ muscle }} · {{ role }}</p>
-    {% endfor %}
-    {% for value in [movement.description,movement.instructions,movement.video_url] if value %}
-        <p class="whitespace-pre-line">{{ value }}</p>
+    <dl class="grid sm:grid-cols-2 gap-4 border-y border-subtle py-4">
+        <div>
+            <dt class="tag text-xs text-faint mb-1">Type</dt>
+            <dd class="capitalize">
+                {{ movement.exercise_type }}{% if movement.activity_type or movement.category %}
+                    ·
+                    {{ (movement.activity_type or movement.category)|replace('_',' ') }}
+                {% endif %}
+            </dd>
+        </div>
+        <div>
+            <dt class="tag text-xs text-faint mb-1">Measurements</dt>
+            <dd>
+                {{ movement.measurements|join(', ')|replace('_',' ') or 'Not specified' }}
+            </dd>
+        </div>
+        <div>
+            <dt class="tag text-xs text-faint mb-1">Equipment</dt>
+            <dd class="capitalize">
+                {{ (movement.equipment or 'No equipment')|replace('_',' ') }}
+            </dd>
+        </div>
+        <div>
+            <dt class="tag text-xs text-faint mb-1">Required equipment</dt>
+            <dd>
+                {{ 'Unknown' if movement.requirements is none else movement.requirements|join(', ')|replace('_',' ') or 'None' }}
+            </dd>
+        </div>
+    </dl>
+    {% if movement.muscles %}
+        <div>
+            <h3 class="font-bold mb-2">Muscles worked</h3>
+            <ul class="flex flex-wrap gap-2">
+                {% for muscle, role in movement.muscles.items() %}
+                    <li
+                        class="rounded-full bg-elevated py-1 px-3 text-sm capitalize"
+                    >
+                        {{ muscle|replace('_',' ') }}
+                        <span class="text-muted">· {{ role }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    {% for label, value in [('Description',movement.description),('Instructions',movement.instructions),('Video URL',movement.video_url)] if value %}
+        <div>
+            <h3 class="font-bold mb-1">{{ label }}</h3>
+            <p class="text-muted whitespace-pre-line">{{- value -}}</p>
+        </div>
     {% endfor %}
 </section>

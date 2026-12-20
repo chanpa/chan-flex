@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_follow_choose_resume_and_switch_options` expands Workout 01 in a Community preview, opens the instructions for Barbell Bench Press and verifies the reviewed cues before following the Program.
+
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop` saves and follows, starts fresh, checks two Restore actions without horizontal overflow, restores the first copy and sees the current copy link after republication. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the author’s original instead of offering Follow. `test_report_submission_confirmation_on_phone_and_desktop` sees retry guidance without success after a rejected insert at 390px, returns to submit successfully and retries at 1280px with a different reason. One report retains the original reason.
 
 ## Other evidence and remaining checks

@@ -2,7 +2,7 @@
     <nav
         class="{{ 'flex flex-col p-3' if mobile else 'hidden lg:flex items-center gap-1' }}"
     >
-        {% for page, href in [('dashboard','/'),('library','/programs'),('progress','/progress'),('sessions','/sessions'),('discover','/programs/discover')] %}
+        {% for page, href in [('dashboard','/'),('library','/programs'),('progress','/progress'),('sessions','/sessions'),('discover','/discover/programs')] %}
             <a
                 href="{{ href }}"
                 class="nav-link"

@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+`test_workout_preview_alternatives` opens Beginner 5×5 A and verifies the uppercase Library heading sizes, three Exercise positions without a misleading set total, author, revision and notes. It checks that the anatomy card shows primary quadriceps below the heading on a phone and beside it on desktop, without horizontal overflow.
+
+`test_program_preview_alternatives` checks that Classic Body-Part Split starts collapsed and Enter opens and closes Chest. It checks that Beginner 5×5 has two independently expandable numbered Workout cards with names and counts, each containing three inset Exercise cards with a distinct background. It checks that the preview restarts Exercise numbering for each Workout, compares squat options side by side at 1280px and stacked at 390px, and expands the instructions without horizontal overflow.
+
+`test_workout_preview_alternatives` compares the two shoulder presses side by side at 1280px and stacked at 390px. It checks the targets, distinct rest periods, equipment, coaching note and demo links, expands four numbered steps and checks the list uses the full option width without horizontal overflow.
+
+`test_catalog_workout_actions` checks the Discover Workout grid has one column at 390px and two at 1280px, retains Chan Flex credit and opens a filtered preview. It checks all five controls fit the viewport with at least 12px between consecutive controls, then starts independently, bookmarks, copies and adds the Workout to a Program.
+
 `test_official_program_discovery_from_programs` opens the Supplementary list with new and existing accounts at both widths.
 
 `test_publish_workout_variation_on_phone` copies Full Body A · Squat and Bench, reviews Chan Flex credit and a private swimming alternative, confirms publication, withdraws through Published Workouts and republishes at the original address with frequency advice intact.
@@ -17,6 +25,8 @@
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+`test_private_workout_alternative_requires_current_consent` verifies a published alternative's primary chest role takes precedence over the first option's secondary role. `test_workout_publication_is_independent_and_private` verifies no anatomy card appears without muscle data.
 
 `test_official_previews_are_available_without_personal_copies` exercises fresh installation, repeat provisioning, stable URLs, order, notes, progression, denied writes, and access for an existing and a new account without creating new personal Programs. `test_official_preview_keeps_repeated_cardio_occurrences_and_notes` exercises a fixture with ordered cardio occurrences, duration, distance and incline units, and both note levels. `test_official_provisioning_recovers_from_a_partial_sqlite_upgrade` verifies that retrying an interrupted upgrade fills absent listings and reaches the target revision. `test_discover_filters_published_programs` checks combined categories, both inclusive range endpoints, all-required equipment from published occurrences, and six planned weeks versus open-ended. Community publication and its discoverability follow in #118. Hosted PostgreSQL upgrade and live Google sign-in remain unverified. `test_discover_matches_each_position_and_follow_keeps_options` checks feasible equipment per position. `test_missing_listing_rejects_preview_and_catalog_actions` verifies 404 for an unknown preview, Save, Remove and Follow. `test_update_and_withdraw_require_current_review` checks that Discover hides the withdrawn link and restores it on republication. `test_cardio_choices_match_across_previews_and_follow` checks an Official preview with a 1:02:03 walk at 4% incline for 5 km, a 500 m swim and a 1:30 ride. The swim keeps its note and saved unit after its live Activity type changes. `test_two_accounts_follow_and_edit_independently` verifies that the Full Body A/B preview offers Follow for that listing. `test_official_guidance_from_discovery_to_follow` checks every template and Discover key against independent goals, experience and frequency expectations, reads each card’s weekly frequency and checks preview progression. The all-ten check runs on SQLite with ASGI and has no browser equivalent.
 

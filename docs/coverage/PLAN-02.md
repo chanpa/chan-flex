@@ -2,7 +2,9 @@
 
 ## Current browser evidence
 
-`test_dashboard_trains_across_two_programs` checks description and progression precede the paired rest and schedule settings and Run controls at both widths. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
+`test_catalog_workout_actions` checks the Library and Discover panel sits below creation at 390px and to its right at 1280px, fits the screen and carries the destination Program into Discover.
+
+`test_dashboard_trains_across_two_programs` checks description and progression precede the rest, weekly schedule and equipment setup rows and Run controls at both widths. It opens the collapsed equipment setup, saves a Barbell setup and verifies the saved value remains visible after the row closes. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
 
 `test_reuse_workout_and_review_library_changes` selects Supplementary on a phone, finds no role control on the Library source and checks that adopting source edits preserves the role.
 

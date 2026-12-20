@@ -19,13 +19,13 @@ async def test_publish_workout_variation_on_phone(browser_app):
                     }
                 ]
             )
-            await page.goto(base + "/programs/discover")
+            await page.goto(base + "/discover/programs")
             await (
                 page.get_by_role("navigation", name="Discover destinations")
                 .get_by_role("link", name="Workouts")
                 .click()
             )
-            await page.locator('a[href="/workouts/discover/full-body-ab-1"]').click()
+            await page.locator('a[href="/discover/workouts/full-body-ab-1"]').click()
             await page.get_by_role("button", name="Create personal copy").click()
             source = page.url
             anchor = await page.locator(
@@ -71,14 +71,24 @@ async def test_publish_workout_variation_on_phone(browser_app):
             await page.get_by_role("button", name="Confirm publication").click()
             await expect(page.get_by_text("By Mobile coach").first).to_be_visible()
             public = page.url
+            await expect(
+                page.get_by_role("button", name="Create personal copy")
+            ).to_have_count(0)
+            await expect(
+                page.get_by_role("button", name="Save for later")
+            ).to_have_count(0)
+            await expect(
+                page.get_by_role("link", name="Open your Workout")
+            ).to_have_attribute("href", source.removeprefix(base))
             await page.goto(source)
             await page.get_by_role("button", name="Archive Workout").click()
             await page.goto(base + "/programs/published")
             await (
-                page.get_by_role("navigation", name="Content type")
+                page.get_by_role("navigation", name="Library destinations")
                 .get_by_role("link", name="Workouts")
                 .click()
             )
+            await page.get_by_role("link", name="Published", exact=True).click()
             published = page.url
             archived = page.get_by_role("link", name="View archived Workout")
             await expect(archived).to_be_visible()
@@ -103,7 +113,7 @@ async def test_publish_workout_variation_on_phone(browser_app):
             await page.get_by_role("button", name="Republish Workout").click()
             await expect(page).to_have_url(public)
             await expect(
-                page.get_by_text("Community Workout · Revision 2")
+                page.locator("main header").get_by_text("Revision 2", exact=False)
             ).to_be_visible()
         finally:
             await browser.close()
@@ -147,16 +157,52 @@ async def test_catalog_workout_actions(browser_app, width, day):
                 await expect(row.get_by_role("status")).to_have_text("Saved.")
                 await finish_workout(page)
 
-            await page.goto(base + "/workouts/discover")
+            await page.goto(base + "/discover/workouts")
             await page.get_by_label("Search Workouts").fill("Chan Flex")
             await page.get_by_role("combobox", name="Source").select_option("official")
             await page.get_by_label("Equipment setup").select_option("dumbbell")
             await button("Apply filters").click()
             results = page.url
-            listing = f"/workouts/discover/full-body-ab-{day}"
+            listing = f"/discover/workouts/full-body-ab-{day}"
+            result = page.locator(f'a[href^="{listing}?"]')
+            await expect(result).to_contain_text("Chan Flex")
+            assert await result.evaluate(
+                "a => getComputedStyle(a.parentElement).gridTemplateColumns.split(' ').length"
+            ) == (1 if width == 390 else 2)
             await page.locator(f'a[href^="{listing}?"]').click()
             preview = page.url
             await expect(page.get_by_text("Fits Dumbbell setup")).to_be_visible()
+            crumb = page.get_by_role("navigation", name="Breadcrumb")
+            workout_name = (
+                await page.get_by_role("heading", level=1).text_content()
+            ).strip()
+            await expect(crumb).to_have_text(f"/ Discover / Workouts / {workout_name}")
+            await expect(crumb.get_by_role("link", name="Discover")).to_have_attribute(
+                "href", "/discover"
+            )
+            back = page.get_by_role("link", name="Back to results")
+            await expect(crumb.get_by_role("link", name="Workouts")).to_have_attribute(
+                "href", results.removeprefix(base)
+            )
+            back_box = await back.bounding_box()
+            metadata = (
+                await page.locator("main header")
+                .get_by_text("Official", exact=True)
+                .bounding_box()
+            )
+            assert metadata["y"] >= back_box["y"] + back_box["height"] + 20
+            actions = page.get_by_role("region", name="Workout actions")
+            controls = actions.locator("button, select")
+            await expect(controls).to_have_count(5)
+            assert await controls.evaluate_all(
+                """controls => controls.every((node, i) => {
+                    const box = node.getBoundingClientRect();
+                    if (box.left < 0 || box.right > innerWidth) return false;
+                    if (!i) return true;
+                    const prev = controls[i - 1].getBoundingClientRect();
+                    return box.top >= prev.bottom + 12 || box.left >= prev.right + 12;
+                })"""
+            )
             await button("Start workout").click()
             await expect(page.locator("#finish-form")).to_be_visible()
             assert (await post(page.url + "/abandon")).ok
@@ -167,6 +213,12 @@ async def test_catalog_workout_actions(browser_app, width, day):
             await expect(page).to_have_url(results)
             await page.goto(base + "/workouts/saved")
             await page.locator(f'a[href^="{listing}?"]').click()
+            await expect(crumb).to_have_text(
+                f"/ Library / Saved Workouts / {workout_name}"
+            )
+            await expect(
+                crumb.get_by_role("link", name="Saved Workouts")
+            ).to_have_attribute("href", "/workouts/saved")
             await button("Create personal copy").click()
             await expect(
                 page.get_by_role("link", name="Publish Workout")
@@ -177,6 +229,15 @@ async def test_catalog_workout_actions(browser_app, width, day):
                 ).url
                 if name == "Morning":
                     await page.goto(plan + "/workouts/new")
+                    creation = await page.get_by_role(
+                        "button", name="Create Workout"
+                    ).bounding_box()
+                    options = await page.locator("main aside").bounding_box()
+                    if width == 390:
+                        assert options["y"] >= creation["y"] + creation["height"] + 24
+                    else:
+                        assert options["x"] >= creation["x"] + creation["width"] + 24
+                    assert options["x"] + options["width"] <= width
                     await page.get_by_role("link", name="Add from Discover").click()
                     await page.locator(f'a[href^="{listing}?"]').click()
                     await expect(
@@ -243,7 +304,7 @@ async def test_tendon_discovery(browser_app, width):
             await page.request.post(
                 base + "/sessions/" + browser_app["active_session_id"] + "/abandon"
             )
-            await page.goto(base + "/workouts/discover")
+            await page.goto(base + "/discover/workouts")
             await page.get_by_label("Search Workouts").fill("Tendon")
             await page.get_by_label("Equipment setup").select_option("bodyweight")
             await page.get_by_role("button", name="Apply filters").click()
@@ -269,5 +330,178 @@ async def test_tendon_discovery(browser_app, width):
                 await expect(page.locator("#finish-form")).to_be_visible()
                 assert (await page.request.post(page.url + "/abandon")).ok
                 await page.goto(results)
+        finally:
+            await browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_workout_preview_alternatives(browser_app, width):
+    base = browser_app["base_url"]
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": width, "height": 900})
+            page.set_default_timeout(4000)
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base,
+                    }
+                ]
+            )
+            await page.goto(base + "/discover/workouts/beginner-5x5-1")
+            anatomy = page.get_by_role("region", name="Muscles worked")
+            await expect(anatomy.locator("svg")).to_be_visible()
+            await expect(anatomy.locator('use[href$="#quads_back"]')).to_have_css(
+                "fill", "rgb(239, 68, 68)"
+            )
+            header = page.locator("main header")
+            await expect(header).to_contain_text("3 Exercises")
+            await expect(header).not_to_contain_text("Sets")
+            await expect(header).to_contain_text("By Chan Flex · Revision 2")
+            await expect(header).to_contain_text("Warm up with lighter sets")
+            heading = header.get_by_role("heading", level=1)
+            await expect(heading).to_have_css("text-transform", "uppercase")
+            await expect(heading).to_have_css(
+                "font-size", "36px" if width == 390 else "60px"
+            )
+            title = await heading.bounding_box()
+            diagram = await anatomy.bounding_box()
+            if width == 390:
+                assert diagram["y"] >= title["y"] + title["height"]
+            else:
+                assert diagram["x"] >= title["x"] + title["width"]
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+            await page.goto(base + "/discover/workouts/classic-body-part-split-4")
+            card = page.get_by_role("region", name="Exercise 01")
+            await expect(card).to_be_visible()
+            options = card.get_by_role("article")
+            await expect(options.get_by_role("heading")).to_have_text(
+                ["Dumbbell Shoulder Press", "Overhead Press"]
+            )
+            first, second = [
+                await option.bounding_box() for option in await options.all()
+            ]
+            if width == 390:
+                assert first["y"] + first["height"] < second["y"]
+            else:
+                assert first["x"] + first["width"] < second["x"]
+            for option, rest in zip(await options.all(), (120, 150), strict=True):
+                await expect(
+                    option.get_by_text("3 sets × 8 reps · Together")
+                ).to_be_visible()
+                await expect(option.get_by_text(f"{rest}s rest")).to_be_visible()
+                await expect(
+                    option.get_by_role("link", name="Watch Demo")
+                ).to_be_visible()
+            await expect(
+                options.first.get_by_text("Required equipment · Dumbbells")
+            ).to_be_visible()
+            await expect(
+                options.first.get_by_text("Keep the wrists stacked over the elbows.")
+            ).to_be_visible()
+            steps = options.first.get_by_role("listitem")
+            await expect(steps).to_have_count(0)
+            await options.first.get_by_text("Instructions", exact=True).click()
+            await expect(steps).to_have_count(4)
+            instructions = await options.first.get_by_role("list").bounding_box()
+            assert instructions["width"] >= first["width"] - 1
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+        finally:
+            await browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_program_preview_alternatives(browser_app, width):
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            page = await browser.new_page(viewport={"width": width, "height": 900})
+            page.set_default_timeout(4000)
+            base = browser_app["base_url"]
+            await page.context.add_cookies(
+                [
+                    {
+                        "name": "session",
+                        "value": browser_app["session_cookie"],
+                        "url": base,
+                    }
+                ]
+            )
+            await page.goto(base + "/discover/programs/classic-body-part-split")
+            await expect(page.get_by_role("heading", level=1)).to_have_css(
+                "text-transform", "uppercase"
+            )
+            chest = (
+                page.get_by_role("list", name="Workout sequence")
+                .locator("summary")
+                .first
+            )
+            await expect(chest).to_contain_text("Workout 01")
+            await expect(chest).to_contain_text("Chest")
+            await expect(page.get_by_role("region", name="Exercise 01")).to_have_count(
+                0
+            )
+            await chest.press("Enter")
+            await expect(page.get_by_role("region", name="Exercise 01")).to_be_visible()
+            await chest.press("Enter")
+            await expect(page.get_by_role("region", name="Exercise 01")).to_have_count(
+                0
+            )
+            await page.goto(base + "/discover/programs/beginner-5x5")
+            sequence = page.get_by_role("list", name="Workout sequence")
+            workouts = sequence.locator(":scope > li")
+            await expect(workouts).to_have_count(2)
+            for index, name in enumerate(
+                ("5×5 A · Bench and Row", "5×5 B · Overhead Press and Deadlift"), 1
+            ):
+                workout = workouts.nth(index - 1)
+                await expect(
+                    workout.get_by_text(f"Workout {index:02}", exact=True)
+                ).to_be_visible()
+                summary = workout.locator(":scope > details > summary")
+                await expect(summary.get_by_text(name, exact=True)).to_be_visible()
+                await expect(summary).to_contain_text("3 Exercises")
+                cards = workout.get_by_role("region")
+                await expect(cards).to_have_count(0)
+                await summary.click()
+                await expect(cards).to_have_count(3)
+                assert await workout.evaluate(
+                    """workout => {
+                        const parent = workout.getBoundingClientRect();
+                        return [...workout.querySelectorAll('section')].every(card => {
+                            const box = card.getBoundingClientRect();
+                            return box.left > parent.left && box.right < parent.right &&
+                                box.top > parent.top && box.bottom < parent.bottom &&
+                                getComputedStyle(card).backgroundColor !== getComputedStyle(workout).backgroundColor;
+                        });
+                    }"""
+                )
+            first_cards = sequence.get_by_role("region", name="Exercise 01")
+            await expect(first_cards).to_have_count(2)
+            card = first_cards.first
+            options = card.get_by_role("article")
+            await expect(options.get_by_role("heading")).to_have_text(
+                ["Barbell Squat", "Goblet Squat"]
+            )
+            first, second = [
+                await option.bounding_box() for option in await options.all()
+            ]
+            if width == 390:
+                assert first["y"] + first["height"] < second["y"]
+            else:
+                assert first["x"] + first["width"] < second["x"]
+            await expect(options.first.get_by_text("180s rest")).to_be_visible()
+            await options.first.get_by_text("Instructions", exact=True).click()
+            await expect(options.first.get_by_role("listitem")).to_have_count(4)
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
         finally:
             await browser.close()

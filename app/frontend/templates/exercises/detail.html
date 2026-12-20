@@ -5,64 +5,75 @@
     {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
     {{ breadcrumb(exercise.name) }}
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-        <div class="lg:col-span-2">
-            <div class="flex gap-2 mb-4 sm:mb-5 flex-wrap">
-                {% if exercise.exercise_type.value == "cardio" %}
+    {% set cardio = exercise.exercise_type.value == "cardio" %}
+    <div
+        class="grid grid-cols-1 {{ 'lg:grid-cols-3' if cardio else 'lg:grid-cols-[minmax(0,1fr)_auto]' }} gap-6 sm:gap-8"
+    >
+        <div class="{{ 'lg:col-span-2' if cardio }} min-w-0 wrap-anywhere">
+            <div class="flex gap-2 mb-4 flex-wrap text-sm">
+                {% if cardio %}
+                    <span class="tag accent-text py-1">cardio</span>
                     <span
-                        class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
-                        >cardio</span
-                    >
-                    <span class="tag text-muted border border-theme px-2.5 py-1"
+                        class="tag text-muted border-l border-theme px-2.5 py-1"
                         >{{ activity_label or "Activity not specified" }}</span
                     >
                     {% if exercise.equipment %}
                         <span
-                            class="tag text-muted border border-theme px-2.5 py-1"
+                            class="tag text-muted border-l border-theme px-2.5 py-1"
                             >{{ exercise.equipment.value | replace("_", " ") }}</span
                         >
                     {% endif %}
                 {% else %}
-                    <span
-                        class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2.5 py-1"
+                    <span class="tag accent-text py-1"
                         >{{ exercise.category.value if exercise.category else "strength" }}
                         · Measured in {{ exercise.strength_unit }}</span
                     >
-                    <span class="tag text-muted border border-theme px-2.5 py-1"
+                    <span
+                        class="tag text-muted border-l border-theme px-2.5 py-1"
                         >{{ exercise.equipment.value | replace("_", " ") if exercise.equipment else "No equipment" }}</span
                     >
                 {% endif %}
             </div>
-            <h1
-                class="display font-extrabold text-4xl sm:text-7xl uppercase leading-none tracking-tight mb-4 sm:mb-6"
-            >
-                {{ exercise.name }}
-            </h1>
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                <h1
+                    class="display font-extrabold text-4xl sm:text-5xl uppercase leading-tight tracking-tight"
+                >
+                    {{ exercise.name }}
+                </h1>
+                <a
+                    class="btn-ghost inline-flex"
+                    href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to={{ '%2Fdiscover' if exercise.is_shared else '' }}%2Fexercises%2F{{ exercise.id }}"
+                    >Track personal progress</a
+                >
+            </div>
             {% if exercise.public_author %}
-                <p>
+                <p class="text-muted mb-3">
                     By {{ exercise.public_author }} · Revision
                     {{ exercise.revisions|length }}
                 </p>
             {% endif %}
-            <a
-                class="btn-ghost inline-flex mb-5"
-                href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fexercises%2F{{ exercise.id }}"
-                >Track personal progress</a
-            >
-
-            <p class="mb-4">
+            <p class="mb-6 text-muted">
                 <strong>Required equipment</strong> · {{ requirements_label }}
             </p>
             {% if exercise.is_shared %}
-                <form
-                    action="/exercises/{{ exercise.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
-                    method="post"
-                    class="mb-4"
-                >
-                    <button class="btn-primary">
-                        {{ 'Remove from Saved' if saved else 'Save Exercise' }}
-                    </button>
-                </form>
+                {% if exercise.created_by == current_user.id and exercise.source_id %}
+                    <a
+                        class="btn-ghost inline-flex mb-4"
+                        href="/exercises/{{ exercise.source_id }}{{ '?from_published=true' if from_published else '' }}"
+                        >Open your Exercise</a
+                    >
+                {% endif %}
+                {% if exercise.created_by != current_user.id or saved %}
+                    <form
+                        action="/discover/exercises/{{ exercise.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
+                        method="post"
+                        class="mb-4"
+                    >
+                        <button class="btn-primary">
+                            {{ 'Remove from Saved' if saved else 'Save Exercise' }}
+                        </button>
+                    </form>
+                {% endif %}
                 {% if reported %}
                     <p role="status">Report received</p>
                 {% elif exercise.public_author and exercise.created_by != current_user.id %}
@@ -71,7 +82,7 @@
                             Report Exercise
                         </summary>
                         <form
-                            action="/exercises/{{ exercise.id }}/report{{ query_suffix }}"
+                            action="/discover/exercises/{{ exercise.id }}/report{{ query_suffix }}"
                             method="post"
                             class="space-y-3"
                         >
@@ -93,137 +104,6 @@
                         </form>
                     </details>
                 {% endif %}
-            {% else %}
-                {% if listing %}
-                    <p>
-                        Revision {{ listing.revisions|length }} ·
-                        {{ 'Withdrawn' if listing.is_archived else 'Published' }}
-                    </p>
-                    {% if not listing.is_archived %}
-                        <a
-                            class="btn-ghost"
-                            href="/exercises/{{ listing.id }}{{ "?from_published=true" if from_published else "" }}"
-                            >View listing</a
-                        >
-                        <form
-                            action="/exercises/{{ exercise.id }}/withdraw"
-                            method="post"
-                        >
-                            <input
-                                type="hidden"
-                                name="revision"
-                                value="{{ listing.revisions|length }}"
-                            /><button class="btn-ghost">
-                                Withdraw Exercise
-                            </button>
-                        </form>
-                    {% endif %}
-                {% endif %}
-
-                <form
-                    action="/exercises/{{ exercise.id }}/publish/preview{{ query_suffix }}"
-                    method="post"
-                    class="space-y-3 mb-4"
-                >
-                    <label
-                        >Public author name<input
-                            class="input-field"
-                            name="display_name"
-                            maxlength="100"
-                            required
-                            value="{{ listing.public_author if listing else '' }}"
-                    /></label>
-                    <button class="btn-primary">Preview publication</button>
-                </form>
-                <details class="mb-4" {% if edit_error %}open{% endif %}>
-                    <summary class="cursor-pointer">Edit details</summary>
-                    {% if edit_error %}
-                        <p role="alert">{{ edit_error }}</p>
-                    {% endif %}
-                    <p class="my-3">
-                        For a different movement or measurement, create a new
-                        Exercise.
-                    </p>
-                    <form
-                        method="post"
-                        class="space-y-3"
-                        action="/exercises/{{ exercise.id }}/edit{{ query_suffix }}"
-                    >
-                        <label class="block"
-                            >Description<textarea
-                                class="input-field"
-                                name="description"
-                            >
-{{ details.description or "" }}</textarea
-                            >
-                        </label>
-                        <label class="block"
-                            >Instructions<textarea
-                                class="input-field"
-                                name="instructions"
-                            >
-{{ details.instructions or "" }}</textarea
-                            >
-                        </label>
-                        <label class="block"
-                            >Video URL<input
-                                class="input-field"
-                                type="url"
-                                name="video_url"
-                                maxlength="500"
-                                value="{{ details.video_url or '' }}"
-                        /></label>
-                        <button class="btn-primary" type="submit">
-                            Save details
-                        </button>
-                    </form>
-                </details>
-                <form
-                    method="post"
-                    class="mb-4"
-                    action="/exercises/{{ exercise.id }}/{{ 'restore' if exercise.is_archived else 'archive' }}{{ query_suffix }}"
-                >
-                    <button class="btn-ghost" type="submit">
-                        {{ "Restore" if exercise.is_archived else "Archive" }}
-                        Exercise
-                    </button>
-                </form>
-                <details class="mb-4" {% if equipment_error %}open{% endif %}>
-                    <summary class="cursor-pointer">
-                        Edit required equipment
-                    </summary>
-                    <form
-                        method="post"
-                        action="/exercises/{{ exercise.id }}/equipment{{ query_suffix }}"
-                    >
-                        {% if equipment_error %}
-                            <p role="alert">{{ equipment_error }}</p>
-                        {% endif %}
-                        <label for="equipment">Equipment</label>
-                        <select
-                            id="equipment"
-                            name="equipment"
-                            class="select-field"
-                            {% if exercise.exercise_type.value == "strength" %}required{% endif %}
-                        >
-                            {% if exercise.exercise_type.value == "cardio" %}
-                                <option value="">No equipment</option>
-                            {% endif %}
-                            {% for item in equipment_list %}
-                                <option
-                                    value="{{ item.value }}"
-                                    {% if item.value == selected_equipment %}selected{% endif %}
-                                >
-                                    {{ item.value | replace("_", " ") | title }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        {% include "exercises/_requirements.html" %}
-                        <button class="btn-primary mt-4" type="submit">
-                            Save equipment
-                        </button>
-                    </form>
-                </details>
             {% endif %}
             {% if exercise.description %}
                 <p
@@ -261,10 +141,13 @@
                     >▶ Watch Demo</a
                 >
             {% endif %}
+            {% if not exercise.is_shared %}
+                {% include "exercises/_management.html" %}
+            {% endif %}
         </div>
 
         <div class="space-y-4 sm:space-y-6">
-            {% if exercise.exercise_type.value == "cardio" %}
+            {% if cardio %}
                 <div class="border border-theme bg-elevated p-4 sm:p-6">
                     <h2
                         class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
@@ -289,46 +172,18 @@
                     {% endif %}
                 </div>
             {% else %}
-                <div class="border border-theme bg-elevated p-4 sm:p-6">
-                    <h2
-                        class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
-                    >
-                        Muscles Worked
-                    </h2>
-                    <div class="exercise-muscle-anatomy">
-                        {% set show_anatomy_legend = false %}
-                        {% include "components/anatomy_map.html" %}
-                    </div>
-                    {% for role_val, label in [("primary","Primary"),("secondary","Secondary"),("tertiary","Tertiary")] %}
-                        {% set group = exercise.muscles | selectattr("role.value", "equalto", role_val) | list %}
-                        {% if group %}
-                            <div class="mb-4">
-                                <p
-                                    class="tag mb-2 {{ 'accent-text' if role_val == 'primary' else 'text-muted' if role_val == 'secondary' else 'text-faint' }}"
-                                >
-                                    {{ label }}
-                                </p>
-                                <div class="flex flex-wrap gap-1.5">
-                                    {% for m in group %}
-                                        <span
-                                            class="tag border border-theme bg-elevated px-2.5 py-1"
-                                            >{{ m.muscle.value | replace("_", " ") | title }}</span
-                                        >
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        {% endif %}
-                    {% endfor %}
-                </div>
+                {% include "components/anatomy_card.html" %}
             {% endif %}
 
-            <div class="border border-theme bg-elevated p-4 sm:p-6 space-y-3">
+            <div
+                class="border border-theme bg-elevated p-4 sm:p-6 space-y-3 {{ 'lg:[contain:inline-size]' if not cardio }}"
+            >
                 <h2
                     class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
                 >
                     Details
                 </h2>
-                {% if exercise.exercise_type.value == "cardio" %}
+                {% if cardio %}
                     <div class="flex justify-between items-center">
                         <span class="tag text-muted">Activity type</span>
                         <span
@@ -344,6 +199,21 @@
                         >
                     </div>
                 {% else %}
+                    {% for role in ["primary", "secondary", "tertiary"] %}
+                        {% set group = exercise.muscles | selectattr("role.value", "equalto", role) | list %}
+                        {% if group %}
+                            <div
+                                class="flex justify-between items-center gap-3"
+                            >
+                                <span class="tag text-muted"
+                                    >{{ role | title }}</span
+                                >
+                                <span class="tag text-right"
+                                    >{{ group | map(attribute="muscle.value") | join(", ") | replace("_", " ") | title }}</span
+                                >
+                            </div>
+                        {% endif %}
+                    {% endfor %}
                     <div class="flex justify-between items-center">
                         <span class="tag text-muted">Category</span>
                         <span

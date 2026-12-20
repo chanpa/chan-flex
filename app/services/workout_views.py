@@ -14,6 +14,7 @@ from app.services.cardio_targets import (
 from app.services.equipment import describe_requirements
 from app.services.exercise_revisions import prescribed_exercise, official_id
 from app.services.muscles import MUSCLE_ROLE_COLORS
+from app.services.published_workouts import PublishedWorkout
 
 MUSCLE_ROLE_PRIORITY = {
     MuscleRole.PRIMARY: 3,
@@ -25,23 +26,37 @@ MUSCLE_ROLE_PRIORITY = {
 def build_workout_muscle_colors(
     workout_exercises: Iterable[WorkoutExercise],
 ) -> dict[str, str]:
-    """Return the muscle map colors for a workout detail page."""
-    muscle_roles: dict[MuscleGroup, MuscleRole] = {}
-    for workout_exercise in workout_exercises:
-        for exercise_muscle in prescribed_exercise(workout_exercise).muscles:
-            current_role = muscle_roles.get(exercise_muscle.muscle)
-            if (
-                current_role is None
-                or MUSCLE_ROLE_PRIORITY[exercise_muscle.role]
-                > MUSCLE_ROLE_PRIORITY[current_role]
-            ):
-                muscle_roles[exercise_muscle.muscle] = exercise_muscle.role
+    return _muscle_colors(
+        (target.muscle, target.role)
+        for row in workout_exercises
+        for target in prescribed_exercise(row).muscles
+    )
 
-    muscle_colors = {
-        muscle.value: MUSCLE_ROLE_COLORS.get(muscle_roles.get(muscle), "#ffffff")
+
+def published_muscle_colors(workout: PublishedWorkout) -> dict[str, str]:
+    return _muscle_colors(
+        (MuscleGroup(muscle), MuscleRole(role))
+        for choices in workout.positions
+        for option in choices
+        if option.exercise
+        for muscle, role in option.exercise.get("muscles", {}).items()
+    )
+
+
+def _muscle_colors(targets: Iterable[tuple[MuscleGroup, MuscleRole]]) -> dict[str, str]:
+    roles: dict[MuscleGroup, MuscleRole] = {}
+    for muscle, role in targets:
+        if (
+            muscle not in roles
+            or MUSCLE_ROLE_PRIORITY[role] > MUSCLE_ROLE_PRIORITY[roles[muscle]]
+        ):
+            roles[muscle] = role
+    if not roles:
+        return {}
+    return {
+        muscle.value: MUSCLE_ROLE_COLORS.get(roles.get(muscle), "#ffffff")
         for muscle in MuscleGroup
     }
-    return muscle_colors
 
 
 def build_prescription_rows(

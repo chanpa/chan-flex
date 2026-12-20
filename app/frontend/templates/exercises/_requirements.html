@@ -1,8 +1,10 @@
 <fieldset>
-    <legend class="tag text-muted mb-2">Required equipment</legend>
+    <legend class="{{ 'sr-only' if collapsible else 'tag text-muted mb-2' }}">
+        Required equipment
+    </legend>
     <p class="text-muted mb-2">
-        Select every item needed. Leave blank if unknown or an item is missing
-        from this list.
+        Select all items needed, including accessories. Leave all boxes
+        unchecked if the full list is unknown.
     </p>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {% for value, label in requirement_options.items() %}
@@ -19,3 +21,73 @@
         {% endfor %}
     </div>
 </fieldset>
+
+<script
+    data-items="{{ category_items | tojson | forceescape }}"
+    data-choices="{{ category_choices | tojson | forceescape }}"
+>
+    {
+        const script = document.currentScript;
+        const fieldset = script.previousElementSibling;
+        const summary = document.querySelector(
+            "#required-equipment [aria-live]",
+        );
+        const category = document.getElementById("equipment");
+        const required = JSON.parse(script.dataset.items);
+        const choices = JSON.parse(script.dataset.choices);
+        const boxes = Array.from(fieldset.querySelectorAll("input"));
+        const suggested = new Set();
+
+        function updateSummary() {
+            if (!summary) return;
+            const selected = boxes
+                .filter((box) => box.checked)
+                .map((box) => box.labels[0].textContent.trim());
+            summary.textContent =
+                selected.length > 2
+                    ? selected.length + " selected"
+                    : selected.join(", ") || "Not specified";
+        }
+
+        category.addEventListener("change", () => {
+            for (const box of suggested) box.checked = false;
+            suggested.clear();
+            const defaults = [...(required[category.value] || [])];
+            const alternatives = choices[category.value];
+            if (
+                alternatives &&
+                !boxes.some(
+                    (box) => box.checked && alternatives.includes(box.value),
+                )
+            )
+                defaults.push(alternatives[0]);
+            for (const box of boxes) {
+                if (defaults.length && box.value === "none")
+                    box.checked = false;
+                if (!box.checked && defaults.includes(box.value)) {
+                    box.checked = true;
+                    suggested.add(box);
+                }
+            }
+            updateSummary();
+        });
+
+        fieldset.addEventListener("change", (event) => {
+            const changed = event.target;
+            suggested.delete(changed);
+            if (changed.checked) {
+                for (const box of boxes) {
+                    if (
+                        box !== changed &&
+                        (box.value === "none" || changed.value === "none")
+                    ) {
+                        box.checked = false;
+                        suggested.delete(box);
+                    }
+                }
+            }
+            updateSummary();
+        });
+        updateSummary();
+    }
+</script>

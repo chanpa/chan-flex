@@ -27,103 +27,145 @@
         </h1>
     </div>
 
-    {% if program %}
-        <a
-            class="btn-ghost mb-6"
-            href="/workouts/discover?program_id={{ program.id }}"
-            >Add from Discover</a
-        >
-        <section class="mb-6 max-w-xl">
-            <h2 class="display font-bold text-xl mb-2">Add from Library</h2>
-            {% if library %}
-                <form
-                    class="space-y-3"
-                    action="{{ collection }}/copy"
-                    method="post"
-                >
-                    <label class="block"
-                        >Library Workout<select
-                            class="input-field"
-                            name="source_id"
-                            required
-                        >
-                            {% for source_id,label in library %}
-                                <option value="{{ source_id }}">
-                                    {{ label }}
-                                </option>
-                            {% endfor %}
-                        </select></label
-                    >
-                    <button class="btn-primary">Add editable copy</button>
-                </form>
-                <details class="mt-4">
-                    <summary>Preview Library Workouts</summary>
-                    {% for source_id,label in library %}
-                        <a class="block" href="/workouts/{{ source_id }}"
-                            >Preview {{ label }}</a
-                        >
-                    {% endfor %}
-                </details>
-            {% else %}
-                <a class="btn-ghost" href="/workouts/new"
-                    >Create a Library Workout</a
-                >
-            {% endif %}
-        </section>
-        <h2 class="display font-bold text-xl mb-2">Create in this Program</h2>
-    {% endif %}
-    <form
-        method="post"
-        action="{{ collection }}"
-        class="max-w-xl space-y-5 sm:space-y-6"
+    <div
+        class="{% if program %}
+            grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12 items-start
+        {% endif %}"
     >
-        <div>
-            <label class="tag text-muted block mb-2" for="name"
-                >Workout Name</label
-            >
-            <input
-                type="text"
-                id="name"
-                name="name"
-                class="input-field"
-                placeholder="e.g. Push Day A"
-                value="{{ form['name'] if form else '' }}"
-            />
-            {% if errors and errors['name'] %}
-                <p class="tag text-[var(--color-red-400)] mt-1.5">
-                    {{ errors['name'] }}
-                </p>
+        <div class="lg:col-span-3 max-w-xl">
+            {% if program %}
+                <h2 class="display font-bold text-xl mb-5">
+                    Create in this Program
+                </h2>
             {% endif %}
-        </div>
-        <div>
-            <label class="tag text-muted block mb-2" for="notes"
-                >Notes
-                <span class="text-faint normal-case font-normal ml-1"
-                    >(optional)</span
-                ></label
+            <form
+                method="post"
+                action="{{ collection }}"
+                class="space-y-5 sm:space-y-6"
             >
-            <textarea
-                id="notes"
-                name="notes"
-                rows="2"
-                class="input-field"
-                placeholder="e.g. Upper body focus, keep rest periods short"
-            >
+                <div>
+                    <label class="tag text-muted block mb-2" for="name"
+                        >Workout Name</label
+                    >
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        class="input-field"
+                        placeholder="e.g. Push Day A"
+                        value="{{ form['name'] if form else '' }}"
+                    />
+                    {% if errors and errors['name'] %}
+                        <p class="tag text-[var(--color-red-400)] mt-1.5">
+                            {{ errors['name'] }}
+                        </p>
+                    {% endif %}
+                </div>
+                <div>
+                    <label class="tag text-muted block mb-2" for="notes"
+                        >Notes
+                        <span class="text-faint normal-case font-normal ml-1"
+                            >(optional)</span
+                        ></label
+                    >
+                    <textarea
+                        id="notes"
+                        name="notes"
+                        rows="2"
+                        class="input-field"
+                        placeholder="e.g. Upper body focus, keep rest periods short"
+                    >
 {{ form['notes'] if form else '' }}</textarea
-            >
+                    >
+                </div>
+                <div
+                    class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+                >
+                    <button
+                        type="submit"
+                        class="btn-primary py-4 px-10 text-lg text-center"
+                    >
+                        Create Workout
+                    </button>
+                    <a
+                        href="{{ parent }}"
+                        class="btn-ghost text-center py-4 px-6"
+                        >Cancel</a
+                    >
+                </div>
+            </form>
         </div>
-        <div
-            class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
-        >
-            <button
-                type="submit"
-                class="btn-primary py-4 px-10 text-lg text-center"
+        {% if program %}
+            <aside
+                class="lg:col-span-2 min-w-0 border border-theme p-5 sm:p-6 space-y-6"
             >
-                Create Workout
-            </button>
-            <a href="{{ parent }}" class="btn-ghost text-center py-4 px-6"
-                >Cancel</a
-            >
-        </div>
-    </form>
+                <section>
+                    <h2 class="display font-bold text-xl mb-4">
+                        Add from Library
+                    </h2>
+                    {% if library %}
+                        <form
+                            class="space-y-4"
+                            action="{{ collection }}/copy"
+                            method="post"
+                        >
+                            <div>
+                                <label
+                                    class="tag text-muted block mb-2"
+                                    for="source_id"
+                                    >Library Workout</label
+                                >
+                                <select
+                                    class="select-field"
+                                    id="source_id"
+                                    name="source_id"
+                                    required
+                                >
+                                    {% for source_id,label in library %}
+                                        <option value="{{ source_id }}">
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <button class="btn-ghost">Add editable copy</button>
+                        </form>
+                        <details class="mt-4">
+                            <summary class="cursor-pointer text-muted">
+                                Preview Library Workouts
+                            </summary>
+                            {% for source_id,label in library %}
+                                <a
+                                    class="block accent-text mt-2 break-words"
+                                    href="/workouts/{{ source_id }}"
+                                    >Preview {{ label }}</a
+                                >
+                            {% endfor %}
+                        </details>
+                    {% else %}
+                        <p class="text-muted mb-4">
+                            You have no reusable Workouts yet.
+                        </p>
+                        <a class="btn-ghost" href="/workouts/new"
+                            >Create a Library Workout</a
+                        >
+                    {% endif %}
+                </section>
+                <section class="border-t border-subtle pt-6">
+                    <h2 class="display font-bold text-xl mb-2">
+                        Discover Workouts
+                    </h2>
+                    <p class="text-muted mb-4">
+                        Browse Official and Community Workouts to add to this
+                        Program.
+                    </p>
+                    <a
+                        class="btn-ghost"
+                        href="/discover/workouts?program_id={{ program.id }}"
+                        >Add from Discover</a
+                    >
+                </section>
+            </aside>
+        {% endif %}
+    </div>
 {% endblock %}

@@ -1,0 +1,111 @@
+{% from "_strength.html" import target_label %}
+{% set nested = position_prefix is defined %}
+<section
+    class="border border-theme p-4 sm:p-6 {{ 'bg-[var(--bg)] rounded-xl' if nested else 'bg-surface rounded-2xl my-4' }}"
+    aria-labelledby="{{ position_prefix|default("") }}position-{{ position }}"
+>
+    <div class="flex items-center gap-3 mb-4">
+        <p
+            class="tag {{ 'text-muted' if nested else 'accent-text' }} text-sm"
+            id="{{ position_prefix|default("") }}position-{{ position }}"
+        >
+            Exercise {{ "%02d"|format(position) }}
+        </p>
+        {% if choices|length > 1 %}
+            <span class="text-sm text-muted">Choose one</span>
+        {% endif %}
+    </div>
+    <div
+        class="preview-options {% if choices|length == 2 %}preview-pair{% endif %}"
+    >
+        {% for item in choices %}
+            {% if not loop.first %}
+                <p class="preview-or tag text-faint">or</p>
+            {% endif %}
+            <article class="min-w-0 flex flex-col gap-3 wrap-anywhere">
+                <div>
+                    <h3
+                        class="display text-xl sm:text-2xl font-bold leading-tight"
+                    >
+                        {{ item.name }}
+                    </h3>
+                    {% if item.exercise and item.exercise.author %}
+                        <p class="text-muted text-sm mt-1">
+                            By {{ item.exercise.author }}
+                        </p>
+                    {% endif %}
+                </div>
+                <div class="flex items-center gap-x-3 gap-y-1 flex-wrap">
+                    {% if item.targets %}
+                        {% for target in item.cardio_targets %}
+                            <span class="font-bold">{{ target }}</span>
+                        {% endfor %}
+                    {% elif item.sets %}
+                        <span class="font-bold"
+                            >{{ item.sets }}
+                            {{ "set" if item.sets == 1 else "sets" }}
+                            × {{ target_label(item) }}</span
+                        >
+                    {% endif %}
+                    {% if item.rest_seconds is not none %}
+                        <span
+                            class="text-sm text-muted bg-elevated rounded-full px-3 py-1"
+                            >{{ item.rest_seconds }}s rest</span
+                        >
+                    {% endif %}
+                </div>
+                {% include "programs/_required_equipment.html" %}
+                {% if item.notes %}
+                    <p
+                        class="border-l-2 accent-border pl-3 leading-relaxed whitespace-pre-line"
+                    >
+                        {{- item.notes -}}
+                    </p>
+                {% endif %}
+                {% if item.exercise %}
+                    {% set exercise = item.exercise %}
+                    {% if exercise.instructions or exercise.description or exercise.video_url %}
+                        <div class="pt-3 border-t border-subtle flow-root">
+                            {% if exercise.video_url %}
+                                <a
+                                    class="btn-ghost inline-flex min-[24rem]:float-right min-[24rem]:ml-2"
+                                    href="{{ exercise.video_url }}"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >▶ Watch Demo</a
+                                >
+                            {% endif %}
+                            {% if exercise.instructions or exercise.description %}
+                                <details>
+                                    <summary
+                                        class="cursor-pointer font-semibold text-sm py-3"
+                                    >
+                                        {{ 'Instructions' if exercise.instructions else 'Description' }}
+                                    </summary>
+                                    {% if exercise.description %}
+                                        <p
+                                            class="text-muted leading-relaxed text-sm my-2"
+                                        >
+                                            {{ exercise.description }}
+                                        </p>
+                                    {% endif %}
+                                    {% if exercise.instructions %}
+                                        <ol
+                                            class="list-decimal pl-5 text-sm space-y-2 leading-relaxed marker:font-bold marker:text-[var(--accent)]"
+                                        >
+                                            {% for line in exercise.instructions.splitlines() if line.strip() %}
+                                                <li class="pl-1">
+                                                    {{ line.strip() }}
+                                                </li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% endif %}
+                                </details>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </article>
+        {% endfor %}
+    </div>
+</section>

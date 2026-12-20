@@ -88,14 +88,17 @@ async def test_program_restore_keeps_independent_workout_archive(
     assert (await client.post(f"{program_path}/archive")).status_code == 303
     assert program.name not in (await client.get("/programs")).text
     assert program.name not in (await client.get("/")).text
-    assert program.name in (await client.get("/programs?archived=true")).text
+    assert program.name in (await client.get("/programs/archived")).text
     assert (await client.post(f"{workout_path}/start")).status_code == 409
 
     assert (await client.post(f"{program_path}/restore")).status_code == 303
     active = await client.get(program_path)
     assert workout.name in active.text
     assert independent.name not in active.text
-    archives = await client.get(f"{program_path}?archived_workouts=true")
+    legacy = await client.get(f"{program_path}?archived_workouts=true")
+    assert legacy.status_code == 308
+    assert legacy.headers["location"] == f"{program_path}/workouts/archived"
+    archives = await client.get(f"{program_path}/workouts/archived")
     assert independent.name in archives.text
     assert f'action="{workout_path}/start"' in (await client.get("/")).text
     assert (await client.post(f"{independent_path}/start")).status_code == 409
@@ -132,12 +135,12 @@ async def test_preview_restore_requires_a_personal_copy_of_the_visible_listing(
     listing, second = publication(), publication()
     db_session.add_all([listing, second])
     await db_session.commit()
-    preview = f"/programs/discover/{listing.id}"
+    preview = f"/discover/programs/{listing.id}"
 
     async def archive_copy(owner, source):
         client.cookies.clear()
         login_as(client, owner.id)
-        copy = (await client.post(f"/programs/discover/{source.id}/follow")).headers[
+        copy = (await client.post(f"/discover/programs/{source.id}/follow")).headers[
             "location"
         ]
         assert (await client.post(f"{copy}/archive")).status_code == 303
@@ -158,7 +161,7 @@ async def test_preview_restore_requires_a_personal_copy_of_the_visible_listing(
     assert (await client.get(preview)).status_code == 404
     assert (await client.post(f"{preview}/follow")).status_code == 404
     assert (await client.post(f"{mine}/restore", data=form)).status_code == 404
-    past = (await client.get("/programs?archived=true")).text
+    past = (await client.get("/programs/archived")).text
     assert mine in past and unrelated in past
     assert (await client.post(f"{mine}/restore")).status_code == 303
 
@@ -182,7 +185,7 @@ async def test_created_program_can_stop_following_without_archiving(
         assert (await client.post(stop_following)).status_code == 303
 
     assert program.name not in (await client.get("/programs")).text
-    assert program.name not in (await client.get("/programs?archived=true")).text
+    assert program.name not in (await client.get("/programs/archived")).text
     created = await client.get("/programs/mine")
     assert program.name in created.text
     assert "Unpublished" in created.text

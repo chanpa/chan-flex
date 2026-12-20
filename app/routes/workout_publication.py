@@ -21,8 +21,10 @@ from app.services.workout_publication import (
     fits_workout,
     matches_listing,
 )
+from app.services.workout_views import published_muscle_colors
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
+catalog_router = APIRouter(tags=["discover"])
 Account = Annotated[User, Depends(require_current_user)]
 Database = Annotated[AsyncSession, Depends(get_db)]
 
@@ -63,7 +65,7 @@ async def publish(
                 listing_id = await publications.publish(
                     workout_id, details, str(form.get("preview_digest", ""))
                 )
-                return RedirectResponse(f"/workouts/discover/{listing_id}", 303)
+                return RedirectResponse(f"/discover/workouts/{listing_id}", 303)
             preview = await publications.preview(workout_id, details)
         except PrivateExercises as error:
             return render(
@@ -76,10 +78,11 @@ async def publish(
             )
     return render(
         request,
-        "workouts/publication.html",
+        "workouts/publish_preview.html",
         {
             "preview": preview,
             "snapshot": preview.snapshot,
+            "workout": published_workouts(preview.snapshot)[0],
             "workout_id": workout_id,
             "listing": preview.listing,
         },
@@ -101,11 +104,12 @@ def filters(request):
     }
 
 
-@router.get("/discover/{listing_id}")
+@catalog_router.get("/{listing_id}")
 async def show(request: Request, listing_id: str, current_user: Account, db: Database):
     with _copy_errors():
         publications = WorkoutPublications(db, current_user.id)
         listing = await publications.public(listing_id)
+    workout = published_workouts(listing.snapshot)[0]
     programs = await ProgramRepository(db).get_all_for_user(current_user.id)
     return render(
         request,
@@ -117,10 +121,9 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
                 listing_id, programs, current_user.timezone
             ),
             "saved": await publications.bookmark(listing_id),
-            "fits": fits_workout(
-                published_workouts(listing.snapshot)[0],
-                request.query_params.get("setup"),
-            ),
+            "workout": workout,
+            "muscle_colors": published_muscle_colors(workout),
+            "fits": fits_workout(workout, request.query_params.get("setup")),
             "snapshot": listing.snapshot,
             "listing": listing,
             "can_report": listing.author_id and listing.author_id != current_user.id,
@@ -129,11 +132,11 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
             ),
         },
         current_user=current_user,
-        active_page="discover",
+        active_page="library" if request.query_params.get("from_saved") else "discover",
     )
 
 
-@router.post("/discover/{listing_id}/withdraw")
+@catalog_router.post("/{listing_id}/withdraw")
 async def withdraw(
     request: Request, listing_id: str, current_user: Account, db: Database
 ):
@@ -144,7 +147,7 @@ async def withdraw(
     return RedirectResponse("/workouts/published", 303)
 
 
-@router.post("/discover/{listing_id}/copy")
+@catalog_router.post("/{listing_id}/copy")
 async def copy(request: Request, listing_id: str, current_user: Account, db: Database):
     with _copy_errors():
         identity = await WorkoutPublications(db, current_user.id).copy(
@@ -153,7 +156,7 @@ async def copy(request: Request, listing_id: str, current_user: Account, db: Dat
     return RedirectResponse(f"/workouts/{identity}", 303)
 
 
-@router.post("/discover/{listing_id}/start")
+@catalog_router.post("/{listing_id}/start")
 async def start(request: Request, listing_id: str, current_user: Account, db: Database):
     revision = str((await request.form()).get("revision", ""))
     with _copy_errors():
@@ -162,7 +165,7 @@ async def start(request: Request, listing_id: str, current_user: Account, db: Da
         )
 
 
-@router.post("/discover/{listing_id}/add")
+@catalog_router.post("/{listing_id}/add")
 async def add(request: Request, listing_id: str, current_user: Account, db: Database):
     form = await request.form()
     program_id = str(form.get("program_id", ""))
@@ -185,7 +188,7 @@ async def published(request: Request, current_user: Account, db: Database):
     )
 
 
-@router.get("/discover")
+@catalog_router.get("")
 async def discover(request: Request, current_user: Account, db: Database):
     workouts = await WorkoutPublications(db, current_user.id).available()
     return render(
@@ -202,7 +205,7 @@ async def discover(request: Request, current_user: Account, db: Database):
     )
 
 
-@router.post("/discover/{listing_id}/report")
+@catalog_router.post("/{listing_id}/report")
 async def report(
     request: Request, listing_id: str, current_user: Account, db: Database
 ):
@@ -228,12 +231,12 @@ async def report(
     if not await file_report(db, report):
         raise HTTPException(503, "We couldn't save your report. Please try again.")
     return RedirectResponse(
-        f"/workouts/discover/{listing_id}{filters(request)['suffix']}", 303
+        f"/discover/workouts/{listing_id}{filters(request)['suffix']}", 303
     )
 
 
-@router.post("/discover/{listing_id}/save")
-@router.post("/discover/{listing_id}/unsave")
+@catalog_router.post("/{listing_id}/save")
+@catalog_router.post("/{listing_id}/unsave")
 async def bookmark(
     request: Request, listing_id: str, current_user: Account, db: Database
 ):
@@ -243,7 +246,7 @@ async def bookmark(
     if not save and request.query_params.get("from_saved"):
         return RedirectResponse("/workouts/saved", 303)
     return RedirectResponse(
-        f"/workouts/discover/{listing_id}{filters(request)['suffix']}", 303
+        f"/discover/workouts/{listing_id}{filters(request)['suffix']}", 303
     )
 
 

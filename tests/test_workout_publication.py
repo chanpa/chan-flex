@@ -49,6 +49,7 @@ async def test_workout_publication_is_independent_and_private(
     for value in ("Coach Jo", "Short lift", "Warm up", "Twice weekly", "Brace first"):
         assert value in page
     assert "Secret edits" not in page and path not in page
+    assert "workout-muscle-map" not in page
     assert link not in (await client.get("/workouts/published")).text
     assert (await client.get(publish)).status_code == 404
     assert (
@@ -97,15 +98,25 @@ async def test_published_links_to_archived_source_only_for_author(
 
 
 async def test_private_workout_alternative_requires_current_consent(
-    client, db_session, user
+    client, db_session, user, anonymous_client, login_as
 ):
     from app.db.models import Exercise, Workout, WorkoutExercise
-    from app.db.models.exercise import Equipment
+    from app.db.models.exercise import (
+        Equipment,
+        ExerciseMuscle,
+        MuscleGroup,
+        MuscleRole,
+    )
 
-    shared = Exercise(name="Same press", instructions="Main cues")
+    shared = Exercise(
+        name="Same press",
+        instructions="Main cues",
+        muscles=[ExerciseMuscle(muscle=MuscleGroup.CHEST, role=MuscleRole.SECONDARY)],
+    )
     private = Exercise(
         name="Same press",
         instructions="Alternative cues",
+        muscles=[ExerciseMuscle(muscle=MuscleGroup.CHEST, role=MuscleRole.PRIMARY)],
         is_shared=False,
         created_by=user.id,
         equipment=Equipment.DUMBBELL,
@@ -141,6 +152,9 @@ async def test_private_workout_alternative_requires_current_consent(
     form["preview_digest"] = digest(await client.post(url + "/preview", data=details))
     result = await client.post(url, data=form)
     public = (await client.get(result.headers["location"])).text
+    assert 'href="/static/anatomy.svg#chest" style="fill: #ef4444"' in compact_html(
+        public
+    )
     for value in (
         "Main cues",
         "New private cues",
@@ -150,52 +164,57 @@ async def test_private_workout_alternative_requires_current_consent(
         "Trainer",
         ">or<",
     ):
-        assert value in public
+        assert value in compact_html(public)
     link = result.headers["location"]
-    catalog = "/workouts/discover?q=press&source=community&setup=dumbbell"
+    catalog = "/discover/workouts?q=press&source=community&setup=dumbbell"
     assert link in (await client.get(catalog)).text
     for query in ("q=absent", "source=official", "setup=bodyweight"):
-        assert link not in (await client.get("/workouts/discover?" + query)).text
+        assert link not in (await client.get("/discover/workouts?" + query)).text
     filtered = await client.get(link + "?q=press&source=community&setup=dumbbell")
     assert catalog.replace("&", "&amp;") in filtered.text
     assert "Fits Dumbbell setup" in compact_html(filtered.text)
-    copy = (await client.post(link + "/copy", data={"revision": "1"})).headers[
+    visitor = User(google_id="variation", email="variation@example.org")
+    db_session.add(visitor)
+    await db_session.commit()
+    reader = anonymous_client
+    login_as(reader, visitor.id)
+    copy = (await reader.post(link + "/copy", data={"revision": "1"})).headers[
         "location"
     ]
-    assert "New private cues" in (await client.get(copy)).text
+    assert "New private cues" in (await reader.get(copy)).text
     variation = copy + "/publish"
     credit = {"display_name": "Another Coach"}
-    reviewed = await client.post(variation + "/preview", data=credit)
+    reviewed = await reader.post(variation + "/preview", data=credit)
     assert "Variation based on Daily by Trainer" in compact_html(reviewed.text)
     variation_form = {**credit, "preview_digest": digest(reviewed)}
-    published = await client.post(variation, data=variation_form)
+    published = await reader.post(variation, data=variation_form)
     variation_link = published.headers["location"]
     assert "Variation based on Daily by Trainer" in compact_html(
-        (await client.get(variation_link)).text
+        (await reader.get(variation_link)).text
     )
-    update = await client.post(variation + "/preview", data=credit)
+    update = await reader.post(variation + "/preview", data=credit)
     assert (
         await client.post(f"/exercises/{private.id}/withdraw", data={"revision": "1"})
     ).status_code == 303
-    blocked = await client.post(
+    blocked = await reader.post(
         variation, data={**credit, "preview_digest": digest(update)}
     )
     assert blocked.status_code == 409 and "Replace" in blocked.text
     assert (
-        await client.post(link + "/copy", data={"revision": "1"})
+        await reader.post(link + "/copy", data={"revision": "1"})
     ).status_code == 409
-    assert "New private cues" in (await client.get(copy)).text
+    assert "New private cues" in (await reader.get(copy)).text
 
     option_id = re.search(r"edit_id=([a-f0-9-]+)", blocked.text)[1]
     replacement = {"edit_id": option_id, "exercise_id": shared.id, "sets": 4, "reps": 8}
-    assert (await client.post(copy + "/exercises", data=replacement)).status_code == 303
-    corrected = await client.post(variation + "/preview", data=credit)
+    assert (await reader.post(copy + "/exercises", data=replacement)).status_code == 303
+    corrected = await reader.post(variation + "/preview", data=credit)
     assert "New private cues" not in corrected.text
-    result = await client.post(
+    result = await reader.post(
         variation, data={**credit, "preview_digest": digest(corrected)}
     )
     assert result.headers["location"] == variation_link
-    assert "New private cues" not in (await client.get(variation_link)).text
+    assert "New private cues" not in (await reader.get(variation_link)).text
 
 
 async def test_reports_and_copies_across_workout_revisions(
@@ -217,6 +236,17 @@ async def test_reports_and_copies_across_workout_revisions(
         return (await client.post(publish, data=form)).headers["location"]
 
     link = await confirm()
+    author_page = (await client.get(link)).text
+    assert (
+        "Create personal copy" not in author_page
+        and "Save for later" not in author_page
+    )
+    assert "Open your Workout" in author_page
+    assert (await client.post(link + "/save")).status_code == 409
+    assert (
+        await client.post(link + "/copy", data={"revision": "1"})
+    ).status_code == 409
+    assert link not in (await client.get("/workouts/saved")).text
     reader = User(google_id="reader", email="reader@example.org")
     db_session.add(reader)
     await db_session.commit()
@@ -228,7 +258,7 @@ async def test_reports_and_copies_across_workout_revisions(
     report = {"revision": "1", "reason": "Private concern"}
     assert (await client.post(link + "/report", data=report)).status_code == 403
     switch(reader.id)
-    assert link in (await client.get("/workouts/discover")).text
+    assert link in (await client.get("/discover/workouts")).text
     saved = "/workouts/saved"
     for _ in range(2):
         assert (await client.post(link + "/save")).status_code == 303
@@ -256,7 +286,7 @@ async def test_reports_and_copies_across_workout_revisions(
     destination = program.split("/")[-1]
     query = f"?q=First&source=community&setup=dumbbell&program_id={destination}"
     confirmation = await submit_report(query, "1")
-    assert f'href="/workouts/discover{escape(query)}">Back to results' in confirmation
+    assert f'href="/discover/workouts{escape(query)}">Back to results' in confirmation
     assert f'value="{destination}" selected>Morning' in confirmation
     switch(user.id)
     assert "First release" not in (await client.get(saved)).text
@@ -282,7 +312,7 @@ async def test_reports_and_copies_across_workout_revisions(
     assert "Review and republish" in (await client.get("/workouts/published")).text
     switch(reader.id)
     assert (await client.get(link)).status_code == 404
-    assert link not in (await client.get("/workouts/discover")).text
+    assert link not in (await client.get("/discover/workouts")).text
     assert "Unavailable" in (await client.get(saved)).text
     assert (await client.post(link + "/save")).status_code == 404
     assert "First release" in (await client.get(copy)).text
@@ -309,6 +339,11 @@ async def test_public_workout_excludes_placement_and_preserves_history(
         "preview_digest": digest(await client.post(publish + "/preview", data=details)),
     }
     link = (await client.post(publish, data=form)).headers["location"]
+    trainer = User(google_id="trainer", email="trainer@example.org")
+    db_session.add(trainer)
+    await db_session.commit()
+    client.cookies.clear()
+    login_as(client, trainer.id)
     copy = (await client.post(link + "/copy", data={"revision": "1"})).headers[
         "location"
     ]
@@ -364,6 +399,8 @@ async def test_public_workout_excludes_placement_and_preserves_history(
     assert (
         await client.post(link + "/withdraw", data={"revision": "1"})
     ).status_code == 303
+    client.cookies.clear()
+    login_as(client, trainer.id)
     assert "137.0<span" in (await client.get(attempt)).text
     assert (await client.get(placement)).status_code == 200
 
@@ -392,7 +429,7 @@ async def test_catalog_placement_picker(
         "location"
     ]
     data["program_id"] = plan.split("/")[-1]
-    picker = "/workouts/discover?program_id=" + data["program_id"]
+    picker = "/discover/workouts?program_id=" + data["program_id"]
     assert picker in (await client.get(plan + "/workouts/new")).text
     assert link + "?program_id=" + data["program_id"] in (await client.get(picker)).text
     placement = (await client.post(link + "/add", data=data)).headers["location"]
