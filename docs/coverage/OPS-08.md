@@ -2,9 +2,85 @@
 
 ## Current browser evidence
 
+For #328, replaying the app changes from #283 and #284 selected
+`test_separate_plank_correction` once each. On the corrected checkout all
+six and eight selected Chromium cases passed respectively. Running the
+historical journey at 390 and 1280 pixels reproduced two matching seconds
+inputs on `7fda753` and two matching 32-second results on `93ec306`.
+Both widths passed with the exact duration label on `cb2feb5` and the
+assertion scoped to Strength totals on `4f432c2`.
+
+`test_desktop_chart_mismatch_retains_metric_history` intercepted the
+desktop Cardio change event. The original chart assertion failed at
+1280 × 844. The retained JSON showed HTMX processed the form, then Duration
+was selected and requested while Average pace remained visible. No request
+event followed the change. All five diagnostic and Cardio cases passed,
+with artifacts retained only for the deliberately failing child run.
+This reproduces a missed update. The cause of #297's failure in PR #323
+remains unknown after five successful local repeats and an unchanged CI rerun.
+
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Ordered batches and focused verification (#328)
+
+- `test_resume_shared_plan_from_linked_worktree` checked phases, parents and
+  order sources without changing checkpoints or worktree notes. After
+  #296, #285, #289, #299 and #300 it reported #281, #286, #297, #300 and
+  #290 respectively. `test_pause_on_conflicting_or_unavailable_observations`
+  covered blocked dependencies, conflicting plans or instructions, stale
+  merges and a missing parent. `test_explicit_single_parent_order` resumed
+  an existing batch without a phase table.
+- `test_handoff_expands_282_scope` matched all 21 distinct IDs including
+  SESSION-01 through SESSION-05 despite overlapping ranges.
+  `test_correct_unresolved_scope_before_delegation` distinguished proposed
+  and unknown IDs, rejected bad ranges and checked explicit corrections.
+- With a recording uv substitute,
+  `test_focused_journeys_report_overlapping_paths_and_reuse_success`
+  showed both trigger paths, one selection and reuse on push.
+  `test_focused_journeys_follow_renames_and_deletions` checked rename
+  sides, deletion, unrelated paths and failure blocking verification and
+  push. `test_focused_journeys_invalidate_replaced_head_and_changed_base`
+  required a fresh run for either change. `test_docs_only_commit_and_push_skip_tests`,
+  `test_cancel_before_release_and_verify_replacement` and
+  `test_focused_cache_never_substitutes_for_full_verification` checked
+  documentation skips, cancellation and full-run isolation.
+- `test_prepare_checks_live_criteria` rejected ambiguous and malformed
+  lists before worktree creation. `test_ordered_criteria` published and
+  audited both heading levels while preserving examples, line endings and
+  unrelated tasks. `test_issue_edit_during_publication` rejected stale
+  evidence after a criterion changed. `test_compare_after_lost_create`
+  compared the changed issue and applied PR without remote writes.
+- `test_guarded_update_preserves_edit` and `test_guarded_update_lost_response`
+  injected edits and interruptions for each body, preserving changes,
+  withholding eligibility on conflict and recovering a single PR.
+  `test_only_guarded_resource_is_written` kept the other resource manual.
+  These guards are simulated. GitHub replacement remains manual for both
+  bodies and simultaneous manual edits remain a risk.
+- `test_audit_leaves_gaps_open` flagged missing observations, superseded
+  reviews and pending main CI. `test_cross_parent_placement_requires_both_observations`
+  kept a changed source open. A read-only #280 audit verified all ten
+  children and #300. It paired #326 (PLAN-09, PLAN-12) and #327 (PLAN-13)
+  with `test_tendon_placement` observations. Standalone training preserved
+  both March 23 reminders and a placement finish moved only Upper / Lower
+  to March 28. The other three deliberately unmapped criteria stayed open
+  in the report. The parent remained unchanged.
+
+The 15 focused OPS-03 cases in `tests/test_workflow.py` passed locally.
+`test_workflow_overlap` blocked eligibility on failed jobs and pending
+verify. `test_delayed_ci_and_lost_merge` checked fresh evidence before
+merge. `test_complete_criteria_still_require_order_and_verified_merge`
+and `test_audit_includes_previous_children_outside_scope` checked unique
+merges, exact main CI and earlier children. The CI workflow is unchanged.
+Release publication still requires a protected tag and successful verify.
+No release was attempted.
+
+On the initial `82797ff` revision, [hosted CI](https://github.com/chanpa/chan-flex/actions/runs/50564769717)
+passed the application journeys, image and PostgreSQL jobs. Full hosted
+verification of the final integrated head remains pending.
+
+### Earlier checks
 
 `tests/test_runtime.py` imports the ASGI entry point in subprocesses to verify refusal when dotenv is disabled and only the file supplies the Google secret and process precedence over app dotenv values, including interpolation. `make test` passed the clean-checkout CSS, Ruff, 130 pytest cases and production import checks. In a disposable checkout, it rejected stale staged CSS, a failing pytest case and an app import of the development-only `freezegun` package. For #181, `test_openapi_exposes_exercise_and_program_catalog_routes` checks HTML pages, JSON search and the Follow POST in the generated schema. All 68 ordered route entries including dependencies and the full OpenAPI document with 57 paths matched main at `1962c0c` after cleanup. Private or unindexed external Python callers remain unknown. Hosted execution of both targets and Chromium system dependency installation is pending.
 
