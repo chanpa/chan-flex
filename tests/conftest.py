@@ -1,5 +1,6 @@
 import asyncio
 import os
+import shutil
 import subprocess
 import sys
 import base64
@@ -57,8 +58,9 @@ def production(tmp_path):
     }
 
 
-@pytest.fixture
-def reset_database(tmp_path):
+@pytest.fixture(scope="session")
+def reset_template(tmp_path_factory):
+    tmp_path = tmp_path_factory.mktemp("reset")
     root = Path(__file__).resolve().parents[1]
     for entry in (".nvmrc", "alembic", "alembic.ini", "scripts"):
         (tmp_path / entry).symlink_to(root / entry)
@@ -69,6 +71,9 @@ def reset_database(tmp_path):
         **os.environ,
         "PYTHONPATH": str(root),
         "UV_PROJECT": str(root),
+        "PYTHON_DOTENV_DISABLED": "1",
+        "SECRET_KEY": "test-secret-key",
+        "AUTH_PROVIDER": "local",
         "ENV": "production",
     }
     env.pop("DATABASE_URL", None)
@@ -82,6 +87,13 @@ def reset_database(tmp_path):
     )
     assert command.returncode == 0, command.stdout + command.stderr
     return database, command.stdout
+
+
+@pytest.fixture
+def reset_database(reset_template, tmp_path):
+    # All reset subprocesses have exited. Keep the template closed and immutable.
+    template, output = reset_template
+    return shutil.copyfile(template, tmp_path / template.name), output
 
 
 @pytest_asyncio.fixture

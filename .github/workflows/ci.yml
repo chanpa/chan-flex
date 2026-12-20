@@ -86,7 +86,7 @@ jobs:
             if ! jobs=$(gh api --paginate --slurp "$repo/actions/runs/$attempt/jobs?per_page=100") ||
               ! job_id=$(jq -r '
                 [.[].jobs[] | select(.status == "completed" and .conclusion == "success")]
-                | select((["source", "browser (journeys)", "browser (remaining)"] - map(.name)) == [])
+                | select((["source", "tooling", "browser (journeys)", "browser (remaining)"] - map(.name)) == [])
                 | .[] | select(.name == "verify") | .id | numbers
               ' <<< "$jobs"); then
               echo "Could not confirm the jobs for CI run $attempt. Running the full suite."
@@ -128,9 +128,23 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: make test
+      - run: make test-source
         env:
           EXERCISE_BASE: ${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}
+
+  tooling:
+    needs: reuse
+    if: needs.reuse.outputs.docs != 'true' && needs.reuse.outputs.verified != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v9.0.0
+        with:
+          version-file: .tool-versions
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: make test-tooling
 
   browser:
     strategy:
@@ -182,7 +196,7 @@ jobs:
 
   # Keep the existing required check and protected-tag lookup stable.
   verify:
-    needs: [reuse, image, postgres, source, browser]
+    needs: [reuse, image, postgres, source, tooling, browser]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -194,19 +208,20 @@ jobs:
           IMAGE: ${{ needs.image.result }}
           POSTGRES: ${{ needs.postgres.result }}
           SOURCE: ${{ needs.source.result }}
+          TOOLING: ${{ needs.tooling.result }}
           BROWSER: ${{ needs.browser.result }}
         run: |
-          echo "lookup=$LOOKUP image=$IMAGE postgres=$POSTGRES source=$SOURCE browser=$BROWSER"
+          echo "lookup=$LOOKUP image=$IMAGE postgres=$POSTGRES source=$SOURCE tooling=$TOOLING browser=$BROWSER"
           [[ "$LOOKUP" == success ]]
           if [[ "$DOCS" == true ]]; then
             [[ "$GITHUB_REF_TYPE" != tag && "$IMAGE" == skipped && "$POSTGRES" == skipped ]]
-            [[ "$SOURCE" == skipped && "$BROWSER" == skipped ]]
+            [[ "$SOURCE" == skipped && "$TOOLING" == skipped && "$BROWSER" == skipped ]]
             exit 0
           fi
           [[ "$IMAGE" == success && "$POSTGRES" == success ]]
           expected=success
           if [[ "$REUSED" == true ]]; then expected=skipped; fi
-          [[ "$SOURCE" == "$expected" && "$BROWSER" == "$expected" ]]
+          [[ "$SOURCE" == "$expected" && "$TOOLING" == "$expected" && "$BROWSER" == "$expected" ]]
 
   publish:
     needs: verify

@@ -874,6 +874,9 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     )
     save()
     assert repo(*BATCH, "reconcile", "2", check=False).returncode
+    checks[-1]["name"] = "tooling"
+    save()
+    assert repo(*BATCH, "reconcile", "2", check=False).returncode
     checks.pop()
     checks[0]["name"] = "browser (remaining)"
     save()
@@ -2101,6 +2104,7 @@ def test_workflow_overlap(
             "image",
             "postgres",
             "source",
+            "tooling",
             "browser (journeys)",
             "browser (remaining)",
         ),
