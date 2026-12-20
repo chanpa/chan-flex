@@ -89,8 +89,9 @@ jobs:
               ! job_id=$(jq -r '
                 [.[].jobs[] | select(.status == "completed" and .conclusion == "success")]
                 | select((["source", "tooling", "publication", "migrations",
-                           "browser (journeys)", "browser (catalog)", "browser (progress)", "browser (workouts)",
-                           "browser (alternatives)", "browser (training)", "browser (remaining)"] - map(.name)) == [])
+                           "browser (journeys)", "browser (catalog)", "browser (navigation)",
+                           "browser (alternatives)", "browser (training)", "browser (workouts)",
+                           "browser (progress)", "browser (remaining)"] - map(.name)) == [])
                 | .[] | select(.name == "verify") | .id | numbers
               ' <<< "$jobs"); then
               echo "Could not confirm the jobs for CI run $attempt. Running the full suite."
@@ -159,7 +160,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [journeys, catalog, alternatives, training, workouts, progress, remaining]
+        group: [journeys, catalog, navigation, alternatives, training, workouts, progress, remaining]
         include:
           - group: progress
             fonts: true

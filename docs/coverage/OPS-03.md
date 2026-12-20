@@ -6,8 +6,9 @@
 
 ## Other evidence and remaining checks
 
-For #348, the 13 simulated tag lookups covered a complete main run and
-each required Python, browser or verify job missing in turn. Only the
+For #348, the 14 simulated tag lookups covered a complete main run and
+each required Python, browser or verify job missing in turn, including
+the new navigation group. Only the
 complete set enabled reuse. The aggregate check rejected unexpected
 results for normal, docs-only and reused runs. No release tag was created.
 

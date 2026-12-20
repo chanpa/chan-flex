@@ -518,6 +518,7 @@ def evidence(ticket, prs, *, allow_pending=False, observed_main=None, issue=None
             "browser (progress)",
             "browser (workouts)",
             "browser (catalog)",
+            "browser (navigation)",
             "browser (alternatives)",
             "browser (training)",
             "browser (journeys)",

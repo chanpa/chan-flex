@@ -130,10 +130,11 @@ Each pytest group reports its 25 slowest phases.
 | `make test-migrations` | Runtime, migration and seed files in `migration_files` |
 | `make test-source` | All other Python files and the shared checks |
 | `make test-browser-journeys` | Application journeys |
-| `make test-browser-catalog` | Catalog discovery and publication |
+| `make test-browser-catalog` | Catalog publication, discovery and equipment setups |
+| `make test-browser-navigation` | Library and Discover navigation at both widths for new and existing accounts |
 | `make test-browser-alternatives` | Exercise alternatives |
 | `make test-browser-training` | Dashboard, timers and Cardio sessions |
-| `make test-browser-workouts` | Workout creation, equipment setups and Workout publication |
+| `make test-browser-workouts` | Workout creation and publication |
 | `make test-browser-progress` | Progress charts, Hold results and diagnostic rehearsals |
 | `make test-browser-remaining` | All other browser files |
 
@@ -145,7 +146,9 @@ each test. Use `pytestmark = pytest.mark.asyncio(loop_scope="session")`
 in async browser modules and request the `browser` fixture. Each module gets
 a writable copy of the appropriate fresh or upgraded SQLite template.
 Workers build each template once per run and share only the closed original.
-The reset fixture follows the same rule with one writable copy per test.
+Reset and runtime installation fixtures give each SQLite test a fresh
+copy, including the installation’s account marker. PostgreSQL runs the
+real initialization in each isolated schema.
 The Python app fixture reuses local routes with new request dependencies,
 sessions and state per case. Call `create_app` directly for startup and
 configuration checks.

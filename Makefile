@@ -150,16 +150,16 @@ $(python_targets): check-uv
 	uv run --locked pytest -q $($@_files)
 
 browser-journeys := e2e/test_application_journeys.py
-browser-catalog := e2e/test_catalog_journeys.py
+browser-catalog := e2e/test_catalog_journeys.py e2e/test_equipment_setups.py
+browser-navigation := e2e/test_library_navigation.py
 browser-alternatives := e2e/test_exercise_alternatives.py
 browser-training := e2e/test_dashboard_training.py e2e/test_dashboard_visit.py \
     e2e/test_hold_timer.py e2e/test_cardio_session.py
-browser-workouts := e2e/test_workout_creation.py e2e/test_equipment_setups.py \
-    e2e/test_workout_publication.py
+browser-workouts := e2e/test_workout_creation.py e2e/test_workout_publication.py
 browser-progress := e2e/test_browser_diagnostics.py e2e/test_progress_visuals.py \
     e2e/test_cardio_exercise_progress.py e2e/test_cardio_plan_progress.py \
     e2e/test_progress_workout_journey.py e2e/test_hold_progress.py
-browser_groups := journeys catalog alternatives training workouts progress
+browser_groups := journeys catalog navigation alternatives training workouts progress
 browser-remaining := e2e $(addprefix --ignore=,$(foreach group,$(browser_groups),$(browser-$(group))))
 
 test-e2e: browser-deps
