@@ -28,6 +28,17 @@
                     >Publish Workout</a
                 >
             {% endif %}
+            {% if program and available %}
+                <form
+                    method="post"
+                    action="{{ collection }}/{{ workout.id }}/remove"
+                    onsubmit="return confirm('Remove this workout from the program? It will stay in Library with its history. Its schedule and reminders will be cleared.')"
+                >
+                    <button class="btn-ghost text-xs sm:text-sm px-3 sm:px-4">
+                        Remove from Program
+                    </button>
+                </form>
+            {% endif %}
             <form
                 method="post"
                 action="{{ collection }}/{{ workout.id }}/{{ 'restore' if workout.is_archived else 'archive' }}"
@@ -50,7 +61,7 @@
 
     <div class="mb-5 sm:mb-6">
         {% from "workouts/_summary.html" import summary with context %}
-        {{ summary(workout, "Day " ~ workout.day_number if workout.day_number else "", workout.position_count) }}
+        {{ summary(workout, "Day " ~ workout.day_number if workout.day_number and workout.role == "regular" else "", workout.position_count) }}
         {% if available %}
             {% if program %}
                 <div class="flex flex-wrap items-center gap-3 my-4">

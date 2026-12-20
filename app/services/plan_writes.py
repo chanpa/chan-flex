@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Program
+from app.db.models import Program, Workout
 from app.repositories.program_repo import ProgramRepository
 from app.services.user_writes import lock_user_writes
 
@@ -25,3 +25,11 @@ async def lock_owned_program(
     if program is None:
         raise PlanNotFound("Program not found")
     return program
+
+
+def set_copy_role(copy: Workout, role: object) -> None:
+    if role is None:
+        return
+    if not copy.program_id or role not in ("regular", "supplementary"):
+        raise PlanUnavailable("Invalid Program role")
+    copy.role = role

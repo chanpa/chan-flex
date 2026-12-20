@@ -27,3 +27,5 @@ In `tests/test_workout_submissions.py`, the creation cases of `test_only_editabl
 `test_manual_placement_preview_and_review` checks Before on both author and public previews for a manual recommendation. This case uses HTTP.
 
 `test_catalog_placement_picker` rejects a foreign destination and adds an editable placement without a Library duplicate. At 390 and 1280 pixels `test_catalog_workout_actions` checks the editor preselection and chooses another destination directly from the listing. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
+
+`test_visible_workout_numbers_and_roles` verifies consecutive Regular numbers before and after restoring a middle Workout, an unnumbered Supplementary addition and rejection of an unknown role. `test_remove_to_library` adds a Supplementary Library copy. `test_catalog_placement_picker` adds a Supplementary Discover copy. These assertions use HTTP.

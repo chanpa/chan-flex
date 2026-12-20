@@ -21,3 +21,5 @@
 `test_oldest_first_manual_archive_and_no_invented_history` and `test_fixed_dates_actions_and_restart` verify hidden reminders and rejected edits on archived Workouts and Programs through HTTP. Browser checks cover active reminders only.
 
 `test_private_standalone_resume_and_archived_workout_history` blocks Library archival during training, preserves the finished record and rejects another start after archival.
+
+`test_remove_to_library` verifies that removal blocks an active session, clears weekday scheduling, keeps the prescription in Library and the completed session in history and Program progress, and leaves the Program archive empty. The browser confirmation and reminder clearing need separate verification.

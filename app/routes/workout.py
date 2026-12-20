@@ -89,7 +89,7 @@ def _copy_errors():
         yield
     except PlanNotFound as exc:
         raise HTTPException(404, str(exc)) from exc
-    except PlanUnavailable as exc:
+    except (PlanUnavailable, PlanHasActiveSession) as exc:
         raise HTTPException(409, str(exc)) from exc
 
 
@@ -244,10 +244,15 @@ async def copy_workout(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    source_id = str((await request.form()).get("source_id", ""))
+    form = await request.form()
+    source_id = str(form.get("source_id", ""))
     with _copy_errors():
         copy = await WorkoutCopies(db).copy(
-            current_user.id, program_id, source_id, to_library=False
+            current_user.id,
+            program_id,
+            source_id,
+            to_library=False,
+            role=form.get("role"),
         )
     return RedirectResponse(f"{_collection(program_id)}/{copy}", 303)
 
@@ -558,6 +563,20 @@ async def move_position(
     return RedirectResponse(
         url=f"{_collection(program_id)}/{workout_id}", status_code=303
     )
+
+
+@library_router.post("/programs/{program_id}/workouts/{workout_id}/remove")
+async def remove_from_program(
+    program_id: str,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    with _copy_errors():
+        await PlanMutations(db).remove_from_program(
+            current_user.id, program_id, workout_id
+        )
+    return RedirectResponse(f"/programs/{program_id}", 303)
 
 
 @router.post("/{workout_id}/delete", include_in_schema=False)

@@ -78,6 +78,11 @@
 {{ form['notes'] if form else '' }}</textarea
                     >
                 </div>
+                {% if program %}
+                    {% with role=form.role if form else "regular" %}
+                        {% include "workouts/_role.html" %}
+                    {% endwith %}
+                {% endif %}
                 <div
                     class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
                 >
@@ -128,6 +133,7 @@
                                     {% endfor %}
                                 </select>
                             </div>
+                            {% include "workouts/_role.html" %}
                             <button class="btn-ghost">Add editable copy</button>
                         </form>
                         <details class="mt-4">

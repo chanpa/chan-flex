@@ -9,7 +9,12 @@ from app.repositories.workout_repo import WorkoutRepository
 from app.services.community_publication import PublicationPreview, review_exercises
 from app.services.equipment import fits_setup
 from app.services.personal_programs import validate_publication
-from app.services.plan_writes import PlanNotFound, PlanUnavailable, lock_owned_program
+from app.services.plan_writes import (
+    PlanNotFound,
+    PlanUnavailable,
+    lock_owned_program,
+    set_copy_role,
+)
 from app.services.program_status import start_blocker
 from app.services.published_workouts import (
     build_workouts,
@@ -190,7 +195,7 @@ class WorkoutPublications:
         await self.db.flush()
         return copy.id
 
-    async def copy(self, listing_id, revision, program_id=None):
+    async def copy(self, listing_id, revision, program_id=None, *, role=None):
         program = None
         if program_id is not None:
             program = await lock_owned_program(self.db, self.user_id, program_id)
@@ -204,6 +209,7 @@ class WorkoutPublications:
         copy = await self._prescription(listing, revision, program_id)
         if program:
             copy.day_number = len(program.workouts) + 1
+        set_copy_role(copy, role)
         self.db.add(copy)
         await self.db.flush()
         identity = copy.id

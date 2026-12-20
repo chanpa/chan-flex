@@ -61,6 +61,9 @@
             <div>
                 <label for="destination-program">Destination Program</label>
                 <p>Add an editable copy to your training plan.</p>
+                {% with role=workout.role %}
+                    {% include "workouts/_role.html" %}
+                {% endwith %}
             </div>
             <div
                 class="flex flex-col sm:flex-row gap-3 sm:items-center min-w-0"

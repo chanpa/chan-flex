@@ -1,0 +1,15 @@
+<label class="block"
+    >Program role
+    <select name="role" class="select-field">
+        <option value="regular">Regular</option>
+        <option
+            value="supplementary"
+            {% if role == "supplementary" %}selected{% endif %}
+        >
+            Supplementary
+        </option>
+    </select>
+</label>
+<p class="text-muted text-sm">
+    Supplementary workouts are optional and stay out of the regular rotation.
+</p>

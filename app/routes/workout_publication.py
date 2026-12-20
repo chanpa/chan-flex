@@ -200,7 +200,7 @@ async def add(request: Request, listing_id: str, current_user: Account, db: Data
     program_id = str(form.get("program_id", ""))
     with _copy_errors():
         identity = await WorkoutPublications(db, current_user.id).copy(
-            listing_id, form.get("revision"), program_id
+            listing_id, form.get("revision"), program_id, role=form.get("role")
         )
     return RedirectResponse(f"/programs/{program_id}/workouts/{identity}", 303)
 

@@ -442,8 +442,10 @@ async def test_catalog_placement_picker(
     picker = "/discover/workouts?program_id=" + data["program_id"]
     assert picker in (await client.get(plan + "/workouts/new")).text
     assert link + "?program_id=" + data["program_id"] in (await client.get(picker)).text
+    data["role"] = "supplementary"
     placement = (await client.post(link + "/add", data=data)).headers["location"]
     assert placement.startswith(plan + "/workouts/")
+    assert "Supplementary Workout" in (await client.get(placement)).text
     assert "Regression Exercise" in (await client.get(placement)).text
     assert "Regression Workout" not in (await client.get("/workouts")).text
 
