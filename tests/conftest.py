@@ -132,6 +132,12 @@ def pytest_addoption(parser):
 
 
 def pytest_collection_modifyitems(config, items):
+    # These batch rehearsals build an entire publication or overlapping PR.
+    # Split by fixture dependency so new parameter combinations follow them.
+    for item in items:
+        if {"publication", "overlapping_worker"}.intersection(item.fixturenames):
+            item.add_marker(pytest.mark.publication)
+
     if config.getoption("--postgres"):
         selected = [
             item

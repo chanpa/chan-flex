@@ -2,10 +2,13 @@
 
 ## Current browser evidence
 
-For #346, the five Chromium groups collected 21, 11, 21, 17 and 46
+For #346, the seven Chromium groups collected 21, 11, 21, 7, 19, 18 and 19
 cases. The combined node IDs matched all 116 cases exactly once.
 `test_official_program_discovery_from_programs` now reports each account
-and width combination separately.
+and width combination separately. With an unrelated teardown failure
+in the 390px light screenshot case, the upload patterns retained its
+trace and PNGs and excluded the intentional failures from both passing
+diagnostic rehearsals.
 
 For #328, replaying the app changes from #283 and #284 selected
 `test_separate_plank_correction` once each. On the corrected checkout all
@@ -36,9 +39,17 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
-For #346, the source, migrations and tooling selections collected 572,
-90 and 210 cases. The combined node IDs matched all 872 Python cases
+For #346, the source, migrations, tooling and publication selections
+collected 572, 90, 137 and 73 cases. The combined node IDs matched all 872 Python cases
 exactly once.
+
+On eight local CPUs the original Make targets took 2m03s and 4m34s.
+An uncached `make verify-local` on `4fde01e` passed in 1m21s. The
+[first hosted run](https://github.com/chanpa/chan-flex/actions/runs/50640296879)
+took 2m31s, down from 7m50s for PR #345. Tooling took 95s, the largest
+Chromium selection took 89s and one runner spent 48s installing system
+packages. These measurements prompted the publication, progress and
+workouts splits and the Chromium startup check.
 
 For #344, collecting node IDs from the three Make targets confirmed that
 662 source and 210 tooling cases cover all 872 tests exactly once. Both

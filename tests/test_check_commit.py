@@ -24,7 +24,9 @@ def checkout(tmp_path, monkeypatch):
     for key in list(os.environ):
         if key.startswith("GIT_"):
             monkeypatch.delenv(key)
-    monkeypatch.delenv("PYTEST_WORKERS", raising=False)
+    # A parent make can pass command-line overrides back into the hook.
+    for key in ("MAKEFLAGS", "MAKEOVERRIDES", "MFLAGS", "PYTEST_WORKERS"):
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     Path("scripts").mkdir()

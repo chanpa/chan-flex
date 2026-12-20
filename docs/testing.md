@@ -29,7 +29,7 @@ to normal checks.
 
 On pull requests and pushes to main, the `reuse` job classifies the diff.
 For documentation alone, `verify` requires the classification to succeed
-and the source, migration, tooling, browser, image and PostgreSQL jobs to be skipped. Empty or
+and the source, migration, publication, tooling, browser, image and PostgreSQL jobs to be skipped. Empty or
 unavailable diffs select normal checks. Release tags always use the
 [release verification rules](releases.md#release-and-retrieve).
 
@@ -118,13 +118,16 @@ Each pytest group reports its 25 slowest phases.
 
 | Target | Tests |
 | --- | --- |
-| `make test-tooling` | Workflow, batch and Git hook tests in `tooling_files` |
+| `make test-publication` | Tooling tests using the publication or overlapping worker fixtures |
+| `make test-tooling` | All other workflow, batch and Git hook tests in `tooling_files` |
 | `make test-migrations` | Runtime, migration and seed files in `migration_files` |
 | `make test-source` | All other Python files and the shared checks |
 | `make test-browser-journeys` | Application journeys |
 | `make test-browser-catalog` | Catalog discovery and publication |
 | `make test-browser-alternatives` | Exercise alternatives |
-| `make test-browser-training` | Dashboard, equipment, timers and Cardio sessions |
+| `make test-browser-training` | Dashboard, timers and Cardio sessions |
+| `make test-browser-workouts` | Equipment setups and Workout publication |
+| `make test-browser-progress` | Progress charts, Hold results and diagnostic rehearsals |
 | `make test-browser-remaining` | All other browser files |
 
 Run `make browser-deps` before an individual browser group. New files
@@ -311,8 +314,9 @@ Run focused integration tests under `tests/` and browser tests under `e2e/`
 in separate pytest invocations. Modules with the same filename in both suites
 can collide during collection.
 
-The first browser test run installs Playwright's Chromium headless shell. CI installs
-Chromium system dependencies and runs `make browser-deps` on each runner before pytest.
+The first browser test run installs Playwright's Chromium headless shell. CI runs
+`make browser-deps` and checks Chromium launches on each runner. It installs
+system dependencies when that check fails.
 The browser tests create a temporary SQLite database and start a local test
 server; they do not use `chanflex.db` or call Google's OAuth service.
 

@@ -83,9 +83,12 @@ migration_files := tests/test_exercise_identity.py tests/test_exercise_seeding.p
 PYTEST_WORKERS ?= auto
 pytest_suite := uv run --locked pytest --durations=25 -n $(PYTEST_WORKERS) --maxprocesses=8 --dist=worksteal
 
-.PHONY: test-tooling test-migrations test-source
+.PHONY: test-tooling test-publication test-migrations test-source
 test-tooling: check-uv
-	$(pytest_suite) $(tooling_files)
+	$(pytest_suite) $(tooling_files) -m 'not publication'
+
+test-publication: check-uv
+	$(pytest_suite) $(tooling_files) -m publication
 
 test-migrations: check-uv check-node
 	$(pytest_suite) $(migration_files)
@@ -140,8 +143,12 @@ browser-journeys := e2e/test_application_journeys.py
 browser-catalog := e2e/test_catalog_journeys.py
 browser-alternatives := e2e/test_exercise_alternatives.py
 browser-training := e2e/test_dashboard_training.py e2e/test_dashboard_visit.py \
-    e2e/test_equipment_setups.py e2e/test_hold_timer.py e2e/test_cardio_session.py
-browser_groups := journeys catalog alternatives training
+    e2e/test_hold_timer.py e2e/test_cardio_session.py
+browser-workouts := e2e/test_equipment_setups.py e2e/test_workout_publication.py
+browser-progress := e2e/test_browser_diagnostics.py e2e/test_progress_visuals.py \
+    e2e/test_cardio_exercise_progress.py e2e/test_cardio_plan_progress.py \
+    e2e/test_progress_workout_journey.py e2e/test_hold_progress.py
+browser_groups := journeys catalog alternatives training workouts progress
 browser-remaining := e2e $(addprefix --ignore=,$(foreach group,$(browser_groups),$(browser-$(group))))
 
 test-e2e: browser-deps
