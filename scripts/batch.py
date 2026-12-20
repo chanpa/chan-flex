@@ -336,13 +336,20 @@ def main():
     overlap.add_argument("mode", choices=["enable", "disable"])
     overlap.add_argument("--note")
     commands.add_parser("show")
-    commands.add_parser("status")
+    status = commands.add_parser("status")
     handoff = commands.add_parser("handoff")
     handoff.add_argument("issue", type=int)
     handoff.add_argument(
         "--shared", default="Confirm shared files with coordinator before editing"
     )
     handoff.add_argument("--stories", nargs="+")
+    for view in (status, handoff):
+        view.add_argument(
+            "--order",
+            type=int,
+            nargs="+",
+            help="Compare current instructions with the pending order",
+        )
     commands.add_parser("audit")
     for command in ("verify", "reconcile", "eligible", "cleanup"):
         commands.add_parser(command).add_argument("issue", type=int)
@@ -404,17 +411,21 @@ def main():
     if args.action in {"status", "handoff"}:
         import batch_inspect
 
-        try:
-            batch = json.loads(path.read_text())
+        def checkpoint(parent):
+            batch = json.loads((folder / f"{parent}.json").read_text())
             live.require(batch["version"] == 1, "Unknown checkpoint version")
             for ticket in batch["tickets"]:
                 invalidate_legacy_verification(ticket)
                 if ticket["stage"] in {"review", "verifying"} and not approved(ticket):
                     ticket["reviews_stale"] = True
+            return batch
+
+        try:
+            batch = checkpoint(args.parent)
             if args.action == "handoff":
-                batch_inspect.handoff(args, batch)
+                batch_inspect.handoff(args, batch, checkpoint)
             else:
-                batch_inspect.status(args.parent, batch)
+                batch_inspect.status(args.parent, batch, checkpoint, order=args.order)
         except (ValueError, KeyError, OSError) as exc:
             parser.error(str(exc))
         return
