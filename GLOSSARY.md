@@ -22,7 +22,7 @@ An **Exercise** a person creates in their **Library**. New contributions are pri
 The collection of **Official Exercises** and **Community Exercises** available to all signed-in people.
 
 **Official Exercise**:
-An **Exercise** Chan Flex provides in the **Exercise Catalog**.
+An **Exercise** Chan Flex provides in the **Exercise Catalog**. Its permanent catalog key identifies the movement across installations. Each installation links that key to one local Exercise ID, which stays with plans, bookmarks and training records across renames. A matching display name does not establish identity or ownership.
 
 **Community Exercise**:
 A published contribution to the **Exercise Catalog** by a person using Chan Flex.

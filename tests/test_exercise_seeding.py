@@ -83,6 +83,8 @@ async def test_follow_creates_the_same_exercises_as_default_seeding(
     def catalog_fields(exercise):
         return {
             **exercise_fields(exercise),
+            "id": exercise.id,
+            "official_key": exercise.official_key,
             "requirements": exercise.requirements,
             "exercise_type": exercise.exercise_type,
             "activity_type": exercise.activity_type,
@@ -364,6 +366,12 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
     with sqlite3.connect(database) as db:
         db.execute("""INSERT INTO exercises (id,name,category,equipment,created_by,created_at,is_shared)
             VALUES ('draft','Push-Up','STRENGTH','BODYWEIGHT','user','2026-01-01',0)""")
+    upgrade("20261222_workout_names")
+    if not customized:
+        # Both historical spellings received the correction. Resolve this
+        # duplicate before crossing the one-to-one binding migration.
+        with sqlite3.connect(database) as db:
+            db.execute("UPDATE exercises SET created_by='user' WHERE id='alias'")
     upgrade("head")
     with sqlite3.connect(database) as db:
         assert db.execute(
@@ -390,7 +398,7 @@ def test_upgrade_preserves_custom_and_provisions_defaults_once(tmp_path, customi
         ]
     # SQLite can commit column drops before an older downgrade refuses.
     upgrade("head")
-    assert seed(tmp_path, "default") == report(DEFAULT_COUNT - 3, 3)
+    assert seed(tmp_path, "default") == report(DEFAULT_COUNT - 2, 2)
     upgrade("head")
     assert seed(tmp_path, "default") == report(0, DEFAULT_COUNT)
     with sqlite3.connect(database) as db:
@@ -458,8 +466,12 @@ def test_plank_upgrade_retains_rep_targets_and_results(tmp_path):
             "SELECT name,strength_unit FROM exercises WHERE NOT is_archived AND name LIKE '%Plank' ORDER BY name"
         ).fetchall() == [("Plank", "seconds"), ("Side Plank", "seconds")]
         assert db.execute(
-            "SELECT strength_unit FROM exercises WHERE id='old'"
-        ).fetchone() == ("reps",)
+            "SELECT strength_unit,official_key FROM exercises WHERE id='old'"
+        ).fetchone() == ("reps", None)
+        assert db.execute("""
+            SELECT old.id,replacement.official_key FROM exercises old JOIN exercises replacement
+            ON replacement.id=old.timed_replacement_id ORDER BY old.id
+        """).fetchall() == [("old", "Plank"), ("other", "Side Plank")]
 
 
 @pytest.mark.parametrize("with_originals", [True, False])

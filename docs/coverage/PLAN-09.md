@@ -59,3 +59,5 @@ For both Official and Community listings, `test_preview_offers_only_my_copies` o
 `test_tendon_follow` rejects invalid selections, intervals and dates. It reopens a copy with four manual routines and two private schedules, verifies the recommended values for later activation and checks that another account cannot read the copy or its Session. `test_tendon_workouts` adds each routine to Full Body A/B without following Tendon Health.
 
 Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.
+
+`test_follow_creates_the_same_exercises_as_default_seeding` compares Exercise IDs and keys after follow and seed. `test_reserved_choice_reuses_bound_id_after_rename` maps a reviewed Wall Sit to the existing renamed choice, retaining the reviewed name and seconds. `test_follow_resolves_cardio_when_the_published_name_is_taken` starts the correct intervals even with contributions occupying both historical spellings.

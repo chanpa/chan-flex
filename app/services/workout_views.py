@@ -120,6 +120,11 @@ def workout_exercise_selection(exercise: Exercise) -> dict:
         "id": exercise.id,
         "name": exercise.name,
         "private": exercise.is_shared is False,
+        **(
+            {"source": "Community" if exercise.created_by else "Official"}
+            if exercise.is_shared and (exercise.official_key or exercise.created_by)
+            else {}
+        ),
         **({"author": exercise.public_author} if exercise.public_author else {}),
         **({"revision": exercise.revision_number} if exercise.revisions else {}),
         "exercise_type": exercise.exercise_type.value,

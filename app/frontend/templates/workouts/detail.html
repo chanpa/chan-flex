@@ -879,12 +879,16 @@
                                 "display font-bold uppercase text-sm sm:text-base truncate";
                             name.textContent = exercise.name;
                             label.append(name);
-                            if (exercise.private || exercise.author) {
+                            if (
+                                exercise.private ||
+                                exercise.author ||
+                                exercise.source
+                            ) {
                                 const source = document.createElement("span");
                                 source.className = "tag text-muted";
                                 source.textContent = exercise.author
                                     ? "By " + exercise.author
-                                    : "Private";
+                                    : exercise.source || "Private";
                                 label.append(source);
                             }
                             const details = document.createElement("div");

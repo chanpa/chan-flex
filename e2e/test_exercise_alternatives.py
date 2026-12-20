@@ -940,7 +940,12 @@ async def test_reuse_workout_and_review_library_changes(browser_app):
                 page.get_by_role("link", name="Review source changes"),
                 page.get_by_text("Edit Workout", exact=True),
             ]
-            boxes = [await action.bounding_box() for action in actions]
+            # The header changes height during resize. Read every gap in one frame.
+            boxes = await page.evaluate(
+                "actions => actions.map(action => action.getBoundingClientRect().toJSON())",
+                [await action.element_handle() for action in actions],
+            )
+            assert all(box["width"] and box["height"] for box in boxes), boxes
             for first, second in zip(boxes, boxes[1:]):
                 assert (
                     first["x"] + first["width"] + 10 <= second["x"]
@@ -1028,3 +1033,62 @@ async def test_manage_supplementary_reminder(browser_app):
         await reminders.get_by_text("Upcoming (1)").click()
         await reminders.get_by_role("button", name="Disable").click()
         await expect(reminders).to_have_count(0)
+
+
+async def test_choose_official_and_legacy_contribution_by_attribution(browser_app):
+    async with private_workout(browser_app, "Attribution") as (page, _):
+        workout = page.url
+        name = "Wall Press Hold"
+        engine = create_engine(browser_app["database_url"])
+        with Session(engine) as db:
+            owner = db.query(User).filter_by(email="playwright@example.test").one()
+            official = db.query(Exercise).filter_by(name=name).one()
+            official.official_key = name
+            shared = Exercise(
+                name=name,
+                created_by=owner.id,
+                category=official.category,
+                equipment=official.equipment,
+            )
+            draft = Exercise(
+                name=name,
+                created_by=owner.id,
+                is_shared=False,
+                description="Unreleased draft",
+            )
+            db.add_all([shared, draft])
+            db.commit()
+            ids = {"Official": official.id, "Community": shared.id}
+            private_id = draft.id
+        engine.dispose()
+
+        await page.goto(
+            browser_app["base_url"] + "/discover/exercises?search=Wall+Press+Hold"
+        )
+        cards = page.locator(".library-grid a")
+        await expect(cards).to_have_count(2)
+        for label, identity in ids.items():
+            card = cards.filter(has_text=label)
+            await expect(card).to_have_attribute(
+                "href", re.compile(f"/discover/exercises/{identity}")
+            )
+            await expect(card.get_by_role("heading")).to_have_text(name)
+        await expect(page.locator("body")).not_to_contain_text("Unreleased draft")
+        assert (
+            await page.goto(browser_app["base_url"] + "/exercises/" + private_id)
+        ).status == 404
+
+        await page.goto(workout)
+        for label, identity in ids.items():
+            await page.locator("#exercise-search").fill(name)
+            await (
+                page.locator("#exercise-results button").filter(has_text=label).click()
+            )
+            await page.locator("#target-sets").fill("1")
+            await page.locator(
+                "#target-seconds" if label == "Official" else "#target-reps"
+            ).fill("10")
+            await page.get_by_role("button", name="Add to Workout").click()
+            await expect(
+                page.locator(f'a[href="/discover/exercises/{identity}"]')
+            ).to_be_visible()

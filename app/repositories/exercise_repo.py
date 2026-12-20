@@ -58,7 +58,10 @@ class ExerciseRepository:
             ]
             if not filters.body_area and not filters.tendon:
                 keys.extend(("Plank", "Side Plank"))
-            query = query.where(Exercise.id.in_([official_id(key) for key in keys]))
+            query = query.where(
+                Exercise.official_key.in_(keys)
+                | Exercise.id.in_([official_id(key) for key in keys])
+            )
         if filters.muscle:
             query = query.join(ExerciseMuscle).where(
                 ExerciseMuscle.muscle == filters.muscle

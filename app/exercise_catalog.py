@@ -1490,6 +1490,7 @@ def catalog_rows(definitions, *, ppl=False):
         if row["name"] in names:
             raise ValueError(f"Duplicate Official name {row['name']!r}")
         names.add(row["name"])
+        row["official_key"] = key
         row["id"] = official_id(key)
         row["muscles"] = [
             {"muscle": muscle, "role": role} for muscle, role in row["muscles"]
@@ -1498,10 +1499,8 @@ def catalog_rows(definitions, *, ppl=False):
 
 
 DEFAULT_EXERCISES = list(catalog_rows(DEFINITIONS))
-DEFAULT_EXERCISES_BY_NAME = {
-    row["name"]: {k: v for k, v in row.items() if k != "id"}
-    for row in DEFAULT_EXERCISES
-}
+DEFAULT_EXERCISES_BY_NAME = {row["name"]: row for row in DEFAULT_EXERCISES}
+DEFAULT_EXERCISES_BY_ID = {row["id"]: row for row in DEFAULT_EXERCISES}
 SELECTIONS = {
     "core": list(catalog_rows(CORE_EXERCISES)),
     "ppl": list(catalog_rows([*CORE_EXERCISES, *PPL_EXERCISES], ppl=True)),

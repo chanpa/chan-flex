@@ -1,0 +1,7 @@
+# Bind each Official Exercise key to one local Exercise ID
+
+Earlier seeds and on-demand creation could give the same movement different IDs across installations. Replacing a local ID would separate prior results from new ones. Store a unique nullable permanent key on the Exercise itself. New Official rows use the reserved UUID for that key. When copying a reviewed Official choice, resolve its reserved UUID through the key to the local ID and keep its reviewed details. Existing prescriptions, sessions, results and bookmarks keep their references.
+
+Use the frozen pre-key catalog and historical spellings during the online upgrade. Only shared, creatorless rows without a publication source or public author qualify. Verify type, activity, equipment and measurement. Require the reserved ID, when present, to agree with the match. Keep the earlier rep rows separate from their timed replacements under [ADR 0009](0009-measure-strength-exercises-in-reps-or-time.md). Stop on contradictory evidence or multiple candidates. Review the reported IDs against the installation’s provenance, correct the conflict and retry the upgrade. Never clear a contributor’s ownership to make a match.
+
+This supersedes the shared-name index in [ADR 0011](0011-keep-new-exercises-private-by-default.md). Shared labels can coincide. Discover and the Workout picker show attribution and submit IDs. Private names stay unique per owner. Remove historical Official suffixes only on verified rows. A downgrade that would violate the prior shared-name constraint requires restoring a backup.
