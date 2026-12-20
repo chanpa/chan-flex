@@ -52,7 +52,12 @@ def test_audit_reports_current_observation_without_checking_parent(
     "change, reason",
     [
         ("head", "superseded review"),
-        ("gap", "missing assertion"),
+        ("Gap (unverified)", "missing assertion"),
+        ("test_ready was not run", "missing assertion"),
+        ("Manual check still pending", "missing assertion"),
+        ("Manual verification still pending", "missing assertion"),
+        ("test_ready was skipped", "missing assertion"),
+        ("Manual check to be done", "missing assertion"),
         ("story", "missing or ambiguous story"),
         ("obsolete", "unknown story"),
         ("pending", "missing main verification"),
@@ -66,10 +71,10 @@ def test_audit_leaves_gaps_open(repo, placement_audit, change, reason):
         pr["body"] = pr["body"].replace(
             "Reviewed " + pr["head"]["sha"], "Reviewed " + "b" * 40
         )
-    elif change == "gap":
+    elif reason == "missing assertion":
         pr["body"] = pr["body"].replace(
             "test_tendon_placement advanced only Upper / Lower on finish.",
-            "Gap (unverified)",
+            change,
         )
     elif change == "obsolete":
         pr["body"] = pr["body"].replace("PLAN-13", "PLAN-999")

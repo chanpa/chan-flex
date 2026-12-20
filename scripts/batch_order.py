@@ -8,15 +8,20 @@ from batch_live import require
 
 def plan(body):
     sections = re.split(
-        r"(?im)^## Implementation order[ \t]*$", (body or "").replace("\r", "")
+        r"(?im)^#{2,3} Implementation order[ \t]*$", (body or "").replace("\r", "")
     )
+    header = "| Phase | Issues in order | Focus |"
     if len(sections) == 1:
+        require(header not in sections[0], "Check Implementation order heading")
         return None
     require(len(sections) == 2, "Duplicate Implementation order sections")
     section = re.split(r"(?m)^##? ", sections[1])[0]
-    intro, _, table = section.partition("| Phase | Issues in order | Focus |")
+    intro, _, table = section.partition(header)
     if not table:
-        require("Phase" not in section, "Unsupported Implementation order table")
+        require(
+            header not in body and "Phase" not in section,
+            "Unsupported Implementation order table",
+        )
         return None
     start = re.search(r"Start with #(\d+)\.", intro)
     parents = tuple(map(int, re.findall(r"#(\d+)", intro.split("across", 1)[-1])))

@@ -30,12 +30,16 @@ remains unknown after five successful local repeats and an unchanged CI rerun.
   #296, #285, #289, #299 and #300 it reported #281, #286, #297, #300 and
   #290 respectively. `test_pause_on_conflicting_or_unavailable_observations`
   covered blocked dependencies, conflicting plans or instructions, stale
-  merges and a missing parent. `test_explicit_single_parent_order` resumed
+  merges and a missing parent. With a level-three heading on #291,
+  both parents still recommended #281 after #296. An unrecognized heading
+  above the phase table paused preparation. `test_explicit_single_parent_order` resumed
   an existing batch without a phase table.
 - `test_handoff_expands_282_scope` matched all 21 distinct IDs including
   SESSION-01 through SESSION-05 despite overlapping ranges.
   `test_correct_unresolved_scope_before_delegation` distinguished proposed
   and unknown IDs, rejected bad ranges and checked explicit corrections.
+  `test_handoff_pauses_for_malformed_first_endpoint` paused on
+  `OPS-08, SESSION-xx–05` and accepted a corrected range via `--stories`.
 - With a recording uv substitute,
   `test_focused_journeys_report_overlapping_paths_and_reuse_success`
   showed both trigger paths, one selection and reuse on push.
@@ -59,7 +63,9 @@ remains unknown after five successful local repeats and an unchanged CI rerun.
   These guards are simulated. GitHub replacement remains manual for both
   bodies and simultaneous manual edits remain a risk.
 - `test_audit_leaves_gaps_open` flagged missing observations, superseded
-  reviews and pending main CI. `test_cross_parent_placement_requires_both_observations`
+  reviews and pending main CI. Matching story and criterion bullets
+  reporting an unrun, skipped or pending check also left the criterion
+  open with a nonzero exit. `test_cross_parent_placement_requires_both_observations`
   kept a changed source open. A read-only #280 audit verified all ten
   children and #300. It paired #326 (PLAN-09, PLAN-12) and #327 (PLAN-13)
   with `test_tendon_placement` observations. Standalone training preserved
@@ -77,7 +83,7 @@ Release publication still requires a protected tag and successful verify.
 No release was attempted.
 
 On the initial `82797ff` revision, [hosted CI](https://github.com/chanpa/chan-flex/actions/runs/50564769717)
-passed the application journeys, image and PostgreSQL jobs. Full hosted
+passed all jobs including verify. Full hosted
 verification of the final integrated head remains pending.
 
 ### Earlier checks

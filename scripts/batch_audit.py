@@ -6,7 +6,17 @@ from dataclasses import dataclass
 
 import batch_live as live
 from batch_live import acceptance_items, issue_lines, require
-from story_coverage import DOCS, STORY
+from batch_stories import known_stories
+
+
+MISSING_RESULT = re.compile(
+    r"\b(?:unverified|unrun|todo|tbd|to be (?:done|run|verified)"
+    r"|(?:not|never|wasn't|didn't|hasn't) (?:yet )?(?:run|ran|execute|executed|performed|tested|verified|checked|done)"
+    r"|(?:still|was|is|remains|verification|check|test_\w+)\W+(?:pending|skipped)"
+    r"|(?:pending|skipped)\W+(?:manual|test_\w+)"
+    r"|(?:pending|skipped)(?=\W*$))\b",
+    re.I,
+)
 
 
 @dataclass
@@ -36,7 +46,7 @@ def inspect_child(number, prs):
     return Child(items, pr, gaps)
 
 
-def observation(child, text):
+def observation(child, text, known):
     require(not child.gaps, ", ".join(child.gaps))
     body = child.pr["body"].replace("\r\n", "\n")
     before, _, after = body.partition("\nReviewed ")
@@ -57,7 +67,7 @@ def observation(child, text):
     result = results[0]
     require(
         re.search(r"\b(?:test_\w+|manual(?:ly)?)\b.*\s+\S+\s+\S+", result, re.I)
-        and "Gap (unverified)" not in result,
+        and not MISSING_RESULT.search(result),
         "missing assertion or manual observation",
     )
     stories = [
@@ -66,7 +76,6 @@ def observation(child, text):
         if re.fullmatch(r"- [A-Z]+-\d+(?:, [A-Z]+-\d+)* — " + re.escape(result), line)
     ]
     require(len(stories) == 1, "missing or ambiguous story observation")
-    known = set(STORY.findall((DOCS / "product-spec.md").read_text()))
     require(set(stories[0].split(", ")) <= known, f"unknown story in {stories[0]}")
     return f"reviewed {head} {stories[0]} — {result}"
 
@@ -79,7 +88,7 @@ def unique_keys(pairs):
     return result
 
 
-def describe(source, parent, families, children, prs):
+def describe(source, parent, families, children, prs, known):
     label = "Source"
     try:
         require(isinstance(source, dict), "Expected issue and criterion")
@@ -100,7 +109,7 @@ def describe(source, parent, families, children, prs):
         if child.pr:
             label += f" PR #{child.pr['number']}"
         require(criterion in child.items, "missing or changed criterion")
-        return f"{label} {observation(child, criterion)}"
+        return f"{label} {observation(child, criterion, known)}"
     except ValueError as exc:
         raise ValueError(f"{label}: {exc}") from exc
 
@@ -115,6 +124,7 @@ def audit(parent, path):
     body = live.api(f"issues/{parent}").get("body") or ""
     scope = [i["number"] for i in live.pages(f"issues/{parent}/sub_issues")]
     require(scope, "No children found")
+    known = known_stories()
     families = {parent: scope}
     children = {number: inspect_child(number, prs) for number in scope}
     failed = any(child.gaps for child in children.values())
@@ -133,7 +143,7 @@ def audit(parent, path):
             sources = []
         for source in sources:
             try:
-                details.append(describe(source, parent, families, children, prs))
+                details.append(describe(source, parent, families, children, prs, known))
             except ValueError as exc:
                 gaps.append(str(exc))
         print("OPEN:" if gaps else "REVIEW:", text)

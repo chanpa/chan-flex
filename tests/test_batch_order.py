@@ -15,10 +15,11 @@ def test_handoff_expands_282_scope(repo, prepared, tracker):
     db["issues/2"]["body"] = (
         "### Product stories\n\nEX-02–03, PLAN-03–04, PLAN-06, PLAN-08–11, "
         "SESSION-01–05, SESSION-07, HISTORY-02, PROGRESS-03–07.\n"
-        "Also SESSION-02-SESSION-04, PLAN-08-09 and PLAN-06."
+        "Also SESSION-02-SESSION-04, PLAN-08-09 and PLAN-06. See UTF-compatible-8 and HTTP-only headers."
     )
     save()
     output = repo(*BATCH, "handoff", "2", cwd=prepared).stdout
+    assert "Pause" not in output
     assert output.split("Affected stories in docs/product-spec.md: ")[1].splitlines()[
         0
     ] == (
@@ -45,6 +46,17 @@ def test_correct_unresolved_scope_before_delegation(repo, prepared, tracker):
     corrected = repo(*cmd, "--stories", "EX-02-03", "OPS-08").stdout
     assert "EX-02, EX-03, OPS-08" in corrected and "Pause" not in corrected
     assert "Pause" in repo(*cmd, "--stories", "OPS-99").stdout
+
+
+def test_handoff_pauses_for_malformed_first_endpoint(repo, prepared, tracker):
+    db, save = tracker
+    db["issues/2"]["body"] = "### Product stories\nOPS-08, SESSION-xx–05"
+    save()
+    cmd = (*BATCH, "handoff", "2")
+    output = repo(*cmd).stdout
+    assert "Invalid story range: SESSION-xx–05" in output and "Pause" in output
+    corrected = repo(*cmd, "--stories", "OPS-08", "SESSION-04–05").stdout
+    assert "OPS-08, SESSION-04, SESSION-05" in corrected and "Pause" not in corrected
 
 
 PLAN = """## Implementation order
@@ -118,12 +130,22 @@ def test_pause_on_conflicting_or_unavailable_observations(repo, tracker):
     db, save = tracker
     cmd = (*BATCH[:-1], "291", "status")
 
+    db["issues/291"]["body"] = PLAN.replace("## Implementation", "### Implementation")
+    save()
+    for parent in ("291", "280"):
+        output = repo(*BATCH[:-1], parent, "status").stdout
+        assert "repeat prepare for #281" in output
+        assert "repeat prepare for #297" not in output
+
     def paused(reason, *args):
         save()
         output = repo(*cmd, *args).stdout
         assert reason in output and "Next: Pause" in output
         assert "repeat prepare" not in output
 
+    db["issues/291"]["body"] = PLAN.replace("Implementation order", "Roadmap")
+    paused("Implementation order")
+    db["issues/291"]["body"] = PLAN
     db["issues/281/dependencies/blocked_by"] = [[dict(number=9, state="open")]]
     paused("Dependency #9 unresolved")
     db["issues/281/dependencies/blocked_by"] = [[]]
