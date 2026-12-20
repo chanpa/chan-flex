@@ -29,3 +29,5 @@ After Finish, `test_separate_hold_prescription` returns to Sessions and checks z
 `test_standalone_progress_across_local_weeks` finds the archived Workout link and both weight and fastest kilometre records on the Finished Session.
 
 `test_plank_upgrade_retains_rep_targets_and_results` upgrades a SQLite installation, keeps the eight-rep target and seven completed reps on the old ID and binds Plank and Side Plank keys to the separate timed replacements. This historical fixture has not run on PostgreSQL.
+
+`test_upgrade_reserves_original_plank_ids` checks both original Plank and Side Plank IDs on SQLite and PostgreSQL. After correction, each archived rep row keeps its link to the seconds row, and only the seconds row receives the Official key.

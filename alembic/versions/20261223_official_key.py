@@ -1,6 +1,7 @@
 """Bind previously shipped movements before relaxing legacy shared names."""
 
 import json
+import re
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
@@ -17,8 +18,10 @@ def legacy_catalog():
     # published choices, including the subsequent switch to timed Planks.
     path = Path(__file__).parents[1] / "identity_v1.json"
     seeds = json.loads(path.read_text(encoding="utf-8"))["seeds"]
+    originals = {}
     for key in ("Plank", "Side Plank"):
-        seeds[key]["measurements"] = ["seconds"]
+        originals[seeds[key]["id"]] = seeds[key]
+        seeds[key] = {**seeds[key], "measurements": ["seconds"]}
     for hold in HOLDS:
         seeds[hold.name] = {
             "exercise_type": "strength",
@@ -26,10 +29,10 @@ def legacy_catalog():
             "activity_type": None,
             "measurements": ["seconds"],
         }
-    return seeds
+    return seeds, originals
 
 
-def compatible(row, seed):
+def compatible(row, seed, replacement=None):
     selected = row.supported_measurements
     return (
         row.exercise_type.lower() == seed["exercise_type"]
@@ -46,7 +49,7 @@ def compatible(row, seed):
             or isinstance(selected, list)
             and all(m in seed["measurements"] for m in selected)
         )
-        and row.timed_replacement_id is None
+        and row.timed_replacement_id == replacement
     )
 
 
@@ -56,7 +59,8 @@ def reserved_id(key):
 
 
 def bindings(db):
-    catalog = legacy_catalog()
+    catalog, originals = legacy_catalog()
+    required_holds = {}
     reserved = {reserved_id(key): key for key in catalog}
     labels = {
         label.casefold(): key for key in catalog for label in (key, f"{key} (Official)")
@@ -64,7 +68,7 @@ def bindings(db):
     found = {}
     rows = db.execute(
         sa.text("""
-        SELECT id, name, created_by, is_shared, source_id, public_author,
+        SELECT id, name, is_archived, created_by, is_shared, source_id, public_author,
                exercise_type, equipment, activity_type, strength_unit, timed_replacement_id, supported_measurements
         FROM exercises
     """).columns(supported_measurements=sa.JSON)
@@ -78,6 +82,22 @@ def bindings(db):
             and row.source_id is None
             and row.public_author is None
         )
+        if original := originals.get(row.id):
+            movement = original["name"]
+            replacement = reserved_id(movement)
+            # The strength migration numbered legacy labels when already occupied.
+            if not (
+                owned
+                and row.is_archived
+                and re.fullmatch(rf"{movement} \(legacy reps\)(?: [0-9]+)?", row.name)
+                and compatible(row, original, replacement)
+            ):
+                raise RuntimeError(
+                    f"Reserved rep Exercise {movement!r} conflicts with {row.id} ({row.name}). "
+                    f"Verify ownership, archived rep movement and timed replacement {replacement} before retry."
+                )
+            required_holds[movement] = row.id
+            continue
         if not claimed and (not key or not owned):
             continue
         if not owned or (claimed and claimed != key):
@@ -93,6 +113,12 @@ def bindings(db):
                 f"Ambiguous Official Exercise {key!r} at {found[key]} and {row.id}. Verify names and ownership before retry."
             )
         found[key] = row.id
+    for movement, original_id in required_holds.items():
+        if found.get(movement) != reserved_id(movement):
+            raise RuntimeError(
+                f"Missing timed replacement {reserved_id(movement)} for {movement!r} at {original_id}. "
+                "Restore the original timed replacement before retry."
+            )
     return found
 
 
