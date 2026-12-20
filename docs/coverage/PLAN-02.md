@@ -2,7 +2,13 @@
 
 ## Current browser evidence
 
-`test_catalog_workout_actions` checks the Library and Discover panel sits below creation at 390px and to its right at 1280px, fits the screen and carries the destination Program into Discover.
+`test_catalog_workout_actions` checks the Library and Discover panel sits below creation at 390px and to its right at 1280px, fits the screen and carries the destination Program into Discover. At both widths it selects
+Supplementary for that Program and another destination, then checks the
+saved role before creating reminders.
+
+`test_remove_supplementary_workout` creates a Supplementary Workout on
+a phone and checks that its Program shows the Supplementary heading
+without a Workout number.
 
 `test_dashboard_trains_across_two_programs` checks description and progression precede the rest, weekly schedule and equipment setup rows and Run controls at both widths. It opens the collapsed equipment setup, saves a Barbell setup and verifies the saved value remains visible after the row closes. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
 
@@ -26,6 +32,6 @@ In `tests/test_workout_submissions.py`, the creation cases of `test_only_editabl
 
 `test_manual_placement_preview_and_review` checks Before on both author and public previews for a manual recommendation. This case uses HTTP.
 
-`test_catalog_placement_picker` rejects a foreign destination and adds an editable placement without a Library duplicate. At 390 and 1280 pixels `test_catalog_workout_actions` checks the editor preselection and chooses another destination directly from the listing. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
+`test_catalog_placement_picker` rejects a foreign destination and adds an editable placement without a Library duplicate. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
 
-`test_visible_workout_numbers_and_roles` verifies consecutive Regular numbers before and after restoring a middle Workout, an unnumbered Supplementary addition and rejection of an unknown role. `test_remove_to_library` adds a Supplementary Library copy. `test_catalog_placement_picker` adds a Supplementary Discover copy. These assertions use HTTP. In Chromium, `test_catalog_workout_actions` selects Supplementary on Discover at 390px and 1280px, and `test_remove_supplementary_workout` creates an unnumbered Supplementary Workout on a phone.
+`test_visible_workout_numbers_and_roles` verifies consecutive Regular numbers before and after restoring a middle Workout, an unnumbered Supplementary addition and rejection of an unknown role. `test_remove_to_library` adds a Supplementary Library copy. `test_catalog_placement_picker` adds a Supplementary Discover copy. These assertions use HTTP.

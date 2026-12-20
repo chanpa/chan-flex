@@ -1,14 +1,18 @@
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.application import create_app
 from app.exercise_catalog import DEFINITIONS
 from app.services.exercise_revisions import official_id
+from tests.database_templates import shared_template
 
 
 def run(environment, action, *, cwd=None):
@@ -57,9 +61,6 @@ def test_invalid_production_config_aborts_before_init(
 
 @pytest.fixture
 def app_with_dotenv(tmp_path):
-    import shutil
-    from pathlib import Path
-
     package = tmp_path / "app"
     shutil.copytree(
         Path(__file__).parents[1] / "app",
@@ -113,12 +114,35 @@ with TestClient(app) as client:
     assert "redirect_uri=https%3A%2F%2Fexample.test%2Fprocess-client" in result.stdout
 
 
-@pytest.fixture
-async def installation(production, migration_url, monkeypatch):
-    production["DATABASE_URL"] = migration_url
-    result = run(production, "init")
+def initialize(environment):
+    result = run(environment, "init")
     assert result.returncode == 0, result.stderr
     assert "Catalog committed: added=" in result.stdout
+
+
+@pytest.fixture
+async def installation(
+    production, migration_url, monkeypatch, tmp_path_factory, worker_id
+):
+    production["DATABASE_URL"] = migration_url
+    url = make_url(migration_url)
+    if url.get_backend_name() == "sqlite":
+        database = Path(url.database)
+
+        def build(folder):
+            initialize(
+                {
+                    **production,
+                    "CHANFLEX_BACKUP_DIR": str(folder),
+                    "DATABASE_URL": str(url.set(database=str(folder / database.name))),
+                }
+            )
+
+        # The closed installation includes the account marker as well as the DB.
+        template = shared_template(tmp_path_factory, worker_id, "installation", build)
+        shutil.copytree(template, database.parent, dirs_exist_ok=True)
+    else:
+        initialize(production)
     monkeypatch.setenv("DATABASE_URL", migration_url)
     engine = create_async_engine(migration_url)
     try:
@@ -541,9 +565,6 @@ async def test_retirement_prevents_stale_follow_and_new_choices(installation, lo
 async def test_catalog_preview_matches_mixed_release(
     production, installation, tmp_path
 ):
-    import shutil
-    from pathlib import Path
-
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
     from app.db.models import OfficialProgram

@@ -1,4 +1,5 @@
 import pytest
+from browser_helpers import start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -59,7 +60,7 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
         await page.goto(
             f"{base}/programs/{browser_app['program_id']}/workouts/{workout}"
         )
-        await page.get_by_role("button", name="Start").click()
+        await start_workout(page.get_by_role("button", name="Start"))
         await expect(card).to_be_visible()
         if attempt == 3:
             break

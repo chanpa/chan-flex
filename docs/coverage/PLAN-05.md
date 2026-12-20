@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+On a phone, `test_remove_supplementary_workout` accepts the removal prompt,
+waits for the empty Program to load, checks that the Workout is absent and
+finds its link in Library.
+
 `test_official_program_discovery_from_programs` checks Programs stays active when Archived opens /programs?archived=true on phone and desktop.
 
 `test_past_programs` checks the archive explanation, original and catalog groups, known outcomes and legacy Archived at 390 and 1280 px. `test_pause_resume_current_programs` checks retained follow identity and absence from Saved and the Programs archive. `test_archive_conflict_and_independent_restore_preserve_history` starts a Workout, confirms Program archiving is blocked, finishes the Session, archives the Program and verifies the Finished Session remains readable.
@@ -22,4 +26,4 @@
 
 `test_private_standalone_resume_and_archived_workout_history` blocks Library archival during training, preserves the finished record and rejects another start after archival.
 
-`test_remove_to_library` verifies that removal blocks an active session, clears weekday scheduling, keeps the prescription in Library and the completed session in history and Program progress, and leaves the Program archive empty. `test_remove_scheduled_supplementary` checks that the reminder and role are cleared without archiving. On a phone, `test_remove_supplementary_workout` accepts the removal prompt and finds the Workout in Library.
+`test_remove_to_library` verifies that removal blocks an active session, clears weekday scheduling, keeps the prescription in Library and the completed session in history and Program progress, and leaves the Program archive empty. `test_remove_scheduled_supplementary` checks that the reminder and role are cleared without archiving.

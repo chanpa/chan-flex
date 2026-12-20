@@ -6,6 +6,12 @@
 
 ## Other evidence and remaining checks
 
+For #348, the 14 simulated tag lookups covered a complete main run and
+each required Python, browser or verify job missing in turn, including
+the new navigation group. Only the
+complete set enabled reuse. The aggregate check rejected unexpected
+results for normal, docs-only and reused runs. No release tag was created.
+
 For #346, local checks ran the workflow's tag lookup filter with each
 required job missing, skipped, cancelled or failed. Only a complete successful
 set returned the verify job ID. The verification shell step rejected each

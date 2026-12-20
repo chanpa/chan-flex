@@ -2,6 +2,7 @@ import asyncio
 import re
 
 import pytest
+from browser_helpers import start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -93,7 +94,7 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(
     await page.get_by_role("button", name="Abandon").click()
     await expect(page).to_have_url(f"{base_url}/sessions")
     await page.goto(workout_url)
-    await page.get_by_role("button", name="Start").click()
+    await start_workout(page.get_by_role("button", name="Start"))
     await expect(page).to_have_url(re.compile(r"/sessions/[\w-]+$"))
     active_url = page.url
     first = page.locator(f"#exercise-{warmup_id}")
@@ -211,7 +212,7 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(
         page.get_by_role("heading", name=re.compile("Last cardio result"))
     ).to_have_count(2)
     await expect(page.get_by_text("10:00 min/km")).to_be_visible()
-    await page.get_by_role("button", name="Start").click()
+    await start_workout(page.get_by_role("button", name="Start"))
     await expect(first.get_by_text("Previous result")).to_be_visible()
     await expect(first.get_by_text("10:00 min/km")).to_be_visible()
     await expect(first.get_by_label("Duration")).to_have_value("")
@@ -231,7 +232,7 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(
     await page.goto(
         f"{base_url}/programs/{browser_app['program_id']}/workouts/{cardio_workout_id}"
     )
-    await page.get_by_role("button", name="Start").click()
+    await start_workout(page.get_by_role("button", name="Start"))
     await page.get_by_role("button", name="Start timer").click()
     await expect(page.get_by_role("button", name="Pause timer")).to_be_visible()
     await page.get_by_label("Duration").fill("00:09:00")

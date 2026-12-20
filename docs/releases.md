@@ -33,13 +33,12 @@ Open the tag's CI run. Branch pushes, unrelated tags, prereleases and build
 suffixes cannot publish. For a newly created protected stable tag, CI looks for
 a successful main push of the exact tagged commit. Its latest run attempt
 must have successful `source`, `migrations`, `publication`, `tooling` and `verify`
-jobs plus all seven browser groups (journeys, catalog, alternatives, training,
-workouts, progress and remaining). A [documentation-only run](testing.md#documentation-only-changes)
+jobs plus every [Chromium group](testing.md#code-and-mixed-changes),
+including navigation. A [documentation-only run](testing.md#documentation-only-changes)
 cannot qualify because it skips the suites. When CI finds a qualifying
-run, the tag's run
-summary links to that job. If the result is missing, unfinished, or cannot be
-confirmed, CI runs the full suite on the tag. A fresh runner
-builds the image and exercises Compose with disposable credentials and data
+run, the tag's run summary links to that job. If the result is missing,
+unfinished, or cannot be confirmed, CI runs the full suite on the tag.
+A fresh runner builds the image and exercises Compose with disposable credentials and data
 before pushing it. The job summary pairs the tag and commit with the immutable
 image reference. Copy that entire reference for [installation](docker.md).
 

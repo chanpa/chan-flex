@@ -40,18 +40,22 @@ check, staged Python tests and focused suites selected by changed app paths.
 Frontend changes also run CSS and template checks.
 
 Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`,
-`scripts/check-focused.sh`, `scripts/focused_browser.py`, `scripts/change_scope.py` or the GitHub substitute `tests/batch_gh.py` selects both `tests/test_workflow.py`
-and `tests/test_obsolete_verification.py`. Additions, edits, deletions and
+`scripts/check-focused.sh`, `scripts/focused_browser.py`, `scripts/change_scope.py` or
+either GitHub substitute (`tests/batch_gh.sh` and `tests/batch_gh.py`) selects both
+`tests/test_workflow.py` and `tests/test_obsolete_verification.py`. When available,
+`jq` handles static API responses. Python handles the rest, including filtered
+queries, edits and writes, and runs all requests on machines without `jq`.
+Additions, edits, deletions and
 either side of a rename count. Each selected file runs once in the hook’s
 health and staged test invocation. Staged deletions are omitted from that
 invocation. A failed suite blocks the commit. Unstaged edits alone do not
 expand selection. Checks read the working
 tree and use the index for test selection and the generated stylesheet.
 
-From a clean checkout, run `make test` to
-reproduce the shared checks: install locked dependencies, check generated CSS and Jinja formatting,
-run Ruff lint and formatting checks, run pytest, and import the app in a
-fresh production-only Python environment. Node and Python versions are
+From a clean checkout, run `make test` to reproduce the shared checks.
+It installs locked dependencies, checks generated CSS, Jinja formatting,
+story coverage and Ruff, imports the app in a fresh production-only Python
+environment and runs the Python tests. Node and Python versions are
 selected from `.nvmrc` and `.python-version`. The shared checks use the exact uv
 version in `.tool-versions`. If your PATH doesn't provide that version,
 Make installs it under `.uv-bin/` for the checkout. For direct `uv` commands,
@@ -97,8 +101,11 @@ test once with all its parameters. A failure blocks verification and push.
 | Progress Exercise partial, Progress service or route | Personal records and Cardio chart selection and drilldown |
 | Cardio Exercise progress service | Cardio chart selection and drilldown |
 
-Use `make verify-local` for an optional full local run of `make test` and
-`make test-e2e`. Successful results are shared across worktrees under the
+Use `make verify-local` for full verification from a clean checkout.
+It runs `make test-full`, which performs the shared checks and runs all
+Python and Chromium cases in one pytest worker pool. Run `make test-full`
+directly to test work in progress without reading or writing a verification result.
+Successful verification results are shared across worktrees under the
 common Git directory in `verified/`, keyed by mode, focused base, Git tree
 (including lockfiles), OS, kernel, architecture and Python, uv, Node and
 npm versions. Focused results also require the same head SHA, even if a
@@ -107,10 +114,10 @@ on that base and head. Full verification needs its own result.
 Use `FORCE_VERIFY=1` with either command after changing local
 system dependencies.
 
-Full Make targets use pytest-xdist with up to eight workers, based on the
-available CPUs. Use `make test PYTEST_WORKERS=0` or
-`make test-e2e PYTEST_WORKERS=0` for serial debugging. Set a smaller positive
-count to limit memory use. Commit checks use workers when the workflow
+The combined run uses pytest-xdist with one worker per available CPU
+and one extra per two CPUs, capped at 12. The separate suites use up to
+eight workers. Set `PYTEST_WORKERS=0` for serial debugging or a smaller
+positive count to limit memory use, for example `make test-full PYTEST_WORKERS=4`. Commit checks use workers when the workflow
 suite is selected. Health checks alone stay serial.
 
 Hosted PR and main runs with code changes run these groups concurrently.
@@ -123,10 +130,11 @@ Each pytest group reports its 25 slowest phases.
 | `make test-migrations` | Runtime, migration and seed files in `migration_files` |
 | `make test-source` | All other Python files and the shared checks |
 | `make test-browser-journeys` | Application journeys |
-| `make test-browser-catalog` | Catalog discovery and publication |
+| `make test-browser-catalog` | Catalog publication, discovery and equipment setups |
+| `make test-browser-navigation` | Library and Discover navigation at both widths for new and existing accounts |
 | `make test-browser-alternatives` | Exercise alternatives |
 | `make test-browser-training` | Dashboard, timers and Cardio sessions |
-| `make test-browser-workouts` | Equipment setups and Workout publication |
+| `make test-browser-workouts` | Workout creation, publication and Active Session ordering |
 | `make test-browser-progress` | Progress charts, Hold results and diagnostic rehearsals |
 | `make test-browser-remaining` | All other browser files |
 
@@ -137,6 +145,13 @@ Each Chromium worker reuses a browser process and closes all contexts after
 each test. Use `pytestmark = pytest.mark.asyncio(loop_scope="session")`
 in async browser modules and request the `browser` fixture. Each module gets
 a writable copy of the appropriate fresh or upgraded SQLite template.
+Workers build each template once per run and share only the closed original.
+Reset and runtime installation fixtures give each SQLite test a fresh
+copy, including the installation’s account marker. PostgreSQL runs the
+real initialization in each isolated schema.
+The Python app fixture reuses local routes with new request dependencies,
+sessions and state per case. Call `create_app` directly for startup and
+configuration checks.
 
 The combined `verify` check requires all groups plus the image smoke test
 and PostgreSQL. A protected release tag can reuse successful Python and
@@ -310,15 +325,16 @@ Run the Playwright browser tests with:
 make test-e2e
 ```
 
-Run focused integration tests under `tests/` and browser tests under `e2e/`
-in separate pytest invocations. Modules with the same filename in both suites
-can collide during collection.
+The `tests` package keeps same-named modules distinct, so you can also
+pass focused Python and Chromium paths to one pytest invocation after
+`make browser-deps`.
 
-The first browser test run installs Playwright's Chromium headless shell. CI runs
-`make browser-deps` and checks Chromium launches on each runner. It installs
-system dependencies when that check fails.
-The browser tests create a temporary SQLite database and start a local test
-server; they do not use `chanflex.db` or call Google's OAuth service.
+The first browser run installs Playwright's Chromium headless shell.
+CI uses `make browser-deps` for the two groups that need local screenshot
+fonts and `make install-chromium` for the others. Each runner checks that
+Chromium launches and installs system dependencies if that check fails.
+Each browser module serves its temporary SQLite copy in a local Uvicorn
+thread. Tests leave `chanflex.db` alone and use local sign-in.
 
 For visual changes, open the rendered page at mobile and desktop widths before
 reporting the change. Compare it with the original and a sibling page that uses
@@ -326,6 +342,16 @@ the same component. Check computed styles for changed fills or opacity and
 measure the gap when matching another page's spacing.
 
 ## Regression test patterns
+
+- **Browser setup and navigation.** Reuse the browser fixture and create
+  a fresh context or page for each case. The fixture closes it and saves
+  failure diagnostics. Seed repeated prerequisites when another journey
+  exercises the editor. After navigation, wait for a visible destination
+  before reading an immediate count or checking that something is absent.
+  Use [signed_in_page](../e2e/browser_helpers.py) for the default account.
+  Pass the start button to `start_workout` before interacting with an Active
+  Session. Its forms can be visible before the submit handlers have loaded.
+  See [Workout publication](../e2e/test_workout_publication.py).
 
 - **Custom HTTP handlers.** Exercise the factory-built app over HTTP. Check
   the status, rendered response, and relevant framework headers, such as

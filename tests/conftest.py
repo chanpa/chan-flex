@@ -5,7 +5,7 @@ import subprocess
 import sys
 import base64
 import json
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from uuid import uuid4
 from sqlalchemy.engine import make_url
@@ -20,6 +20,7 @@ from itsdangerous import TimestampSigner
 from sqlalchemy import create_engine, event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
+from starlette.datastructures import State
 
 from app.db.base import Base
 from app.db.models import (
@@ -32,6 +33,8 @@ from app.db.models import (
 from app.db.models.exercise import Equipment, ExerciseCategory
 from app.dependencies import get_db
 from app.application import create_app
+from app.config import Settings
+from tests.database_templates import shared_template
 
 
 @pytest.fixture(autouse=True)
@@ -59,8 +62,12 @@ def production(tmp_path):
 
 
 @pytest.fixture(scope="session")
-def reset_template(tmp_path_factory):
-    tmp_path = tmp_path_factory.mktemp("reset")
+def reset_template(tmp_path_factory, worker_id):
+    directory = shared_template(tmp_path_factory, worker_id, "reset", build_reset)
+    return directory / "chanflex.db", (directory / "output").read_text()
+
+
+def build_reset(tmp_path):
     root = Path(__file__).resolve().parents[1]
     for entry in (".nvmrc", "alembic", "alembic.ini", "scripts"):
         (tmp_path / entry).symlink_to(root / entry)
@@ -86,7 +93,7 @@ def reset_template(tmp_path_factory):
         timeout=30,
     )
     assert command.returncode == 0, command.stdout + command.stderr
-    return database, command.stdout
+    (tmp_path / "output").write_text(command.stdout)
 
 
 @pytest.fixture
@@ -98,7 +105,7 @@ def reset_database(reset_template, tmp_path):
 
 @pytest.fixture(scope="session")
 def sqlite_schema():
-    # Build the schema once per worker. Replay only DDL into a new in-memory
+    # Build the schema once per worker. Replay only DDL into a new SQLite
     # database so test commits and rollbacks remain completely independent.
     engine = create_engine("sqlite://")
     try:
@@ -109,18 +116,28 @@ def sqlite_schema():
         engine.dispose()
 
 
+@asynccontextmanager
+async def isolated_session(url, sqlite_schema):
+    engine = create_async_engine(url)
+    try:
+        async with engine.begin() as connection:
+            if engine.dialect.name == "sqlite":
+                raw = await connection.get_raw_connection()
+                await raw.driver_connection.executescript(sqlite_schema)
+            else:
+                await connection.run_sync(Base.metadata.create_all)
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            yield session
+    finally:
+        await engine.dispose()
+
+
 @pytest_asyncio.fixture
 async def db_session(sqlite_schema):
-    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
-    async with engine.connect() as connection:
-        raw = await connection.get_raw_connection()
-        await raw.driver_connection.executescript(sqlite_schema)
-
-    session_factory = async_sessionmaker(engine, expire_on_commit=False)
-    async with session_factory() as session:
+    async with isolated_session(
+        "sqlite+aiosqlite:///:memory:", sqlite_schema
+    ) as session:
         yield session
-
-    await engine.dispose()
 
 
 def pytest_addoption(parser):
@@ -177,15 +194,9 @@ async def transaction_url(request, tmp_path):
 
 
 @pytest_asyncio.fixture
-async def file_db_session(transaction_url):
-    engine = create_async_engine(transaction_url)
-    try:
-        async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
-        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
-            yield session
-    finally:
-        await engine.dispose()
+async def file_db_session(transaction_url, sqlite_schema):
+    async with isolated_session(transaction_url, sqlite_schema) as session:
+        yield session
 
 
 @pytest_asyncio.fixture
@@ -234,19 +245,31 @@ async def workout_with_exercise(db_session, user):
     }
 
 
-@pytest.fixture
-def app(db_session):
-    application = create_app()
-    application.state.sessions = async_sessionmaker(
-        db_session.bind, expire_on_commit=False
+@pytest.fixture(scope="session")
+def local_app():
+    # Register routes once per worker. Tests of startup or other configurations
+    # call create_app directly.
+    return create_app(
+        Settings(
+            production=False,
+            provider="local",
+            secret_key="test-secret-key",
+            database_url="sqlite+aiosqlite:///:memory:",
+        )
     )
 
+
+@pytest.fixture
+def app(local_app, db_session, monkeypatch):
     async def override_db():
         yield db_session
 
-    application.dependency_overrides[get_db] = override_db
-    yield application
-    application.dependency_overrides.clear()
+    state = State()
+    state.settings = local_app.state.settings
+    state.sessions = async_sessionmaker(db_session.bind, expire_on_commit=False)
+    monkeypatch.setattr(local_app, "state", state)
+    monkeypatch.setattr(local_app, "dependency_overrides", {get_db: override_db})
+    return local_app
 
 
 @pytest_asyncio.fixture

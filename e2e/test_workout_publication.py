@@ -1,4 +1,5 @@
 import pytest
+from browser_helpers import signed_in_page, start_workout
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -6,17 +7,8 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 async def test_publish_workout_variation_on_phone(browser, browser_app):
     base = browser_app["base_url"]
-    page = await browser.new_page(viewport={"width": 390, "height": 844})
+    page = await signed_in_page(browser, browser_app, 390)
     page.set_default_timeout(5000)
-    await page.context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base,
-            }
-        ]
-    )
     await page.goto(base + "/discover/programs")
     await (
         page.get_by_role("navigation", name="Discover destinations")
@@ -115,17 +107,8 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
     from test_dashboard_training import finish_workout
 
     base = browser_app["base_url"]
-    page = await browser.new_page(viewport={"width": width, "height": 844})
+    page = await signed_in_page(browser, browser_app, width)
     page.set_default_timeout(4000)
-    await page.context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base,
-            }
-        ]
-    )
     post = page.request.post
     await post(base + "/sessions/" + browser_app["active_session_id"] + "/abandon")
 
@@ -133,6 +116,7 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
         return page.get_by_role("button", name=label, exact=True)
 
     async def qualify():
+        await expect(page.locator("#exercise-list")).to_be_visible()
         choose = page.locator('form[action$="/choose"] button')
         if await choose.count():
             await choose.first.click()
@@ -187,7 +171,7 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
                     return box.top >= prev.bottom + 12 || box.left >= prev.right + 12;
                 })"""
     )
-    await button("Start workout").click()
+    await start_workout(button("Start workout"))
     await expect(page.locator("#finish-form")).to_be_visible()
     assert (await post(page.url + "/abandon")).ok
     await page.goto(preview)
@@ -228,21 +212,21 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
             )
         await page.get_by_label("Program role").select_option("supplementary")
         await button("Add to Program").click()
-        assert page.url.startswith(plan + "/workouts/")
         await expect(
             page.get_by_text("Supplementary Workout", exact=True)
         ).to_be_visible()
+        assert page.url.startswith(plan + "/workouts/")
         assert (
             await post(page.url + "/reminder", form={"mode": "days", "every": 3})
         ).ok
     await page.goto(preview)
-    await button("Train independently").click()
+    await start_workout(button("Train independently"))
     await qualify()
     await expect(page.get_by_text("Standalone Session", exact=True)).to_be_visible()
     await page.goto(preview)
     await expect(page.get_by_role("button").filter(has_text="· Due ")).to_have_count(2)
     evening = page.get_by_role("button", name=f"Start Evening {width}")
-    await evening.click()
+    await start_workout(evening)
     await qualify()
     await page.goto(preview)
     await expect(evening).to_contain_text("Upcoming")
@@ -254,17 +238,8 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_tendon_discovery(browser, browser_app, width):
     base = browser_app["base_url"]
-    page = await browser.new_page(viewport={"width": width, "height": 844})
+    page = await signed_in_page(browser, browser_app, width)
     page.set_default_timeout(4000)
-    await page.context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base,
-            }
-        ]
-    )
     await page.request.post(
         base + "/sessions/" + browser_app["active_session_id"] + "/abandon"
     )
@@ -297,17 +272,8 @@ async def test_tendon_discovery(browser, browser_app, width):
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_workout_preview_alternatives(browser, browser_app, width):
     base = browser_app["base_url"]
-    page = await browser.new_page(viewport={"width": width, "height": 900})
+    page = await signed_in_page(browser, browser_app, width, height=900)
     page.set_default_timeout(4000)
-    await page.context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base,
-            }
-        ]
-    )
     await page.goto(base + "/discover/workouts/beginner-5x5-1")
     anatomy = page.get_by_role("region", name="Muscles worked")
     await expect(anatomy.locator("svg")).to_be_visible()
@@ -362,18 +328,9 @@ async def test_workout_preview_alternatives(browser, browser_app, width):
 
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_program_preview_alternatives(browser, browser_app, width):
-    page = await browser.new_page(viewport={"width": width, "height": 900})
-    page.set_default_timeout(4000)
     base = browser_app["base_url"]
-    await page.context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base,
-            }
-        ]
-    )
+    page = await signed_in_page(browser, browser_app, width, height=900)
+    page.set_default_timeout(4000)
     await page.goto(base + "/discover/programs/classic-body-part-split")
     await expect(page.get_by_role("heading", level=1)).to_have_css(
         "text-transform", "uppercase"
@@ -435,13 +392,12 @@ async def test_program_preview_alternatives(browser, browser_app, width):
 
 async def test_remove_supplementary_workout(browser, browser_app):
     base = browser_app["base_url"]
-    page = await browser.new_page(viewport={"width": 390, "height": 844})
-    await page.context.add_cookies(
-        [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
+    page = await signed_in_page(browser, browser_app, 390)
+    created = await page.request.post(
+        base + "/programs", form={"name": "Test rotation"}
     )
-    plan = (
-        await page.request.post(base + "/programs", form={"name": "Test rotation"})
-    ).url
+    assert created.ok
+    plan = created.url
     await page.goto(plan + "/workouts/new")
     await page.get_by_label("Workout Name").fill("Optional mobility")
     await (
@@ -458,7 +414,7 @@ async def test_remove_supplementary_workout(browser, browser_app):
     page.once("dialog", lambda dialog: dialog.accept())
     await page.get_by_role("button", name="Remove from Program").click()
     await expect(page).to_have_url(plan)
+    await expect(page.get_by_text("No workouts yet", exact=True)).to_be_visible()
     await expect(page.get_by_text("Optional mobility")).to_have_count(0)
     await page.goto(base + "/workouts")
     await expect(page.get_by_role("link", name="Optional mobility")).to_be_visible()
-    await page.close()

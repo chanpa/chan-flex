@@ -3,7 +3,7 @@
 import json
 
 import pytest
-import test_workflow
+from tests import test_workflow
 
 repo = test_workflow.repo
 tracker = test_workflow.tracker

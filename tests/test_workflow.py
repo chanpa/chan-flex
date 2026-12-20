@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from scripts.batch import initialize, update
+from scripts.batch import save as save_batch
 from scripts.story_coverage import render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,20 +97,20 @@ def test_verification_cache(tmp_path, repo):
     repo(*cmd)
     repo(*cmd)
     log = tmp_path / ".git/log"
-    assert log.read_text().splitlines() == ["test", "test-e2e"]
+    assert log.read_text().splitlines() == ["test-full"]
     (tmp_path / "uv.lock").touch()
     assert repo(*cmd, check=False).returncode
     repo("git", "add", ".")
     repo("git", "commit", "-m", "second")
     repo(*cmd)
-    assert len(log.read_text().splitlines()) == 4
+    assert log.read_text().splitlines() == ["test-full"] * 2
     (tmp_path / ".git/version").write_text("v2")
     failure = tmp_path / ".git/fail"
     failure.touch()
     assert repo(*cmd, check=False).returncode
     failure.unlink()
     repo(*cmd)
-    assert log.read_text().splitlines()[4:] == ["test", "test", "test-e2e"]
+    assert log.read_text().splitlines()[2:] == ["test-full", "test-full"]
 
 
 def test_story_evidence(tmp_path):
@@ -220,7 +221,8 @@ def tracker(tmp_path, repo):
     repo("git", "push", "origin", "main")
     sha = repo("git", "rev-parse", "HEAD").stdout.strip()
     gh = tmp_path / "gh"
-    gh.write_text((ROOT / "tests/batch_gh.py").read_text())
+    (tmp_path / "batch_gh.py").write_text((ROOT / "tests/batch_gh.py").read_text())
+    gh.write_text((ROOT / "tests/batch_gh.sh").read_text())
     gh.chmod(0o755)
     db = {
         "issues/100": {"number": 100},
@@ -310,14 +312,19 @@ def test_resume_preserves_dirty_original_and_refuses_moved_remote(
 
 
 @pytest.fixture
-def reviewed(repo, prepared):
+def reviewed(repo, prepared, tmp_path):
     (prepared / "Makefile").write_text("verify-focused:\n\t@echo ran-local $(BASE)\n")
     repo("git", "add", "Makefile", cwd=prepared)
     repo("git", "commit", "-m", "integrated", cwd=prepared)
     head = repo("git", "rev-parse", "HEAD", cwd=prepared).stdout.strip()
-    repo(*BATCH, "record", "2", "review", "--head", head)
-    repo(*BATCH, "record", "2", "review", "--spec", "pass")
-    repo(*BATCH, "record", "2", "review", "--standards", "pass")
+    # Exercise the CLI in the review tests. Seed other rehearsals through
+    # the same transitions without launching three more interpreters per case.
+    path = tmp_path / ".git/batches/100.json"
+    batch = json.loads(path.read_text())
+    update(batch, 2, "review", {"head": head})
+    update(batch, 2, "review", {"spec": "pass"})
+    update(batch, 2, "review", {"standards": "pass"})
+    save_batch(path, batch)
     return head
 
 
@@ -874,9 +881,10 @@ def test_overlap_prepare_checks_preceding_ci(repo, published, tmp_path):
     )
     save()
     assert repo(*BATCH, "reconcile", "2", check=False).returncode
-    checks[-1]["name"] = "tooling"
-    save()
-    assert repo(*BATCH, "reconcile", "2", check=False).returncode
+    for group in ("tooling", "browser (navigation)"):
+        checks[-1]["name"] = group
+        save()
+        assert repo(*BATCH, "reconcile", "2", check=False).returncode
     checks.pop()
     checks[0]["name"] = "browser (remaining)"
     save()
@@ -2110,6 +2118,7 @@ def test_workflow_overlap(
             "browser (progress)",
             "browser (workouts)",
             "browser (catalog)",
+            "browser (navigation)",
             "browser (alternatives)",
             "browser (training)",
             "browser (journeys)",
