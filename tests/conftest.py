@@ -166,6 +166,8 @@ def pytest_collection_modifyitems(config, items):
         config.hook.pytest_deselected(
             items=[item for item in items if item not in selected]
         )
+        # Spread the long migrations over workers before the shorter requests.
+        selected.sort(key=lambda item: "migration_url" not in item.fixturenames)
         items[:] = selected
 
 

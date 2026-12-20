@@ -19,6 +19,7 @@ from app.db.models.exercise import (
     MuscleGroup,
     MuscleRole,
 )
+from tests import sqlite_migrations
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS_MIGRATION = "20261213_personal_timezone"
@@ -130,26 +131,11 @@ def test_activity_type_rules_define_supported_measurements_and_units():
         supported_measurements(ActivityType.OTHER, ["not-a-measurement"])
 
 
-def _run_alembic(database: Path, *args: str) -> None:
-    command = subprocess.run(
-        [sys.executable, "-m", "alembic", *args],
-        cwd=ROOT,
-        env={
-            **os.environ,
-            "DATABASE_URL": f"sqlite+aiosqlite:///{database}",
-        },
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert command.returncode == 0, command.stdout + command.stderr
-
-
 def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
     tmp_path,
 ):
     database = tmp_path / "legacy.db"
-    _run_alembic(database, "upgrade", PROGRAM_RUN_PARENT)
+    sqlite_migrations.upgrade(database, PROGRAM_RUN_PARENT)
 
     connection = sqlite3.connect(database)
     connection.executescript(
@@ -224,7 +210,7 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
         }
 
     before = migration_snapshot()
-    _run_alembic(database, "upgrade", "head")
+    sqlite_migrations.upgrade(database, "head")
     after_first_upgrade = migration_snapshot()
     assert after_first_upgrade == before
     assert (
@@ -352,7 +338,7 @@ def test_migration_preserves_existing_programs_and_sessions_on_repeated_upgrade(
             "SELECT id, program_id, started_on, provisional_started_at FROM program_runs ORDER BY id"
         )
     ]
-    _run_alembic(database, "upgrade", "head")
+    sqlite_migrations.upgrade(database, "head")
     assert migration_snapshot() == before
     assert [
         tuple(row)
@@ -720,7 +706,7 @@ async def test_legacy_cardio_exercise_remains_readable_without_inventing_measure
 
 def test_upgrade_keeps_legacy_ties_as_separate_exercises(tmp_path):
     database = tmp_path / "ties.db"
-    _run_alembic(database, "upgrade", "20261216_follow_programs")
+    sqlite_migrations.upgrade(database, "20261216_follow_programs")
     with sqlite3.connect(database) as db:
         db.executemany(
             """INSERT INTO workout_exercises
@@ -728,7 +714,7 @@ def test_upgrade_keeps_legacy_ties_as_separate_exercises(tmp_path):
             VALUES (?, 'w', 'e', ?, 3, 10, 0)""",
             [("a", 1), ("b", 1), ("c", 2)],
         )
-    _run_alembic(database, "upgrade", "head")
+    sqlite_migrations.upgrade(database, "head")
     with sqlite3.connect(database) as db:
         assert db.execute(
             "SELECT position FROM workout_exercises WHERE workout_id='w' ORDER BY id"
@@ -739,7 +725,7 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
     import json
 
     database = tmp_path / "references.db"
-    _run_alembic(database, "upgrade", "20261219_shared")
+    sqlite_migrations.upgrade(database, "20261219_shared")
     with sqlite3.connect(database) as db:
         db.execute(
             """INSERT INTO exercises(id,name,is_shared,instructions,created_at) VALUES ('decoy','Press',0,'Secret',CURRENT_TIMESTAMP)"""
@@ -798,7 +784,7 @@ def test_upgrade_only_binds_unique_shared_exercises(tmp_path):
             VALUES ('legacy','owner','Coach','Plan','','[]','beginner','[1,1]',?)""",
             (json.dumps(snapshot),),
         )
-    _run_alembic(database, "upgrade", "head")
+    sqlite_migrations.upgrade(database, "head")
     with sqlite3.connect(database) as db:
         plan = json.loads(
             db.execute("SELECT snapshot FROM community_programs").fetchone()[0]
@@ -832,7 +818,7 @@ def test_upgrade_preserves_pre_setup_copies_after_catalog_rename(tmp_path):
     from app.services.workout_views import build_prescription_rows
 
     database = tmp_path / "copies.db"
-    _run_alembic(database, "upgrade", "20261218_free_weights")
+    sqlite_migrations.upgrade(database, "20261218_free_weights")
     with sqlite3.connect(database) as db:
         db.execute("""INSERT INTO exercises(id,name,instructions,requirements,created_at)
             VALUES ('e','Press','Stay tall','[]',CURRENT_TIMESTAMP)""")
@@ -858,7 +844,7 @@ def test_upgrade_preserves_pre_setup_copies_after_catalog_rename(tmp_path):
                 VALUES (?,?,'e',1,3,10,0)""",
                 (plan, plan),
             )
-    _run_alembic(database, "upgrade", "head")
+    sqlite_migrations.upgrade(database, "head")
     with sqlite3.connect(database) as db:
         db.execute(
             "UPDATE exercises SET name='New press', instructions='New cue' WHERE id='e'"
@@ -876,11 +862,11 @@ def test_upgrade_preserves_pre_setup_copies_after_catalog_rename(tmp_path):
 
 def test_personal_name_upgrade_keeps_shared_attribution(tmp_path):
     database = tmp_path / "private.db"
-    _run_alembic(database, "upgrade", "20261219_identity")
+    sqlite_migrations.upgrade(database, "20261219_identity")
     with sqlite3.connect(database) as db:
         db.execute("""INSERT INTO exercises(id,name,created_by,created_at)
             VALUES ('original','Press','contributor',CURRENT_TIMESTAMP)""")
-    _run_alembic(database, "upgrade", "head")
+    sqlite_migrations.upgrade(database, "head")
     with sqlite3.connect(database) as db:
         assert db.execute(
             "SELECT id,created_by,is_shared,is_archived FROM exercises"

@@ -153,6 +153,12 @@ The Python app fixture reuses local routes with new request dependencies,
 sessions and state per case. Call `create_app` directly for startup and
 configuration checks.
 
+For synchronous SQLite tests that inspect the result of a migration, use
+`tests.sqlite_migrations.upgrade(database, revision)` or `downgrade` with
+a disposable file under `tmp_path`. The Alembic environment starts its own
+event loop. Keep subprocesses for async tests and checks of CLI output,
+failure status, offline SQL or production startup.
+
 The combined `verify` check requires all groups plus the image smoke test
 and PostgreSQL. A protected release tag can reuse successful Python and
 browser jobs from a verified main push of the exact tagged commit. Image
@@ -161,7 +167,8 @@ and PostgreSQL checks still run for tags.
 The default suite uses SQLite. For the same race and request transaction
 cases on PostgreSQL, point `CHANFLEX_TEST_POSTGRES_URL` at a disposable
 `postgresql+psycopg://` database with permission to create schemas and run
-`make test-postgres`. Each case creates and drops its own schema. CI uses
+`make test-postgres`. Workers start the long migrations first, then take
+the shorter transaction cases. Each case creates and drops its own schema. CI uses
 a separate PostgreSQL 17 service. Never use a production database.
 
 Set `CHANFLEX_BROWSER_DIAGNOSTICS=1` for Playwright traces, screenshots

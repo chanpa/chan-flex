@@ -48,6 +48,20 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
+For #353, the 34 Exercise seeding and type checks passed in 3.96s on four
+CPUs, down from 6.69s. The 90 migration cases took 10.32s, down from
+15.90s. The ten SQLite files produced by the changed tests matched the
+CLI runs on revision, column definitions, foreign keys, indexes and table
+counts. `test_plank_upgrade_ignores_unrelated_legacy_names` still restores
+the original rows on downgrade. `test_upgrade_preserves_custom_and_provisions_defaults_once`
+still checks CLI refusal and a successful retry. An invalid revision
+raised an error and left the caller's database URL and log handlers intact.
+
+On a disposable PostgreSQL 17 server, scheduling the 15 migration cases
+first took 7.67–7.95s for all 70 cases on four workers. The original order
+with work stealing took 7.96–8.08s. The selected node IDs were identical
+and no test schemas remained after each run.
+
 For #348, 203 HTTP and database cases took 13.55s after reusing route
 registration, down from 26.51s. All 138 workflow cases passed in 10.88s
 with static simulator reads through jq and 14.35s with Python alone.
