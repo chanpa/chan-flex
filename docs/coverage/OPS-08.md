@@ -4,11 +4,12 @@
 
 For #348, `test_mobile_hold_and_cardio` passed 12 runs with diagnostics
 enabled, six at a time. Both tabs and the server advanced together through
-preparation, the target, overtime and three one-second holds. Rest used
-real time. Comparing stored prescriptions across all 21 alternatives cases
-found the same Exercises, order, options, targets and set counts before
-and after seeding the repeated setups. The editor journey still adds
-alternatives at both widths.
+preparation, the target, overtime and three one-second holds. The session
+clock showed 0:00 at the start, 0:01 after preparation and 0:04 after a
+reload. Rest used real time. Comparing stored prescriptions across all 21
+alternatives cases found the same Exercises, order, options, targets and
+set counts before and after seeding the repeated setups. The editor
+journey still adds alternatives at both widths.
 
 For #346, the seven Chromium groups collected 21, 11, 21, 7, 19, 18 and 19
 cases. The combined node IDs matched all 116 cases exactly once.
@@ -56,9 +57,16 @@ and cancellation tests. `test_verification_cache` and
 combined target, including invalidation and recovery after failure.
 
 After #351, comparing collected node IDs matched all 876 Python and
-117 browser cases once each across the CI groups. The seven new or
+117 browser cases once each across the CI groups. Moving three creation
+journeys left 18 cases in journeys and 23 in workouts. The seven new or
 modified cases from that PR passed serially with diagnostics in 8.06s.
 Their three modules passed together in 8.24s on four workers (31 cases).
+
+On eight CPUs, three uncached full runs on `0aae44d` passed in 59.8s,
+58.5s and 60.8s including setup. The [first hosted run](https://github.com/chanpa/chan-flex/actions/runs/50645509013)
+took 119s. The last test jobs finished at 95s. The final check queued for
+18s. These timings prompted the Workout split and lightweight runners for
+the scope and aggregate checks.
 
 For #346, the source, migrations, tooling and publication selections
 collected 572, 90, 137 and 73 cases. The combined node IDs matched all 872 Python cases

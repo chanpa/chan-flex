@@ -1,5 +1,6 @@
 import re
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 import pytest
 from playwright.async_api import expect
@@ -95,7 +96,11 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await page.get_by_role("button", name="Abandon").click()
     await expect(page).to_have_url(f"{base}/sessions")
     await page.goto(f"{base}/programs/{browser_app['program_id']}/workouts/{workout}")
-    await page.get_by_role("button", name="Start").click()
+    # The session's own start timestamp must match the paused browser clock.
+    with patch("app.services.session_writes.datetime") as session_time:
+        session_time.now.return_value = now
+        await page.get_by_role("button", name="Start").click()
+        await expect(page.locator("#elapsed-time")).to_be_visible()
     await page.wait_for_load_state("domcontentloaded")
     rows = page.locator("[data-set-url]").filter(
         has=page.locator("[name=duration_seconds]")
@@ -113,10 +118,12 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
               };
             }""")
     await prep.fill("1")
-    initial = await page.locator("#elapsed-time").inner_text()
+    elapsed = page.locator("#elapsed-time")
+    await expect(elapsed).to_have_text("0:00")
     await left.get_by_text("Start hold").click()
     await expect(left.get_by_text("Preparing · 0:01")).to_be_visible()
     await advance(1)
+    await expect(elapsed).to_have_text("0:01")
     await expect(left.get_by_text("Hold · 0:02")).to_be_visible()
     await advance(3)
     await expect(left.get_by_text("Overtime · +0:01")).to_be_visible()
@@ -132,7 +139,7 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     frozen = await clock.text_content()
     await page.reload()
     await expect(clock).to_have_text(frozen)
-    await expect(page.locator("#elapsed-time")).not_to_have_text(initial)
+    await expect(elapsed).to_have_text("0:04")
     stale = await page.context.new_page()
     await stale.goto(page.url)
     await left.get_by_text("Resume hold").click()

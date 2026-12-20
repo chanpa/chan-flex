@@ -1,21 +1,8 @@
 import pytest
+from browser_helpers import signed_in_page
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
-
-
-async def signed_in_page(browser, browser_app, width, *, height=844):
-    page = await browser.new_page(viewport={"width": width, "height": height})
-    await page.context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": browser_app["base_url"],
-            }
-        ]
-    )
-    return page
 
 
 async def test_publish_workout_variation_on_phone(browser, browser_app):

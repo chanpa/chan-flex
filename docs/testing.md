@@ -133,7 +133,7 @@ Each pytest group reports its 25 slowest phases.
 | `make test-browser-catalog` | Catalog discovery and publication |
 | `make test-browser-alternatives` | Exercise alternatives |
 | `make test-browser-training` | Dashboard, timers and Cardio sessions |
-| `make test-browser-workouts` | Equipment setups and Workout publication |
+| `make test-browser-workouts` | Workout creation, equipment setups and Workout publication |
 | `make test-browser-progress` | Progress charts, Hold results and diagnostic rehearsals |
 | `make test-browser-remaining` | All other browser files |
 
@@ -345,6 +345,7 @@ measure the gap when matching another page's spacing.
   failure diagnostics. Seed repeated prerequisites when another journey
   exercises the editor. After navigation, wait for a visible destination
   before reading an immediate count or checking that something is absent.
+  Use [signed_in_page](../e2e/browser_helpers.py) for the default account.
   See [Workout publication](../e2e/test_workout_publication.py).
 
 - **Custom HTTP handlers.** Exercise the factory-built app over HTTP. Check
