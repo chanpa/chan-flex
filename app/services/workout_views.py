@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 
-from app.db.models import Exercise, WorkoutExercise
+from app.db.models import Exercise, Workout, WorkoutExercise
 from app.db.models.exercise import MuscleGroup, MuscleRole
 from app.services.activity_types import activity_type_label
 from app.services.cardio_targets import (
@@ -21,6 +21,23 @@ MUSCLE_ROLE_PRIORITY = {
     MuscleRole.SECONDARY: 2,
     MuscleRole.TERTIARY: 1,
 }
+
+
+def workout_set_total(workout: Workout | PublishedWorkout) -> int | None:
+    """Count each position once when every choice contributes the same sets."""
+    if isinstance(workout, PublishedWorkout):
+        counts = (
+            (position, option.sets)
+            for position, choices in enumerate(workout.positions)
+            for option in choices
+        )
+    else:
+        counts = ((row.position, row.sets) for row in workout.exercises)
+    by_position = {}
+    for position, sets in counts:
+        if by_position.setdefault(position, sets) != sets:
+            return None
+    return sum(value or 0 for value in by_position.values()) or None
 
 
 def build_workout_muscle_colors(

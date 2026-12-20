@@ -259,10 +259,13 @@ async def unsave_program(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    if not await ProgramCatalog(db).bookmark_target_exists(listing_id):
+    public = await ProgramCatalog(db).bookmark_target_is_public(listing_id)
+    if public is None:
         raise HTTPException(status_code=404, detail="Program not found")
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
+    if not public:
+        return RedirectResponse("/programs/saved", 303)
     return catalog_preview_redirect(request, listing_id)
 
 

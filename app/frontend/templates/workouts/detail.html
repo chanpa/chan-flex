@@ -7,7 +7,10 @@
 {% endblock %}
 
 {% block content %}
-    {% set parent = '/programs/' ~ program.id if program else '/workouts/archived' if workout.is_archived else '/workouts' %}
+    {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
+    {% if workout.is_archived %}
+        {% set parent = collection ~ '/archived' %}
+    {% endif %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
@@ -47,7 +50,7 @@
 
     <div class="mb-5 sm:mb-6">
         {% from "workouts/_summary.html" import summary with context %}
-        {{ summary(workout, "Day " ~ workout.day_number if workout.day_number else "", workout.position_count, workout.exercises) }}
+        {{ summary(workout, "Day " ~ workout.day_number if workout.day_number else "", workout.position_count) }}
         {% if available %}
             {% if program %}
                 <div class="flex flex-wrap items-center gap-3 my-4">

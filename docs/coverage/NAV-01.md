@@ -18,6 +18,8 @@
 
 ## Other evidence and remaining checks
 
+`test_published_links_to_archived_source_only_for_author` checks the Published return path for the public listing and update or republication form. `test_publish_workout_variation_on_phone` follows Back to Published after private Exercise approval and republication, then reopens the listing.
+
 `test_exercise_bookmarks_and_reports` checks legacy Official and Community links preserve repeated query parameters, private Exercises stay out of Discover and withdrawn previews return 404.
 
 `test_official_previews_are_available_without_personal_copies` checks signed-out access to the chooser returns 403.

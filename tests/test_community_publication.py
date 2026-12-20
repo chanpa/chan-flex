@@ -273,6 +273,8 @@ async def test_update_and_withdraw_require_current_review(
     author_program = url.removesuffix("/publish")
     author_preview = (await client.get(public)).text
     assert f'href="{author_program}"' in author_preview and copy not in author_preview
+    assert "Report inappropriate Program" not in author_preview
+    assert "Report inappropriate Program" in republished.text
     assert f'action="{public}/follow"' not in author_preview
     assert (await client.post(f"{public}/follow")).headers["location"] == author_program
     assert (await anonymous_client.post(f"{public}/follow")).headers["location"] == copy
@@ -927,6 +929,12 @@ async def test_saved_orders_each_source_by_name_then_shows_unavailable(
     assert ">agility<" in compact_html(unavailable)
     assert "by Coach" in unavailable
     assert 'action="/discover/programs/agility/unsave"' in unavailable
+    removed = await client.post(
+        "/discover/programs/agility/unsave", follow_redirects=True
+    )
+    assert removed.status_code == 200 and removed.url.path == "/programs/saved"
+    assert "Unavailable" not in removed.text
+    assert saved_links(removed.text) == saved_links(available)
 
 
 async def test_saved_community_listing_opens_latest_and_can_be_removed(

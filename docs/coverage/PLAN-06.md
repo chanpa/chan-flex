@@ -8,6 +8,8 @@
 
 ## Other evidence and remaining checks
 
+`test_program_restore_keeps_independent_workout_archive` checks the archived placement links back to the Program’s Archived Workouts.
+
 `test_program_restore_keeps_independent_workout_archive` checks the old Archived Workouts link redirects to the Program’s /workouts/archived path and an independently archived Workout remains listed there after restoring the Program.
 
 `test_followed_revision_comparison_survives_skipped_updates_and_withdrawal` checks additions, removals, stale review and withdrawal. `tests/test_run_outcomes.py` covers the 14-day boundary, indefinite continuation, paused endings and repeated restarts.

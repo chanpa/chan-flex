@@ -30,7 +30,7 @@
                         class="flex gap-4 sm:gap-6 mt-auto pt-4 border-t border-subtle"
                     >
                         {% set count = workout.position_count %}
-                        {% set sets = workout.exercises | selectattr("sets") | sum(attribute="sets") if not workout.has_alternatives else 0 %}
+                        {% set sets = workout_set_total(workout) %}
                         {% for label, value in [('Exercise' if count == 1 else 'Exercises', count), ('Set' if sets == 1 else 'Sets', sets or none)] if value is not none %}
                             <div>
                                 <p

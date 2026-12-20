@@ -17,7 +17,7 @@
         {% if error.drafts %}
             <form
                 method="post"
-                action="{{ parent }}/publish/preview"
+                action="{{ parent }}/publish/preview{{ publication_suffix|default("") }}"
                 class="publication-panel space-y-5"
             >
                 <h2 class="display text-xl font-bold">Publish together</h2>
@@ -79,6 +79,10 @@
         </section>
     </div>
     <div class="publication-actions mt-6">
-        <a class="btn-ghost" href="{{ parent }}">Cancel</a>
+        <a
+            class="btn-ghost"
+            href="{{ '/workouts/published' if publication_suffix else parent }}"
+            >Cancel</a
+        >
     </div>
 {% endblock %}

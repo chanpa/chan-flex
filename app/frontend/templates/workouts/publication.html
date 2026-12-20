@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
 {% block content %}
-    {% set back = "/workouts/saved" if filters.from_saved else "/discover/workouts" ~ suffix %}
+    {% set back = "/workouts/published" if from_published else "/workouts/saved" if filters.from_saved else "/discover/workouts" ~ suffix %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs min-w-0" aria-label="Breadcrumb">
-            {% if filters.from_saved %}
+            {% if from_published or filters.from_saved %}
                 / <a href="/programs">Library</a> /
-                <a href="{{ back }}">Saved Workouts</a>
+                <a href="{{ back }}"
+                    >{{ "Published Workouts" if from_published else "Saved Workouts" }}</a
+                >
             {% else %}
                 / <a href="/discover">Discover</a> /
                 <a href="{{ back }}">Workouts</a>
@@ -19,13 +21,13 @@
         <a
             class="btn-ghost shrink-0 text-xs sm:text-sm px-3 sm:px-4"
             href="{{ back }}"
-            >{{ 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
+            >{{ 'Back to Published' if from_published else 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
         >
     </div>
     {% from "workouts/_summary.html" import summary with context %}
     {% set source = "Community" if listing.author_id else "Official" %}
     <header class="mb-5 sm:mb-6">
-        {% call summary(workout, source, workout.positions|length, workout.options().values()) %}
+        {% call summary(workout, source, workout.positions|length) %}
             <p class="text-muted mt-3 text-sm">
                 By {{ snapshot.display_name }} · Revision {{ listing.revision }}
             </p>

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from functools import cached_property
 
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import QueryParams
 
@@ -268,10 +268,11 @@ class ProgramCatalog:
                 )
         return listings, unavailable
 
-    async def bookmark_target_exists(self, listing_id: str) -> bool:
-        official = _OFFICIAL.where(OfficialProgram.id == listing_id)
-        community = _COMMUNITY.where(CommunityProgram.id == listing_id)
-        return await self.db.scalar(select(official.exists() | community.exists()))
+    async def bookmark_target_is_public(self, listing_id: str) -> bool | None:
+        """Return None for a missing listing and False for a withdrawn one."""
+        official = select(literal(True)).where(OfficialProgram.id == listing_id)
+        community = select(_PUBLIC_COMMUNITY).where(CommunityProgram.id == listing_id)
+        return await self.db.scalar(official.union_all(community))
 
     async def publication(
         self, author_id: str, program_id: str

@@ -1,4 +1,3 @@
-{% from "_strength.html" import target_label %}
 {% set nested = position_prefix is defined %}
 <section
     class="border border-theme p-4 sm:p-6 {{ 'bg-[var(--bg)] rounded-xl' if nested else 'bg-surface rounded-2xl my-4' }}"
@@ -35,25 +34,7 @@
                         </p>
                     {% endif %}
                 </div>
-                <div class="flex items-center gap-x-3 gap-y-1 flex-wrap">
-                    {% if item.targets %}
-                        {% for target in item.cardio_targets %}
-                            <span class="font-bold">{{ target }}</span>
-                        {% endfor %}
-                    {% elif item.sets %}
-                        <span class="font-bold"
-                            >{{ item.sets }}
-                            {{ "set" if item.sets == 1 else "sets" }}
-                            × {{ target_label(item) }}</span
-                        >
-                    {% endif %}
-                    {% if item.rest_seconds is not none %}
-                        <span
-                            class="text-sm text-muted bg-elevated rounded-full px-3 py-1"
-                            >{{ item.rest_seconds }}s rest</span
-                        >
-                    {% endif %}
-                </div>
+                {% include "workouts/_targets.html" %}
                 {% include "programs/_required_equipment.html" %}
                 {% if item.notes %}
                     <p

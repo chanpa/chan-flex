@@ -93,8 +93,18 @@ async def test_published_links_to_archived_source_only_for_author(
     login_as(client, user.id)
     await client.post(source + "/restore")
     managed = (await client.get("/workouts/published")).text
-    assert action in managed and f'href="{publish}"' in managed
-    assert (await client.get(publish)).status_code == 200
+    suffix = "?from_published=true"
+    assert action in managed and f'href="{publish}{suffix}"' in managed
+    if not withdrawn:
+        assert f'href="{public}{suffix}"' in managed
+        listing = await client.get(public + suffix)
+        assert 'href="/workouts/published"' in listing.text
+        assert "Back to Published" in listing.text
+    page = await client.get(publish + suffix)
+    assert f'action="{publish}/preview{suffix}"' in page.text
+    review = await client.post(publish + "/preview" + suffix, data=details)
+    assert 'href="/workouts/published"' in review.text
+    assert f'action="{publish}{suffix}"' in review.text
 
 
 async def test_private_workout_alternative_requires_current_consent(
@@ -536,3 +546,49 @@ async def test_catalog_credits_only_chosen_schedule(
         page = compact_html((await client.get(link)).text)
         assert "Morning · Day 1 · Lift · Due 2026-03-23" in page
         assert "Evening · Day 1 · Lift · Upcoming 2026-03-26" in page
+
+
+@pytest.mark.parametrize("alternative_sets", [3, 4])
+async def test_set_totals_count_each_position_once(
+    client, db_session, user, alternative_sets
+):
+    from app.db.models import Exercise, Workout, WorkoutExercise
+
+    workout = Workout(
+        name="Press and row",
+        library_user_id=user.id,
+        exercises=[
+            WorkoutExercise(
+                exercise=Exercise(name="Press"), position=1, sets=3, reps=8
+            ),
+            WorkoutExercise(
+                exercise=Exercise(name="Other press"),
+                position=1,
+                option_index=1,
+                sets=alternative_sets,
+                reps=10,
+            ),
+            WorkoutExercise(exercise=Exercise(name="Row"), position=2, sets=2, reps=6),
+        ],
+    )
+    db_session.add(workout)
+    await db_session.commit()
+    path = f"/workouts/{workout.id}"
+    details = {"display_name": "Coach"}
+    preview = await client.post(path + "/publish/preview", data=details)
+    published = await client.post(
+        path + "/publish", data={**details, "preview_digest": digest(preview)}
+    )
+    library = (
+        (await client.get("/workouts")).text.split(f'href="{path}"')[1].split("</a>")[0]
+    )
+    for html in (
+        library,
+        (await client.get(path)).text.split("<h1")[0],
+        (await client.get(published.headers["location"])).text.split("<h1")[0],
+    ):
+        text = " ".join(re.sub("<[^>]+>", " ", html).split())
+        if alternative_sets == 3:
+            assert "5 Sets" in text
+        else:
+            assert "Sets" not in text

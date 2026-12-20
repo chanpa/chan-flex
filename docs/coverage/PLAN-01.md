@@ -12,6 +12,8 @@
 
 ## Other evidence and remaining checks
 
+`test_set_totals_count_each_position_once` checks Library cards and Workout details show five sets for a choice of two three-set options followed by two sets, and hide totals when one option changes to four.
+
 `test_local_program_weeks_exclude_multiple_pauses_across_dst` checks local Friday boundaries, same-day and multiple pauses including an eight-day break.
 
 `test_pause_guards_only_affected_training_and_keeps_rotation` checks through HTTP that pausing returns to the Program and resuming with an external return URL redirects to `/programs`.

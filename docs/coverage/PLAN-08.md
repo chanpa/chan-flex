@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-`test_workout_preview_alternatives` opens Beginner 5×5 A and verifies the uppercase Library heading sizes, three Exercise positions without a misleading set total, author, revision and notes. It checks that the anatomy card shows primary quadriceps below the heading on a phone and beside it on desktop, without horizontal overflow.
+`test_workout_preview_alternatives` opens Beginner 5×5 A and verifies the uppercase Library heading sizes, three Exercise positions and 15 sets counting each position once, author, revision and notes. It checks that the anatomy card shows primary quadriceps below the heading on a phone and beside it on desktop, without horizontal overflow.
 
 `test_program_preview_alternatives` checks that Classic Body-Part Split starts collapsed and Enter opens and closes Chest. It checks that Beginner 5×5 has two independently expandable numbered Workout cards with names and counts, each containing three inset Exercise cards with a distinct background. It checks that the preview restarts Exercise numbering for each Workout, compares squat options side by side at 1280px and stacked at 390px, and expands the instructions without horizontal overflow.
 
@@ -25,6 +25,8 @@
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+`test_set_totals_count_each_position_once` checks the published Workout header counts equal alternatives once and hides the total when their set counts differ.
 
 `test_private_workout_alternative_requires_current_consent` verifies a published alternative's primary chest role takes precedence over the first option's secondary role. `test_workout_publication_is_independent_and_private` verifies no anatomy card appears without muscle data.
 

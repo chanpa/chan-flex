@@ -29,6 +29,14 @@ Account = Annotated[User, Depends(require_current_user)]
 Database = Annotated[AsyncSession, Depends(get_db)]
 
 
+def publication_suffix(request: Request) -> str:
+    return (
+        "?from_published=true"
+        if request.query_params.get("from_published") == "true"
+        else ""
+    )
+
+
 @router.get("/{workout_id}/publish")
 async def details(
     request: Request, workout_id: str, current_user: Account, db: Database
@@ -40,7 +48,11 @@ async def details(
     return render(
         request,
         "workouts/publish.html",
-        {"workout": workout, "details": listing.snapshot if listing else {}},
+        {
+            "workout": workout,
+            "details": listing.snapshot if listing else {},
+            "publication_suffix": publication_suffix(request),
+        },
         current_user=current_user,
         active_page="library",
     )
@@ -51,6 +63,7 @@ async def details(
 async def publish(
     request: Request, workout_id: str, current_user: Account, db: Database
 ):
+    suffix = publication_suffix(request)
     form = await request.form()
     details = WorkoutDetails(
         display_name=str(form.get("display_name", "")),
@@ -65,13 +78,18 @@ async def publish(
                 listing_id = await publications.publish(
                     workout_id, details, str(form.get("preview_digest", ""))
                 )
-                return RedirectResponse(f"/discover/workouts/{listing_id}", 303)
+                return RedirectResponse(f"/discover/workouts/{listing_id}{suffix}", 303)
             preview = await publications.preview(workout_id, details)
         except PrivateExercises as error:
             return render(
                 request,
                 "programs/private_exercises.html",
-                {"library_id": workout_id, "error": error, "details": details},
+                {
+                    "library_id": workout_id,
+                    "publication_suffix": suffix,
+                    "error": error,
+                    "details": details,
+                },
                 current_user=current_user,
                 active_page="library",
                 status_code=409,
@@ -81,6 +99,7 @@ async def publish(
         "workouts/publish_preview.html",
         {
             "preview": preview,
+            "publication_suffix": suffix,
             "snapshot": preview.snapshot,
             "workout": published_workouts(preview.snapshot)[0],
             "workout_id": workout_id,
@@ -109,6 +128,9 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
     with _copy_errors():
         publications = WorkoutPublications(db, current_user.id)
         listing = await publications.public(listing_id)
+    from_published = listing.author_id == current_user.id and bool(
+        publication_suffix(request)
+    )
     workout = published_workouts(listing.snapshot)[0]
     programs = await ProgramRepository(db).get_all_for_user(current_user.id)
     return render(
@@ -116,6 +138,7 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
         "workouts/publication.html",
         {
             **filters(request),
+            "from_published": from_published,
             "programs": programs,
             "matches": await publications.scheduled(
                 listing_id, programs, current_user.timezone
@@ -132,7 +155,9 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
             ),
         },
         current_user=current_user,
-        active_page="library" if request.query_params.get("from_saved") else "discover",
+        active_page="library"
+        if from_published or request.query_params.get("from_saved")
+        else "discover",
     )
 
 

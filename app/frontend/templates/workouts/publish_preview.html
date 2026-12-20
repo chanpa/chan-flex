@@ -3,7 +3,13 @@
 {% block content %}
     {% from "components/publication.html" import heading, actions %}
     <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
-        / <a href="/programs">Library</a> / <a href="/workouts">Workouts</a> /
+        / <a href="/programs">Library</a> /
+        {% if publication_suffix %}
+            <a href="/workouts/published">Published Workouts</a>
+        {% else %}
+            <a href="/workouts">Workouts</a>
+        {% endif %}
+        /
         <span class="breadcrumb-active" aria-current="page"
             >Preview publication</span
         >
@@ -39,7 +45,7 @@
         {% endif %}
         <form
             method="post"
-            action="/workouts/{{ workout_id }}/publish"
+            action="/workouts/{{ workout_id }}/publish{{ publication_suffix }}"
             class="my-4"
         >
             {% for release in preview.releases %}
@@ -61,7 +67,7 @@
                     value="{{ snapshot[field] }}"
                 />
             {% endfor %}
-            {{ actions('Republish Workout' if listing and listing.withdrawn else 'Update Workout listing' if listing else 'Confirm publication', "/workouts/" ~ workout_id) }}
+            {{ actions('Republish Workout' if listing and listing.withdrawn else 'Update Workout listing' if listing else 'Confirm publication', "/workouts/published" if publication_suffix else "/workouts/" ~ workout_id) }}
         </form>
     </div>
 {% endblock %}

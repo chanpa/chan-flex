@@ -3,13 +3,19 @@
 {% block title %}Publish Workout — ChanFlex{% endblock %}
 {% block content %}
     <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
-        / <a href="/programs">Library</a> / <a href="/workouts">Workouts</a> /
+        / <a href="/programs">Library</a> /
+        {% if publication_suffix %}
+            <a href="/workouts/published">Published Workouts</a>
+        {% else %}
+            <a href="/workouts">Workouts</a>
+        {% endif %}
+        /
         <span class="breadcrumb-active" aria-current="page">Publish</span>
     </nav>
     <div class="max-w-3xl">
         {{ heading("Workout", "Publish " ~ workout.name, "Choose the name others will see in Discover. You can review the full Workout before publishing.") }}
         <form
-            action="/workouts/{{ workout.id }}/publish/preview"
+            action="/workouts/{{ workout.id }}/publish/preview{{ publication_suffix }}"
             method="post"
             class="publication-panel space-y-5"
         >
@@ -41,7 +47,7 @@
                     placeholder="e.g. Twice a week"
                 />
             </label>
-            {{ actions("Preview publication", "/workouts/" ~ workout.id) }}
+            {{ actions("Preview publication", "/workouts/published" if publication_suffix else "/workouts/" ~ workout.id) }}
         </form>
     </div>
 {% endblock %}

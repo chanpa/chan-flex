@@ -31,14 +31,14 @@
                         {% else %}
                             <a
                                 class="btn-primary"
-                                href="/workouts/{{ listing.source_workout_id }}/publish"
+                                href="/workouts/{{ listing.source_workout_id }}/publish?from_published=true"
                                 >{{ 'Review and republish' if listing.withdrawn else 'Preview update' }}</a
                             >
                         {% endif %}
                         {% if not listing.withdrawn %}
                             <a
                                 class="btn-ghost"
-                                href="/discover/workouts/{{ listing.id }}"
+                                href="/discover/workouts/{{ listing.id }}?from_published=true"
                                 >View public listing</a
                             >
                             <form

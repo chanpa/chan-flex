@@ -100,6 +100,8 @@ async def test_program_restore_keeps_independent_workout_archive(
     assert legacy.headers["location"] == f"{program_path}/workouts/archived"
     archives = await client.get(f"{program_path}/workouts/archived")
     assert independent.name in archives.text
+    archived_detail = await client.get(independent_path)
+    assert f'href="{program_path}/workouts/archived"' in archived_detail.text
     assert f'action="{workout_path}/start"' in (await client.get("/")).text
     assert (await client.post(f"{independent_path}/start")).status_code == 409
     assert (await client.post(f"{independent_path}/restore")).status_code == 303
