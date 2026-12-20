@@ -3,7 +3,7 @@ import json
 import re
 
 import pytest
-from browser_helpers import open_section
+from browser_helpers import open_section, sign_in_locally, signed_in_page, start_workout
 from itsdangerous import TimestampSigner
 from playwright.async_api import expect
 from sqlalchemy import create_engine
@@ -48,8 +48,7 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
     ):
         context = await browser.new_context(viewport={"width": width, "height": 800})
         page = await context.new_page()
-        await page.goto(base_url)
-        await page.get_by_role("link", name="Sign in with Google").click()
+        await sign_in_locally(page, base_url)
         await page.goto(f"{base_url}/programs")
         await expect(
             page.get_by_role("navigation", name="Breadcrumb").get_by_text(
@@ -89,7 +88,9 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
         )
         await open_copy.click()
         await expect(page).to_have_url(personal_copy)
-        await page.get_by_role("button", name=f"Start {workout}", exact=True).click()
+        await start_workout(
+            page.get_by_role("button", name=f"Start {workout}", exact=True)
+        )
         await expect(page).to_have_url(re.compile(r"/sessions/[a-f0-9-]+$"))
         await page.get_by_role(
             "button", name="Dumbbell Bench Press", exact=True
@@ -110,17 +111,7 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
 
 async def test_publish_preview_journey_on_phone_and_desktop(browser, browser_app):
     for width in (390, 1280):
-        context = await browser.new_context(viewport={"width": width, "height": 844})
-        await context.add_cookies(
-            [
-                {
-                    "name": "session",
-                    "value": browser_app["session_cookie"],
-                    "url": browser_app["base_url"],
-                }
-            ]
-        )
-        page = await context.new_page()
+        page = await signed_in_page(browser, browser_app, width)
         await page.goto(browser_app["base_url"] + "/programs/new")
         await page.get_by_label("Program Name").fill(f"Community Journey {width}")
         await page.get_by_role("button", name="Create Program").click()
@@ -162,7 +153,15 @@ async def test_publish_preview_journey_on_phone_and_desktop(browser, browser_app
         await expect(
             page.get_by_text("By Browser Author · Revision 1").first
         ).to_be_visible()
-        await context.close()
+        await page.context.close()
+
+
+async def create_program(page, base_url, name):
+    created = await page.request.post(
+        f"{base_url}/programs", form={"name": name}, max_redirects=0
+    )
+    assert created.status == 303
+    return base_url + created.headers["location"]
 
 
 async def test_update_withdraw_and_republish_community_listing_on_phone_and_desktop(
@@ -182,11 +181,9 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
             ]
         )
         page = await context.new_page()
-        await page.goto(browser_app["base_url"] + "/programs/new")
         name = f"Lifecycle Listing {width}"
-        await page.get_by_label("Program Name").fill(name)
-        await page.get_by_role("button", name="Create Program").click()
-        program_url = page.url
+        program_url = await create_program(page, browser_app["base_url"], name)
+        await page.goto(program_url)
         await page.get_by_role("link", name="Publish").click()
         await page.get_by_label("Public author name").fill("Lifecycle Author")
         await page.get_by_label("Strength").check()
@@ -194,8 +191,8 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
         await page.get_by_label("Sessions per week").fill("3")
         await page.get_by_role("button", name="Confirm publication").click()
         await page.goto(browser_app["base_url"] + "/programs/published")
-        await expect(page.get_by_text("Revision 1").first).to_be_visible()
         listing_card = page.locator("article").filter(has_text=name)
+        await expect(listing_card.get_by_text("Revision 1")).to_be_visible()
         await expect(
             listing_card.get_by_text("0 saves · 0 current followers")
         ).to_be_visible()
@@ -296,31 +293,17 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
     base_url = browser_app["base_url"]
 
     for width in (390, 1280):
-        author_context = await browser.new_context(
-            viewport={"width": width, "height": 844}
-        )
-        await author_context.add_cookies(
-            [
-                {
-                    "name": "session",
-                    "value": browser_app["session_cookie"],
-                    "url": base_url,
-                }
-            ]
-        )
-        author_page = await author_context.new_page()
-        await author_page.goto(base_url + "/programs/new")
+        author_page = await signed_in_page(browser, browser_app, width)
         name = f"Revision Journey {width}"
-        await author_page.get_by_label("Program Name").fill(name)
-        await author_page.get_by_role("button", name="Create Program").click()
-        program_id = author_page.url.rstrip("/").split("/")[-1]
-        await author_page.get_by_role(
-            "link", name=re.compile("Add.*Workout")
-        ).first.click()
-        await author_page.get_by_label("Workout Name").fill("Day One")
-        await author_page.get_by_label("Notes").fill("Version one notes")
-        await author_page.get_by_role("button", name="Create Workout").click()
-        await author_page.goto(f"{base_url}/programs/{program_id}")
+        program_url = await create_program(author_page, base_url, name)
+        program_id = program_url.rsplit("/", 1)[-1]
+        workout = await author_page.request.post(
+            f"{program_url}/workouts",
+            form={"name": "Day One", "notes": "Version one notes"},
+            max_redirects=0,
+        )
+        assert workout.status == 303
+        await author_page.goto(program_url)
         await author_page.get_by_role("link", name="Publish").click()
         await author_page.get_by_label("Public author name").fill("Browser Author")
         await author_page.get_by_label("Strength").check()
@@ -518,7 +501,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
             viewer_page.get_by_text("Update available", exact=False)
         ).to_have_count(0)
         await viewer_context.close()
-        await author_context.close()
+        await author_page.context.close()
 
 
 @pytest.mark.parametrize("width", [390, 1280])
@@ -527,9 +510,8 @@ async def test_exercise_bookmark_and_filtered_return(browser, browser_app, width
     page = await browser.new_page(viewport={"width": width, "height": 800})
     detail = f"{base}/discover/exercises/{browser_app['exercise_id']}"
     assert (await page.goto(detail)).status == 403
-    await page.goto(base)
-    await page.get_by_role("link", name="Sign in with Google").click()
-    await page.goto(detail)
+    await sign_in_locally(page, base)
+    assert (await page.goto(detail)).status == 200
     breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
     await expect(breadcrumb.get_by_role("link", name="Discover")).to_have_attribute(
         "href", "/discover"
@@ -575,24 +557,15 @@ async def test_program_exercise_approval(browser, browser_app):
     base = browser_app["base_url"]
     program = base + "/programs/" + browser_app["program_id"]
     workout = program + "/workouts/" + browser_app["workout_id"]
-    context = await browser.new_context(viewport={"width": 390, "height": 844})
-    await context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base,
-            }
-        ]
-    )
-    page = await context.new_page()
+    page = await signed_in_page(browser, browser_app, 390)
     await page.goto(workout)
     anchor = await page.locator("[data-workout-exercise-id]").first.get_attribute(
         "data-workout-exercise-id"
     )
     for name in ("Pool swim", "Lake swim"):
-        await page.request.post(
+        created = await page.request.post(
             base + "/exercises",
+            max_redirects=0,
             form={
                 "name": name,
                 "exercise_type": "cardio",
@@ -600,9 +573,10 @@ async def test_program_exercise_approval(browser, browser_app):
                 "instructions": "Gentle kick",
             },
         )
-        [private] = await (
-            await page.request.get(base + "/exercises/search?q=" + name)
-        ).json()
+        assert created.status == 303
+        matches = await page.request.get(base + "/exercises/search?q=" + name)
+        assert matches.status == 200
+        [private] = await matches.json()
         assert (
             await page.request.post(
                 workout + "/exercises",

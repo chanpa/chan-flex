@@ -149,6 +149,13 @@ Workers build each template once per run and share only the closed original.
 Reset and runtime installation fixtures give each SQLite test a fresh
 copy, including the installation’s account marker. PostgreSQL runs the
 real initialization in each isolated schema.
+
+Use `signed_in_page` for the seeded Playwright account. For the Local
+Developer account, call `sign_in_locally(page, base_url)` to run the local
+login and callback in the page’s request context. Keep the sign-in link in
+journeys that exercise it. Use `start_workout` for Session starts so the
+page has loaded the submission handlers before the next interaction.
+
 The Python app fixture reuses local routes with new request dependencies,
 sessions and state per case. Call `create_app` directly for startup and
 configuration checks.
@@ -156,7 +163,10 @@ configuration checks.
 For synchronous SQLite tests that inspect the result of a migration, use
 `tests.sqlite_migrations.upgrade(database, revision)` or `downgrade` with
 a disposable file under `tmp_path`. The Alembic environment starts its own
-event loop. Keep subprocesses for async tests and checks of CLI output,
+event loop. Synchronous migrations run on the worker’s main thread with
+a 60-second alarm, or 30 seconds for each browser template upgrade.
+An active alarm from the test runner takes precedence. Keep subprocesses
+for async tests and checks of CLI output,
 failure status, offline SQL or production startup.
 
 The combined `verify` check requires all groups plus the image smoke test

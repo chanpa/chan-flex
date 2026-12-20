@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+For #356, the 17 catalog cases with diagnostics took 12.88–12.99s on
+four CPUs, down from 14.52–14.79s. Serial time fell from 35.21s to
+31.76s. The comparison covered four working databases and both closed
+templates, ignoring generated IDs, timestamps and Exercise revision values
+derived from those IDs. Account details, 24 Programs, 32 Workouts, 264 Exercise
+rows, seven listings and 22 Sessions matched. The login journey still
+clicks Sign in with Google. Catalog journeys keep publication, withdrawal,
+revision adoption and equipment changes in Chromium at both widths.
+
 After #354, the four Library and reminder cases that start with a single
 Bench Press passed serially with diagnostics in 6.68s, down from 8.37s.
 The six stored prescription rows, Program roles and schedules matched the
@@ -54,6 +63,13 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+For #356, a deliberately stalled upgrade timed out after one second in
+both synchronous and async code. A real retry reached the current revision
+in the same process. The database URL, log handlers, signal handler and
+any enclosing alarm survived. All 11 upgrades in the five affected Exercise
+cases had a 60-second limit. Each of the three browser template upgrades
+had a 30-second limit.
 
 For #353, the 34 Exercise seeding and type checks passed in 3.96s on four
 CPUs, down from 6.69s. The 90 migration cases took 10.32s, down from
