@@ -335,6 +335,7 @@ def browser_diagnostics(request, monkeypatch, tmp_path_factory):
         context.on(
             "requestfailed", lambda req: log(f"{req.method} {req.url} {req.failure}")
         )
+        await context.add_init_script(path=ROOT / "e2e/chart_diagnostics.js")
         await context.tracing.start(screenshots=True, snapshots=True, sources=True)
 
     async def open_context(browser, **kwargs):
@@ -352,6 +353,15 @@ def browser_diagnostics(request, monkeypatch, tmp_path_factory):
         if index is None:
             return
         for number, page in enumerate(context.pages):
+            try:
+                chart = await page.evaluate("window.exerciseChartDiagnostic?.()")
+            except Error:
+                chart = {"status": "unavailable"}
+            if chart is not None:
+                chart["viewport"] = page.viewport_size or "unavailable"
+                (output / f"{index}-{number}-chart.json").write_text(
+                    json.dumps(chart, indent=2)
+                )
             try:
                 await page.screenshot(
                     path=output / f"{index}-{number}.png", timeout=3000
