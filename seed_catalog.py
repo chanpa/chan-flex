@@ -5,16 +5,7 @@ import asyncio
 
 from app.db.cli import AsyncSessionLocal
 from app.exercise_catalog import SELECTIONS
-from app.repositories.exercise_repo import ExerciseRepository
-
-
-async def seed_exercises(session, exercises):
-    repository = ExerciseRepository(session)
-    added = 0
-    for row in exercises:
-        if await repository.create(row, user_id=None) is not None:
-            added += 1
-    return added
+from app.services.official_exercises import seed_exercises
 
 
 async def seed(exercises):

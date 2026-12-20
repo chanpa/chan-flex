@@ -13,7 +13,7 @@ from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from alembic import command
 from app.config import load_settings
@@ -70,6 +70,18 @@ async def schema(url):
         await engine.dispose()
 
 
+async def install_exercises(url):
+    from app.exercise_catalog import DEFAULT_EXERCISES
+    from app.services.official_exercises import seed_exercises
+
+    engine = create_async_engine(url)
+    try:
+        async with async_sessionmaker(engine).begin() as session:
+            await seed_exercises(session, DEFAULT_EXERCISES)
+    finally:
+        await engine.dispose()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -95,6 +107,8 @@ def main():
         tables, revisions = asyncio.run(schema(url))
     if revisions != (ScriptDirectory.from_config(config).get_current_head(),):
         raise SystemExit("Schema does not match this image")
+    if action in ("init", "migrate"):
+        asyncio.run(install_exercises(url))
     if action == "health":
         response = httpx.get(
             "http://127.0.0.1:8001/healthz",

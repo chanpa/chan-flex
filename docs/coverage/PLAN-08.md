@@ -65,3 +65,5 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.
 
 `test_official_workout_names_match_programs_and_preserve_snapshots` compares the standalone titles with the Official Programs and sample templates. For renamed Workouts it checks that both catalog revisions retain the old titles and only the names changed.
+
+`test_discover_and_copy_installed_exercises` opens Discover as the first account on SQLite and PostgreSQL and checks every installed Exercise link before following Full Body A/B or copying Knee Tendon Conditioning.

@@ -31,11 +31,14 @@ import sqlite3
 
 import httpx
 from itsdangerous import TimestampSigner
+from app.exercise_catalog import DEFINITIONS
 
 assert os.getuid() != 0
 with sqlite3.connect("/data/chanflex.db") as db:
     db.execute("INSERT INTO users (id,google_id,email) VALUES ('1','smoke','test@example.test')")
-    assert db.execute("SELECT id FROM exercises WHERE name = 'Barbell Squat'").fetchone() is None
+    installed = db.execute("SELECT official_key, id FROM exercises WHERE is_shared AND NOT is_archived").fetchall()
+    assert sorted(key for key, _ in installed) == sorted(row["key"] for row in DEFINITIONS)
+    assert db.execute("SELECT count(*) FROM programs").fetchone() == (0,)
 
 with httpx.Client(base_url="http://127.0.0.1:8001", headers={"Host":"flex.chanpalizer.com"}) as client:
     assert "/auth/login" in client.get("/").raise_for_status().text
@@ -47,8 +50,12 @@ with httpx.Client(base_url="http://127.0.0.1:8001", headers={"Host":"flex.chanpa
     # Sign in the disposable account without contacting Google.
     session = base64.b64encode(json.dumps({"user_id": "1"}).encode())
     client.cookies.set("session", TimestampSigner(os.environ["SECRET_KEY"]).sign(session).decode())
+    preview = client.get("/discover/exercises?search=Barbell+Squat").raise_for_status()
+    assert "/discover/exercises/" + dict(installed)["Barbell Squat"] in preview.text
     followed = client.post("/programs/discover/full-body-ab/follow")
     assert followed.status_code == 303, followed.text
+    with sqlite3.connect("/data/chanflex.db") as db:
+        assert set(db.execute("SELECT official_key, id FROM exercises")) == set(installed)
     assert "Full Body A/B" in client.get(followed.headers["location"]).raise_for_status().text
 PY
 docker compose up --force-recreate --pull never --wait --wait-timeout 60

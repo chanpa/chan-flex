@@ -14,7 +14,7 @@ from app.services.exercise_revisions import official_id
 
 async def test_one_definition_reaches_discover(client, db_session):
     from app.exercise_catalog import DEFINITIONS, catalog_rows
-    from seed_catalog import seed_exercises
+    from app.services.official_exercises import seed_exercises
 
     row = {
         "key": "incline-fly",

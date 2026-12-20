@@ -53,6 +53,23 @@ curl -fsS -H 'Host: flex.chanpalizer.com' http://127.0.0.1:8001/healthz
 curl -fsS -H 'Host: flex.chanpalizer.com' http://127.0.0.1:8001/static/styles.css -o /dev/null
 ```
 
+Both `init` and `migrate` install missing active Official Exercises after
+schema upgrade, including when the revision is already current. Discover
+has the full catalog before anyone follows a Program or copies a Workout.
+Personal sample Programs stay in development. Startup, `check` and health
+checks leave the catalog unchanged.
+
+If catalog installation fails, keep writers stopped. The command exits
+unsuccessfully and rolls back that catalog transaction. Schema changes
+may already have committed. For a binding conflict, inspect the reported
+key and reserved ID against the backup and [identity rules](adr/0012-bind-official-exercise-keys.md).
+Preserve ownership and existing references. Resolve the cause on a copy
+before touching live data. For a manual installation with an initialized
+schema and verified backup, retry with
+`docker compose run --rm app python -m app.runtime migrate` and repeat the
+checks above. Never repeat `init` on a populated database. For managed
+upgrades follow [rollout recovery and retry](rollout.md).
+
 Expect a healthy service and JSON status ok. Inspect `docker compose logs app`
 on failure. Startup checks the Alembic revision without migrating. For an
 existing installation the separate `python -m app.runtime migrate` command

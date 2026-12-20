@@ -2,6 +2,13 @@ import subprocess
 import sys
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from app.application import create_app
+from app.exercise_catalog import DEFINITIONS
+from app.services.exercise_revisions import official_id
 
 
 def run(environment, action):
@@ -103,3 +110,108 @@ with TestClient(app) as client:
     assert result.returncode == 0, result.stderr
     assert "client_id=process-client" in result.stdout
     assert "redirect_uri=https%3A%2F%2Fexample.test%2Fprocess-client" in result.stdout
+
+
+@pytest.fixture
+async def installation(production, migration_url, monkeypatch):
+    production["DATABASE_URL"] = migration_url
+    result = run(production, "init")
+    assert result.returncode == 0, result.stderr
+    monkeypatch.setenv("DATABASE_URL", migration_url)
+    engine = create_async_engine(migration_url)
+    try:
+        yield engine
+    finally:
+        await engine.dispose()
+
+
+async def test_runtime_provisions_official_exercises(production, installation):
+    async def installed():
+        async with installation.connect() as db:
+            rows = await db.execute(
+                text("""
+                SELECT official_key, id FROM exercises
+                WHERE is_shared AND NOT is_archived AND created_by IS NULL
+            """)
+            )
+            return sorted(rows.all())
+
+    initial = await installed()
+    assert [key for key, _ in initial] == sorted(row["key"] for row in DEFINITIONS)
+    async with installation.begin() as db:
+        assert await db.scalar(text("SELECT count(*) FROM programs")) == 0
+        params = {"id": initial[0].id}
+        await db.execute(
+            text("DELETE FROM exercise_muscles WHERE exercise_id=:id"), params
+        )
+        await db.execute(text("DELETE FROM exercises WHERE id=:id"), params)
+    assert run(production, "check").returncode == 0
+    with TestClient(create_app()) as client:
+        assert client.get("/healthz").json() == {"status": "ok"}
+    assert await installed() == initial[1:]
+    for _ in range(2):
+        result = run(production, "migrate")
+        assert result.returncode == 0, result.stderr
+        assert await installed() == initial
+
+
+async def test_failed_migration_rolls_back_exercises_and_allows_retry(
+    production, installation
+):
+    # Leave the final reserved ID occupied after earlier additions can succeed.
+    key = DEFINITIONS[-1]["key"]
+    reserved = official_id(key)
+    async with installation.begin() as db:
+        await db.execute(text("DELETE FROM exercise_muscles"))
+        await db.execute(
+            text("DELETE FROM exercises WHERE id <> :id"), {"id": reserved}
+        )
+        await db.execute(text("UPDATE exercises SET official_key=NULL"))
+    failed = run(production, "migrate")
+    assert failed.returncode != 0
+    assert key in failed.stderr and reserved in failed.stderr
+    async with installation.begin() as db:
+        assert await db.scalar(text("SELECT count(*) FROM exercises")) == 1
+        assert await db.scalar(text("SELECT count(*) FROM exercise_muscles")) == 0
+        await db.execute(text("DELETE FROM exercises"))
+    retry = run(production, "migrate")
+    assert retry.returncode == 0, retry.stderr
+    async with installation.connect() as db:
+        assert await db.scalar(text("SELECT count(*) FROM exercises")) == len(
+            DEFINITIONS
+        )
+
+
+async def test_discover_and_copy_installed_exercises(installation, login_as):
+    async with installation.begin() as db:
+        await db.execute(
+            text(
+                "INSERT INTO users (id,google_id,email) VALUES ('1','1','test@example.org')"
+            )
+        )
+        ids = set(await db.scalars(text("SELECT id FROM exercises")))
+    with TestClient(create_app(), follow_redirects=False) as client:
+        login_as(client, "1")
+        pages = "".join(
+            client.get(f"/discover/exercises?limit=100&offset={offset}")
+            .raise_for_status()
+            .text
+            for offset in range(0, len(ids), 100)
+        )
+        assert all(f"/discover/exercises/{exercise_id}" in pages for exercise_id in ids)
+        follow = client.post("/discover/programs/full-body-ab/follow")
+        assert follow.status_code == 303, follow.text
+        copy = client.post("/discover/workouts/tendon-knee/copy", data={"revision": 1})
+        assert copy.status_code == 303, copy.text
+    async with installation.connect() as db:
+        assert set(await db.scalars(text("SELECT id FROM exercises"))) == ids
+        choices = (
+            await db.execute(
+                text("""
+            SELECT w.program_id, we.exercise_id FROM workouts w
+            JOIN workout_exercises we ON we.workout_id=w.id
+        """)
+            )
+        ).all()
+        assert {program is None for program, _ in choices} == {True, False}
+        assert all(exercise_id in ids for _, exercise_id in choices)
