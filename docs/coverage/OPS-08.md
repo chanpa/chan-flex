@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+For #348, `test_mobile_hold_and_cardio` passed 12 runs with diagnostics
+enabled, six at a time. Both tabs and the server advanced together through
+preparation, the target, overtime and three one-second holds. Rest used
+real time. Comparing stored prescriptions across all 21 alternatives cases
+found the same Exercises, order, options, targets and set counts before
+and after seeding the repeated setups. The editor journey still adds
+alternatives at both widths.
+
 For #346, the seven Chromium groups collected 21, 11, 21, 7, 19, 18 and 19
 cases. The combined node IDs matched all 116 cases exactly once.
 `test_official_program_discovery_from_programs` now reports each account
@@ -38,6 +46,19 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+For #348, 203 HTTP and database cases took 13.55s after reusing route
+registration, down from 26.51s. All 138 workflow cases passed in 10.88s
+with static simulator reads through jq and 14.35s with Python alone.
+`test_staged_batch_change` checks both simulator files trigger the workflow
+and cancellation tests. `test_verification_cache` and
+`test_focused_cache_never_substitutes_for_full_verification` exercise the
+combined target, including invalidation and recovery after failure.
+
+After #351, comparing collected node IDs matched all 876 Python and
+117 browser cases once each across the CI groups. The seven new or
+modified cases from that PR passed serially with diagnostics in 8.06s.
+Their three modules passed together in 8.24s on four workers (31 cases).
 
 For #346, the source, migrations, tooling and publication selections
 collected 572, 90, 137 and 73 cases. The combined node IDs matched all 872 Python cases

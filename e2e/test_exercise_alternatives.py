@@ -10,14 +10,14 @@ from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db.models import Exercise, Program, User, Workout
+from app.db.models import Exercise, Program, User, Workout, WorkoutExercise
 from app.db.models.exercise import ExerciseMuscle
 from app.exercise_catalog import DEFAULT_EXERCISES
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
-def prepare_workout(database_url, name, *, personal=False):
+def prepare_workout(database_url, name, *, personal=False, positions=()):
     engine = create_engine(database_url)
     with Session(engine) as db:
         author = db.query(User).filter_by(email="playwright@example.test").one()
@@ -55,6 +55,18 @@ def prepare_workout(database_url, name, *, personal=False):
                         },
                     )
                 )
+        for position, options in enumerate(positions, start=1):
+            for index, (label, prescription) in enumerate(options.items()):
+                exercise = db.query(Exercise).filter_by(name=label).one()
+                db.add(
+                    WorkoutExercise(
+                        workout=workout,
+                        exercise=exercise,
+                        position=position,
+                        option_index=index,
+                        **prescription,
+                    )
+                )
         db.commit()
         cookie = (
             TimestampSigner("playwright-test-secret")
@@ -77,6 +89,10 @@ async def prescribe(page, name, *, alternative=False, sets=1, reps=5, duration=N
         await page.locator("#target-sets").fill(str(sets))
         await page.locator("#target-reps").fill(str(reps))
     await page.get_by_role("button", name="Add to Workout").click()
+    await expect_prescription(page, name)
+
+
+async def expect_prescription(page, name):
     await expect(
         page.get_by_role("button", name=f"Remove {name}", exact=True)
     ).to_be_visible()
@@ -194,6 +210,7 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     workout = page.url
     await expect(page.get_by_role("link", name="View Workout Progress")).to_be_visible()
     await page.get_by_role("button", name="Start").click()
+    await page.wait_for_load_state("domcontentloaded")
     pending = page.locator("[data-pending-choice]")
     await expect(pending).to_have_count(2)
     assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -311,8 +328,17 @@ SQUAT, ROW, DONE = "Goblet Squat", "Barbell Row", "Deadlift"
 @asynccontextmanager
 async def session_to_reorder(browser, browser_app, name, *, row_sets=1):
     base = browser_app["base_url"]
+    # Drag and response ordering tests start from the same five prescriptions.
+    # The follow journey above builds its alternatives through the editor.
+    strength = dict(sets=1, reps=5, rest_seconds=90)
+    positions = (
+        {PRESS: strength, CHOICE: dict(strength, reps=8)},
+        {SQUAT: strength},
+        {ROW: dict(strength, sets=row_sets)},
+        {DONE: strength},
+    )
     program, workout, cookie = prepare_workout(
-        browser_app["database_url"], name, personal=True
+        browser_app["database_url"], name, personal=True, positions=positions
     )
     plan = f"{base}/programs/{program}/workouts/{workout}"
     context = await browser.new_context(viewport={"width": 1280, "height": 1800})
@@ -320,11 +346,10 @@ async def session_to_reorder(browser, browser_app, name, *, row_sets=1):
     page.set_default_timeout(5000)
     await page.context.add_cookies([{"name": "session", "value": cookie, "url": base}])
     await page.goto(plan)
-    await prescribe(page, PRESS)
-    await prescribe(page, CHOICE, alternative=True, reps=8)
-    for exercise in (SQUAT, ROW, DONE):
-        await prescribe(page, exercise, sets=row_sets if exercise == ROW else 1)
+    for exercise in (PRESS, CHOICE, SQUAT, ROW, DONE):
+        await expect_prescription(page, exercise)
     await page.get_by_role("button", name="Start").click()
+    await page.wait_for_load_state("domcontentloaded")
     cards = page.locator("[data-exercise-card]")
     await cards.last.get_by_role("button", name="Complete set 1").click()
     await expect(cards.last).to_have_attribute("data-completed", "")
@@ -596,8 +621,16 @@ async def test_choice_and_completion_while_drag_and_first_set_replies_wait(
 @asynccontextmanager
 async def cardio_session(browser, browser_app, name):
     base = browser_app["base_url"]
+    walk = dict(sets=None, reps=None, targets={"duration": 600})
+    ride = dict(sets=None, reps=None, targets={"duration": 1200})
     program, workout, cookie = prepare_workout(
-        browser_app["database_url"], name, personal=True
+        browser_app["database_url"],
+        name,
+        personal=True,
+        positions=(
+            {"Outdoor Walking": walk, "Cycling": ride},
+            {"Treadmill Walking": walk},
+        ),
     )
     context = await browser.new_context()
     page = await context.new_page()
@@ -605,10 +638,10 @@ async def cardio_session(browser, browser_app, name):
     page.on("dialog", lambda dialog: dialog.accept())
     await page.context.add_cookies([{"name": "session", "value": cookie, "url": base}])
     await page.goto(f"{base}/programs/{program}/workouts/{workout}")
-    await prescribe(page, "Outdoor Walking", duration="00:10:00")
-    await prescribe(page, "Cycling", alternative=True, duration="00:20:00")
-    await prescribe(page, "Treadmill Walking", duration="00:10:00")
+    for exercise in ("Outdoor Walking", "Cycling", "Treadmill Walking"):
+        await expect_prescription(page, exercise)
     await page.get_by_role("button", name="Start").click()
+    await page.wait_for_load_state("domcontentloaded")
     cards = page.locator("[data-exercise-card]")
     await cards.first.get_by_role("button", name="Cycling").click()
     await cards.first.get_by_role("button", name="Start timer").click()

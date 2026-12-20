@@ -1,4 +1,5 @@
 import re
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from playwright.async_api import expect
@@ -10,7 +11,7 @@ from app.db.models import Exercise, WorkoutExercise
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
-async def repeat_left_hold(page):
+async def repeat_left_hold(page, advance):
     await page.reload()
     left = (
         page.locator("[data-set-url]")
@@ -19,12 +20,14 @@ async def repeat_left_hold(page):
     )
     await left.get_by_label("Preparation").fill("0")
     await left.get_by_text("Start hold").click()
+    await expect(left.get_by_text("Pause hold")).to_be_visible()
+    await advance(1)
     await expect(left.get_by_text("Hold · 0:01")).to_be_visible()
     await left.get_by_text("Stop hold").click()
     await expect(left.get_by_text("Stopped · 0:01")).to_be_visible()
 
 
-async def test_mobile_hold_and_cardio(browser, browser_app):
+async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     base = browser_app["base_url"]
     workout = browser_app["workout_id"]
     engine = create_engine(browser_app["database_url"])
@@ -71,6 +74,19 @@ async def test_mobile_hold_and_cardio(browser, browser_app):
         viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
     )
     page = await context.new_page()
+    # Drive both tabs and the server through the same timer boundaries.
+    # Start on a blank page so pausing the clock runs no application timers.
+    now = datetime.now(timezone.utc)
+    await page.clock.install(time=now - timedelta(minutes=1))
+    await page.clock.pause_at(now)
+    now_ns = int(now.timestamp() * 1_000_000_000)
+    monkeypatch.setattr("app.services.cardio_timers.time_ns", lambda: now_ns)
+
+    async def advance(seconds):
+        nonlocal now_ns
+        now_ns += seconds * 1_000_000_000
+        await page.clock.run_for(seconds * 1000)
+
     await page.context.add_cookies(
         [dict(name="session", value=browser_app["session_cookie"], url=base)]
     )
@@ -80,6 +96,7 @@ async def test_mobile_hold_and_cardio(browser, browser_app):
     await expect(page).to_have_url(f"{base}/sessions")
     await page.goto(f"{base}/programs/{browser_app['program_id']}/workouts/{workout}")
     await page.get_by_role("button", name="Start").click()
+    await page.wait_for_load_state("domcontentloaded")
     rows = page.locator("[data-set-url]").filter(
         has=page.locator("[name=duration_seconds]")
     )
@@ -99,7 +116,9 @@ async def test_mobile_hold_and_cardio(browser, browser_app):
     initial = await page.locator("#elapsed-time").inner_text()
     await left.get_by_text("Start hold").click()
     await expect(left.get_by_text("Preparing · 0:01")).to_be_visible()
+    await advance(1)
     await expect(left.get_by_text("Hold · 0:02")).to_be_visible()
+    await advance(3)
     await expect(left.get_by_text("Overtime · +0:01")).to_be_visible()
     assert sorted(await page.evaluate("window.cues")) == [
         "tone",
@@ -134,11 +153,11 @@ async def test_mobile_hold_and_cardio(browser, browser_app):
     await expect(seconds).to_have_value(re.compile("[1-9]\\d*"))
     assert int(await seconds.input_value()) >= 3
     await expect(left.get_by_text("Rest ·", exact=False)).to_be_hidden()
-    await repeat_left_hold(stale)
+    await repeat_left_hold(stale, advance)
     await page.get_by_text("Resume timer").click()
     await expect(clock).to_have_text("Stopped · 0:01")
     await expect(seconds).to_have_value("1")
-    await repeat_left_hold(stale)
+    await repeat_left_hold(stale, advance)
     await left.locator("[data-set-action]").click()
     await expect(left.get_by_role("status")).to_contain_text("Refresh")
     await page.reload()
@@ -148,7 +167,7 @@ async def test_mobile_hold_and_cardio(browser, browser_app):
     await page.get_by_text("Resume timer").click()
     await expect(page.get_by_text("Pause timer")).to_be_visible()
     await expect(seconds).to_have_value("7")
-    await repeat_left_hold(stale)
+    await repeat_left_hold(stale, advance)
     await right.get_by_text("Resume hold").click()
     await expect(right.get_by_text("Pause hold")).to_be_visible()
     await expect(seconds).to_have_value("7")
@@ -158,6 +177,9 @@ async def test_mobile_hold_and_cardio(browser, browser_app):
     assert "7 seconds" in (await review.value).message
     await expect(seconds).to_be_editable()
     await expect(left.locator("[data-rest]")).to_be_hidden()
+    # Rest uses the actual set completion timestamp.
+    await page.clock.set_system_time(datetime.now(timezone.utc))
+    await page.clock.resume()
     await seconds.fill("8")
     await left.locator("[name=weight_kg]").fill("12")
     await left.locator("[data-set-action]").dblclick()

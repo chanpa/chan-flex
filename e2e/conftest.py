@@ -6,14 +6,15 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
-from functools import cache
 from pathlib import Path
-from urllib.error import URLError
+from threading import Thread
 from urllib.request import urlopen
 
 import pytest
 import pytest_asyncio
+import uvicorn
 from itsdangerous import TimestampSigner
 from playwright.async_api import async_playwright
 from sqlalchemy import create_engine
@@ -22,6 +23,8 @@ from sqlalchemy.orm import Session
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from app.application import create_app  # noqa: E402
+from app.config import Settings  # noqa: E402
 from app.db.models import (  # noqa: E402
     Exercise,
     Program,
@@ -38,6 +41,7 @@ from app.db.models.exercise import (  # noqa: E402
     ExerciseType,
 )
 from app.services.timezones import local_datetime  # noqa: E402
+from tests.database_templates import shared_template  # noqa: E402
 
 SECRET_KEY = "playwright-test-secret"
 
@@ -62,20 +66,7 @@ async def browser(chromium, browser_diagnostics):
             await context.close()
 
 
-@pytest.fixture(scope="session")
-def database_template(tmp_path_factory):
-    # Each worker builds only the migration paths it needs. Never serve a
-    # template directly; browser modules write to independent copies.
-    @cache
-    def template(fresh):
-        return build_database(tmp_path_factory, fresh=fresh)
-
-    return template
-
-
-def build_database(tmp_path_factory, *, fresh):
-    temp_dir = tmp_path_factory.mktemp("playwright")
-    database_path = temp_dir / "playwright.db"
+def build_database(database_path, *, fresh):
     db_engine = create_engine(f"sqlite:///{database_path}")
     database_url = f"sqlite+aiosqlite:///{database_path}"
 
@@ -100,22 +91,26 @@ def build_database(tmp_path_factory, *, fresh):
         )
         db.add(user)
         db.commit()
-        user_id = user.id
 
     db_engine.dispose()
     if not fresh:
         upgrade("head")
-    return database_path, user_id
 
 
 @pytest.fixture(scope="module")
-def browser_app(tmp_path_factory, request, database_template):
-    template, user_id = database_template(getattr(request, "param", None) == "fresh")
+def browser_app(tmp_path_factory, worker_id, request):
+    fresh = getattr(request, "param", None) == "fresh"
+    template = shared_template(
+        tmp_path_factory,
+        worker_id,
+        "fresh" if fresh else "upgraded",
+        lambda path: build_database(path / "playwright.db", fresh=fresh),
+    )
     database_path = tmp_path_factory.mktemp("app") / "playwright.db"
-    shutil.copyfile(template, database_path)
+    shutil.copyfile(template / "playwright.db", database_path)
     db_engine = create_engine(f"sqlite:///{database_path}")
     with Session(db_engine) as db:
-        user = db.get(User, user_id)
+        user = db.query(User).filter_by(google_id="playwright-user").one()
         exercise = Exercise(
             name="Playwright Bench Press",
             category=ExerciseCategory.STRENGTH,
@@ -270,51 +265,7 @@ def browser_app(tmp_path_factory, request, database_template):
 
     db_engine.dispose()
 
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-
-    base_url = f"http://127.0.0.1:{port}"
-    environment = os.environ.copy()
-    environment.update(
-        {
-            "ADMIN_EMAIL": "admin@example.test",
-            "DATABASE_URL": f"sqlite+aiosqlite:///{database_path}",
-            "SECRET_KEY": SECRET_KEY,
-        }
-    )
-    server = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "uvicorn",
-            "app.main:app",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            str(port),
-            "--no-access-log",
-        ],
-        cwd=ROOT,
-        env=environment,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-
-    try:
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline:
-            if server.poll() is not None:
-                raise RuntimeError("Playwright test server exited before starting")
-            try:
-                with urlopen(f"{base_url}/healthz", timeout=1) as response:
-                    if response.status == 200:
-                        break
-            except OSError, URLError:
-                time.sleep(0.1)
-        else:
-            raise RuntimeError("Playwright test server did not become ready")
-
+    with serve_browser_app(database_path) as base_url:
         cookie_data = base64.b64encode(json.dumps({"user_id": user_id}).encode("utf-8"))
         session_cookie = TimestampSigner(SECRET_KEY).sign(cookie_data).decode("utf-8")
         yield {
@@ -332,13 +283,41 @@ def browser_app(tmp_path_factory, request, database_template):
             "active_session_id": active_session_id,
             "active_set_id": active_set_id,
         }
-    finally:
-        server.terminate()
+
+
+@contextmanager
+def serve_browser_app(database_path):
+    settings = Settings(
+        production=False,
+        provider="local",
+        secret_key=SECRET_KEY,
+        database_url=f"sqlite+aiosqlite:///{database_path}",
+    )
+    server = uvicorn.Server(
+        uvicorn.Config(
+            create_app(settings), log_config=None, timeout_graceful_shutdown=3
+        )
+    )
+    # Keep the socket bound between selecting a port and starting Uvicorn.
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        base_url = f"http://127.0.0.1:{sock.getsockname()[1]}"
+        thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
         try:
-            server.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            server.kill()
-            server.wait(timeout=5)
+            deadline = time.monotonic() + 15
+            while not server.started:
+                if not thread.is_alive() or time.monotonic() >= deadline:
+                    raise RuntimeError("Playwright test server did not start")
+                time.sleep(0.01)
+            with urlopen(f"{base_url}/healthz", timeout=5) as response:
+                assert response.status == 200
+            yield base_url
+        finally:
+            server.should_exit = True
+            thread.join(timeout=5)
+            if thread.is_alive():
+                raise RuntimeError("Playwright test server did not stop")
 
 
 @pytest.fixture(autouse=True)

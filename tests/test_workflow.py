@@ -96,20 +96,20 @@ def test_verification_cache(tmp_path, repo):
     repo(*cmd)
     repo(*cmd)
     log = tmp_path / ".git/log"
-    assert log.read_text().splitlines() == ["test", "test-e2e"]
+    assert log.read_text().splitlines() == ["test-full"]
     (tmp_path / "uv.lock").touch()
     assert repo(*cmd, check=False).returncode
     repo("git", "add", ".")
     repo("git", "commit", "-m", "second")
     repo(*cmd)
-    assert len(log.read_text().splitlines()) == 4
+    assert log.read_text().splitlines() == ["test-full"] * 2
     (tmp_path / ".git/version").write_text("v2")
     failure = tmp_path / ".git/fail"
     failure.touch()
     assert repo(*cmd, check=False).returncode
     failure.unlink()
     repo(*cmd)
-    assert log.read_text().splitlines()[4:] == ["test", "test", "test-e2e"]
+    assert log.read_text().splitlines()[2:] == ["test-full", "test-full"]
 
 
 def test_story_evidence(tmp_path):
@@ -220,7 +220,8 @@ def tracker(tmp_path, repo):
     repo("git", "push", "origin", "main")
     sha = repo("git", "rev-parse", "HEAD").stdout.strip()
     gh = tmp_path / "gh"
-    gh.write_text((ROOT / "tests/batch_gh.py").read_text())
+    (tmp_path / "batch_gh.py").write_text((ROOT / "tests/batch_gh.py").read_text())
+    gh.write_text((ROOT / "tests/batch_gh.sh").read_text())
     gh.chmod(0o755)
     db = {
         "issues/100": {"number": 100},

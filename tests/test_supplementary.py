@@ -20,15 +20,17 @@ async def save(client, path, **data):
     assert response.status_code == 303, response.text
 
 
+async def log_first_set(client, session):
+    url = re.search(r'data-set-url="([^"]+)"', (await client.get(session)).text)[1]
+    assert (
+        await client.post(url + "/log", data={"reps_completed": "6", "weight_kg": "20"})
+    ).is_success
+
+
 async def finish(client, path, empty=False):
     session = (await client.post(path + "/start")).headers["location"]
     if not empty:
-        url = re.search(r'data-set-url="([^"]+)"', (await client.get(session)).text)[1]
-        assert (
-            await client.post(
-                url + "/log", data={"reps_completed": "6", "weight_kg": "20"}
-            )
-        ).is_success
+        await log_first_set(client, session)
     assert (await client.post(session + "/finish")).status_code == 303
     return session
 
@@ -324,7 +326,7 @@ async def test_visible_workout_numbers_and_roles(client, workout_with_exercise):
         "location"
     ]
     assert (await client.post(middle + "/archive")).status_code == 303
-    await client.post(collection, data={"name": "Next"})
+    assert (await client.post(collection, data={"name": "Next"})).status_code == 303
     extra = (
         await client.post(
             collection, data={"name": "Mobility", "role": "supplementary"}
@@ -337,7 +339,7 @@ async def test_visible_workout_numbers_and_roles(client, workout_with_exercise):
         return re.findall(r"data-workout-number[^>]*\s*>\s*(\d+)", html)
 
     assert await numbers() == ["1", "2"]
-    await client.post(middle + "/restore")
+    assert (await client.post(middle + "/restore")).status_code == 303
     assert await numbers() == ["1", "2", "3"]
     assert (
         await client.post(collection, data={"name": "Bad", "role": "other"})
@@ -355,9 +357,8 @@ async def test_remove_to_library(client, workout_with_exercise, db_session):
     assert "Remove from Program" in (await client.get(path)).text
     session = (await client.post(path + "/start")).headers["location"]
     assert (await client.post(path + "/remove")).status_code == 409
-    url = re.search(r'data-set-url="([^"]+)"', (await client.get(session)).text)[1]
-    await client.post(url + "/log", data={"reps_completed": "6", "weight_kg": "20"})
-    await client.post(session + "/finish")
+    await log_first_set(client, session)
+    assert (await client.post(session + "/finish")).status_code == 303
     assert (await client.post(path + "/remove")).status_code == 303
     assert (await client.get(path)).status_code == 404
     assert "Regression Exercise" in (await client.get(library)).text

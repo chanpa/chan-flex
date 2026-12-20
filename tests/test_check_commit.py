@@ -77,6 +77,7 @@ def check_commit():
         "scripts/focused_browser.py",
         "scripts/change_scope.py",
         "tests/batch_gh.py",
+        "tests/batch_gh.sh",
     ],
 )
 def test_staged_batch_change(checkout, path):
