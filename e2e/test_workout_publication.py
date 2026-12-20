@@ -177,7 +177,7 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
     assert metadata["y"] >= back_box["y"] + back_box["height"] + 20
     actions = page.get_by_role("region", name="Workout actions")
     controls = actions.locator("button, select")
-    await expect(controls).to_have_count(5)
+    await expect(controls).to_have_count(6)
     assert await controls.evaluate_all(
         """controls => controls.every((node, i) => {
                     const box = node.getBoundingClientRect();
@@ -226,14 +226,12 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
             await page.get_by_label("Destination Program").select_option(
                 label=f"{name} {width}"
             )
+        await page.get_by_label("Program role").select_option("supplementary")
         await button("Add to Program").click()
         assert page.url.startswith(plan + "/workouts/")
-        assert (
-            await post(
-                page.url + "/edit",
-                form={"name": "Practice", "role": "supplementary"},
-            )
-        ).ok
+        await expect(
+            page.get_by_text("Supplementary Workout", exact=True)
+        ).to_be_visible()
         assert (
             await post(page.url + "/reminder", form={"mode": "days", "every": 3})
         ).ok
@@ -433,3 +431,34 @@ async def test_program_preview_alternatives(browser, browser_app, width):
     await options.first.get_by_text("Instructions", exact=True).click()
     await expect(options.first.get_by_role("listitem")).to_have_count(4)
     assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+async def test_remove_supplementary_workout(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await browser.new_page(viewport={"width": 390, "height": 844})
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
+    )
+    plan = (
+        await page.request.post(base + "/programs", form={"name": "Test rotation"})
+    ).url
+    await page.goto(plan + "/workouts/new")
+    await page.get_by_label("Workout Name").fill("Optional mobility")
+    await (
+        page.locator("form")
+        .filter(has_text="Create Workout")
+        .get_by_label("Program role")
+        .select_option("supplementary")
+    )
+    await page.get_by_role("button", name="Create Workout").click()
+    await page.get_by_role("link", name="Test rotation").click()
+    await expect(page.get_by_text("Supplementary Workouts", exact=True)).to_be_visible()
+    await expect(page.locator("[data-workout-number]")).to_have_count(0)
+    await page.get_by_role("link", name="Optional mobility").click()
+    page.once("dialog", lambda dialog: dialog.accept())
+    await page.get_by_role("button", name="Remove from Program").click()
+    await expect(page).to_have_url(plan)
+    await expect(page.get_by_text("Optional mobility")).to_have_count(0)
+    await page.goto(base + "/workouts")
+    await expect(page.get_by_role("link", name="Optional mobility")).to_be_visible()
+    await page.close()

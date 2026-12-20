@@ -22,4 +22,4 @@
 
 `test_private_standalone_resume_and_archived_workout_history` blocks Library archival during training, preserves the finished record and rejects another start after archival.
 
-`test_remove_to_library` verifies that removal blocks an active session, clears weekday scheduling, keeps the prescription in Library and the completed session in history and Program progress, and leaves the Program archive empty. The browser confirmation and reminder clearing need separate verification.
+`test_remove_to_library` verifies that removal blocks an active session, clears weekday scheduling, keeps the prescription in Library and the completed session in history and Program progress, and leaves the Program archive empty. `test_remove_scheduled_supplementary` checks that the reminder and role are cleared without archiving. On a phone, `test_remove_supplementary_workout` accepts the removal prompt and finds the Workout in Library.

@@ -374,3 +374,18 @@ async def test_remove_to_library(client, workout_with_exercise, db_session):
         plan + "/workouts/copy", data={"source_id": workout_id, "role": "supplementary"}
     )
     assert "Supplementary Workout" in (await client.get(copy.headers["location"])).text
+
+
+async def test_remove_scheduled_supplementary(
+    client, workout_with_exercise, db_session
+):
+    workout = workout_with_exercise["workout"]
+    path = await optional(client, workout)
+    await save(client, path, mode="days", every=3)
+    await db_session.refresh(workout)
+    assert workout.reminder
+    assert (await client.post(path + "/remove")).status_code == 303
+    await db_session.refresh(workout)
+    assert workout.reminder is None
+    assert workout.role is None
+    assert not workout.is_archived
