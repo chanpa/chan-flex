@@ -1971,3 +1971,32 @@ async def test_reserved_choice_reuses_bound_id_after_rename(
     assert choice.reviewed_exercise["id"] == "original"
     assert choice.seconds == 30
     assert "original" in (await client.get("/discover/exercises?isometric=true")).text
+
+
+async def test_follow_original_official_name_after_correction(
+    client, db_session, listing, user, monkeypatch
+):
+    from app.exercise_catalog import DEFAULT_EXERCISES_BY_NAME, DEFAULT_EXERCISES_BY_ID
+    from app.services.official_exercises import seed_exercises
+
+    name = "Dumbbell Bench Press"
+    original = DEFAULT_EXERCISES_BY_NAME[name]
+    corrected = dict(original, name="Flat Dumbbell Press", requirements=["dumbbell"])
+    monkeypatch.delitem(DEFAULT_EXERCISES_BY_NAME, name)
+    monkeypatch.setitem(DEFAULT_EXERCISES_BY_NAME, corrected["name"], corrected)
+    monkeypatch.setitem(DEFAULT_EXERCISES_BY_ID, original["id"], corrected)
+    db_session.add(Exercise(id="local", official_key=name, name=name))
+    await db_session.commit()
+    await seed_exercises(db_session, [corrected])
+    await db_session.commit()
+
+    followed = await client.post(follow_url(listing))
+    assert followed.status_code == 303
+    copy = await ProgramRepository(db_session).get_by_id(
+        followed.headers["location"].split("/")[-1], user.id
+    )
+    choice = copy.workouts[0].exercises[0]
+    assert choice.exercise_id == "local"
+    assert choice.prescribed_name == name
+    assert choice.published_equipment["requirements"] == ["bench", "dumbbell"]
+    assert await db_session.get(Exercise, original["id"]) is None

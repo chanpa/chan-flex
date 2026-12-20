@@ -22,8 +22,8 @@ class Definition(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     key: Text
     name: Text = Field(max_length=100)
-    description: Text
-    instructions: Text
+    description: Text | None
+    instructions: Text | None
     video_url: str = Field(
         max_length=500, pattern=r"^(https://www\.youtube\.com/watch\?v=[\w-]+)?$"
     )
