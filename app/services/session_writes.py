@@ -482,7 +482,7 @@ class SessionWrites:
 
         discard_pending_choices(session, recorded[0] if recorded else None)
         session.notes = form.get("notes") or None
-        session.finished_at = datetime.now(timezone.utc)
+        session.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await program_runs.finish_session(self.db, session)
         await visits.transition(self.db, session)
         await self.db.commit()

@@ -47,20 +47,11 @@ from app.services.equipment import (
 from app.services.exercise_revisions import reviewed_exercise
 from app.services.exercise_publication import publication, Release
 from app.services.user_writes import lock_user_writes
-from app.services.muscles import MUSCLE_ROLE_COLORS
+from app.services.muscles import MUSCLE_ROLE_COLORS, muscle_palette
 from app.services.workout_views import workout_exercise_selection
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 catalog_router = APIRouter(prefix="/discover", tags=["discover"])
-
-
-def _muscle_palette(exercise):
-    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
-    for exercise_muscle in exercise.muscles:
-        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
-            exercise_muscle.role
-        ]
-    return muscle_colors
 
 
 def _equipment_context(selected):
@@ -153,7 +144,7 @@ async def list_exercises(
                     )
                 )
             ),
-            "muscle_palette": _muscle_palette,
+            "muscle_palette": muscle_palette,
             "personal": personal,
             "archived": personal and archived,
             "exercises": exercises,
@@ -268,7 +259,7 @@ async def exercise_collection(
         {
             "destination": "Saved" if saved else "Published",
             "content_type": "Exercises",
-            "muscle_palette": _muscle_palette,
+            "muscle_palette": muscle_palette,
             "movements": [
                 item
                 for item in await db.scalars(query)
@@ -443,7 +434,7 @@ def _detail(
         selected = (
             [NONE] if exercise.requirements == [] else exercise.requirements or []
         )
-    muscle_colors = _muscle_palette(exercise)
+    muscle_colors = muscle_palette(exercise)
     supported_measurements = [
         measurement_display(measurement, exercise.activity_type)
         for measurement in exercise_supported_measurements(

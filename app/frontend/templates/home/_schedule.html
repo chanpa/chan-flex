@@ -1,0 +1,38 @@
+{% set target = "/programs/" ~ program.id ~ "/schedule?return_to=" ~ request.url.path %}
+<dialog
+    class="panel home-schedule"
+    id="schedule-{{ program.id }}"
+    aria-labelledby="schedule-name-{{ program.id }}"
+>
+    <form method="dialog" class="flex items-center justify-between gap-2">
+        <h3 class="font-bold text-xl" id="schedule-name-{{ program.id }}">
+            Weekly schedule
+        </h3>
+        <button class="btn-ghost">Close</button>
+    </form>
+    <p class="text-faint mb-3" data-plan-name></p>
+    <form action="{{ target }}" method="post">
+        {% for day in weekdays %}
+            <label
+                >{{ day }}
+                <select class="select-field min-w-0" name="{{ day }}">
+                    <option value="">Flexible</option>
+                    {% for workout in regular %}
+                        <option
+                            value="{{ workout.id }}"
+                            {% if program.schedule and program.schedule.get(day) == workout.id %}selected{% endif %}
+                        >
+                            {{ workout.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+        {% endfor %}
+        <button class="btn-primary w-full mt-3">Save schedule</button>
+    </form>
+    {% if program.schedule %}
+        <form action="{{ target }}" method="post">
+            <button class="btn-ghost w-full mt-2">Clear schedule</button>
+        </form>
+    {% endif %}
+</dialog>

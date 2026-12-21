@@ -197,7 +197,11 @@ async def test_program_progress_shows_weekly_chart_table_and_session_drilldown(
     await expect(
         page.get_by_role("heading", name="Sessions ·", exact=False)
     ).to_be_visible()
-    await page.get_by_label("Measure").select_option("sessions")
+    await (
+        page.get_by_role("group", name="Chart measure")
+        .get_by_role("button", name="Sessions", exact=True)
+        .click()
+    )
     await expect(page).to_have_url(
         f"{browser_app['base_url']}/progress/programs"
         f"?program_id={browser_app['program_id']}&range=1y&metric=sessions"
@@ -285,6 +289,7 @@ async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
         ).count()
         > 0
     )
+    await page.get_by_role("button", name="Filter", exact=True).click()
     program_id = (
         await page.get_by_label("Program")
         .locator('option:has-text("Browser Test Program")')

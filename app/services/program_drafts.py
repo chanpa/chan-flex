@@ -1,9 +1,12 @@
 """Install a complete Program and its independent placements in one transaction."""
 
+import hashlib
 import json
 
 from app.db.base import new_uuid
-from app.db.models.program import Program, WEEKDAYS
+from app.db.models.program import Program, Workout, WEEKDAYS
+from app.repositories.program_repo import ProgramRepository
+from app.services.community_publication import snapshot_program
 from app.services.equipment import SETUP_LABELS
 from app.services.plan_writes import PlanUnavailable, PlanNotFound, draft_identity
 from app.services.reminders import fresh, parse_rule
@@ -16,9 +19,40 @@ from app.services.workout_copies import WorkoutCopies
 from app.services.workout_publication import WorkoutPublications
 
 
+async def library_template(db, user_id, key):
+    source = await ProgramRepository(db).get_for_publication(
+        key.removeprefix("library-"), user_id
+    )
+    if not source or source.is_archived or not source.is_created:
+        raise ValueError("This template is unavailable.")
+    snapshot = snapshot_program(source)
+    snapshot["setup"] = source.equipment_setup
+    for row, workout in zip(
+        snapshot["workouts"], source.available_workouts, strict=True
+    ):
+        row["days"] = [
+            day
+            for day, target in (source.schedule or {}).items()
+            if target == workout.id
+        ]
+        rule = (workout.reminder or {}).get("rule", {})
+        if rule.get("mode") == "days":
+            row["every"] = str(rule["every"])
+    revision = hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+    return source, snapshot, revision
+
+
 async def template_workouts(db, program, form):
     if not form.get("program_template"):
         return []
+    if form["program_template"].startswith("library-"):
+        source, _, revision = await library_template(
+            db, program.user_id, form["program_template"]
+        )
+        if revision != form.get("program_revision"):
+            raise ValueError("The Program changed. Review its template again.")
+        program.template_origin = source.template_origin
+        return source.available_workouts
     try:
         listing = await ProgramCatalog(db).public_listing(
             form["program_template"], for_update=True
@@ -48,6 +82,8 @@ async def placement(db, program, templates, row):
         if not 0 <= index < len(templates):
             raise ValueError("Choose a template Workout.")
         source = templates[index]
+        if isinstance(source, Workout):
+            return WorkoutCopies.independent(source)
         resolved = await validate_publication(
             db, list(source.options().values()), program.template_origin["source"]
         )

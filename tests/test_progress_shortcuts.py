@@ -271,6 +271,7 @@ async def test_progress_legacy_and_canonical_tabs_preserve_only_origin_on_switch
         page = await client.get(url, params=filters)
         partial = await client.get(url, params=filters, headers={"HX-Request": "true"})
         for response in [page, partial]:
+            assert "HX-Request" in response.headers.get("vary", "")
             assert response.status_code == 200
             html = compact_html(response.text)
             assert f'action="{path}" hx-get="{path}"' in html

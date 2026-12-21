@@ -34,7 +34,7 @@
                         <a
                             data-preview-link
                             class="accent-text"
-                            href="/discover/exercises/{{ item.exercise.id }}?from_workout=true"
+                            href="{% if personal %}/exercises/{{ item.exercise.id }}{% else %}/discover/exercises/{{ item.exercise.id }}?from_workout=true{% endif %}"
                             >{{ heading }}</a
                         >
                     {% else %}

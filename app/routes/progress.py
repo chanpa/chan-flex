@@ -8,6 +8,7 @@ from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.routes.progress_navigation import ProgressNavigation, resolve_tab
+from app.services.muscles import muscle_palette
 from app.services.progress import ProgressService
 
 router = APIRouter(prefix="/progress", tags=["progress"])
@@ -94,12 +95,16 @@ async def overview(
         )
         template = "progress/_overview.html" if partial else "progress/overview.html"
 
+    data["muscle_palette"] = muscle_palette
     data["tab"] = tab
     data["progress_nav"] = ProgressNavigation(tab, data, return_to)
-    return render(
+    response = render(
         request,
         template,
         data,
         current_user=current_user,
         active_page="progress",
     )
+    # A history navigation to a pushed URL needs the full page, never the cached fragment.
+    response.headers.add_vary_header("HX-Request")
+    return response

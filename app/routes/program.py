@@ -39,7 +39,7 @@ from app.services.program_catalog import (
     ProgramCatalog,
 )
 from app.services.personal_programs import retired_choice
-from app.services.program_drafts import save_program as save_draft
+from app.services.program_drafts import library_template, save_program as save_draft
 from app.services.program_following import follow_program
 from app.services.program_lifecycle import (
     FollowingAction,
@@ -68,10 +68,9 @@ async def list_programs(
         return archive_redirect(request, "/programs/archived")
     archived = request.url.path.endswith("/archived")
     if not archived:
-        choices = await DashboardService(db).training_choices(
+        choices = await DashboardService(db).training_page(
             current_user.id, current_user.timezone
         )
-        choices["weekdays"] = WEEKDAYS
         choices["visit"] = await visits.read(db, current_user.id)
         return render(
             request,
@@ -132,6 +131,7 @@ async def created_programs(
 async def draft_context(db, user_id):
     return {
         "draft_id": str(uuid4()),
+        "personal_templates": await ProgramRepository(db).get_created_programs(user_id),
         "templates": await ProgramCatalog(db).discover(),
         "library": await WorkoutRepository(db).library(
             user_id, with_prescriptions=True
@@ -165,13 +165,25 @@ async def preview_program_template(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    listing = await require_catalog_listing(db, listing_id)
+    if listing_id.startswith("library-"):
+        try:
+            _, snapshot, revision = await library_template(
+                db, current_user.id, listing_id
+            )
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        listing = None
+    else:
+        listing = await require_catalog_listing(db, listing_id)
+        snapshot, revision = listing.snapshot, listing.revision
     return render(
         request,
         "programs/_template.html",
         {
             "listing": listing,
-            "snapshot": listing.snapshot,
+            "snapshot": snapshot,
+            "revision": revision,
+            "personal": listing is None,
             "goals": GOALS,
             "experience": EXPERIENCE,
             "published_muscles": published_muscles,
@@ -839,6 +851,9 @@ async def save_schedule(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except InvalidProgramSetting as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return_to = request.query_params.get("return_to")
+    if return_to in {"/", "/programs"}:
+        return RedirectResponse(return_to, status_code=303)
     return RedirectResponse(f"/programs/{program_id}", status_code=303)
 
 

@@ -204,3 +204,73 @@ async def test_overview_selection_survives_session_visit(browser, browser_app):
     await expect(period).to_have_attribute("aria-current", "true")
     await expect(row).to_be_visible()
     await page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_progress_controls_and_scoped_records(browser, browser_app, width):
+    base = browser_app["base_url"]
+    page = await browser.new_page(viewport={"width": width, "height": 844})
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
+    )
+    await page.goto(base + "/progress")
+    await page.get_by_role("button", name="4W", exact=True).click()
+    await expect(page).to_have_url(re.compile("range=4w"))
+    await page.get_by_role("button", name="Monthly").click()
+    await expect(page.get_by_role("heading", name="Monthly sessions")).to_be_visible()
+    for tab in ["exercise", "program", "workout"]:
+        entity = browser_app[f"{tab}_id"]
+        await page.goto(f"{base}/progress/{tab}s?{tab}_id={entity}")
+        heading = "Personal records" if tab == "exercise" else "Recent records"
+        records = page.get_by_role("region", name=heading)
+        await expect(records.get_by_role("link").first).to_have_attribute(
+            "href", f"/sessions/{browser_app['current_session_id']}"
+        )
+        chart = page.get_by_role("group", name="Chart measure")
+        await expect(chart).to_be_visible()
+        assert await page.evaluate("document.body.scrollWidth <= innerWidth")
+        if width == 390:
+            if tab != "workout":
+                await page.get_by_role("button", name="Filter", exact=True).click()
+                await expect(
+                    page.locator(
+                        "select[name=run_id]"
+                        if tab == "program"
+                        else "select[name=workout_id]"
+                    )
+                ).to_be_visible()
+        else:
+            assert (
+                abs(
+                    (await chart.bounding_box())["y"]
+                    - (await records.bounding_box())["y"]
+                )
+                < 130
+            )
+        await chart.get_by_role("button").nth(1).click()
+        await expect(chart.get_by_role("button").nth(1)).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        await page.get_by_role("button", name=f"Choose {tab}").click()
+        await expect(
+            page.get_by_role("dialog").get_by_role("searchbox")
+        ).to_be_focused()
+        dialog = page.get_by_role("dialog")
+        search = dialog.get_by_role("searchbox")
+        await search.fill("no matching workout")
+        await expect(dialog.get_by_text("No matching", exact=False)).to_be_visible()
+        if tab == "exercise":
+            await search.fill("squat")
+            await dialog.get_by_role(
+                "button", name=re.compile("Playwright Back Squat")
+            ).click()
+            await expect(
+                page.get_by_role("heading", name="Playwright Back Squat")
+            ).to_be_visible()
+            await expect(records.get_by_role("link")).to_have_count(0)
+        else:
+            await page.keyboard.press("Escape")
+            await expect(
+                page.get_by_role("button", name=f"Choose {tab}")
+            ).to_be_focused()
+    await page.close()

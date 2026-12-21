@@ -5,7 +5,13 @@
             {% if key == metric %}aria-current="true"{% endif %}
         >
             <p class="text-sm text-muted">{{ metric_options[key] }}</p>
-            <strong class="text-xl">{{ value }}</strong>
+            <button
+                type="button"
+                class="text-xl font-bold"
+                onclick="document.querySelector('[data-switch=metric] [value={{ key }}]').click()"
+            >
+                {{ value }}
+            </button>
         </article>
     {% endfor %}
 </section>

@@ -35,7 +35,7 @@
         />
     {% endif %}
     {# Reserve space for the final date even when the last interval is short. #}
-    {% set spacing = 32 if monthly else 48 %}
+    {% set spacing = 38 if monthly else 60 %}
     {% set interval = (spacing / stride)|round(0, 'ceil')|int %}
     {% set final_x = [42 + span - stride / 2, 30 + span]|min %}
     {% if index == count - 1 or (index % interval == 0 and center + spacing <= final_x) %}

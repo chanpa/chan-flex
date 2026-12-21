@@ -64,7 +64,10 @@
       );
       showPreview(entry);
     } catch {
-      if (!signal.aborted) location.assign(link.href);
+      if (signal.aborted) return;
+      if (link.closest("#template-preview")) {
+        alert("This Exercise is unavailable. Your draft is unchanged.");
+      } else location.assign(link.href);
     }
   });
   // Back detaches the preview but keeps its form available for Forward.
@@ -169,7 +172,7 @@ function restoreTemplate() {
     `[data-template="${key}"], [data-program="${key}"]`,
   );
   if (!trigger) return;
-  if (!picker.open || trigger.parentElement.hidden)
+  if (!picker.open || document.getElementById("template-list").hidden)
     document.getElementById("templates").click();
   trigger.click();
 }
@@ -178,8 +181,7 @@ addEventListener("DOMContentLoaded", restoreTemplate);
 
 window.openDraftTemplate = async (trigger, path, id, onReady) => {
   const picker = trigger.closest("dialog");
-  const results = trigger.parentElement;
-  const search = picker.querySelector("input[type=search]");
+  const results = picker.querySelector("#template-list");
   const content = picker.querySelector("#template-preview");
   const scroll = picker.scrollTop;
   const controller = new AbortController();
@@ -196,13 +198,13 @@ window.openDraftTemplate = async (trigger, path, id, onReady) => {
         savedTemplate = {
           id,
           nodes: [...content.childNodes],
-          scroll: picker.scrollTop,
+          scroll: content.querySelector(".template-scroll")?.scrollTop || 0,
         };
       }
       content.replaceChildren();
-      back.remove();
+      controls.hidden = true;
       results.hidden = false;
-      if (search) search.hidden = false;
+
       if (picker.open) {
         picker.scrollTop = scroll;
         trigger.focus({ preventScroll: true });
@@ -213,17 +215,13 @@ window.openDraftTemplate = async (trigger, path, id, onReady) => {
   picker.addEventListener("close", () => history.back(), { signal });
 
   results.hidden = true;
-  if (search) search.hidden = true;
-  const back = document.createElement("button");
-  back.type = "button";
-  back.className = "btn-ghost";
-  back.textContent = "Back";
-  back.onclick = () => history.back();
-  content.before(back);
-  back.focus();
+
+  const controls = picker.querySelector("#template-controls");
+  controls.hidden = false;
+  controls.querySelector("button").focus();
   if (restoring && savedTemplate?.id === id) {
     content.replaceChildren(...savedTemplate.nodes);
-    picker.scrollTop = savedTemplate.scroll;
+    content.querySelector(".template-scroll").scrollTop = savedTemplate.scroll;
     return;
   }
   savedTemplate = null;
@@ -240,4 +238,62 @@ window.openDraftTemplate = async (trigger, path, id, onReady) => {
     if (!signal.aborted)
       content.textContent = "Template unavailable. Choose another.";
   }
+};
+
+window.templatePicker = (path, apply) => {
+  const picker = document.querySelector(".template-picker");
+  const search = picker.querySelector("input");
+  const results = picker.querySelector(".template-results");
+  const tabs = picker.querySelectorAll(".order-sources button");
+  const undo = document.getElementById("template-undo");
+  const preview = document.getElementById("template-preview");
+  document.querySelector(".draft-hero").after(undo);
+  let library = false;
+  function refresh() {
+    let count = 0;
+    const query = search.value.trim().toLowerCase();
+    for (const row of results.querySelectorAll("button")) {
+      const key = row.dataset.program || row.dataset.template;
+      row.hidden =
+        key.startsWith("library-") !== library ||
+        !row.textContent.toLowerCase().replace(/\s+/g, " ").includes(query);
+      if (!row.hidden) count++;
+    }
+    results.querySelector("p").hidden = count > 0;
+    results.scrollTop = 0;
+  }
+  function select(personal) {
+    library = personal;
+    tabs[0].setAttribute("aria-pressed", library);
+    tabs[1].setAttribute("aria-pressed", !library);
+    refresh();
+  }
+  tabs[0].onclick = () => select(true);
+  tabs[1].onclick = () => select(false);
+  search.oninput = refresh;
+  document.getElementById("templates").onclick = () => {
+    search.value = "";
+    select(false);
+    picker.showModal();
+  };
+  results.onclick = (event) => {
+    const trigger = event.target.closest("button");
+    if (!trigger) return;
+    const id = trigger.dataset.program || trigger.dataset.template;
+    if (trigger.hidden) select(id.startsWith("library-"));
+    openDraftTemplate(trigger, path, id, () => {
+      preview.querySelector("#replace, #replace-draft").onclick = () => {
+        picker.close();
+        const restore = apply(
+          id,
+          preview.querySelector("[data-revision]").dataset,
+        );
+        undo.hidden = false;
+        undo.querySelector("button").onclick = () => {
+          undo.hidden = true;
+          restore();
+        };
+      };
+    });
+  };
 };
