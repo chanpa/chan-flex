@@ -1268,6 +1268,8 @@ async def test_catalog_copy_keeps_private_edits_and_identity(
     client, workout_with_exercise
 ):
     url = f"/discover/exercises/{workout_with_exercise['exercise'].id}"
+    namesake = {**exercise_form(), "name": "Regression Exercise"}
+    assert (await client.post("/exercises", data=namesake)).status_code == 303
     preview = (await client.get(url)).text
     assert "Copy to Library" in preview
     data = {
@@ -1280,6 +1282,12 @@ async def test_catalog_copy_keeps_private_edits_and_identity(
     assert copied.status_code == 303
     private = copied.headers["location"]
     assert private.startswith("/exercises/")
+    details = (await client.get(private)).text
+    assert "Regression Exercise (copy)" in details
+    assert "Use a low incline" not in details
+    assert (
+        await client.post("/discover" + private + "/copy", data=data)
+    ).status_code == 404
     assert "Open copy" in (await client.get(url)).text
     await client.post(private + "/edit", data={"instructions": "My cues"})
     assert "My cues" not in (await client.get(url)).text

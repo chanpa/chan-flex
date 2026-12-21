@@ -338,48 +338,46 @@ async def copy_exercise(
         raise HTTPException(
             409, "Exercise changed. Review the current Exercise before copying."
         )
-    names = set(
-        await db.scalars(
-            select(Exercise.name).where(
-                Exercise.created_by == current_user.id, ~Exercise.is_shared
-            )
-        )
-    )
+    # A simultaneous manual creation may reserve the same name. The repository
+    # claims it atomically, including names still held by archived Exercises.
+    repo = ExerciseRepository(db)
     name = source.name
     number = 1
-    while name in names:
+    while True:
+        private_id = await repo.create(
+            {
+                "name": name,
+                "description": source.description,
+                "instructions": source.instructions,
+                "video_url": source.video_url,
+                "exercise_type": source.exercise_type,
+                "strength_unit": source.strength_unit,
+                "category": source.category,
+                "activity_type": source.activity_type,
+                "supported_measurements": source.supported_measurements,
+                "equipment": source.equipment,
+                "requirements": source.requirements,
+                "muscles": [
+                    {"muscle": m.muscle, "role": m.role} for m in source.muscles
+                ],
+            },
+            user_id=current_user.id,
+        )
+        if private_id:
+            break
         suffix = " (copy)" if number == 1 else f" (copy {number})"
         name = source.name[: 100 - len(suffix)] + suffix
         number += 1
-    private = Exercise(
-        created_by=current_user.id,
-        is_shared=False,
-        name=name,
-        description=source.description,
-        instructions=source.instructions,
-        video_url=source.video_url,
-        exercise_type=source.exercise_type,
-        strength_unit=source.strength_unit,
-        category=source.category,
-        activity_type=source.activity_type,
-        supported_measurements=source.supported_measurements,
-        equipment=source.equipment,
-        requirements=source.requirements,
-        muscles=[ExerciseMuscle(muscle=m.muscle, role=m.role) for m in source.muscles],
-    )
-    db.add(private)
-    await db.flush()
     db.add(
         ExerciseCopy(
             user_id=current_user.id,
             listing_id=source.id,
-            exercise_id=private.id,
+            exercise_id=private_id,
             revision=revision,
         )
     )
-    path = f"/exercises/{private.id}"
     await db.commit()
-    return RedirectResponse(path, 303)
+    return RedirectResponse(f"/exercises/{private_id}", 303)
 
 
 @catalog_router.get("/exercises/{exercise_id}", response_class=HTMLResponse)
