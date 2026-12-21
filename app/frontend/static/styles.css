@@ -4475,6 +4475,12 @@ html:has(#private-editor[open]) {
 .exercise-builder dt:nth-of-type(3)::before {
   background: #22c55e;
 }
+.exercise-identity h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
 @property --tw-rotate-x {
   syntax: "*";
   inherits: false;
