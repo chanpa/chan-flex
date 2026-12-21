@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}{{ listing.name }} — ChanFlex{% endblock %}
+
+{% block content %}
+    <div data-preview class="workout-sheet program-sheet">
+        <div class="preview-head">
+            <strong role="heading" aria-level="1" id="program-title"
+                >{{ listing.name }}</strong
+            >
+            <button data-close type="button" aria-label="Close">×</button>
+        </div>
+        <div class="preview-body wrap-anywhere">
+            <nav
+                class="breadcrumbs mb-6 sm:mb-8 wrap-anywhere"
+                aria-label="Breadcrumb"
+            >
+                {% if from_published %}
+                    / <a href="/programs">Library</a> /
+                    <a
+                        href="/programs/published{{ library_return(listing.id) }}"
+                        >Published</a
+                    >
+                {% elif from_saved %}
+                    / <a href="/programs">Library</a> /
+                    <a href="/programs/saved{{ library_return(listing.id) }}"
+                        >Saved</a
+                    >
+                {% else %}
+                    / <a href="/discover">Discover</a> /
+                    <a href="/discover/programs{{ query_suffix }}">Programs</a>
+                {% endif %}
+                /
+                <span class="breadcrumb-active" aria-current="page"
+                    >{{ listing.name }}</span
+                >
+            </nav>
+            {% include "programs/_preview_summary.html" %}
+            {% if listing.community and listing.community.source_catalog_listing_id %}
+                <p>
+                    Variation based on {{ listing.snapshot.source_name }} by
+                    {{ listing.community.source_author }}
+                </p>
+            {% endif %}
+            {% if comparison %}
+                <section
+                    aria-label="Publication changes"
+                    class="my-6 space-y-3 wrap-anywhere"
+                >
+                    <h2 class="display text-xl font-bold">
+                        Update available: revision
+                        {{ comparison.from_revision }} to
+                        {{ comparison.to_revision }}
+                    </h2>
+                    {% with lines = comparison.lines %}
+                        {% include "programs/_revision_changes.html" %}
+                    {% endwith %}
+                </section>
+            {% endif %}
+            {% if retired %}
+                <p role="status" class="my-6">
+                    {{ retired }} is retired. Following and adopting updates are
+                    unavailable until the author replaces it or the Exercise
+                    returns.
+                </p>
+            {% endif %}
+            {% if not retired and not actions.is_author and not actions.followed_copy and (setup in setup_labels or listing.is_tendon_health) %}
+                {% include "programs/_setup.html" %}
+                {% if listing.is_tendon_health %}
+                    {% include "programs/_routine_selection.html" %}
+                {% endif %}
+            {% endif %}
+            {% if actions.archived_copies %}
+                <h2 class="display font-bold text-xl mb-2">
+                    Your archived copies
+                </h2>
+                <ul class="space-y-3 mb-4">
+                    {% for copy, ended_run in actions.archived_copies %}
+                        <li class="flex flex-wrap items-center gap-2">
+                            <a class="btn-ghost" href="/programs/{{ copy.id }}"
+                                >Copy {{ loop.revindex }} ·
+                                {{ copy.created_at.strftime('%d %b %Y') }}</a
+                            >
+                            <form
+                                method="post"
+                                action="/programs/{{ copy.id }}/restore{% if ended_run %}?ended_run={{ ended_run }}{% endif %}"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="listing_id"
+                                    value="{{ listing.id }}"
+                                />
+                                <button class="btn-ghost" type="submit">
+                                    Restore copy {{ loop.revindex }}
+                                </button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% include "programs/_preview_workouts.html" %}
+            {% if snapshot.progression %}
+                <section class="mt-6">
+                    <h2 class="display font-bold text-xl mb-2">Progression</h2>
+                    <p class="text-muted whitespace-pre-line max-w-xl">
+                        {{- snapshot.progression -}}
+                    </p>
+                </section>
+            {% endif %}
+
+            {% if listing.community and not actions.is_author %}
+                {% if reported %}
+                    <p role="status" class="mt-6 accent-text">
+                        Report submitted. Thank you.
+                    </p>
+                {% endif %}
+                <details class="mt-8 border-t border-theme pt-5">
+                    <summary class="cursor-pointer text-muted font-semibold">
+                        Report inappropriate Program
+                    </summary>
+                    <form
+                        class="mt-5 space-y-4"
+                        method="post"
+                        action="/discover/programs/{{ listing.id }}/report{{ query_suffix }}"
+                    >
+                        <input
+                            type="hidden"
+                            name="revision"
+                            value="{{ listing.revision }}"
+                        />
+                        <div>
+                            <label
+                                class="block font-semibold mb-2"
+                                for="report-reason"
+                                >Reason</label
+                            >
+                            <textarea
+                                id="report-reason"
+                                class="input-field block resize-y"
+                                rows="4"
+                                name="reason"
+                                required
+                                minlength="1"
+                                maxlength="2000"
+                                placeholder="Describe what concerns you about this program."
+                            ></textarea>
+                        </div>
+                        <button
+                            class="btn-ghost w-full sm:w-auto"
+                            type="submit"
+                        >
+                            Submit report
+                        </button>
+                    </form>
+                </details>
+            {% endif %}
+        </div>
+        {% include "programs/_follow_actions.html" %}
+    </div>
+    {% include "components/preview.html" %}
+{% endblock %}

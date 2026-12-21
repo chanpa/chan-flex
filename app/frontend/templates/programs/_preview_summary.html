@@ -1,63 +1,38 @@
 {% from "programs/_totals.html" import totals %}
 <header class="wrap-anywhere mb-4">
-    {% if listing.community %}
-        <p class="mb-3 text-sm text-muted">
-            <span class="tag accent-text border accent-border px-2 py-0.5"
-                >Community</span
-            >
-            <span class="ml-2">{{ listing.author }}</span>
-        </p>
-    {% else %}
-        {% include "programs/_official_attribution.html" %}
-    {% endif %}
-    <h1
-        class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none mb-2 sm:mb-3 break-words"
+    <div
+        class="workout-cover mb-4"
+        style="--art:var(--cover-{{ listing.id.encode()|sum % 6 }})"
     >
-        {{ listing.name }}
-    </h1>
-    {% if listing.description %}
-        <p
-            class="text-muted text-base sm:text-lg border-l-2 accent-border pl-4 sm:pl-5 max-w-xl whitespace-pre-line"
-        >
-            {{- listing.description -}}
+        <h1 class="display text-4xl sm:text-6xl uppercase">
+            {{ listing.name }}
+        </h1>
+        <p class="font-bold mt-2">
+            {{ 'Community' if listing.community else 'Official' }} ·
+            {{ listing.author }} · Revision {{ listing.revision }}
         </p>
-    {% endif %}
-    {% if listing.community %}
-        <div
-            class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted"
-        >
-            <span class="accent-text font-semibold capitalize"
-                >{{ listing.experience }}</span
-            >
-            {% if listing.weekly_frequency %}
-                <span
-                    >{{ listing.weekly_frequency[0] }}
-                    {{ 'session' if listing.weekly_frequency[0] == 1 else 'sessions' }}
-                    per
-                    week{{ ' (Regular only)' if listing.supplementary_count else '' }}</span
-                >
-            {% endif %}
+    </div>
+    <div class="flex flex-wrap gap-x-4 gap-y-1 accent-text font-bold mb-3">
+        {% for goal in listing.goals %}
+            <span>{{ goals.get(goal,goal) }}</span>
+        {% endfor %}
+        {% if listing.experience %}
             <span
-                >{% if listing.duration_weeks %}
-                    {{ listing.duration_weeks }}
-                    {{ 'week' if listing.duration_weeks == 1 else 'weeks' }}
-                {% else %}
-                    Open-ended
-                {% endif %}</span
+                >{{ experience.get(listing.experience, listing.experience) }}</span
             >
-            <span>Revision {{ listing.revision }}</span>
-        </div>
+        {% endif %}
+        {% if listing.frequency_label %}
+            <span
+                >{{ listing.frequency_label }}{{ ' (Regular only)' if listing.supplementary_count else '' }}</span
+            >
+        {% endif %}
+        {% if not listing.duration_weeks %}<span>Open-ended</span>{% endif %}
+    </div>
+    {% if listing.description %}
+        <p class="whitespace-pre-line">{{- listing.description -}}</p>
     {% endif %}
 </header>
-{% if snapshot.progression %}
-    <section class="mb-6 sm:mb-8">
-        <h2 class="display font-bold text-xl mb-2">Progression</h2>
-        <p class="text-muted whitespace-pre-line max-w-xl">
-            {{- snapshot.progression -}}
-        </p>
-    </section>
-{% endif %}
-{{ totals(snapshot.workouts|length, listing.positions|length, listing.duration_weeks if not listing.community else none) }}
+{{ totals(snapshot.workouts|length, listing.positions|length, listing.duration_weeks) }}
 {% if listing.community or snapshot.rest_days %}
     <div class="text-muted mb-4">
         {% include "programs/_snapshot_rest_days.html" %}
