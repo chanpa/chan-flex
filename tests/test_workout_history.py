@@ -746,6 +746,7 @@ async def test_finished_session_distinguishes_recorded_zero_from_missing_values(
     response = await client.get(f"/sessions/{session.id}")
 
     assert response.status_code == 200
+    assert (await client.get("/sessions")).status_code == 200
     visible_text = " ".join(re.sub(r"<[^>]*>", " ", response.text).split())
     assert (
         "Removed exercise Weight down 5 kg Reps down 2 vs prior 1/1 sets 1 0.0 kg × 0 reps ✓"
@@ -893,3 +894,17 @@ async def test_mixed_session_cards_keep_each_occurrence_after_choice_and_reorder
         "data-pending-choice",
     ):
         assert control not in history
+
+
+async def test_history_keeps_older_attempts_searchable(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    first = await record_session(db_session, workout, user, start=1, finish=1, sets=[])
+    first.notes = "Opening attempt"
+    for day in range(2, 22):
+        await record_session(db_session, workout, user, start=day, finish=day, sets=[])
+    await db_session.commit()
+    response = await client.get("/sessions")
+    assert f"/sessions/{first.id}" in response.text
+    assert "Opening attempt" in response.text

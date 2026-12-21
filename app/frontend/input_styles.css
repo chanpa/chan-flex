@@ -881,3 +881,78 @@ main:has(> .hero) {
         scroll-behavior: auto !important;
     }
 }
+
+/* Session history */
+.history-search {
+    width: 100%;
+    padding: 14px 18px;
+    background: var(--field);
+    border: 1px solid var(--muted);
+    border-radius: 14px;
+}
+.history-status {
+    display: flex;
+    gap: 6px;
+    background: var(--soft);
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 12px;
+    margin-block: 18px 26px;
+    overflow-x: auto;
+}
+.history-status button {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-weight: 700;
+    min-height: 44px;
+}
+.history-status [aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.history-month { margin-block: 26px; }
+.history-month .panel { padding-block: 6px; }
+.history-attempt:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-block: 14px;
+    overflow-wrap: anywhere;
+}
+.history-attempt:not([hidden]) ~ .history-attempt { border-top: 1px solid var(--line); }
+.history-attempt:hover h3 { color: var(--accent); }
+.history-photo {
+    width: clamp(52px, 12vw, 72px);
+    height: 53px;
+    background: #171a1c var(--cover-0) center/cover;
+    border-radius: 10px;
+}
+.session-report { overflow-wrap: anywhere; }
+.report-cover {
+    padding: clamp(20px, 4vw, 36px);
+    border-radius: 20px;
+    color: white;
+    background: linear-gradient(95deg, #090b0cf5, #080a0bc2 55%, #080a0b88), #141618 var(--cover-0) center 40%/cover;
+    margin-bottom: 20px;
+}
+.report-cover .text-muted { color: #e5e9e9; }
+.report-cover h1 { font-size: clamp(38px, 4vw, 55px); }
+.report-exercise { border-top: 1px solid var(--line); }
+.report-exercise summary {
+    color: var(--muted);
+    padding-block: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.session-report form[action$="/delete"] {
+    display: flex;
+    justify-content: end;
+    margin-top: 20px;
+}
+.session-report form[action$="/delete"] button { color: var(--red); min-height: 44px; }
+.report-cover .tag { font-size: 13px; letter-spacing: normal; text-transform: none; }
+.report-cover [role="group"] { display: contents; }
+.report-awards {
+    background: var(--gold-soft);
+    padding: 14px;
+    border-radius: 12px;
+}
+.report-awards li + li { margin-top: 6px; }
