@@ -34,7 +34,7 @@
                             {% endif %}
                             {% if workout.notes %}
                                 <span
-                                    class="block text-muted text-sm mt-1 truncate group-open:whitespace-pre-line"
+                                    class="hidden text-muted text-sm mt-1 group-open:block whitespace-pre-line"
                                     >{{- workout.notes -}}</span
                                 >
                             {% endif %}
@@ -59,6 +59,10 @@
                         </svg>
                     </summary>
                     <div class="flex flex-col gap-4 px-3 pb-3 sm:px-5 sm:pb-5">
+                        {% set muscles=published_muscles(workout) %}
+                        {% with muscle_colors=muscles.muscle_colors, role_names=muscles.role_names %}
+                            {% include "workouts/_muscles.html" %}
+                        {% endwith %}
                         {% for choices in workout.positions %}
                             {% set position = loop.index %}
                             {% set position_prefix = role ~ "-" ~ workout_number ~ "-" %}

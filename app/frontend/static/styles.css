@@ -966,14 +966,14 @@
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
+  .group-open\:block {
+    &:is(:where(.group):is([open], :popover-open, :open) *) {
+      display: block;
+    }
+  }
   .group-open\:rotate-180 {
     &:is(:where(.group):is([open], :popover-open, :open) *) {
       rotate: 180deg;
-    }
-  }
-  .group-open\:whitespace-pre-line {
-    &:is(:where(.group):is([open], :popover-open, :open) *) {
-      white-space: pre-line;
     }
   }
   .group-focus-within\/cardio-point\:visible {
@@ -4609,6 +4609,39 @@ html:has(#private-editor[open]) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+}
+.program-sheet .preview-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding-inline: 12px;
+}
+.program-sheet .preview-actions form:first-of-type {
+  margin-left: auto;
+}
+.program-sheet .workout-anatomy .workout-muscle-map {
+  background: var(--bg);
+  border-radius: 14px;
+}
+@media (max-width: 780px) {
+  main > .program-sheet .preview-actions {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+#preview:has(.program-sheet) {
+  width: min(96vw, 680px);
+}
+#preview .program-sheet .workout-cover {
+  align-content: end;
+  background-image: linear-gradient(transparent, #000c), var(--art);
+}
+.program-sheet .preview-actions #setup-form {
+  flex: 1;
+  max-width: 340px;
+}
+.program-sheet #setup-form button {
+  width: 100%;
 }
 @property --tw-rotate-x {
   syntax: "*";

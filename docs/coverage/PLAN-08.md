@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+For #367, `test_nested_program_return` checks revision and weekly frequency, expands Beginner 5×5 A, shows the primary muscle names and opens Goblet Squat. Browser Back preserves names, expansion, scroll and keyboard focus at 320, 390 and 1280 px. Back restores the filtered Official result. Reload checks the goal, progression and filtered breadcrumb. `test_library_layout_and_saved_search` repeats the nested return with Escape from Saved.
+
+Compared collapsed and expanded previews at 390×844 and 1280×900 in both themes. Production keeps breadcrumbs, explicit position counts and adjacent Save and Follow buttons. The wider desktop dialog fits two prescriptions and the shared anatomy legend.
+
 For #364, `test_discover_source_bookmark_and_position` checks source switches and persistent bookmark controls in both catalogs at 390 and 1280 px. Compared Programs, Workouts and the Program filters in light and dark at both widths. The production dialog scrolls to accommodate multiple goals, equipment choices and the setup inventory. Search submits with Enter or the search button and counts reflect the submitted query.
 
 `test_workout_preview_alternatives` opens Beginner 5×5 A and verifies the uppercase Library heading sizes, three Exercise positions and 15 sets counting each position once, author, revision and notes. It checks that the anatomy card shows primary quadriceps below the heading on a phone and beside it on desktop, without horizontal overflow.
