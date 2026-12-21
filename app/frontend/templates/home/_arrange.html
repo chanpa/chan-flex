@@ -13,10 +13,11 @@
             {% set workload, estimate = workout_facts(extra) %}
             <fieldset
                 data-title="{{ title }}"
+                data-program="{{ plan.name }}"
                 data-minutes="{{ estimate or 0 }}"
             >
                 <legend class="font-bold">{{ title }}</legend>
-                <p class="text-faint text-sm truncate" title="{{ plan.name }}">
+                <p class="text-faint text-sm">
                     {{ "~" ~ estimate ~ " min" if estimate else workload }} ·
                     {{ plan.name }}
                 </p>
@@ -48,6 +49,12 @@
     const dialog = document.querySelector("#visit-plan");
     const form = dialog.querySelector('form[method="post"]');
     const regular = dialog.querySelector("strong");
+    const placements = Array.from(form.querySelectorAll("fieldset"));
+    const titles = placements.map((group) => group.dataset.title);
+    for (const { dataset } of placements) {
+        if (titles.indexOf(dataset.title) !== titles.lastIndexOf(dataset.title))
+            dataset.title += " · " + dataset.program;
+    }
     function preview() {
         const minutes = [
             Number(regular.dataset.minutes),
@@ -61,15 +68,15 @@
               minutes.reduce((sum, duration) => sum + duration) +
               " min"
             : "";
-        const titles = (order) =>
+        const ordered = (order) =>
             Array.from(
                 form.querySelectorAll('input[value="' + order + '"]:checked'),
                 (input) => input.closest("fieldset").dataset.title,
             );
         form.querySelector("output").value = [
-            ...titles("before"),
+            ...ordered("before"),
             regular.textContent,
-            ...titles("after"),
+            ...ordered("after"),
         ].join(" → ");
     }
     form.addEventListener("change", preview);

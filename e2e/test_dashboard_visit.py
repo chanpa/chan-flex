@@ -246,5 +246,40 @@ async def test_dashboard_visit(browser, browser_app):
             await expect(page.get_by_label("Preferred placement")).to_have_value(
                 placement
             )
+
+        names = [
+            "Sports rehabilitation and long term tendon maintenance for " + area
+            for area in ("Shoulders", "Ankles")
+        ]
+        for name in names:
+            with Session(engine) as db:
+                extra_plan = seed_program(
+                    db, owner, browser_app["exercise_id"], name, ("Rehab",)
+                )
+            path = (
+                await post(
+                    f"{url}/programs/{extra_plan}/workouts/copy",
+                    form={"source_id": source},
+                )
+            ).url
+            assert (
+                await post(
+                    path + "/edit", form={"name": "Practice", "role": "supplementary"}
+                )
+            ).ok
+            assert (
+                await post(path + "/reminder", form={"mode": "days", "every": 3})
+            ).ok
+        await page.set_viewport_size({"width": 390, "height": 844})
+        group = await arrange("Lift")
+        for name, order in zip(names, ("Before", "After"), strict=True):
+            option = group.get_by_role("group").filter(has_text=name)
+            label = option.locator("p")
+            await expect(label).to_be_visible()
+            assert await label.evaluate("el => el.scrollWidth <= el.clientWidth")
+            await option.get_by_role("radio", name=order).check()
+        await expect(group.get_by_role("status")).to_have_text(
+            f"Practice · Placement 2 · {names[0]} → Lift → Practice · Placement 2 · {names[1]}"
+        )
     finally:
         engine.dispose()
