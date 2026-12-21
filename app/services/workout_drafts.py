@@ -8,7 +8,7 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
 from app.services.cardio_targets import build_prescription, format_duration
 from app.services.exercise_revisions import prescribed_exercise
-from app.services.workout_copies import WorkoutCopies
+from app.services.workout_copies import WorkoutCopies, revision
 from app.services.workout_editing import check_selection, edit_prescription
 from app.services.workout_publication import WorkoutPublications
 from app.services.workout_views import workout_exercise_selection
@@ -49,7 +49,13 @@ def template_fields(copy: Workout):
     ]
 
 
-async def build_draft(db, user_id, fields) -> Workout:
+def edit_revision(workout: Workout) -> str:
+    return f"{workout.role}-{revision(workout)}"
+
+
+async def build_draft(
+    db, user_id, fields, *, current: Workout | None = None
+) -> Workout:
     values = WorkoutCreate.from_form(fields)
     workout = Workout(**values.model_dump(), exercises=[])
     positions = json.loads(fields.get("positions", "[]"))
@@ -72,6 +78,10 @@ async def build_draft(db, user_id, fields) -> Workout:
         )
         workout.catalog_origin = copy.catalog_origin
         source = copy.exercises
+    retained = set()
+    editing = current is not None and not fields.get("template_id")
+    if editing:
+        source = current.exercises
     for position, group in enumerate(positions, 1):
         if not isinstance(group, list) or not group:
             raise ValueError("Each position needs an Exercise.")
@@ -82,6 +92,11 @@ async def build_draft(db, user_id, fields) -> Workout:
                 raise ValueError(
                     f"Exercise {position}, choice {index + 1} · {exc}"
                 ) from exc
+            if editing and "source" in entry:
+                option.id = source[int(entry["source"])].id
+                if option.id in retained:
+                    raise ValueError("An existing choice can only be used once.")
+                retained.add(option.id)
             option.position = position
             option.option_index = index
             workout.exercises.append(option)
@@ -106,6 +121,8 @@ async def _choice(db, user_id, source, entry):
         option.published_equipment = original.published_equipment
         option.targets = original.targets
         option.measurement_units = original.measurement_units
+        if not option.reviewed_exercise:
+            option.exercise = original.exercise
         exercise = prescribed_exercise(option)
     else:
         exercise = await ExerciseRepository(db).get_by_id(values.exercise_id, user_id)
@@ -131,3 +148,31 @@ async def _choice(db, user_id, source, entry):
         raise ValueError("Target too large.")
     edit_prescription(option, build_prescription(exercise, values))
     return option
+
+
+def apply_choices(db, current: Workout, draft: Workout):
+    """Keep retained occurrence IDs, including their links to Library options."""
+    originals = {row.id: row for row in current.exercises}
+    for choice in list(draft.exercises):
+        if not choice.id:
+            draft.exercises.remove(choice)
+            choice.workout_id = current.id
+            db.add(choice)
+            continue
+        row = originals.pop(choice.id)
+        for key in (
+            "position",
+            "option_index",
+            "sets",
+            "reps",
+            "seconds",
+            "side",
+            "load_kg",
+            "rest_seconds",
+            "notes",
+            "targets",
+            "measurement_units",
+        ):
+            setattr(row, key, getattr(choice, key))
+    for row in originals.values():
+        row.is_archived = True

@@ -453,3 +453,37 @@ def test_workout_cover_legacy_writers(tmp_path):
             (5,),
             (None,),
         ]
+
+
+async def test_edit_prescription_draft(client, workout_with_exercise):
+    workout = workout_with_exercise["workout"]
+    row = workout_with_exercise["workout_exercise"]
+    path = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    page = await client.get(path + "/draft")
+    assert page.status_code == 200
+    token = re.search(r'name="edit_revision"\s+value="([^"]+)"', page.text)[1]
+    choice = dict(source="0", exercise_id=row.exercise_id, sets="4", reps="7")
+    data = dict(name="Revised", edit_revision=token, positions=json.dumps([[choice]]))
+    invalid = json.dumps([[choice], [choice]])
+    assert (
+        await client.post(path + "/draft", data=dict(data, positions=invalid))
+    ).status_code == 422
+    response = await client.post(path + "/draft", data=data)
+    assert response.status_code == 303
+    assert response.headers["location"] == path
+    stale = dict(data, positions="[]")
+    assert (await client.post(path + "/draft", data=stale)).status_code == 409
+    detail = await client.get(path)
+    assert f'data-workout-exercise-id="{row.id}"' in detail.text
+    assert "4 sets × 7 reps" in " ".join(re.sub("<[^>]+>", " ", detail.text).split())
+
+
+async def test_active_session_blocks_draft_save(client, workout_with_exercise):
+    workout = workout_with_exercise["workout"]
+    path = f"/programs/{workout.program_id}/workouts/{workout.id}"
+    page = await client.get(path + "/draft")
+    token = re.search(r'name="edit_revision"\s+value="([^"]+)"', page.text)[1]
+    assert (await client.post(path + "/start")).status_code == 303
+    data = dict(name="Discarded", edit_revision=token, positions="[]")
+    assert (await client.post(path + "/draft", data=data)).status_code == 409
+    assert "Regression Exercise" in (await client.get(path)).text

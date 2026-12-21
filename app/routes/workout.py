@@ -34,7 +34,7 @@ from app.services.reminders import default_scope, update_reminder
 from app.services.strength_progress import resistance_reviews
 from app.services.user_writes import lock_user_writes
 from app.services.workout_copies import WorkoutCopies, revision
-from app.services.workout_drafts import build_draft, template_fields
+from app.services.workout_drafts import build_draft, edit_revision, template_fields
 from app.services.workout_editing import check_selection
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_publication import WorkoutPublications
@@ -134,6 +134,7 @@ async def library_workouts(
     )
 
 
+@router.post("/{workout_id}/draft")
 @router.post("/{workout_id}/edit")
 async def edit_workout(
     request: Request,
@@ -144,7 +145,11 @@ async def edit_workout(
 ):
     try:
         await PlanMutations(db).edit_workout(
-            current_user.id, program_id, workout_id, await _read_submission(request)
+            current_user.id,
+            program_id,
+            workout_id,
+            await _read_submission(request),
+            draft=request.url.path.endswith("/draft"),
         )
     except PlanNotFound as exc:
         raise HTTPException(404, str(exc)) from exc
@@ -407,8 +412,39 @@ async def new_workout_form(
     return await _render_new_workout(request, db, current_user, program)
 
 
+@router.get("/{workout_id}/draft", response_class=HTMLResponse)
+async def workout_draft(
+    request: Request,
+    program_id: ProgramId,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    program = await _owned_program(db, program_id, current_user.id)
+    workout = await WorkoutRepository(db).get_by_id(
+        workout_id, program_id, user_id=current_user.id, fresh=True
+    )
+    if not workout:
+        raise HTTPException(404, "Workout not found")
+    if not workout.is_available_in(program):
+        raise HTTPException(409, "Restore the plan before editing it.")
+    return await _render_new_workout(
+        request,
+        db,
+        current_user,
+        program,
+        dict(
+            name=workout.name,
+            notes=workout.notes or "",
+            role=workout.role,
+            cover=workout.cover or 0,
+        ),
+        editing=workout,
+    )
+
+
 async def _render_new_workout(
-    request, db, current_user, program, form=None, error=None
+    request, db, current_user, program, form=None, error=None, *, editing=None
 ):
     form = form or {}
     return render(
@@ -418,7 +454,12 @@ async def _render_new_workout(
             "draft_id": form.get("draft_id") or str(uuid4()),
             "form": form,
             "errors": {"name": error} if error else {},
-            "nested": request.query_params.get("nested") == "1" and not program,
+            "editing": editing,
+            "edit_revision": edit_revision(editing) if editing else None,
+            "choices": template_fields(editing) if editing else [],
+            "nested": not editing
+            and request.query_params.get("nested") == "1"
+            and not program,
             "personal_templates": await WorkoutRepository(db).library(
                 current_user.id, with_counts=True
             ),
