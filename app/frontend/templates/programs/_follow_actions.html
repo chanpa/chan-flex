@@ -1,16 +1,5 @@
-{% if retired %}
-    <p role="status" class="my-6">
-        {{ retired }} is retired. Following and adopting updates are unavailable
-        until the author replaces it or the Exercise returns.
-    </p>
-{% endif %}
-{% if not retired and not actions.is_author and not actions.followed_copy and (setup in setup_labels or listing.is_tendon_health) %}
-    {% include "programs/_setup.html" %}
-    {% if listing.is_tendon_health %}
-        {% include "programs/_routine_selection.html" %}
-    {% endif %}
-{% endif %}
-<div class="flex flex-wrap items-center gap-3 my-6">
+<div class="preview-actions">
+    <button type="button" data-close>Back</button>
     {% include "programs/_save_action.html" %}
     {% if actions.is_author %}
         {% if listing.community.original_program_id %}
@@ -36,30 +25,3 @@
         </form>
     {% endif %}
 </div>
-
-{% if actions.archived_copies %}
-    <h2 class="display font-bold text-xl mb-2">Your archived copies</h2>
-    <ul class="space-y-3 mb-4">
-        {% for copy, ended_run in actions.archived_copies %}
-            <li class="flex flex-wrap items-center gap-2">
-                <a class="btn-ghost" href="/programs/{{ copy.id }}"
-                    >Copy {{ loop.revindex }} ·
-                    {{ copy.created_at.strftime('%d %b %Y') }}</a
-                >
-                <form
-                    method="post"
-                    action="/programs/{{ copy.id }}/restore{% if ended_run %}?ended_run={{ ended_run }}{% endif %}"
-                >
-                    <input
-                        type="hidden"
-                        name="listing_id"
-                        value="{{ listing.id }}"
-                    />
-                    <button class="btn-ghost" type="submit">
-                        Restore copy {{ loop.revindex }}
-                    </button>
-                </form>
-            </li>
-        {% endfor %}
-    </ul>
-{% endif %}

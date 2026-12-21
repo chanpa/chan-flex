@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from browser_helpers import signed_in_page, start_workout
 from playwright.async_api import expect
@@ -382,7 +384,7 @@ async def test_program_preview_alternatives(browser, browser_app, width):
         summary = workout.locator(":scope > details > summary")
         await expect(summary.get_by_text(name, exact=True)).to_be_visible()
         await expect(summary).to_contain_text("3 Exercises")
-        cards = workout.get_by_role("region")
+        cards = workout.get_by_role("region", name=re.compile("^Exercise "))
         await expect(cards).to_have_count(0)
         await summary.click()
         await expect(cards).to_have_count(3)

@@ -27,6 +27,8 @@ class User(Base):
     email_verified = Column(Boolean)
     name = Column(String)
     picture_url = Column(String)
+    weekly_goals = range(1, 8)
+    weekly_goal = Column(Integer, nullable=False, default=4, server_default="4")
     weight_steps = (250, 500, 1000, 1250, 2000, 2500, 5000)
     weight_step_grams = Column(
         Integer, nullable=False, default=2500, server_default="2500"

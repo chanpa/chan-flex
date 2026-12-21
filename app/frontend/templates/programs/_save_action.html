@@ -1,8 +1,13 @@
 <form
     method="post"
+    {% if not from_saved %}data-bookmark{% endif %}
     action="/discover/programs/{{ listing.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
 >
-    <button class="btn-ghost" type="submit">
+    <button
+        aria-pressed="{{ 'true' if saved else 'false' }}"
+        class="btn-ghost"
+        type="submit"
+    >
         {{ 'Remove from Saved' if saved else 'Save Program' }}
     </button>
 </form>

@@ -22,6 +22,11 @@ class FollowedProgram:
     scheduled_workout_id: str | None = None
     suggested_return: date | None = None
 
+    def scheduled_on(self, day: date) -> Workout | None:
+        schedule = self.status.program.schedule or {}
+        assigned = schedule.get(WEEKDAYS[day.weekday()])
+        return next((w for _, w in self.workouts if w.id == assigned), None)
+
 
 def _followed_program(
     program: Program,

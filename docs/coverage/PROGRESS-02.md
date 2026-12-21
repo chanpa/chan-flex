@@ -13,3 +13,5 @@
 `test_standalone_progress_across_local_weeks` splits four Sunday UTC finishes across Sunday and Monday in Helsinki and shows two weeks for both streaks.
 
 `test_partial_month_lists_only_contributing_sessions` limits a March bar to March 9–15 in Helsinki while the year calendar remains independent of the range in `test_daily_activity_drilldown_ignores_the_selected_frequency_range`.
+
+`test_dashboard_training_week_matches_overview` switches from Helsinki to UTC and checks the same Monday count changes from two to one on both pages. In Chromium at 390 and 1280 px in both themes, compared finishes a second before and exactly at local Monday midnight and then moved both to Sunday. The two Dashboard bars and linked Overview lists agreed at one and one, then two and zero.

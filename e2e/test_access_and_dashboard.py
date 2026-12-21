@@ -61,7 +61,7 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
     await expect(
         page.get_by_label("Activity intensity scale: 0, 1, 2, 3 or more sessions")
     ).to_be_visible()
-    await page.get_by_text("Daily activity table").click()
+    await page.get_by_text("Daily activity table", exact=True).click()
     await expect(
         page.get_by_role("table", name="Daily qualifying sessions during the past year")
     ).to_be_visible()

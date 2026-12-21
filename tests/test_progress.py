@@ -962,3 +962,26 @@ async def test_partial_month_lists_only_contributing_sessions(
     assert {row.id for row in overview["focus_sessions"]} == {
         row.id for row in cardio_training[1:3]
     }
+
+
+async def test_dashboard_training_week_matches_overview(
+    anonymous_client, login_as, user, cardio_training
+):
+    with freeze_time("2026-03-09 15:00", real_asyncio=True) as clock:
+        login_as(anonymous_client, user.id)
+        for zone, total in (("Europe/Helsinki", 2), ("UTC", 1)):
+            await anonymous_client.post("/settings/timezone", data={"timezone": zone})
+            home = compact_html((await anonymous_client.get("/")).text)
+            progress = (await anonymous_client.get("/progress")).text
+            label = f"Monday, March 9, 2026: {total} session"
+            assert label in progress
+            assert f"Today, {label}" in home
+            week = home.split('id="weekly-goal"')[1].split("</section>")[0]
+            assert f"{total} of 4 sessions" in week
+            assert "150 kg" in week
+            for index, attempt in enumerate(cardio_training):
+                assert (attempt.id in week) == (
+                    index == 2 or (index == 1 and total == 2)
+                )
+        clock.tick(timedelta(days=7))
+        assert "0 of 4 sessions" in (await anonymous_client.get("/")).text

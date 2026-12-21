@@ -73,6 +73,7 @@ async def test_report_submission_confirmation_on_phone_and_desktop(
         await expect(
             page.get_by_role("heading", name="Reported Browser Program")
         ).to_be_visible()
+        await expect(page.get_by_text("3 sessions per week")).to_be_visible()
         await page.get_by_text("Report inappropriate Program").click()
         reason = page.get_by_label("Reason")
         assert await reason.evaluate(
