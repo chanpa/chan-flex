@@ -1,8 +1,8 @@
-{% macro guides(maximum, fractional=false) %}
+{% macro guides(maximum, fractional=false, span=668) %}
     {% for guide in [0, 1, 2, 3] %}
         <line
             x1="42"
-            x2="710"
+            x2="{{ 42 + span }}"
             y1="{{ 196 - guide * 52 }}"
             y2="{{ 196 - guide * 52 }}"
             stroke="var(--border-subtle)"
@@ -19,8 +19,8 @@
     {% endfor %}
 {% endmacro %}
 
-{% macro bar(index, count, height, start, monthly=false) %}
-    {% set stride = 668 / count %}
+{% macro bar(index, count, height, start, monthly=false, span=668) %}
+    {% set stride = span / count %}
     {% set width = [stride * 0.62, 34]|min %}
     {% set center = 42 + (index + 0.5) * stride %}
     {% if height is not none %}
@@ -37,10 +37,10 @@
     {# Reserve space for the final date even when the last interval is short. #}
     {% set spacing = 32 if monthly else 48 %}
     {% set interval = (spacing / stride)|round(0, 'ceil')|int %}
-    {% set final_x = [710 - stride / 2, 698]|min %}
+    {% set final_x = [42 + span - stride / 2, 30 + span]|min %}
     {% if index == count - 1 or (index % interval == 0 and center + spacing <= final_x) %}
         <text
-            x="{{ [center, 698]|min }}"
+            x="{{ [center, 30 + span]|min }}"
             y="220"
             text-anchor="middle"
             class="chart-axis"

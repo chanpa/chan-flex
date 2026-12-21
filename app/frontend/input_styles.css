@@ -1392,3 +1392,45 @@ html:has(.session-shell) { scroll-padding-bottom: calc(90px + env(safe-area-inse
     border-radius: 12px;
 }
 .report-awards li + li { margin-top: 6px; }
+
+/* Progress overview */
+.progress-heading { font-size: clamp(2.4rem, 5vw, 3.75rem); line-height: 1.1; }
+.progress-heading + .progress-tabs .progress-tab { font-weight: 700; }
+.progress-overview, .progress-panels, .overview-totals { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+.progress-overview #progress-filters { margin: 0; }
+.overview-totals { grid-template-columns: repeat(4, minmax(0,1fr)); gap: .75rem; }
+.overview-totals article { overflow-wrap: anywhere; }
+.overview-totals article:first-child { background: var(--tint); border-color: var(--accent-border); }
+.progress-overview h2 { font-size: 1.5rem; }
+.progress-panels:has(.recent-records) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.recent-records li { padding-left: 2.5rem; position: relative; overflow-wrap: anywhere; }
+.recent-records .record-gold { position: absolute; left: 0; background: var(--gold-soft); border-radius: 50%; width: 2rem; line-height: 2rem; text-align: center; }
+.recent-records a { width: 100%; font-weight: 700; }
+.progress-overview .frequency-bar { fill: var(--chart); rx: 5px; }
+.period-target { cursor: pointer; }
+.frequency-chart a:is(:hover, :focus-visible, [aria-current]) .period-target { fill: var(--accent-wash); stroke: var(--accent); }
+.progress-overview tr[aria-current] { background: var(--tint); box-shadow: inset 3px 0 var(--accent); }
+.training-calendar { --activity-1: #52823f; --activity-2: #2b6036; --activity-3: #123b25; }
+.training-calendar .activity-calendar { min-width: 62rem; }
+.activity-date-link[aria-current] .activity-day { stroke: var(--ink); stroke-width: 1.5; }
+@media (max-width: 950px) {
+    .progress-panels:has(.recent-records) { grid-template-columns: minmax(0, 1fr); }
+    .overview-totals { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+#chart-view:has(+ #frequency-table:target), #chart-view:target + #frequency-table { display: none; }
+.progress-overview #focused-sessions { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+    .training-calendar .activity-calendar { min-width: 118rem; }
+}
+.training-calendar { display: flex; flex-direction: column; }
+.training-calendar .streak-summaries { order: 1; margin: 1.25rem 0 0; }
+@media (max-width: 780px) {
+    .progress-heading + .progress-tabs .progress-tab { padding-inline: .35rem; }
+    .progress-panels { display: contents; }
+    .progress-overview > form { order: -2; }
+    .progress-panels > [aria-labelledby="frequency-title"] { order: -1; }
+    .training-calendar .streak-summaries { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .25rem; }
+    .training-calendar .streak-summaries > div { padding: .5rem .15rem; text-align: center; border: 0; overflow-wrap: anywhere; }
+    .training-calendar .tag { font-size: .75rem; letter-spacing: normal; }
+    .training-calendar .display:not(h2) { font-size: 1.1rem; }
+}
