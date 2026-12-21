@@ -12,7 +12,12 @@
         {{ empty_library("Programs", "Saved", library_term) }}
     {% endif %}
     {% if unavailable %}
-        <h2 class="display text-xl font-bold mt-6">Unavailable</h2>
+        <h2 class="display text-xl font-bold mt-6 text-[var(--gold)]">
+            Unavailable
+        </h2>
+        <p class="mt-2 text-muted">
+            Withdrawal leaves private copies unchanged.
+        </p>
         <ul class="divide-y divide-theme">
             {% for listing in unavailable %}
                 <li
