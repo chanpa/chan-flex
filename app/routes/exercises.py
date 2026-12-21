@@ -77,6 +77,19 @@ def _new_exercise_context(form=None) -> dict:
         "equipment_list": list(Equipment),
         "categories": list(ExerciseCategory),
         "muscle_roles": list(MuscleRole),
+        "muscle_colors": {m.value: f"var(--{m.value}, white)" for m in MuscleGroup},
+        "role_colors": {
+            role.value: color for role, color in MUSCLE_ROLE_COLORS.items()
+        },
+        "muscle_rows": [
+            {
+                "muscle": form[key],
+                "role": form.get(key.removesuffix("[muscle]") + "[role]"),
+            }
+            for key in form or ()
+            if key.startswith("muscles[") and key.endswith("][muscle]")
+        ]
+        or [None],
         "exercise_types": list(ExerciseType),
         "activity_types": list(ActivityType),
         "activity_labels": {
@@ -174,15 +187,18 @@ async def search_exercises(
 ):
     filters = ExerciseFilters(search=q, type=exercise_type)
     exercises = await ExerciseRepository(db).quick_matches(filters, current_user.id)
-    return [
-        {
-            **workout_exercise_selection(e),
-            "equipment": e.equipment.value if e.equipment else None,
-            "category": e.category.value if e.category else None,
-            "activity_type": e.activity_type.value if e.activity_type else None,
-        }
-        for e in exercises
-    ]
+    return [_picker_option(e) for e in exercises]
+
+
+def _picker_option(exercise: Exercise) -> dict:
+    return {
+        **workout_exercise_selection(exercise),
+        "equipment": exercise.equipment.value if exercise.equipment else None,
+        "category": exercise.category.value if exercise.category else None,
+        "activity_type": exercise.activity_type.value
+        if exercise.activity_type
+        else None,
+    }
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -382,7 +398,6 @@ async def create_exercise(
                 **_new_exercise_context(form),
                 "errors": errors,
                 "form": form,
-                "muscle_rows": body.muscles if body else [None],
             },
             current_user=current_user,
             active_page="library",
@@ -400,7 +415,6 @@ async def create_exercise(
                 **_new_exercise_context(form),
                 "errors": {"name": f"'{body.name}' already exists"},
                 "form": form,
-                "muscle_rows": body.muscles,
             },
             current_user=current_user,
             active_page="library",
@@ -409,6 +423,14 @@ async def create_exercise(
 
     await db.commit()
 
+    if request.query_params.get("picker") == "1":
+        exercise = await repo.get_by_id(exercise_id, current_user.id)
+        return render(
+            request=request,
+            template="exercises/_selected.html",
+            context={"selection": _picker_option(exercise)},
+            current_user=current_user,
+        )
     if workout_id:
         prefix = f"/programs/{program_id}" if program_id else ""
         params = {
