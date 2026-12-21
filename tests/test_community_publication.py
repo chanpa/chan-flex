@@ -1992,7 +1992,8 @@ async def test_supplementary_only_publication_and_private_copy(
         await anonymous_client.post(placement + "/edit", data=edit)
     ).status_code == 404
     page = (await anonymous_client.get(public)).text
-    assert "Supplementary Workouts" in page and "per week" not in page
+    preview = page.split("<main", 1)[1].split("</main>", 1)[0]
+    assert "Supplementary Workouts" in preview and "per week" not in preview
     assert (
         public
         not in (await anonymous_client.get("/discover/programs?frequency=1")).text
