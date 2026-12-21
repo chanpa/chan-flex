@@ -705,6 +705,9 @@
   .bg-\[var\(--gold-soft\)\] {
     background-color: var(--gold-soft);
   }
+  .bg-\[var\(--soft\)\] {
+    background-color: var(--soft);
+  }
   .bg-transparent {
     background-color: transparent;
   }
@@ -3823,11 +3826,37 @@ main article.training-card:has(.paused-run) {
   font-weight: 700;
   background: #101215cc;
 }
-.training-lead details[open] {
-  background: var(--card);
-  color: var(--ink);
-  padding: 14px;
-  border-radius: 12px;
+#visit-plan {
+  margin: auto;
+  width: min(94vw, 520px);
+  max-height: 92dvh;
+  overflow-wrap: anywhere;
+}
+#visit-plan::backdrop {
+  background: rgb(0 0 0 / .65);
+  backdrop-filter: blur(4px);
+}
+#visit-plan fieldset {
+  min-width: 0;
+  border-radius: 14px;
+}
+#visit-plan label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 5px;
+  background: var(--soft);
+  border-radius: 10px;
+  cursor: pointer;
+}
+#visit-plan label:has(:checked) {
+  background: var(--tint);
+  color: var(--accent);
+}
+#visit-plan input {
+  accent-color: var(--accent);
 }
 #preview {
   margin: auto;
