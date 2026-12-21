@@ -2,7 +2,26 @@
 {
   const dialog = document.querySelector("#preview");
   const stack = [];
+  let depth = 0;
   let request;
+
+  function showPreview(entry, focus) {
+    dialog.replaceChildren(entry.content);
+    dialog.setAttribute(
+      "aria-labelledby",
+      entry.content.querySelector(".preview-head [id]").id,
+    );
+    if (!dialog.open) dialog.showModal();
+    entry.content.querySelector(".preview-body").scrollTop = entry.scroll;
+    (focus || dialog.querySelector("[data-close]")).focus({
+      preventScroll: true,
+    });
+  }
+
+  function rememberScroll() {
+    if (depth)
+      stack[depth - 1].scroll = dialog.querySelector(".preview-body").scrollTop;
+  }
 
   document.addEventListener("click", async (event) => {
     const link = event.target.closest(
@@ -32,20 +51,18 @@
       const content = doc.querySelector("[data-preview]");
       if (!response.ok || !content) throw new Error();
       if (signal.aborted || location.href !== origin) return;
-      const parent = dialog.firstElementChild;
-      stack.push({
-        trigger: link,
-        parent,
-        scroll: parent?.querySelector(".preview-body").scrollTop,
-      });
-      history.pushState({ preview: stack.length }, "", link.href);
-      dialog.replaceChildren(content);
-      dialog.setAttribute(
-        "aria-labelledby",
-        content.querySelector(".preview-head [id]").id,
+      rememberScroll();
+      // Only a new navigation replaces the browser's Forward entries.
+      stack.length = depth;
+      const entry = { trigger: link, content, scroll: 0 };
+      stack.push(entry);
+      depth++;
+      history.pushState(
+        { preview: depth, template: history.state?.template },
+        "",
+        link.href,
       );
-      dialog.showModal();
-      dialog.querySelector("[data-close]").focus();
+      showPreview(entry);
     } catch {
       if (!signal.aborted) location.assign(link.href);
     }
@@ -53,12 +70,11 @@
   // Saved removals use the server redirect back to the updated collection.
   dialog.addEventListener("submit", async (event) => {
     const form = event.target;
-    const bookmark = stack
-      .at(-1)
-      .trigger.parentElement.querySelector(".catalog-save");
+    const bookmark =
+      stack[depth - 1].trigger.parentElement.querySelector(".catalog-save");
     if (
       !form.matches("[data-bookmark]") ||
-      stack.at(-1).trigger.closest(".library-actions")
+      stack[depth - 1].trigger.closest(".library-actions")
     )
       return;
     event.preventDefault();
@@ -97,23 +113,21 @@
   });
   addEventListener("popstate", (event) => {
     request?.abort();
-    const depth = event.state?.preview || 0;
-    if (depth > stack.length) return location.reload();
-    if (depth === stack.length) return;
-    const { trigger, parent, scroll } = stack[depth];
-    stack.length = depth;
-    if (parent) {
-      dialog.replaceChildren(parent);
-      dialog.setAttribute(
-        "aria-labelledby",
-        parent.querySelector(".preview-head [id]").id,
-      );
-      parent.querySelector(".preview-body").scrollTop = scroll;
+    // A multi-step jump can reopen both dialogs in one history traversal.
+    restoreTemplate();
+    const next = event.state?.preview || 0;
+    if (next === depth) return;
+    if (next > stack.length) return location.reload();
+    rememberScroll();
+    const focus = next < depth ? stack[next].trigger : null;
+    depth = next;
+    if (depth) {
+      showPreview(stack[depth - 1], focus);
     } else {
       dialog.close();
       dialog.replaceChildren();
+      focus.focus({ preventScroll: true });
     }
-    trigger.focus({ preventScroll: true });
   });
 }
 
@@ -135,7 +149,7 @@ function restoreTemplate() {
     document.getElementById("templates").click();
   trigger.click();
 }
-addEventListener("popstate", restoreTemplate);
+let savedTemplate;
 addEventListener("DOMContentLoaded", restoreTemplate);
 
 window.openDraftTemplate = async (trigger, path, id, onReady) => {
@@ -147,12 +161,20 @@ window.openDraftTemplate = async (trigger, path, id, onReady) => {
   const controller = new AbortController();
   const { signal } = controller;
 
-  if (history.state?.template !== id) history.pushState({ template: id }, "");
+  const restoring = history.state?.template === id;
+  if (!restoring) history.pushState({ template: id }, "");
   addEventListener(
     "popstate",
     (event) => {
       if (event.state?.template || event.state?.preview) return;
       controller.abort();
+      if (content.firstElementChild) {
+        savedTemplate = {
+          id,
+          nodes: [...content.childNodes],
+          scroll: picker.scrollTop,
+        };
+      }
       content.replaceChildren();
       back.remove();
       results.hidden = false;
@@ -175,6 +197,12 @@ window.openDraftTemplate = async (trigger, path, id, onReady) => {
   back.onclick = () => history.back();
   content.before(back);
   back.focus();
+  if (restoring && savedTemplate?.id === id) {
+    content.replaceChildren(...savedTemplate.nodes);
+    picker.scrollTop = savedTemplate.scroll;
+    return;
+  }
+  savedTemplate = null;
   picker.scrollTop = 0;
   content.textContent = "Loading…";
   try {

@@ -159,6 +159,7 @@
     search.oninput();
   }
   byId("add-choice").onclick = () => choose();
+  byId("add-choice").disabled = false;
   function render(focus) {
     list.replaceChildren();
     caption();

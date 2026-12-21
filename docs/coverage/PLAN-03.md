@@ -4,7 +4,7 @@
 
 `test_back_after_saving_populated_draft` uses Back after saving a Workout with an Exercise, checks the Library opens, then verifies Forward returns to the same Workout with its nine-rep target.
 
-The same test retries a private Exercise after a missing muscle and verifies its eleven-rep target on Forward, both standalone and inside a Program. The template and corrected empty Workout tests also check Back and Forward. `test_template_return` checks that Forward reopens the template preview and a further Back restores the focused result.
+The same test retries a private Exercise after a missing muscle and verifies its eleven-rep target on Forward, both standalone and inside a Program. The template and corrected empty Workout tests also check Back and Forward. `test_template_return` checks that Forward reopens both template and Exercise previews. Back restores the focused result, and Escape returns to the eleven-rep draft in both Workout editors.
 
 `test_nested_program_builder` reopens a new Workout without saving its Program, cancels a rename, changed reps and a removed choice, then saves a note and verifies the original title, both rep targets and the new note after final save. `test_program_template_and_library_copy` opens the placement independently from the Library source.
 

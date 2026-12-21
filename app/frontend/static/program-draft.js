@@ -88,6 +88,7 @@
     frame.contentWindow.location.replace("about:blank");
   };
   byId("new").onclick = () => openEditor(null);
+  byId("new").disabled = false;
   window.addEventListener("message", (event) => {
     if (
       !dialog.open ||

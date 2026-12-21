@@ -401,16 +401,27 @@ async def test_program_template_and_library_copy(browser, browser_app):
     await expect(page.get_by_role("heading", name="Independent source")).to_be_visible()
 
 
-@pytest.mark.parametrize("kind", ["Program", "Workout"])
+@pytest.mark.parametrize(
+    ("kind", "nested"), [("Program", False), ("Workout", False), ("Workout", True)]
+)
 @pytest.mark.parametrize("width", [390, 1280])
-async def test_template_return(browser, browser_app, kind, width):
+async def test_template_return(browser, browser_app, kind, nested, width):
     page = await signed_in_page(browser, browser_app, width, height=844)
-    page.set_default_timeout(3000)
-    await page.goto(browser_app["base_url"] + f"/{kind.lower()}s/new")
-    name = page.get_by_label(f"{kind} Name")
+    root = "Program" if nested else kind
+    await page.goto(browser_app["base_url"] + f"/{root.lower()}s/new")
+    editor = page
+    if nested:
+        await page.get_by_role("button", name="New Workout").click()
+        editor = page.frame_locator("#child-editor iframe")
+    name = editor.get_by_label(f"{kind} Name")
     await name.fill("Keep my draft")
-    await page.get_by_role("button", name="Use template").click()
-    picker = page.get_by_role("dialog", name=re.compile("template"))
+    if kind != "Program":
+        await editor.get_by_role("button", name="Add Exercise").click()
+        await editor.get_by_label("Search Exercises").fill("Playwright Bench")
+        await editor.get_by_role("button", name="Playwright Bench Press").first.click()
+        await editor.get_by_label("Reps").fill("11")
+    await editor.get_by_role("button", name="Use template").click()
+    picker = editor.get_by_role("dialog", name=re.compile("template"))
     if kind == "Program":
         await picker.get_by_role("searchbox").fill("Beginner")
         title = "Beginner 5×5"
@@ -427,25 +438,34 @@ async def test_template_return(browser, browser_app, kind, width):
     await exercise.focus()
     before = await exercise.bounding_box()
     await exercise.press("Enter")
-    await expect(
-        page.get_by_role("heading", level=1, name=heading.strip())
-    ).to_be_visible(timeout=2000)
-    await page.go_back()
+    detail = editor.get_by_role("heading", level=1, name=heading.strip())
+    await expect(detail).to_be_visible()
+    await page.evaluate("history.back()")
+    await expect(exercise).to_be_focused()
+    await page.evaluate("history.forward()")
+    await expect(detail).to_be_visible()
+    await page.evaluate("history.back()")
     await expect(exercise).to_be_focused()
     assert (await exercise.bounding_box())["y"] == pytest.approx(before["y"], abs=1)
     await expect(picker.get_by_text("Hide names", exact=True).first).to_be_visible()
-    await page.go_back()
+    await page.evaluate("history.back()")
     await expect(result).to_be_focused()
-    await page.go_forward()
+    await page.evaluate("history.forward()")
     await expect(picker.get_by_role("button", name="Replace draft")).to_be_visible(
         timeout=2000
     )
-    await page.go_back()
+    await page.evaluate("history.back()")
+    await expect(result).to_be_focused()
+    await page.evaluate("history.go(2)")
+    await expect(detail).to_be_visible()
+    await page.evaluate("history.go(-2)")
     await expect(result).to_be_focused()
     if kind == "Program":
         await expect(picker.get_by_role("searchbox")).to_have_value("Beginner")
     await page.keyboard.press("Escape")
     await expect(name).to_have_value("Keep my draft")
+    if kind != "Program":
+        await expect(editor.get_by_label("Reps")).to_have_value("11")
 
 
 async def test_empty_workout_recovery(browser, browser_app):
@@ -484,6 +504,7 @@ async def test_back_after_saving_populated_draft(browser, browser_app, kind, pri
     origin = page.url
     await page.get_by_text("Create", exact=True).click()
     await page.get_by_role("link", name=f"New {kind}").click()
+    await page.wait_for_url(f"**/{kind.lower()}s/new", wait_until="load")
     name = f"Saved {kind}"
     child = page
     await page.get_by_label(f"{kind} Name").fill(name)
