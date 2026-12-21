@@ -52,7 +52,12 @@
                     {% elif not retired %}
                         <a href="/programs/new">+ Create program</a>
                     {% endif %}
-                    {% if copies|length == 1 %}
+                    {% if independent_id %}
+                        <a
+                            href="/progress/workouts?workout_id={{ independent_id }}"
+                            >Progress</a
+                        >
+                    {% elif copies|length == 1 %}
                         <a
                             href="/progress/workouts?workout_id={{ copies[0].id }}&amp;return_to=%2Fworkouts%2F{{ copies[0].id }}"
                             >Progress</a

@@ -245,6 +245,14 @@
         </section>
     {% endif %}
     {% if available and workout.role == "supplementary" %}{% include "workouts/_settings.html" %}{% endif %}
+    {% if unmatched %}
+        <p class="rounded-xl bg-elevated p-4 mb-4">
+            {{ unmatched }}
+            {{ "position has" if unmatched == 1 else "positions have" }}
+            no confirmed fit for the {{ setup_label|lower }}. You can still
+            train or add alternatives.
+        </p>
+    {% endif %}
     <div class="routine-layout">
         <div class="panel min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -1054,6 +1062,13 @@
                         }),
                     );
                     results.classList.remove("hidden");
+                    const input = document.getElementById("exercise-search");
+                    if (
+                        document.activeElement === input &&
+                        results.getBoundingClientRect().bottom >
+                            innerHeight - 80
+                    )
+                        input.scrollIntoView({ block: "start" });
                 }, 250);
             }
             function selectExercise(exercise, restore = false) {

@@ -26,6 +26,8 @@ from app.services.timezones import local_today
 from app.services.program_status import ProgramStatus
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
+from app.services.equipment import SETUP_LABELS
+from app.services.workout_prescriptions import setup_coverage
 from app.services.next_targets import TargetReview
 from app.services.plan_mutations import (
     InvalidWorkout,
@@ -157,10 +159,11 @@ async def edit_workout(
         )
     except PlanNotFound as exc:
         raise HTTPException(404, str(exc)) from exc
-    except PlanUnavailable as exc:
-        raise HTTPException(409, str(exc)) from exc
-    except InvalidWorkout as exc:
-        raise HTTPException(422, str(exc)) from exc
+    except (PlanUnavailable, InvalidWorkout) as exc:
+        status = 409 if isinstance(exc, PlanUnavailable) else 422
+        if request.headers.get("accept") == "application/json":
+            return JSONResponse({"detail": str(exc)}, status)
+        raise HTTPException(status, str(exc)) from exc
     return RedirectResponse(f"{_collection(program_id)}/{workout_id}", 303)
 
 
@@ -211,6 +214,12 @@ async def _render_workout_detail(
                 and w.reminder["rule"]["mode"] != "manual"
                 and w.exercises
             ]
+    setup = program.equipment_setup if program else None
+    unmatched = (
+        workout.position_count - setup_coverage([workout])[setup]
+        if setup in SETUP_LABELS
+        else 0
+    )
     due = []
     suggested_return = None
     if (
@@ -254,6 +263,8 @@ async def _render_workout_detail(
             "available": workout.is_available_in(program),
             "program_choices": choices,
             "due": due,
+            "unmatched": unmatched,
+            "setup_label": SETUP_LABELS.get(setup),
             "suggested_return": suggested_return,
             "workout_facts": workout_facts,
             "latest": await history.latest_result(

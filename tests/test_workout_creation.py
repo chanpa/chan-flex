@@ -468,6 +468,8 @@ async def test_edit_prescription_draft(client, workout_with_exercise):
     assert (
         await client.post(path + "/draft", data=dict(data, positions=invalid))
     ).status_code == 422
+    added = dict(exercise_id=row.exercise_id, sets="2", reps="15")
+    data["positions"] = json.dumps([[added], [choice]])
     response = await client.post(path + "/draft", data=data)
     assert response.status_code == 303
     assert response.headers["location"] == path
@@ -475,6 +477,7 @@ async def test_edit_prescription_draft(client, workout_with_exercise):
     assert (await client.post(path + "/draft", data=stale)).status_code == 409
     detail = await client.get(path)
     assert f'data-workout-exercise-id="{row.id}"' in detail.text
+    assert "2 sets × 15 reps" in " ".join(re.sub("<[^>]+>", " ", detail.text).split())
     assert "4 sets × 7 reps" in " ".join(re.sub("<[^>]+>", " ", detail.text).split())
 
 

@@ -142,7 +142,7 @@ class PlanMutations:
                     if assigned != workout_id
                 }
         if draft:
-            apply_choices(self.db, editor.workout, updated)
+            apply_choices(editor.workout, updated)
             if updated.catalog_origin:
                 editor.workout.catalog_origin = updated.catalog_origin
         if values.cover is not None:

@@ -150,16 +150,18 @@ async def _choice(db, user_id, source, entry):
     return option
 
 
-def apply_choices(db, current: Workout, draft: Workout):
+def apply_choices(current: Workout, draft: Workout):
     """Keep retained occurrence IDs, including their links to Library options."""
     originals = {row.id: row for row in current.exercises}
-    for choice in list(draft.exercises):
-        if not choice.id:
-            draft.exercises.remove(choice)
-            choice.workout_id = current.id
-            db.add(choice)
-            continue
-        row = originals.pop(choice.id)
+    for choice in draft.exercises:
+        if choice.id:
+            row = originals.pop(choice.id)
+        else:
+            row = WorkoutExercise(
+                exercise_id=choice.exercise_id,
+                published_equipment=choice.published_equipment,
+            )
+            current.exercises.append(row)
         for key in (
             "position",
             "option_index",
