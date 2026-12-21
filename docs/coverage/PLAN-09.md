@@ -12,6 +12,8 @@ For #367, `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
+For #373, `test_discover_and_train_with_setup` opens the placement after following, verifies its preferred alternative and returns to start the same choice. `test_past_programs` checks the previous Run remains selectable after restoration.
+
 ## Other evidence and remaining checks
 
 `test_setup_uses_reviewed_options_in_new_and_existing_copies` checks compatible choices across copies.

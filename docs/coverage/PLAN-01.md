@@ -12,6 +12,8 @@
 
 `test_ui_screenshots` compares all three states in both themes and widths. `test_pause_resume_current_programs` verifies Start matches the dashboard suggestion, distinct ready and active colors, planned weeks beside the counts, aligned desktop headings and dividers and dashed paused cards at both widths. `test_pause_resume_current_programs` checks Ready to start, Week 1, paused-last order and Resume on a personal Program and Official copy at 390px and 1280px. `test_person_can_create_and_reopen_a_prescribed_workout` creates a Program from Programs, enters description and duration, and sees its detail page. `test_contextual_progress_shortcuts_and_return_navigation` opens its filtered Program Progress tab and returns.
 
+On the Night Shift Program detail (#373), `test_past_programs` opens Previous Run after restoring a catalog copy and verifies that Progress selects the ended Run. `test_pause_resume_current_programs` checks both paused and resumed states in Current.
+
 ## Other evidence and remaining checks
 
 `test_set_totals_count_each_position_once` checks Library cards and Workout details show five sets for a choice of two three-set options followed by two sets, and hide totals when one option changes to four.

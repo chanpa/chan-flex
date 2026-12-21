@@ -12,6 +12,8 @@ Compared the Shoulder Press and Raises preview with the pinned Workout preview i
 
 `test_plans_two_walks_around_a_lift` reloads the mixed Workout and verifies ordered targets, units, notes and the strength prescription. `test_contextual_progress_shortcuts_and_return_navigation` opens the selected Workout's Progress view and returns to its detail. The mixed-session journey reopens the Workout and checks the last cardio results.
 
+For #373, `test_discover_and_train_with_setup` checks that the preferred Bench Press named on the placement matches the option selected on start for both setups. `test_placement_return_and_week` follows both breadcrumbs back to the filtered Program card. The placement keeps inline editing and per-Exercise results. The seeded comparison has no muscle assignments, so its summary omits the figure.
+
 ## Other evidence and remaining checks
 
 `test_plan_cardio_occurrence_with_duration_distance_and_incline` covers simultaneous duration and distance. `test_previous_cardio_result_is_per_occurrence_and_skips_empty_attempts` verifies latest and preceding cardio results are occurrence-specific and skip attempts with no result. `e2e/test_exercise_alternatives.py` checks one card per position with internal “or” dividers, the muscle map above Start, and Start above the cards on phone and desktop. `test_missing_session_order_keeps_captured_positions_through_reorder_and_removal` confirms only the strength Exercise remains in Workout detail while the resumed session retains its original 10-minute walk.
