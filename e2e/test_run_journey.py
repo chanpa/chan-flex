@@ -242,6 +242,7 @@ async def test_placement_return_and_week(browser, browser_app, width):
     await expect(field).to_be_focused()
     await field.select_option(label="Browser Test Workout")
     await page.get_by_role("button", name="Save schedule").click()
+    await expect(page).to_have_url(f"{url}/programs/{browser_app['program_id']}")
     await page.reload()
     await expect(monday).to_contain_text("Browser Test Workout")
     await expect(week.get_by_role("button", name="Tuesday")).to_contain_text("Flexible")
