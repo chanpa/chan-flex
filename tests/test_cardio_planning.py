@@ -1,4 +1,6 @@
+import json
 import re
+from html import unescape
 
 import pytest
 from sqlalchemy import select
@@ -252,8 +254,22 @@ async def test_legacy_cardio_plan_keeps_sets_without_inventing_targets(
     db_session.add(row)
     await db_session.commit()
     url = f"/programs/{program.id}/workouts/{workout.id}"
+    editor = await client.get(url + "/draft")
+    token = re.search(r'name="edit_revision"\s+value="([^"]+)"', editor.text)[1]
+    choices = json.loads(
+        unescape(re.search(r'id="existing-choices"\s+value="([^"]+)"', editor.text)[1])
+    )
+    positions = [[choice["fields"] for choice in group] for group in choices]
+    renamed = await client.post(
+        url + "/draft",
+        data=dict(
+            name="Legacy rename", edit_revision=token, positions=json.dumps(positions)
+        ),
+    )
+    assert renamed.status_code == 303
     page = await client.get(url)
-    assert "Original instructions" in page.text
+    assert "Legacy rename" in page.text
+    assert "Original instructions" in card(page, row.id)
     assert data_attrs(card(page, row.id), "data-cardio-target") == []
     start = await client.post(f"{url}/start")
     assert start.status_code == 303

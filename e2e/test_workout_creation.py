@@ -9,7 +9,8 @@ from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db.models import WorkoutSession
+from app.db.models import Exercise, Program, Workout, WorkoutExercise, WorkoutSession
+from app.db.models.exercise import ActivityType, ExerciseType
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -834,3 +835,49 @@ async def test_edit_independent_draft(browser, browser_app, width):
     await page.get_by_role("button", name="Save Workout").click()
     await expect(page.locator("#draft-error")).to_contain_text("active session")
     await page.context.close()
+
+
+async def test_saved_distance_units_in_both_editors(browser, browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        owner = db.get(Program, browser_app["program_id"]).user_id
+        run = Exercise(
+            name="Copied run",
+            exercise_type=ExerciseType.CARDIO,
+            activity_type=ActivityType.RUNNING,
+        )
+        workout = Workout(
+            library_user_id=owner, name="Imported distances", day_number=1
+        )
+        workout.exercises = [
+            WorkoutExercise(
+                exercise=run,
+                position=i,
+                targets={"distance": 3},
+                measurement_units=units,
+                sets=None,
+                reps=None,
+            )
+            for i, units in enumerate(({"distance": "m"}, {}), 1)
+        ]
+        db.add(workout)
+        db.commit()
+        url = f"{browser_app['base_url']}/workouts/{workout.id}"
+        ids = [row.id for row in workout.exercises]
+    engine.dispose()
+    page = await signed_in_page(browser, browser_app, 390)
+    page.set_default_timeout(3000)
+    for value in ("3", "5.0"):
+        for row, unit in zip(ids, ("m", "unit unknown"), strict=True):
+            await page.goto(f"{url}?edit_id={row}")
+            await expect(page.get_by_label(f"Distance ({unit})")).to_have_value(value)
+        await page.goto(url + "/draft")
+        for unit in ("m", "unit unknown"):
+            await expect(
+                page.locator("#positions summary").filter(has_text=f"{value} {unit}")
+            ).to_be_visible()
+            distance = page.get_by_label(f"Distance ({unit})")
+            await expect(distance).to_have_value(value)
+            await distance.fill("5")
+        await page.get_by_role("button", name="Save Workout").click()
+        await expect(page).to_have_url(url)

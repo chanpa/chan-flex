@@ -11,12 +11,12 @@ from app.services.exercise_revisions import prescribed_exercise
 from app.services.workout_copies import WorkoutCopies, revision
 from app.services.workout_editing import check_selection, edit_prescription
 from app.services.workout_publication import WorkoutPublications
-from app.services.workout_views import workout_exercise_selection
+from app.services.workout_views import prescribed_selection
 
 
 def template_fields(copy: Workout):
     def choice(i, row):
-        selected = workout_exercise_selection(prescribed_exercise(row))
+        selected = prescribed_selection(row)
         fields = {
             key: str(getattr(row, key))
             for key in (
@@ -124,6 +124,21 @@ async def _choice(db, user_id, source, entry):
         if not option.reviewed_exercise:
             option.exercise = original.exercise
         exercise = prescribed_exercise(option)
+        if (
+            exercise.exercise_type.value == "cardio"
+            and original.targets is None
+            and original.sets is not None
+        ):
+            # Legacy sets have no equivalent Cardio target. Preserve them verbatim.
+            for key in ("sets", "seconds", "reps", "rest_seconds", "side", "load_kg"):
+                if getattr(values, key) != getattr(original, key):
+                    raise ValueError(
+                        "Replace this legacy Exercise to change its targets."
+                    )
+                setattr(option, key, getattr(original, key))
+            if any(values.targets.values()):
+                raise ValueError("Replace this legacy Exercise to change its targets.")
+            return option
     else:
         exercise = await ExerciseRepository(db).get_by_id(values.exercise_id, user_id)
         if not exercise or exercise.is_archived:

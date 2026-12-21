@@ -153,6 +153,14 @@ def workout_exercise_selection(exercise: Exercise) -> dict:
     }
 
 
+def prescribed_selection(row: WorkoutExercise) -> dict:
+    selection = workout_exercise_selection(prescribed_exercise(row))
+    units = row.measurement_units
+    if units is not None and ("distance" in units or "distance" in (row.targets or {})):
+        selection["distance_unit"] = units.get("distance")
+    return selection
+
+
 def _legacy_plank(row: WorkoutExercise) -> str | None:
     if row.reps and row.exercise.timed_replacement_id:
         for name in ("Plank", "Side Plank"):
@@ -197,13 +205,8 @@ def build_add_exercise_form(
     selection = None
     if isinstance(selected_exercise, WorkoutExercise):
         row = selected_exercise
-        selection = workout_exercise_selection(prescribed_exercise(row))
+        selection = prescribed_selection(row)
         selection["private"] = row.exercise.is_shared is False
-        units = row.measurement_units
-        if units is not None and (
-            "distance" in units or "distance" in (row.targets or {})
-        ):
-            selection["distance_unit"] = units.get("distance")
     elif selected_exercise is not None:
         selection = workout_exercise_selection(selected_exercise)
     values = {

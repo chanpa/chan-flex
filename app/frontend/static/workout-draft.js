@@ -74,13 +74,23 @@
       label.append(input);
       grid.append(label);
     }
-    if (selection.exercise_type === "cardio") {
+    if (selection.exercise_type === "cardio" && fields.sets) {
+      grid.append(
+        element(
+          "p",
+          "Legacy targets · " +
+            dose({ selection, fields }) +
+            ". Replace this Exercise to change its targets.",
+          "draft-note",
+        ),
+      );
+    } else if (selection.exercise_type === "cardio") {
       for (const key of selection.target_measurements) {
         const title =
           key === "duration"
             ? "Duration (hh:mm:ss)"
             : key === "distance"
-              ? "Distance (" + selection.distance_unit + ")"
+              ? "Distance (" + (selection.distance_unit || "unit unknown") + ")"
               : labels[key];
         field(key, title);
       }
@@ -207,11 +217,20 @@
     toggleLabel();
   };
   function dose({ selection, fields }) {
+    if (selection.exercise_type === "cardio" && fields.sets)
+      return (
+        fields.sets +
+        " × " +
+        fields.reps +
+        " reps" +
+        (fields.rest_seconds ? " · " + fields.rest_seconds + " s rest" : "")
+      );
     if (selection.exercise_type === "cardio")
       return (
         [
           fields.duration,
-          fields.distance && fields.distance + " " + selection.distance_unit,
+          fields.distance &&
+            fields.distance + " " + (selection.distance_unit || "unit unknown"),
         ]
           .filter(Boolean)
           .join(" · ") || "Set cardio targets"

@@ -1103,7 +1103,7 @@
                     'label[for="target-distance"]',
                 ).textContent = exercise.distance_unit
                     ? `Distance (${exercise.distance_unit})`
-                    : "Distance";
+                    : "Distance (unit unknown)";
                 for (const input of cardioTargets.querySelectorAll("input")) {
                     const allowed =
                         cardio &&
