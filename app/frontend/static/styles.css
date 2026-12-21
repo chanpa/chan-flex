@@ -4906,6 +4906,79 @@ html:has(#private-editor[open]) {
 .program-sheet #setup-form button {
   width: 100%;
 }
+.cardio-entry [data-cardio-timer] {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 16px;
+}
+.cardio-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cardio-clock p {
+  font-size: 0;
+  line-height: 1.15;
+}
+.cardio-clock span {
+  color: var(--muted);
+  font-size: 1rem;
+}
+.cardio-clock strong {
+  display: block;
+  font-size: 42px;
+  letter-spacing: -.04em;
+  color: var(--accent);
+}
+.cardio-clock button {
+  min-height: 46px;
+  padding: 0 15px;
+  font-size: 16px;
+}
+.cardio-clock [data-timer-action="start"] {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+.cardio-clock [data-timer-action="start"]::before {
+  content: "▷" / "";
+  margin-right: 6px;
+}
+.cardio-entry progress {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.cardio-entry progress::-webkit-progress-bar {
+  background: transparent;
+}
+.cardio-entry progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.cardio-entry progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.cardio-entry dd, .cardio-entry summary {
+  font-size: 16px;
+  font-weight: bold;
+}
+.cardio-entry summary {
+  padding-block: 12px;
+}
+.cardio-entry input {
+  font-size: 18px;
+  font-weight: bold;
+}
+.cardio-entry [data-cardio-fields] h3 {
+  font-size: 18px;
+}
 @property --tw-rotate-x {
   syntax: "*";
   inherits: false;

@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-`test_mobile_mixed_session_records_repeated_cardio_and_strength` checks blank actuals, targets, conditional fields, missed targets, zero calories, average pace, repeated efforts and the previous result on a fresh attempt. It reloads and adjusts a stopped duration. A separate cardio-only attempt completes manually while timing, reloads without a running timer and totals the entered nine minutes.
+`test_mobile_mixed_session_records_repeated_cardio_and_strength` checks blank actuals, targets, conditional fields, missed targets, zero calories, average pace (12:00 min/km) and speed (5.0 km/h), repeated efforts and the previous result on a fresh attempt. It reloads and adjusts a stopped duration. A separate cardio-only attempt completes manually while timing, reloads without a running timer and totals the entered nine minutes.
 
 ## Other evidence and remaining checks
 
