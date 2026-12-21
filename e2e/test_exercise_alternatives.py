@@ -1019,3 +1019,50 @@ async def test_private_editor_keeps_parent_targets(browser, browser_app, width):
         await expect(
             page.get_by_role("button", name="Archive Exercise")
         ).to_be_visible()
+
+
+async def test_decide_later_follows_current_order(browser, browser_app):
+    base = browser_app["base_url"]
+    program, workout, cookie = prepare_workout(
+        browser_app["database_url"],
+        "Deferred choices",
+        personal=True,
+        positions=(
+            {"Barbell Bench Press": {}, "Dumbbell Bench Press": {}},
+            {"Goblet Squat": {}, "Barbell Bench Press": {}},
+            {"Dumbbell Bench Press": {}, "Goblet Squat": {}},
+            {"Goblet Squat": {"sets": 1}},
+        ),
+    )
+    page = await browser.new_page(viewport={"width": 390, "height": 844})
+    page.set_default_timeout(4000)
+    await page.context.add_cookies([{"name": "session", "value": cookie, "url": base}])
+    await page.goto(f"{base}/programs/{program}/workouts/{workout}")
+    await start_workout(page.get_by_role("button", name="Start"))
+    cards = page.locator("[data-exercise-card]")
+    a, b, c, squat = [
+        page.locator("#" + await card.get_attribute("id")) for card in await cards.all()
+    ]
+    await jump_to(squat)
+    await squat.get_by_label("kg").fill("15")
+    later = page.get_by_role("button", name="Decide later")
+    for second, third in ((b, c), (c, b)):
+        await jump_to(a)
+        for card in (second, third, squat):
+            await later.click()
+            await expect(card).to_be_visible()
+        await expect(squat.get_by_label("kg")).to_have_value("15")
+        await page.locator("#up-next").click()
+        await expect(a).to_be_visible()
+        if second == b:
+            await page.get_by_role("button", name="Order", exact=True).click()
+            await page.locator("#reorder").click()
+            await (
+                page.locator("#session-order li")
+                .nth(1)
+                .locator("[data-move=down]")
+                .click()
+            )
+            await page.locator("#reorder").click()
+    await jump_to(a)
+    await expect(a.get_by_role("button", name="Barbell Bench Press")).to_be_visible()

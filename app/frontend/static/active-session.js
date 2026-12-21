@@ -626,7 +626,8 @@ function initializeTraining() {
       link.setAttribute("aria-label", "Go to set " + link.textContent.trim() +
         (completed(row) ? ", completed" : ""));
     }
-    const upcoming = cards.find(card => card !== active && unfinished(card));
+    const index = cards.indexOf(active);
+    const upcoming = cards.slice(index + 1).find(unfinished) || cards.slice(0, index).find(unfinished);
     next.hidden = !upcoming;
     if (upcoming) {
       const name = document.createElement("b");
