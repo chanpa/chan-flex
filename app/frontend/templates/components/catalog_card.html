@@ -33,15 +33,17 @@
             <span aria-hidden="true" class="catalog-open">↗</span>
         </a>
         {% set saved=item.id in saved_ids %}
-        <button
-            type="button"
-            class="catalog-save"
-            aria-label="Bookmark {{ name }}"
-            aria-pressed="{{ 'true' if saved else 'false' }}"
-        >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 3h14v18l-7-5-7 5z" />
-            </svg>
-        </button>
+        {% if saved or (item.author_id != current_user.id and item.created_by != current_user.id) %}
+            <button
+                type="button"
+                class="catalog-save"
+                aria-label="Bookmark {{ name }}"
+                aria-pressed="{{ 'true' if saved else 'false' }}"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 3h14v18l-7-5-7 5z" />
+                </svg>
+            </button>
+        {% endif %}
     </article>
 {% endmacro %}

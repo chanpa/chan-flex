@@ -1007,6 +1007,8 @@ async def test_exercise_bookmarks_and_reports(
     assert listing.startswith("/discover/exercises/")
     own = (await client.get(listing)).text
     assert "Open your Exercise" in own and "Save Exercise" not in own
+    catalog = (await client.get("/discover/exercises?source=community")).text
+    assert listing in catalog and 'aria-label="Bookmark ' not in catalog
     for target in (listing, listing.removeprefix("/discover")):
         assert (await client.post(target + "/save")).status_code == 409
     assert (await client.get("/discover" + path)).status_code == 404
