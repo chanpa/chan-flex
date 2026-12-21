@@ -639,9 +639,6 @@
       border-color: var(--border-subtle);
     }
   }
-  .self-end {
-    align-self: flex-end;
-  }
   .truncate {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1426,11 +1423,6 @@
   .lg\:grid-cols-3 {
     @media (width >= 64rem) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .lg\:grid-cols-4 {
-    @media (width >= 64rem) {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
   .lg\:text-base {
@@ -5700,13 +5692,13 @@ html:has(.draft-picker[open]) {
   }
 }
 .plan-settings {
-  padding-block: 0;
+  padding-block: 14px;
 }
 .plan-week {
   display: grid;
   gap: 7px;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  padding-block: 1.25rem;
+  padding-block: .5rem 1rem;
   border-bottom: 1px solid var(--line);
 }
 .plan-week button {
@@ -6894,6 +6886,118 @@ html:has(#child-editor[open]) {
   .training-week a {
     padding-block: 12px;
   }
+}
+.plan-settings h2 {
+  font-weight: 700;
+}
+.plan-preferences {
+  display: flex;
+  gap: 10px;
+  padding-top: 12px;
+}
+.plan-preferences button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  text-align: left;
+  font-weight: 700;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.plan-preferences button:hover {
+  background: var(--tint);
+}
+.plan-preferences svg {
+  color: var(--accent);
+}
+.plan-preferences small {
+  display: block;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.plan-preferences button::after, #expand-archive::after {
+  content: "›";
+  margin-left: auto;
+  font-size: 22px;
+}
+#expand-archive[aria-expanded=true]::after {
+  transform: rotate(90deg);
+}
+.preference-sheet.home-schedule label {
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+}
+#rest-preview {
+  margin: 20px 0;
+  color: var(--muted);
+}
+#rest-preview div {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+#rest-preview span {
+  flex: 1;
+  background: var(--surface);
+  padding: 10px 0;
+  border-radius: 9px;
+  font-size: .84rem;
+}
+#rest-preview b {
+  display: block;
+  color: var(--accent);
+}
+.program-sheet .preview-actions {
+  flex-wrap: wrap;
+}
+.program-sheet .preview-actions :is(#setup-form, a.btn-primary) {
+  max-width: none;
+  flex: 1 1 45%;
+  text-align: center;
+}
+@media (width <= 780px) {
+  .plan-preferences {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .plan-preferences button {
+    padding: .6rem .8rem;
+  }
+  .plan-cover .btn-ghost {
+    font-size: .9rem;
+    padding: 8px 10px;
+  }
+  .plan-settings .home-schedule {
+    width: 94%;
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+}
+.program-sheet .preview-actions .btn-ghost {
+  width: 44px;
+  padding: 8px;
+}
+.program-sheet .preview-actions [aria-pressed=true] {
+  color: var(--accent);
+}
+.plan-placement .placement-cover {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: linear-gradient(#0007,#0009), #151718 var(--art) center / cover;
+  color: white;
+}
+.plan-placement .placement-cover [data-workout-number] {
+  color: white;
+}
+#setup-coverage progress {
+  accent-color: var(--accent);
 }
 @property --tw-rotate-x {
   syntax: "*";
