@@ -167,7 +167,9 @@ async def test_session_page_shows_previous_weight_and_rep_comparisons(
         f"{browser_app['base_url']}/sessions/{browser_app['current_session_id']}"
     )
     assert response is not None and response.status == 200
-    await expect(page.get_by_text("Playwright Bench Press")).to_be_visible()
+    await expect(
+        page.get_by_role("link", name="Playwright Bench Press", exact=True)
+    ).to_be_visible()
     await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
     await expect(page.get_by_text("Reps up 3")).to_be_visible()
     await expect(page.get_by_text("vs prior")).to_be_visible()
@@ -604,7 +606,10 @@ async def test_exercise_filters_persist_across_catalog_pages(browser, browser_ap
         "aria-pressed", "true"
     )
     await last.get_by_role("link").click()
+    preview = page.get_by_role("dialog", name=re.compile("Pagination Match"))
+    await expect(preview).to_be_visible()
     await page.keyboard.press("Escape")
+    await expect(preview).to_be_hidden()
     await expect(last.get_by_role("link")).to_be_focused()
 
     await page.goto(catalog + "?limit=9")
@@ -1445,10 +1450,13 @@ async def test_removing_prescribed_exercise_keeps_order_and_session_history(
         f"{browser_app['base_url']}/sessions/{browser_app['current_session_id']}"
     )
     await expect(
-        page.get_by_role("link", name="Playwright Bench Press")
+        page.get_by_role("link", name="Playwright Bench Press", exact=True)
     ).to_be_visible()
-    await expect(page.get_by_text("62.0 kg", exact=True)).to_be_visible()
-    await expect(page.get_by_text("11 reps", exact=True)).to_be_visible()
+    results = page.locator("details").filter(
+        has=page.get_by_label("Set results for Playwright Bench Press")
+    )
+    await expect(results.get_by_text("62.0 kg", exact=True)).to_be_visible()
+    await expect(results.get_by_text("11 reps", exact=True)).to_be_visible()
 
 
 async def test_archive_conflict_and_independent_restore_preserve_history(
@@ -1526,9 +1534,12 @@ async def test_archive_conflict_and_independent_restore_preserve_history(
         f"{browser_app['base_url']}/sessions/{browser_app['current_session_id']}"
     )
     await expect(
-        page.get_by_role("link", name="Playwright Bench Press")
+        page.get_by_role("link", name="Playwright Bench Press", exact=True)
     ).to_be_visible()
-    await expect(page.get_by_text("62.0 kg", exact=True)).to_be_visible()
+    results = page.locator("details").filter(
+        has=page.get_by_label("Set results for Playwright Bench Press")
+    )
+    await expect(results.get_by_text("62.0 kg", exact=True)).to_be_visible()
 
 
 async def test_set_suggestions_validation_finish_and_abandon_paths(

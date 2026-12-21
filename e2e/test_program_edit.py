@@ -24,6 +24,7 @@ async def test_edit_program(browser, browser_app, width):
     await page.get_by_text("Progression, equipment & recovery").click()
     await page.get_by_label("Progression", exact=True).fill("Add one rep")
     await page.get_by_role("button", name="Save changes").click()
+    await expect(page).to_have_url(response.url)
     await expect(page.get_by_role("heading", name="Heavy cycle")).to_be_visible()
     await page.locator("summary").filter(has_text="Progression").click()
     await expect(

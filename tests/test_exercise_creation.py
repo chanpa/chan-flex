@@ -1204,7 +1204,12 @@ async def test_discover_and_prescribe_official_hold(
         isometric=True,
         body_area="Lower leg",
     ) == {"Dumbbell Calf Raise Hold"}
-    assert not await results(tendon="Achilles", body_area="Knee")
+    empty = await client.get(
+        "/discover/exercises", params={"tendon": "Achilles", "body_area": "Knee"}
+    )
+    assert empty.status_code == 200
+    assert "No matches" in empty.text
+    assert "<article" not in empty.text
     for movement in HOLD_REQUIREMENTS:
         detail = (await client.get("/discover/exercises/" + official_id(movement))).text
         for label in (

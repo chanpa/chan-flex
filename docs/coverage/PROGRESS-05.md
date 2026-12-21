@@ -4,7 +4,7 @@
 
 `test_progress_controls_and_scoped_records` opens the Workout picker, checks empty search results, restores keyboard focus after Escape, switches chart measure and verifies a recent record opens the qualifying attempt’s URL.
 
-#383 covers PROGRESS-05, PROGRESS-08 and PROGRESS-09. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` checks the recorded 17:00 and zero calories, opens a Finished Session and returns to the same selected attempt, range and measure at 390 and 1280 pixels.
+#383 covers PROGRESS-05, PROGRESS-08 and PROGRESS-09. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` checks the recorded 17:00 and zero calories, opens a Finished Session, uses Show all to verify the recorded 1.25 km and returns to the same selected attempt, range and measure at 390 and 1280 pixels.
 
 `e2e/test_progress_workout_journey.py` checks strength metric switching and legacy prescription changes. `e2e/test_cardio_plan_progress.py` switches to Cardio duration on mobile, checks elapsed time and a missing value in the table, and opens the Finished Session from its chart point (also PROGRESS-08–09).
 
