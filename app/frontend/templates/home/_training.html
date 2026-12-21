@@ -138,11 +138,16 @@
                                 </div>
                             </div>
                         {% endif %}
+                        {% if not program.available_workouts|selectattr("role", "equalto", "regular")|list %}
+                            <p class="px-5 py-3 text-faint">
+                                Supplementary only
+                            </p>
+                        {% endif %}
                         <ul class="divide-y divide-[var(--border-subtle)]">
                             {% for number, workout in item.workouts if workout.id not in scheduled_extras %}
                                 {% if workout.role == "supplementary" and loop.changed(workout.role) %}
                                     <li class="font-bold px-4 py-3">
-                                        Supplementary Workouts
+                                        On demand
                                     </li>
                                 {% endif %}
                                 {% set is_next = workout.id == item.next_workout_id %}
@@ -210,7 +215,16 @@
                                         >
                                     {% endif %}
                                     {% if due and workout.role == "regular" and not active_sessions and not visit %}
-                                        {% include "home/_arrange.html" %}
+                                        <button
+                                            type="button"
+                                            class="{{ 'training-preview' if featured else 'progress-link' }}"
+                                            aria-haspopup="dialog"
+                                            aria-label="Pair workouts with {{ workout.name }}"
+                                            data-pair="{{ workout.name }}"
+                                            data-visit="/programs/{{ program.id }}/workouts/{{ workout.id }}/visit"
+                                        >
+                                            Pair workouts
+                                        </button>
                                     {% endif %}
                                 </li>
                             {% endfor %}
@@ -265,3 +279,6 @@
 </section>
 
 {% include "home/_reminders.html" %}
+{% if due and not active_sessions and not visit %}
+    {% include "home/_arrange.html" %}
+{% endif %}

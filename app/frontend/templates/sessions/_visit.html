@@ -1,9 +1,14 @@
 {% if visit and visit.token and (ws is undefined or ws.id==visit.token) %}
-    <section class="summary p-4 mb-8" aria-label="This visit">
-        <p class="font-bold">
+    <section class="panel mb-6" aria-label="This visit">
+        <p class="tag accent-text">
             {{ "Try again" if visit.retry else "Next this visit" }}
         </p>
-        <p>{{ visit.queue[0].label }}</p>
+        <h2 class="font-bold text-xl mt-1">{{ visit.queue[0].label }}</h2>
+        {% if visit.queue|length > 1 %}
+            <p class="text-faint">
+                Then {{ visit.queue[1:]|map(attribute="label")|join(" → ") }}
+            </p>
+        {% endif %}
         <div class="flex flex-wrap gap-3 mt-3">
             <form method="post" action="/visits/{{ visit.token }}/start">
                 <button class="btn-primary">

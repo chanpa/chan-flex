@@ -817,10 +817,13 @@ async def test_manage_supplementary_reminder(browser, browser_app):
         await page.get_by_role("button", name="Save schedule").click()
         await page.goto(base)
         reminders = page.get_by_role("region", name="Supplementary reminders")
+        options = reminders.get_by_text("Reminder options")
+        await options.click()
         await reminders.get_by_role("button", name="Tomorrow").click()
         await expect(reminders.get_by_text("Upcoming (1)")).to_be_visible()
         await expect(reminders.get_by_text("Disable")).to_be_hidden()
         await reminders.get_by_text("Upcoming (1)").click()
+        await options.click()
         await reminders.get_by_role("button", name="Disable").click()
         await expect(reminders).to_have_count(0)
 
