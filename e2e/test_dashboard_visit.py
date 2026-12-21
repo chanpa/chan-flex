@@ -77,10 +77,13 @@ async def test_dashboard_visit(browser, browser_app):
 
         async def arrange(name):
             await page.goto(url)
-            await page.get_by_text("Arrange visit with " + name, exact=True).click()
-            return page.get_by_role("group").filter(
-                has_text="Arrange visit with " + name
-            )
+            await button("Pair workouts with " + name).click()
+            return page.get_by_role("dialog", name="Plan this visit")
+
+        def choice(group, number, order):
+            return group.get_by_role(
+                "group", name=f"Practice · Placement {number}"
+            ).get_by_role("radio", name=order)
 
         await page.goto(f"{url}/workouts/{source}")
         for width in (1280, 390):
@@ -90,7 +93,9 @@ async def test_dashboard_visit(browser, browser_app):
         await qualify()
         await expect(page.get_by_text("Standalone Session", exact=True)).to_be_visible()
         await page.goto(url)
-        await expect(reminders.get_by_text("Due ", exact=False)).to_have_count(2)
+        await expect(
+            reminders.get_by_role("article").filter(has_text="Due ")
+        ).to_have_count(2)
         await expect(reminders.get_by_text("Upcoming")).to_have_count(0)
         await button("Start next workout: Lift").click()
         await expect(
@@ -100,7 +105,12 @@ async def test_dashboard_visit(browser, browser_app):
         await button("Abandon").click()
         await expect(page).to_have_url(url + "/sessions")
         group = await arrange("Lift")
-        await group.get_by_label("Day 4").select_option("before")
+        await expect(choice(group, 3, "After")).to_be_checked()
+        await choice(group, 3, "Omit").check()
+        await choice(group, 4, "Before").check()
+        await expect(group.get_by_role("status")).to_have_text(
+            "Practice · Placement 4 → Lift"
+        )
         await group.get_by_role("button", name="Start visit").click()
         await expect(
             page.get_by_role("heading", name="Practice", exact=True)
@@ -113,7 +123,7 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(page).to_have_url(original)
         page.once("dialog", lambda dialog: dialog.accept())
         await button("Abandon").click()
-        await check_visit(dashboard_breadcrumb, "Day 4")
+        await check_visit(dashboard_breadcrumb, "Placement 4")
         await button("Retry Workout").click()
         await expect(page).not_to_have_url(original)
         first = await qualify()
@@ -154,21 +164,25 @@ async def test_dashboard_visit(browser, browser_app):
         await page.goto(url)
         await expect(button("Start next workout: Pull")).to_be_visible()
         group = await arrange("Pull")
-        await group.get_by_label("Day 3").select_option("after")
+        await choice(group, 3, "After").check()
+        await expect(group.get_by_role("status")).to_have_text(
+            "Pull → Practice · Placement 3"
+        )
         await group.get_by_role("button", name="Start visit").click()
         await finish_workout(page)
-        await expect(visit).to_contain_text("Day 3")
+        await expect(visit).to_contain_text("Placement 3")
         await button("End visit").click()
         await expect(visit).to_have_count(0)
         await expect(active).to_have_count(0)
         group = await arrange("Lift")
-        await expect(group.get_by_label("Day 3")).to_have_value("after")
-        await group.get_by_label("Day 3").select_option("omit")
+        await expect(choice(group, 3, "After")).to_be_checked()
+        await choice(group, 3, "Omit").check()
+        await expect(group.get_by_role("status")).to_have_text("Lift")
         await group.get_by_role("button", name="Start visit").click()
         await finish_workout(page)
         await expect(visit).to_have_count(0)
         group = await arrange("Pull")
-        await expect(group.get_by_label("Day 3")).to_have_value("after")
+        await expect(choice(group, 3, "After")).to_be_checked()
         await group.get_by_role("button", name="Start visit").click()
         await finish_workout(page)
         await button("Start next session").click()

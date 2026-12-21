@@ -1,18 +1,23 @@
 {% macro reminders(entries,ready) %}
     {% for day,program,workout in entries %}
-        <article class="summary p-4 mt-3">
-            {% if day %}
-                <p>Due {{ day }}</p>
-            {% else %}
-                <p>After {{ workout.reminder.rule.every }} Regular finishes</p>
-            {% endif %}
-            <a
-                class="font-bold"
-                href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
-                >{{ program.name }} · {{ workout.name }}</a
-            >
-            {% set path="/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
-            <div class="flex flex-wrap gap-3 mt-3">
+        <article class="py-4 border-t border-subtle">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0 break-words">
+                    {% if day %}
+                        <p class="text-faint">Due {{ day }}</p>
+                    {% else %}
+                        <p>
+                            After {{ workout.reminder.rule.every }} Regular
+                            finishes
+                        </p>
+                    {% endif %}
+                    <a
+                        class="font-bold"
+                        href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                        >{{ program.name }} · {{ workout.name }}</a
+                    >
+                    {% set path="/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
+                </div>
                 <form method="post" action="{{ path }}/start">
                     <button
                         class="btn-primary"
@@ -21,6 +26,11 @@
                         Start
                     </button>
                 </form>
+            </div>
+            <details class="mt-1">
+                <summary class="progress-link cursor-pointer py-2">
+                    Reminder options
+                </summary>
                 <form
                     method="post"
                     class="flex flex-wrap gap-3"
@@ -41,30 +51,30 @@
                         Disable
                     </button>
                 </form>
-            </div>
-            {% if ready %}
-                <form
-                    method="post"
-                    class="flex flex-wrap gap-3 mt-3"
-                    action="{{ path }}/reminder"
-                >
-                    <label
-                        >Snooze until<input
-                            class="input-field"
-                            name="until"
-                            type="date"
-                            required /></label
-                    ><button name="action" value="snooze" class="btn-ghost">
-                        Snooze
-                    </button>
-                </form>
-            {% endif %}
+                {% if ready %}
+                    <form
+                        method="post"
+                        class="flex flex-wrap gap-3 mt-3"
+                        action="{{ path }}/reminder"
+                    >
+                        <label
+                            >Snooze until<input
+                                class="input-field"
+                                name="until"
+                                type="date"
+                                required /></label
+                        ><button name="action" value="snooze" class="btn-ghost">
+                            Snooze
+                        </button>
+                    </form>
+                {% endif %}
+            </details>
         </article>
     {% endfor %}
 {% endmacro %}
 {% if due or upcoming %}
-    <section class="mb-8" aria-label="Supplementary reminders">
-        <h2 class="display text-xl font-bold">Supplementary reminders</h2>
+    <section class="panel my-5" aria-label="Supplementary reminders">
+        <h2 class="tag mb-3">Supplementary · {{ due|length }} due</h2>
         {{ reminders(due,true) }}
         {% if upcoming %}
             <details class="mt-3">

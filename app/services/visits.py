@@ -32,13 +32,13 @@ def placement(program, workout):
         "program": program.id,
         "workout": workout.id,
         "role": workout.role,
-        "label": f"{program.name} · {workout.name} · Day {workout.day_number}",
+        "label": f"{program.name} · {workout.name} · Placement {workout.day_number}",
     }
 
 
 async def arrange(db, user_id, program_id, workout_id, choices):
     user = await db.get(User, user_id)
-    data = await DashboardService(db).get_data(user_id, user.timezone)
+    data = await DashboardService(db).training_choices(user_id, user.timezone)
     regular = next(
         (
             placement(item.status.program, workout)

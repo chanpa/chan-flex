@@ -56,6 +56,10 @@ async def test_tendon_health(browser, browser_app, width):
     await page.get_by_role("button", name="Save schedule").click()
     await expect(interval).to_have_value("4")
     await page.goto(base)
+    tendon = page.get_by_role("article", name="Tendon Health")
+    await expect(tendon.get_by_text("Supplementary only")).to_be_visible()
+    await expect(tendon.get_by_text("Next Workout")).to_have_count(0)
+    await expect(tendon.get_by_text("On demand", exact=True)).to_be_visible()
     await page.get_by_role(
         "button", name="Start Knee Tendon Conditioning in Tendon Health"
     ).click()
