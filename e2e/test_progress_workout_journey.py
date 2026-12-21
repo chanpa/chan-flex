@@ -117,12 +117,13 @@ async def test_personal_records_agree_across_exercise_overview_and_finished_sess
     await expect(page.get_by_text("Playwright Bench Press").first).to_be_visible()
     await page.goto(f"{base_url}/progress?tab=exercises&q=Playwright%20Bench&range=all")
     await page.get_by_role("link", name="Playwright Bench Press").click()
-    current_point = page.locator(f'a[href="/sessions/{session_id}"]').first
+    current_point = page.locator(f'svg a[href="#sets-{session_id}"]')
     await expect(current_point).to_have_attribute(
         "aria-label", re.compile("Personal record")
     )
     await expect(page.get_by_text("★ Weight record", exact=False).first).to_be_visible()
-    await page.goto(f"{base_url}/sessions/{session_id}")
+    await current_point.click()
+    await page.locator(f'tr:target a[href="/sessions/{session_id}"]').click()
     await expect(page.get_by_text("Personal record", exact=False).first).to_be_visible()
     await expect(page.get_by_text("Training volume", exact=False).first).to_be_visible()
 
