@@ -198,7 +198,7 @@ window.openDraftTemplate = async (trigger, path, id, onReady) => {
         savedTemplate = {
           id,
           nodes: [...content.childNodes],
-          scroll: picker.scrollTop,
+          scroll: content.querySelector(".template-scroll")?.scrollTop || 0,
         };
       }
       content.replaceChildren();
@@ -221,7 +221,7 @@ window.openDraftTemplate = async (trigger, path, id, onReady) => {
   controls.querySelector("button").focus();
   if (restoring && savedTemplate?.id === id) {
     content.replaceChildren(...savedTemplate.nodes);
-    picker.scrollTop = savedTemplate.scroll;
+    content.querySelector(".template-scroll").scrollTop = savedTemplate.scroll;
     return;
   }
   savedTemplate = null;

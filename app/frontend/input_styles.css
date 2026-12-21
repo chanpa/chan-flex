@@ -2153,7 +2153,11 @@ html:has(#child-editor[open]) { overflow:hidden; }
 
 /* Template picker */
 .template-picker[open] { width:min(94vw,600px); }
-.template-picker[open]:has(#template-list[hidden]) { display:block; width:min(94%,760px); }
+.template-picker[open]:has(#template-list[hidden]) { width:min(94%,680px); }
+.template-picker #template-preview { display:flex; flex-direction:column; min-height:0; flex-shrink:1; }
+.template-scroll { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; margin-block:8px; }
+.template-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:14px; border-top:1px solid var(--line); }
+.template-actions button { padding-inline:6px; }
 .template-picker[open] #template-list:not([hidden]) { display:flex; flex-direction:column; min-height:0; flex-shrink:1; }
 .template-picker #template-list > :not(.template-results) { flex-shrink:0; }
 .template-results { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; margin-top:12px; max-height:min(40dvh,410px); min-height:65px; }

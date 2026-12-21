@@ -463,6 +463,9 @@ async def test_template_return(browser, browser_app, kind, nested, width):
         title = "Full Body A · Squat and Bench"
     result = picker.get_by_role("button", name=f"Preview {title}")
     await result.press("Enter")
+    await expect(picker.get_by_role("button", name="Replace draft")).to_be_in_viewport(
+        timeout=2000
+    )
     if kind == "Program":
         await picker.get_by_text("Workout 01", exact=True).click()
     await picker.get_by_text("Show names", exact=True).first.click()
