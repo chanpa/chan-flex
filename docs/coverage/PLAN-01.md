@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_featured_workout_and_current_schedule` checks the featured workload, estimated time, Preview destination and placement above management. From Current on a phone it saves Monday in a dialog, stays on Current, opens that day with Monday focused and clears the assignment. `test_dashboard_trains_across_two_programs` checks the scheduled and next suggestions and opens other trainable Workouts at 390 and 1280 px.
+
 `test_empty_program_recovery` corrects decimal duration and rest days separately at 390 px, then checks one saved Program with the selected cover, equipment, progression, duration and rest. `test_back_after_saving_populated_draft` returns to Library after saving and reopens the scheduled Monday Workout on Forward.
 
 The populated Program test also submits fractional rest days with recovery collapsed. It checks that the section reopens with the field’s error, Monday stays selected, and Forward restores the saved placement and its private Exercise after correction. The empty Program and template tests check Back and Forward after saving, too.

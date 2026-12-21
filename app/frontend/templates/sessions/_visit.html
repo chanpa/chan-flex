@@ -1,5 +1,5 @@
 {% if visit and visit.token and (ws is undefined or ws.id==visit.token) %}
-    <section class="panel mb-6" aria-label="This visit">
+    <section class="panel mb-4 visit-banner" aria-label="This visit">
         <p class="tag accent-text">
             {{ "Try again" if visit.retry else "Next this visit" }}
         </p>
@@ -12,7 +12,7 @@
         <div class="flex flex-wrap gap-3 mt-3">
             <form method="post" action="/visits/{{ visit.token }}/start">
                 <button class="btn-primary">
-                    {{ "Retry Workout" if visit.retry else "Start next session" }}
+                    {{ "Retry Workout" if visit.retry else "Continue" }}
                 </button>
             </form>
             <form method="post" action="/visits/{{ visit.token }}/end">

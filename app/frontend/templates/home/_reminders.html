@@ -1,9 +1,12 @@
-{% macro reminders(entries,ready) %}
+{% macro reminders(entries,ready,manual=false) %}
     {% for day,program,workout in entries %}
-        <article class="py-4 border-t border-subtle">
+        <article class="reminder-row border-t border-subtle">
             <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0 break-words">
-                    {% if day %}
+                    {% set workload, estimate = workout_facts(workout) %}
+                    {% if manual %}
+                        <p class="text-faint">On demand</p>
+                    {% elif day %}
                         <p class="text-faint">Due {{ day }}</p>
                     {% else %}
                         <p>
@@ -16,59 +19,76 @@
                         href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
                         >{{ program.name }} · {{ workout.name }}</a
                     >
+                    <small class="block text-faint"
+                        >{{ "~" ~ estimate ~ " min" if estimate else workload }}</small
+                    >
                     {% set path="/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
                 </div>
                 <form method="post" action="{{ path }}/start">
                     <button
-                        class="btn-primary"
+                        class="btn-primary reminder-start"
                         aria-label="Start {{ workout.name }} in {{ program.name }}"
                     >
-                        Start
+                        <span aria-hidden="true">▶</span>
                     </button>
                 </form>
             </div>
-            <details class="mt-1">
-                <summary class="progress-link cursor-pointer py-2">
-                    Reminder options
-                </summary>
-                <form
-                    method="post"
-                    class="flex flex-wrap gap-3"
-                    action="{{ path }}/reminder"
-                >
-                    {% if ready %}
-                        <button
-                            class="btn-ghost"
-                            name="action"
-                            value="tomorrow"
-                        >
-                            Tomorrow</button
-                        ><button class="btn-ghost" name="action" value="skip">
-                            Skip once
-                        </button>
-                    {% endif %}
-                    <button class="btn-ghost" name="action" value="disable">
-                        Disable
-                    </button>
-                </form>
-                {% if ready %}
+            {% if not manual %}
+                <details class="reminder-options">
+                    <summary
+                        class="cursor-pointer"
+                        aria-label="Reminder options"
+                        title="Reminder options"
+                    >
+                        Reminder options
+                    </summary>
                     <form
                         method="post"
-                        class="flex flex-wrap gap-3 mt-3"
+                        class="flex flex-wrap gap-3"
                         action="{{ path }}/reminder"
                     >
-                        <label
-                            >Snooze until<input
-                                class="input-field"
-                                name="until"
-                                type="date"
-                                required /></label
-                        ><button name="action" value="snooze" class="btn-ghost">
-                            Snooze
+                        {% if ready %}
+                            <button
+                                class="btn-ghost"
+                                name="action"
+                                value="tomorrow"
+                            >
+                                Tomorrow</button
+                            ><button
+                                class="btn-ghost"
+                                name="action"
+                                value="skip"
+                            >
+                                Skip once
+                            </button>
+                        {% endif %}
+                        <button class="btn-ghost" name="action" value="disable">
+                            Disable
                         </button>
                     </form>
-                {% endif %}
-            </details>
+                    {% if ready %}
+                        <form
+                            method="post"
+                            class="flex flex-wrap gap-3 mt-3"
+                            action="{{ path }}/reminder"
+                        >
+                            <label
+                                >Snooze until<input
+                                    class="input-field"
+                                    name="until"
+                                    type="date"
+                                    required /></label
+                            ><button
+                                name="action"
+                                value="snooze"
+                                class="btn-ghost"
+                            >
+                                Snooze
+                            </button>
+                        </form>
+                    {% endif %}
+                </details>
+            {% endif %}
         </article>
     {% endfor %}
 {% endmacro %}
@@ -85,4 +105,17 @@
             </details>
         {% endif %}
     </section>
+{% endif %}
+{% if on_demand %}
+    <details class="panel my-5" id="on-demand">
+        <summary class="cursor-pointer font-bold">
+            On demand ({{ on_demand|length }})
+        </summary>
+        {{ reminders(on_demand,false,true) }}
+    </details>
+    <script type="module">
+        const demand = document.getElementById("on-demand");
+        for (const link of document.querySelectorAll('a[href="#on-demand"]'))
+            link.addEventListener("click", () => (demand.open = true));
+    </script>
 {% endif %}

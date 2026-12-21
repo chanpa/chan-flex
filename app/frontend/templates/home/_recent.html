@@ -6,16 +6,27 @@
     {% for ws in recent_sessions %}
         <a
             href="/sessions/{{ ws.id }}"
-            class="flex items-center justify-between py-4 gap-3 hover:bg-elevated border-t border-subtle"
+            class="flex items-center py-3 gap-3 hover:bg-elevated border-t border-subtle"
         >
-            <div class="min-w-0">
+            <span
+                class="recent-art"
+                style="background-image:var(--cover-{{ ws.workout.cover or 0 }})"
+            ></span>
+            <div class="min-w-0 flex-1">
                 <h3 class="font-bold text-lg break-words">
                     {{ ws.display_workout_name }}
                 </h3>
                 <p class="text-faint text-sm">
-                    {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%a %b %d, %Y') }}
-                    · {{ ws.completed_set_count }} sets
+                    {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%a %-d %b') }}
+                    {% if ws.completed_set_count %}
+                        · {{ ws.completed_set_count }} sets
+                    {% endif %}
                     {% if ws.duration_minutes %}· {{ ws.duration_minutes }} min{% endif %}
+                    {% set cardio = ws.cardio_results|sum(attribute="duration_seconds") %}
+                    {% if cardio %}· {{ cardio|format_duration }} cardio{% endif %}
+                    {% if ws.hold_seconds %}
+                        · {{ ws.hold_seconds|format_duration }} hold
+                    {% endif %}
                     {% set volume = namespace(kg=0) %}
                     {% for row in ws.sets if row.completed and row.weight_kg and row.reps_completed %}
                         {% set volume.kg = volume.kg + row.weight_kg * row.reps_completed %}
@@ -24,7 +35,7 @@
                 </p>
             </div>
             <span
-                class="tag shrink-0 {{ 'accent-text' if ws.is_finished else 'text-muted' }}"
+                class="text-xs shrink-0 {{ 'accent-text' if ws.is_finished else 'text-muted' }}"
                 >{{ "Done" if ws.is_finished else "In Progress" }}</span
             >
         </a>
