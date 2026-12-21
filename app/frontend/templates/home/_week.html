@@ -121,9 +121,12 @@
             );
             showSelectedDay();
         });
-        day.nextElementSibling.addEventListener("close", () => {
-            if (history.state?.weekDay === day.dataset.day) history.back();
-        });
+        for (const action of ["cancel", "submit"]) {
+            day.nextElementSibling.addEventListener(action, (event) => {
+                event.preventDefault();
+                history.back();
+            });
+        }
     }
     addEventListener("popstate", showSelectedDay);
     showSelectedDay();
