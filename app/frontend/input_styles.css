@@ -214,33 +214,34 @@
     }
 }
 
+.workout-muscle-map {
+    width: min(100%, 84vw, 460px);
+    padding: 12px;
+}
 .workout-muscle-map .workout-muscle-map-content {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: 60% minmax(0, 1fr);
     align-items: center;
-    gap: clamp(1rem, 3vw, 2rem);
+    gap: 12px;
 }
-.workout-muscle-map .workout-muscle-map-legend {
-    flex-direction: column;
-    gap: .75rem;
+.workout-muscle-map-legend {
+    order: 1;
+    display: grid;
+    gap: 12px;
+    font-size: clamp(13px, 3.6vw, 16px);
+    overflow-wrap: anywhere;
 }
-.workout-muscle-map .workout-muscle-map-legend p { margin: 0; }
-.workout-muscle-map .workout-anatomy-map {
-    width: clamp(10rem, 23vw, 18rem);
-    min-width: 0;
+.workout-muscle-map-legend p { font-weight: 700; }
+.workout-muscle-map-legend p span {
+    display: inline-block;
+    border-radius: 50%;
+    width: 9px;
+    height: 9px;
+    margin-right: 5px;
 }
-@media (width < 40rem) {
-    .workout-muscle-map .workout-anatomy-map {
-        width: 13.125rem;
-    }
-}
-@media (width < 24rem) {
-    .workout-muscle-map .workout-muscle-map-content {
-        flex-direction: column-reverse;
-    }
-    .workout-muscle-map .workout-muscle-map-legend {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
+.workout-anatomy-map {
+    width: 100%;
+    filter: drop-shadow(0 0 1px #ffffff90);
 }
 .workout-choice-divider {
     display: flex;
@@ -1211,3 +1212,51 @@ main article.training-card:has(.paused-run) { border: 1px dashed var(--muted); b
     background: #101215cc;
 }
 .training-lead details[open] { background: var(--card); color: var(--ink); padding: 14px; border-radius: 12px; }
+
+/* Addressable collection previews */
+#preview {
+    margin: auto;
+    width: min(96vw, 600px);
+    max-width: 100%;
+    max-height: 96dvh;
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 20px;
+}
+#preview::backdrop { background: #0009; backdrop-filter: blur(4px); }
+html:has(#preview[open]) { overflow: hidden; }
+#preview [data-preview] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: 96dvh;
+}
+.preview-head, .preview-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.preview-head h1 { overflow-wrap: anywhere; }
+[data-close] { display: none; }
+#preview [data-close] { display: block; min-width: 44px; min-height: 44px; cursor: pointer; }
+#preview .preview-head { padding: 12px 20px; border-bottom: 1px solid var(--line); }
+#preview .preview-head button { font-size: 30px; }
+#preview .preview-body { min-width: 0; overflow: auto; padding: min(3vw, 22px); overscroll-behavior: contain; }
+#preview .preview-actions { padding: 6px 20px; border-top: 1px solid var(--line); font-weight: 700; }
+
+.exercise-sheet { margin: auto; max-width: 720px; }
+.exercise-sheet .preview-head { padding-block: 14px; }
+.exercise-sheet .preview-head h1 { font-size: clamp(22px, 5vw, 28px); line-height: 1.15; }
+.exercise-sheet .preview-body { padding: clamp(12px, 3vw, 26px); background: var(--card); border-radius: 18px; }
+#preview .exercise-sheet .preview-body { border-radius: 0; }
+.exercise-sheet .preview-actions { padding-top: 14px; }
+.exercise-sheet .top-container { margin-bottom: 14px; }
+
+.preview-bookmark, #preview .preview-head button {
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    cursor: pointer;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+}
+.preview-bookmark svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.preview-bookmark[aria-pressed=true] svg { color: var(--accent); fill: currentColor; }
+#preview .preview-head button:focus { outline: 2px solid var(--accent); }
+#preview .workout-muscle-map { background: var(--surface); }

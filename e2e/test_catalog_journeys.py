@@ -541,6 +541,7 @@ async def test_exercise_bookmark_and_filtered_return(browser, browser_app, width
     )
     await page.goto(filtered)
     await page.get_by_role("link", name="Playwright Bench Press").click()
+    breadcrumb = page.get_by_role("dialog").get_by_role("navigation", name="Breadcrumb")
     await expect(breadcrumb).to_contain_text("Discover")
     filtered_detail = detail + "?" + filtered.split("?", 1)[1]
     await expect(page).to_have_url(filtered_detail)
