@@ -101,6 +101,7 @@
                     >Review or discard workout</a
                 >
                 {% include "_weight_step.html" %}
+                {% include "_hold_preferences.html" %}
                 <form method="dialog">
                     <button class="btn-primary w-full">Keep training</button>
                 </form>
@@ -347,31 +348,38 @@
                                                             data-preparation
                                                             class="input-field"
                                                             type="number"
-                                                            value="3"
+                                                            value="{{ current_user.hold_preparation }}"
                                                             min="0"
                                                             max="3600"
                                                             required
                                                         />
                                                     </label>
-                                                    <p
-                                                        class="tag text-muted mb-2"
-                                                        data-timer-clock
-                                                    ></p>
-                                                    <div
-                                                        class="flex flex-wrap gap-2"
-                                                    >
-                                                        {% for action in ["start","pause","resume","stop"] %}
-                                                            <button
-                                                                type="button"
-                                                                class="btn-ghost"
-                                                                data-timer-action="{{ action }}"
-                                                                {% if action != "start" %}hidden{% endif %}
-                                                            >
-                                                                {{ action | title }}
-                                                                hold
-                                                            </button>
-                                                        {% endfor %}
+                                                    <div class="cardio-clock">
+                                                        <p data-timer-clock>
+                                                            <span></span> ·
+                                                            <strong></strong>
+                                                        </p>
+                                                        <div
+                                                            class="flex flex-wrap gap-2"
+                                                        >
+                                                            {% for action in ["start","pause","resume","stop"] %}
+                                                                <button
+                                                                    type="button"
+                                                                    class="btn-ghost"
+                                                                    data-timer-action="{{ action }}"
+                                                                    {% if action != "start" %}hidden{% endif %}
+                                                                >
+                                                                    {{ action | title }}
+                                                                    hold
+                                                                </button>
+                                                            {% endfor %}
+                                                        </div>
                                                     </div>
+                                                    <progress
+                                                        aria-label="Hold target"
+                                                        max="{{ target.seconds }}"
+                                                        value="0"
+                                                    ></progress>
                                                 </section>
                                             {% endif %}
                                             {% if target and target.rest_seconds %}
