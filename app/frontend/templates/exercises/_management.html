@@ -125,7 +125,7 @@
     class="mt-6 border-t border-subtle pt-4"
     action="/exercises/{{ exercise.id }}/{{ 'restore' if exercise.is_archived else 'archive' }}{{ query_suffix }}"
 >
-    <button class="btn-ghost" type="submit">
+    <button class="btn-ghost rounded-full" type="submit">
         {{ "Restore" if exercise.is_archived else "Archive" }} Exercise
     </button>
 </form>

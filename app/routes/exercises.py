@@ -489,6 +489,7 @@ async def publish_exercise(
             "exercises/publish.html",
             {
                 "release": release,
+                "exercise": exercise if from_published else None,
                 "from_published": from_published,
             },
             current_user=current_user,

@@ -844,7 +844,7 @@ async def test_choose_official_and_legacy_contribution_by_attribution(
         await page.goto(
             browser_app["base_url"] + "/discover/exercises?search=Wall+Press+Hold"
         )
-        cards = page.locator(".library-grid a")
+        cards = page.get_by_role("link", name=re.compile(name))
         await expect(cards).to_have_count(2)
         for label, identity in ids.items():
             card = cards.filter(has_text=label)
@@ -852,6 +852,14 @@ async def test_choose_official_and_legacy_contribution_by_attribution(
                 "href", re.compile(f"/discover/exercises/{identity}")
             )
             await expect(card.get_by_role("heading")).to_have_text(name)
+            await card.click()
+            preview = page.get_by_role("dialog", name=name)
+            await expect(preview.get_by_text(label, exact=True)).to_be_visible()
+            await expect(page).to_have_url(
+                re.compile(f"/discover/exercises/{identity}")
+            )
+            await preview.get_by_role("button", name="Close").click()
+            await expect(card).to_be_focused()
         await expect(page.locator("body")).not_to_contain_text("Unreleased draft")
         assert (
             await page.goto(browser_app["base_url"] + "/exercises/" + private_id)

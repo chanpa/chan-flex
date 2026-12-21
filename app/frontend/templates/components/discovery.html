@@ -117,5 +117,6 @@
     </div>
     <div id="catalog">{% block cards %}{% endblock %}</div>
     {% block footer %}{% endblock %}
+    {% if catalog == "Exercises" %}{% include "components/preview.html" %}{% endif %}
     <script src="/static/discovery.js?v={{ asset_versions['discovery.js'] }}"></script>
 {% endblock %}

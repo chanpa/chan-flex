@@ -11,11 +11,6 @@ function updateTimer() {
 updateTimer();
 setInterval(updateTimer, 1000);
 
-const mobileNotes = document.getElementById("mobile-session-notes");
-mobileNotes.addEventListener("input", () => {
-  document.getElementById("session-notes").value = mobileNotes.value;
-});
-
 const exerciseList = document.getElementById("exercise-list");
 const setRowSelector = "[data-set-url]";
 const cardioFormSelector = "[data-cardio-url]";
@@ -450,3 +445,91 @@ function initializeRating(form) {
     }
   });
 }
+
+function initializeTraining() {
+  const dock = document.querySelector(".session-dock");
+  const current = document.getElementById("current-exercise");
+  const log = document.getElementById("log-effort");
+  const order = document.getElementById("session-order");
+  const progress = document.getElementById("session-progress");
+  const effortSelector = "[data-set-url], [data-cardio-url], [data-pending-choice]";
+  const finish = document.getElementById("finish-form");
+  const timerReview = document.querySelector("[data-unfinished]");
+  let selected;
+
+  finish.addEventListener("submit", event => {
+    const incomplete = [];
+    for (const card of exerciseCards()) {
+      const count = Array.from(card.querySelectorAll(effortSelector))
+        .filter(row => !row.hasAttribute("data-completed")).length;
+      if (count) incomplete.push(card.dataset.name + " (" + count + ")");
+    }
+    const review = incomplete.length ? "Unfinished: " + incomplete.join(", ") + "." : "";
+    const message = "Finish workout? Keep logged results and session notes. Unsaved entries will be lost. " + review;
+    if (timerReview) {
+      timerReview.textContent = "Exercises with unfinished work: " + incomplete.length + ".";
+      finish.dataset.review = message;
+    } else if (!window.confirm(message)) {
+      event.preventDefault();
+    }
+  }, true);
+
+  function update() {
+    const efforts = Array.from(exerciseList.querySelectorAll(effortSelector));
+    const remaining = efforts.filter(row => !row.hasAttribute("data-completed"));
+    progress.max = efforts.length || 1;
+    progress.value = efforts.length - remaining.length;
+    if (!remaining.includes(selected)) selected = remaining[0];
+    const active = selected?.closest("[data-exercise-card]");
+    order.replaceChildren(...exerciseCards().map(card => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = "#" + card.id;
+      if (active === card) link.setAttribute("aria-current", "step");
+      link.setAttribute("aria-label", "Jump to " + card.dataset.name);
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        card.scrollIntoView();
+        selected = remaining.find(row => card.contains(row));
+        card.tabIndex = -1;
+        card.focus({preventScroll: true});
+        update();
+      });
+      link.textContent = (card.hasAttribute("data-completed") ? "✓ " : "") + card.dataset.name;
+      item.append(link);
+      return item;
+    }));
+    current.textContent = active?.dataset.name || "All done";
+    current.setAttribute("aria-label", "Show " + current.textContent);
+    current.href = active ? "#" + active.id : "#session-end";
+    log.textContent = !selected ? "Review" :
+      selected.matches(setRowSelector) ? "Log set " + selected.dataset.setNumber :
+      selected.matches(cardioFormSelector) ? "Log cardio" : "Choose";
+    dock.hidden = false;
+  }
+
+  exerciseList.addEventListener("focusin", event => {
+    const row = event.target.closest(effortSelector);
+    if (row && !row.hasAttribute("data-completed")) {
+      selected = row;
+      update();
+    }
+  });
+  log.addEventListener("click", () => {
+    const button = selected?.querySelector("[data-set-action], [data-cardio-action]");
+    if (!button) return current.click();
+    const bounds = button.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= dock.getBoundingClientRect().top) {
+      selected.scrollIntoView({block: "center"});
+      return;
+    }
+    button.click();
+  });
+  new MutationObserver(update).observe(exerciseList, {childList: true});
+  new MutationObserver(update).observe(exerciseList, {
+    subtree: true, attributeFilter: ["data-completed"],
+  });
+  update();
+}
+
+if (document.querySelector(".session-dock")) initializeTraining();
