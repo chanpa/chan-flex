@@ -2766,8 +2766,6 @@ html:has(.account-sheet[open]) { overflow:hidden; }
 .routine-cover [hidden] { display:none; }
 .routine-layout { display:grid; gap:20px; margin-block:20px; align-items:start; }
 .routine-layout .workout-muscle-map { background:var(--card); border-radius:16px; }
-.routine-positions [data-strength-target] { display:flex; gap:4px; align-items:baseline; }
-.routine-positions [data-strength-target] p { font:inherit; }
 #assign-workout { color:var(--text); max-width:min(94vw,480px); margin:auto; }
 #assign-workout::backdrop { background:#0009; }
 @media (min-width:781px) {
@@ -2806,3 +2804,26 @@ html:has(.account-sheet[open]) { overflow:hidden; }
 .workout-anatomy summary:has(strong) { display:flex; gap:8px; align-items:center; justify-content:space-between; }
 .workout-anatomy summary strong { color:var(--text); font-size:18px; }
 .workout-anatomy summary:has(strong) span { font-size:14px; }
+
+/* Workout prescription rows */
+.routine-option { position:relative; overflow-wrap:anywhere; scroll-margin-top:90px; }
+.routine-dose { display:grid; grid-template-columns:42px minmax(0,1fr); align-items:start; gap:10px; padding:10px 40px 10px 0; }
+.routine-dose .workout-anatomy-map { width:42px; height:48px; margin:0; }
+.routine-dose .routine-name { font-family:inherit; font-size:16px; text-transform:none; letter-spacing:normal; }
+.routine-targets { display:flex; flex-wrap:wrap; gap:0 4px; font-size:14px; color:var(--text-muted); }
+.routine-targets > div { display:flex; gap:4px; }
+.routine-targets [data-cardio-target] { margin-right:6px; }
+.routine-dose use:nth-child(n+3) { fill:white; }
+.routine-option summary { position:absolute; top:14px; right:0; width:40px; height:44px; display:grid; place-items:center; list-style:none; cursor:pointer; font-size:23px; }
+.routine-option summary::-webkit-details-marker { display:none; }
+.routine-option details[open] summary { transform:rotate(180deg); color:var(--accent); }
+.routine-option details[open] { padding-bottom:16px; }
+@media (max-width:780px) {
+    .routine-cover { gap:8px; padding:16px; margin-bottom:12px; }
+    .routine-cover .headline { font-size:32px; }
+    .routine-layout { margin-block:12px; }
+    .routine-layout > .panel { padding:14px; }
+    .routine-cover ~ section.panel:has(.routine-thumb) { padding:12px; margin-bottom:12px; }
+    .routine-cover ~ section.panel:has(.routine-thumb) > div + div { margin-block-start:6px; }
+    .routine-cover ~ section.panel .routine-thumb { width:40px; height:40px; }
+}

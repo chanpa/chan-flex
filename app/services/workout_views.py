@@ -115,6 +115,11 @@ def build_prescription_rows(
                 "exercise": exercise,
                 "plank": _legacy_plank(workout_exercise),
                 "requirements": requirements,
+                "anatomy": {}
+                if cardio
+                else muscle_map(
+                    (target.muscle, target.role) for target in exercise.muscles
+                ),
                 "is_cardio": cardio,
                 "activity_label": (
                     activity_type_label(exercise.activity_type)

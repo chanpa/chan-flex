@@ -685,10 +685,6 @@
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
   }
-  .border-l {
-    border-left-style: var(--tw-border-style);
-    border-left-width: 1px;
-  }
   .border-l-2 {
     border-left-style: var(--tw-border-style);
     border-left-width: 2px;
@@ -782,6 +778,12 @@
   }
   .py-12 {
     padding-block: calc(var(--spacing) * 12);
+  }
+  .pt-1 {
+    padding-top: calc(var(--spacing) * 1);
+  }
+  .pt-2 {
+    padding-top: calc(var(--spacing) * 2);
   }
   .pt-3 {
     padding-top: calc(var(--spacing) * 3);
@@ -7685,14 +7687,6 @@ html:has(.account-sheet[open]) {
   background: var(--card);
   border-radius: 16px;
 }
-.routine-positions [data-strength-target] {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-}
-.routine-positions [data-strength-target] p {
-  font: inherit;
-}
 #assign-workout {
   color: var(--text);
   max-width: min(94vw,480px);
@@ -7825,6 +7819,95 @@ html:has(.account-sheet[open]) {
 }
 .workout-anatomy summary:has(strong) span {
   font-size: 14px;
+}
+.routine-option {
+  position: relative;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 90px;
+}
+.routine-dose {
+  display: grid;
+  grid-template-columns: 42px minmax(0,1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px 40px 10px 0;
+}
+.routine-dose .workout-anatomy-map {
+  width: 42px;
+  height: 48px;
+  margin: 0;
+}
+.routine-dose .routine-name {
+  font-family: inherit;
+  font-size: 16px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.routine-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.routine-targets > div {
+  display: flex;
+  gap: 4px;
+}
+.routine-targets [data-cardio-target] {
+  margin-right: 6px;
+}
+.routine-dose use:nth-child(n+3) {
+  fill: white;
+}
+.routine-option summary {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  width: 40px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+  font-size: 23px;
+}
+.routine-option summary::-webkit-details-marker {
+  display: none;
+}
+.routine-option details[open] summary {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+.routine-option details[open] {
+  padding-bottom: 16px;
+}
+@media (max-width:780px) {
+  .routine-cover {
+    gap: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .routine-cover .headline {
+    font-size: 32px;
+  }
+  .routine-layout {
+    margin-block: 12px;
+  }
+  .routine-layout > .panel {
+    padding: 14px;
+  }
+  .routine-cover ~ section.panel:has(.routine-thumb) {
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .routine-cover ~ section.panel:has(.routine-thumb) > div + div {
+    margin-block-start: 6px;
+  }
+  .routine-cover ~ section.panel .routine-thumb {
+    width: 40px;
+    height: 40px;
+  }
 }
 @property --tw-rotate-x {
   syntax: "*";

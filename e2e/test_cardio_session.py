@@ -233,6 +233,8 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(
     await expect(cardio_totals.get_by_text("0 kcal", exact=True)).to_be_visible()
     await expect(page.get_by_text("Elapsed minutes")).to_be_visible()
     await page.goto(workout_url)
+    for toggle in await page.locator('[data-prescription-type="cardio"] summary').all():
+        await toggle.click()
     await expect(
         page.get_by_role("heading", name=re.compile("Last cardio result"))
     ).to_have_count(2)

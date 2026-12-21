@@ -63,6 +63,8 @@ async def test_person_can_create_and_reopen_a_prescribed_workout(browser, browse
     await expect(
         page.get_by_role("link", name="Playwright Bench Press")
     ).to_be_visible()
+    await expect(page.get_by_text("Weight up 2 kg")).to_be_hidden()
+    await page.get_by_label("Details for Playwright Bench Press").click()
     await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
     await expect(page.get_by_text("Reps up 3")).to_be_visible()
     await expect(page.get_by_role("button", name="▶ Start")).to_be_visible()
@@ -120,6 +122,12 @@ async def test_plans_two_walks_around_a_lift(browser, browser_app):
     cards = page.locator("[data-workout-exercise-id]")
     await expect(cards).to_have_count(3)
     await page.reload()
+    await expect(
+        cards.first.get_by_role("button", name="Remove Planning Treadmill Walk")
+    ).to_be_hidden()
+    await expect(cards.first.get_by_text("10:00", exact=True)).to_be_visible()
+    await expect(cards.nth(1).locator('[data-strength-target="reps"]')).to_be_visible()
+    await cards.first.locator("summary").press("Enter")
     await expect(cards.nth(0)).to_contain_text("10:00")
     await expect(cards.nth(0)).to_contain_text("8%")
     await expect(cards.nth(0)).to_contain_text("WARM UP WALK", use_inner_text=True)

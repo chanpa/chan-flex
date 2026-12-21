@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+For #386, `test_plans_two_walks_around_a_lift` checks that cardio duration and strength targets are visible before expanding a row with Enter to remove a walk. `test_follow_choose_resume_and_switch_options` checks both alternative thumbnails, hidden editing actions and focus after a move at 390 and 1280 px. `test_person_can_create_and_reopen_a_prescribed_workout` reveals recent comparisons. `test_removing_prescribed_exercise_keeps_order_and_session_history` follows a row fragment and uses the revealed controls.
+
 For #386, `test_edit_independent_draft` checks the Last session link and follows Save to Library and Edit targets at 390 and 1280 px. It verifies Cancel discards target changes and Save reopens the same independent Workout with the revised prescription. It adds a Supplementary copy to a Program, removes a position in the placement draft, reopens the unchanged Library source and checks that the original Active Session prevents a draft save.
 
 `test_catalog_workout_actions` checks the preview shortcut focuses Destination Program and that after an independent start the summary links to filtered Progress. Compared the placed Workout and preview to c093222 at 390×844 and 1280×900 in light and dark Chromium. The preview keeps the return breadcrumb, revision, full option cues and equipment. Independent, matching placement and publication actions stay separate.

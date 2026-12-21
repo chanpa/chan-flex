@@ -14,9 +14,15 @@ from app.db.models import Exercise, User
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
+async def add_alternative(page):
+    position = page.locator("[data-workout-position]").last
+    await position.locator("summary").first.click()
+    await position.get_by_role("link", name="Add alternative").click()
+
+
 async def prescribe(page, name, *, alternative=False, sets=1, reps=5, duration=None):
     if alternative:
-        await page.get_by_role("link", name="Add alternative").last.click()
+        await add_alternative(page)
     await page.locator("#exercise-search").fill(name)
     await page.locator("#exercise-results").get_by_text(name, exact=True).click()
     if duration:
@@ -66,6 +72,7 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await prescribe(page, "Dumbbell Bench Press", alternative=True, sets=2, reps=8)
     await prescribe(page, "Goblet Squat", reps=6)
     rows = page.locator("[data-workout-exercise-id]")
+    await rows.first.locator("summary").click()
     await page.get_by_role("button", name="Move down").click()
     await expect(rows.first).to_contain_text("Goblet Squat")
     await expect(rows.nth(1)).to_contain_text("Barbell Bench Press")
@@ -130,6 +137,13 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(positions.first).to_contain_text("Unrack and lower the bar")
     await expect(positions.first.locator("[data-workout-exercise-id]")).to_have_count(2)
     await expect(positions.first.get_by_text("or", exact=True)).to_have_count(1)
+    await expect(positions.first.locator(".workout-anatomy-map")).to_have_count(2)
+    await expect(
+        positions.first.locator('[data-strength-target="reps"]').first
+    ).to_be_visible()
+    await expect(
+        positions.first.get_by_role("link", name="Add alternative")
+    ).to_be_hidden()
     await expect(positions.last.get_by_text("or", exact=True)).to_have_count(2)
     anatomy = await page.locator(".workout-muscle-map").bounding_box()
     start = await page.get_by_role("button", name="Start").bounding_box()
@@ -164,6 +178,7 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(squat.get_by_label("kg")).to_have_value("15")
     session = page.url
     await page.goto(workout)
+    await page.get_by_label("Details for Cycling").click()
     await page.get_by_role("button", name="Remove Cycling").click()
     await expect(page.get_by_role("button", name="Remove Cycling")).to_have_count(0)
     await prescribe(page, "Cycling", alternative=True, duration="00:15:00")
@@ -297,6 +312,7 @@ async def test_retry_swimming_alternative_after_invalid_distance(browser, browse
     await prescribe(page, "Barbell Bench Press", alternative=True, sets=4)
     rows = page.locator("[data-workout-exercise-id]")
     edit = rows.last.get_by_role("link", name="Edit", exact=True)
+    await rows.last.locator("summary").click()
     await edit.click()
     sets = page.get_by_label("Sets", exact=True)
     await expect(sets).to_have_value("4")
@@ -335,6 +351,7 @@ async def test_retry_swimming_alternative_after_invalid_distance(browser, browse
     await page.reload()
     await expect(rows).to_have_count(2)
     await expect(rows.first).to_contain_text("Goblet Squat")
+    await rows.last.locator("summary").click()
     await edit.click()
     await expect_swimming()
     await expect(distance).to_have_value("500.5")
@@ -553,7 +570,7 @@ async def test_inline_private_alternative(browser, browser_app):
         program,
     ):
         await prescribe(page, "Barbell Bench Press")
-        await page.get_by_role("link", name="Add alternative").last.click()
+        await add_alternative(page)
         await create_private_walk(page, "Quiet walking")
         await expect(page.get_by_text("Private", exact=True)).to_be_visible()
         await expect(page.locator("#selected-exercise-name")).to_have_text(
@@ -561,9 +578,7 @@ async def test_inline_private_alternative(browser, browser_app):
         )
         await page.locator("#target-duration").fill("10:00")
         await page.get_by_role("button", name="Add to Workout").click()
-        await expect(
-            page.get_by_role("button", name="Remove Quiet walking")
-        ).to_be_visible()
+        await expect_prescription(page, "Quiet walking")
         await page.goto(f"{base}/programs/{program}/publish")
         await page.get_by_role("link", name="Replace Quiet walking").click()
         await page.locator("#exercise-search").fill("Walking")
@@ -574,9 +589,7 @@ async def test_inline_private_alternative(browser, browser_app):
         )
         await page.locator("#target-duration").fill("10:00")
         await page.get_by_role("button", name="Save changes").click()
-        await expect(
-            page.get_by_role("button", name="Remove Outdoor Walking", exact=True)
-        ).to_be_visible()
+        await expect_prescription(page, "Outdoor Walking")
         assert (await page.goto(f"{base}/programs/{program}/publish")).status == 200
         await expect(page.get_by_text("Quiet walking")).to_have_count(0)
 
@@ -585,7 +598,7 @@ async def test_switch_between_same_name_walks(browser, browser_app):
     name = "Outdoor Walking"
     async with private_workout(browser, browser_app, "Walk options") as (page, _):
         await prescribe(page, name, duration="10:00")
-        await page.get_by_role("link", name="Add alternative").last.click()
+        await add_alternative(page)
         await create_private_walk(page, name)
         await page.locator("#target-duration").fill("10:00")
         await page.get_by_role("button", name="Add to Workout").click()
@@ -995,9 +1008,7 @@ async def test_private_editor_keeps_parent_targets(browser, browser_app, width):
         await expect(page.locator("#target-duration")).to_have_value("12:00")
         await expect(page.locator("#target-notes")).to_have_value("Steady")
         await page.get_by_role("button", name="Add to Workout").click()
-        await expect(
-            page.get_by_role("button", name="Remove Indoor walk")
-        ).to_be_visible()
+        await expect_prescription(page, "Indoor walk")
         workout = page.url
         await page.goto(browser_app["base_url"] + "/exercises")
         await expect(page.get_by_text("Discard this")).to_have_count(0)
@@ -1011,9 +1022,7 @@ async def test_private_editor_keeps_parent_targets(browser, browser_app, width):
         await expect(restore).to_be_visible()
         archived = page.url
         await page.goto(workout)
-        await expect(
-            page.get_by_role("button", name="Remove Indoor walk")
-        ).to_be_visible()
+        await expect_prescription(page, "Indoor walk")
         await page.goto(archived)
         await restore.click()
         await expect(
