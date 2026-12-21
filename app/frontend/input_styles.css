@@ -1434,3 +1434,73 @@ html:has(.session-shell) { scroll-padding-bottom: calc(90px + env(safe-area-inse
     .training-calendar .tag { font-size: .75rem; letter-spacing: normal; }
     .training-calendar .display:not(h2) { font-size: 1.1rem; }
 }
+
+/* Private Exercise editor */
+.exercise-builder { max-width: 870px; margin-inline: auto; }
+.exercise-builder [role=alert] { color:var(--red); scroll-margin:100px; }
+.exercise-identity {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:16px;
+    background: radial-gradient(closest-side at 83% 50%, #82b93221, transparent), var(--card);
+}
+.exercise-identity h1 { font-size:clamp(28px,4vw,48px); font-weight:700; letter-spacing:-.04em; line-height:1; margin:14px 0 8px; overflow-wrap:anywhere; }
+.exercise-identity > [data-strength-only], .exercise-identity > svg { flex:none; width:24%; min-width:110px; }
+.exercise-identity svg { height:154px; }
+.exercise-builder form .tag, .exercise-builder legend { font:inherit; font-weight:700; letter-spacing:normal; text-transform:none; }
+.exercise-builder label.tag, .exercise-builder summary .tag { color:var(--ink); }
+.exercise-tracking, .exercise-classification { display:grid; gap:12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.exercise-tracking { margin-top:8px; }
+.exercise-tracking label {
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    padding:10px;
+    border-radius:11px;
+    font-weight:700;
+    background:var(--field);
+    border:1px solid var(--line);
+    cursor:pointer;
+}
+.exercise-tracking label:has(:checked) { background:color-mix(in srgb,var(--accent) 15%,transparent); border-color:var(--accent); }
+.exercise-tracking input { accent-color:var(--accent); }
+.exercise-tracking small { display:block; font-weight:500; color:var(--muted); }
+.exercise-classification { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.exercise-classification:has(> div[hidden]) { grid-template-columns: 1fr; }
+.exercise-muscles .workout-anatomy-map { height:190px; margin-bottom:12px; }
+.exercise-muscles select:last-of-type { width:min(42%, 190px); }
+.exercise-muscles button { min-height:44px; min-width:36px; }
+.exercise-muscles button:disabled { visibility:hidden; }
+.exercise-actions {
+    position:sticky;
+    bottom:max(10px,env(safe-area-inset-bottom));
+    display:flex;
+    gap:8px;
+    justify-content:flex-end;
+    margin-top:20px;
+    padding:10px;
+    background:var(--card);
+    border:1px solid var(--line);
+    box-shadow:0 6px 30px #0002;
+    border-radius:16px;
+    z-index:5;
+}
+.exercise-builder :is(input,textarea,select,button,summary) { scroll-margin-block:90px; }
+@media (width <= 780px) {
+    .exercise-tracking { grid-template-columns:1fr; }
+    .exercise-classification { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .exercise-classification > :last-child { grid-column:1/-1; }
+    .exercise-identity svg { height:110px; }
+    .exercise-actions .btn-primary { flex:1; }
+    .exercise-builder .muscle-row select { padding-inline:6px; }
+    .exercise-builder .panel { padding:16px; }
+}
+#private-editor { margin:auto; width:100%; max-width:none; height:100dvh; max-height:none; border:none; background:var(--bg); }
+#private-editor iframe { display:block; width:100%; height:100%; border:0; }
+body:has(.nested-exercise) .site-header { display:none; }
+html:has(#private-editor[open]) { overflow:hidden; }
+.exercise-builder dt::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:#ef4444; }
+.exercise-builder dt:nth-of-type(2)::before { background:#facc15; }
+.exercise-builder dt:nth-of-type(3)::before { background:#22c55e; }

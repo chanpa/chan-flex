@@ -478,10 +478,12 @@ async def make_supplementary(page):
 
 async def create_private_walk(page, name):
     await page.get_by_role("button", name="New private Exercise").click()
-    await page.get_by_label("Exercise Type").select_option("cardio")
-    await page.get_by_label("Activity Type").select_option("walking")
-    await page.get_by_label("Exercise Name").fill(name)
-    await page.get_by_role("button", name="Create Exercise").click()
+    editor = page.frame_locator('iframe[title="New private Exercise"]')
+    await editor.get_by_role("radio", name="Cardio").check()
+    await editor.get_by_label("Activity Type").select_option("walking")
+    await editor.get_by_label("Exercise Name").fill(name)
+    await editor.get_by_role("button", name="Create Exercise").click()
+    await expect(page.locator("#selected-exercise-name")).to_have_text(name)
 
 
 async def test_inline_private_alternative(browser, browser_app):
@@ -879,3 +881,59 @@ async def test_choose_official_and_legacy_contribution_by_attribution(
             await expect(
                 page.locator(f'a[href="/discover/exercises/{identity}"]')
             ).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_private_editor_keeps_parent_targets(browser, browser_app, width):
+    async with private_workout(
+        browser, browser_app, f"Parent {width}", width=width
+    ) as (page, _):
+        await page.locator("#exercise-search").fill("Walking")
+        await (
+            page.locator("#exercise-results")
+            .get_by_text("Outdoor Walking", exact=True)
+            .click()
+        )
+        await page.locator("#target-duration").fill("12:00")
+        await page.locator("#target-notes").fill("Steady")
+        opener = page.get_by_role("button", name="New private Exercise")
+        await opener.click()
+        editor = page.frame_locator('iframe[title="New private Exercise"]')
+        await editor.get_by_label("Exercise Name").fill("Discard this")
+        await editor.get_by_role("button", name="Cancel", exact=True).click()
+        await expect(opener).to_be_focused()
+        await expect(page.locator("#selected-exercise-name")).to_have_text(
+            "Outdoor Walking"
+        )
+        await expect(page.locator("#target-duration")).to_have_value("12:00")
+        await create_private_walk(page, "Indoor walk")
+        await expect(page.locator("#selected-exercise-name")).to_have_text(
+            "Indoor walk"
+        )
+        await expect(page.locator("#target-duration")).to_have_value("12:00")
+        await expect(page.locator("#target-notes")).to_have_value("Steady")
+        await page.get_by_role("button", name="Add to Workout").click()
+        await expect(
+            page.get_by_role("button", name="Remove Indoor walk")
+        ).to_be_visible()
+        workout = page.url
+        await page.goto(browser_app["base_url"] + "/exercises")
+        await expect(page.get_by_text("Discard this")).to_have_count(0)
+        await page.get_by_role("link", name="Indoor walk").click()
+        await page.reload()
+        await expect(
+            page.get_by_role("button", name="Archive Exercise")
+        ).to_be_visible()
+        await page.get_by_role("button", name="Archive Exercise").click()
+        restore = page.get_by_role("button", name="Restore Exercise")
+        await expect(restore).to_be_visible()
+        archived = page.url
+        await page.goto(workout)
+        await expect(
+            page.get_by_role("button", name="Remove Indoor walk")
+        ).to_be_visible()
+        await page.goto(archived)
+        await restore.click()
+        await expect(
+            page.get_by_role("button", name="Archive Exercise")
+        ).to_be_visible()
