@@ -17,3 +17,5 @@
 `test_workout_publication_is_independent_and_private` checks that another account can read the original notes but cannot open the publication form, withdraw, see the management link or read later edits. Signing out blocks the listing. `test_public_workout_excludes_placement_and_preserves_history` excludes the private Program, schedule, placement, session link and recorded weight from preview and listing. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
 
 [Before Night Shift](../night-shift/README.md) records the passing access and Dashboard journeys and both themes at 390 and 1280 px. The comparison checklist tracks pending redesign checks by issue.
+
+For #368, `test_publish_workout_variation_on_phone` signs a reader into another browser context. The personal Workout URL returns 404, the public listing has no owner link, and the author sees neither the report reason nor its acknowledgement after reload. `test_reports_have_no_author_or_ordinary_account_read_routes` also checks reporter email and reason isolation over HTTP.

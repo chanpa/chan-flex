@@ -76,6 +76,10 @@ async def test_report_submission_confirmation_on_phone_and_desktop(
         await expect(page.get_by_text("3 sessions per week")).to_be_visible()
         await page.get_by_text("Report inappropriate Program").click()
         reason = page.get_by_label("Reason")
+        await expect(page.get_by_text("Private report · Revision 1")).to_be_visible()
+        await expect(
+            page.get_by_text("The author cannot see your name or reason.")
+        ).to_be_visible()
         assert await reason.evaluate(
             """field => field.clientHeight >= 96 &&
                         field.clientWidth >= field.form.clientWidth * 0.95 &&

@@ -14,7 +14,7 @@
             <li class="bg-surface rounded-2xl border border-theme">
                 {% set workout_number = loop.index %}
                 {% set count = workout.positions|length %}
-                <details class="group">
+                <details class="group" {% if reviewing %}open{% endif %}>
                     <summary
                         class="flex items-center gap-3 sm:gap-5 cursor-pointer p-4 sm:p-5 [&::-webkit-details-marker]:hidden"
                     >

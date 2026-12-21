@@ -98,6 +98,7 @@ async def publish(
                 active_page="library",
                 status_code=409,
             )
+    workout = published_workouts(preview.snapshot)[0]
     return render(
         request,
         "workouts/publish_preview.html",
@@ -105,7 +106,8 @@ async def publish(
             "preview": preview,
             "publication_suffix": suffix,
             "snapshot": preview.snapshot,
-            "workout": published_workouts(preview.snapshot)[0],
+            "workout": workout,
+            **published_muscles(workout),
             "workout_id": workout_id,
             "listing": preview.listing,
         },

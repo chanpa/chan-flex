@@ -16,3 +16,42 @@
         <a class="btn-ghost" href="{{ cancel }}">Cancel</a>
     </div>
 {% endmacro %}
+
+{% macro report(kind, action, revision, reported) %}
+    {% if reported %}
+        <p role="status" class="mt-6 accent-text">
+            {{ "Report received" if kind == "Exercise" else "Report submitted. Thank you." }}
+        </p>
+    {% else %}
+        <details class="w-full mt-6 border-t border-theme pt-3">
+            <summary class="cursor-pointer text-muted font-semibold py-3">
+                {{ "Report Exercise" if kind == "Exercise" else "Report inappropriate " ~ kind }}
+            </summary>
+            <form class="space-y-4" method="post" action="{{ action }}">
+                <input type="hidden" name="revision" value="{{ revision }}" />
+                <div>
+                    <p class="tag accent-text text-sm">
+                        Private report · Revision {{ revision }}
+                    </p>
+                    <p class="mt-2 text-muted">
+                        The author cannot see your name or reason.
+                    </p>
+                </div>
+                <label class="publication-field"
+                    >Reason
+                    <textarea
+                        class="input-field block resize-y"
+                        rows="4"
+                        name="reason"
+                        required
+                        maxlength="2000"
+                        placeholder="Describe what concerns you about this {{ kind|lower }}."
+                    ></textarea>
+                </label>
+                <button class="btn-ghost w-full sm:w-auto" type="submit">
+                    {{ "Submit private report" if kind == "Exercise" else "Submit report" }}
+                </button>
+            </form>
+        </details>
+    {% endif %}
+{% endmacro %}

@@ -79,35 +79,9 @@
                             </button>
                         </form>
                     {% endif %}
-                    {% if reported %}
-                        <p role="status">Report received</p>
-                    {% elif exercise.public_author and exercise.created_by != current_user.id %}
-                        <details class="my-1">
-                            <summary class="cursor-pointer">
-                                Report Exercise
-                            </summary>
-                            <form
-                                action="/discover/exercises/{{ exercise.id }}/report{{ query_suffix }}"
-                                method="post"
-                                class="space-y-3"
-                            >
-                                <input
-                                    type="hidden"
-                                    name="revision"
-                                    value="{{ exercise.revisions|length }}"
-                                />
-                                <label
-                                    >Reason<textarea
-                                        name="reason"
-                                        class="input-field"
-                                        required
-                                    ></textarea>
-                                </label>
-                                <button class="btn-ghost">
-                                    Submit private report
-                                </button>
-                            </form>
-                        </details>
+                    {% if exercise.public_author and exercise.created_by != current_user.id %}
+                        {% from "components/publication.html" import report %}
+                        {{ report("Exercise", "/discover/exercises/" ~ exercise.id ~ "/report" ~ query_suffix, exercise.revision_number, reported) }}
                     {% endif %}
                 {% endif %}
             </div>

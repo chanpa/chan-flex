@@ -58,28 +58,9 @@
                 {% endif %}
                 {% include "programs/_snapshot_rest_days.html" %}
             </div>
-            {% for workout in published_workouts(snapshot) | sort(attribute="role") %}
-                {% if workout.role == "supplementary" and loop.changed(workout.role) %}
-                    <h2 class="font-bold">Supplementary Workouts</h2>
-                {% endif %}
-                <section class="publication-panel space-y-3">
-                    <p class="tag accent-text text-xs">
-                        Workout {{ "%02d"|format(loop.index) }}
-                    </p>
-                    <h3 class="display text-xl font-bold">
-                        {{ workout.name }}
-                    </h3>
-                    {% if workout.role=="supplementary" %}
-                        <p>{{ workout.recommendation_label }}</p>
-                    {% endif %}
-                    {% if workout.notes %}
-                        <p class="text-muted">{{ workout.notes }}</p>
-                    {% endif %}
-                    {% for choices in workout.positions %}
-                        {% include "programs/_exercise_snapshot.html" %}
-                    {% endfor %}
-                </section>
-            {% endfor %}
+            {% with reviewing=true %}
+                {% include "programs/_preview_workouts.html" %}
+            {% endwith %}
             {% if preview.releases %}
                 <h2 class="display text-2xl font-bold">
                     Exercise publications

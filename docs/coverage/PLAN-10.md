@@ -54,3 +54,7 @@ All 29 tests in `tests/test_community_publication.py` passed locally. `test_publ
 `test_published_links_to_archived_source_only_for_author` checks live and withdrawn listings. Only the author sees the archived source link. Restoration makes Preview update or Review and republish available again. SQLite ASGI checks cover both states.
 
 `test_retirement_preserves_community_program` keeps the author’s Published listing and original Program link. `test_retirement_keeps_training_but_blocks_distribution` keeps the author’s original Workout link. Retirement-specific checks use service and HTTP tests only.
+
+For #368, `test_publish_workout_variation_on_phone` verifies that Exercise 01 contains the credited swimming alternative with visible instructions and no link to an unpublished Exercise. A desktop reader opens those instructions on the published listing and reports revision 1. `test_publish_preview_journey_on_phone_and_desktop` checks Program validation and retained experience and frequency. `test_published_statistics_count_distinct_saves_and_current_copies` checks aggregate counts over HTTP.
+
+Compared Exercise, Workout and Program review screens and Published Workouts in Chromium at 390×844 and 1280×900 in light and dark. The reference shows catalog dialogs and a seeded Published card. Production uses full pages for deliberate confirmation, opens the reviewed instructions and Workout positions, and shows an empty collection for an account without publications. The cardio example has no muscle assignments.

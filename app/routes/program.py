@@ -527,6 +527,7 @@ def render_publication_preview(
         "programs/publish.html",
         {
             "preview": preview,
+            "published_muscles": published_muscles,
             "publication": preview.listing,
             "goals": GOALS,
             "experience": EXPERIENCE,
