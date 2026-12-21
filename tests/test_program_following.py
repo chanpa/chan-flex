@@ -997,13 +997,14 @@ async def compare_update(client, listing, copy):
 
 
 async def test_missing_revision_keeps_adoption_comparison_available(
-    client, db_session, follower, community_listing
+    client, db_session, follower, catalog_listing
 ):
-    listing = community_listing
+    listing = catalog_listing
     copy = (await client.post(follow_url(listing))).headers["location"]
     listing.revision = 2
     listing.name = "Next edition"
-    listing.snapshot = {**listing.snapshot, "name": listing.name}
+    if isinstance(listing, CommunityProgram):
+        listing.snapshot = {**listing.snapshot, "name": listing.name}
     await db_session.commit()
 
     changes, edits, adoption = await compare_update(client, listing, copy)

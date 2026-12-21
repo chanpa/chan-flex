@@ -662,7 +662,18 @@ async def test_reuse_workout_and_review_library_changes(browser, browser_app):
         await expect(
             page.get_by_text(re.compile(r"Copied revision [0-9a-f]{8}"))
         ).to_be_visible()
-        await expect(page.get_by_text("or Dumbbell Bench Press")).to_be_visible()
+        placement_review = page.get_by_role("region", name="Your placement")
+        library_review = page.get_by_role("region", name="Library source")
+        await expect(placement_review).not_to_contain_text("Dumbbell Bench Press")
+        await expect(
+            library_review.get_by_text("or Dumbbell Bench Press")
+        ).to_be_visible()
+        await page.get_by_role("link", name="Keep my copy").click()
+        await expect(page).to_have_url(placement)
+        await expect(
+            page.get_by_text("Dumbbell Bench Press", exact=True)
+        ).to_have_count(0)
+        await page.get_by_role("link", name="Review source changes").click()
         await page.get_by_role("button", name="Adopt source changes").click()
         await expect(page).to_have_url(placement)
         await expect(
