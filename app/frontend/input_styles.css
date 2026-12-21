@@ -2148,3 +2148,29 @@ html:has(#child-editor[open]) { overflow:hidden; }
 @media (min-width: 781px) { .plan-row-label { display: none; } }
 [data-exercise-card]:has(.set-row):not(:has(.set-row:not([hidden]) details.effort-notes[open])) [data-discomfort],
 .set-row:has([name=weight_kg]:disabled) [data-last-weight] { display: none; }
+
+/* Private Exercise role assignment */
+.region-editor { display:grid; grid-template-columns:200px 1fr; gap:14px; align-items:start; }
+.region-editor .workout-muscle-map-content { position:sticky; top:12px; }
+.region-editor .workout-anatomy-map { width:100%; height:auto; margin:0; }
+.role-options, .region-options { display:flex; flex-wrap:wrap; gap:6px; }
+.role-options { margin-block:14px; }
+.role-options button, .region-options button {
+    display:inline-flex; align-items:center; gap:6px; min-height:40px;
+    padding:6px 12px; border:1px solid var(--line); border-radius:10px; font-size:15px;
+}
+.role-options button { background:var(--surface); color:var(--muted); font-weight:700; }
+.role-options i { width:10px; height:10px; border-radius:50%; }
+.role-options [aria-pressed=true] { color:var(--ink); background:var(--soft); border-color:var(--muted); }
+.region-options [aria-pressed=true] {
+    background:color-mix(in srgb,var(--tone) 12%,transparent);
+    border-color:color-mix(in srgb,var(--tone) 55%,transparent);
+    font-weight:700;
+}
+.region-options small:empty { display:none; }
+@media (max-width:680px) {
+    .region-editor { display:block; }
+    .region-editor .workout-muscle-map-content { position:static; width:145px; margin:0 auto 12px; }
+    .role-options button, .region-options button { padding:6px 8px; font-size:14px; min-height:44px; }
+    .role-options button { flex:1; justify-content:center; }
+}

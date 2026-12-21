@@ -35,7 +35,12 @@ def assert_name_conflict(response):
     assert "Incline Dumbbell Press&#39; already exists" in response.text
     for value in ("  Incline Dumbbell Press  ", "https://example.test/press"):
         assert f'value="{value}"' in response.text
-    for value in ("hypertrophy", "dumbbell", "chest", "triceps", "secondary"):
+    for index, muscle, role in [(0, "chest", "primary"), (1, "triceps", "secondary")]:
+        for key, value in (("muscle", muscle), ("role", role)):
+            assert re.search(
+                rf'name="muscles\[{index}\]\[{key}\]"\s+value="{value}"', response.text
+            )
+    for value in ("hypertrophy", "dumbbell"):
         assert re.search(rf'value="{value}"\s+selected\b', response.text)
     assert "Use a low incline</textarea" in response.text
     assert "Lower slowly</textarea" in response.text
@@ -749,7 +754,7 @@ async def test_long_exercise_fields_return_creation_form(client, field, value, m
     assert response.status_code == 422
     assert message in response.text
     assert value in response.text and "Lower slowly" in response.text
-    assert re.search(r'value="triceps"\s+selected', response.text)
+    assert re.search(r'name="muscles\[1\]\[muscle\]"\s+value="triceps"', response.text)
     assert (
         await find_exercises(client, "Incline" if field == "video_url" else "NNN") == []
     )
