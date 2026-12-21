@@ -2790,7 +2790,7 @@ html:has(.account-sheet[open]) { overflow:hidden; }
 .workout-sheet .preview-options summary { padding-block:8px; }
 @media (max-width:620px) {
     #preview .workout-overview:has(.workout-anatomy) { grid-template-columns:minmax(0,1fr); gap:10px; }
-    .workout-sheet .workout-muscle-map { width:min(100%,290px); }
+    #preview .workout-sheet .workout-muscle-map { width:min(100%,290px); }
 }
 .routine-cover .plan-counts { order:-1; }
 .routine-cover > :is(p,h1) { order:-2; }
