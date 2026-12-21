@@ -56,6 +56,9 @@ def restart_review(
         assignments,
         listing.revision,
         listing.snapshot,
+        listing.author,
+        changes.lines,
+        changes.copied_plan,
     ]
     return {
         "revision": listing.revision,
@@ -67,7 +70,9 @@ def restart_review(
         ).hexdigest(),
         "sections": [
             (
-                "Published changes since revision " + str(program.source_revision),
+                f"Published changes since revision {program.source_revision}"
+                if program.source_revision
+                else "Published changes",
                 changes.lines,
             ),
             ("Your private edits", changes.private_edits(personal)),

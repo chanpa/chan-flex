@@ -45,3 +45,5 @@ For #373, `test_past_programs` restores the edited copy, opens the earlier Run i
 `test_manual_placement_preview_and_review` compares Before and After for a manual recommendation. `test_review_supplementary_defaults` follows a pre-schedule Barbell Bench Press with a dumbbell alternative, verifies retaining or resetting a private date when copying reorders both equipment lists, and prevents transfer to ambiguous duplicates. Both use HTTP.
 
 `test_restore_one_of_two_placements` rejects an unreviewed choice and stale revision, retries after a failed commit with both private rules intact, then resets only one date. `test_restore_one_recommendation` reopens both placements after confirming on a phone and checks their intervals and first dates. These checks use SQLite. PostgreSQL remains unverified locally.
+
+For #369, `test_recovered_history_requires_fresh_adoption_review` restores missing history between review and confirmation. HTTP 409 shows the recovered comparison and the copy stays archived. `test_adoption_retries_preserve_finished_session_and_old_workout` checks a stale schedule and preserved history after retry. These request checks used SQLite.

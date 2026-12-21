@@ -457,6 +457,13 @@
     .publication-panel :is(.input-field, .select-field) { background: var(--bg); font-weight: 400; }
     .publication-panel [role="alert"] { @apply mt-2 text-sm font-semibold; color: var(--accent); }
     .publication-field { @apply flex flex-col gap-2 font-semibold min-w-0; }
+    .revision-changes li {
+        @apply py-3;
+        border-top: 1px solid var(--line);
+        white-space: pre-line;
+    }
+    .revision-changes li:last-child { padding-bottom: 0; }
+
     .publication-actions {
         @apply flex flex-wrap items-center gap-3 pt-5 border-t;
         border-color: var(--border-subtle);

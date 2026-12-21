@@ -45,13 +45,16 @@
             {% if comparison %}
                 <section
                     aria-label="Publication changes"
-                    class="my-6 space-y-3 wrap-anywhere"
+                    class="panel my-6 space-y-3 wrap-anywhere"
                 >
                     <h2 class="display text-xl font-bold">
                         Update available: revision
-                        {{ comparison.from_revision }} to
-                        {{ comparison.to_revision }}
+                        {{ comparison.from_revision ~ " to " if comparison.from_revision else "" }}{{ comparison.to_revision }}
                     </h2>
+                    <p class="text-muted">
+                        Your copy stays unchanged. Review this update when you
+                        restart your Program.
+                    </p>
                     {% with lines = comparison.lines %}
                         {% include "programs/_revision_changes.html" %}
                     {% endwith %}

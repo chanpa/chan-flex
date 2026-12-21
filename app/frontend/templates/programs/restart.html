@@ -1,37 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Review Program update — ChanFlex{% endblock %}
 {% block content %}
-    <section class="panel space-y-4 wrap-anywhere max-w-4xl mx-auto">
-        <h1 class="display text-3xl font-bold">{{ program_name }}</h1>
+    <section class="space-y-5 wrap-anywhere max-w-5xl mx-auto">
+        <p class="tag accent-text">Program update</p>
+        <h1 class="display text-3xl sm:text-5xl font-bold">
+            {{ program_name }}
+        </h1>
         {% if update %}
             <h2 class="display text-xl font-bold">
                 Review revision {{ update.revision }} by
                 {{ update.display_name }}
             </h2>
             {% if stale %}
-                <p role="alert">
-                    The plan changed. Review it again before confirming.
+                <p
+                    role="alert"
+                    class="rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]"
+                >
+                    The comparison changed. Check it again before confirming.
                 </p>
             {% endif %}
-            {% if update.assignments %}
-                <h3 class="font-bold">Adopting clears your private schedule</h3>
-                <ul>
-                    {% for assignment in update.assignments %}
-                        <li>{{ assignment }}</li>
-                    {% endfor %}
-                </ul>
-                <p>Keep your plan to retain these assignments.</p>
-            {% endif %}
-            {% for title, lines in update.sections %}
-                <h3 class="font-bold">{{ title }}</h3>
-                {% include "programs/_revision_changes.html" %}
-            {% endfor %}
-            <p>
-                Adopting replaces your entire plan, including private edits.
-                Both choices keep your earlier Runs and history.
-            </p>
+            <div class="grid md:grid-cols-2 gap-4">
+                {% for title, lines in update.sections %}
+                    <section
+                        class="panel min-w-0 last:md:col-span-2"
+                        aria-labelledby="change-{{ loop.index }}"
+                    >
+                        <h3
+                            class="font-bold text-lg mb-2"
+                            id="change-{{ loop.index }}"
+                        >
+                            {{ title }}
+                        </h3>
+                        {% include "programs/_revision_changes.html" %}
+                    </section>
+                {% endfor %}
+            </div>
         {% else %}
-            <p role="alert">
+            <p
+                role="alert"
+                class="rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]"
+            >
                 The update is unavailable. You can still restart with your own
                 plan.
             </p>
@@ -39,52 +47,79 @@
         <form
             method="post"
             action="/programs/{{ program_id }}/restore{% if ended_run %}?ended_run={{ ended_run }}{% endif %}"
-            class="flex flex-wrap gap-3"
+            class="panel"
         >
-            {% if listing_id %}
-                <input
-                    type="hidden"
-                    name="listing_id"
-                    value="{{ listing_id }}"
-                />
-            {% endif %}
-            <button class="btn-primary" name="choice" value="keep">
-                Keep my plan
-            </button>
-            {% if update %}
-                <input
-                    type="hidden"
-                    name="review"
-                    value="{{ update.review }}"
-                />
-                {% if update.overrides %}
-                    <fieldset class="space-y-3">
-                        <legend class="font-bold">
-                            Supplementary schedules
-                        </legend>
-                        <p>
-                            Leave unchecked to keep your private schedule.
-                            Restoring a recommendation restarts that schedule
-                            and clears its dates and counts.
-                        </p>
-                        {% for key, rule in update.overrides.items() %}
-                            <label class="block">
-                                <input
-                                    type="checkbox"
-                                    name="defaults"
-                                    value="{{ key }}"
-                                />
-                                {{ rule.title }} · Restore {{ rule.published }}
-                                instead of {{ rule.private }}
-                            </label>
-                        {% endfor %}
-                    </fieldset>
+            <fieldset class="space-y-4 min-w-0">
+                <legend class="display text-2xl">Start a new Run</legend>
+                {% if update %}
+                    <p>
+                        Adopting replaces your entire plan, including private
+                        edits. Both choices keep your earlier Runs and history.
+                    </p>
+                    {% if update.assignments %}
+                        <h3 class="font-bold text-[var(--gold)]">
+                            Adopting clears your private schedule
+                        </h3>
+                        <ul>
+                            {% for assignment in update.assignments %}
+                                <li>{{ assignment }}</li>
+                            {% endfor %}
+                        </ul>
+                        <p>Keep your plan to retain these assignments.</p>
+                    {% endif %}
                 {% endif %}
-                <button class="btn-ghost" name="choice" value="adopt">
-                    Confirm adoption
-                </button>
-            {% endif %}
-            <a class="btn-ghost" href="/programs/{{ program_id }}">Cancel</a>
+                {% if listing_id %}
+                    <input
+                        type="hidden"
+                        name="listing_id"
+                        value="{{ listing_id }}"
+                    />
+                {% endif %}
+                {% if update %}
+                    <input
+                        type="hidden"
+                        name="review"
+                        value="{{ update.review }}"
+                    />
+                    {% if update.overrides %}
+                        <fieldset class="space-y-3">
+                            <legend class="font-bold">
+                                Supplementary schedules
+                            </legend>
+                            <p>
+                                Leave unchecked to keep your private schedule.
+                                Restoring a recommendation restarts that
+                                schedule and clears its dates and counts.
+                            </p>
+                            {% for key, rule in update.overrides.items() %}
+                                <label class="block">
+                                    <input
+                                        type="checkbox"
+                                        name="defaults"
+                                        value="{{ key }}"
+                                    />
+                                    {{ rule.title }} · Restore
+                                    {{ rule.published }} instead of
+                                    {{ rule.private }}
+                                </label>
+                            {% endfor %}
+                        </fieldset>
+                    {% endif %}
+                {% endif %}
+                <div class="publication-actions">
+                    <button class="btn-primary" name="choice" value="keep">
+                        Keep my plan
+                    </button>
+                    {% if update %}
+                        <button class="btn-ghost" name="choice" value="adopt">
+                            Confirm adoption
+                        </button>
+                    {% endif %}
+                    <a class="btn-ghost" href="/programs/{{ program_id }}"
+                        >Cancel</a
+                    >
+                </div>
+            </fieldset>
         </form>
     </section>
 {% endblock %}

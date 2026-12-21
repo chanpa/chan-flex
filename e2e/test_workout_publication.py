@@ -88,7 +88,12 @@ async def test_publish_workout_variation_on_phone(browser, browser_app):
     await reader.get_by_label("Reason").fill("Confidential concern")
     await reader.get_by_role("button", name="Submit report").click()
     await expect(reader.get_by_role("status")).to_contain_text("Report submitted")
-    await reader.context.close()
+    await reader.get_by_role("button", name="Save for later").click()
+    await reader.get_by_role("button", name="Create personal copy").click()
+    private_copy = reader.url
+    await expect(
+        reader.get_by_role("link", name="Quiet swim · By Mobile coach")
+    ).to_be_visible()
     await page.reload()
     await expect(page.get_by_text("Confidential concern")).to_have_count(0)
     await expect(page.get_by_text("Report submitted")).to_have_count(0)
@@ -107,6 +112,17 @@ async def test_publish_workout_variation_on_phone(browser, browser_app):
     await expect(page.get_by_role("link", name="Preview update")).to_have_count(0)
     await page.get_by_role("button", name="Withdraw").click()
     await expect(page.get_by_role("link", name="Review and republish")).to_have_count(0)
+    assert (await reader.request.get(public)).status == 404
+    await reader.goto(base + "/workouts/saved")
+    await expect(reader.get_by_text("Unavailable", exact=True)).to_be_visible()
+    await expect(
+        reader.get_by_text("Withdrawal leaves private copies unchanged.")
+    ).to_be_visible()
+    await expect(reader.get_by_role("link", name="View Workout")).to_have_count(0)
+    await reader.goto(private_copy)
+    await expect(
+        reader.get_by_role("link", name="Quiet swim · By Mobile coach")
+    ).to_be_visible()
     await archived.click()
     await expect(page).to_have_url(source)
     await page.get_by_role("button", name="Restore Workout").click()
@@ -120,6 +136,11 @@ async def test_publish_workout_variation_on_phone(browser, browser_app):
     await page.get_by_role("button", name="Preview all publications").click()
     await page.get_by_role("button", name="Republish Workout").click()
     await expect(page).to_have_url(public + "?from_published=true")
+    await reader.goto(base + "/workouts/saved")
+    await reader.get_by_role("link", name="View Workout").click()
+    await expect(reader).to_have_url(public + "?from_saved=true")
+    await expect(reader.locator("main header")).to_contain_text("Revision 2")
+    await reader.context.close()
     await page.get_by_role("link", name="Back to Published").click()
     await expect(page).to_have_url(published)
     await page.get_by_role("link", name="View public listing").click()
