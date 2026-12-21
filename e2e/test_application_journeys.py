@@ -965,11 +965,7 @@ async def test_create_and_inspect_private_exercise(browser, browser_app):
     await page.locator('input[name="name"]').fill("Personal Dumbbell Press")
     await page.locator('select[name="category"]').select_option("strength")
     await page.locator('select[name="equipment"]').select_option("dumbbell")
-    await (
-        page.locator(".muscle-row")
-        .first.locator('select[name$="[muscle]"]')
-        .select_option("chest")
-    )
+    await page.locator('[data-region="chest"]').click()
     await page.get_by_role("button", name="Create Exercise").click()
     await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
     await page.get_by_role("link", name="New Exercise").click()
@@ -988,22 +984,19 @@ async def test_create_and_inspect_private_exercise(browser, browser_app):
     await page.locator('input[name="video_url"]').fill(
         "https://example.test/duplicate-demo"
     )
-    first_row = page.locator(".muscle-row").nth(0)
-    await first_row.locator('select[name$="[muscle]"]').select_option("quads")
-    await first_row.locator('select[name$="[role]"]').select_option("primary")
-    await page.get_by_role("button", name="+ Add").click()
-    second_row = page.locator(".muscle-row").nth(1)
-    await second_row.locator('select[name$="[muscle]"]').select_option("glutes")
-    await second_row.locator('select[name$="[role]"]').select_option("secondary")
-    await page.get_by_role("button", name="+ Add").click()
-    third_row = page.locator(".muscle-row").nth(2)
-    await third_row.locator('select[name$="[muscle]"]').select_option("hamstrings")
-    await third_row.locator('select[name$="[role]"]').select_option("tertiary")
-    await page.get_by_role("button", name="+ Add").click()
-    fourth_row = page.locator(".muscle-row").nth(3)
-    await fourth_row.locator('select[name$="[muscle]"]').select_option("chest")
-    await fourth_row.get_by_role("button", name="Remove muscle 4").click()
-    await expect(page.locator(".muscle-row")).to_have_count(3)
+    for muscle, role in (
+        ("quads", "Primary"),
+        ("glutes", "Secondary"),
+        ("hamstrings", "Tertiary"),
+        ("chest", "Tertiary"),
+    ):
+        await page.get_by_role("button", name=role, exact=True).click()
+        region = page.locator(f'[data-region="{muscle}"]')
+        await region.click()
+        await expect(region).to_contain_text(role)
+    await region.click()
+    await expect(region).to_have_attribute("aria-pressed", "false")
+    await expect(page.locator("[data-region][aria-pressed=true]")).to_have_count(3)
     await page.get_by_role("button", name="Create Exercise").click()
     await expect(
         page.get_by_text("'Personal Dumbbell Press' already exists")
@@ -1013,10 +1006,10 @@ async def test_create_and_inspect_private_exercise(browser, browser_app):
     )
     await expect(page.locator('select[name="category"]')).to_have_value("hypertrophy")
     await expect(
-        page.locator('.muscle-row select[name="muscles[1][muscle]"]')
+        page.locator('#muscle-rows input[name="muscles[1][muscle]"]')
     ).to_have_value("glutes")
     await expect(
-        page.locator('.muscle-row select[name="muscles[2][role]"]')
+        page.locator('#muscle-rows input[name="muscles[2][role]"]')
     ).to_have_value("tertiary")
     await expect(summary).to_contain_text("Dumbbells, Adjustable bench")
     await summary.click()
@@ -1033,8 +1026,7 @@ async def test_create_and_inspect_private_exercise(browser, browser_app):
     await page.locator('input[name="video_url"]').fill(
         "https://example.test/single-leg-rdl"
     )
-    await first_row.locator('select[name$="[muscle]"]').select_option("quads")
-    await first_row.locator('select[name$="[role]"]').select_option("primary")
+    await expect(page.locator('[data-region="quads"]')).to_contain_text("Primary")
     await page.get_by_role("button", name="Create Exercise").click()
     await expect(page).to_have_url(f"{browser_app['base_url']}/exercises")
     exercise_link = page.get_by_role("link", name="Community Single Leg RDL")
@@ -1103,6 +1095,10 @@ async def test_create_and_inspect_private_exercise(browser, browser_app):
     await expect(page.get_by_role("link", name="▶ Watch Demo")).to_have_attribute(
         "href", "https://example.test/single-leg-rdl"
     )
+    await page.get_by_role("link", name="Edit Exercise", exact=True).click()
+    await expect(page.locator('textarea[name="instructions"]')).to_be_visible()
+    await page.get_by_text("Edit details").click()
+    await expect(page.locator('textarea[name="instructions"]')).to_be_hidden()
     await page.get_by_text("Edit details").click()
     await page.locator('textarea[name="instructions"]').fill("Slow hinge")
     await page.get_by_role("button", name="Save details").click()
@@ -1171,8 +1167,32 @@ async def test_create_and_inspect_private_exercise(browser, browser_app):
     await second_page.get_by_label("Reason").fill("Private feedback")
     await second_page.get_by_role("button", name="Submit private report").click()
     await expect(second_page.get_by_text("Report received")).to_be_visible()
+    await second_page.get_by_role("button", name="Copy to Library").click()
+    await expect(second_page.get_by_text("Private", exact=True)).to_be_visible()
+    copy_url = second_page.url
+    assert copy_url != draft
+    progress = second_page.get_by_role("link", name="Track personal progress")
+    archive_copy = second_page.get_by_role("button", name="Archive Exercise")
+    assert (
+        abs(
+            (await progress.bounding_box())["y"]
+            - (await archive_copy.bounding_box())["y"]
+        )
+        < 5
+    )
+    await archive_copy.click()
+    await second_page.goto(listing)
+    await second_page.get_by_role("button", name="Restore copy").click()
+    await expect(second_page).to_have_url(copy_url)
+    await second_page.goto(listing)
+    await second_page.get_by_role("link", name="Open copy").click()
+    await expect(second_page).to_have_url(copy_url)
     await page.goto(draft)
     await page.get_by_role("button", name="Withdraw Exercise").click()
+    await second_page.reload()
+    await expect(
+        second_page.get_by_text("Slow hinge", exact=False).first
+    ).to_be_visible()
     await second_page.goto(browser_app["base_url"] + "/programs/saved")
     await (
         second_page.get_by_role("navigation", name="Library destinations")
@@ -1249,11 +1269,11 @@ async def test_create_and_rediscover_custom_cardio_exercise(
     page = await context.new_page()
     await page.goto(f"{browser_app['base_url']}/exercises/new")
     await expect(page.locator('select[name="category"]')).to_be_visible()
-    await expect(page.locator(".muscle-row").first).to_be_visible()
+    await expect(page.locator("[data-region]").first).to_be_visible()
     await expect(page.locator('select[name="activity_type"]')).to_be_hidden()
     await page.get_by_role("radio", name="Cardio").check()
     await expect(page.locator('select[name="category"]')).to_be_hidden()
-    await expect(page.locator(".muscle-row").first).to_be_hidden()
+    await expect(page.locator("[data-region]").first).to_be_hidden()
     await expect(page.locator('select[name="activity_type"]')).to_be_visible()
     await expect(
         page.locator('input[name="measurements"][value="distance"]')
@@ -1279,7 +1299,7 @@ async def test_create_and_rediscover_custom_cardio_exercise(
     await page.locator('input[name="measurements"][value="heart_rate"]').check()
     await page.get_by_role("radio", name="Strength").check()
     await expect(page.locator('select[name="category"]')).to_be_visible()
-    await expect(page.locator(".muscle-row").first).to_be_visible()
+    await expect(page.locator("[data-region]").first).to_be_visible()
     await expect(page.locator('select[name="activity_type"]')).to_be_hidden()
     await page.get_by_role("radio", name="Cardio").check()
     await page.get_by_role("button", name="Create Exercise").click()
@@ -2038,9 +2058,12 @@ async def test_private_exercise_live_roles_and_retry(browser, browser_app, width
     await page.get_by_label("Equipment category").select_option("barbell")
     await page.get_by_text("Required equipment", exact=True).first.click()
     await page.get_by_role("checkbox", name="Plates", exact=True).uncheck()
-    await page.get_by_label("Muscle 1", exact=True).select_option("forearms")
-    role = page.get_by_label("Role 1", exact=True)
-    await role.select_option("secondary")
+    arm_button = page.locator('[data-region="forearms"]')
+    await arm_button.click()
+    await expect(arm_button).to_contain_text("Primary")
+    await page.get_by_role("button", name="Secondary", exact=True).click()
+    await arm_button.click()
+    await expect(arm_button).to_contain_text("Secondary")
     arm = page.locator('svg use[href$="#forearm_back"]').last
     await expect(arm).to_have_css("fill", "rgb(250, 204, 21)")
     save = page.get_by_role("button", name="Create Exercise")
@@ -2050,7 +2073,8 @@ async def test_private_exercise_live_roles_and_retry(browser, browser_app, width
         page.get_by_text("At least one primary muscle is required")
     ).to_be_visible()
     await expect(arm).to_have_css("fill", "rgb(250, 204, 21)")
-    await role.select_option("primary")
+    await page.get_by_role("button", name="Primary", exact=True).click()
+    await arm_button.click()
     await expect(arm).to_have_css("fill", "rgb(239, 68, 68)")
     name = f"Lever curl {width}"
     await page.get_by_label("Exercise Name").fill(name)

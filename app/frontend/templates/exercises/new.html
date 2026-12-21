@@ -289,20 +289,7 @@
                     class="exercise-muscles"
                     {% if not is_strength %}hidden{% endif %}
                 >
-                    <div
-                        class="flex items-center justify-between mb-4 border-b border-subtle pb-4"
-                    >
-                        <h2 class="display font-bold text-xl uppercase">
-                            Muscles
-                        </h2>
-                        <button
-                            type="button"
-                            onclick="addMuscleRow()"
-                            class="tag accent-text hover:[color:var(--accent-hover)] transition-colors cursor-pointer bg-transparent border-0"
-                        >
-                            + Add
-                        </button>
-                    </div>
+                    <h2 class="font-bold">Muscle groups</h2>
                     {% if errors and errors['muscles'] %}
                         <p
                             role="alert"
@@ -311,45 +298,51 @@
                             {{ errors['muscles'] }}
                         </p>
                     {% endif %}
-                    {{ preview() }}
-                    <div id="muscle-rows" class="space-y-3">
-                        {% for row in muscle_rows %}
-                            <div class="muscle-row flex gap-2 items-center">
-                                <select
-                                    name="muscles[{{ loop.index0 }}][muscle]"
-                                    class="select-field flex-1 min-w-0 text-sm"
-                                >
-                                    <option value="">Muscle</option>
-                                    {% for m in muscle_groups %}
-                                        <option
-                                            value="{{ m.value }}"
-                                            {% if row and row.muscle == m.value %}selected{% endif %}
-                                        >
-                                            {{ m.value | replace("_", " ") | title }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                                <select
-                                    name="muscles[{{ loop.index0 }}][role]"
-                                    class="select-field text-sm"
-                                >
-                                    {% for r in muscle_roles %}
-                                        <option
-                                            value="{{ r.value }}"
-                                            {% if row and row.role == r.value %}selected{% endif %}
-                                        >
-                                            {{ r.value | title }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
+                    <div
+                        class="role-options"
+                        role="group"
+                        aria-label="Assign role"
+                    >
+                        {% for role in muscle_roles %}
+                            <button
+                                type="button"
+                                data-role="{{ role.value }}"
+                                aria-pressed="{{ 'true' if loop.first else 'false' }}"
+                            >
+                                <i
+                                    style="background:{{ role_colors[role.value] }}"
+                                ></i
+                                >{{ role.value|title }}
+                            </button>
+                        {% endfor %}
+                    </div>
+                    <div class="region-editor">
+                        {{ preview() }}
+                        <div class="region-options">
+                            {% for muscle in muscle_groups %}
                                 <button
                                     type="button"
-                                    onclick="removeRow(this)"
-                                    class="remove-btn shrink-0"
+                                    data-region="{{ muscle.value }}"
+                                    aria-pressed="false"
                                 >
-                                    ×
+                                    {{ muscle.name|replace("_", " ")|title }}<small
+                                    ></small>
                                 </button>
-                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div hidden id="muscle-rows">
+                        {% for row in muscle_rows if row %}
+                            <input
+                                type="hidden"
+                                name="muscles[{{ loop.index0 }}][muscle]"
+                                value="{{ row.muscle }}"
+                            />
+                            <input
+                                type="hidden"
+                                name="muscles[{{ loop.index0 }}][role]"
+                                value="{{ row.role }}"
+                            />
                         {% endfor %}
                     </div>
                     <p class="text-muted mt-4 text-sm">
@@ -512,52 +505,55 @@
             document.getElementById("move-meta").textContent = meta
                 .filter(Boolean)
                 .join(" · ");
+        }
+        const assigned = new Map();
+        for (let i = 0; i < rows.children.length; i += 2) {
+            const muscle = rows.children[i].value;
+            const role = rows.children[i + 1].value;
+            if (Object.hasOwn(colors, role)) assigned.set(muscle, role);
+        }
+        function renderRegions() {
             const editor = builder.parentElement;
-            for (const option of rows.querySelector("select").options)
-                editor.style.removeProperty("--" + option.value);
-            for (const row of rows.children) {
-                const [muscle, role] = row.querySelectorAll("select");
-                if (muscle.value)
-                    editor.style.setProperty(
-                        "--" + muscle.value,
-                        colors[role.value],
-                    );
+            rows.replaceChildren();
+            for (const [muscle, role] of assigned) {
+                const index = rows.children.length / 2;
+                for (const [key, value] of Object.entries({ muscle, role })) {
+                    const field = document.createElement("input");
+                    field.type = "hidden";
+                    field.name = `muscles[${index}][${key}]`;
+                    field.value = value;
+                    rows.append(field);
+                }
+            }
+            for (const button of builder.querySelectorAll("[data-region]")) {
+                const muscle = button.dataset.region;
+                const role = assigned.get(muscle);
+                button.ariaPressed = String(!!role);
+                button.querySelector("small").textContent = role
+                    ? role[0].toUpperCase() + role.slice(1)
+                    : "";
+                button.style.setProperty("--tone", colors[role] || "");
+                editor.style.setProperty("--" + muscle, colors[role] || "");
             }
         }
-        function numberRows() {
-            Array.from(rows.children).forEach((row, index) => {
-                for (const select of row.querySelectorAll("select")) {
-                    select.name = select.name.replace(/\[\d+\]/, `[${index}]`);
-                    select.setAttribute(
-                        "aria-label",
-                        (select.name.endsWith("[muscle]")
-                            ? "Muscle "
-                            : "Role ") +
-                            (index + 1),
-                    );
-                }
-                const remove = row.querySelector("button");
-                remove.disabled = rows.children.length === 1;
-                remove.setAttribute(
-                    "aria-label",
-                    "Remove muscle " + (index + 1),
-                );
-            });
-            syncExerciseControls();
+        const roles = builder.querySelectorAll("[data-role]");
+        for (const choice of roles) {
+            choice.onclick = () => {
+                for (const option of roles)
+                    option.ariaPressed = String(option === choice);
+            };
         }
-        function addMuscleRow() {
-            const row = rows.firstElementChild.cloneNode(true);
-            row.querySelectorAll("select").forEach(
-                (select) => (select.selectedIndex = 0),
-            );
-            rows.appendChild(row);
-            numberRows();
-            row.querySelector("select").focus();
-        }
-        function removeRow(button) {
-            button.parentElement.remove();
-            numberRows();
-            rows.lastElementChild.querySelector("select").focus();
+        renderRegions();
+        for (const button of builder.querySelectorAll("[data-region]")) {
+            button.onclick = () => {
+                const key = button.dataset.region;
+                const role = builder.querySelector(
+                    "[data-role][aria-pressed=true]",
+                ).dataset.role;
+                if (assigned.get(key) === role) assigned.delete(key);
+                else assigned.set(key, role);
+                renderRegions();
+            };
         }
         builder.addEventListener("input", syncExerciseControls);
         const firstError = document.querySelector(
@@ -567,6 +563,6 @@
             firstError.tabIndex = -1;
             firstError.focus();
         }
-        numberRows();
+        syncExerciseControls();
     </script>
 {% endblock %}

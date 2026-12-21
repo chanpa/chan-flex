@@ -2165,6 +2165,9 @@ async def test_review_supplementary_defaults(
     if restore_defaults:
         (confirm["defaults"],) = findall('name="defaults" value="([^"]+)"', review)
     assert (await follower.post(copy + "/restore", data=confirm)).status_code == 303
+    # Read the adopted placements in a fresh request, without the archived
+    # collection retained by the shared test session.
+    db_session.expunge_all()
     dashboard = (await follower.get("/")).text
     keep = not restore_defaults and revision != "ambiguous"
     assert ("Due 2030-01-01" in dashboard) is keep

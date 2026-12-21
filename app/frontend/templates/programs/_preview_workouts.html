@@ -1,7 +1,8 @@
 <div class="border-t border-subtle pt-6 sm:pt-8 mb-4">
     <h2 class="display font-bold text-2xl sm:text-3xl uppercase">Workouts</h2>
 </div>
-{% for role, workouts in published_workouts(snapshot) | groupby("role") %}
+{% set sequence=published_workouts(snapshot) %}
+{% for role, workouts in ([("regular", sequence)] if preserve_order else sequence|groupby("role")) %}
     {% if role == "supplementary" %}
         <h2 class="font-bold my-4">Supplementary Workouts</h2>
     {% endif %}
@@ -29,7 +30,7 @@
                             >
                             {% if workout.role == "supplementary" %}
                                 <span class="block text-sm mt-1"
-                                    >{{ workout.recommendation_label }}</span
+                                    >{% if preserve_order %}Supplementary ·{% endif %}{{ workout.recommendation_label }}</span
                                 >
                             {% endif %}
                             {% if workout.notes %}

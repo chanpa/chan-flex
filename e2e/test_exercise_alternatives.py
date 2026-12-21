@@ -654,7 +654,7 @@ async def test_matching_private_and_shared_walks(browser, browser_app):
         await expect(page.get_by_role("link", name=name, exact=True)).to_be_visible()
         await page.get_by_role("link", name="Outdoor Walking Private").click()
         await expect(page.get_by_role("heading", name=name)).to_be_visible()
-        await expect(page.get_by_text("Private", exact=True)).to_be_visible()
+        await expect(marker).to_be_visible()
 
 
 async def test_reuse_workout_and_review_library_changes(browser, browser_app):

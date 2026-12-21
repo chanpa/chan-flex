@@ -8,6 +8,7 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.schemas.workout import WorkoutCreate, WorkoutExerciseCreate
 from app.services.cardio_targets import build_prescription, format_duration
 from app.services.exercise_revisions import prescribed_exercise
+from app.services.workout_copies import WorkoutCopies
 from app.services.workout_editing import check_selection, edit_prescription
 from app.services.workout_publication import WorkoutPublications
 from app.services.workout_views import workout_exercise_selection
@@ -55,7 +56,15 @@ async def build_draft(db, user_id, fields) -> Workout:
     if not isinstance(positions, list):
         raise ValueError("Invalid positions.")
     source = []
-    if fields.get("template_id"):
+    if fields.get("template_id", "").startswith("library-"):
+        copy = await WorkoutCopies(db).from_library(
+            user_id,
+            fields["template_id"].removeprefix("library-"),
+            fields.get("template_revision"),
+        )
+        workout.catalog_origin = copy.catalog_origin
+        source = copy.exercises
+    elif fields.get("template_id"):
         publications = WorkoutPublications(db, user_id)
         listing = await publications.public(fields["template_id"], lock=True)
         copy = await publications.template_copy(

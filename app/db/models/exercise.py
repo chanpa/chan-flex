@@ -164,3 +164,13 @@ class SavedExercise(Base):
     exercise_id: Mapped[str] = mapped_column(
         ForeignKey("exercises.id"), primary_key=True
     )
+
+
+class ExerciseCopy(Base):
+    __tablename__ = "exercise_copies"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    listing_id: Mapped[str] = mapped_column(
+        ForeignKey("exercises.id"), primary_key=True
+    )
+    exercise_id: Mapped[str] = mapped_column(ForeignKey("exercises.id"), unique=True)
+    revision: Mapped[str] = mapped_column(String(64))

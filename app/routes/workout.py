@@ -29,7 +29,7 @@ from app.services.plan_mutations import (
     PlanMutations,
 )
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
-from app.services.published_workouts import published_workouts
+from app.services.published_workouts import published_workouts, snapshot_workout
 from app.services.reminders import default_scope, update_reminder
 from app.services.strength_progress import resistance_reviews
 from app.services.user_writes import lock_user_writes
@@ -339,18 +339,33 @@ async def workout_template(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    publications = WorkoutPublications(db, current_user.id)
+    personal = listing_id.startswith("library-")
     with _copy_errors():
-        listing = await publications.public(listing_id)
-        copy = await publications.template_copy(listing, str(listing.revision))
-    [workout] = published_workouts(listing.snapshot)
+        if personal:
+            source = await WorkoutCopies(db).source(
+                current_user.id, listing_id.removeprefix("library-")
+            )
+            copy = WorkoutCopies.independent(source)
+            snapshot = {
+                "workouts": [snapshot_workout(source, {})],
+                "origin": source.catalog_origin,
+            }
+            token = revision(source)
+        else:
+            publications = WorkoutPublications(db, current_user.id)
+            listing = await publications.public(listing_id)
+            token = str(listing.revision)
+            copy = await publications.template_copy(listing, token)
+            snapshot = listing.snapshot
+    [workout] = published_workouts(snapshot)
     return render(
         request,
         "workouts/_template.html",
         {
             "workout": workout,
-            "snapshot": listing.snapshot,
-            "listing": listing,
+            "snapshot": snapshot,
+            "revision": token,
+            "personal": personal,
             "choices": template_fields(copy),
             **published_muscles(workout),
         },
@@ -404,6 +419,9 @@ async def _render_new_workout(
             "form": form,
             "errors": {"name": error} if error else {},
             "nested": request.query_params.get("nested") == "1" and not program,
+            "personal_templates": await WorkoutRepository(db).library(
+                current_user.id, with_counts=True
+            ),
             "templates": await WorkoutPublications(db, current_user.id).available(),
             "muscle_colors": {m.value: f"var(--{m.value}, white)" for m in MuscleGroup},
             "measurements": {
