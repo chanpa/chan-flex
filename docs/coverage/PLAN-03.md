@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_nested_program_builder` reopens a new Workout without saving its Program, cancels a rename and verifies the original title after final save. `test_program_template_and_library_copy` opens the placement independently from the Library source.
+
 `test_plans_two_walks_around_a_lift` plans repeated treadmill walks with different targets around a lift on mobile, checks irrelevant controls stay hidden, and removes only the first walk. `test_removing_prescribed_exercise_keeps_order_and_session_history` checks strength history after removal.
 
 For #373, `test_reuse_workout_and_review_library_changes` changes the placement role, verifies the source stays independent and reviews an added alternative before adoption.

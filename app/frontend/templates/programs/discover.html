@@ -46,7 +46,7 @@
 {% endblock %}
 {% block cards %}
     {% for listing in listings %}
-        {% call card(listing,listing.name,sources[listing.source],listing.author,query_suffix) %}
+        {% call card(listing,listing.name,sources[listing.source],listing.author,query_suffix,cover=listing.snapshot.cover or 0) %}
             <p>{{ listing.description }}</p>
             {% if listing.frequency_label %}
                 <p>

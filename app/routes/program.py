@@ -1,9 +1,13 @@
 import re
+from uuid import uuid4
+from app.repositories.workout_repo import WorkoutRepository
+from app.services.workout_copies import revision as workout_revision
+from app.services.workout_publication import WorkoutPublications
 from datetime import timedelta
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import FormData
 
@@ -35,6 +39,7 @@ from app.services.program_catalog import (
     ProgramCatalog,
 )
 from app.services.personal_programs import retired_choice
+from app.services.program_drafts import save_program as save_draft
 from app.services.program_following import follow_program
 from app.services.program_lifecycle import (
     FollowingAction,
@@ -124,17 +129,54 @@ async def created_programs(
     )
 
 
+async def draft_context(db, user_id):
+    return {
+        "draft_id": str(uuid4()),
+        "templates": await ProgramCatalog(db).discover(),
+        "library": await WorkoutRepository(db).library(
+            user_id, with_prescriptions=True
+        ),
+        "revision": workout_revision,
+        "discover": await WorkoutPublications(db, user_id).available(),
+        "weekdays": WEEKDAYS,
+        "setup_labels": SETUP_LABELS,
+    }
+
+
 @router.get("/new", response_class=HTMLResponse)
 async def new_program_form(
     request: Request,
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     return render(
         request,
         "programs/new.html",
-        {},
+        await draft_context(db, current_user.id),
         current_user=current_user,
         active_page="library",
+    )
+
+
+@router.get("/templates/{listing_id}", response_class=HTMLResponse)
+async def preview_program_template(
+    request: Request,
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    listing = await require_catalog_listing(db, listing_id)
+    return render(
+        request,
+        "programs/_template.html",
+        {
+            "listing": listing,
+            "snapshot": listing.snapshot,
+            "goals": GOALS,
+            "experience": EXPERIENCE,
+            "published_muscles": published_muscles,
+        },
+        current_user=current_user,
     )
 
 
@@ -763,29 +805,22 @@ async def create_program(
 ):
     form = await request.form()
     program_data, errors = parse_program_form(form)
-    if errors:
-        return render(
-            request,
-            "programs/new.html",
-            {
-                "errors": errors,
-                "form": form,
-            },
-            current_user=current_user,
-            active_page="library",
-            status_code=422,
-        )
-
-    repo = ProgramRepository(db)
-    program = await repo.create(
-        user_id=current_user.id,
-        name=program_data.name,
-        description=program_data.description,
-        duration_weeks=program_data.duration_weeks,
+    if not errors:
+        try:
+            identity = await save_draft(db, current_user.id, program_data, form)
+            return RedirectResponse(url=f"/programs/{identity}", status_code=303)
+        except ValueError as exc:
+            errors["placements"] = str(exc)
+    if "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"detail": errors}, status_code=422)
+    return render(
+        request,
+        "programs/new.html",
+        {"errors": errors, "form": form, **await draft_context(db, current_user.id)},
+        current_user=current_user,
+        active_page="library",
+        status_code=422,
     )
-    await db.commit()
-
-    return RedirectResponse(url=f"/programs/{program.id}", status_code=303)
 
 
 @router.post("/{program_id}/schedule")

@@ -33,10 +33,15 @@ class WorkoutRepository:
         )
 
     async def library(
-        self, user_id: str, archived: bool = False, *, with_counts: bool = False
+        self,
+        user_id: str,
+        archived: bool = False,
+        *,
+        with_counts: bool = False,
+        with_prescriptions: bool = False,
     ):
         query = (
-            select(Workout)
+            (self._base_query() if with_prescriptions else select(Workout))
             .where(
                 Workout.library_user_id == user_id,
                 Workout.session_listing.is_(None),

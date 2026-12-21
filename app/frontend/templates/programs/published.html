@@ -6,7 +6,10 @@
     {% if listings %}
         <div class="library-grid">
             {% for listing in listings %}
-                <article class="library-card library-photo">
+                <article
+                    class="library-card library-photo"
+                    style="--art:var(--cover-{{ listing.snapshot.cover or 0 }})"
+                >
                     <div
                         class="flex flex-wrap items-start justify-between gap-3"
                     >

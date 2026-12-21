@@ -238,6 +238,8 @@ class ProgramCatalog:
     async def variation_source(self, program: Program) -> CatalogListing | None:
         # Credit the original even if it is no longer publicly discoverable.
         key = ListingKey.from_copy(program)
+        if key is None and program.template_origin:
+            key = ListingKey(**program.template_origin)
         if key is None:
             return None
         if key.source == "official":
