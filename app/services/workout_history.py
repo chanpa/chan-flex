@@ -12,7 +12,11 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
-from app.repositories.session_repo import SessionRepository, WorkoutExerciseAppearance
+from app.repositories.session_repo import (
+    SessionRepository,
+    WorkoutExerciseAppearance,
+    qualifying_finish,
+)
 from app.services.activity_types import (
     MEASUREMENT_ORDER,
     Measurement,
@@ -31,7 +35,7 @@ from app.services.cardio_targets import (
 from app.services.cardio_timers import timer_snapshot
 from app.services.cardio_totals import cardio_totals
 from app.services.exercise_revisions import prescribed_exercise
-from app.services.progress import ProgressService, compare_attempts, qualifying_finish
+from app.services.progress import ProgressService, compare_attempts
 from app.services.session_order import completion_positions
 from app.services.strength_progress import resistance_reviews
 from app.services.timezones import local_datetime

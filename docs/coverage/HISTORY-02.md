@@ -41,3 +41,5 @@ After Finish, `test_separate_hold_prescription` returns to Sessions and checks z
 `test_finished_session_keeps_name_and_progress_after_rename` checks the Finished Session still displays the original name while Progress for the same ID shows the corrected name and 42 kg. This HTTP case uses SQLite.
 
 `test_retirement_keeps_training_but_blocks_distribution` finds the recorded 137 kg on the Finished Session after retirement. Restoration of the original ID is tested separately from session detail. Retirement-specific checks use service and HTTP tests only.
+
+`test_report_skips_empty_finishes` checks that an empty earlier finish yields no comparison alone and that a qualifying attempt before an empty finish supplies the report link and +100 kg volume comparison.

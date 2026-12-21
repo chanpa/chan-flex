@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from itertools import groupby
 
-from sqlalchemy import JSON, case, func, select, true, type_coerce
+from sqlalchemy import JSON, and_, case, func, or_, select, true, type_coerce
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -16,6 +16,17 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
+
+
+def qualifying_finish(user_id: str):
+    return and_(
+        WorkoutSession.user_id == user_id,
+        WorkoutSession.finished_at.is_not(None),
+        or_(
+            WorkoutSession.sets.any(SessionSet.completed.is_(True)),
+            WorkoutSession.cardio_results.any(),
+        ),
+    )
 
 
 @dataclass(frozen=True)
@@ -364,7 +375,7 @@ class SessionRepository:
         exclude_session_id: str,
         before_finished_at: datetime | None = None,
     ) -> WorkoutSession | None:
-        """Return the latest finished session, optionally before a given finish time."""
+        """Return the latest qualifying finish, optionally before a given finish time."""
         query = (
             select(WorkoutSession)
             .options(
@@ -375,8 +386,7 @@ class SessionRepository:
             )
             .where(
                 WorkoutSession.workout_id == workout_id,
-                WorkoutSession.user_id == user_id,
-                WorkoutSession.finished_at.is_not(None),
+                qualifying_finish(user_id),
                 WorkoutSession.id != exclude_session_id,
             )
         )

@@ -5,10 +5,11 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.repositories.session_repo import qualifying_finish
 from app.repositories.exercise_repo import visible_to
 from app.repositories.workout_repo import WorkoutRepository, owned_workouts
 from app.db.models import (
@@ -110,17 +111,6 @@ def _resolve_date_range(
     start = start_date or (today - timedelta(days=89))
     end = end_date or today
     return (end, start) if end < start else (start, end)
-
-
-def qualifying_finish(user_id: str):
-    return and_(
-        WorkoutSession.user_id == user_id,
-        WorkoutSession.finished_at.is_not(None),
-        or_(
-            WorkoutSession.sets.any(SessionSet.completed.is_(True)),
-            WorkoutSession.cardio_results.any(),
-        ),
-    )
 
 
 def _activity_start(today: date) -> date:
