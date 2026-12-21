@@ -68,3 +68,5 @@ For #386, Chromium’s `test_personal_template_undo[Workout]` searches Library, 
 Chromium’s `test_personal_template_undo` also follows shared and private Exercise previews through Back, Forward and Close in both Program and Workout templates and checks restored focus and draft URL.
 
 `test_saved_distance_units_in_both_editors` checks metre and unknown labels, summary and save/reopen in Chromium. `test_legacy_cardio_plan_keeps_sets_without_inventing_targets` renames a whole Workout and starts it with the original occurrence, notes, sets, reps and rest.
+
+For #386, `test_edit_reps_immediately_after_adding_exercise` starts editing Reps before the next animation frame. The field keeps focus and accepts 13 in place of the default 10. This check and all four `test_personal_template_undo` cases passed in Chromium, Firefox and WebKit.

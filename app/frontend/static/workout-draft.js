@@ -247,6 +247,7 @@
     );
   }
   function render(focus) {
+    let focusSummary;
     list.replaceChildren();
     caption();
     undo.hidden = !removed;
@@ -304,13 +305,14 @@
           }),
         );
         details.append(summary, targets(choice), actions);
-        if (focus === choice) requestAnimationFrame(() => summary.focus());
+        if (focus === choice) focusSummary = summary;
         row.append(details);
       });
       row.append(button("+ Add alternative", () => choose(group)));
       list.append(row);
     });
     toggleLabel();
+    focusSummary?.focus();
   }
   undo.onclick = () => {
     const { group, choice, i, j } = removed;

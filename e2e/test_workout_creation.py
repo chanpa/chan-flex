@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 import re
+from datetime import timedelta
 
 import pytest
 from browser_helpers import signed_in_page
@@ -454,6 +455,28 @@ async def test_empty_workout_recovery(browser, browser_app):
     await expect(page.get_by_role("heading", name="Corrected walk")).to_be_visible()
     await expect(page.locator('[style*="var(--cover-5)"]').first).to_be_visible()
     await check_saved_history(page, origin)
+
+
+async def test_edit_reps_immediately_after_adding_exercise(
+    browser, browser_app, browser_now
+):
+    page = await signed_in_page(browser, browser_app, 390, height=844)
+    await page.clock.install(time=browser_now - timedelta(minutes=1))
+    await page.clock.pause_at(browser_now)
+    await page.goto(browser_app["base_url"] + "/workouts/new")
+    await page.get_by_role("button", name="Add Exercise").click()
+    await page.get_by_label("Search Exercises").fill("Playwright Bench")
+    await page.get_by_role("button", name="Playwright Bench Press").first.click()
+
+    # Start editing before the browser paints the new position.
+    await page.get_by_role("button", name="Add 1 exercise").click()
+    reps = page.get_by_label("Reps", exact=True)
+    await reps.focus()
+    await reps.select_text()
+    await page.clock.run_for(32)
+    await expect(reps).to_be_focused()
+    await page.keyboard.insert_text("13")
+    await expect(reps).to_have_value("13")
 
 
 @pytest.mark.parametrize("kind", ["Program", "Workout"])
