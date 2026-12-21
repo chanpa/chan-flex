@@ -1,6 +1,8 @@
 from collections import defaultdict
 from typing import TypedDict
 
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -29,7 +31,7 @@ from app.services.cardio_targets import (
 from app.services.cardio_timers import timer_snapshot
 from app.services.cardio_totals import cardio_totals
 from app.services.exercise_revisions import prescribed_exercise
-from app.services.progress import ProgressService, compare_attempts
+from app.services.progress import ProgressService, compare_attempts, qualifying_finish
 from app.services.session_order import completion_positions
 from app.services.strength_progress import resistance_reviews
 from app.services.timezones import local_datetime
@@ -103,8 +105,28 @@ class SessionDetail(TypedDict):
 
 class WorkoutHistory:
     def __init__(self, db: AsyncSession):
+        self.db = db
         self.sessions = SessionRepository(db)
         self.progress = ProgressService(db)
+
+    async def latest_result(self, workout_id, user_id, timezone_name):
+        latest = await self.db.scalar(
+            select(WorkoutSession)
+            .where(WorkoutSession.workout_id == workout_id, qualifying_finish(user_id))
+            .options(
+                selectinload(WorkoutSession.sets),
+                selectinload(WorkoutSession.cardio_results),
+            )
+            .order_by(WorkoutSession.finished_at.desc(), WorkoutSession.id.desc())
+            .limit(1)
+        )
+        if latest:
+            return dict(
+                id=latest.id,
+                name=latest.workout_name,
+                date=local_datetime(latest.finished_at, timezone_name).date(),
+                **_finished_session_totals(latest),
+            )
 
     async def months(self, user_id: str, timezone_name: str) -> dict[str, list[dict]]:
         months = defaultdict(list)

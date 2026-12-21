@@ -1,16 +1,20 @@
 {% extends "base.html" %}
 {% from "components/collections.html" import plan_breadcrumb %}
-{% block title %}New Workout — {{ program.name if program else "Workouts" }}{% endblock %}
+{% block title %}
+    {{ "Edit Workout" if editing else "New Workout" }}
+    — {{ program.name if program else "Workouts" }}
+{% endblock %}
 
 {% block content %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
+    {% if editing %}{% set parent = collection ~ "/" ~ editing.id %}{% endif %}
     {% set cover=form.cover|default(1)|int %}
     <div class="workout-builder {% if nested %}nested-builder{% endif %}">
         <div class="flex justify-between gap-3 items-center mb-5">
             {% if nested %}
                 <span>Program / Workout</span>
             {% else %}
-                {{ plan_breadcrumb(program,"New Workout",parent) }}
+                {{ plan_breadcrumb(program,"Edit Workout" if editing else "New Workout", "/programs/" ~ program.id if program else "/workouts") }}
             {% endif %}
             <button
                 type="button"
@@ -23,10 +27,22 @@
         <form
             id="workout-draft"
             method="post"
-            action="{{ collection }}"
+            action="{{ parent ~ '/draft' if editing else collection }}"
             data-measurements="{{ measurements|default({})|tojson|forceescape }}"
         >
             <input type="hidden" name="draft_id" value="{{ draft_id }}" />
+            {% if editing %}
+                <input
+                    type="hidden"
+                    name="edit_revision"
+                    value="{{ edit_revision }}"
+                />
+                <input
+                    type="hidden"
+                    id="existing-choices"
+                    value="{{ choices|tojson|forceescape }}"
+                />
+            {% endif %}
             <header class="draft-hero">
                 <p class="tag">
                     {{ "Program workout" if program or nested else "Standalone workout" }}
@@ -118,7 +134,7 @@
                 <div id="positions"></div>
             </section>
         </form>
-        {% if program %}
+        {% if program and not editing %}
             <aside
                 class="lg:col-span-2 min-w-0 border border-theme p-5 sm:p-6 space-y-6"
             >
@@ -207,7 +223,7 @@
                 <a class="btn-ghost" href="{{ parent }}">Cancel</a>
             {% endif %}
             <button class="btn-primary" type="submit" form="workout-draft">
-                {{ "Keep in draft" if nested else "Create Workout" }}
+                {{ "Keep in draft" if nested else "Save Workout" if editing else "Create Workout" }}
             </button>
         </footer>
     </div>

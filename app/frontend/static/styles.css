@@ -427,9 +427,6 @@
   .w-5 {
     width: calc(var(--spacing) * 5);
   }
-  .w-6 {
-    width: calc(var(--spacing) * 6);
-  }
   .w-24 {
     width: calc(var(--spacing) * 24);
   }
@@ -483,9 +480,6 @@
   }
   .shrink-0 {
     flex-shrink: 0;
-  }
-  .grow {
-    flex-grow: 1;
   }
   .basis-full {
     flex-basis: 100%;
@@ -1100,11 +1094,6 @@
       grid-column: span 2 / span 2;
     }
   }
-  .sm\:my-6 {
-    @media (width >= 40rem) {
-      margin-block: calc(var(--spacing) * 6);
-    }
-  }
   .sm\:mt-8 {
     @media (width >= 40rem) {
       margin-top: calc(var(--spacing) * 8);
@@ -1140,11 +1129,6 @@
       margin-bottom: calc(var(--spacing) * 10);
     }
   }
-  .sm\:ml-auto {
-    @media (width >= 40rem) {
-      margin-left: auto;
-    }
-  }
   .sm\:block {
     @media (width >= 40rem) {
       display: block;
@@ -1160,11 +1144,6 @@
       display: inline;
     }
   }
-  .sm\:w-8 {
-    @media (width >= 40rem) {
-      width: calc(var(--spacing) * 8);
-    }
-  }
   .sm\:w-56 {
     @media (width >= 40rem) {
       width: calc(var(--spacing) * 56);
@@ -1178,11 +1157,6 @@
   .sm\:max-w-none {
     @media (width >= 40rem) {
       max-width: none;
-    }
-  }
-  .sm\:grow-0 {
-    @media (width >= 40rem) {
-      flex-grow: 0;
     }
   }
   .sm\:grid-cols-2 {
@@ -7689,6 +7663,168 @@ html:has(.account-sheet[open]) {
   border-radius: 30px;
   padding: 12px 20px;
   white-space: nowrap;
+}
+.routine-cover {
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.routine-cover .btn-ghost {
+  backdrop-filter: blur(8px);
+  background: #252729bf;
+}
+.routine-cover [hidden] {
+  display: none;
+}
+.routine-layout {
+  display: grid;
+  gap: 20px;
+  margin-block: 20px;
+  align-items: start;
+}
+.routine-layout .workout-muscle-map {
+  background: var(--card);
+  border-radius: 16px;
+}
+.routine-positions [data-strength-target] {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+.routine-positions [data-strength-target] p {
+  font: inherit;
+}
+#assign-workout {
+  color: var(--text);
+  max-width: min(94vw,480px);
+  margin: auto;
+}
+#assign-workout::backdrop {
+  background: #0009;
+}
+@media (min-width:781px) {
+  .routine-layout:has(.workout-anatomy) {
+    grid-template-columns: minmax(0,1.9fr) minmax(0,1fr);
+  }
+}
+@media (max-width:780px) {
+  .routine-cover :is(.btn-primary,.btn-ghost) {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}
+#preview:has(.workout-sheet) {
+  width: min(96vw,680px);
+}
+#preview .workout-sheet .workout-cover {
+  min-height: 130px;
+  padding: 14px;
+}
+#preview .workout-overview:has(.workout-anatomy) {
+  grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+}
+#preview .workout-sheet .workout-muscle-map {
+  border-radius: 14px;
+  padding: 6px;
+}
+#preview .workout-sheet .workout-muscle-map-legend {
+  font-size: 13px;
+  gap: 5px;
+}
+.workout-sheet section[aria-labelledby^=position-] {
+  padding: 14px 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: none;
+  margin: 0;
+}
+.workout-sheet section[aria-labelledby^=position-] > div:first-child {
+  margin-bottom: 8px;
+}
+.workout-sheet .preview-options article {
+  gap: 5px;
+}
+.workout-sheet .preview-options h3 {
+  font: 700 18px/1.2 Barlow,sans-serif;
+}
+.workout-sheet .preview-options .flow-root {
+  padding-top: 0;
+  border: none;
+}
+.workout-sheet .preview-options .flow-root a {
+  float: right;
+  padding: 7px 10px;
+  font-size: 14px;
+}
+.workout-sheet .preview-options summary {
+  padding-block: 8px;
+}
+@media (max-width:620px) {
+  #preview .workout-overview:has(.workout-anatomy) {
+    grid-template-columns: minmax(0,1fr);
+    gap: 10px;
+  }
+  .workout-sheet .workout-muscle-map {
+    width: min(100%,290px);
+  }
+}
+.routine-cover .plan-counts {
+  order: -1;
+}
+.routine-cover > :is(p,h1) {
+  order: -2;
+}
+.routine-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  flex: none;
+  background: var(--art) center / cover;
+}
+.routine-layout h2, .routine-cover ~ section.panel h2.display {
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+.routine-layout a[href$="/targets"] {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.workout-sheet .preview-actions > [data-close] {
+  order: 1;
+  color: var(--accent);
+}
+.workout-sheet .preview-actions > .btn-ghost {
+  flex: 1;
+}
+#preview .workout-sheet .workout-start > button {
+  width: 100%;
+}
+#preview .workout-sheet .workout-start > div {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.workout-anatomy:has(summary strong) {
+  display: flex;
+  flex-direction: column;
+}
+.workout-anatomy:has(summary strong) details {
+  order: -1;
+}
+.workout-anatomy summary:has(strong) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.workout-anatomy summary strong {
+  color: var(--text);
+  font-size: 18px;
+}
+.workout-anatomy summary:has(strong) span {
+  font-size: 14px;
 }
 @property --tw-rotate-x {
   syntax: "*";

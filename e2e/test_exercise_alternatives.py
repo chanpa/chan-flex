@@ -134,7 +134,13 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     anatomy = await page.locator(".workout-muscle-map").bounding_box()
     start = await page.get_by_role("button", name="Start").bounding_box()
     first = await positions.first.bounding_box()
-    assert anatomy["y"] + anatomy["height"] <= start["y"]
+    assert start["y"] + start["height"] <= anatomy["y"]
+    if width == 390:
+        last = await positions.last.bounding_box()
+        assert last["y"] + last["height"] <= anatomy["y"]
+    else:
+        assert first["x"] + first["width"] < anatomy["x"]
+        assert anatomy["y"] <= first["y"]
     assert start["y"] + start["height"] <= first["y"]
     assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     workout = page.url

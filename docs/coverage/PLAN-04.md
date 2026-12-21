@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+For #386, `test_edit_independent_draft` checks the Last session link and follows Save to Library and Edit targets at 390 and 1280 px. It verifies Cancel discards target changes and Save reopens the same independent Workout with the revised prescription. It adds a Supplementary copy to a Program, removes a position in the placement draft, reopens the unchanged Library source and checks that the original Active Session prevents a draft save.
+
+`test_catalog_workout_actions` checks the preview shortcut focuses Destination Program and that after an independent start the summary links to filtered Progress. Compared the placed Workout and preview to c093222 at 390×844 and 1280×900 in light and dark Chromium. The preview keeps the return breadcrumb, revision, full option cues and equipment. Independent, matching placement and publication actions stay separate.
+
 `e2e/test_progress_workout_journey.py::test_review_next_targets` opens Next targets at 390 and 1280 px, checks the prior 62 kg result, cancels a reps edit, then confirms a 2.5 kg step from 1.125 kg and reopens the Workout. Chromium comparisons in both themes at these widths show the compact expandable review and confirmation. The test checks the dialog keeps the report URL through Back, Cancel and Apply, starts with review disabled, restores focus and also opens over Workout detail. Direct links retain the server-validated page without a modal.
 
 For #366, `test_workout_preview_alternatives` checks the attribution, totals, side, rest, equipment, notes and instructions at 390 and 1280 px. `test_catalog_workout_actions` bookmarks a filtered result, opens it from Saved, creates and renames a copy, checks the original title, and follows Progress and Open existing copy to that specific copy. It adds two Program placements with separate schedules.
@@ -18,7 +22,9 @@ For #373, `test_discover_and_train_with_setup` checks that the preferred Bench P
 
 ## Other evidence and remaining checks
 
-`test_plan_cardio_occurrence_with_duration_distance_and_incline` covers simultaneous duration and distance. `test_previous_cardio_result_is_per_occurrence_and_skips_empty_attempts` verifies latest and preceding cardio results are occurrence-specific and skip attempts with no result. `e2e/test_exercise_alternatives.py` checks one card per position with internal “or” dividers, the muscle map above Start, and Start above the cards on phone and desktop. `test_missing_session_order_keeps_captured_positions_through_reorder_and_removal` confirms only the strength Exercise remains in Workout detail while the resumed session retains its original 10-minute walk.
+`test_edit_prescription_draft` and `test_active_session_blocks_draft_save` check HTTP conflicts, duplicate choices, retained occurrence identity and inserting a new position.
+
+`test_plan_cardio_occurrence_with_duration_distance_and_incline` covers simultaneous duration and distance. `test_previous_cardio_result_is_per_occurrence_and_skips_empty_attempts` verifies latest and preceding cardio results are occurrence-specific and skip attempts with no result. `e2e/test_exercise_alternatives.py` checks one card per position with internal “or” dividers, Start above the cards and muscle map, and the map below the ordered cards on phones or beside them on desktop. `test_missing_session_order_keeps_captured_positions_through_reorder_and_removal` confirms only the strength Exercise remains in Workout detail while the resumed session retains its original 10-minute walk.
 
 In `tests/test_workout_prescription.py`, `test_move_group_then_remove_each_option_after_start` reloads Workout detail after moving a group via its second option and after each removal. Both options appear between Squat and Row at position 2, then only Press remains there, then Row becomes position 2. `test_replace_middle_option_after_start_keeps_original_history` verifies the middle choice changes without disturbing its neighbors or their targets. These edit sequences have HTTP coverage only.
 

@@ -20,7 +20,7 @@ from app.services.plan_writes import (
 )
 from app.services.program_lifecycle import ProgramLifecycle
 from app.services.user_writes import lock_user_writes
-from app.services.workout_drafts import build_draft
+from app.services.workout_drafts import apply_choices, build_draft, edit_revision
 from app.services.workout_editing import WorkoutEditor
 
 
@@ -100,10 +100,33 @@ class PlanMutations:
         program_id: str | None,
         workout_id: str,
         submission: WorkoutSubmission,
+        *,
+        draft: bool = False,
     ):
         editor = await self._lock_editable_workout(user_id, program_id, workout_id)
         try:
-            values = WorkoutCreate.from_form(submission.fields())
+            fields = submission.fields()
+            values = WorkoutCreate.from_form(fields)
+            if draft:
+                if fields.get("edit_revision") != edit_revision(editor.workout):
+                    raise PlanUnavailable("Workout changed. Reopen it before editing.")
+                if await self.db.scalar(
+                    select(
+                        exists().where(
+                            WorkoutSession.workout_id == workout_id,
+                            WorkoutSession.finished_at.is_(None),
+                        )
+                    )
+                ):
+                    raise PlanUnavailable(
+                        "Finish your active session before editing this Workout."
+                    )
+                if "positions" not in fields:
+                    raise ValueError("Missing Exercise order.")
+                updated = await build_draft(
+                    self.db, user_id, fields, current=editor.workout
+                )
+
         except ValueError as exc:
             raise InvalidWorkout(None, str(exc)) from exc
         role = submission.fields().get("role")
@@ -118,6 +141,10 @@ class PlanMutations:
                     for day, assigned in (program.schedule or {}).items()
                     if assigned != workout_id
                 }
+        if draft:
+            apply_choices(editor.workout, updated)
+            if updated.catalog_origin:
+                editor.workout.catalog_origin = updated.catalog_origin
         if values.cover is not None:
             editor.workout.cover = values.cover
         editor.workout.name = values.name
