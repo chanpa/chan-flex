@@ -24,7 +24,7 @@ templates.env.globals["asset_versions"] = {
     name: sha256((Path(__file__).parent / "static" / name).read_bytes()).hexdigest()[
         :16
     ]
-    for name in ("styles.css", "cardio-timers.js", "active-session.js")
+    for name in ("styles.css", "discovery.js", "cardio-timers.js", "active-session.js")
 }
 
 

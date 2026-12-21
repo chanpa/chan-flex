@@ -1192,16 +1192,6 @@
       width: calc(var(--spacing) * 32);
     }
   }
-  .sm\:w-40 {
-    @media (width >= 40rem) {
-      width: calc(var(--spacing) * 40);
-    }
-  }
-  .sm\:w-44 {
-    @media (width >= 40rem) {
-      width: calc(var(--spacing) * 44);
-    }
-  }
   .sm\:w-64 {
     @media (width >= 40rem) {
       width: calc(var(--spacing) * 64);
@@ -1220,21 +1210,6 @@
   .sm\:max-w-none {
     @media (width >= 40rem) {
       max-width: none;
-    }
-  }
-  .sm\:min-w-48 {
-    @media (width >= 40rem) {
-      min-width: calc(var(--spacing) * 48);
-    }
-  }
-  .sm\:flex-1 {
-    @media (width >= 40rem) {
-      flex: 1;
-    }
-  }
-  .sm\:flex-none {
-    @media (width >= 40rem) {
-      flex: none;
     }
   }
   .sm\:shrink-0 {
@@ -1359,11 +1334,6 @@
   .sm\:p-14 {
     @media (width >= 40rem) {
       padding: calc(var(--spacing) * 14);
-    }
-  }
-  .sm\:p-16 {
-    @media (width >= 40rem) {
-      padding: calc(var(--spacing) * 16);
     }
   }
   .sm\:p-20 {
@@ -3206,11 +3176,15 @@ main:has(> .hero) {
   background: var(--card);
   border-radius: 20px;
 }
-.library-photo::before {
-  content: "";
+.library-art, .library-photo::before {
+  position: relative;
   height: clamp(145px, 13.2vw, 198px);
   margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
   border-radius: 20px 20px 0 0;
+  background: radial-gradient(var(--tint), var(--card));
+}
+.library-photo::before {
+  content: "";
   background: linear-gradient(#05080844, transparent 35%, var(--card)), var(--cover-0) center 38% / cover;
 }
 .library-card h2 {
@@ -3227,7 +3201,7 @@ main:has(> .hero) {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
-.library-results.compact ~ .library-grid .library-photo::before {
+.library-results.compact ~ .library-grid .library-photo::before, .library-results.compact ~ .library-grid .library-art {
   display: none;
 }
 .library-results.compact ~ .library-grid .library-card {
@@ -3257,6 +3231,283 @@ main:has(> .hero) {
     gap: 3px;
     font-size: 13px;
   }
+}
+@layer components {
+  .catalog-tools, .catalog-search, .catalog-scopes, .catalog-chips, .catalog-results {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .catalog-tools {
+    margin-top: 23px;
+  }
+  @media (min-width: 900px) {
+    .catalog-toolbar {
+      display: flex;
+      flex-direction: row-reverse;
+      gap: 48px;
+      align-items: center;
+      margin-top: 23px;
+    }
+    .catalog-toolbar .catalog-tools {
+      flex: 1;
+      margin: 0;
+    }
+    .catalog-toolbar .catalog-scopes {
+      margin: 0;
+    }
+  }
+  .catalog-search {
+    background: var(--field);
+    color: var(--muted);
+    border: 1px solid var(--field-edge);
+    border-radius: 12px;
+    gap: 0;
+  }
+  .catalog-search, .catalog-search input {
+    min-width: 0;
+    flex: 1;
+  }
+  .catalog-search input {
+    min-height: 46px;
+    color: var(--ink);
+    padding-right: 12px;
+  }
+  .catalog-search:focus-within {
+    border-color: var(--accent);
+  }
+  .catalog-search button, .catalog-results button, .catalog-save {
+    width: 44px;
+    height: 44px;
+    display: inline-grid;
+    place-items: center;
+  }
+  .catalog-tools > button {
+    display: inline-flex;
+    align-items: center;
+    height: 48px;
+    gap: 8px;
+  }
+  .catalog-tools svg, .catalog-results svg, .catalog-save svg, .catalog-anatomy > svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  #catalog-filters {
+    background: var(--card);
+    color: var(--ink);
+    width: min(94%, 600px);
+    max-height: 90dvh;
+    margin: auto;
+    padding: clamp(16px, 4vw, 28px);
+    border-radius: 20px;
+    overscroll-behavior: contain;
+  }
+  #catalog-filters::backdrop {
+    background: var(--backdrop);
+  }
+  html:has(#catalog-filters[open]) {
+    overflow: hidden;
+  }
+  .catalog-fields {
+    display: grid;
+    gap: 16px;
+  }
+  .catalog-fields > .grid {
+    grid-column: 1/-1;
+  }
+  .catalog-fields select {
+    margin-top: 5px;
+    width: 100%;
+  }
+  .catalog-fields > * {
+    min-width: 0;
+  }
+  @media (min-width: 640px) {
+    .catalog-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .catalog-scopes, .catalog-chips {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .catalog-chips:not(:has(a:not([hidden]))) {
+    display: none;
+  }
+  .catalog-scopes button, .catalog-chips :is(button,a) {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 9px 16px;
+    font-size: .9rem;
+    font-weight: 700;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .catalog-chips :is(button,a) {
+    padding-inline: 12px;
+  }
+  .catalog-chips a:last-child {
+    color: var(--accent);
+    border: none;
+  }
+  .catalog-results {
+    justify-content: space-between;
+    padding: 8px 0 12px;
+    color: var(--muted);
+  }
+  .catalog-results strong {
+    color: var(--ink);
+  }
+  .catalog-results button {
+    border-radius: 10px;
+  }
+  .catalog-results [aria-pressed=true], .catalog-scopes [aria-pressed=true] {
+    color: var(--accent);
+    background: var(--tint);
+    box-shadow: inset 0 0 0 1px var(--selected-edge);
+  }
+  #catalog {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 650px) {
+    #catalog:not(.catalog-list) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1000px) {
+    #catalog:not(.catalog-list) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .catalog-tile {
+    position: relative;
+    border-radius: 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: var(--panel-shadow);
+    overflow-wrap: anywhere;
+  }
+  .catalog-tile:hover {
+    border-color: var(--accent-border);
+  }
+  .catalog-tile a {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  .catalog-art {
+    position: relative;
+    min-height: clamp(145px, 13.2vw, 198px);
+    padding: 16px 70px 16px 16px;
+    background: linear-gradient(#05080844, transparent 38%, var(--card)), var(--art) center 38% / cover;
+  }
+  .catalog-art.is-exercise {
+    background: radial-gradient(var(--tint), var(--card));
+  }
+  .catalog-anatomy {
+    position: absolute;
+    inset: 14px 0 0;
+    display: grid;
+    place-items: center;
+  }
+  .catalog-anatomy .workout-anatomy-map {
+    width: auto;
+    height: 134px;
+  }
+  .catalog-anatomy > svg {
+    width: 54px;
+    height: 54px;
+    color: var(--accent);
+  }
+  .catalog-art > div:last-child, .catalog-save {
+    background: #101315df;
+    color: white;
+    border-radius: 24px;
+    border: 1px solid #fff3;
+  }
+  .catalog-art > div:last-child {
+    position: relative;
+    font-size: .8125rem;
+    font-weight: 700;
+    width: fit-content;
+    padding: 6px 10px;
+  }
+  .catalog-save {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+  }
+  .catalog-save[aria-pressed=true] svg {
+    color: var(--lime);
+    fill: currentColor;
+  }
+  .catalog-copy {
+    padding: 8px 40px 22px 22px;
+  }
+  .catalog-copy small {
+    color: var(--accent);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .catalog-copy h2 {
+    font-size: clamp(21px, 1.9vw, 28px);
+    font-weight: 700;
+    letter-spacing: -.03em;
+  }
+  .catalog-copy p {
+    font-size: .9375rem;
+    color: var(--muted);
+    margin-top: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .catalog-open {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    color: var(--muted);
+  }
+  .catalog-list .catalog-art {
+    min-height: 0;
+    background: none;
+    padding-bottom: 0;
+  }
+  .catalog-list .catalog-art > div:last-child {
+    color: var(--accent);
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  .catalog-list .catalog-anatomy {
+    display: none;
+  }
+  .catalog-list .catalog-copy {
+    padding: 3px 60px 16px 16px;
+  }
+  .catalog-list .catalog-copy h2 {
+    font-size: 1.2rem;
+  }
+  .catalog-list .catalog-copy p {
+    -webkit-line-clamp: 1;
+  }
+  .catalog-list .catalog-open {
+    display: none;
+  }
+}
+.catalog-anatomy .workout-muscle-map-legend {
+  display: none;
 }
 @property --tw-rotate-x {
   syntax: "*";

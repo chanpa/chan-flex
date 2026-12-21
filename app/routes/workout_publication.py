@@ -3,8 +3,10 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.program import SavedWorkout
 from app.db.models import CommunityReport, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
@@ -236,6 +238,13 @@ async def discover(request: Request, current_user: Account, db: Database):
         "workouts/discover.html",
         {
             **filters(request),
+            "saved_ids": set(
+                await db.scalars(
+                    select(SavedWorkout.listing_id).where(
+                        SavedWorkout.user_id == current_user.id
+                    )
+                )
+            ),
             "workouts": [
                 w for w in workouts if matches_listing(w, request.query_params)
             ],

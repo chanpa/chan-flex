@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.models import User, CommunityReport, Exercise
 from app.db.models.exercise import (
@@ -47,6 +48,15 @@ from app.services.workout_views import workout_exercise_selection
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 catalog_router = APIRouter(prefix="/discover", tags=["discover"])
+
+
+def _muscle_palette(exercise):
+    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
+    for exercise_muscle in exercise.muscles:
+        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
+            exercise_muscle.role
+        ]
+    return muscle_colors
 
 
 def _equipment_context(selected):
@@ -103,6 +113,7 @@ async def list_exercises(
     archived = request.url.path.endswith("/archived")
     if personal:
         filters.search = filters.search.strip() if filters.search else None
+        filters.source = None
         filters.isometric = False
         filters.body_area = filters.tendon = None
     exercises, total = await ExerciseRepository(db).get_all(
@@ -114,8 +125,18 @@ async def list_exercises(
     )
     return render(
         request=request,
-        template="exercises/list.html",
+        template="exercises/list.html" if personal else "exercises/discover.html",
         context={
+            "saved_ids": set()
+            if personal
+            else set(
+                await db.scalars(
+                    select(SavedExercise.exercise_id).where(
+                        SavedExercise.user_id == current_user.id
+                    )
+                )
+            ),
+            "muscle_palette": _muscle_palette,
             "personal": personal,
             "archived": personal and archived,
             "exercises": exercises,
@@ -185,7 +206,10 @@ async def exercise_collection(
 ):
     saved = request.url.path.endswith("/saved")
     query = (
-        select(Exercise).where(Exercise.is_shared).order_by(Exercise.name, Exercise.id)
+        select(Exercise)
+        .options(selectinload(Exercise.muscles))
+        .where(Exercise.is_shared)
+        .order_by(Exercise.name, Exercise.id)
     )
     if saved:
         query = query.join(SavedExercise).where(
@@ -201,6 +225,7 @@ async def exercise_collection(
         {
             "destination": "Saved" if saved else "Published",
             "content_type": "Exercises",
+            "muscle_palette": _muscle_palette,
             "movements": [
                 item
                 for item in await db.scalars(query)
@@ -274,11 +299,7 @@ def _detail(
         selected = (
             [NONE] if exercise.requirements == [] else exercise.requirements or []
         )
-    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
-    for exercise_muscle in exercise.muscles:
-        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
-            exercise_muscle.role
-        ]
+    muscle_colors = _muscle_palette(exercise)
     supported_measurements = [
         measurement_display(measurement, exercise.activity_type)
         for measurement in exercise_supported_measurements(

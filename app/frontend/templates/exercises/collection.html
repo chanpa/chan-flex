@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ destination }} Exercises — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/catalog_card.html" import exercise_art %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% include 'programs/_navigation.html' %}
     {{ library_search(request, "Exercises", movements|length) }}
@@ -8,6 +9,9 @@
         <ul class="library-grid">
             {% for movement in movements %}
                 <li class="library-card">
+                    <div class="library-art">
+                        {{ exercise_art(movement,muscle_palette) }}
+                    </div>
                     <h2 class="display">{{ movement.name }}</h2>
                     <p class="text-sm text-muted">
                         By

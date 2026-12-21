@@ -641,3 +641,69 @@ async def test_program_exercise_approval(browser, browser_app):
     await page.get_by_role("link", name="View listing").click()
     await published.click()
     await expect(page).to_have_url(base + "/exercises/published")
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_discover_scopes_and_return(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    page.set_default_timeout(4000)
+    await page.goto(
+        browser_app["base_url"] + "/discover/exercises?limit=1&search=Playwright"
+    )
+    await page.get_by_role("button", name="Strength", exact=True).click()
+    await page.get_by_role("button", name="Filters", exact=True).click()
+    await page.get_by_label("Source", exact=True).select_option("community")
+    await page.get_by_role("button", name="Apply filters").click()
+    await expect(page.get_by_text("No exercises found")).to_be_visible()
+    await page.get_by_role("button", name="Remove Source").click()
+    await page.get_by_role("link", name="Next").click()
+    await page.get_by_role("button", name="List view").click()
+    result = page.get_by_role("link", name="Playwright Bench Press")
+    await result.click()
+    await (
+        page.get_by_role("navigation", name="Breadcrumb")
+        .get_by_role("link", name="Exercises")
+        .click()
+    )
+    await expect(result).to_be_focused()
+    await expect(page.get_by_role("button", name="List view")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    await expect(
+        page.get_by_role("button", name="Strength", exact=True)
+    ).to_have_attribute("aria-pressed", "true")
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+@pytest.mark.parametrize("collection", ["programs", "workouts"])
+async def test_discover_source_bookmark_and_position(
+    browser, browser_app, width, collection
+):
+    page = await signed_in_page(browser, browser_app, width)
+    page.set_default_timeout(4000)
+    await page.goto(browser_app["base_url"] + "/discover/" + collection)
+    await page.get_by_role("button", name="Community", exact=True).click()
+    await expect(
+        page.get_by_text("Official", exact=True).and_(page.locator("article span"))
+    ).to_have_count(0)
+    await page.get_by_role("button", name="Official", exact=True).click()
+    card = page.get_by_role("article").last
+    bookmark = card.get_by_role("button", name="Bookmark")
+    await bookmark.click()
+    await expect(bookmark).to_have_attribute("aria-pressed", "true")
+    await page.reload()
+    await expect(bookmark).to_have_attribute("aria-pressed", "true")
+    await bookmark.click()
+    await expect(bookmark).to_have_attribute("aria-pressed", "false")
+    link = card.get_by_role("link")
+    await link.evaluate("node => node.scrollIntoView({block:'center'})")
+    top = await page.evaluate("scrollY")
+    assert top > 0
+    await link.click()
+    await (
+        page.get_by_role("navigation", name="Breadcrumb")
+        .get_by_role("link", name=collection.title(), exact=True)
+        .click()
+    )
+    await expect(link).to_be_focused()
+    assert abs(await page.evaluate("scrollY") - top) < 3

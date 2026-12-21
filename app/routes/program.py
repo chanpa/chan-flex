@@ -165,15 +165,7 @@ async def discover_programs(
         {item.duration_weeks for item in catalog if item.duration_weeks is not None}
     )
     filter_choices = (
-        (
-            "source",
-            "Source",
-            [
-                (key, label)
-                for key, label in sources.items()
-                if any(item.source == key for item in catalog)
-            ],
-        ),
+        ("source", "Source", sources.items()),
         ("setup", "Equipment setup", SETUP_LABELS.items()),
         ("experience", "Experience", EXPERIENCE.items()),
         ("frequency", "Sessions per week", [(str(n), n) for n in range(1, 8)]),
@@ -190,6 +182,9 @@ async def discover_programs(
         request,
         "programs/discover.html",
         {
+            "saved_ids": set(
+                await SavedProgramRepository(db).listing_ids(current_user.id)
+            ),
             "listings": [item for item in catalog if filters.matches(item)],
             "query_suffix": catalog_query_suffix(request),
             "filters": filters,

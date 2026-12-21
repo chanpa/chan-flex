@@ -1,11 +1,9 @@
-<div
-    class="{{ 'library-grid' if destination == 'Saved' else 'grid grid-cols-1 sm:grid-cols-2 gap-px bg-[var(--border)]' }}"
->
+<div class="library-grid">
     {% for listing in listings %}
         <a
             id="item-{{ listing.id }}"
-            href="/discover/programs/{{ listing.id }}{{ query_suffix }}{% if destination == "Saved" %}{{ library_append }}{% endif %}"
-            class="{{ 'library-card library-photo' if destination == 'Saved' else 'bg-[var(--bg)] hover:bg-surface transition-colors block p-4 sm:p-6' }}"
+            href="/discover/programs/{{ listing.id }}{{ query_suffix }}{{ library_append }}"
+            class="library-card library-photo"
         >
             <p class="mb-3 text-sm text-muted">
                 <span class="tag accent-text border accent-border px-2 py-0.5"

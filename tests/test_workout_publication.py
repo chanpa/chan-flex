@@ -253,6 +253,8 @@ async def test_reports_and_copies_across_workout_revisions(
     )
     assert "Open your Workout" in author_page
     assert (await client.post(link + "/save")).status_code == 409
+    catalog = (await client.get("/discover/workouts?source=community")).text
+    assert link in catalog and 'aria-label="Bookmark ' not in catalog
     assert (
         await client.post(link + "/copy", data={"revision": "1"})
     ).status_code == 409
