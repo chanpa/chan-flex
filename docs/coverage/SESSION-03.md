@@ -16,7 +16,7 @@ In two tabs, `test_mobile_hold_and_cardio` sees refresh guidance for a stale Com
 
 ## Other evidence and remaining checks
 
-`test_private_weight_step` checks the 2.5 kg default, invalid input, persistence and account isolation. `test_weight_step_upgrade_preserves_old_writes` checks pre-existing SQLite users, an edit and an insert omitting the new field. Live PostgreSQL remains unverified.
+`test_private_weight_step` checks the 2.5 kg default, invalid input, persistence and account isolation. `test_weight_step_upgrade_preserves_old_writes` checks pre-existing SQLite users, an edit and an insert omitting the new field. On a disposable PostgreSQL 17 database, upgrading a populated schema defaulted the previous user to 2500 grams. Repeating the upgrade preserved a 500 gram edit and a legacy insert received 2500 grams.
 
 —
 

@@ -59,4 +59,5 @@
     {% else %}
         {{ empty_library("Exercises", destination, library_term) }}
     {% endif %}
+    {% if destination == "Saved" %}{% include "components/preview.html" %}{% endif %}
 {% endblock %}

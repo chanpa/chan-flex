@@ -942,3 +942,23 @@ async def test_overview_omits_all_history_comparison_and_preserves_unknown_volum
     assert volume["value"] is None
     assert volume["change"] is None
     assert volume["change_percent"] is None
+
+
+async def test_partial_month_lists_only_contributing_sessions(
+    db_session, user, cardio_training
+):
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        timezone_name="Europe/Helsinki",
+        range_key="custom",
+        bucket="monthly",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        focus_start=date(2026, 3, 1),
+        focus_end=date(2026, 3, 31),
+        today=date(2026, 3, 31),
+    )
+    assert overview["buckets"][0]["count"] == 2
+    assert {row.id for row in overview["focus_sessions"]} == {
+        row.id for row in cardio_training[1:3]
+    }

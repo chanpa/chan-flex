@@ -38,4 +38,9 @@ async def assert_tab_spacing(page: Page, width: int) -> None:
     tab_top, _ = await text_bounds(page.locator(".progress-tab").first)
     above = top - header["height"]
     below = tab_top - bottom
+    title = page.locator(".progress-heading")
+    if await title.count():
+        heading = await title.bounding_box()
+        assert bottom < heading["y"] < tab_top
+        below -= heading["height"]
     assert abs(above - below) <= 2, (above, below)

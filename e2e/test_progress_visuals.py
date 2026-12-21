@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from playwright.async_api import expect
 from progress_helpers import assert_tab_spacing
@@ -94,7 +96,7 @@ async def test_progress_visuals(browser, browser_app, width, theme, tmp_path):
             await expect(star.locator('circle[r="5"]')).to_have_count(0)
             tooltip = await star.locator("title").text_content()
             assert tooltip == " ".join(tooltip.split()) and "Personal record" in tooltip
-            gold = "rgb(250, 204, 21)" if theme == "dark" else "rgb(161, 98, 7)"
+            gold = "rgb(255, 204, 114)" if theme == "dark" else "rgb(134, 80, 0)"
             await expect(page.locator("svg .record-gold").first).to_have_css(
                 "fill", gold
             )
@@ -146,3 +148,42 @@ async def test_clustered_chart_dates(
         assert boxes[-1][1] <= 720
         for left, right in zip(boxes, boxes[1:]):
             assert left[1] < right[0]
+
+
+async def test_overview_selection_survives_session_visit(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await browser.new_page(
+        viewport={"width": 390, "height": 844}, has_touch=True
+    )
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
+    )
+    await page.goto(base + "/progress?range=4w")
+    today = page.locator('.activity-date-link[aria-current="date"]')
+    await expect(today).to_have_accessible_name(re.compile("Today. Completed"))
+    await today.tap()
+    await expect(today).to_have_accessible_name(re.compile("Selected"))
+    await page.locator(".frequency-chart a").first.tap()
+    await expect(page.locator("#focused-sessions")).to_contain_text("No qualifying")
+    await expect(page.locator(".progress-table tr[aria-current]")).to_have_count(0)
+    period = page.locator(".frequency-chart a").last
+    await period.press("Enter")
+    await page.get_by_role("link", name="Show frequency table").click()
+    row = page.get_by_role("table", name="Training sessions by week").locator(
+        'tr[aria-current="true"]'
+    )
+    await expect(row).to_contain_text("1")
+    await expect(period).to_be_hidden()
+    await page.get_by_role("link", name="Show chart").click()
+    await expect(period).to_be_visible()
+    await expect(row).to_be_hidden()
+    await page.get_by_role("link", name="Show frequency table").click()
+    await row.get_by_role("link").press("Enter")
+    await page.locator("#focused-sessions a").click()
+    await expect(page).to_have_url(
+        base + "/sessions/" + browser_app["current_session_id"]
+    )
+    await page.go_back()
+    await expect(period).to_have_attribute("aria-current", "true")
+    await expect(row).to_be_visible()
+    await page.close()
