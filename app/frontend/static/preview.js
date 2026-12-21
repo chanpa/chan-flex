@@ -6,7 +6,7 @@
 
   document.addEventListener("click", async (event) => {
     const link = event.target.closest(
-      ".catalog-tile > a, .library-actions a, a[data-preview-link], [data-workout-position] a[href*='/exercises/']",
+      ".catalog-tile > a, .library-actions a[href^='/discover/'], a[data-preview-link], [data-workout-position] a[href*='/exercises/']",
     );
     if (
       !link ||

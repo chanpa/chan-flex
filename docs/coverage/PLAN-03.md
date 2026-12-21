@@ -4,6 +4,8 @@
 
 `test_plans_two_walks_around_a_lift` plans repeated treadmill walks with different targets around a lift on mobile, checks irrelevant controls stay hidden, and removes only the first walk. `test_removing_prescribed_exercise_keeps_order_and_session_history` checks strength history after removal.
 
+For #373, `test_reuse_workout_and_review_library_changes` changes the placement role, verifies the source stays independent and reviews an added alternative before adoption.
+
 ## Other evidence and remaining checks
 
 `test_invalid_cardio_targets_leave_plan_unchanged` covers missing, malformed, nonpositive, nonfinite and unsupported targets. `tests/test_workout_prescription.py` checks repeated Exercise groups, validated edits, movement and removal. `test_upgrade_keeps_legacy_ties_as_separate_exercises` guards legacy positions. `test_plan_cardio_occurrence_with_duration_distance_and_incline` checks the same 30:00 walk, 5 km, 12% incline and note on Workout detail and in publication confirmation. `test_editing_followed_walk_adds_only_new_target_units` checks that adding a 5 km distance and a 130 bpm heart rate to a copied 20:00 walk captures units without changing existing or unspecified units. `test_append_and_remove_keep_active_prescription_order` verifies an unused row is deleted. `test_choose_from_original_options_after_start_and_finish_without_choosing` verifies removal archives the second pending option so the trainee can still choose it.

@@ -13,7 +13,7 @@
         {% set parent = collection ~ '/archived' %}
     {% endif %}
     <div class="top-container">
-        {{ plan_breadcrumb(program, workout.name, parent if program else parent ~ library_return(workout.id)) }}
+        {{ plan_breadcrumb(program, workout.name, parent ~ library_suffix if program else parent ~ library_return(workout.id), suffix=library_return(program.id) if program else "") }}
     </div>
 
     {% from "workouts/_summary.html" import summary with context %}
@@ -130,6 +130,14 @@
                 class="bg-surface border border-theme min-w-0"
                 data-workout-position="{{ position }}"
             >
+                {% if options|length > 1 %}
+                    <p
+                        class="accent-text font-bold px-4 sm:px-5 pt-4 wrap-anywhere"
+                    >
+                        Preferred choice ·
+                        {{ selected_options[position].prescribed_name }}
+                    </p>
+                {% endif %}
                 {% for row in options %}
                     {% set we = row.workout_exercise %}
                     {% set first_choice = loop.first %}

@@ -335,8 +335,10 @@ async def test_pause_resume_current_programs(browser, browser_app, width):
         .filter(has=page.get_by_role("heading", name=catalog, exact=True))
         .click()
     )
+    await expect(page.get_by_role("dialog")).to_be_visible()
     preview = page.url
     await page.get_by_role("button", name="Follow Program", exact=True).click()
+    await expect(page.get_by_role("button", name="Stop Following")).to_be_visible()
     copy = page.url
     for title in (name, catalog):
         card = page.get_by_role("article", name=title, exact=True)

@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
@@ -43,6 +44,7 @@ from app.services.program_lifecycle import (
 from app.services import visits
 from app.services.dashboard import DashboardService
 from app.services.program_restart import ProgramRestart
+from app.services.workout_views import published_muscles
 from app.services.timezones import local_today
 
 router = APIRouter(prefix="/programs", tags=["programs"])
@@ -231,6 +233,9 @@ async def preview_catalog_program(
         "setup_inventories": SETUP_INVENTORIES,
         "listing": listing,
         "snapshot": listing.snapshot,
+        "published_muscles": published_muscles,
+        "goals": GOALS,
+        "experience": EXPERIENCE,
         "actions": actions,
         "from_saved": from_saved,
         "saved": await SavedProgramRepository(db).contains(current_user.id, listing_id),
@@ -241,28 +246,21 @@ async def preview_catalog_program(
         comparison = None
         if followed_program and followed_program.source_revision != listing.revision:
             comparison = publication_changes(listing, followed_program.source_revision)
-        return render(
-            request,
-            "programs/community_preview.html",
-            {
-                **preview,
-                "comparison": comparison,
-                "retired": await retired_choice(db, listing.snapshot),
-                "from_published": from_published and actions.is_author,
-                "reported": request.query_params.get("reported") == "true"
-                and await has_report(db, current_user.id, listing_id, listing.revision),
-            },
-            current_user=current_user,
-            active_page="library"
-            if from_saved or (from_published and actions.is_author)
-            else "discover",
+        preview.update(
+            comparison=comparison,
+            retired=await retired_choice(db, listing.snapshot),
+            from_published=from_published and actions.is_author,
+            reported=request.query_params.get("reported") == "true"
+            and await has_report(db, current_user.id, listing_id, listing.revision),
         )
     return render(
         request,
-        "programs/official_preview.html",
+        "programs/preview.html",
         preview,
         current_user=current_user,
-        active_page="library" if from_saved else "discover",
+        active_page="library"
+        if from_saved or (from_published and actions.is_author)
+        else "discover",
     )
 
 
@@ -598,6 +596,10 @@ async def get_program(
     else:
         workouts = program.available_workouts
 
+    previous = await repo.last_ended_run(program.id)
+    today = local_today(current_user.timezone)
+    monday = today - timedelta(days=today.weekday())
+    regular = {w.id: w.name for w in workouts if w.role == "regular"}
     return render(
         request,
         "programs/detail.html",
@@ -605,12 +607,20 @@ async def get_program(
             "program": program,
             "workouts": workouts,
             "archived_workouts": archived_workouts,
+            "today": today,
+            "training_days": [
+                (
+                    day,
+                    monday + timedelta(days=index),
+                    regular.get((program.schedule or {}).get(day)),
+                )
+                for index, day in enumerate(WEEKDAYS)
+            ],
             "setup_labels": SETUP_LABELS,
             "setup_inventories": SETUP_INVENTORIES,
             "setup": program.equipment_setup,
-            "outcome": await repo.last_ended_run(program.id)
-            if program.is_archived
-            else None,
+            "previous": previous,
+            "outcome": previous if program.is_archived else None,
             "run": program.current_run,
             "weekdays": WEEKDAYS,
         },

@@ -38,7 +38,7 @@ from app.services.workout_views import (
     build_add_exercise_form,
     build_edit_exercise_form,
     build_prescription_rows,
-    personal_muscles,
+    personal_choices,
     published_muscles,
 )
 
@@ -220,7 +220,7 @@ async def _render_workout_detail(
             "default_scope": scope,
             "weekdays": WEEKDAYS,
             "placements": placements,
-            **personal_muscles(
+            **personal_choices(
                 workout, performed, program.equipment_setup if program else None
             ),
             "prescription_rows": build_prescription_rows(workout.exercises),

@@ -191,6 +191,7 @@ async def test_official_program_discovery_from_programs(
     await expect(
         page.get_by_role("link").get_by_text("Official", exact=True)
     ).to_have_count(len(names))
+    preview = page.get_by_role("dialog")
     for name in names:
         await (
             page.get_by_role("link")
@@ -198,10 +199,10 @@ async def test_official_program_discovery_from_programs(
             .click()
         )
         await expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
-        await expect(page.get_by_role("navigation", name="Breadcrumb")).to_have_text(
+        await expect(preview.get_by_role("navigation", name="Breadcrumb")).to_have_text(
             f"/ Discover / Programs / {name}"
         )
-        await expect(page.get_by_text("Chan Flex", exact=True)).to_be_visible()
+        await expect(preview.get_by_text("Chan Flex")).to_be_visible()
         await expect(
             page.get_by_role(
                 "list",
@@ -214,7 +215,7 @@ async def test_official_program_discovery_from_programs(
             "document.documentElement.scrollWidth <= window.innerWidth"
         )
         await (
-            page.get_by_role("navigation", name="Breadcrumb")
+            preview.get_by_role("navigation", name="Breadcrumb")
             .get_by_role("link", name="Programs", exact=True)
             .click()
         )
@@ -243,7 +244,7 @@ async def test_official_program_discovery_from_programs(
     await page.get_by_role("button", name="Save Program").click()
     await expect(page.get_by_role("button", name="Remove from Saved")).to_be_visible()
     await (
-        page.get_by_role("navigation", name="Breadcrumb")
+        preview.get_by_role("navigation", name="Breadcrumb")
         .get_by_role("link", name="Programs")
         .click()
     )
@@ -266,7 +267,7 @@ async def test_official_program_discovery_from_programs(
     await destinations.get_by_role("link", name="Programs", exact=True).click()
     await page.get_by_role("link", name="Saved", exact=True).click()
     await page.get_by_role("link", name="Upper / Lower").click()
-    await expect(page.get_by_role("navigation", name="Breadcrumb")).to_have_text(
+    await expect(preview.get_by_role("navigation", name="Breadcrumb")).to_have_text(
         "/ Library / Saved / Upper / Lower"
     )
     await expect(
@@ -358,7 +359,14 @@ async def test_library_layout_and_saved_search(browser, browser_app):
     await expect(compact).to_be_visible(timeout=1200)
     await compact.click()
     await page.get_by_role("link", name="Beginner 5×5").click()
-    await page.get_by_role("link", name="Saved", exact=True).click()
+    preview = page.get_by_role("dialog")
+    await preview.get_by_text("Workout 01", exact=True).click()
+    exercise = preview.get_by_role("link", name="Goblet Squat", exact=True)
+    await exercise.click()
+    await expect(preview.get_by_role("heading", level=1)).to_have_text("Goblet Squat")
+    await page.keyboard.press("Escape")
+    await expect(exercise).to_be_focused()
+    await preview.get_by_role("link", name="Saved", exact=True).click()
     await expect(compact).to_have_attribute("aria-pressed", "true")
     await expect(page.get_by_role("searchbox")).to_have_value("Beginner")
     await expect(page.get_by_role("link", name="Beginner 5×5")).to_be_focused(

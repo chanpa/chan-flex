@@ -136,7 +136,10 @@ class CatalogListing:
             author=program.display_name,
             goals=tuple(program.goals),
             experience=program.experience,
-            weekly_frequency=tuple(program.weekly_frequency) or None,
+            # Accept a single fixed frequency as well as a low–high pair.
+            weekly_frequency=(program.weekly_frequency[0], program.weekly_frequency[-1])
+            if program.weekly_frequency
+            else None,
             duration_weeks=program.duration_weeks,
             snapshot=program.snapshot,
         )
@@ -165,7 +168,7 @@ class CatalogListing:
             return ""
         low, high = self.weekly_frequency
         count = str(low) if low == high else f"{low}–{high}"
-        return f"{count} sessions per week"
+        return "1 session per week" if count == "1" else f"{count} sessions per week"
 
 
 @dataclass(frozen=True)
