@@ -82,7 +82,7 @@ async def test_cardio_exercise_requires_name_and_activity_type(client):
     assert response.status_code == 422
     assert "Name is required" in response.text
     assert "Select an activity type" in response.text
-    assert re.search(r'value="cardio"\s+selected', response.text)
+    assert re.search(r'value="cardio"\s+checked', response.text)
     assert await find_exercises(client, "") == []
 
 
@@ -206,7 +206,7 @@ async def test_duplicate_cardio_keeps_type_activity_measurements_and_details(cli
 
     assert duplicate.status_code == 409
     assert "Custom Rowing Machine&#39; already exists" in duplicate.text
-    assert re.search(r'value="cardio"\s+selected', duplicate.text)
+    assert re.search(r'value="cardio"\s+checked', duplicate.text)
     assert re.search(r'value="other"\s+selected', duplicate.text)
     assert re.search(r'value="machine"\s+selected', duplicate.text)
     for measurement in ("distance", "power", "heart_rate"):
@@ -1247,3 +1247,12 @@ async def test_private_hold_can_confirm_no_extra_equipment(client):
         "Required equipment</strong> · No extra equipment"
         in (await client.get(url)).text
     )
+
+
+async def test_duplicate_muscle_keeps_draft_for_correction(client):
+    form = {**exercise_form(), "muscles[1][muscle]": "chest"}
+    response = await client.post("/exercises", data=form)
+    assert response.status_code == 422
+    assert "Select each muscle once" in response.text
+    assert "Use a low incline</textarea" in response.text
+    assert (await client.post("/exercises", data=exercise_form())).status_code == 303

@@ -462,7 +462,11 @@
                 <h2 class="display font-bold text-xl sm:text-2xl uppercase">
                     {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
                 </h2>
-                <form method="get" action="/exercises/new">
+                <form
+                    method="get"
+                    action="/exercises/new"
+                    onsubmit="openPrivateExercise(exercise => selectExercise(exercise, true), document.getElementById('exercise-search').value); return false;"
+                >
                     {% if program %}
                         <input
                             type="hidden"
@@ -492,6 +496,7 @@
                         New private Exercise
                     </button>
                 </form>
+                {% include "exercises/_picker.html" %}
                 {% if add_form %}
                     <a class="btn-ghost text-sm" href="{{ request.url.path }}"
                         >Cancel</a
@@ -956,4 +961,5 @@
             </form>
         </div>
     {% endif %}
+    {% include "components/preview.html" %}
 {% endblock %}

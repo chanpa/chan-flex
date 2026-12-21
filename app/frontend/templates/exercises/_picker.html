@@ -1,0 +1,43 @@
+<dialog id="private-editor" aria-label="New private Exercise"></dialog>
+<script>
+    function openPrivateExercise(onSelect, query = "") {
+        const dialog = document.getElementById("private-editor");
+        const frame = document.createElement("iframe");
+        frame.title = "New private Exercise";
+        frame.src = "/exercises/new?picker=1";
+        frame.addEventListener("load", () => {
+            const name = frame.contentDocument?.getElementById("name");
+            if (name && !frame.contentDocument.querySelector("[role=alert]")) {
+                if (
+                    !name.value &&
+                    frame.contentWindow.location.pathname === "/exercises/new"
+                ) {
+                    name.value = query.slice(0, name.maxLength);
+                    name.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+                name.focus();
+            }
+        });
+        function finish(event) {
+            if (
+                event.origin !== location.origin ||
+                event.source !== frame.contentWindow ||
+                event.data?.type !== "private-exercise"
+            )
+                return;
+            dialog.close();
+            if (event.data.selection) onSelect(event.data.selection);
+        }
+        window.addEventListener("message", finish);
+        dialog.addEventListener(
+            "close",
+            () => {
+                window.removeEventListener("message", finish);
+                frame.remove();
+            },
+            { once: true },
+        );
+        dialog.append(frame);
+        dialog.showModal();
+    }
+</script>

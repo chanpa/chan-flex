@@ -141,9 +141,10 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
         "a => getComputedStyle(a.closest('#catalog')).gridTemplateColumns.split(' ').length"
     ) == (1 if width == 390 else 3)
     await page.locator(f'a[href^="{listing}?"]').click()
+    dialog = page.get_by_role("dialog")
+    await expect(dialog.get_by_text("Fits Dumbbell setup")).to_be_visible()
     preview = page.url
-    await expect(page.get_by_text("Fits Dumbbell setup")).to_be_visible()
-    crumb = page.get_by_role("navigation", name="Breadcrumb")
+    crumb = dialog.get_by_role("navigation", name="Breadcrumb")
     workout_name = (await page.get_by_role("heading", level=1).text_content()).strip()
     await expect(crumb).to_have_text(f"/ Discover / Workouts / {workout_name}")
     await expect(crumb.get_by_role("link", name="Discover")).to_have_attribute(
@@ -162,7 +163,12 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
     assert metadata["y"] >= back_box["y"] + back_box["height"] + 20
     actions = page.get_by_role("region", name="Workout actions")
     controls = actions.locator("button, select")
-    await expect(controls).to_have_count(6)
+    await expect(controls).to_have_count(3)
+    await expect(
+        dialog.get_by_role("button", name="Create personal copy")
+    ).to_be_in_viewport()
+    await expect(dialog.get_by_role("button", name="Start workout")).to_be_in_viewport()
+    await expect(dialog.get_by_role("button", name="Save for later")).to_be_visible()
     assert await controls.evaluate_all(
         """controls => controls.every((node, i) => {
                     const box = node.getBoundingClientRect();
@@ -188,6 +194,23 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
     )
     await button("Create personal copy").click()
     await expect(page.get_by_role("link", name="Publish Workout")).to_be_visible()
+    personal = page.url
+    assert (await post(personal + "/edit", form={"name": "My edited copy"})).ok
+    await page.goto(preview)
+    await expect(page.get_by_role("heading", level=1)).to_have_text(workout_name)
+    copy = page.get_by_role("group", name="My edited copy")
+    await copy.get_by_role("link", name="Workout Progress").click()
+    await expect(page).to_have_url(
+        base
+        + "/progress/workouts?workout_id="
+        + personal.split("/")[-1]
+        + "&return_to=%2Fworkouts%2F"
+        + personal.split("/")[-1]
+    )
+    await page.go_back()
+    await copy.get_by_role("link", name="Open existing copy").click()
+    await expect(page).to_have_url(personal)
+    await expect(page.get_by_role("heading", level=1)).to_have_text("My edited copy")
     for name in ("Morning", "Evening"):
         plan = (await post(base + "/programs", form={"name": f"{name} {width}"})).url
         if name == "Morning":
@@ -420,3 +443,37 @@ async def test_remove_supplementary_workout(browser, browser_app):
     await expect(page.get_by_text("Optional mobility")).to_have_count(0)
     await page.goto(base + "/workouts")
     await expect(page.get_by_role("link", name="Optional mobility")).to_be_visible()
+
+
+@pytest.mark.parametrize(("width", "height"), [(320, 568), (390, 844), (1280, 900)])
+async def test_nested_workout_exercise_return(browser, browser_app, width, height):
+    page = await signed_in_page(browser, browser_app, width, height=height)
+    page.set_default_timeout(3000)
+    await page.goto(browser_app["base_url"] + "/discover/workouts?q=Shoulder")
+    result = page.locator('a[href^="/discover/workouts/classic-body-part-split-4?"]')
+    await result.press("Enter")
+    preview = page.get_by_role("dialog")
+    await expect(preview).to_be_visible()
+    assert await preview.evaluate("dialog => dialog.scrollWidth <= dialog.clientWidth")
+    await expect(preview.get_by_role("button", name="Close")).to_be_in_viewport(ratio=1)
+    url = page.url
+    await expect(preview.get_by_text("Includes all alternatives")).to_be_visible()
+    await preview.get_by_text("Show names", exact=True).click()
+    await expect(preview.get_by_text("Hide names", exact=True)).to_be_visible()
+    await expect(preview.get_by_role("definition").first).to_contain_text("Delts")
+    link = preview.get_by_role("link", name="Overhead Press", exact=True)
+    await link.scroll_into_view_if_needed()
+    await link.focus()
+    before = await link.bounding_box()
+    await link.press("Enter")
+    await expect(preview.get_by_role("heading", level=1)).to_have_text("Overhead Press")
+    await preview.get_by_role("button", name="Back", exact=True).click()
+    await expect(page).to_have_url(url)
+    await expect(link).to_be_focused()
+    assert (await link.bounding_box())["y"] == pytest.approx(before["y"], abs=1)
+    await expect(preview.get_by_text("Hide names", exact=True)).to_be_visible()
+    await expect(
+        preview.get_by_role("button", name="Start workout")
+    ).to_be_in_viewport()
+    await page.keyboard.press("Escape")
+    await expect(result).to_be_focused()

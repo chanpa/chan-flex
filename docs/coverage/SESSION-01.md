@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+For #366, `test_catalog_workout_actions` starts directly, abandons, then finishes an independent Session with two scheduled copies. Both remain due. Starting and qualifying the evening placement changes only that copy to Upcoming at 390 and 1280 px.
+
 `test_dashboard_trains_across_two_programs` checks that starting the current placement again returns to the same Session and starting a different one offers Resume.
 
 `test_dashboard_visit` resumes the original URL after leaving the page and sees one Active Session.

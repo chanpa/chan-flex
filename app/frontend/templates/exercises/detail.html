@@ -52,7 +52,7 @@
                         </p>
                     {% endif %}
                 </div>
-                {% if exercise.is_shared %}
+                {% if exercise.is_shared and not uninstalled %}
                     {% if exercise.created_by == current_user.id and exercise.source_id %}
                         <a
                             class="btn-ghost inline-flex mb-4"
@@ -173,12 +173,13 @@
             {% endif %}
         </div>
         <div class="preview-actions">
-            <a
-                class="btn-ghost inline-flex"
-                href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to={{ '%2Fdiscover' if exercise.is_shared else '' }}%2Fexercises%2F{{ exercise.id }}"
-                >Track personal progress</a
-            >
-
+            {% if not uninstalled %}
+                <a
+                    class="btn-ghost inline-flex"
+                    href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to={{ '%2Fdiscover' if exercise.is_shared else '' }}%2Fexercises%2F{{ exercise.id }}"
+                    >Track personal progress</a
+                >
+            {% endif %}
             <button type="button" data-close>Back</button>
         </div>
     </article>
