@@ -458,6 +458,14 @@
                     location.origin,
                 );
         }
+        if (window !== parent) {
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && !event.defaultPrevented) {
+                    event.preventDefault();
+                    cancelExercise();
+                }
+            });
+        }
         const builder = document.getElementById("exercise-builder");
         const colors = JSON.parse(document.currentScript.dataset.colors);
         const rows = document.getElementById("muscle-rows");
