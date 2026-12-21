@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 import re
 
 import pytest
@@ -238,6 +241,7 @@ async def test_mixed_draft(browser, browser_app):
         await page.get_by_role("button", name=name).first.click()
 
     await choose("Add Exercise", "Playwright Bench Press")
+    await page.get_by_role("button", name="Add 1 exercise").click()
     await page.get_by_label("Load (kg)").fill("52.5")
     await choose("Add alternative", "Planning Treadmill Walk")
     await page.get_by_role("button", name="Create Workout").click()
@@ -248,6 +252,7 @@ async def test_mixed_draft(browser, browser_app):
     await page.get_by_role("button", name="Undo removal").click()
     await expect(page.get_by_label("Load (kg)")).to_have_value("52.5")
     await choose("Add Exercise", "Playwright Bench Press")
+    await page.get_by_role("button", name="Add 1 exercise").click()
     await page.get_by_role("button", name="Replace", exact=True).last.click()
     await page.get_by_role("button", name="New private Exercise").click()
     editor = page.frame_locator('iframe[title="New private Exercise"]')
@@ -344,6 +349,7 @@ async def test_nested_program_builder(browser, browser_app):
         await child.get_by_role(
             "button", name=re.compile("Playwright Bench")
         ).first.click()
+        await child.get_by_role("button", name="Add 1 exercise").click()
         await child.get_by_label("Reps").last.fill(reps)
     await child.get_by_role("button", name="Keep in draft").click()
     await page.get_by_role("button", name="Edit Workout").click()
@@ -366,7 +372,12 @@ async def test_nested_program_builder(browser, browser_app):
     await page.get_by_label("Program Name").fill("Nested block")
     await page.get_by_role("button", name="Add existing").click()
     await page.get_by_role("button", name="Discover").click()
-    await page.locator("[data-listing]").first.click()
+    await (
+        page.get_by_role("dialog")
+        .get_by_role("button", name="Full Body A · Squat and Bench")
+        .click()
+    )
+    await page.get_by_role("button", name="Add 1 workout").click()
     await page.get_by_label("Program role").last.select_option("supplementary")
     await page.get_by_label("Remind me every").last.fill("4")
     await page.get_by_role("button", name="Create Program").click()
@@ -395,8 +406,22 @@ async def test_program_template_and_library_copy(browser, browser_app):
     await page.get_by_role("button", name="Replace draft").click()
     await expect(page.get_by_label("Program Name")).to_have_value(re.compile(".* copy"))
     await page.get_by_role("button", name="Add existing").click()
-    await page.get_by_role("button", name=re.compile("Independent source")).click()
+    dialog = page.get_by_role("dialog")
+    await dialog.get_by_role("button", name="Discover").click(timeout=1500)
+    await dialog.get_by_role("button", name="Full Body A · Squat and Bench").click()
+    await dialog.get_by_role("button", name="Library").click()
+    await dialog.get_by_role("button", name=re.compile("Independent source")).click()
+    await dialog.get_by_role("button", name="Add 2 workouts").click()
+    await expect(page.locator("#placements strong").nth(-2)).to_contain_text(
+        "Full Body A · Squat and Bench"
+    )
+    await expect(page.locator("#placements strong").last).to_contain_text(
+        "Independent source"
+    )
     await page.get_by_label("Mon", exact=True).last.check()
+    await page.get_by_role("button", name="Remove", exact=True).last.click()
+    await page.get_by_role("button", name="Undo removal").click()
+    await expect(page.get_by_label("Mon", exact=True).last).to_be_checked()
     await page.get_by_role("button", name="Create Program").click()
     await expect(
         page.get_by_role("button", name=re.compile("Monday Independent source"))
@@ -427,6 +452,7 @@ async def test_template_return(browser, browser_app, kind, nested, width):
         await editor.get_by_role("button", name="Add Exercise").click()
         await editor.get_by_label("Search Exercises").fill("Playwright Bench")
         await editor.get_by_role("button", name="Playwright Bench Press").first.click()
+        await editor.get_by_role("button", name="Add 1 exercise").click()
         await editor.get_by_label("Reps").fill("11")
     await editor.get_by_role("button", name="Use template").click()
     picker = editor.get_by_role("dialog", name=re.compile("template"))
@@ -494,6 +520,7 @@ async def test_empty_workout_recovery(browser, browser_app):
     await page.get_by_role("button", name="Add Exercise").click()
     await page.get_by_label("Search Exercises").fill("Planning Treadmill Walk")
     await page.get_by_role("button", name="Planning Treadmill Walk").first.click()
+    await page.get_by_role("button", name="Add 1 exercise").click()
     await page.get_by_label("Duration (hh:mm:ss)").fill("00:12:30")
     await page.get_by_label("Incline (%)").fill("2")
     await page.get_by_label("Workout Name").fill("Corrected walk")
@@ -552,6 +579,7 @@ async def test_back_after_saving_populated_draft(browser, browser_app, kind, pri
         await page.get_by_role("button", name="Add Exercise").click()
         await page.get_by_label("Search Exercises").fill("Playwright Bench")
         await page.get_by_role("button", name="Playwright Bench Press").first.click()
+        await page.get_by_role("button", name="Add 1 exercise").click()
         await page.get_by_label("Reps").fill("9")
     await page.get_by_role("button", name=f"Create {kind}").click()
     await expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
@@ -586,6 +614,9 @@ async def test_empty_program_recovery(browser, browser_app, invalid):
     rest = page.get_by_label("Recommended rest days")
     duration = page.get_by_label("Duration (weeks, optional)")
     await rest.fill("2.0" if invalid == "rest" else "2")
+    await expect(page.get_by_text("2 full rest days", exact=False)).to_be_visible(
+        timeout=1500
+    )
     await duration.fill("4.0" if invalid == "duration" else "4")
     create = page.get_by_role("button", name="Create Program")
     await create.click()
@@ -611,3 +642,46 @@ async def test_empty_program_recovery(browser, browser_app, invalid):
     await expect(page.locator("main")).to_contain_text("Recommended rest days: 2")
     await page.goto(browser_app["base_url"] + "/programs")
     await expect(page.get_by_role("link", name=re.compile(name))).to_have_count(1)
+
+
+async def test_ordered_exercise_picker(browser, browser_app):
+    url = browser_app["database_url"].replace("sqlite:", "sqlite+aiosqlite:")
+    subprocess.run(
+        [sys.executable, "-m", "seed_catalog", "default"],
+        env={**os.environ, "DATABASE_URL": url},
+        check=True,
+    )
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(browser_app["base_url"] + "/workouts/new")
+    await page.route("**/exercises/search?*", lambda route: route.abort(), times=1)
+    await page.get_by_role("button", name="Add Exercise").click()
+    dialog = page.get_by_role("dialog")
+    await dialog.get_by_role("button", name="Retry").click(timeout=2500)
+    await dialog.get_by_role("button", name="Holds").click()
+    await dialog.get_by_role("searchbox").fill("Plank")
+    hold = dialog.get_by_role("button", name=re.compile("Plank")).first
+    await expect(hold.locator("svg")).to_be_visible()
+    await hold.click()
+    await expect(dialog.get_by_role("button", name="Add 1 exercise")).to_be_enabled()
+    await hold.click()
+    await expect(dialog.get_by_role("button", name="Select exercises")).to_be_disabled()
+    await dialog.get_by_role("button", name="Cardio", exact=True).click()
+    search = dialog.get_by_role("searchbox")
+    await search.fill("Planning Treadmill Walk")
+    await dialog.get_by_role("button", name="Planning Treadmill Walk").click()
+    await search.fill("Playwright Bench")
+    await dialog.get_by_role("button", name="Strength", exact=True).click()
+    await dialog.get_by_role("button", name="Playwright Bench Press").click()
+    await dialog.get_by_role("button", name="Library", exact=True).click()
+    await expect(dialog.get_by_text("No matches", exact=False)).to_be_visible()
+    await dialog.get_by_role("button", name="Add 2 exercises").click()
+    rows = page.locator("#positions summary")
+    await expect(rows).to_have_text(
+        [re.compile(".*Treadmill.*"), re.compile(".*Bench.*")]
+    )
+    await page.get_by_role("button", name="Expand all targets").click(timeout=1500)
+    await page.get_by_label("Reps", exact=True).fill("12")
+    await page.get_by_role("button", name="Collapse targets").click()
+    await expect(page.get_by_text("3 × 12 reps")).to_be_visible()
+    await rows.last.click()
+    await expect(page.get_by_label("Reps", exact=True)).to_have_value("12")

@@ -26,6 +26,7 @@ class ExerciseFilters:
     muscle: MuscleGroup | None = None
     category: ExerciseCategory | None = None
     activity_type: ActivityType | None = None
+    timed: bool = False
     isometric: bool = False
     body_area: str | None = None
     tendon: str | None = None
@@ -63,6 +64,8 @@ class ExerciseRepository:
                 Exercise.official_key.in_(keys)
                 | Exercise.id.in_([official_id(key) for key in keys])
             )
+        if filters.timed:
+            query = query.where(Exercise.strength_unit == "seconds")
         if filters.muscle:
             query = query.join(ExerciseMuscle).where(
                 ExerciseMuscle.muscle == filters.muscle
