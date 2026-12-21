@@ -108,3 +108,43 @@ async def update_weekly_goal(
     current_user.weekly_goal = int(goal)
     await db.commit()
     return RedirectResponse("/#weekly-goal", status_code=303)
+
+
+@router.post("/settings/hold")
+async def update_hold_preferences(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    seconds = form.get("seconds")
+    cues = form.get("cues")
+    valid_seconds = seconds in {str(value) for value in current_user.hold_preparations}
+    if not valid_seconds or cues not in (None, "on"):
+        return render(
+            request,
+            "settings.html",
+            {
+                "timezone_value": current_user.timezone or DEFAULT_TIMEZONE,
+                "timezone_choices": timezone_choices(),
+                "hold_error": "Choose a listed preparation and valid cue setting.",
+                "hold_seconds": int(seconds)
+                if valid_seconds
+                else current_user.hold_preparation,
+                "hold_cues": cues == "on"
+                if cues in (None, "on")
+                else current_user.timer_cues,
+            },
+            current_user=current_user,
+            active_page="settings",
+            status_code=422,
+        )
+    current_user.hold_preparation = int(seconds)
+    current_user.timer_cues = cues == "on"
+    await db.commit()
+    if request.headers.get("Accept") == "application/json":
+        return {
+            "seconds": current_user.hold_preparation,
+            "cues": current_user.timer_cues,
+        }
+    return RedirectResponse("/settings", status_code=303)

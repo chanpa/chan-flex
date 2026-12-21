@@ -5243,7 +5243,7 @@ html:has(#child-editor[open]) {
   content: "▷" / "";
   margin-right: 6px;
 }
-.cardio-entry progress {
+:is(.cardio-entry, [data-hold-timer]) progress {
   display: block;
   width: 100%;
   margin-top: 12px;
@@ -5254,13 +5254,13 @@ html:has(#child-editor[open]) {
   overflow: hidden;
   background: var(--soft);
 }
-.cardio-entry progress::-webkit-progress-bar {
+:is(.cardio-entry, [data-hold-timer]) progress::-webkit-progress-bar {
   background: transparent;
 }
-.cardio-entry progress::-webkit-progress-value {
+:is(.cardio-entry, [data-hold-timer]) progress::-webkit-progress-value {
   background: var(--accent);
 }
-.cardio-entry progress::-moz-progress-bar {
+:is(.cardio-entry, [data-hold-timer]) progress::-moz-progress-bar {
   background: var(--accent);
 }
 .cardio-entry dd, .cardio-entry summary {
@@ -5299,6 +5299,22 @@ html:has(#child-editor[open]) {
 .next-targets button:disabled {
   opacity: .55;
   cursor: default;
+}
+[data-hold-timer]:not([hidden]) {
+  background: var(--field);
+  border-radius: 16px;
+  padding: 14px;
+  margin-block: 12px;
+}
+[data-hold-timer] label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+[data-hold-timer] [data-preparation] {
+  width: 5rem;
 }
 @property --tw-rotate-x {
   syntax: "*";
