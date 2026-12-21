@@ -1,7 +1,7 @@
 """Store the account's weight increment in grams."""
 
 import sqlalchemy as sa
-from alembic import op
+from alembic import context, op
 
 revision = "20261225_weight_step"
 down_revision = "20261224_catalog_enums"
@@ -11,7 +11,7 @@ depends_on = None
 
 def upgrade():
     # SQLite may have added the column before an interrupted upgrade.
-    if any(
+    if not context.is_offline_mode() and any(
         c["name"] == "weight_step_grams"
         for c in sa.inspect(op.get_bind()).get_columns("users")
     ):
