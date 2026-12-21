@@ -18,53 +18,60 @@
 {% block content %}
     <div class="session-report mx-auto max-w-[1080px]">
         {% set date = local_datetime(ws.finished_at, current_user.timezone).strftime('%A, %B %d %Y') %}
-        <nav class="flex items-center justify-between mb-4">
-            {% if just_finished %}
-                <a class="text-muted" href="/">← Dashboard</a>
-            {% else %}
-                <a class="text-muted" href="/sessions" id="report-back"
-                    >← Back to Sessions</a
-                >
-                <script>
-                    const originPage =
-                        document.referrer && new URL(document.referrer);
-                    if (
-                        originPage &&
-                        originPage.origin === location.origin &&
-                        history.length > 1
-                    ) {
-                        const back = document.querySelector("#report-back");
-                        const section = originPage.pathname.split("/")[1];
-                        const label = {
-                            progress: "Progress",
-                            sessions: "Sessions",
-                            programs: "Library",
-                            workouts: "Library",
-                            "": "Dashboard",
-                        }[section];
+        <div class="top-container">
+            <nav
+                class="breadcrumbs w-full justify-between"
+                aria-label="Breadcrumb"
+            >
+                {% if just_finished %}
+                    <a class="text-muted" href="/">← Dashboard</a>
+                {% else %}
+                    <a class="text-muted" href="/sessions" id="report-back"
+                        >← Back to Sessions</a
+                    >
+                    <script>
+                        const originPage =
+                            document.referrer && new URL(document.referrer);
                         if (
-                            label &&
-                            originPage.pathname !== location.pathname
+                            originPage &&
+                            originPage.origin === location.origin &&
+                            history.length > 1
                         ) {
-                            back.textContent = "← Back to " + label;
-                            back.href = originPage.href;
-                            back.onclick = (event) => {
-                                if (
-                                    event.ctrlKey ||
-                                    event.metaKey ||
-                                    event.shiftKey ||
-                                    event.altKey
-                                )
-                                    return;
-                                event.preventDefault();
-                                history.back();
-                            };
+                            const back = document.querySelector("#report-back");
+                            const section = originPage.pathname.split("/")[1];
+                            const label = {
+                                progress: "Progress",
+                                sessions: "Sessions",
+                                programs: "Library",
+                                workouts: "Library",
+                                "": "Dashboard",
+                            }[section];
+                            if (
+                                label &&
+                                originPage.pathname !== location.pathname
+                            ) {
+                                back.textContent = "← Back to " + label;
+                                back.href = originPage.href;
+                                back.onclick = (event) => {
+                                    if (
+                                        event.ctrlKey ||
+                                        event.metaKey ||
+                                        event.shiftKey ||
+                                        event.altKey
+                                    )
+                                        return;
+                                    event.preventDefault();
+                                    history.back();
+                                };
+                            }
                         }
-                    }
-                </script>
-            {% endif %}
-            <a class="progress-link" href="/sessions">All sessions</a>
-        </nav>
+                    </script>
+                {% endif %}
+                <a class="progress-link" href="/sessions" aria-label="Sessions"
+                    >All sessions</a
+                >
+            </nav>
+        </div>
         <div
             class="report-cover"
             style="--report-photo:var(--cover-{{ ws.workout.cover or 0 }})"

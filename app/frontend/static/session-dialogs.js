@@ -157,3 +157,60 @@ document.addEventListener("click", (event) => {
   }
   review();
 });
+
+// Keep the submitted page in place for conflicts, including starts from previews.
+document.addEventListener("submit", async (event) => {
+  const form = event.target;
+  const url = new URL(form.action);
+  if (
+    event.defaultPrevented ||
+    form.method !== "post" ||
+    url.origin !== location.origin ||
+    !/\/(workouts\/[^/]+\/(start|visit)|visits\/[^/]+\/start)$/.test(
+      url.pathname,
+    )
+  )
+    return;
+  event.preventDefault();
+  if (form.getAttribute("aria-busy") === "true") return;
+  form.setAttribute("aria-busy", "true");
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      body: new FormData(form, event.submitter),
+      headers: { Accept: "application/json" },
+    });
+    if (response.redirected) {
+      location.assign(response.url);
+      return;
+    }
+    if (response.headers.get("content-type")?.includes("application/json")) {
+      const result = await response.json();
+      if (response.ok && result.url) {
+        location.assign(result.url);
+        return;
+      }
+      sheetError(openSheet(), result.detail || "Unable to start this Workout.");
+      return;
+    }
+    const page = new DOMParser().parseFromString(
+      await response.text(),
+      "text/html",
+    );
+    const conflict = page.querySelector("[data-start-conflict]");
+    if (conflict) displaySheet(openSheet(), conflict);
+    else
+      sheetError(
+        openSheet(),
+        page.querySelector("main p.text-muted")?.textContent ||
+          "Unable to start this Workout.",
+      );
+  } catch {
+    sheetError(
+      openSheet(),
+      "Could not verify the start. Check Sessions before trying again.",
+    );
+  } finally {
+    form.removeAttribute("aria-busy");
+  }
+});

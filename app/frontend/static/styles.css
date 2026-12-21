@@ -7100,6 +7100,24 @@ html:has(.session-sheet[open]) {
     padding-inline: 8px;
   }
 }
+.session-report .breadcrumbs {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.session-report .top-container {
+  margin-bottom: 18px;
+}
+.session-sheet [data-start-conflict] > a {
+  display: none;
+}
+[data-start-conflict] .btn-primary {
+  display: block;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.session-sheet [role="status"],.session-sheet [role="alert"].panel {
+  padding: 24px 58px 24px 22px;
+}
 @property --tw-rotate-x {
   syntax: "*";
   inherits: false;

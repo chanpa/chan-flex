@@ -2483,3 +2483,10 @@ html:has(.session-sheet[open]) { overflow:hidden; }
     .session-sheet { margin:auto auto 12px; width:94%; border-radius:18px; }
     .session-sheet .mobile-actions .btn-primary { flex:1; padding-inline:8px; }
 }
+
+/* Session start recovery */
+.session-report .breadcrumbs { text-transform:none; letter-spacing:normal; }
+.session-report .top-container { margin-bottom:18px; }
+.session-sheet [data-start-conflict] > a { display:none; }
+[data-start-conflict] .btn-primary { display:block; text-align:center; overflow-wrap:anywhere; }
+.session-sheet [role="status"],.session-sheet [role="alert"].panel { padding:24px 58px 24px 22px; }

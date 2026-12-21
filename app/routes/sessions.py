@@ -118,6 +118,8 @@ async def _start(request, db, current_user, **options):
             status_code=409,
         )
 
+    if request.headers.get("accept") == "application/json":
+        return JSONResponse({"url": f"/sessions/{session_id}"})
     return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
 
 
