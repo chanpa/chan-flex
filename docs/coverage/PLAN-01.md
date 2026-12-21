@@ -18,6 +18,8 @@ On the Night Shift Program detail (#373), `test_past_programs` opens Previous Ru
 
 ## Other evidence and remaining checks
 
+`test_back_restored_draft_accepts_changes_once` submits a changed name with the original Program or Workout token and verifies both copies and the stable retry URL.
+
 `test_set_totals_count_each_position_once` checks Library cards and Workout details show five sets for a choice of two three-set options followed by two sets, and hide totals when one option changes to four.
 
 `test_local_program_weeks_exclude_multiple_pauses_across_dst` checks local Friday boundaries, same-day and multiple pauses including an eight-day break.

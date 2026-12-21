@@ -1,12 +1,11 @@
 """Install a complete Program and its independent placements in one transaction."""
 
 import json
-from uuid import UUID, NAMESPACE_URL, uuid5
 
 from app.db.base import new_uuid
 from app.db.models.program import Program, WEEKDAYS
 from app.services.equipment import SETUP_LABELS
-from app.services.plan_writes import PlanUnavailable, PlanNotFound
+from app.services.plan_writes import PlanUnavailable, PlanNotFound, draft_identity
 from app.services.reminders import fresh, parse_rule
 from app.services.user_writes import lock_user_writes
 from app.services.workout_drafts import build_draft
@@ -78,8 +77,8 @@ def schedule(program, workout, row):
 async def save_program(db, user_id, data, form):
     await lock_user_writes(db, user_id)
     identity = new_uuid()
-    if token := form.get("draft_id"):
-        identity = str(uuid5(NAMESPACE_URL, f"program/{user_id}/{UUID(token)}"))
+    if form.get("draft_id"):
+        identity = draft_identity(f"program/{user_id}", form)
         if await db.get(Program, identity):
             return identity
     rest = form.get("rest_days", "")

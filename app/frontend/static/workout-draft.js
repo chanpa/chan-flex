@@ -219,7 +219,7 @@
   function load(draft) {
     for (const key of ["name", "notes", "cover", "role"])
       if (controls[key] && draft[key] != null) controls[key].value = draft[key];
-    groups = draft.choices;
+    groups = structuredClone(draft.choices);
     origin = {
       template_id: draft.template_id || "",
       template_revision: draft.template_revision || "",

@@ -388,22 +388,32 @@ async def new_workout_form(
     if program and program.is_archived:
         raise HTTPException(status_code=409, detail="This program is archived.")
 
+    return await _render_new_workout(request, db, current_user, program)
+
+
+async def _render_new_workout(
+    request, db, current_user, program, form=None, error=None
+):
+    form = form or {}
     return render(
         request,
         "workouts/new.html",
         {
-            "draft_id": str(uuid4()),
+            "draft_id": form.get("draft_id") or str(uuid4()),
+            "form": form,
+            "errors": {"name": error} if error else {},
             "nested": request.query_params.get("nested") == "1" and not program,
             "templates": await WorkoutPublications(db, current_user.id).available(),
             "measurements": {
                 m.value: measurement_display(m) for m in TARGET_MEASUREMENTS
             },
             "program": program,
-            "collection": _collection(program_id),
+            "collection": _collection(program.id if program else None),
             "library": await _library_choices(db, current_user.id, program),
         },
         current_user=current_user,
         active_page="library",
+        status_code=422 if error else 200,
     )
 
 
@@ -529,19 +539,8 @@ async def create_workout(
     except InvalidWorkout as exc:
         if request.headers.get("accept") == "application/json":
             return JSONResponse({"detail": str(exc)}, 422)
-        return render(
-            request,
-            "workouts/new.html",
-            {
-                "program": exc.program,
-                "collection": _collection(program_id),
-                "library": await _library_choices(db, current_user.id, exc.program),
-                "errors": {"name": str(exc)},
-                "form": submission.form,
-            },
-            current_user=current_user,
-            active_page="library",
-            status_code=422,
+        return await _render_new_workout(
+            request, db, current_user, exc.program, submission.form, str(exc)
         )
 
     return RedirectResponse(

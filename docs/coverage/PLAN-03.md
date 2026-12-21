@@ -2,13 +2,17 @@
 
 ## Current browser evidence
 
-`test_nested_program_builder` reopens a new Workout without saving its Program, cancels a rename and verifies the original title after final save. `test_program_template_and_library_copy` opens the placement independently from the Library source.
+`test_nested_program_builder` reopens a new Workout without saving its Program, cancels a rename, changed reps and a removed choice, then saves a note and verifies the original title, both rep targets and the new note after final save. `test_program_template_and_library_copy` opens the placement independently from the Library source.
 
 `test_plans_two_walks_around_a_lift` plans repeated treadmill walks with different targets around a lift on mobile, checks irrelevant controls stay hidden, and removes only the first walk. `test_removing_prescribed_exercise_keeps_order_and_session_history` checks strength history after removal.
 
 For #373, `test_reuse_workout_and_review_library_changes` changes the placement role, verifies the source stays independent and reviews an added alternative before adoption.
 
+`test_empty_workout_recovery` corrects a blank name at 390 px, checks Cover 6 and the original draft token, opens template previews, enters duration and incline with units and verifies the saved cover.
+
 ## Other evidence and remaining checks
+
+`test_back_restored_draft_accepts_changes_once` submits a changed name with the original Program or Workout token and verifies both copies and the stable retry URL.
 
 `test_invalid_cardio_targets_leave_plan_unchanged` covers missing, malformed, nonpositive, nonfinite and unsupported targets. `tests/test_workout_prescription.py` checks repeated Exercise groups, validated edits, movement and removal. `test_upgrade_keeps_legacy_ties_as_separate_exercises` guards legacy positions. `test_plan_cardio_occurrence_with_duration_distance_and_incline` checks the same 30:00 walk, 5 km, 12% incline and note on Workout detail and in publication confirmation. `test_editing_followed_walk_adds_only_new_target_units` checks that adding a 5 km distance and a 130 bpm heart rate to a copied 20:00 walk captures units without changing existing or unspecified units. `test_append_and_remove_keep_active_prescription_order` verifies an unused row is deleted. `test_choose_from_original_options_after_start_and_finish_without_choosing` verifies removal archives the second pending option so the trainee can still choose it.
 

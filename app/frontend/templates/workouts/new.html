@@ -4,7 +4,7 @@
 
 {% block content %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
-    {% set cover=0 %}
+    {% set cover=form.cover|default(0)|int %}
     <div class="workout-builder {% if nested %}nested-builder{% endif %}">
         <div class="flex justify-between gap-3 items-center mb-5">
             {% if nested %}

@@ -1,6 +1,8 @@
 import json
 from uuid import uuid4
 
+import pytest
+
 
 async def test_nested_draft_atomic_retry(client, user):
     rows = [
@@ -70,3 +72,15 @@ def test_program_cover_old_writer(tmp_path):
             (5,),
             (None,),
         ]
+
+
+@pytest.mark.parametrize("collection", ["/programs", "/workouts"])
+async def test_back_restored_draft_accepts_changes_once(client, collection):
+    form = {"name": "First plan", "draft_id": str(uuid4())}
+    original = (await client.post(collection, data=form)).headers["location"]
+    form["name"] = "Second plan"
+    changed = (await client.post(collection, data=form)).headers["location"]
+    assert changed != original
+    assert (await client.post(collection, data=form)).headers["location"] == changed
+    assert "First plan" in (await client.get(original)).text
+    assert "Second plan" in (await client.get(changed)).text

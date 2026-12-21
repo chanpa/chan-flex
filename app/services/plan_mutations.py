@@ -1,5 +1,4 @@
 from collections.abc import Iterable
-from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +15,7 @@ from app.services.plan_writes import (
     PlanHasActiveSession,
     PlanNotFound,
     PlanUnavailable,
+    draft_identity,
     lock_owned_program,
 )
 from app.services.user_writes import lock_user_writes
@@ -127,11 +127,7 @@ class PlanMutations:
         try:
             fields = submission.fields()
             if token := fields.get("draft_id"):
-                identity = str(
-                    uuid5(
-                        NAMESPACE_URL, f"workout/{user_id}/{program_id}/{UUID(token)}"
-                    )
-                )
+                identity = draft_identity(f"workout/{user_id}/{program_id}", fields)
                 if await self.db.get(Workout, identity):
                     return identity
             workout = await build_draft(self.db, user_id, fields)
