@@ -53,6 +53,30 @@
                 </div>
             </form>
         </div>
+        <form
+            class="panel grid gap-3"
+            id="weekly-goal"
+            method="post"
+            action="/settings/weekly-goal"
+        >
+            <label for="goal" class="font-semibold">Weekly goal</label>
+            <p class="text-faint">
+                Count each finished session with a completed set or cardio
+                result, Monday through Sunday.
+            </p>
+            {% if goal_error %}<p role="alert">{{ goal_error }}</p>{% endif %}
+            <select id="goal" class="input-field" name="goal" required>
+                {% for value in current_user.weekly_goals %}
+                    <option
+                        value="{{ value }}"
+                        {% if value == current_user.weekly_goal %}selected{% endif %}
+                    >
+                        {{ value }} session{{ "s" if value != 1 }}
+                    </option>
+                {% endfor %}
+            </select>
+            <div><button class="btn-primary">Save weekly goal</button></div>
+        </form>
         <div class="panel">{% include "_weight_step.html" %}</div>
     </section>
 {% endblock %}

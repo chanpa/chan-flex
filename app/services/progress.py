@@ -223,7 +223,42 @@ class ProgressService:
         return {
             "timezone_name": zone_name,
             "weekly_trend": trend,
+            "week_span": timedelta(days=6),
             **_activity_calendar(dates, today),
+        }
+
+    async def training_week(self, user_id: str, today: date, zone: str) -> dict:
+        monday = today - timedelta(days=today.weekday())
+        days = {monday + timedelta(days=i): [] for i in range(7)}
+        sessions = await self.session.scalars(
+            select(WorkoutSession)
+            .where(
+                qualifying_finish(user_id),
+                WorkoutSession.finished_at >= _local_midnight_utc(monday, zone),
+                WorkoutSession.finished_at
+                < _local_midnight_utc(today + timedelta(days=1), zone),
+            )
+            .options(
+                selectinload(WorkoutSession.workout), selectinload(WorkoutSession.sets)
+            )
+            .order_by(WorkoutSession.finished_at.desc(), WorkoutSession.id)
+        )
+        minutes = 0
+        loads = []
+        for session in sessions:
+            days[_local_date(session.finished_at, zone)].append(session)
+            minutes += session.duration_minutes or 0
+            loads.extend(
+                row.weight_kg * row.reps_completed
+                for row in session.sets
+                if row.completed
+                and row.weight_kg is not None
+                and row.reps_completed is not None
+            )
+        return {
+            "days": days,
+            "minutes": minutes,
+            "volume": sum(loads) if loads else None,
         }
 
     async def get_overview(

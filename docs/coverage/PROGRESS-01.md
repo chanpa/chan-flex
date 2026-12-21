@@ -15,3 +15,5 @@
 `test_optional_run_activity_and_access` logs two partial efforts on Sunday and observes two sessions on the dashboard and in Program Progress. Local checks use SQLite. Live PostgreSQL remains unverified.
 
 `test_standalone_progress_across_local_weeks` counts four qualifying finishes including two independent attempts on Monday.
+
+`test_dashboard_training_week_matches_overview` checks that the Dashboard counts the Monday cardio-only and mixed finishes once each, displays 150 kg, links only those sessions and resets to zero the next Monday. `test_weekly_goal_and_day_links` follows a populated and an empty trend bar to their respective Overview lists.

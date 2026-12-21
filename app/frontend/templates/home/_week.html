@@ -1,0 +1,130 @@
+<section id="weekly-goal" class="panel home-week" aria-label="Weekly goal">
+    {% set total = weekly_trend[-1][1] %}
+    {% set goal = current_user.weekly_goal %}
+    <div class="flex items-center justify-between">
+        <h2 class="font-bold text-xl">Weekly goal</h2>
+        <a class="progress-link" href="/progress">Progress →</a>
+    </div>
+    <a
+        class="goal-ring"
+        href="/settings#weekly-goal"
+        aria-label="{{ total }} of {{ goal }} sessions. Change weekly goal"
+        title="Change weekly goal"
+    >
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" />
+            <circle
+                cx="60"
+                cy="60"
+                r="52"
+                pathLength="100"
+                stroke-dasharray="{{ [total * 100 / goal, 100]|min }} 100"
+            />
+        </svg>
+        <strong>{{ total }}<small> / {{ goal }}</small></strong>
+        <span>Sessions</span>
+    </a>
+    <div class="week-days">
+        {% for day, sessions in week.days.items() %}
+            {% set scheduled = [] %}
+            {% for entry in followed_programs %}
+                {% set workout = entry.scheduled_on(day) %}
+                {% if workout %}
+                    {% set _ = scheduled.append((entry.status.program, workout)) %}
+                {% endif %}
+            {% endfor %}
+            {% set today = day == activity_end %}
+            {% set label = ("Today, " if today else "") ~ day.strftime("%A, %B %-d, %Y") ~ ": " ~ sessions|length ~ (" session" if sessions|length == 1 else " sessions") ~ (", scheduled" if scheduled else "") %}
+            <button
+                type="button"
+                aria-label="{{ label }}"
+                title="{{ label }}"
+                aria-haspopup="dialog"
+                data-day="{{ day }}"
+                aria-pressed="false"
+                {% if today %}aria-current="date"{% endif %}
+            >
+                <small>{{ day.strftime("%a") }}</small>
+                <b>{{ day.day }}</b>
+                {% if sessions %}<span aria-hidden="true">✓</span>{% endif %}
+                {% if scheduled %}<i aria-hidden="true"></i>{% endif %}
+            </button>
+            <dialog class="panel" aria-labelledby="date-{{ day }}">
+                <form
+                    method="dialog"
+                    class="flex items-center justify-between gap-2"
+                >
+                    <h3 class="font-bold text-xl" id="date-{{ day }}">
+                        {{ day.strftime('%A, %B %-d') }}
+                    </h3>
+                    <button class="btn-ghost">Close</button>
+                </form>
+                {% for session in sessions %}
+                    <a
+                        class="block py-3 border-b border-subtle"
+                        href="/sessions/{{ session.id }}"
+                    >
+                        <b>{{ session.display_workout_name }}</b>
+                        <p class="text-faint">
+                            Completed ·
+                            {{ local_datetime(session.finished_at, timezone_name).strftime('%H:%M') }}
+                        </p>
+                    </a>
+                {% else %}
+                    <p class="py-3">No completed sessions.</p>
+                {% endfor %}
+                {% if scheduled %}
+                    <h4 class="font-bold mt-4">Weekly schedule</h4>
+                    {% for program, workout in scheduled %}
+                        <a
+                            class="block py-3"
+                            href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                        >
+                            <b>{{ workout.name }}</b>
+                            <p class="text-faint">{{ program.name }}</p>
+                        </a>
+                    {% endfor %}
+                {% endif %}
+            </dialog>
+        {% endfor %}
+    </div>
+    <div class="week-totals">
+        <span>{{ week.minutes }} min</span>
+        <span
+            >{{ "{:,.0f}".format(week.volume) if week.volume != none else "—" }}
+            kg</span
+        >
+    </div>
+</section>
+<script>
+    const weekDays = document.querySelectorAll(".week-days > button");
+    function showSelectedDay() {
+        for (const day of weekDays) {
+            const dialog = day.nextElementSibling;
+            if (day.dataset.day === history.state?.weekDay) {
+                for (const item of weekDays) {
+                    item.setAttribute("aria-pressed", String(item === day));
+                }
+                if (!dialog.open) dialog.showModal();
+            } else if (dialog.open) {
+                dialog.close();
+                day.focus();
+            }
+        }
+    }
+    for (const day of weekDays) {
+        day.addEventListener("click", () => {
+            history.pushState(
+                { weekDay: day.dataset.day },
+                "",
+                "#week-" + day.dataset.day,
+            );
+            showSelectedDay();
+        });
+        day.nextElementSibling.addEventListener("close", () => {
+            if (history.state?.weekDay === day.dataset.day) history.back();
+        });
+    }
+    addEventListener("popstate", showSelectedDay);
+    showSelectedDay();
+</script>
