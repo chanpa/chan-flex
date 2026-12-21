@@ -113,6 +113,14 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await expect(day_a).to_contain_text("Scheduled today")
     await expect(day_a).to_contain_text("Next Workout")
     await expect(day_a.get_by_role("button")).to_have_count(1)
+    await page.goto(base_url + "/programs")
+    await expect(day_a.get_by_role("button")).to_have_count(1)
+    await expect(main.get_by_label("Monday, Day A", exact=True)).to_be_visible()
+    await main.get_by_role("link", name="Schedule", exact=True).click()
+    await expect(
+        page.get_by_role("combobox", name="Monday", exact=True)
+    ).to_be_visible()
+    await dashboard()
     await start_workout(main.get_by_role("button", name="Start Day C"))
     await expect(page.get_by_role("heading", name="Day C")).to_be_visible()
     session_url = page.url
@@ -341,12 +349,12 @@ async def test_pause_resume_current_programs(browser, browser_app, width):
         expected_start = await suggestion.locator("..").get_attribute("action")
         await page.goto(base + "/programs")
         if title == name:
-            totals = current.locator("a .border-t")
+            totals = current.locator(".training-totals")
             await expect(totals).to_have_text("2 Workouts 2 Exercises 10 Weeks")
             assert await totals.evaluate(
                 "el => new Set([...el.children].map(c => c.offsetTop)).size === 1 && el.scrollWidth <= el.clientWidth"
             )
-        start = current.get_by_role("button", name="Start", exact=False)
+        start = suggestion
         await expect(start.locator("..")).to_have_attribute("action", expected_start)
         ready_color = await current.locator(".ready-run").evaluate(
             "el => getComputedStyle(el).color"
@@ -366,7 +374,7 @@ async def test_pause_resume_current_programs(browser, browser_app, width):
                             const rows = new Map();
                             for (const card of cards) {
                                 const y = card.getBoundingClientRect().top;
-                                const lines = [...card.querySelectorAll("h2, .border-t")]
+                                const lines = [...card.querySelectorAll("h2, .training-totals")]
                                     .map(el => el.getBoundingClientRect().top).join(",");
                                 if (rows.has(y) && rows.get(y) !== lines) return false;
                                 rows.set(y, lines);

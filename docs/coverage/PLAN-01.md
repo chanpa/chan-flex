@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_pause_resume_current_programs` starts the same suggested placement from Current as on Dashboard, then pauses and resumes a personal Program and a catalog copy. `test_ui_screenshots` captures the Current grid in both themes at both widths with the fixed navigation outside the captured component.
+
 `test_reuse_workout_and_review_library_changes` checks a Library Workout card shows one Exercise and one Set, uses three columns at 1280px, two at 768px and one at 390px, and opens the saved Workout.
 
 `test_official_program_discovery_from_programs` checks that Discover offers New Program at /programs/new and New Workout at /workouts/new at 390px and 1280px.

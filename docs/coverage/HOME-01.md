@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_dashboard_shortcuts_and_empty_state` checks the local date, effort totals, counts, recent attempt links, Create menu and Progress trend at 390 and 1280 px. Training precedes recent attempts and the trend moves alongside them on desktop.
+
 `test_tendon_health` checks the same Next Workout and rest advice before following and after a Wall Sit finish. It expands Upcoming to check the three-day return and the other routine’s unchanged first date.
 
 `test_dashboard_visit` starts Lift directly with two reminders due, then expands the visit controls to put Day 4 first and omit Day 3.
@@ -11,6 +13,10 @@
 `test_dashboard_trains_across_two_programs` checks the compact Program header, return calendar and early start guidance, matching reasons share one button and different suggestions stay available. `test_pause_resume_current_programs` checks the dashed paused card border and rounded lower corners and that dashboard suggestions disappear and the same suggestion returns at both widths. `test_dashboard_trains_across_two_programs` checks the Active Session above all Followed Programs, quick starts, independent Next Workout suggestions, manual skip-ahead, wrapping, abandonment, recency after training and after adding a Workout, and Discover at 390px and 1280px. `test_dashboard_shortcuts_and_empty_state` checks counts, planning links, resume, and recent history. `test_contextual_progress_shortcuts_and_return_navigation` and `test_cardio_only_finish_updates_dashboard_and_overview` check calendar navigation and counts.
 
 ## Other evidence and remaining checks
+
+`test_calendar_reads_only_qualifying_finishes_in_the_local_year` checks eight Monday-based trend counts, including empty weeks and two finishes in one week. `test_dashboard_orders_by_session_activity_and_finish_order` confirms unchanged order and Next Workout on Dashboard and Current after a Standalone start and finish. `test_optional_run_activity_and_access` checks both pages omit a regular suggestion for a Supplementary-only Program.
+
+Compared Dashboard (Resume, next Workout and new account) and Current with Night Shift at 390 × 844 and 1280 × 900 in both themes. Kept the production breadcrumb, explicit Program status header, other trainable placements and annual calendar. Counts retain production scope. The photo uses the default cover until personal cover selection is available. The weekly goal and day selector are tracked in #362.
 
 `test_rest_counts_full_local_days_in_this_run` checks a late Sunday UTC finish counts as Monday in Helsinki, Wednesday advice expires Thursday and a restored Run starts fresh. `test_schedule_recurs_on_local_weekdays_without_catch_up` covers Helsinki Monday and Thursday with no Tuesday carryover.
 

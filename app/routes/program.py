@@ -39,6 +39,8 @@ from app.services.program_lifecycle import (
     PauseAction,
     ProgramLifecycle,
 )
+from app.services import visits
+from app.services.dashboard import DashboardService
 from app.services.program_restart import ProgramRestart
 from app.services.timezones import local_today
 
@@ -57,6 +59,19 @@ async def list_programs(
     if archived:
         return archive_redirect(request, "/programs/archived")
     archived = request.url.path.endswith("/archived")
+    if not archived:
+        choices = await DashboardService(db).training_choices(
+            current_user.id, current_user.timezone
+        )
+        choices["weekdays"] = WEEKDAYS
+        choices["visit"] = await visits.read(db, current_user.id)
+        return render(
+            request,
+            "programs/current.html",
+            choices,
+            current_user=current_user,
+            active_page="library",
+        )
     programs = await ProgramRepository(db).get_all_for_user(
         current_user.id, archived=archived
     )
@@ -67,9 +82,7 @@ async def list_programs(
         {
             "programs": programs,
             "archived": archived,
-            "outcomes": await ProgramRepository(db).latest_outcomes(current_user.id)
-            if archived
-            else {},
+            "outcomes": await ProgramRepository(db).latest_outcomes(current_user.id),
         },
         current_user=current_user,
         active_page="library",
