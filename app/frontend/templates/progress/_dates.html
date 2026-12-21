@@ -18,7 +18,7 @@
 {% macro workout_dates(attempts) %}
     {% set axis = namespace(right=720) %}
     {% for attempt in attempts|reverse %}
-        {% if attempt.x + 24 <= axis.right %}
+        {% if attempt.x + 40 <= axis.right %}
             <text
                 x="{{ attempt.x }}"
                 y="216"
@@ -26,7 +26,7 @@
                 class="chart-axis"
                 >{{ attempt.local_date.strftime('%b %-d') }}</text
             >
-            {% set axis.right = attempt.x - 24 %}
+            {% set axis.right = attempt.x - 40 %}
         {% endif %}
     {% endfor %}
 {% endmacro %}

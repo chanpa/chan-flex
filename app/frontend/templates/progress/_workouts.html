@@ -1,10 +1,11 @@
+{% import "progress/_controls.html" as controls with context %}
 {% import "progress/_dates.html" as axis %}
 <div id="progress-view" class="card-stack plan-progress">
     <section class="plan-report" aria-labelledby="workout-progress-title">
         {% if workouts %}
             <form
                 id="workout-progress-filters"
-                class="flex flex-col gap-4 mb-5"
+                class="progress-controls"
                 method="get"
                 action="{{ progress_nav.path }}"
                 hx-get="{{ progress_nav.path }}"
@@ -15,7 +16,8 @@
                 onchange="if (!window.htmx) this.requestSubmit()"
             >
                 {% include "progress/_return_to.html" %}
-                <div class="flex flex-wrap gap-3 items-end">
+                {{ controls.picker("workout",workout,workouts) }}
+                <div class="plan-fields">
                     <label class="field-label">
                         <span>Workout</span>
                         <select class="select-field" name="workout_id">
@@ -80,23 +82,7 @@
                 </div>
             </form>
 
-            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-                <div>
-                    <p class="tag text-muted mb-1">
-                        {{ workout.program.name if workout.program else "Catalog revision " ~ workout.catalog_origin.revision if workout.session_listing else "Library" }}{% if workout.is_archived or (workout.program and workout.program.is_archived) %}
-                            · Archived
-                        {% endif %}
-                        {% if workout.program and workout.day_number %}
-                            · #{{ workout.day_number }}
-                        {% endif %}
-                    </p>
-                    <h2
-                        id="workout-progress-title"
-                        class="display text-2xl sm:text-3xl font-bold"
-                    >
-                        {{ workout.name }}
-                    </h2>
-                </div>
+            <div class="scope-caption">
                 <p class="tag text-muted">
                     {{ attempts|length }} qualifying
                     {{ 'attempt' if attempts|length == 1 else 'attempts' }} ·
@@ -117,92 +103,110 @@
                 </p>
             {% endif %}
 
-            {% if has_matches and has_metric_values %}
+            {% if has_matches %}
                 {% include "progress/_plan_totals.html" %}
-                <div
-                    class="overflow-x-auto plan-chart"
-                    role="group"
-                    aria-label="{{ metric_label }} by Workout attempt"
-                >
-                    <svg
-                        class="w-full"
-                        viewBox="0 0 720 230"
-                        role="group"
-                        aria-labelledby="workout-chart-title workout-chart-description"
-                        preserveAspectRatio="xMidYMid meet"
-                    >
-                        <title id="workout-chart-title">
-                            {{- metric_label ~ ' for ' ~ workout.name -}}
-                        </title>
-                        <desc id="workout-chart-description">
-                            Each point represents one qualifying Finished
-                            Session. Select a point to open its details. Missing
-                            measurements appear as gaps.
-                        </desc>
-                        {% for guide in [0, 1, 2, 3] %}
-                            <line
-                                x1="42"
-                                x2="710"
-                                y1="{{ 188 - guide * 46 }}"
-                                y2="{{ 188 - guide * 46 }}"
-                                stroke="var(--border-subtle)"
-                                stroke-width="1"
-                            />
-                            <text
-                                x="34"
-                                y="{{ 192 - guide * 46 }}"
-                                text-anchor="end"
-                                class="chart-axis"
-                                >{{ chart_ticks[guide] }}</text
+                <div class="progress-analysis">
+                    <div class="panel">
+                        <div
+                            class="flex justify-between gap-2 items-center mb-3"
+                        >
+                            <h3 class="font-bold text-xl">
+                                {{ metric_label }} by attempt
+                            </h3>
+                            <a class="progress-link" href="#plan-table"
+                                >Show table</a
                             >
-                        {% endfor %}
-                        {% for segment in chart_segments %}
-                            {% if segment|length > 1 %}
-                                <polyline
-                                    points="{% for point in segment %}{{ point.x }},{{ point.y }}{{ ' ' }}{% endfor %}"
-                                    fill="none"
-                                    stroke="var(--accent)"
-                                    stroke-width="3"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                />
-                            {% endif %}
-                        {% endfor %}
-                        {% for attempt in attempts %}
-                            {% if attempt.value is not none %}
-                                <a
-                                    href="/sessions/{{ attempt.id }}"
-                                    data-attempt="attempt-{{ attempt.id }}"
-                                    onclick="history.replaceState(history.state, '', '#' + this.dataset.attempt)"
-                                    aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Open session details"
+                        </div>
+                        {{ controls.measures(metric_options,metric) }}{% if has_metric_values %}
+                            <div
+                                class="overflow-x-auto plan-chart"
+                                role="group"
+                                aria-label="{{ metric_label }} by Workout attempt"
+                            >
+                                <svg
+                                    class="w-full"
+                                    viewBox="-50 0 770 230"
+                                    role="group"
+                                    aria-labelledby="workout-chart-title workout-chart-description"
+                                    preserveAspectRatio="none"
                                 >
-                                    {% set tooltip %}
-                                        {{ attempt.local_date.strftime('%b %-d, %Y') }}:
-                                        {{ attempt.value_display }}
-                                    {% endset %}
-                                    <title>
-                                        {{- tooltip.split()|join(" ") -}}
+                                    <title id="workout-chart-title">
+                                        {{- metric_label ~ ' for ' ~ workout.name -}}
                                     </title>
-                                    <circle
-                                        cx="{{ attempt.x }}"
-                                        cy="{{ attempt.y }}"
-                                        r="7"
-                                        fill="var(--accent)"
-                                        stroke="var(--surface-card)"
-                                        stroke-width="3"
-                                    />
-                                </a>
-                            {% endif %}
-                        {% endfor %}
-                        {{ axis.workout_dates(attempts) }}
-                    </svg>
-                    {% include "progress/_plan_chart.html" %}
+                                    <desc id="workout-chart-description">
+                                        Each point represents one qualifying
+                                        Finished Session. Select a point to open
+                                        its details. Missing measurements appear
+                                        as gaps.
+                                    </desc>
+                                    {% for guide in [0, 1, 2, 3] %}
+                                        <line
+                                            x1="42"
+                                            x2="710"
+                                            y1="{{ 188 - guide * 46 }}"
+                                            y2="{{ 188 - guide * 46 }}"
+                                            stroke="var(--border-subtle)"
+                                            stroke-width="1"
+                                        />
+                                        <text
+                                            x="34"
+                                            y="{{ 192 - guide * 46 }}"
+                                            text-anchor="end"
+                                            class="chart-axis"
+                                            >{{ chart_ticks[guide] }}</text
+                                        >
+                                    {% endfor %}
+                                    {% for segment in chart_segments %}
+                                        {% if segment|length > 1 %}
+                                            <polyline
+                                                points="{% for point in segment %}{{ point.x }},{{ point.y }}{{ ' ' }}{% endfor %}"
+                                                fill="none"
+                                                stroke="var(--accent)"
+                                                stroke-width="3"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            />
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% for attempt in attempts %}
+                                        {% if attempt.value is not none %}
+                                            <a
+                                                href="/sessions/{{ attempt.id }}"
+                                                data-attempt="attempt-{{ attempt.id }}"
+                                                onclick="history.replaceState(history.state, '', '#' + this.dataset.attempt)"
+                                                aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Open session details"
+                                            >
+                                                {% set tooltip %}
+                                                    {{ attempt.local_date.strftime('%b %-d, %Y') }}:
+                                                    {{ attempt.value_display }}
+                                                {% endset %}
+                                                <title>
+                                                    {{- tooltip.split()|join(" ") -}}
+                                                </title>
+                                                <circle
+                                                    cx="{{ attempt.x }}"
+                                                    cy="{{ attempt.y }}"
+                                                    r="7"
+                                                    fill="var(--accent)"
+                                                    stroke="var(--surface-card)"
+                                                    stroke-width="3"
+                                                />
+                                            </a>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {{ axis.workout_dates(attempts) }}
+                                </svg>
+                                {% include "progress/_plan_chart.html" %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% include "progress/_highlights.html" %}
                 </div>
             {% endif %}
 
             {% if has_matches %}
                 <div class="summary mt-5 overflow-x-auto">
-                    <table class="progress-table w-full">
+                    <table id="plan-table" class="progress-table w-full">
                         <caption class="sr-only">
                             {{ metric_label }} and details for each qualifying
                             Workout attempt
@@ -299,4 +303,5 @@
             </p>
         {% endif %}
     </section>
+    {% include "progress/_controls_script.html" %}
 </div>

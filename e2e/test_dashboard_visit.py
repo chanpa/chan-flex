@@ -155,6 +155,7 @@ async def test_dashboard_visit(browser, browser_app):
         second = await qualify()
         await expect(visit).to_have_count(0)
         await page.goto(url + "/progress?range=4w")
+        await page.get_by_role("link", name="Show frequency table").click()
         week = (
             page.get_by_role("table", name="Training sessions by week")
             .get_by_role("row")

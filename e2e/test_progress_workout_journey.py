@@ -34,12 +34,16 @@ async def test_progress_chart_and_table_keep_the_return_path(
     await expect(page).to_have_url(re.compile(r"[?&]range=4w\b"))
     filtered = page.url
     destinations = []
-    for link in [
-        page.locator(".frequency-chart a").last,
-        page.get_by_role("table", name="Training sessions by week")
-        .get_by_role("link")
-        .last,
-    ]:
+    for index, link in enumerate(
+        [
+            page.locator(".frequency-chart a").last,
+            page.get_by_role("table", name="Training sessions by week")
+            .get_by_role("link")
+            .last,
+        ]
+    ):
+        if index:
+            await page.get_by_role("link", name="Show frequency table").click()
         await link.click()
         address = urlsplit(page.url)
         destinations.append((address.path, parse_qs(address.query)))
@@ -78,7 +82,7 @@ async def test_workout_progress_switches_metric_and_links_finished_attempts(
     await expect(
         page.get_by_role("heading", name="Browser Test Workout")
     ).to_be_visible()
-    await expect(page.get_by_text("682 kg", exact=True)).to_be_visible()
+    await expect(page.get_by_role("cell", name="682 kg", exact=True)).to_be_visible()
     await expect(
         page.locator(f'td a[href="/sessions/{browser_app["current_session_id"]}"]')
     ).to_be_visible()
