@@ -125,7 +125,7 @@ browser-deps: install-chromium check-node
 
 # Focused runs share their selections with test-ui so the combined suite
 # starts pytest once and can reuse module-scoped browser fixtures.
-test-ui-screenshots_files := e2e/test_ui_regressions.py::test_ui_screenshots
+test-ui-screenshots_files := e2e/test_ui_regressions.py::test_ui_screenshots e2e/test_ui_regressions.py::test_ui_screenshots_training
 test-ui-sessions_files := e2e/test_ui_regressions.py::test_phone_keeps_next_set_reachable \
 	e2e/test_application_journeys.py::test_active_workout_logs_set_and_finishes_session \
 	e2e/test_application_journeys.py::test_active_session_completions_move_to_bottom_and_preserve_order

@@ -85,7 +85,12 @@ def build_database(database_path, *, fresh):
 
 
 @pytest.fixture(scope="module")
-def browser_app(tmp_path_factory, worker_id, request):
+def browser_now():
+    return datetime.now(timezone.utc)
+
+
+@pytest.fixture(scope="module")
+def browser_app(tmp_path_factory, worker_id, request, browser_now):
     fresh = getattr(request, "param", None) == "fresh"
     template = shared_template(
         tmp_path_factory,
@@ -151,7 +156,7 @@ def browser_app(tmp_path_factory, worker_id, request):
         db.add_all([workout_exercise, other_workout_exercise])
         db.flush()
 
-        current_finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        current_finished_at = browser_now.replace(tzinfo=None)
         previous_finished_at = current_finished_at - timedelta(days=7)
         previous = WorkoutSession(
             user_id=user.id,
@@ -179,7 +184,7 @@ def browser_app(tmp_path_factory, worker_id, request):
             ],
             user_id=user.id,
             workout_id=workout.id,
-            started_at=datetime.now(timezone.utc),
+            started_at=browser_now,
         )
         db.add_all([previous, current, active])
         db.flush()

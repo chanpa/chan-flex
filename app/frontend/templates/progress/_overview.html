@@ -66,7 +66,7 @@
                 /></label>
             {% endif %}
         </div>
-        <p class="tag text-muted">
+        <p class="tag text-muted wrap-anywhere">
             {{ total_sessions }} qualifying
             {{ 'session' if total_sessions == 1 else 'sessions' }} ·
             {{ timezone_name }}
@@ -481,30 +481,19 @@
                 separately.
             </p>
             <div
-                class="flex items-center gap-2 text-xs text-muted"
+                class="flex flex-wrap items-center gap-2 text-xs text-muted"
                 aria-label="Activity intensity scale: 0, 1, 2, 3 or more sessions"
             >
                 <span>Sessions per day:</span>
-                <span>0</span
-                ><span
-                    class="activity-legend activity-level-0"
-                    aria-hidden="true"
-                ></span>
-                <span>1</span
-                ><span
-                    class="activity-legend activity-level-1"
-                    aria-hidden="true"
-                ></span>
-                <span>2</span
-                ><span
-                    class="activity-legend activity-level-2"
-                    aria-hidden="true"
-                ></span>
-                <span>3+</span
-                ><span
-                    class="activity-legend activity-level-3"
-                    aria-hidden="true"
-                ></span>
+                {% for count in range(4) %}
+                    <span class="inline-flex items-center gap-2">
+                        {{ count }}{% if count == 3 %}+{% endif %}
+                        <span
+                            class="activity-legend activity-level-{{ count }}"
+                            aria-hidden="true"
+                        ></span>
+                    </span>
+                {% endfor %}
             </div>
         </div>
         <details class="mt-4">

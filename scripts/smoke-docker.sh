@@ -44,7 +44,11 @@ with httpx.Client(base_url="http://127.0.0.1:8001", headers={"Host":"flex.chanpa
     assert "/auth/login" in client.get("/").raise_for_status().text
     assert "accounts.google.com" in client.get("/auth/login").headers["location"]
     assert "tailwindcss" in client.get("/static/styles.css").raise_for_status().text
-    for asset in ("recovery.webp", "gym.webp", "anton.ttf", "anton-license.txt"):
+    for asset in (
+        "recovery.webp", "gym.webp", "anton.ttf", "anton-license.txt",
+        "barlow-latin-500-normal.woff2", "barlow-latin-700-normal.woff2", "barlow-license.txt",
+        *(f"cover-{i}.webp" for i in range(6)),
+    ):
         assert client.get(f"/static/{asset}").raise_for_status().content, asset
 
     # Sign in the disposable account without contacting Google.

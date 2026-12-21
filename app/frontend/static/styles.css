@@ -2714,6 +2714,7 @@ main:has(> .hero) {
   gap: .5rem;
 }
 .site-header {
+  container-type: inline-size;
   height: 78px;
   justify-content: space-between;
   border-bottom: 1px solid var(--border-subtle);
@@ -2784,7 +2785,7 @@ main:has(> .hero) {
     flex: 1;
     flex-direction: column;
     justify-content: center;
-    font-size: .75rem;
+    font-size: min(.75rem, 3.8vw);
     padding: 6px 0;
     gap: 4px;
     min-height: 44px;
@@ -2974,6 +2975,20 @@ main:has(> .hero) {
 @media (width < 380px), (780px < width <= 925px) {
   .account-menu .avatar {
     display: none;
+  }
+}
+@media (width > 780px) {
+  @container (width < 62rem) {
+    .nav-link svg {
+      display: none;
+    }
+    .main-nav {
+      gap: 14px;
+      font-size: min(.9rem, 1.9vw);
+    }
+    .account-menu-trigger {
+      max-width: min(8rem, 16vw);
+    }
   }
 }
 .panel {
