@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+In Chromium at 390 and 1280 px, `test_discover_source_bookmark_and_position` switches from Community to Official Programs and Workouts, toggles a bookmark, reloads and returns through the breadcrumb to the same focused result and scroll position. `test_discover_scopes_and_return` checks that the Exercises list view and Strength scope survive the return. The #364 comparisons with the reference in both themes retain the production breadcrumb as the section label, real authors and the New action.
+
 Night Shift (#360) uses the same five links at both widths. `test_local_sign_in_sign_out_navigation_and_theme` checks their order and the bottom placement and minimum 44px height of the phone links. `test_theme_and_account_keyboard_navigation` checks menu dismissal, focus return and Settings page width across the breakpoint. Compared the shell against the reference at 390 and 1280 px in both modes. Kept the production breadcrumb and used the signed-in name with an initial. The smallest widths omit the avatar for space. Physical safe-area insets remain a device check.
 
 `test_dashboard_trains_across_two_programs` checks the full Library / Programs / Program name path on New Workout and the saved Workout at 390px and 1280px. Selecting Programs opens the Unarchived collection at `/programs/mine`.

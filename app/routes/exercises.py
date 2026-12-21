@@ -48,6 +48,15 @@ router = APIRouter(prefix="/exercises", tags=["exercises"])
 catalog_router = APIRouter(prefix="/discover", tags=["discover"])
 
 
+def _muscle_palette(exercise):
+    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
+    for exercise_muscle in exercise.muscles:
+        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
+            exercise_muscle.role
+        ]
+    return muscle_colors
+
+
 def _equipment_context(selected):
     return {
         "requirement_options": REQUIREMENT_OPTIONS,
@@ -101,6 +110,7 @@ async def list_exercises(
         return archive_redirect(request, "/exercises/archived")
     archived = request.url.path.endswith("/archived")
     if personal:
+        filters.source = None
         filters.isometric = False
         filters.body_area = filters.tendon = None
     exercises, total = await ExerciseRepository(db).get_all(
@@ -112,8 +122,18 @@ async def list_exercises(
     )
     return render(
         request=request,
-        template="exercises/list.html",
+        template="exercises/list.html" if personal else "exercises/discover.html",
         context={
+            "saved_ids": set()
+            if personal
+            else set(
+                await db.scalars(
+                    select(SavedExercise.exercise_id).where(
+                        SavedExercise.user_id == current_user.id
+                    )
+                )
+            ),
+            "muscle_palette": _muscle_palette,
             "personal": personal,
             "archived": personal and archived,
             "exercises": exercises,
@@ -268,11 +288,7 @@ def _detail(
         selected = (
             [NONE] if exercise.requirements == [] else exercise.requirements or []
         )
-    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
-    for exercise_muscle in exercise.muscles:
-        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
-            exercise_muscle.role
-        ]
+    muscle_colors = _muscle_palette(exercise)
     supported_measurements = [
         measurement_display(measurement, exercise.activity_type)
         for measurement in exercise_supported_measurements(

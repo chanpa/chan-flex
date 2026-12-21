@@ -29,6 +29,7 @@ class ExerciseFilters:
     isometric: bool = False
     body_area: str | None = None
     tendon: str | None = None
+    source: str | None = None
 
     def __post_init__(self):
         if self.type is ExerciseType.STRENGTH:
@@ -109,6 +110,11 @@ class ExerciseRepository:
                 & Exercise.is_archived.is_(archived)
             )
         )
+        if owner_id is None and filters:
+            if filters.source == "official":
+                scope &= Exercise.created_by.is_(None)
+            elif filters.source == "community":
+                scope &= Exercise.created_by.is_not(None)
         query = self._matching(filters or ExerciseFilters(), scope)
         count_query = select(func.count()).select_from(query.order_by(None).subquery())
         total = await self.session.scalar(count_query)
