@@ -175,5 +175,11 @@
                 document.addEventListener("focusin", dismissAccount);
             }
         </script>
+        {% if current_user %}
+            <script
+                type="module"
+                src="/static/session-dialogs.js?v={{ asset_versions['session-dialogs.js'] }}"
+            ></script>
+        {% endif %}
     </body>
 </html>

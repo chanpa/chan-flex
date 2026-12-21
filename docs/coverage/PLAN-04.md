@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-`e2e/test_progress_workout_journey.py::test_review_next_targets` opens Next targets at 390 and 1280 px, checks the prior 62 kg result, cancels a reps edit, then confirms a 2.5 kg step from 1.125 kg and reopens the Workout. Chromium comparisons in both themes at these widths show the compact expandable review and confirmation. A dedicated page keeps the server-validated form and Back action available without a modal.
+`e2e/test_progress_workout_journey.py::test_review_next_targets` opens Next targets at 390 and 1280 px, checks the prior 62 kg result, cancels a reps edit, then confirms a 2.5 kg step from 1.125 kg and reopens the Workout. Chromium comparisons in both themes at these widths show the compact expandable review and confirmation. The test checks the dialog keeps the report URL through Back, Cancel and Apply, starts with review disabled, restores focus and also opens over Workout detail. Direct links retain the server-validated page without a modal.
 
 For #366, `test_workout_preview_alternatives` checks the attribution, totals, side, rest, equipment, notes and instructions at 390 and 1280 px. `test_catalog_workout_actions` bookmarks a filtered result, opens it from Saved, creates and renames a copy, checks the original title, and follows Progress and Open existing copy to that specific copy. It adds two Program placements with separate schedules.
 

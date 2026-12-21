@@ -33,6 +33,7 @@ templates.env.globals["asset_versions"] = {
         "program-draft.js",
         "cardio-timers.js",
         "active-session.js",
+        "session-dialogs.js",
     )
 }
 
