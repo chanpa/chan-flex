@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+For #386, `test_edit_program` at 390 and 1280 px cancels a rename, saves a draft with a removal and progression, edits progression again, previews recovery and expands archived Workouts without leaving the Program. Compared the cover and recovery sheet in both palettes at both widths. Existing Supplementary reminders remain editable from the Workout. The browser test does not simulate simultaneous edits.
+
 `test_program_template_and_library_copy` replaces a draft from a preview and assigns a Library copy to Monday. `test_nested_program_builder` gives a Discover placement a separate Supplementary reminder.
 
 `test_dashboard_trains_across_two_programs` checks that matching Today and Next suggestions in Current share one button, then follows Schedule to the open weekday editor at both widths.
@@ -16,13 +18,15 @@ saved role before creating reminders.
 a phone and checks that its Program shows the Supplementary heading
 without a Workout number.
 
-`test_dashboard_trains_across_two_programs` checks description and progression precede the rest, weekly schedule and equipment setup rows and Run controls at both widths. It opens the collapsed equipment setup, saves a Barbell setup and verifies the saved value remains visible after the row closes. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
+`test_dashboard_trains_across_two_programs` checks the Run action on the cover, description and collapsed progression before the schedule. It opens the equipment sheet, previews position coverage, saves a Barbell setup and verifies the saved value remains visible after the sheet closes. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
 
 `test_reuse_workout_and_review_library_changes` selects Supplementary on a phone, finds no role control on the Library source and checks that adopting source edits preserves the role.
 
-For #373, `test_placement_return_and_week` opens Monday from the local week at 320 and 1280 px, checks focus, saves a Workout, reloads and verifies Monday and flexible Tuesday without horizontal overflow. `test_dashboard_trains_across_two_programs` covers the saved setup, rest advice and rotation. Compared Program detail and placement with the pinned prototype at 390 and 1280 px in both themes. The website keeps expandable settings below the week and opens the selected weekday inline to retain form validation and Dashboard links.
+For #373, `test_placement_return_and_week` opens Monday from the local week at 320 and 1280 px, checks focus, saves a Workout, reloads and verifies Monday and flexible Tuesday without horizontal overflow. `test_dashboard_trains_across_two_programs` covers the saved setup, rest advice and rotation. Compared Program detail and placement with the pinned prototype at 390 and 1280 px in both themes. The selected weekday now receives focus in the schedule sheet.
 
 ## Other evidence and remaining checks
+
+`test_edit_program_preserves_placement_and_rejects_stale_draft` exercises the HTTP boundary for retained identity, addition, archive, invalid edits and stale replay. `test_edit_program_blocks_active_and_foreign_drafts` checks both edit paths reject active and foreign writes.
 
 `test_publication_preview_is_snapshot_and_published_is_owner_only` verifies copied rest days remain private after editing. `test_official_previews_are_available_without_personal_copies` checks Mentzer’s two days. `test_weekday_assignments_are_private_to_each_copy` checks separate accounts, foreign and archived Workouts and an unchanged preview.
 

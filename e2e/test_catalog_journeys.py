@@ -31,6 +31,7 @@ async def assert_preview_actions_share_row(page, primary_action):
     save_box = await save.bounding_box()
     primary_box = await primary_action.bounding_box()
     assert save_box is not None and primary_box is not None
+    assert primary_box["width"] > save_box["width"] * 2
     assert save_box["x"] + save_box["width"] < primary_box["x"]
     assert (
         abs(
@@ -472,7 +473,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         async def choose(label):
             await viewer_page.get_by_role("button", name=label, exact=True).click()
 
-        await viewer_page.get_by_text("Weekly schedule", exact=True).click()
+        await viewer_page.get_by_role("button", name="Assign days").click()
         monday = viewer_page.locator('select[name="Monday"]')
         selection = await monday.select_option(index=1)
         await choose("Save schedule")

@@ -13,7 +13,12 @@ from app.services.activity_types import (
     measurement_unit,
 )
 from app.services.cardio_results import CardioOccurrence
-from app.services.equipment import EquipmentContext, fits_setup, valid_requirements
+from app.services.equipment import (
+    SETUPS,
+    EquipmentContext,
+    fits_setup,
+    valid_requirements,
+)
 from app.services.exercise_revisions import prescribed_exercise
 
 type Occurrence = dict[str, object]
@@ -175,6 +180,22 @@ def _requirements(row: WorkoutExercise) -> frozenset[str] | None:
     if valid_requirements(items, EquipmentContext.from_exercise(row.exercise)):
         return frozenset(items)
     return None
+
+
+def setup_coverage(workouts):
+    """Count a position once when at least one reviewed option fits."""
+    positions = {}
+    for workout in workouts:
+        for option in workout.exercises:
+            key = (workout.id, option.position)
+            positions.setdefault(key, []).append(_requirements(option))
+    return {
+        setup: sum(
+            any(fits_setup(setup, items) for items in choices)
+            for choices in positions.values()
+        )
+        for setup in SETUPS
+    }
 
 
 def preselect_choices(

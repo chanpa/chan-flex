@@ -111,3 +111,69 @@ async def test_personal_template_revision(client, kind, login_as, db_session):
     login_as(client, other.id)
     assert (await client.get(f"{url}/templates/{key}")).status_code == 404
     assert "Original" not in (await client.get(f"{url}/new")).text
+
+
+async def test_edit_program_preserves_placement_and_rejects_stale_draft(client):
+    import re
+
+    original = await client.post(
+        "/programs",
+        data={
+            "name": "Old plan",
+            "placements": json.dumps([{"name": "First"}, {"name": "Second"}]),
+        },
+    )
+    path = original.headers["location"]
+    page = (await client.get(path)).text
+    first, second = dict.fromkeys(re.findall(path + r"/workouts/([a-f0-9-]{36})", page))
+    editor = await client.get(path + "/edit")
+    assert editor.status_code == 200
+    revision = re.search(r'name="edit_revision"\s+value="([^"]+)"', editor.text)[1]
+    row = {"existing": second, "role": "regular", "days": ["Friday"]}
+    data = {"name": "Revised", "progression": "Add reps", "edit_revision": revision}
+    for invalid in [row, {"existing": "other"}, {"name": " "}]:
+        result = await client.post(
+            path + "/edit", data=data | {"placements": json.dumps([row, invalid])}
+        )
+        assert result.status_code == 422
+        assert "Revised" not in (await client.get(path)).text
+    data["placements"] = json.dumps([row, {"name": "Extra"}])
+    result = await client.post(path + "/edit", data=data)
+    assert result.headers["location"] == path
+    page = (await client.get(path)).text
+    for value in ["Revised", "Add reps", "Extra", path + "/workouts/" + second]:
+        assert value in page
+    assert first in (await client.get(path + "/workouts/archived")).text
+    assert (
+        await client.post(path + "/edit", data=data | {"name": "Stale"})
+    ).status_code == 409
+
+
+async def test_edit_program_blocks_active_and_foreign_drafts(
+    client, workout_with_exercise, login_as, db_session
+):
+    import re
+    from app.db.models import User
+
+    path = "/programs/" + workout_with_exercise["program"].id
+    workout = path + "/workouts/" + workout_with_exercise["workout"].id
+    editor = (await client.get(path + "/edit")).text
+    revision = re.search(r'name="edit_revision"\s+value="([^"]+)"', editor)[1]
+    change = {"name": "Foreign", "placements": "[]", "edit_revision": revision}
+    active = (await client.post(workout + "/start")).headers["location"]
+    assert (await client.post(path + "/edit", data=change)).status_code == 409
+    assert (
+        await client.post(path + "/progression", data={"progression": "New"})
+    ).status_code == 409
+    assert "Regression Exercise" in (await client.get(active)).text
+    assert workout in (await client.get(path)).text
+    other = User(google_id=str(uuid4()), email="other-plan-editor@example.com")
+    db_session.add(other)
+    await db_session.commit()
+    client.cookies.clear()
+    login_as(client, other.id)
+    assert (await client.get(path + "/edit")).status_code == 404
+    assert (await client.post(path + "/edit", data=change)).status_code == 404
+    assert (
+        await client.post(path + "/progression", data={"progression": "New"})
+    ).status_code == 404

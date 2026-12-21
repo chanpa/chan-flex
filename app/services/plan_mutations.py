@@ -18,6 +18,7 @@ from app.services.plan_writes import (
     draft_identity,
     lock_owned_program,
 )
+from app.services.program_lifecycle import ProgramLifecycle
 from app.services.user_writes import lock_user_writes
 from app.services.workout_drafts import apply_choices, build_draft, edit_revision
 from app.services.workout_editing import WorkoutEditor
@@ -67,6 +68,15 @@ class PlanMutations:
             if workout_id:
                 schedule[day] = workout_id
         program.schedule = schedule
+        await self.db.commit()
+
+    async def set_progression(self, user_id: str, program_id: str, value: str):
+        program = await self._lock_program_for_settings(user_id, program_id)
+        if await ProgramLifecycle(self.db).has_active_session(program.id):
+            raise PlanHasActiveSession(
+                "Finish or abandon the Active Session before changing progression."
+            )
+        program.progression = value.strip() or None
         await self.db.commit()
 
     async def set_rest_days(self, user_id: str, program_id: str, value: object) -> None:
