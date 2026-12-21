@@ -844,7 +844,7 @@ async def test_choose_official_and_legacy_contribution_by_attribution(
         await page.goto(
             browser_app["base_url"] + "/discover/exercises?search=Wall+Press+Hold"
         )
-        cards = page.locator(".library-grid a")
+        cards = page.get_by_role("article").get_by_role("link")
         await expect(cards).to_have_count(2)
         for label, identity in ids.items():
             card = cards.filter(has_text=label)
