@@ -449,7 +449,9 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await viewer_page.goto(base_url + "/programs/saved")
         await expect(viewer_page.get_by_text("Unavailable")).to_have_count(0)
         await viewer_page.goto(f"{base_url}/discover/programs/{listing_id}")
-        await expect(viewer_page.get_by_text("Revision 4")).to_be_visible()
+        await expect(
+            viewer_page.get_by_text("Community · Browser Author · Revision 4")
+        ).to_be_visible()
         await expect(
             viewer_page.get_by_role("link", name="Already following")
         ).to_be_visible()
@@ -470,7 +472,20 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await expect(
             viewer_page.get_by_text("Adopting clears your private schedule")
         ).to_be_visible()
-        await expect(viewer_page.get_by_text("Your private edits")).to_be_visible()
+        await expect(
+            viewer_page.get_by_role("region", name="Your private edits")
+        ).to_contain_text("Personal tempo")
+        await expect(
+            viewer_page.get_by_role(
+                "region", name="What adopting would change in your plan"
+            )
+        ).to_contain_text("Version three notes")
+        await expect(
+            viewer_page.get_by_role("group", name="Start a new Run")
+        ).to_contain_text("Both choices keep your earlier Runs and history.")
+        assert await viewer_page.evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth"
+        )
         await expect(
             viewer_page.get_by_text(
                 "Added: Workout 1 · Day One · Notes: Personal tempo", exact=True

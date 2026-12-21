@@ -73,3 +73,7 @@ Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 12
 `test_follow_original_official_name_after_correction` follows a legacy Program using its original Dumbbell Bench Press name. The copy keeps the local ID and reviewed bench requirement without adding the reserved ID. On both databases `test_correction_preserves_reviewed_workout_choices` copies an Official Workout before and after the rename and both choices reference the same ID. The legacy follow case uses SQLite.
 
 `test_retirement_preserves_community_program` rejects a fresh follow and previously reviewed adoption with HTTP 409. Keeping the archived copy succeeds. Retirement-specific checks use service and HTTP tests only.
+
+For #369, `test_community_revision_withdraw_and_republish_on_phone_and_desktop` checks separate published, private and replacement details. Cancel and Keep leave the copy and Monday assignment intact. Confirm adoption updates the same copy and clears the assignment. `test_publish_workout_variation_on_phone` reopens a reader’s copy with its credited swimming alternative while the public address returns 404.
+
+Compared the Program preview and restart at 390×844 and 1280×900 in light and dark Chromium. The study has Program details and a Run menu. Production adds the revision comparison before Workouts and gives the restart decision a dedicated page. Published and private changes stack on phones and sit side by side on desktop.

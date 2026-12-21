@@ -16,7 +16,14 @@
                     <p class="text-muted text-sm">
                         By {{ listing.snapshot.display_name }}
                     </p>
-                    {% if listing.withdrawn %}<p>Unavailable</p>{% endif %}
+                    {% if listing.withdrawn %}
+                        <div>
+                            <p class="tag text-[var(--gold)]">Unavailable</p>
+                            <p class="mt-1 text-muted">
+                                Withdrawal leaves private copies unchanged.
+                            </p>
+                        </div>
+                    {% endif %}
                     <div class="library-actions">
                         {% if not listing.withdrawn %}
                             <a

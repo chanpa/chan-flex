@@ -283,13 +283,13 @@ async def preview_catalog_program(
         "saved": await SavedProgramRepository(db).contains(current_user.id, listing_id),
         "query_suffix": catalog_query_suffix(request),
     }
+    followed_program = actions.followed_copy
+    if followed_program and followed_program.source_revision != listing.revision:
+        preview["comparison"] = publication_changes(
+            listing, followed_program.source_revision
+        )
     if listing.community:
-        followed_program = actions.followed_copy
-        comparison = None
-        if followed_program and followed_program.source_revision != listing.revision:
-            comparison = publication_changes(listing, followed_program.source_revision)
         preview.update(
-            comparison=comparison,
             retired=await retired_choice(db, listing.snapshot),
             from_published=from_published and actions.is_author,
             reported=request.query_params.get("reported") == "true"

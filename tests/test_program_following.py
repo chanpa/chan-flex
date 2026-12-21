@@ -997,13 +997,14 @@ async def compare_update(client, listing, copy):
 
 
 async def test_missing_revision_keeps_adoption_comparison_available(
-    client, db_session, follower, community_listing
+    client, db_session, follower, catalog_listing
 ):
-    listing = community_listing
+    listing = catalog_listing
     copy = (await client.post(follow_url(listing))).headers["location"]
     listing.revision = 2
     listing.name = "Next edition"
-    listing.snapshot = {**listing.snapshot, "name": listing.name}
+    if isinstance(listing, CommunityProgram):
+        listing.snapshot = {**listing.snapshot, "name": listing.name}
     await db_session.commit()
 
     changes, edits, adoption = await compare_update(client, listing, copy)
@@ -1012,6 +1013,31 @@ async def test_missing_revision_keeps_adoption_comparison_available(
     assert "Added:" not in edits
     assert "Removed: Name: Mixed Plan" in adoption
     assert "Added: Name: Next edition" in adoption
+
+
+async def test_recovered_history_requires_fresh_adoption_review(
+    client, db_session, follower, community_listing
+):
+    listing = community_listing
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    original = listing.snapshot
+    listing.revision = 2
+    listing.name = "Next edition"
+    listing.snapshot = {**original, "name": listing.name}
+    await db_session.commit()
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    review = await client.post(f"{copy}/restore")
+    assert "Earlier revision unavailable" in review.text
+    token = compact_html(review.text).split('name="review" value="')[1].split('"')[0]
+
+    listing.revisions = [{"revision": 1, "snapshot": original}]
+    await db_session.commit()
+    result = await client.post(
+        f"{copy}/restore", data={"choice": "adopt", "review": token}
+    )
+    assert result.status_code == 409
+    assert "Removed: Name: Mixed Plan" in result.text.split("Your private edits")[0]
+    assert "Restore Program" in (await client.get(copy)).text
 
 
 async def test_partial_revision_distinguishes_empty_workouts_from_missing_goals(

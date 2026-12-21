@@ -545,6 +545,10 @@ function initializeTraining() {
     row.scrollIntoView({block: "center"});
     row.querySelector("[data-set-action]").focus({preventScroll: true});
   });
+  exerciseList.addEventListener("cardio-running", event => {
+    selected = event.target.querySelector(cardioFormSelector);
+    update();
+  });
   exerciseList.addEventListener("focusin", event => {
     const row = event.target.closest(effortSelector);
     if (row && !row.hasAttribute("data-completed")) {

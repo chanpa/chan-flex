@@ -286,7 +286,7 @@ async def test_review_same_name_replacement(
     )
     assert edited.status_code == 303
     page = await client.get(placement + "/review")
-    current, proposed = page.text.split("Library source</h2>")
+    current, proposed = re.split(r"Library source\s*</h2>", page.text)
     assert "barbell" in current and "Requirements unknown" in current
     assert "dumbbell" in proposed
     assert "Grip the bar" in current and "Press each side" in proposed
