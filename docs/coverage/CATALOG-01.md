@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_author_removes_legacy_bookmark` removes an older bookmark on the author’s own Workout or Exercise from the card after Back and from the open preview at 390px. Neither path shows a retry alert. The card and preview lose both bookmark actions, including after Forward, and Saved omits the listing.
+
 Library collections (#363) — `test_library_layout_and_saved_search` opens a saved Official Program and returns to the matching result with its search, focus and list layout intact.
 
 `test_publish_workout_variation_on_phone` checks the author sees Open your Workout pointing to the original and no Save for later or Create personal copy button. `test_create_and_inspect_private_exercise` checks Open your Exercise returns to the private source and Save Exercise is absent for the author.

@@ -822,3 +822,74 @@ async def test_forward_restores_current_bookmark(
     await expect(restored).to_have_attribute("aria-pressed", "false")
     await page.goto(f"{base}/{collection}/saved")
     await expect(page.get_by_text(name.strip(), exact=True)).to_have_count(0)
+
+
+@pytest.mark.parametrize("collection", ["workouts", "exercises"])
+@pytest.mark.parametrize("from_card", [True, False])
+async def test_author_removes_legacy_bookmark(
+    browser, browser_app, collection, from_card
+):
+    page = await signed_in_page(browser, browser_app, 390)
+    page.set_default_timeout(5000)
+    base = browser_app["base_url"]
+    name = "Old bookmark from " + ("card" if from_card else "preview")
+    if collection == "workouts":
+        workout = await page.request.post(base + "/workouts", form={"name": name})
+        await page.goto(workout.url + "/publish")
+        publish = "Confirm publication"
+        seed = "INSERT INTO saved_workouts SELECT author_id, id FROM workout_listings WHERE id=?"
+        save, remove = "Save for later", "Remove bookmark"
+    else:
+        await page.request.post(
+            base + "/exercises",
+            form={
+                "name": name,
+                "exercise_type": "cardio",
+                "activity_type": "swimming",
+                "instructions": "Gentle kick",
+            },
+        )
+        [exercise] = await (
+            await page.request.get(base + "/exercises/search", params={"q": name})
+        ).json()
+        await page.goto(f"{base}/exercises/{exercise['id']}")
+        publish = "Publish Exercise"
+        seed = "INSERT INTO saved_exercises SELECT created_by, id FROM exercises WHERE id=?"
+        save, remove = "Save Exercise", "Remove from Saved"
+    await page.get_by_label("Public author name").fill("Coach Jo")
+    await page.get_by_role("button", name="Preview publication").click()
+    await page.get_by_role("button", name=publish).click()
+    # Authors can no longer create this bookmark through Discover.
+    with create_engine(browser_app["database_url"]).begin() as connection:
+        connection.exec_driver_sql(seed, (page.url.split("/")[-1],))
+
+    alerts = []
+
+    async def dismiss(alert):
+        alerts.append(alert.message)
+        await alert.dismiss()
+
+    page.on("dialog", dismiss)
+    await page.goto(f"{base}/discover/{collection}?source=community")
+    card = page.get_by_role("article").filter(has_text=name)
+    bookmark = card.get_by_role("button", name="Bookmark")
+    dialog = page.get_by_role("dialog")
+    await card.get_by_role("link").click()
+    button = dialog.get_by_role("button", name=remove)
+    await expect(button).to_be_visible()
+    if from_card:
+        await page.go_back()
+        await bookmark.click()
+        await expect(bookmark).to_have_count(0)
+        await page.go_forward()
+    else:
+        await button.click()
+    await expect(dialog).to_be_visible()
+    await expect(button).to_have_count(0)
+    await expect(dialog.get_by_role("button", name=save)).to_have_count(0)
+    await page.go_back()
+    await expect(card).to_be_visible()
+    await expect(bookmark).to_have_count(0)
+    assert not alerts
+    await page.goto(f"{base}/{collection}/saved")
+    await expect(page.get_by_text(name, exact=True)).to_have_count(0)

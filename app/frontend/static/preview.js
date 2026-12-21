@@ -81,11 +81,18 @@
         "text/html",
       );
       const next = doc.querySelector("[data-bookmark]");
+      const entry = stack.find((item) => item.trigger === link);
+      const current = entry?.content.querySelector("[data-bookmark]");
+      // Authors can remove legacy bookmarks but cannot save them again.
+      if (doc.querySelector("[data-preview][data-bookmark-disabled]")) {
+        card?.remove();
+        current?.remove();
+        return;
+      }
       if (!next) throw new Error();
       const button = next.querySelector("button");
       card?.setAttribute("aria-pressed", button.getAttribute("aria-pressed"));
-      const entry = stack.find((item) => item.trigger === link);
-      entry?.content.querySelector("[data-bookmark]")?.replaceWith(next);
+      current?.replaceWith(next);
       if (submitter && button.isConnected)
         button.focus({ preventScroll: true });
     } catch {

@@ -4,7 +4,11 @@
     {% set back = "/workouts/published" ~ library_return(listing.id) if from_published else "/workouts/saved" ~ library_return(listing.id) if filters.from_saved else "/discover/workouts" ~ suffix %}
     {% set path = "/discover/workouts/" ~ listing.id %}
     {% set own_listing = listing.author_id == current_user.id %}
-    <div data-preview class="workout-sheet">
+    <div
+        data-preview
+        {% if own_listing and not saved %}data-bookmark-disabled{% endif %}
+        class="workout-sheet"
+    >
         <div class="preview-head">
             <strong role="heading" aria-level="1" id="workout-title"
                 >{{ workout.name }}</strong
