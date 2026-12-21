@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+At 390 and 1280 px, `test_progress_controls_and_scoped_records` switches measure, searches the Exercise picker, checks no matches and selects Back Squat. The record panel clears the previous Exercise’s awards. `test_cardio_exercise_chart_selection_and_drilldown` opens Filter on mobile, combines Program and Workout scope and checks that Back restores the Progress navigation and selected effort.
+
 `test_contextual_progress_shortcuts_and_return_navigation` follows a shared Exercise to its preselected personal Progress view and back. The narrow-screen Chromium journey searches for the Exercise, selects it, applies Program and Workout filters, and opens a Finished Session. See PROGRESS-10 for the cardio filter and drill-down journey.
 
 `test_progress_visuals` selects the 62 kg record with Enter, inspects the matching row and opens the correct Finished Session. Compared Exercise Progress with the pinned study at 390 and 1280 px in both themes. The phone puts the chart before the totals. Production keeps full range and placement filters, a horizontally scrollable chart and records alongside the contributing sets.

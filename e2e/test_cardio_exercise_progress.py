@@ -155,6 +155,8 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
     await expect(page).to_have_url(re.compile(r"metric=pace"))
     program_id = browser_app["program_id"]
     workout_id = browser_app["workout_id"]
+    if mobile:
+        await page.get_by_role("button", name="Filter", exact=True).tap()
     await page.get_by_role("combobox", name="Program", exact=True).select_option(
         program_id
     )
@@ -190,6 +192,7 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
     await expect(page).to_have_url(f"{base_url}/sessions/{cardio_history}")
     await page.go_back()
     await expect(page).to_have_url(selected)
+    await expect(page.get_by_role("navigation", name="Progress views")).to_be_visible()
     await expect(efforts).to_be_in_viewport()
     await expect(metric).to_have_value("pace")
     await page.goto(f"{base_url}/progress/exercises")
