@@ -70,8 +70,10 @@
   // Back detaches the preview but keeps its form available for Forward.
   async function updateBookmark(link, action, submitter) {
     const card = link.parentElement.querySelector(".catalog-save");
-    if (card) card.disabled = true;
-    if (submitter) submitter.disabled = true;
+    // Native disabled blurs the button before we know where focus belongs.
+    const controls = [card, submitter].filter(Boolean);
+    if (controls.some((control) => control.ariaDisabled === "true")) return;
+    for (const control of controls) control.ariaDisabled = "true";
     try {
       const response = await fetch(action, { method: "POST" });
       if (!response.ok || new URL(response.url).pathname !== link.pathname)
@@ -83,8 +85,11 @@
       const next = doc.querySelector("[data-bookmark]");
       const entry = stack.find((item) => item.trigger === link);
       const current = entry?.content.querySelector("[data-bookmark]");
+      const previewFocused = current?.contains(document.activeElement);
       // Authors can remove legacy bookmarks but cannot save them again.
       if (doc.querySelector("[data-preview][data-bookmark-disabled]")) {
+        if (document.activeElement === card) link.focus();
+        if (previewFocused) dialog.querySelector("[data-close]").focus();
         card?.remove();
         current?.remove();
         return;
@@ -93,13 +98,11 @@
       const button = next.querySelector("button");
       card?.setAttribute("aria-pressed", button.getAttribute("aria-pressed"));
       current?.replaceWith(next);
-      if (submitter && button.isConnected)
-        button.focus({ preventScroll: true });
+      if (previewFocused) button.focus({ preventScroll: true });
     } catch {
       alert("Could not update this bookmark. Reload and try again.");
     } finally {
-      if (card) card.disabled = false;
-      if (submitter) submitter.disabled = false;
+      for (const control of controls) control.removeAttribute("aria-disabled");
     }
   }
 

@@ -773,6 +773,14 @@ async def test_nested_program_return(browser, browser_app, width):
     await expect(page).to_have_url(results)
 
 
+async def open_saved_collection(page, base, collection):
+    await page.goto(f"{base}/{collection}/saved")
+    filters = page.get_by_role("navigation", name=f"{collection.title()[:-1]} filter")
+    saved = filters.get_by_role("link", name="Saved", exact=True)
+    await expect(saved).to_be_visible()
+    await expect(saved).to_have_attribute("aria-current", "page")
+
+
 @pytest.mark.parametrize(
     ("collection", "save", "remove"),
     [
@@ -816,23 +824,22 @@ async def test_forward_restores_current_bookmark(
     await page.route("**/unsave*", leave_before_removal, times=1)
     await dialog.get_by_role("button", name=remove).click()
     await expect(bookmark).to_have_attribute("aria-pressed", "false")
+    await expect(card.get_by_role("link")).to_be_focused()
     await page.go_forward()
     restored = dialog.get_by_role("button", name=save)
     await expect(restored).to_be_enabled()
     await expect(restored).to_have_attribute("aria-pressed", "false")
-    await page.goto(f"{base}/{collection}/saved")
+    await open_saved_collection(page, base, collection)
     await expect(page.get_by_text(name.strip(), exact=True)).to_have_count(0)
 
 
 @pytest.mark.parametrize("collection", ["workouts", "exercises"])
-@pytest.mark.parametrize("from_card", [True, False])
-async def test_author_removes_legacy_bookmark(
-    browser, browser_app, collection, from_card
-):
+@pytest.mark.parametrize("origin", ["card", "preview", "preview after moving focus"])
+async def test_author_removes_legacy_bookmark(browser, browser_app, collection, origin):
     page = await signed_in_page(browser, browser_app, 390)
     page.set_default_timeout(5000)
     base = browser_app["base_url"]
-    name = "Old bookmark from " + ("card" if from_card else "preview")
+    name = "Old bookmark from " + origin
     if collection == "workouts":
         workout = await page.request.post(base + "/workouts", form={"name": name})
         await page.goto(workout.url + "/publish")
@@ -877,13 +884,25 @@ async def test_author_removes_legacy_bookmark(
     await card.get_by_role("link").click()
     button = dialog.get_by_role("button", name=remove)
     await expect(button).to_be_visible()
-    if from_card:
+    if origin == "card":
         await page.go_back()
-        await bookmark.click()
+        await bookmark.press("Enter")
         await expect(bookmark).to_have_count(0)
+        await expect(card.get_by_role("link")).to_be_focused()
         await page.go_forward()
     else:
-        await button.click()
+        target = dialog.get_by_role("button", name="Close")
+        if origin == "preview after moving focus":
+            target = dialog.get_by_role("button", name="Back", exact=True)
+
+            async def move_before_removal(route):
+                await target.focus()
+                await route.continue_()
+
+            await page.route("**/unsave*", move_before_removal, times=1)
+        await button.press("Enter")
+        await expect(button).to_have_count(0)
+        await expect(target).to_be_focused()
     await expect(dialog).to_be_visible()
     await expect(button).to_have_count(0)
     await expect(dialog.get_by_role("button", name=save)).to_have_count(0)
@@ -891,5 +910,5 @@ async def test_author_removes_legacy_bookmark(
     await expect(card).to_be_visible()
     await expect(bookmark).to_have_count(0)
     assert not alerts
-    await page.goto(f"{base}/{collection}/saved")
+    await open_saved_collection(page, base, collection)
     await expect(page.get_by_text(name, exact=True)).to_have_count(0)
