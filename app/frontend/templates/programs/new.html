@@ -117,10 +117,18 @@
                                 class="input-field"
                                 type="number"
                                 name="rest_days"
+                                aria-describedby="rest_days-error"
                                 value="{{ form.rest_days if form else '' }}"
                                 min="0"
                                 max="999999"
-                        /></label>
+                            />
+                            <span
+                                role="alert"
+                                class="text-[var(--red)]"
+                                id="rest_days-error"
+                                >{{ errors.rest_days if errors else '' }}</span
+                            ></label
+                        >
                     </div>
                 </details>
             </section>

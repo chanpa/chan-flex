@@ -7,6 +7,7 @@ class ProgramCreate(BaseModel):
     name: str
     description: str | None = None
     duration_weeks: int | None = None
+    rest_days: int | None = None
 
 
 def parse_program_form(form: Mapping[str, str]) -> tuple[ProgramCreate | None, dict]:
@@ -30,6 +31,10 @@ def parse_program_form(form: Mapping[str, str]) -> tuple[ProgramCreate | None, d
         except ValueError:
             errors["duration_weeks"] = "Must be a whole number"
 
+    rest = form.get("rest_days", "")
+    if rest and (not rest.isdecimal() or len(rest) > 6):
+        errors["rest_days"] = "Enter 0 to 999999 whole rest days."
+
     if errors:
         return None, errors
 
@@ -38,6 +43,7 @@ def parse_program_form(form: Mapping[str, str]) -> tuple[ProgramCreate | None, d
             name=name,
             description=form.get("description") or None,
             duration_weeks=duration_weeks,
+            rest_days=int(rest) if rest else None,
         ),
         {},
     )

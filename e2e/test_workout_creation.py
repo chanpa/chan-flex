@@ -25,6 +25,7 @@ async def test_person_can_create_and_reopen_a_prescribed_workout(browser, browse
         await page.get_by_label("Workout Name").fill(name)
         await page.get_by_label("Notes (optional)").fill(f"Notes for {name}")
         await page.get_by_role("button", name="Create Workout").click()
+        await page.wait_for_url(re.compile(r"/workouts/[a-f0-9-]{36}$"))
         await page.get_by_role("link", name="Planning Journey").click()
     await expect(page.get_by_role("link", name="1 Upper Day")).to_be_visible()
     await expect(page.get_by_role("link", name="2 Lower Day")).to_be_visible()
@@ -155,6 +156,7 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
         await page.get_by_role("link", name="Add Workout").first.click()
         await page.get_by_label("Workout Name").fill(workout_name)
         await page.get_by_role("button", name="Create Workout").click()
+        await page.wait_for_url(re.compile(r"/workouts/[a-f0-9-]{36}$"))
         await page.get_by_role("link", name=program_name).click()
         await page.get_by_role("link", name=workout_name).click()
         await page.get_by_placeholder("Search exercises...").fill("Playwright Bench")
@@ -263,8 +265,22 @@ async def test_mixed_draft(browser, browser_app):
     assert text.index("Quiet private hold") < text.index("Playwright Bench Press")
 
 
+async def check_saved_history(page, origin):
+    saved = page.url
+    await page.go_back()
+    assert page.url == origin
+    if origin.endswith("/programs"):
+        await expect(
+            page.get_by_role("navigation", name="Library destinations")
+        ).to_be_visible(timeout=1200)
+    await page.go_forward()
+    await expect(page).to_have_url(saved)
+
+
 async def test_apply_workout_template(browser, browser_app):
     page = await signed_in_page(browser, browser_app)
+    await page.goto(browser_app["base_url"] + "/programs")
+    origin = page.url
     await page.goto(browser_app["base_url"] + "/workouts/new")
     await page.get_by_label("Workout Name").fill("Discard this")
     await page.get_by_role("button", name="Use template").click()
@@ -274,6 +290,7 @@ async def test_apply_workout_template(browser, browser_app):
     await page.get_by_label("Sets", exact=True).first.fill("7")
     await page.get_by_role("button", name="Create Workout").click()
     await page.wait_for_url(re.compile(r"/workouts/[a-f0-9-]{36}$"), timeout=5000)
+    await check_saved_history(page, origin)
     await expect(page.locator('[data-strength-target="sets"]').first).to_contain_text(
         "7"
     )
@@ -362,6 +379,7 @@ async def test_program_template_and_library_copy(browser, browser_app):
     await page.get_by_label("Workout Name").fill("Independent source")
     await page.get_by_role("button", name="Create Workout").click()
     await expect(page.get_by_role("heading", name="Independent source")).to_be_visible()
+    await page.wait_for_url(re.compile(r"/workouts/[a-f0-9-]{36}$"))
     source = page.url
     await page.goto(base + "/programs/new")
     await page.get_by_role("button", name="Use template").click()
@@ -375,6 +393,7 @@ async def test_program_template_and_library_copy(browser, browser_app):
     await expect(
         page.get_by_role("button", name=re.compile("Monday Independent source"))
     ).to_be_visible()
+    await check_saved_history(page, source)
     placement = page.get_by_role("link", name=re.compile(r"\d+ Independent source"))
     await placement.click()
     assert page.url != source
@@ -417,6 +436,12 @@ async def test_template_return(browser, browser_app, kind, width):
     await expect(picker.get_by_text("Hide names", exact=True).first).to_be_visible()
     await page.go_back()
     await expect(result).to_be_focused()
+    await page.go_forward()
+    await expect(picker.get_by_role("button", name="Replace draft")).to_be_visible(
+        timeout=2000
+    )
+    await page.go_back()
+    await expect(result).to_be_focused()
     if kind == "Program":
         await expect(picker.get_by_role("searchbox")).to_have_value("Beginner")
     await page.keyboard.press("Escape")
@@ -425,6 +450,8 @@ async def test_template_return(browser, browser_app, kind, width):
 
 async def test_empty_workout_recovery(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(browser_app["base_url"] + "/programs")
+    origin = page.url
     await page.goto(browser_app["base_url"] + "/workouts/new")
     token = await page.locator('[name="draft_id"]').input_value()
     await page.get_by_label("Cover 6").check()
@@ -443,25 +470,56 @@ async def test_empty_workout_recovery(browser, browser_app):
     await page.get_by_label("Incline (%)").fill("2")
     await page.get_by_label("Workout Name").fill("Corrected walk")
     await page.get_by_role("button", name="Create Workout").click()
+    await page.wait_for_url(re.compile(r"/workouts/[a-f0-9-]{36}$"))
     await expect(page.get_by_role("heading", name="Corrected walk")).to_be_visible()
     await expect(page.locator('[style*="var(--cover-5)"]').first).to_be_visible()
+    await check_saved_history(page, origin)
 
 
 @pytest.mark.parametrize("kind", ["Program", "Workout"])
-async def test_back_after_saving_populated_draft(browser, browser_app, kind):
+@pytest.mark.parametrize("private", [False, True])
+async def test_back_after_saving_populated_draft(browser, browser_app, kind, private):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(browser_app["base_url"] + "/programs")
     origin = page.url
-    await page.goto(f"{browser_app['base_url']}/{kind.lower()}s/new")
+    await page.get_by_text("Create", exact=True).click()
+    await page.get_by_role("link", name=f"New {kind}").click()
     name = f"Saved {kind}"
+    child = page
     await page.get_by_label(f"{kind} Name").fill(name)
     if kind == "Program":
         await page.get_by_role("button", name="New Workout").click()
         child = page.frame_locator("#child-editor iframe")
         await child.get_by_label("Workout Name").fill("Scheduled lift")
+    if private:
+        await child.get_by_role("button", name="Add Exercise").click()
+        await child.get_by_role("button", name="New private Exercise").click()
+        editor = child.frame_locator('iframe[title="New private Exercise"]')
+        exercise = f"Private {kind} press"
+        await editor.get_by_label("Exercise Name").fill(exercise)
+        await editor.get_by_label("Equipment category").select_option("bodyweight")
+        create = editor.get_by_role("button", name="Create Exercise")
+        await create.click()
+        await expect(editor.get_by_role("alert")).to_contain_text("valid muscle")
+        await editor.get_by_label("Muscle 1", exact=True).select_option("chest")
+        await create.click()
+        await child.get_by_label("Reps").fill("11")
+    if kind == "Program":
         await child.get_by_role("button", name="Keep in draft").click()
         await page.get_by_label("Mon", exact=True).check()
-    else:
+        recovery = page.get_by_text("Progression, equipment & recovery")
+        await recovery.click()
+        rest = page.get_by_label("Recommended rest days")
+        await rest.fill("2.0")
+        await recovery.click()
+        await page.get_by_role("button", name="Create Program").click()
+        await expect(rest).to_be_visible()
+        await expect(rest).to_have_accessible_description(
+            "Enter 0 to 999999 whole rest days."
+        )
+        await expect(page.get_by_label("Mon", exact=True)).to_be_checked()
+        await rest.fill("2")
+    elif not private:
         await page.get_by_role("button", name="Add Exercise").click()
         await page.get_by_label("Search Exercises").fill("Playwright Bench")
         await page.get_by_role("button", name="Playwright Bench Press").first.click()
@@ -469,22 +527,24 @@ async def test_back_after_saving_populated_draft(browser, browser_app, kind):
     await page.get_by_role("button", name=f"Create {kind}").click()
     await expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
     await page.wait_for_url(re.compile(r"/[a-f0-9-]{36}$"))
-    saved = page.url
-    await page.go_back()
-    assert page.url == origin
-    await page.go_forward()
-    await expect(page).to_have_url(saved)
+    await check_saved_history(page, origin)
     if kind == "Program":
         await expect(
             page.get_by_role("button", name=re.compile("Monday Scheduled lift"))
         ).to_be_visible()
-    else:
+        await page.get_by_role("link", name="1 Scheduled lift").click()
+    if private:
+        await expect(page.locator("main")).to_contain_text(exercise)
+        await expect(page.locator("main")).to_contain_text("× 11 reps")
+    elif kind == "Workout":
         await expect(page.locator("main")).to_contain_text("× 9 reps")
 
 
 @pytest.mark.parametrize("invalid", ["duration", "rest"])
 async def test_empty_program_recovery(browser, browser_app, invalid):
     page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(browser_app["base_url"] + "/programs")
+    origin = page.url
     await page.goto(browser_app["base_url"] + "/programs/new")
     name = f"Recover {invalid}"
     await page.get_by_label("Program Name").fill(name)
@@ -512,6 +572,7 @@ async def test_empty_program_recovery(browser, browser_app, invalid):
         await rest.fill("2")
     await create.click()
     await page.wait_for_url(re.compile(r"/[a-f0-9-]{36}$"))
+    await check_saved_history(page, origin)
     await expect(page.locator(".plan-cover")).to_have_attribute(
         "style", re.compile("--cover-5")
     )

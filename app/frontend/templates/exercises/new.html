@@ -443,6 +443,11 @@
                         >Cancel</a
                     >
                 {% endif %}
+                {% if picker %}
+                    <p role="alert" hidden data-save-error>
+                        Unable to save. Please retry.
+                    </p>
+                {% endif %}
                 <button class="btn-primary" type="submit">
                     Create Exercise
                 </button>
@@ -453,10 +458,7 @@
         function cancelExercise() {
             if (parent === window) location.assign("/exercises");
             else
-                parent.postMessage(
-                    { type: "private-exercise" },
-                    location.origin,
-                );
+                parent.postMessage({ type: "private-exercise" }, window.origin);
         }
         if (window !== parent) {
             document.addEventListener("keydown", (event) => {
@@ -467,6 +469,12 @@
             });
         }
         const builder = document.getElementById("exercise-builder");
+        if (frameElement?.submitExercise) {
+            builder.onsubmit = (event) => {
+                event.preventDefault();
+                frameElement.submitExercise(builder);
+            };
+        }
         const colors = JSON.parse(document.currentScript.dataset.colors);
         const rows = document.getElementById("muscle-rows");
         const activityTypeSelect = document.getElementById("activity_type");
@@ -553,7 +561,7 @@
         }
         builder.addEventListener("input", syncExerciseControls);
         const firstError = document.querySelector(
-            ".exercise-builder [role=alert]",
+            ".exercise-builder [role=alert]:not([hidden])",
         );
         if (firstError) {
             firstError.tabIndex = -1;

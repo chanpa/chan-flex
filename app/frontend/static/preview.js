@@ -119,6 +119,25 @@
 
 // Draft templates stay in the picker. Exercise links use the regular preview
 // dialog above it, so returning leaves the expanded template in place.
+// Forward can revisit a template after Back has disposed its close handler.
+// Reopen it so closing the picker still returns to the original builder entry.
+function restoreTemplate() {
+  const id = history.state?.template;
+  const content = document.getElementById("template-preview");
+  if (!id || !content || content.hasChildNodes()) return;
+  const key = CSS.escape(id);
+  const picker = content.closest("dialog");
+  const trigger = picker.querySelector(
+    `[data-template="${key}"], [data-program="${key}"]`,
+  );
+  if (!trigger) return;
+  if (!picker.open || trigger.parentElement.hidden)
+    document.getElementById("templates").click();
+  trigger.click();
+}
+addEventListener("popstate", restoreTemplate);
+addEventListener("DOMContentLoaded", restoreTemplate);
+
 window.openDraftTemplate = async (trigger, path, id, onReady) => {
   const picker = trigger.closest("dialog");
   const results = trigger.parentElement;
@@ -128,7 +147,7 @@ window.openDraftTemplate = async (trigger, path, id, onReady) => {
   const controller = new AbortController();
   const { signal } = controller;
 
-  history.pushState({ template: true }, "");
+  if (history.state?.template !== id) history.pushState({ template: id }, "");
   addEventListener(
     "popstate",
     (event) => {

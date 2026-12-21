@@ -81,13 +81,10 @@ async def save_program(db, user_id, data, form):
         identity = draft_identity(f"program/{user_id}", form)
         if await db.get(Program, identity):
             return identity
-    rest = form.get("rest_days", "")
     cover = form.get("cover", "0")
     setup = form.get("setup", "")
     if cover not in tuple("012345") or (setup and setup not in SETUP_LABELS):
         raise ValueError("Choose a valid cover and equipment setup.")
-    if rest and (not rest.isdecimal() or len(rest) > 6):
-        raise ValueError("Enter 0 to 999999 whole rest days.")
     program = Program(
         id=identity,
         user_id=user_id,
@@ -95,7 +92,6 @@ async def save_program(db, user_id, data, form):
         cover=int(cover),
         equipment_setup=setup or None,
         progression=form.get("progression") or None,
-        rest_days=int(rest) if rest else None,
         schedule={},
         workouts=[],
     )

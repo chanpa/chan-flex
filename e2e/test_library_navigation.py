@@ -384,6 +384,7 @@ async def test_library_tabs_stay_put_with_long_names(browser, browser_app, width
     name = "Long" * 23 + str(width)
     await page.get_by_label("Program Name").fill(name)
     await page.get_by_role("button", name="Create Program").click()
+    await page.get_by_role("link", name="Add Workout").first.wait_for()
     await expect(page.get_by_role("heading", name=name)).to_be_visible()
     await page.goto(f"{base}/programs")
     tabs = page.get_by_role("navigation", name="Library destinations")

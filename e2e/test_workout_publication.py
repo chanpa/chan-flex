@@ -475,6 +475,7 @@ async def test_remove_supplementary_workout(browser, browser_app):
         .select_option("supplementary")
     )
     await page.get_by_role("button", name="Create Workout").click()
+    await page.wait_for_url(re.compile(r"/workouts/[a-f0-9-]{36}$"))
     await page.get_by_role("link", name="Test rotation").click()
     await expect(page.get_by_text("Supplementary Workouts", exact=True)).to_be_visible()
     await expect(page.locator("[data-workout-number]")).to_have_count(0)

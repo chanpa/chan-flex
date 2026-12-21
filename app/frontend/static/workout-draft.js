@@ -275,7 +275,6 @@
     true,
   );
   form.onsubmit = async (event) => {
-    if (!cancel && !groups.length && !origin.template_id) return;
     event.preventDefault();
     const save = document.querySelector('[form="workout-draft"]');
     if (save.disabled) return;

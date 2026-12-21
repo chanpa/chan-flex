@@ -174,12 +174,6 @@
     });
   };
   form.onsubmit = async (event) => {
-    if (
-      !rows.length &&
-      !fields.program_template.value &&
-      fields.name.value.trim()
-    )
-      return;
     event.preventDefault();
     const save = form.querySelector("button[type=submit]");
     if (save.disabled) return;
@@ -214,7 +208,10 @@
       const { detail } = await res.json();
       if (!detail || typeof detail !== "object") throw Error();
       for (const [key, message] of Object.entries(detail)) {
-        (byId(key + "-error") || error).textContent = message;
+        const alert = byId(key + "-error") || error;
+        alert.textContent = message;
+        const section = alert.closest("details");
+        if (section) section.open = true;
       }
       form
         .querySelector("[role=alert]:not(:empty)")

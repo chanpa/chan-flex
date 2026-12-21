@@ -4,6 +4,8 @@
 
 `test_empty_program_recovery` corrects decimal duration and rest days separately at 390 px, then checks one saved Program with the selected cover, equipment, progression, duration and rest. `test_back_after_saving_populated_draft` returns to Library after saving and reopens the scheduled Monday Workout on Forward.
 
+The populated Program test also submits fractional rest days with recovery collapsed. It checks that the section reopens with the field’s error, Monday stays selected, and Forward restores the saved placement and its private Exercise after correction. The empty Program and template tests check Back and Forward after saving, too.
+
 For #372, `test_nested_program_builder` cancels a preview and a nested edit, corrects a missing name, saves a mixed Program and reopens Current. The editor matches the reference cover and action layout at 390 and 1280 in light and dark. Production adds an expandable settings group and retains account and breadcrumb controls.
 
 `test_pause_resume_current_programs` starts the same suggested placement from Current as on Dashboard, then pauses and resumes a personal Program and a catalog copy. `test_ui_screenshots` captures the Current grid in both themes at both widths with the fixed navigation outside the captured component.
