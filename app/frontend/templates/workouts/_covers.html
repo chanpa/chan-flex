@@ -1,0 +1,14 @@
+<fieldset class="draft-covers">
+    <legend class="sr-only">Cover image</legend>
+    {% for i in range(6) %}
+        <label style="background-image:var(--cover-{{ i }})">
+            <input
+                type="radio"
+                name="cover"
+                value="{{ i }}"
+                aria-label="Cover {{ i+1 }}"
+                {% if cover==i %}checked{% endif %}
+            />
+        </label>
+    {% endfor %}
+</fieldset>

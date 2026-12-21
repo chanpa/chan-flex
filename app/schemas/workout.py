@@ -7,6 +7,7 @@ from app.services.cardio_targets import TARGET_FIELDS
 
 
 class WorkoutCreate(BaseModel):
+    cover: int | None = None
     name: str
     notes: str | None = None
 
@@ -17,7 +18,14 @@ class WorkoutCreate(BaseModel):
             raise ValueError("Name is required")
         if len(name) > 100:
             raise ValueError("Workout name must be at most 100 characters")
-        return cls(name=name, notes=form.get("notes") or None)
+        cover = form.get("cover")
+        if cover is not None and cover not in ("0", "1", "2", "3", "4", "5"):
+            raise ValueError("Choose one of the six covers.")
+        return cls(
+            cover=int(cover) if cover else None,
+            name=name,
+            notes=form.get("notes") or None,
+        )
 
 
 class WorkoutExerciseCreate(BaseModel):

@@ -18,6 +18,7 @@
             method="post"
             action="{{ collection }}/{{ workout.id }}/edit"
         >
+            {% with cover=workout.cover or 0 %}{% include "workouts/_covers.html" %}{% endwith %}
             <div class="workout-fields">
                 <label
                     >Workout Name

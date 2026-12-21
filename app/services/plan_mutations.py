@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,7 @@ from app.services.plan_writes import (
     lock_owned_program,
 )
 from app.services.user_writes import lock_user_writes
+from app.services.workout_drafts import build_draft
 from app.services.workout_editing import WorkoutEditor
 
 
@@ -106,6 +108,8 @@ class PlanMutations:
                     for day, assigned in (program.schedule or {}).items()
                     if assigned != workout_id
                 }
+        if values.cover is not None:
+            editor.workout.cover = values.cover
         editor.workout.name = values.name
         editor.workout.notes = values.notes
         await self.db.commit()
@@ -121,11 +125,26 @@ class PlanMutations:
             raise PlanUnavailable("This program is archived.")
 
         try:
-            values = WorkoutCreate.from_form(submission.fields())
+            fields = submission.fields()
+            if token := fields.get("draft_id"):
+                identity = str(
+                    uuid5(
+                        NAMESPACE_URL, f"workout/{user_id}/{program_id}/{UUID(token)}"
+                    )
+                )
+                if await self.db.get(Workout, identity):
+                    return identity
+            workout = await build_draft(self.db, user_id, fields)
+            if token:
+                workout.id = identity
+            if program:
+                workout.program_id = program.id
+                workout.day_number = len(program.workouts) + 1
+            else:
+                workout.library_user_id = user_id
         except ValueError as exc:
             raise InvalidWorkout(program, str(exc)) from exc
 
-        workout = Workout.create(user_id, program, name=values.name, notes=values.notes)
         role = submission.fields().get("role")
         if role is not None:
             if not program or role not in ("regular", "supplementary"):
