@@ -997,13 +997,14 @@ async def compare_update(client, listing, copy):
 
 
 async def test_missing_revision_keeps_adoption_comparison_available(
-    client, db_session, follower, community_listing
+    client, db_session, follower, catalog_listing
 ):
-    listing = community_listing
+    listing = catalog_listing
     copy = (await client.post(follow_url(listing))).headers["location"]
     listing.revision = 2
     listing.name = "Next edition"
-    listing.snapshot = {**listing.snapshot, "name": listing.name}
+    if isinstance(listing, CommunityProgram):
+        listing.snapshot = {**listing.snapshot, "name": listing.name}
     await db_session.commit()
 
     changes, edits, adoption = await compare_update(client, listing, copy)
@@ -1012,6 +1013,31 @@ async def test_missing_revision_keeps_adoption_comparison_available(
     assert "Added:" not in edits
     assert "Removed: Name: Mixed Plan" in adoption
     assert "Added: Name: Next edition" in adoption
+
+
+async def test_recovered_history_requires_fresh_adoption_review(
+    client, db_session, follower, community_listing
+):
+    listing = community_listing
+    copy = (await client.post(follow_url(listing))).headers["location"]
+    original = listing.snapshot
+    listing.revision = 2
+    listing.name = "Next edition"
+    listing.snapshot = {**original, "name": listing.name}
+    await db_session.commit()
+    assert (await client.post(f"{copy}/archive")).status_code == 303
+    review = await client.post(f"{copy}/restore")
+    assert "Earlier revision unavailable" in review.text
+    token = compact_html(review.text).split('name="review" value="')[1].split('"')[0]
+
+    listing.revisions = [{"revision": 1, "snapshot": original}]
+    await db_session.commit()
+    result = await client.post(
+        f"{copy}/restore", data={"choice": "adopt", "review": token}
+    )
+    assert result.status_code == 409
+    assert "Removed: Name: Mixed Plan" in result.text.split("Your private edits")[0]
+    assert "Restore Program" in (await client.get(copy)).text
 
 
 async def test_partial_revision_distinguishes_empty_workouts_from_missing_goals(
@@ -1870,6 +1896,10 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
     workout = findall(
         f'href="({original}/workouts/[a-f0-9-]+)"', (await client.get(original)).text
     )[0]
+    await client.post(
+        workout + "/edit",
+        data={"name": "Shared lift", "notes": "Warm up first.", "cover": "3"},
+    )
     source = (await client.post(workout + "/save")).headers["location"]
     assert source in (await client.get("/workouts")).text
     copies = []
@@ -1887,6 +1917,7 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
         ).headers["location"]
         copies.append(placement)
         page = (await client.get(placement)).text
+        assert "var(--cover-3)" in page
         assert source in page and "Warm up first." in page
         assert (
             page.index("Dumbbell Bench Press")
@@ -1896,9 +1927,11 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
         assert "0.3 km" in page and "4%" in page
     assert (
         await client.post(
-            copies[0] + "/edit", data={"name": "Local change", "role": "supplementary"}
+            copies[0] + "/edit",
+            data={"name": "Local change", "role": "supplementary", "cover": "1"},
         )
     ).status_code == 303
+    assert "var(--cover-1)" in (await client.get(copies[0])).text
     assert "Local change" in (await client.get(copies[0])).text
     assert 'value="supplementary" selected' in compact_html(
         (await client.get(copies[0])).text
@@ -1911,6 +1944,7 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
         await client.post(source + "/edit", data={"name": "Test", "role": "regular"})
     ).status_code == 422
     for other in (workout, source, copies[1]):
+        assert "var(--cover-3)" in (await client.get(other)).text
         assert "Local change" not in (await client.get(other)).text
     await client.post(source + "/archive")
     assert (

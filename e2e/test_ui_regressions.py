@@ -1,11 +1,12 @@
 import os
-from datetime import datetime, timedelta, timezone
+import re
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 import pytest_asyncio
 from PIL import Image, ImageChops
-from playwright.async_api import expect
+from playwright.async_api import Page, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -20,12 +21,19 @@ from app.db.models import (
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
-ROOT = Path(__file__).resolve().parents[1]
 BASELINES = Path(__file__).with_name("screenshots")
 
 
+VISUAL_TIME = "2026-03-11T12:00:00Z"
+
+
 @pytest.fixture(scope="module")
-def visual_history(browser_app):
+def browser_now():
+    return datetime.fromisoformat(VISUAL_TIME)
+
+
+@pytest.fixture(scope="module")
+def visual_history(browser_app, browser_now):
     """Use a fixed historical range, independent of the rolling dashboard seed."""
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
@@ -33,7 +41,7 @@ def visual_history(browser_app):
         active.name = "Low volume upper and lower body training"
         active.description = "Alternate upper and lower body sessions with two rest days between sessions. Keep each repetition controlled and stop before form breaks down."
         active.created_at = datetime(2024, 1, 3)
-        today = datetime.now(timezone.utc).replace(tzinfo=None)
+        today = browser_now.replace(tzinfo=None)
         active.user.timezone = "UTC"
         active.runs.append(ProgramRun(started_on=today))
         ready = Program(
@@ -91,28 +99,18 @@ def visual_history(browser_app):
 @pytest_asyncio.fixture(loop_scope="session")
 async def ui_page(browser, visual_history):
     base = visual_history["base_url"]
-    fonts = ROOT / "node_modules/@fontsource/barlow/files"
-    css = "".join(
-        f"@font-face {{font-family:Barlow;font-weight:{w};src:url('{base}/static/barlow-latin-{w}-normal.woff2')}}"
-        for w in range(400, 900, 100)
-    )
 
     async def local_assets(route):
-        url = route.request.url
-        if url.startswith("https://fonts.googleapis.com/"):
-            await route.fulfill(
-                content_type="text/css",
-                body=css,
-            )
-        elif url.startswith(base + "/static/barlow-"):
-            await route.fulfill(path=fonts / url.split("/")[-1])
-        elif url.startswith(base):
+        if route.request.url.startswith(base):
             await route.continue_()
         else:
             await route.abort()
 
     page = await browser.new_page(
-        base_url=base, has_touch=True, viewport={"width": 390, "height": 844}
+        base_url=base,
+        timezone_id="UTC",
+        has_touch=True,
+        viewport={"width": 390, "height": 844},
     )
     await page.route("**/*", local_assets)
     await page.context.add_cookies(
@@ -128,7 +126,8 @@ async def ui_page(browser, visual_history):
 
 
 async def compare_image(locator, path):
-    await locator.page.evaluate("document.fonts.ready")
+    page = locator if isinstance(locator, Page) else locator.page
+    await page.evaluate("document.fonts.ready")
     await locator.screenshot(path=path, animations="disabled")
     baseline = BASELINES / path.name
     if os.getenv("UPDATE_UI_SCREENSHOTS") == "1":
@@ -159,6 +158,8 @@ async def test_ui_screenshots(ui_page, visual_history, theme, width, tmp_path):
     await expect(grid.locator("article")).to_have_count(3)
     for label in ("In progress", "Ready to start", "Paused"):
         await expect(grid.get_by_text(label, exact=False).first).to_be_visible()
+    # Capture the entire grid without the fixed phone bar obscuring rows.
+    await page.add_style_tag(content=".main-nav { visibility: hidden }")
     await compare_image(grid, tmp_path / f"programs-{width}-{theme}.png")
     await page.goto(
         f"/progress/exercises?exercise_id={visual_history['exercise_id']}&metric=weight&range=custom&start=2024-01-01&end=2024-12-03"
@@ -167,6 +168,48 @@ async def test_ui_screenshots(ui_page, visual_history, theme, width, tmp_path):
     await expect(chart.locator("polygon.record-gold")).to_have_count(4)
     await chart.evaluate("el => el.parentElement.scrollLeft = el.scrollWidth")
     await compare_image(chart.locator(".."), tmp_path / f"records-{width}-{theme}.png")
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_ui_screenshots_training(
+    ui_page, visual_history, browser_now, theme, width, tmp_path, monkeypatch
+):
+    # Keep the Dashboard and rolling seed on the same UTC Wednesday.
+    monkeypatch.setattr(
+        "app.services.dashboard.local_today", lambda zone: browser_now.date()
+    )
+    monkeypatch.setattr(
+        "app.services.progress.local_today", lambda zone: browser_now.date()
+    )
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    await page.clock.set_fixed_time(VISUAL_TIME)
+    await page.goto("/")
+    await expect(page.get_by_text("Wednesday, 11 March", exact=True)).to_be_visible()
+    await expect(page.get_by_text("Resume", exact=False).first).to_be_visible()
+    await compare_image(page, tmp_path / f"dashboard-{width}-{theme}.png")
+
+    await page.goto("/discover/programs?source=official&q=Beginner")
+    await page.get_by_role("link", name=re.compile("Beginner 5×5")).press("Enter")
+    dialog = page.get_by_role("dialog")
+    await dialog.get_by_text("Workout 01", exact=True).click()
+    await dialog.get_by_text("Show names", exact=True).first.click()
+    await expect(dialog.get_by_role("definition").first).to_contain_text("Quads")
+    await compare_image(page, tmp_path / f"preview-{width}-{theme}.png")
+
+    await page.goto("/workouts/new")
+    await page.get_by_label("Workout Name").fill("Evening training")
+    await page.get_by_label("Cover 4").check()
+    await page.keyboard.press("Tab")
+    await compare_image(page, tmp_path / f"editor-{width}-{theme}.png")
+
+    await page.goto(f"/sessions/{visual_history['active_session_id']}")
+    await expect(
+        page.get_by_role("button", name="Complete set 1").first
+    ).to_be_visible()
+    await compare_image(page, tmp_path / f"logging-{width}-{theme}.png")
 
 
 async def test_phone_keeps_next_set_reachable(ui_page, visual_history):
@@ -183,3 +226,20 @@ async def test_phone_keeps_next_set_reachable(ui_page, visual_history):
         const r = el.getBoundingClientRect();
         return el.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
     }""")
+
+
+@pytest.mark.parametrize("scale", [150, 200])
+async def test_large_text_navigation(ui_page, scale):
+    page = ui_page
+    await page.goto("/progress")
+    await page.add_style_tag(content=f"html {{ font-size: {scale}% !important }}")
+    await page.evaluate("document.fonts.ready")
+    nav = page.get_by_role("navigation", name="Main")
+    for width in (320, 390, 780, 781, 1100, 1101, 1280):
+        await page.set_viewport_size({"width": width, "height": 568})
+        assert await page.evaluate(
+            "document.documentElement.scrollWidth <= innerWidth"
+        ), width
+        for link in await nav.get_by_role("link").all():
+            await expect(link).to_be_in_viewport(ratio=1, timeout=1000)
+            assert await link.evaluate("a => a.scrollWidth <= a.clientWidth"), width

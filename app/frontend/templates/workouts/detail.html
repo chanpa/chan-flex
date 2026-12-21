@@ -13,7 +13,7 @@
         {% set parent = collection ~ '/archived' %}
     {% endif %}
     <div class="top-container">
-        {{ plan_breadcrumb(program, workout.name, parent) }}
+        {{ plan_breadcrumb(program, workout.name, parent ~ library_suffix if program else parent ~ library_return(workout.id), suffix=library_return(program.id) if program else "") }}
     </div>
 
     {% from "workouts/_summary.html" import summary with context %}
@@ -60,6 +60,13 @@
                 >Progress</span
             >
         </a>
+        {% if available and prescription_rows %}
+            <a
+                class="btn-ghost"
+                href="{{ collection }}/{{ workout.id }}/targets"
+                >Next targets</a
+            >
+        {% endif %}
         {% if available and program %}
             <div
                 class="workout-library-actions"
@@ -130,6 +137,14 @@
                 class="bg-surface border border-theme min-w-0"
                 data-workout-position="{{ position }}"
             >
+                {% if options|length > 1 %}
+                    <p
+                        class="accent-text font-bold px-4 sm:px-5 pt-4 wrap-anywhere"
+                    >
+                        Preferred choice ·
+                        {{ selected_options[position].prescribed_name }}
+                    </p>
+                {% endif %}
                 {% for row in options %}
                     {% set we = row.workout_exercise %}
                     {% set first_choice = loop.first %}
@@ -462,7 +477,11 @@
                 <h2 class="display font-bold text-xl sm:text-2xl uppercase">
                     {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
                 </h2>
-                <form method="get" action="/exercises/new">
+                <form
+                    method="get"
+                    action="/exercises/new"
+                    onsubmit="openPrivateExercise(exercise => selectExercise(exercise, true), document.getElementById('exercise-search').value); return false;"
+                >
                     {% if program %}
                         <input
                             type="hidden"
@@ -492,6 +511,7 @@
                         New private Exercise
                     </button>
                 </form>
+                {% include "exercises/_picker.html" %}
                 {% if add_form %}
                     <a class="btn-ghost text-sm" href="{{ request.url.path }}"
                         >Cancel</a
@@ -956,4 +976,5 @@
             </form>
         </div>
     {% endif %}
+    {% include "components/preview.html" %}
 {% endblock %}

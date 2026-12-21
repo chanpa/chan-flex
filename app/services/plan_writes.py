@@ -1,3 +1,6 @@
+import json
+from uuid import UUID, uuid5
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Program, Workout
@@ -15,6 +18,14 @@ class PlanUnavailable(Exception):
 
 class PlanHasActiveSession(Exception):
     pass
+
+
+def draft_identity(scope: str, fields) -> str:
+    """Back can restore a saved token. Only replay an identical submission."""
+    if not all(isinstance(value, str) for value in fields.values()):
+        raise ValueError("Invalid draft fields.")
+    payload = json.dumps([scope, dict(fields)], sort_keys=True)
+    return str(uuid5(UUID(fields["draft_id"]), payload))
 
 
 async def lock_owned_program(

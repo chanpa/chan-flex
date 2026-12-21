@@ -15,7 +15,7 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
-from app.db.models.exercise import Equipment
+from app.db.models.exercise import Equipment, ExerciseMuscle, MuscleGroup, MuscleRole
 from app.dependencies import get_db
 from tests.html_helpers import compact_html, selection_id
 
@@ -563,6 +563,14 @@ async def test_setup_defaults_resume_switch_and_remember_only_compatible_work(
                 category=item["exercise"].category,
                 equipment=Equipment.DUMBBELL,
                 requirements=items,
+                muscles=[
+                    ExerciseMuscle(
+                        muscle=MuscleGroup.BICEPS
+                        if name == "Curl"
+                        else MuscleGroup.CHEST,
+                        role=MuscleRole.PRIMARY,
+                    )
+                ],
             ),
             position=1,
             option_index=index,
@@ -595,6 +603,10 @@ async def test_setup_defaults_resume_switch_and_remember_only_compatible_work(
         return url, page
 
     await client.post(settings, data={"setup": "dumbbell"})
+    detail = path.removesuffix("/start")
+    preview = compact_html((await client.get(detail)).text)
+    assert 'href="/static/anatomy.svg#chest" style="fill: #ef4444"' in preview
+    assert 'href="/static/anatomy.svg#biceps" style="fill: #ffffff"' in preview
     url, page = await start(press)
     assert unknown.id in page and first.id in page
     assert (
@@ -620,5 +632,8 @@ async def test_setup_defaults_resume_switch_and_remember_only_compatible_work(
     assert history.status_code == 200
     assert "Regression Exercise" not in history.text and "Skipped" not in history.text
     await client.post(settings, data={"setup": "dumbbell"})
+    preview = compact_html((await client.get(detail)).text)
+    assert 'href="/static/anatomy.svg#chest" style="fill: #ffffff"' in preview
+    assert 'href="/static/anatomy.svg#biceps" style="fill: #ef4444"' in preview
     _, page = await start(curl)
     assert 'placeholder="12.0"' in page

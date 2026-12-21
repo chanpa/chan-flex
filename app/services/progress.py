@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.repositories.exercise_repo import visible_to
-from app.repositories.workout_repo import owned_workouts
+from app.repositories.workout_repo import WorkoutRepository, owned_workouts
 from app.db.models import (
     Exercise,
     Program,
@@ -213,11 +213,52 @@ class ProgressService:
                 qualifying_finish(user_id),
             )
         )
+        dates = [_local_date(finish, zone_name) for finish in finishes]
+        weeks = Counter(day - timedelta(days=day.weekday()) for day in dates)
+        monday = today - timedelta(days=today.weekday())
+        trend = [
+            (start, weeks[start])
+            for start in (monday - timedelta(weeks=i) for i in reversed(range(8)))
+        ]
         return {
             "timezone_name": zone_name,
-            **_activity_calendar(
-                (_local_date(finish, zone_name) for finish in finishes), today
-            ),
+            "weekly_trend": trend,
+            "week_span": timedelta(days=6),
+            **_activity_calendar(dates, today),
+        }
+
+    async def training_week(self, user_id: str, today: date, zone: str) -> dict:
+        monday = today - timedelta(days=today.weekday())
+        days = {monday + timedelta(days=i): [] for i in range(7)}
+        sessions = await self.session.scalars(
+            select(WorkoutSession)
+            .where(
+                qualifying_finish(user_id),
+                WorkoutSession.finished_at >= _local_midnight_utc(monday, zone),
+                WorkoutSession.finished_at
+                < _local_midnight_utc(today + timedelta(days=1), zone),
+            )
+            .options(
+                selectinload(WorkoutSession.workout), selectinload(WorkoutSession.sets)
+            )
+            .order_by(WorkoutSession.finished_at.desc(), WorkoutSession.id)
+        )
+        minutes = 0
+        loads = []
+        for session in sessions:
+            days[_local_date(session.finished_at, zone)].append(session)
+            minutes += session.duration_minutes or 0
+            loads.extend(
+                row.weight_kg * row.reps_completed
+                for row in session.sets
+                if row.completed
+                and row.weight_kg is not None
+                and row.reps_completed is not None
+            )
+        return {
+            "days": days,
+            "minutes": minutes,
+            "volume": sum(loads) if loads else None,
         }
 
     async def get_overview(
@@ -417,15 +458,18 @@ class ProgressService:
         focus_sessions = []
         focus_session_dates = {}
         if focus_start and focus_end:
+            # A calendar day is independent of the range. A bar may represent
+            # only part of its first or last week or month.
+            source = dated if focus_start == focus_end else filtered
             focus_sessions = [
                 session
-                for session, finished in dated
+                for session, finished in source
                 if focus_start <= finished <= focus_end
             ]
             focus_sessions.sort(key=lambda session: session.finished_at, reverse=True)
             focus_session_dates = {
                 session.id: finished
-                for session, finished in dated
+                for session, finished in source
                 if focus_start <= finished <= focus_end
             }
 
@@ -748,6 +792,9 @@ class ProgressService:
             "metric_options": metric_options,
             "unit": self._program_metric_unit(metric),
             "points": points,
+            "recorded_totals": _recorded_totals(
+                [point for point in points if point["session_count"]], metric_options
+            ),
             "total_sessions": len(filtered),
             "has_matches": bool(filtered),
             "focus_start": focus_start,
@@ -994,6 +1041,10 @@ class ProgressService:
             result["review_resistance"] = bool(
                 await resistance_reviews(self.session, user_id, {selected_exercise.id})
             )
+            if result["review_resistance"]:
+                result["resistance_options"] = await WorkoutRepository(
+                    self.session
+                ).resistance_options(user_id, selected_exercise.id)
             result["hold_summary"] = {
                 "hold_time": sum(p["hold_time"] for p in points),
                 "hold_sets": sum(p["hold_sets"] for p in points),
@@ -1241,6 +1292,7 @@ class ProgressService:
             "workouts": workouts,
             "workout": workout,
             "attempts": attempts,
+            "recorded_totals": _recorded_totals(attempts, metric_options),
             "metric": metric,
             "metric_label": WORKOUT_METRIC_LABELS[metric],
             "metric_options": metric_options,
@@ -1343,6 +1395,18 @@ def _workout_metric_display(metric: str, value: float | int | None) -> str:
     if metric == "duration":
         return f"{value} min"
     return str(value)
+
+
+def _recorded_totals(rows: list[dict], options: dict[str, str]) -> dict[str, str]:
+    totals = {}
+    for key in options:
+        values = [row["values"].get(key) for row in rows]
+        recorded = [value for value in values if value is not None]
+        if recorded:
+            totals[key] = _workout_metric_display(
+                "duration" if key == "time" else key, sum(recorded)
+            )
+    return totals
 
 
 def _session_exercise_counts(session: WorkoutSession) -> list[tuple[str, int]]:

@@ -404,3 +404,18 @@ async def test_workout_progress_rejects_another_persons_workout(client, db_sessi
 
     assert response.status_code == 404
     assert "Private Workout" not in response.text
+
+
+@pytest.mark.asyncio
+async def test_progress_distinguishes_repeated_placements(
+    client, db_session, workout_with_exercise
+):
+    placed = workout_with_exercise["workout"]
+    db_session.add(
+        Workout(program_id=placed.program_id, day_number=2, name=placed.name)
+    )
+    await db_session.commit()
+    response = await client.get(f"/progress/workouts?workout_id={placed.id}")
+    labels = compact_html(response.text)
+    for position in (1, 2):
+        assert f"Regression Program · Regression Workout · #{position}" in labels

@@ -1,0 +1,36 @@
+<form
+    method="post"
+    action="/settings/hold"
+    class="grid gap-3"
+    id="hold-preferences"
+    autocomplete="off"
+>
+    <label for="hold-seconds" class="font-semibold"
+        >Default hold preparation</label
+    >
+    <select id="hold-seconds" name="seconds" class="input-field" required>
+        {% for seconds in current_user.hold_preparations %}
+            <option
+                value="{{ seconds }}"
+                {% if seconds == hold_seconds|default(current_user.hold_preparation) %}selected{% endif %}
+            >
+                {{ seconds }} seconds
+            </option>
+        {% endfor %}
+    </select>
+    <label class="flex items-center gap-2 min-h-11"
+        ><input
+            type="checkbox"
+            name="cues"
+            {% if hold_cues|default(current_user.timer_cues) %}checked{% endif %}
+        />
+        Sound and vibration cues</label
+    >
+    <p class="text-sm text-muted">
+        At hold start, target and end of rest, where supported.
+    </p>
+    <p class="text-sm" role="status">{{ hold_error|default("") }}</p>
+    <div>
+        <button type="submit" class="btn-primary">Save timer settings</button>
+    </div>
+</form>

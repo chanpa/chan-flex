@@ -4,94 +4,86 @@
 
 {% block content %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
-    <div class="top-container">
-        {{ plan_breadcrumb(program, "New Workout", parent) }}
-    </div>
-
-    <div class="mb-6 sm:mb-10">
-        <p class="tag accent-text mb-2">
-            {{ program.name if program else "Workouts" }}
-        </p>
-        <h1
-            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
-        >
-            New Workout
-        </h1>
-    </div>
-
-    <div
-        class="{% if program %}
-            grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12 items-start
-        {% endif %}"
-    >
-        <div class="lg:col-span-3 max-w-xl">
-            {% if program %}
-                <h2 class="display font-bold text-xl mb-5">
-                    Create in this Program
-                </h2>
+    {% set cover=form.cover|default(0)|int %}
+    <div class="workout-builder {% if nested %}nested-builder{% endif %}">
+        <div class="flex justify-between gap-3 items-center mb-5">
+            {% if nested %}
+                <span>Program / Workout</span>
+            {% else %}
+                {{ plan_breadcrumb(program,"New Workout",parent) }}
             {% endif %}
-            <form
-                method="post"
-                action="{{ collection }}"
-                class="space-y-5 sm:space-y-6"
+            <button
+                type="button"
+                class="accent-text font-bold shrink-0"
+                id="templates"
             >
-                <div>
-                    <label class="tag text-muted block mb-2" for="name"
-                        >Workout Name</label
-                    >
-                    <input
-                        type="text"
-                        id="name"
+                Use template
+            </button>
+        </div>
+        <form
+            id="workout-draft"
+            method="post"
+            action="{{ collection }}"
+            data-measurements="{{ measurements|default({})|tojson|forceescape }}"
+        >
+            <input type="hidden" name="draft_id" value="{{ draft_id }}" />
+            <header class="draft-hero">
+                <p class="tag">
+                    {{ "Program workout" if program or nested else "Standalone workout" }}
+                </p>
+                <h1 class="display">New Workout</h1>
+                <p id="draft-count">0 exercises</p>
+                {% include "workouts/_covers.html" %}
+            </header>
+            <section class="panel grid gap-4">
+                <label
+                    >Workout Name<input
+                        class="input-field"
+                        required
+                        maxlength="100"
                         name="name"
-                        class="input-field"
-                        placeholder="e.g. Push Day A"
+                        id="name"
                         value="{{ form['name'] if form else '' }}"
-                    />
-                    {% if errors and errors['name'] %}
-                        <p class="tag text-[var(--color-red-400)] mt-1.5">
-                            {{ errors['name'] }}
-                        </p>
-                    {% endif %}
-                </div>
-                <div>
-                    <label class="tag text-muted block mb-2" for="notes"
-                        >Notes
-                        <span class="text-faint normal-case font-normal ml-1"
-                            >(optional)</span
-                        ></label
-                    >
-                    <textarea
-                        id="notes"
-                        name="notes"
-                        rows="2"
+                        placeholder="e.g. Push day A"
+                /></label>
+                <label
+                    >Notes (optional)<textarea
                         class="input-field"
-                        placeholder="e.g. Upper body focus, keep rest periods short"
+                        rows="2"
+                        name="notes"
+                        id="notes"
+                        placeholder="Equipment, warm-up or technique cues…"
                     >
 {{ form['notes'] if form else '' }}</textarea
                     >
-                </div>
-                {% if program %}
-                    {% with role=form.role if form else "regular" %}
-                        {% include "workouts/_role.html" %}
-                    {% endwith %}
-                {% endif %}
-                <div
-                    class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
-                >
+                </label>
+                {% if program or nested %}{% with role=form.role if form else "regular" %}{% include "workouts/_role.html" %}{% endwith %}{% endif %}
+            </section>
+            <section class="panel">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <h2 class="display text-2xl">
+                        Exercises
+                        <span class="text-muted" id="exercise-count">0</span>
+                    </h2>
                     <button
-                        type="submit"
-                        class="btn-primary py-4 px-10 text-lg text-center"
+                        class="btn-primary"
+                        type="button"
+                        id="add-choice"
+                        disabled
                     >
-                        Create Workout
+                        + Add Exercise
                     </button>
-                    <a
-                        href="{{ parent }}"
-                        class="btn-ghost text-center py-4 px-6"
-                        >Cancel</a
-                    >
                 </div>
-            </form>
-        </div>
+                <div class="draft-empty">
+                    <span aria-hidden="true">＋</span
+                    ><strong>Choose your first exercise</strong>
+                    <p class="text-muted">
+                        Mix strength, timed holds and cardio in training order.
+                    </p>
+                </div>
+                <div id="positions"></div>
+            </section>
+        </form>
         {% if program %}
             <aside
                 class="lg:col-span-2 min-w-0 border border-theme p-5 sm:p-6 space-y-6"
@@ -165,5 +157,70 @@
                 </section>
             </aside>
         {% endif %}
+
+        <footer class="draft-actions mobile-actions">
+            <p role="alert" id="draft-error">
+                {{ errors.name if errors else '' }}
+            </p>
+            <button type="button" id="undo" class="accent-text" hidden>
+                Undo removal
+            </button>
+            {% if nested %}
+                <button id="cancel-draft" type="button" class="btn-ghost">
+                    Cancel
+                </button>
+            {% else %}
+                <a class="btn-ghost" href="{{ parent }}">Cancel</a>
+            {% endif %}
+            <button class="btn-primary" type="submit" form="workout-draft">
+                {{ "Keep in draft" if nested else "Create Workout" }}
+            </button>
+        </footer>
     </div>
+    <dialog
+        class="draft-picker"
+        id="choose-template"
+        aria-label="Workout templates"
+    >
+        <button class="btn-ghost" onclick="this.closest('dialog').close()">
+            Cancel
+        </button>
+        <div id="template-list">
+            <h2 class="display text-2xl my-4">Use a template</h2>
+            {% for item in templates %}
+                <button
+                    type="button"
+                    class="draft-result"
+                    data-template="{{ item.id }}"
+                >
+                    Preview {{ item.snapshot.workouts[0].name }} ·
+                    {{ item.snapshot.display_name }}
+                </button>
+            {% else %}
+                No templates available.
+            {% endfor %}
+        </div>
+        <div id="template-preview"></div>
+    </dialog>
+    <dialog class="draft-picker" id="choose-exercise" aria-label="Exercises">
+        <div class="flex gap-2 items-center justify-between mb-4">
+            <button class="btn-ghost" onclick="this.closest('dialog').close()">
+                Cancel
+            </button>
+            <button type="button" id="private-choice" class="accent-text">
+                New private Exercise
+            </button>
+        </div>
+        <input
+            class="input-field"
+            aria-label="Search Exercises"
+            placeholder="Search Exercises"
+            type="search"
+            autofocus
+        />
+        <div id="draft-results"></div>
+    </dialog>
+    {% include "exercises/_picker.html" %}
+    {% include "components/preview.html" %}
+    <script src="/static/workout-draft.js?v={{ asset_versions['workout-draft.js'] }}"></script>
 {% endblock %}

@@ -21,7 +21,8 @@ async def test_workout_publication_is_independent_and_private(
 ):
     path = (
         await client.post(
-            "/workouts", data={"name": "Short lift", "notes": "Brace first"}
+            "/workouts",
+            data={"name": "Short lift", "notes": "Brace first", "cover": "5"},
         )
     ).headers["location"]
     publish = path + "/publish"
@@ -38,7 +39,7 @@ async def test_workout_publication_is_independent_and_private(
     assert response.status_code == 303
     link = response.headers["location"]
     assert link in (await client.get("/workouts/published")).text
-    await client.post(path + "/edit", data={"name": "Secret edits"})
+    await client.post(path + "/edit", data={"name": "Secret edits", "cover": "2"})
     assert (await client.post(publish, data=form)).status_code == 409
     reader = User(google_id="reader", email="reader@example.org")
     db_session.add(reader)
@@ -49,6 +50,11 @@ async def test_workout_publication_is_independent_and_private(
     for value in ("Coach Jo", "Short lift", "Warm up", "Twice weekly", "Brace first"):
         assert value in page
     assert "Secret edits" not in page and path not in page
+    assert "var(--cover-5)" in page
+    copied = (await client.post(link + "/copy", data={"revision": "1"})).headers[
+        "location"
+    ]
+    assert "var(--cover-5)" in (await client.get(copied)).text
     assert "workout-muscle-map" not in page
     assert link not in (await client.get("/workouts/published")).text
     assert (await client.get(publish)).status_code == 404
@@ -162,6 +168,10 @@ async def test_private_workout_alternative_requires_current_consent(
     form["preview_digest"] = digest(await client.post(url + "/preview", data=details))
     result = await client.post(url, data=form)
     public = (await client.get(result.headers["location"])).text
+    personal = compact_html((await client.get(f"/workouts/{workout.id}")).text)
+    assert 'href="/static/anatomy.svg#chest" style="fill: #facc15"' in personal
+    assert "Includes all alternatives" in public
+    assert "Show names" in public
     assert 'href="/static/anatomy.svg#chest" style="fill: #ef4444"' in compact_html(
         public
     )
@@ -253,6 +263,8 @@ async def test_reports_and_copies_across_workout_revisions(
     )
     assert "Open your Workout" in author_page
     assert (await client.post(link + "/save")).status_code == 409
+    catalog = (await client.get("/discover/workouts?source=community")).text
+    assert link in catalog and 'aria-label="Bookmark ' not in catalog
     assert (
         await client.post(link + "/copy", data={"revision": "1"})
     ).status_code == 409

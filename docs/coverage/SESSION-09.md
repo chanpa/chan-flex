@@ -4,7 +4,7 @@
 
 `test_mobile_hold_and_cardio` starts cardio to pause a resumed hold, then starts the opposite side to pause cardio.
 
-The mixed mobile session switches between repeated timers, reloads while running, navigates away while paused, then resumes and stops to review the duration.
+`test_mobile_mixed_session_records_repeated_cardio_and_strength` checks the timer advances toward a 900-second target while a distance-only occurrence omits the time bar. After reload, reopening and Resume, the training bar links to the running occurrence even when the exercise names match. The mixed mobile session switches between repeated timers, reloads while running, navigates away while paused, then resumes and stops to review the duration.
 
 ## Other evidence and remaining checks
 

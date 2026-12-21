@@ -1,80 +1,121 @@
 {% extends "base.html" %}
 {% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
 {% block content %}
-    {% set back = "/workouts/published" if from_published else "/workouts/saved" if filters.from_saved else "/discover/workouts" ~ suffix %}
-    <div class="top-container flex-wrap gap-3">
-        <nav class="breadcrumbs min-w-0" aria-label="Breadcrumb">
-            {% if from_published or filters.from_saved %}
-                / <a href="/programs">Library</a> /
-                <a href="{{ back }}"
-                    >{{ "Published Workouts" if from_published else "Saved Workouts" }}</a
+    {% set back = "/workouts/published" ~ library_return(listing.id) if from_published else "/workouts/saved" ~ library_return(listing.id) if filters.from_saved else "/discover/workouts" ~ suffix %}
+    {% set path = "/discover/workouts/" ~ listing.id %}
+    {% set own_listing = listing.author_id == current_user.id %}
+    <div
+        data-preview
+        {% if own_listing and not saved %}data-bookmark-disabled{% endif %}
+        class="workout-sheet"
+    >
+        <div class="preview-head">
+            <strong role="heading" aria-level="1" id="workout-title"
+                >{{ workout.name }}</strong
+            ><button type="button" aria-label="Close" data-close>×</button>
+        </div>
+        <div class="preview-body wrap-anywhere">
+            <div class="top-container flex-wrap gap-3">
+                <nav class="breadcrumbs min-w-0" aria-label="Breadcrumb">
+                    {% if from_published or filters.from_saved %}
+                        / <a href="/programs">Library</a> /
+                        <a href="{{ back }}"
+                            >{{ "Published Workouts" if from_published else "Saved Workouts" }}</a
+                        >
+                    {% else %}
+                        / <a href="/discover">Discover</a> /
+                        <a href="{{ back }}">Workouts</a>
+                    {% endif %}
+                    /
+                    <span
+                        class="breadcrumb-active wrap-anywhere"
+                        aria-current="page"
+                        >{{ workout.name }}</span
+                    >
+                </nav>
+                <a
+                    class="btn-ghost shrink-0 text-xs sm:text-sm px-3 sm:px-4"
+                    href="{{ back }}"
+                    >{{ 'Back to Published' if from_published else 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
                 >
-            {% else %}
-                / <a href="/discover">Discover</a> /
-                <a href="{{ back }}">Workouts</a>
+            </div>
+            {% from "workouts/_summary.html" import summary with context %}
+            {% set source = "Community" if listing.author_id else "Official" %}
+            <header class="mb-5 sm:mb-6">
+                {% call summary(workout, source, workout.positions|length) %}
+                    <p class="text-muted mt-3 text-sm">
+                        By {{ snapshot.display_name }} · Revision
+                        {{ listing.revision }}
+                    </p>
+                    {% if not own_listing or saved %}
+                        <form
+                            method="post"
+                            data-bookmark
+                            action="{{ path }}/{{ 'unsave' if saved else 'save' }}{{ suffix }}"
+                        >
+                            <button
+                                class="preview-bookmark"
+                                aria-pressed="{{ 'true' if saved else 'false' }}"
+                                title="Follow updates in Saved Workouts"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M5 3h14v18l-7-5-7 5z" />
+                                </svg>
+                                {{ 'Remove bookmark' if saved else 'Save for later' }}
+                            </button>
+                        </form>
+                    {% endif %}
+                    {% if filters.setup in setups %}
+                        <p class="text-sm font-bold mt-2">
+                            {{ 'Fits' if fits else 'Cannot confirm fit for' }}
+                            {{ setups[filters.setup] }}
+                        </p>
+                    {% endif %}
+                {% endcall %}
+            </header>
+            {% include "workouts/_publication_info.html" %}
+            {% for choices in workout.positions %}
+                {% set position = loop.index %}
+                {% include "workouts/_preview_position.html" %}
+            {% endfor %}
+            {% include "workouts/_catalog_actions.html" %}
+            {% if can_report %}
+                {% from "components/publication.html" import report %}
+                {{ report("Workout", "/discover/workouts/" ~ listing.id ~ "/report" ~ suffix, listing.revision, reported) }}
             {% endif %}
-            /
-            <span class="breadcrumb-active wrap-anywhere" aria-current="page"
-                >{{ workout.name }}</span
-            >
-        </nav>
-        <a
-            class="btn-ghost shrink-0 text-xs sm:text-sm px-3 sm:px-4"
-            href="{{ back }}"
-            >{{ 'Back to Published' if from_published else 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
-        >
-    </div>
-    {% from "workouts/_summary.html" import summary with context %}
-    {% set source = "Community" if listing.author_id else "Official" %}
-    <header class="mb-5 sm:mb-6">
-        {% call summary(workout, source, workout.positions|length) %}
-            <p class="text-muted mt-3 text-sm">
-                By {{ snapshot.display_name }} · Revision {{ listing.revision }}
-            </p>
-            {% if filters.setup in setups %}
-                <p class="text-sm font-bold mt-2">
-                    {{ 'Fits' if fits else 'Cannot confirm fit for' }}
-                    {{ setups[filters.setup] }}
-                </p>
+        </div>
+        <div class="preview-actions">
+            <button type="button" data-close>Back</button>
+            {% if not own_listing and not retired %}
+                <button
+                    class="btn-ghost"
+                    form="personal-copy"
+                    aria-label="Create personal copy"
+                >
+                    Copy to Library
+                </button>
             {% endif %}
-        {% endcall %}
-    </header>
-    {% include "workouts/_publication_info.html" %}
-    {% for choices in workout.positions %}
-        {% set position = loop.index %}
-        {% include "workouts/_preview_position.html" %}
-    {% endfor %}
-    {% include "workouts/_catalog_actions.html" %}
-    {% if can_report %}
-        {% if reported %}
-            <p class="mt-6" role="status">Report submitted. Thank you.</p>
-        {% else %}
-            <details class="mt-8 border-t border-theme pt-5">
-                <summary class="cursor-pointer text-muted">
-                    Report inappropriate Workout
-                </summary>
+            {% if workout.positions and not retired %}
                 <form
+                    class="workout-start"
                     method="post"
-                    class="mt-5 space-y-4"
-                    action="/discover/workouts/{{ listing.id }}/report{{ suffix }}"
+                    action="{{ path }}/start"
                 >
                     <input
                         type="hidden"
                         name="revision"
                         value="{{ listing.revision }}"
                     />
-                    <label class="block"
-                        >Reason<textarea
-                            class="input-field block resize-y"
-                            rows="4"
-                            name="reason"
-                            required
-                            maxlength="2000"
-                        ></textarea>
-                    </label>
-                    <button class="btn-ghost">Submit report</button>
+                    <div>
+                        <h2>Independent session</h2>
+                        <p>Your Program schedule stays the same.</p>
+                    </div>
+                    <button class="btn-primary">
+                        {{ 'Train independently' if matches else 'Start workout' }}
+                    </button>
                 </form>
-            </details>
-        {% endif %}
-    {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    {% include "components/preview.html" %}
 {% endblock %}

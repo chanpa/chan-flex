@@ -1,12 +1,33 @@
-{% macro navigation(active, mobile=false) %}
-    <nav
-        class="{{ 'flex flex-col p-3' if mobile else 'hidden lg:flex items-center gap-1' }}"
-    >
+{% macro navigation(active) %}
+    <nav aria-label="Main" class="main-nav">
         {% for page, href in [('dashboard','/'),('library','/programs'),('progress','/progress'),('sessions','/sessions'),('discover','/discover/programs')] %}
             <a
                 href="{{ href }}"
                 class="nav-link"
                 {% if active == page %}aria-current="page"{% endif %}
+            >
+                <svg
+                    aria-hidden="true"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                >
+                    <path
+                        d="{{
+                            {
+                                'dashboard': 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+                                'library': 'M4 4v16 M8 4v16 M12 4v16 M16 5l4 15',
+                                'progress': 'M3 18l6-7 4 4 8-10m-7 0h7v7',
+                                'sessions': 'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2',
+                                'discover': 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M16 8l-2 6-6 2 2-6z'
+                            }[page]
+                        }}"
+                    /></svg
                 >{{ page|capitalize }}</a
             >
         {% endfor %}

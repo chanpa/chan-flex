@@ -1,0 +1,16 @@
+<div
+    class="my-4"
+    data-snapshot="{{ snapshot|tojson|forceescape }}"
+    data-revision="{{ listing.revision }}"
+>
+    {% include "programs/_preview_summary.html" %}
+    {% if snapshot.progression %}
+        <p class="mb-4 whitespace-pre-line">{{ snapshot.progression }}</p>
+    {% endif %}
+    {% include "programs/_preview_workouts.html" %}
+</div>
+<p class="my-3">
+    Replace all details, Workouts and schedules with an editable copy. Nothing
+    is saved until you create the Program.
+</p>
+<button type="button" class="btn-primary" id="replace">Replace draft</button>

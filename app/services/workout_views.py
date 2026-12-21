@@ -13,6 +13,7 @@ from app.services.cardio_targets import (
 )
 from app.services.equipment import describe_requirements
 from app.services.exercise_revisions import prescribed_exercise, official_id
+from app.services.workout_prescriptions import preferred_options
 from app.services.muscles import MUSCLE_ROLE_COLORS
 from app.services.published_workouts import PublishedWorkout
 
@@ -40,27 +41,39 @@ def workout_set_total(workout: Workout | PublishedWorkout) -> int | None:
     return sum(value or 0 for value in by_position.values()) or None
 
 
-def build_workout_muscle_colors(
-    workout_exercises: Iterable[WorkoutExercise],
-) -> dict[str, str]:
-    return _muscle_colors(
+def personal_choices(
+    workout: Workout, history: list[tuple[str, list[str]]], setup: str | None
+) -> dict:
+    first = {}
+    groups = {
+        row.id: first.setdefault(row.position, row.id) for row in workout.exercises
+    }
+    preferred = preferred_options(groups, history, workout.exercises, setup)
+    selected = {
+        row.position: row
+        for row in workout.exercises
+        if row.id == preferred.get(groups[row.id], groups[row.id])
+    }
+    muscles = _muscle_map(
         (target.muscle, target.role)
-        for row in workout_exercises
+        for row in selected.values()
+        if not is_cardio_prescription(row)
         for target in prescribed_exercise(row).muscles
     )
+    return {"selected_options": selected, **muscles}
 
 
-def published_muscle_colors(workout: PublishedWorkout) -> dict[str, str]:
-    return _muscle_colors(
+def published_muscles(workout: PublishedWorkout) -> dict:
+    return _muscle_map(
         (MuscleGroup(muscle), MuscleRole(role))
         for choices in workout.positions
         for option in choices
-        if option.exercise
+        if option.exercise and option.exercise.get("exercise_type") != "cardio"
         for muscle, role in option.exercise.get("muscles", {}).items()
     )
 
 
-def _muscle_colors(targets: Iterable[tuple[MuscleGroup, MuscleRole]]) -> dict[str, str]:
+def _muscle_map(targets: Iterable[tuple[MuscleGroup, MuscleRole]]) -> dict:
     roles: dict[MuscleGroup, MuscleRole] = {}
     for muscle, role in targets:
         if (
@@ -71,8 +84,14 @@ def _muscle_colors(targets: Iterable[tuple[MuscleGroup, MuscleRole]]) -> dict[st
     if not roles:
         return {}
     return {
-        muscle.value: MUSCLE_ROLE_COLORS.get(roles.get(muscle), "#ffffff")
-        for muscle in MuscleGroup
+        "muscle_colors": {
+            muscle.value: MUSCLE_ROLE_COLORS.get(roles.get(muscle), "#ffffff")
+            for muscle in MuscleGroup
+        },
+        "role_names": {
+            role.value: sorted(m.value for m in roles if roles[m] == role)
+            for role in MUSCLE_ROLE_PRIORITY
+        },
     }
 
 

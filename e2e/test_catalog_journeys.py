@@ -56,11 +56,13 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
             )
         ).to_be_visible()
         await open_section(page, width, "Discover")
+        await page.wait_for_load_state("domcontentloaded")
         await (
             page.get_by_role("link")
             .filter(has=page.get_by_role("heading", name=name, exact=True))
             .click()
         )
+        await expect(page.get_by_role("dialog")).to_be_visible()
         preview = page.url
         follow = page.get_by_role("button", name="Follow Program", exact=True)
         await assert_preview_actions_share_row(page, follow)
@@ -447,7 +449,9 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await viewer_page.goto(base_url + "/programs/saved")
         await expect(viewer_page.get_by_text("Unavailable")).to_have_count(0)
         await viewer_page.goto(f"{base_url}/discover/programs/{listing_id}")
-        await expect(viewer_page.get_by_text("Revision 4")).to_be_visible()
+        await expect(
+            viewer_page.get_by_text("Community · Browser Author · Revision 4")
+        ).to_be_visible()
         await expect(
             viewer_page.get_by_role("link", name="Already following")
         ).to_be_visible()
@@ -468,7 +472,20 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await expect(
             viewer_page.get_by_text("Adopting clears your private schedule")
         ).to_be_visible()
-        await expect(viewer_page.get_by_text("Your private edits")).to_be_visible()
+        await expect(
+            viewer_page.get_by_role("region", name="Your private edits")
+        ).to_contain_text("Personal tempo")
+        await expect(
+            viewer_page.get_by_role(
+                "region", name="What adopting would change in your plan"
+            )
+        ).to_contain_text("Version three notes")
+        await expect(
+            viewer_page.get_by_role("group", name="Start a new Run")
+        ).to_contain_text("Both choices keep your earlier Runs and history.")
+        assert await viewer_page.evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth"
+        )
         await expect(
             viewer_page.get_by_text(
                 "Added: Workout 1 · Day One · Notes: Personal tempo", exact=True
@@ -541,6 +558,7 @@ async def test_exercise_bookmark_and_filtered_return(browser, browser_app, width
     )
     await page.goto(filtered)
     await page.get_by_role("link", name="Playwright Bench Press").click()
+    breadcrumb = page.get_by_role("dialog").get_by_role("navigation", name="Breadcrumb")
     await expect(breadcrumb).to_contain_text("Discover")
     filtered_detail = detail + "?" + filtered.split("?", 1)[1]
     await expect(page).to_have_url(filtered_detail)
@@ -641,3 +659,256 @@ async def test_program_exercise_approval(browser, browser_app):
     await page.get_by_role("link", name="View listing").click()
     await published.click()
     await expect(page).to_have_url(base + "/exercises/published")
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_discover_scopes_and_return(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    page.set_default_timeout(4000)
+    await page.goto(
+        browser_app["base_url"] + "/discover/exercises?limit=1&search=Playwright"
+    )
+    await page.get_by_role("button", name="Strength", exact=True).click()
+    await page.get_by_role("button", name="Filters", exact=True).click()
+    await page.get_by_label("Source", exact=True).select_option("community")
+    await page.get_by_role("button", name="Apply filters").click()
+    await expect(page.get_by_text("No exercises found")).to_be_visible()
+    await page.get_by_role("button", name="Remove Source").click()
+    await page.get_by_role("link", name="Next").click()
+    await page.get_by_role("button", name="List view").click()
+    result = page.get_by_role("link", name="Playwright Bench Press")
+    await result.click()
+    await (
+        page.get_by_role("navigation", name="Breadcrumb")
+        .get_by_role("link", name="Exercises")
+        .click()
+    )
+    await expect(result).to_be_focused()
+    await expect(page.get_by_role("button", name="List view")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    await expect(
+        page.get_by_role("button", name="Strength", exact=True)
+    ).to_have_attribute("aria-pressed", "true")
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+@pytest.mark.parametrize("collection", ["programs", "workouts"])
+async def test_discover_source_bookmark_and_position(
+    browser, browser_app, width, collection
+):
+    page = await signed_in_page(browser, browser_app, width)
+    page.set_default_timeout(4000)
+    await page.goto(browser_app["base_url"] + "/discover/" + collection)
+    await page.get_by_role("button", name="Community", exact=True).click()
+    await expect(
+        page.get_by_text("Official", exact=True).and_(page.locator("article span"))
+    ).to_have_count(0)
+    await page.get_by_role("button", name="Official", exact=True).click()
+    card = page.get_by_role("article").last
+    bookmark = card.get_by_role("button", name="Bookmark")
+    await bookmark.click()
+    await expect(bookmark).to_have_attribute("aria-pressed", "true")
+    await page.reload()
+    await expect(bookmark).to_have_attribute("aria-pressed", "true")
+    await bookmark.click()
+    await expect(bookmark).to_have_attribute("aria-pressed", "false")
+    link = card.get_by_role("link")
+    await link.evaluate("node => node.scrollIntoView({block:'center'})")
+    top = await page.evaluate("scrollY")
+    assert top > 0
+    await link.click()
+    await (
+        page.get_by_role("navigation", name="Breadcrumb")
+        .get_by_role("link", name=collection.title(), exact=True)
+        .click()
+    )
+    await expect(link).to_be_focused()
+    assert abs(await page.evaluate("scrollY") - top) < 3
+
+
+@pytest.mark.parametrize("width", [320, 390, 1280])
+async def test_nested_program_return(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width, height=568)
+    page.set_default_timeout(3000)
+    results = browser_app["base_url"] + "/discover/programs?source=official&q=Beginner"
+    await page.goto(results)
+    result = page.get_by_role("link", name=re.compile("Beginner 5×5"))
+    await result.press("Enter")
+    dialog = page.get_by_role("dialog")
+    await expect(dialog).to_be_visible(timeout=1500)
+    url = page.url
+    await expect(dialog.get_by_text("Revision", exact=False)).to_be_visible()
+    await expect(dialog.get_by_text("3 sessions per week", exact=False)).to_be_visible()
+    await dialog.get_by_text("Workout 01", exact=True).click()
+    await dialog.get_by_text("Show names", exact=True).first.click()
+    await expect(dialog.get_by_role("definition").first).to_contain_text("Quads")
+    exercise = dialog.get_by_role("link", name="Goblet Squat", exact=True)
+    await exercise.scroll_into_view_if_needed()
+    await exercise.focus()
+    before = await exercise.bounding_box()
+    await exercise.press("Enter")
+    await expect(dialog.get_by_role("heading", level=1)).to_have_text("Goblet Squat")
+    await page.go_back()
+    await expect(page).to_have_url(url)
+    await expect(exercise).to_be_focused()
+    assert (await exercise.bounding_box())["y"] == pytest.approx(before["y"], abs=1)
+    await expect(dialog.get_by_text("Hide names", exact=True).first).to_be_visible()
+    await expect(
+        dialog.get_by_role("button", name="Follow Program")
+    ).to_be_in_viewport()
+    assert await dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
+    await dialog.get_by_role("button", name="Back", exact=True).click()
+    await expect(result).to_be_focused()
+    await expect(page).to_have_url(results)
+    await result.click()
+    await expect(dialog).to_be_visible()
+    await page.reload()
+    await expect(page).to_have_url(url)
+    await expect(page.get_by_role("heading", level=1)).to_have_text("Beginner 5×5")
+    await expect(page.get_by_text("Strength", exact=True)).to_be_visible()
+    await expect(page.get_by_role("heading", name="Progression")).to_be_visible()
+    trail = page.get_by_role("navigation", name="Breadcrumb")
+    await trail.get_by_role("link", name="Programs", exact=True).click()
+    await expect(page).to_have_url(results)
+
+
+async def open_saved_collection(page, base, collection):
+    await page.goto(f"{base}/{collection}/saved")
+    filters = page.get_by_role("navigation", name=f"{collection.title()[:-1]} filter")
+    saved = filters.get_by_role("link", name="Saved", exact=True)
+    await expect(saved).to_be_visible()
+    await expect(saved).to_have_attribute("aria-current", "page")
+
+
+@pytest.mark.parametrize(
+    ("collection", "save", "remove"),
+    [
+        ("programs", "Save Program", "Remove from Saved"),
+        ("workouts", "Save for later", "Remove bookmark"),
+        ("exercises", "Save Exercise", "Remove from Saved"),
+    ],
+)
+async def test_forward_restores_current_bookmark(
+    browser, browser_app, collection, save, remove
+):
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    await page.goto(f"{base}/discover/{collection}?source=official")
+    card = page.get_by_role("article").first
+    name = await card.get_by_role("heading").text_content()
+    bookmark = card.get_by_role("button", name="Bookmark")
+    dialog = page.get_by_role("dialog")
+    await card.get_by_role("link").click()
+    await expect(dialog.get_by_role("button", name=save)).to_be_visible()
+    for pressed, label, action in [
+        ("true", remove, "unsave"),
+        ("false", save, "save"),
+        ("true", remove, "unsave"),
+    ]:
+        await page.go_back()
+        await bookmark.click()
+        await expect(bookmark).to_have_attribute("aria-pressed", pressed)
+        await page.go_forward()
+        button = dialog.get_by_role("button", name=label)
+        await expect(button).to_have_attribute("aria-pressed", pressed, timeout=1500)
+        await expect(button.locator("..")).to_have_attribute(
+            "action", re.compile(f"/{action}([?]|$)")
+        )
+
+    async def leave_before_removal(route):
+        await page.go_back()
+        await expect(dialog).to_be_hidden()
+        await route.continue_()
+
+    await page.route("**/unsave*", leave_before_removal, times=1)
+    await dialog.get_by_role("button", name=remove).click()
+    await expect(bookmark).to_have_attribute("aria-pressed", "false")
+    await expect(card.get_by_role("link")).to_be_focused()
+    await page.go_forward()
+    restored = dialog.get_by_role("button", name=save)
+    await expect(restored).to_be_enabled()
+    await expect(restored).to_have_attribute("aria-pressed", "false")
+    await open_saved_collection(page, base, collection)
+    await expect(page.get_by_text(name.strip(), exact=True)).to_have_count(0)
+
+
+@pytest.mark.parametrize("collection", ["workouts", "exercises"])
+@pytest.mark.parametrize("origin", ["card", "preview", "preview after moving focus"])
+async def test_author_removes_legacy_bookmark(browser, browser_app, collection, origin):
+    page = await signed_in_page(browser, browser_app, 390)
+    page.set_default_timeout(5000)
+    base = browser_app["base_url"]
+    name = "Old bookmark from " + origin
+    if collection == "workouts":
+        workout = await page.request.post(base + "/workouts", form={"name": name})
+        await page.goto(workout.url + "/publish")
+        publish = "Confirm publication"
+        seed = "INSERT INTO saved_workouts SELECT author_id, id FROM workout_listings WHERE id=?"
+        save, remove = "Save for later", "Remove bookmark"
+    else:
+        await page.request.post(
+            base + "/exercises",
+            form={
+                "name": name,
+                "exercise_type": "cardio",
+                "activity_type": "swimming",
+                "instructions": "Gentle kick",
+            },
+        )
+        [exercise] = await (
+            await page.request.get(base + "/exercises/search", params={"q": name})
+        ).json()
+        await page.goto(f"{base}/exercises/{exercise['id']}")
+        publish = "Publish Exercise"
+        seed = "INSERT INTO saved_exercises SELECT created_by, id FROM exercises WHERE id=?"
+        save, remove = "Save Exercise", "Remove from Saved"
+    await page.get_by_label("Public author name").fill("Coach Jo")
+    await page.get_by_role("button", name="Preview publication").click()
+    await page.get_by_role("button", name=publish).click()
+    # Authors can no longer create this bookmark through Discover.
+    with create_engine(browser_app["database_url"]).begin() as connection:
+        connection.exec_driver_sql(seed, (page.url.split("/")[-1],))
+
+    alerts = []
+
+    async def dismiss(alert):
+        alerts.append(alert.message)
+        await alert.dismiss()
+
+    page.on("dialog", dismiss)
+    await page.goto(f"{base}/discover/{collection}?source=community")
+    card = page.get_by_role("article").filter(has_text=name)
+    bookmark = card.get_by_role("button", name="Bookmark")
+    dialog = page.get_by_role("dialog")
+    await card.get_by_role("link").click()
+    button = dialog.get_by_role("button", name=remove)
+    await expect(button).to_be_visible()
+    if origin == "card":
+        await page.go_back()
+        await bookmark.press("Enter")
+        await expect(bookmark).to_have_count(0)
+        await expect(card.get_by_role("link")).to_be_focused()
+        await page.go_forward()
+    else:
+        target = dialog.get_by_role("button", name="Close")
+        if origin == "preview after moving focus":
+            target = dialog.get_by_role("button", name="Back", exact=True)
+
+            async def move_before_removal(route):
+                await target.focus()
+                await route.continue_()
+
+            await page.route("**/unsave*", move_before_removal, times=1)
+        await button.press("Enter")
+        await expect(button).to_have_count(0)
+        await expect(target).to_be_focused()
+    await expect(dialog).to_be_visible()
+    await expect(button).to_have_count(0)
+    await expect(dialog.get_by_role("button", name=save)).to_have_count(0)
+    await page.go_back()
+    await expect(card).to_be_visible()
+    await expect(bookmark).to_have_count(0)
+    assert not alerts
+    await open_saved_collection(page, base, collection)
+    await expect(page.get_by_text(name, exact=True)).to_have_count(0)

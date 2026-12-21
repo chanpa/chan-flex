@@ -1,9 +1,6 @@
 {% import "progress/_dates.html" as axis %}
-<div id="progress-view" class="card-stack">
-    <section
-        class="summary p-4 sm:p-6"
-        aria-labelledby="workout-progress-title"
-    >
+<div id="progress-view" class="card-stack plan-progress">
+    <section class="plan-report" aria-labelledby="workout-progress-title">
         {% if workouts %}
             <form
                 id="workout-progress-filters"
@@ -15,6 +12,7 @@
                 hx-swap="outerHTML"
                 hx-push-url="true"
                 hx-trigger="change"
+                onchange="if (!window.htmx) this.requestSubmit()"
             >
                 {% include "progress/_return_to.html" %}
                 <div class="flex flex-wrap gap-3 items-end">
@@ -28,7 +26,7 @@
                                 >
                                     {{ option.program.name if option.program else "Catalog revision " ~ option.catalog_origin.revision if option.session_listing else "Library" }}
                                     ·
-                                    {{ option.name }}{% if option.is_archived or (option.program and option.program.is_archived) %}{{ ' (archived)' }}{% endif %}
+                                    {{ option.name }}{% if option.is_archived or (option.program and option.program.is_archived) %}{{ ' (archived)' }}{% endif %}{% if option.program and option.day_number %}{{ ' · #' ~ option.day_number }}{% endif %}
                                 </option>
                             {% endfor %}
                         </select>
@@ -88,6 +86,9 @@
                         {{ workout.program.name if workout.program else "Catalog revision " ~ workout.catalog_origin.revision if workout.session_listing else "Library" }}{% if workout.is_archived or (workout.program and workout.program.is_archived) %}
                             · Archived
                         {% endif %}
+                        {% if workout.program and workout.day_number %}
+                            · #{{ workout.day_number }}
+                        {% endif %}
                     </p>
                     <h2
                         id="workout-progress-title"
@@ -117,17 +118,18 @@
             {% endif %}
 
             {% if has_matches and has_metric_values %}
+                {% include "progress/_plan_totals.html" %}
                 <div
-                    class="overflow-x-auto"
+                    class="overflow-x-auto plan-chart"
                     role="group"
                     aria-label="{{ metric_label }} by Workout attempt"
                 >
                     <svg
-                        class="w-full min-w-[36rem]"
+                        class="w-full"
                         viewBox="0 0 720 230"
-                        role="img"
+                        role="group"
                         aria-labelledby="workout-chart-title workout-chart-description"
-                        preserveAspectRatio="none"
+                        preserveAspectRatio="xMidYMid meet"
                     >
                         <title id="workout-chart-title">
                             {{- metric_label ~ ' for ' ~ workout.name -}}
@@ -170,6 +172,8 @@
                             {% if attempt.value is not none %}
                                 <a
                                     href="/sessions/{{ attempt.id }}"
+                                    data-attempt="attempt-{{ attempt.id }}"
+                                    onclick="history.replaceState(history.state, '', '#' + this.dataset.attempt)"
                                     aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Open session details"
                                 >
                                     {% set tooltip %}
@@ -192,11 +196,12 @@
                         {% endfor %}
                         {{ axis.workout_dates(attempts) }}
                     </svg>
+                    {% include "progress/_plan_chart.html" %}
                 </div>
             {% endif %}
 
             {% if has_matches %}
-                <div class="mt-5 overflow-x-auto">
+                <div class="summary mt-5 overflow-x-auto">
                     <table class="progress-table w-full">
                         <caption class="sr-only">
                             {{ metric_label }} and details for each qualifying
@@ -221,26 +226,36 @@
                         </thead>
                         <tbody>
                             {% for attempt in attempts|reverse %}
-                                <tr>
+                                <tr id="attempt-{{ attempt.id }}" tabindex="-1">
                                     <th scope="row">
                                         {{ attempt.local_date.strftime('%b %-d, %Y') }}
+                                        <span
+                                            class="plan-row-label"
+                                            aria-hidden="true"
+                                        >
+                                            · {{ metric_label }}</span
+                                        >
                                     </th>
                                     <td>{{ attempt.value_display }}</td>
                                     {% if metric != 'duration' %}
-                                        <td>
+                                        <td data-label="Elapsed time">
                                             {{ attempt.duration_minutes }} min
                                         </td>
                                     {% endif %}
                                     {% if 'sets' in metric_options and metric != 'sets' %}
-                                        <td>{{ attempt.completed_sets }}</td>
+                                        <td data-label="Completed sets">
+                                            {{ attempt.completed_sets }}
+                                        </td>
                                     {% endif %}
                                     {% if 'reps' in metric_options and metric != 'reps' %}
-                                        <td>
+                                        <td data-label="Total reps">
                                             {{ attempt.total_reps if attempt.total_reps is not none else 'Unknown' }}
                                         </td>
                                     {% endif %}
-                                    <td>
-                                        {% if attempt.prescription_change %}
+                                    <td data-label="Prescription">
+                                        {% if not attempt.previous_finished_date %}
+                                            <span>First attempt</span>
+                                        {% elif attempt.prescription_change %}
                                             <span
                                                 class="tag text-muted"
                                                 aria-label="Prescription changed since the previous qualifying attempt"
@@ -266,6 +281,8 @@
                                         <a
                                             class="progress-link"
                                             href="/sessions/{{ attempt.id }}"
+                                            data-attempt="attempt-{{ attempt.id }}"
+                                            onclick="history.replaceState(history.state, '', '#' + this.dataset.attempt)"
                                             >View session</a
                                         >
                                     </td>

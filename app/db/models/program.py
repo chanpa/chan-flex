@@ -40,6 +40,8 @@ class Program(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    cover: Mapped[int | None] = mapped_column(Integer)
+    template_origin: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     description: Mapped[str | None] = mapped_column(Text)
     duration_weeks: Mapped[int | None] = mapped_column(Integer)
     is_archived: Mapped[bool] = mapped_column(
@@ -215,6 +217,7 @@ class Workout(Base):
     source_revision: Mapped[str | None] = mapped_column(String(64))
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     day_number: Mapped[int | None] = mapped_column(Integer)
+    cover: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(Text)
     is_archived: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()

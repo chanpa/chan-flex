@@ -1,9 +1,10 @@
 from collections import Counter
 from contextlib import contextmanager
 from typing import Annotated, Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -11,28 +12,37 @@ from app.db.models import User
 from app.db.models.program import WEEKDAYS
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.routes.archives import archive_redirect
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
+from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.routes.archives import archive_redirect
+from app.routes.library import matches_search
 from app.schemas.workout import WorkoutSubmission
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
+from app.services.next_targets import TargetReview
 from app.services.plan_mutations import (
     InvalidWorkout,
     InvalidWorkoutExercise,
     PlanMutations,
 )
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
-from app.services.reminders import update_reminder, default_scope
+from app.services.published_workouts import published_workouts
+from app.services.reminders import default_scope, update_reminder
+from app.services.strength_progress import resistance_reviews
+from app.services.user_writes import lock_user_writes
 from app.services.workout_copies import WorkoutCopies, revision
+from app.services.workout_drafts import build_draft, template_fields
 from app.services.workout_editing import check_selection
 from app.services.workout_history import WorkoutHistory
+from app.services.workout_publication import WorkoutPublications
 from app.services.workout_views import (
     build_add_exercise_form,
     build_edit_exercise_form,
     build_prescription_rows,
-    build_workout_muscle_colors,
+    personal_choices,
+    published_muscles,
 )
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
@@ -110,7 +120,14 @@ async def library_workouts(
     return render(
         request,
         "workouts/list.html",
-        {"workouts": workouts, "archived": archived},
+        {
+            "workouts": [
+                item
+                for item in workouts
+                if matches_search(request, item.name, item.notes)
+            ],
+            "archived": archived,
+        },
         current_user=current_user,
         active_page="library",
     )
@@ -184,7 +201,11 @@ async def _render_workout_detail(
                 and w.reminder["rule"]["mode"] != "manual"
                 and w.exercises
             ]
-    muscle_colors = build_workout_muscle_colors(workout.exercises)
+    performed = []
+    if workout.position_count < len(workout.exercises):
+        performed = await SessionRepository(db).performed_options(
+            current_user.id, workout.id
+        )
     history = WorkoutHistory(db)
     exercise_progress = await history.workout_progress(workout, current_user.id)
     cardio_progress = await history.workout_cardio_progress(
@@ -202,7 +223,9 @@ async def _render_workout_detail(
             "default_scope": scope,
             "weekdays": WEEKDAYS,
             "placements": placements,
-            "muscle_colors": muscle_colors,
+            **personal_choices(
+                workout, performed, program.equipment_setup if program else None
+            ),
             "prescription_rows": build_prescription_rows(workout.exercises),
             "exercise_progress": exercise_progress,
             "cardio_progress": cardio_progress,
@@ -308,6 +331,46 @@ async def adopt_workout(
     return RedirectResponse(f"{_collection(program_id)}/{workout_id}", 303)
 
 
+@library_router.get("/workouts/templates/{listing_id}")
+async def workout_template(
+    request: Request,
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    publications = WorkoutPublications(db, current_user.id)
+    with _copy_errors():
+        listing = await publications.public(listing_id)
+        copy = await publications.template_copy(listing, str(listing.revision))
+    [workout] = published_workouts(listing.snapshot)
+    return render(
+        request,
+        "workouts/_template.html",
+        {
+            "workout": workout,
+            "snapshot": listing.snapshot,
+            "listing": listing,
+            "choices": template_fields(copy),
+            **published_muscles(workout),
+        },
+        current_user=current_user,
+    )
+
+
+@library_router.post("/workouts/validate-draft")
+async def validate_draft(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    with _copy_errors():
+        try:
+            await build_draft(db, current_user.id, await request.form())
+        except ValueError as exc:
+            return JSONResponse({"detail": str(exc)}, 422)
+    return {"valid": True}
+
+
 @router.get("/new", response_class=HTMLResponse)
 async def new_workout_form(
     request: Request,
@@ -325,16 +388,87 @@ async def new_workout_form(
     if program and program.is_archived:
         raise HTTPException(status_code=409, detail="This program is archived.")
 
+    return await _render_new_workout(request, db, current_user, program)
+
+
+async def _render_new_workout(
+    request, db, current_user, program, form=None, error=None
+):
+    form = form or {}
     return render(
         request,
         "workouts/new.html",
         {
+            "draft_id": form.get("draft_id") or str(uuid4()),
+            "form": form,
+            "errors": {"name": error} if error else {},
+            "nested": request.query_params.get("nested") == "1" and not program,
+            "templates": await WorkoutPublications(db, current_user.id).available(),
+            "measurements": {
+                m.value: measurement_display(m) for m in TARGET_MEASUREMENTS
+            },
             "program": program,
-            "collection": _collection(program_id),
+            "collection": _collection(program.id if program else None),
             "library": await _library_choices(db, current_user.id, program),
         },
         current_user=current_user,
         active_page="library",
+        status_code=422 if error else 200,
+    )
+
+
+@router.get("/{workout_id}/targets", response_class=HTMLResponse)
+@router.post("/{workout_id}/targets", response_class=HTMLResponse)
+async def next_targets(
+    request: Request,
+    program_id: ProgramId,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    path = f"{_collection(program_id)}/{workout_id}"
+    form = await request.form() if request.method == "POST" else None
+    if form is not None and "confirmation" in form:
+        await lock_user_writes(db, current_user.id)
+    program = await _owned_program(db, program_id, current_user.id)
+    workout = await WorkoutRepository(db).get_by_id(
+        workout_id, program_id, user_id=current_user.id, fresh=True
+    )
+    if not workout:
+        raise HTTPException(404, "Workout not found")
+    if not workout.is_available_in(program) or not workout.exercises:
+        raise HTTPException(409, "Targets are unavailable for this Workout.")
+    review = TargetReview(workout)
+    with _copy_errors():
+        if form is not None and review.review(
+            form, request.app.state.settings.secret_key
+        ):
+            await db.commit()
+            return RedirectResponse(path, 303)
+    history = WorkoutHistory(db)
+    return render(
+        request,
+        "workouts/next_targets.html",
+        {
+            "workout": workout,
+            "program": program,
+            "path": path,
+            "review": review,
+            "strength": await history.target_results(
+                workout, current_user.id, current_user.timezone
+            ),
+            "cardio": await history.workout_cardio_progress(
+                workout, current_user.id, current_user.timezone
+            ),
+            "resistance": await resistance_reviews(
+                db,
+                current_user.id,
+                {row.exercise_id for row in workout.exercises if row.seconds},
+            ),
+        },
+        current_user=current_user,
+        active_page="library",
+        status_code=422 if review.error else 200,
     )
 
 
@@ -403,19 +537,10 @@ async def create_workout(
     except PlanUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except InvalidWorkout as exc:
-        return render(
-            request,
-            "workouts/new.html",
-            {
-                "program": exc.program,
-                "collection": _collection(program_id),
-                "library": await _library_choices(db, current_user.id, exc.program),
-                "errors": {"name": str(exc)},
-                "form": submission.form,
-            },
-            current_user=current_user,
-            active_page="library",
-            status_code=422,
+        if request.headers.get("accept") == "application/json":
+            return JSONResponse({"detail": str(exc)}, 422)
+        return await _render_new_workout(
+            request, db, current_user, exc.program, submission.form, str(exc)
         )
 
     return RedirectResponse(

@@ -2,9 +2,9 @@
 
 ## Current browser evidence
 
-`test_local_sign_in_sign_out_navigation_and_theme` opens Settings, uses both theme controls and logs out. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
+`test_theme_and_account_keyboard_navigation` opens the account menu with Enter, tabs to Settings, dismisses with Escape, checks focus restoration and signs out with the keyboard at 320, 390, 781 and 1280 px.
 
-Manual verification pending: open the username menu, confirm Settings, theme switch and Log out are visible and keyboard reachable; choose Log out and confirm return to landing. Existing `test_local_sign_in_sign_out_navigation_and_theme` covers landing return and protected-page prompt.
+`test_local_sign_in_sign_out_navigation_and_theme` opens Settings, uses both theme controls and logs out. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
 
 ## Other evidence and remaining checks
 
@@ -15,3 +15,7 @@ Manual verification pending: open the username menu, confirm Settings, theme swi
 `test_personal_exercises_are_isolated_by_owner` creates matching names under distinct accounts. Another person cannot find the private Exercise in Library, picker or progress, open its detail, prescribe it by ID, edit, archive or restore it. Forged writes have HTTP coverage only.
 
 `test_workout_publication_is_independent_and_private` checks that another account can read the original notes but cannot open the publication form, withdraw, see the management link or read later edits. Signing out blocks the listing. `test_public_workout_excludes_placement_and_preserves_history` excludes the private Program, schedule, placement, session link and recorded weight from preview and listing. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+
+[Before Night Shift](../night-shift/README.md) records the passing access and Dashboard journeys and both themes at 390 and 1280 px. The comparison checklist tracks pending redesign checks by issue.
+
+For #368, `test_publish_workout_variation_on_phone` signs a reader into another browser context. The personal Workout URL returns 404, the public listing has no owner link, and the author sees neither the report reason nor its acknowledgement after reload. `test_reports_have_no_author_or_ordinary_account_read_routes` also checks reporter email and reason isolation over HTTP.

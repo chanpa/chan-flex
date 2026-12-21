@@ -2,11 +2,19 @@
 
 ## Current browser evidence
 
+`e2e/test_progress_workout_journey.py::test_review_next_targets` opens Next targets at 390 and 1280 px, checks the prior 62 kg result, cancels a reps edit, then confirms a 2.5 kg step from 1.125 kg and reopens the Workout. Chromium comparisons in both themes at these widths show the compact expandable review and confirmation. A dedicated page keeps the server-validated form and Back action available without a modal.
+
+For #366, `test_workout_preview_alternatives` checks the attribution, totals, side, rest, equipment, notes and instructions at 390 and 1280 px. `test_catalog_workout_actions` bookmarks a filtered result, opens it from Saved, creates and renames a copy, checks the original title, and follows Progress and Open existing copy to that specific copy. It adds two Program placements with separate schedules.
+
+Compared the Shoulder Press and Raises preview with the pinned Workout preview in light and dark Chromium at 320 × 568, 390 × 844 and 1280 × 900. Production keeps the filtered breadcrumb, revision, full instructions and equipment, so fewer rows fit above the fold. The title, Back, Copy and Start remain reachable as the prescription scrolls. A short-phone comparison exposed a clipped Close control, now covered by `test_nested_workout_exercise_return`.
+
 `test_reuse_workout_and_review_library_changes` measures the space between Save to Library, the source link, Review source changes and Edit Workout at 390px and 1280px. It checks the source link uses just the Library source label and the review shows the copied revision.
 
 `test_supplementary_workout_settings` checks Start is fully in view above settings and follows + Add Exercise to the search field at both widths. A local Chromium check with a four-Exercise, five-set Supplementary Workout verified the role and totals together in both themes and no horizontal scrolling from 320px to 1280px.
 
 `test_plans_two_walks_around_a_lift` reloads the mixed Workout and verifies ordered targets, units, notes and the strength prescription. `test_contextual_progress_shortcuts_and_return_navigation` opens the selected Workout's Progress view and returns to its detail. The mixed-session journey reopens the Workout and checks the last cardio results.
+
+For #373, `test_discover_and_train_with_setup` checks that the preferred Bench Press named on the placement matches the option selected on start for both setups. `test_placement_return_and_week` follows both breadcrumbs back to the filtered Program card. The placement keeps inline editing and per-Exercise results. The seeded comparison has no muscle assignments, so its summary omits the figure.
 
 ## Other evidence and remaining checks
 
@@ -25,3 +33,7 @@ In `tests/test_workout_prescription.py`, `test_move_group_then_remove_each_optio
 `test_pre_upgrade_library_revision_detects_strength_edits` reviews a placement saved before timed prescriptions. The Library source still matches until its load or side changes.
 
 `test_correction_preserves_reviewed_workout_choices` checks both copies of Knee Tendon Conditioning retain Wall Sit at option index one for 30 seconds with no extra equipment, even when the renamed catalog entry requires a bench. The stored prescription is checked on SQLite and PostgreSQL.
+
+For #371, `test_save_and_copy_workout_preserves_order_targets_and_private_edits` verifies that the cover survives saving a placement to Library and copying into two Programs. Changing one cover leaves the other copies alone. `test_workout_publication_is_independent_and_private` checks the public cover and a reader’s copy after a private change. `test_workout_cover_legacy_writers` checks SQLite rows added before and after the migration. PostgreSQL 17 also retained both the edited cover and a legacy insert in a local upgrade check.
+
+For #369, `test_reuse_workout_and_review_library_changes` shows the new bench alternative only in the Library source. Keeping the placement leaves it unchanged and explicit adoption adds the alternative while retaining the Supplementary role. Compared the review with the study’s Workout preview in both themes at 390×844 and 1280×900 in Chromium. Production shows both covers and prescriptions, stacked on phones and paired on desktop, with Keep and Adopt after the details.

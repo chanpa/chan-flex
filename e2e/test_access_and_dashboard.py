@@ -3,6 +3,8 @@ from datetime import date
 import pytest
 from playwright.async_api import expect
 
+from app.services.timezones import local_today
+
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
@@ -59,7 +61,7 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
     await expect(
         page.get_by_label("Activity intensity scale: 0, 1, 2, 3 or more sessions")
     ).to_be_visible()
-    await page.get_by_text("Daily activity table").click()
+    await page.get_by_text("Daily activity table", exact=True).click()
     await expect(
         page.get_by_role("table", name="Daily qualifying sessions during the past year")
     ).to_be_visible()
@@ -69,20 +71,21 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
     await expect(page.locator("html")).to_have_class("light")
     await page.set_viewport_size({"width": 390, "height": 844})
     await (await open_account_theme_switch(page)).click()
-    await page.locator('button[onclick="toggleMobileMenu()"]').click()
-    mobile_menu = page.locator("#mobile-menu")
+    mobile_menu = page.get_by_role("navigation", name="Main")
+    for link in await mobile_menu.get_by_role("link").all():
+        bounds = await link.bounding_box()
+        assert bounds and bounds["height"] >= 44 and bounds["y"] >= 740
     await expect(mobile_menu.get_by_role("link")).to_have_text(links)
     await expect(mobile_menu.get_by_role("link", name="Progress")).to_be_visible()
     await mobile_menu.get_by_role("link", name="Dashboard").click()
     await expect(breadcrumb).to_be_visible()
     await expect(breadcrumb).to_have_text("/ Dashboard")
-    await page.locator('button[onclick="toggleMobileMenu()"]').click()
     await mobile_menu.get_by_role("link", name="Progress").click()
     await expect(page).to_have_url(f"{base_url}/progress")
     await open_account_menu(page)
     await page.get_by_role("button", name="Log out").click()
     await expect(page.get_by_role("link", name="Sign In", exact=True)).to_be_visible()
-    await expect(page.get_by_role("button", name="Navigation menu")).to_have_count(0)
+    await expect(page.get_by_role("navigation", name="Main")).to_have_count(0)
     response = await page.goto(f"{base_url}/programs")
     assert response is not None and response.status == 403
     await expect(page.get_by_role("heading", name="Login required")).to_be_visible()
@@ -95,7 +98,8 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
     await expect(page.get_by_role("link", name="Browse Exercises")).to_be_visible()
 
 
-async def test_dashboard_shortcuts_and_empty_state(browser, browser_app):
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_dashboard_shortcuts_and_empty_state(browser, browser_app, width):
     base_url = browser_app["base_url"]
     context = await browser.new_context()
     await context.add_cookies(
@@ -110,16 +114,30 @@ async def test_dashboard_shortcuts_and_empty_state(browser, browser_app):
     page = await context.new_page()
     await page.goto(base_url)
     await expect(page.get_by_role("heading", name="Playwright")).to_be_visible()
-    stats = page.locator("main > div.grid-cols-3")
+    await page.set_viewport_size({"width": width, "height": 844})
+    active = page.get_by_role("region", name="Active Session")
+    await expect(active).to_contain_text("0 of 3 efforts saved")
+    today = local_today("Europe/Helsinki")
+    await expect(page.get_by_text(today.strftime("%A, %-d %B"))).to_be_visible()
+    trend = page.get_by_role("link", name="See trends")
+    await expect(trend).to_have_attribute("href", "/progress")
+    recent = page.get_by_role("region", name="Recent Sessions")
+    assert (await active.bounding_box())["y"] < (await recent.bounding_box())["y"]
+    if width == 390:
+        assert (await recent.bounding_box())["y"] < (await trend.bounding_box())["y"]
+    else:
+        assert (await active.bounding_box())["x"] < (await trend.bounding_box())["x"]
+    stats = page.get_by_role("navigation", name="Training counts")
     await expect(stats).to_contain_text("Program")
     await expect(stats).to_contain_text("Workout")
     await expect(stats).to_contain_text("Exercises")
-    await expect(stats.locator("p.display").nth(0)).to_have_text("1")
-    await expect(stats.locator("p.display").nth(1)).to_have_text("1")
+    await expect(stats.locator("b").nth(0)).to_have_text("1")
+    await expect(stats.locator("b").nth(1)).to_have_text("1")
     await expect(page.get_by_role("link", name="Browser Test Program")).to_be_visible()
     await expect(
         page.get_by_role("link", name="Browser Test Workout", exact=True)
     ).to_be_visible()
+    await page.get_by_text("Create", exact=True).click()
     await expect(page.get_by_role("link", name="New Program")).to_have_attribute(
         "href", "/programs/new"
     )
@@ -166,6 +184,7 @@ async def test_dashboard_shortcuts_and_empty_state(browser, browser_app):
     await page.goto(base_url)
     await page.get_by_role("link", name="Sign in with Google").click()
     await expect(page.get_by_role("heading", name="Local")).to_be_visible()
+    await page.get_by_text("Create", exact=True).click()
     await expect(page.get_by_role("link", name="New Program")).to_be_visible()
     await expect(page.get_by_text("No sessions yet")).to_be_visible()
     await expect(page.get_by_role("link", name="Go to Library")).to_have_attribute(
@@ -267,3 +286,44 @@ async def test_contextual_progress_shortcuts_and_return_navigation(
     await expect(page.get_by_role("link", name="View Program Progress")).to_be_visible()
     await page.get_by_role("link", name="View Program Progress").click()
     await expect(page.get_by_role("link", name="Back to Program")).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [320, 390, 781, 1280])
+async def test_theme_and_account_keyboard_navigation(browser, browser_app, width):
+    page = await browser.new_page(viewport={"width": width, "height": 568})
+    base = browser_app["base_url"]
+    await page.goto(base)
+    await expect(page.locator("body")).to_have_css(
+        "background-color", "rgb(11, 13, 14)"
+    )
+    await page.get_by_role("link", name="Sign in with Google").click()
+    trigger = page.get_by_label("Account menu for Local")
+    await trigger.press("Enter")
+    settings = page.get_by_role("link", name="Settings", exact=True)
+    await page.keyboard.press("Tab")
+    await expect(settings).to_be_focused()
+    await page.keyboard.press("Escape")
+    await expect(trigger).to_be_focused()
+    await expect(settings).to_be_hidden()
+    await trigger.press("Enter")
+    await settings.press("Enter")
+    zone = page.get_by_label("Time zone")
+    await zone.select_option("Asia/Tokyo")
+    await page.get_by_role("button", name="Switch to light mode").click()
+    await expect(zone).to_have_value("Asia/Tokyo")
+    await trigger.press("Enter")
+    await expect(page.get_by_role("button", name="Switch to dark mode")).to_have_count(
+        2
+    )
+    await page.reload()
+    await expect(page.locator("body")).to_have_css(
+        "background-color", "rgb(241, 244, 241)"
+    )
+    assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    await trigger.press("Enter")
+    await page.get_by_role("button", name="Log out").press("Enter")
+    await page.get_by_role("link", name="Sign in with Google").click()
+    await expect(page.locator("body")).to_have_css(
+        "background-color", "rgb(241, 244, 241)"
+    )
+    await page.context.close()

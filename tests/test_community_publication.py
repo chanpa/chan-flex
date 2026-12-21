@@ -2324,3 +2324,27 @@ async def test_retirement_preserves_community_program(
     ).status_code == 303
     assert "Open your Program" in (await client.get(link)).text
     assert link in (await client.get("/programs/published")).text
+
+
+async def test_program_cover_is_reviewed_and_frozen(
+    client, anonymous_client, db_session, workout_with_exercise, login_as
+):
+    program = workout_with_exercise["program"]
+    program.cover = 4
+    viewer = User(google_id="viewer", email="viewer@example.test")
+    db_session.add(viewer)
+    await db_session.commit()
+    url = f"/programs/{program.id}/publish"
+    preview = await client.get(url)
+    assert "var(--cover-4)" in preview.text
+    form = publication_data_with_preview_digest(preview.text)
+    assert (await client.post(url, data=form)).status_code == 303
+    listing = await db_session.scalar(select(CommunityProgram))
+    program.cover = 3
+    await db_session.commit()
+    client = anonymous_client
+    login_as(client, viewer.id)
+    path = f"/discover/programs/{listing.id}"
+    assert "var(--cover-4)" in (await client.get(path)).text
+    saved = (await client.post(path + "/follow")).headers["location"]
+    assert "var(--cover-4)" in (await client.get(saved)).text

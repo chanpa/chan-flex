@@ -15,6 +15,9 @@ from app.db.models.exercise import (
     Equipment,
     ExerciseCategory,
     ExerciseType,
+    ExerciseMuscle,
+    MuscleGroup,
+    MuscleRole,
 )
 from tests.html_helpers import exercise_text
 
@@ -43,6 +46,13 @@ async def test_plan_cardio_occurrence_with_duration_distance_and_incline(
 ):
     program = workout_with_exercise["program"]
     workout = workout_with_exercise["workout"]
+    db_session.add(
+        ExerciseMuscle(
+            exercise_id=workout_with_exercise["exercise"].id,
+            muscle=MuscleGroup.CHEST,
+            role=MuscleRole.PRIMARY,
+        )
+    )
     treadmill = await add_cardio_exercise(
         db_session, "Planning Treadmill Walk", ActivityType.TREADMILL
     )
@@ -92,11 +102,20 @@ async def test_plan_cardio_occurrence_with_duration_distance_and_incline(
     assert "12%" in cardio_card
     assert "Keep a steady pace" in cardio_card
 
+    assert page.text.count('aria-label="Muscles worked"') == 1
+    assert "Chest" in page.text
+
     preview = await client.get(f"/programs/{program.id}/publish")
     assert (
         "Planning Treadmill Walk Duration 30:00 Distance 5 km Incline 12%"
         " Keep a steady pace" in exercise_text(preview.text)
     )
+
+    rows[0].is_archived = True
+    await db_session.commit()
+    cardio_only = (await client.get(workout_url)).text
+    assert "Planning Treadmill Walk" in cardio_only
+    assert "Muscles worked" not in cardio_only and "Show names" not in cardio_only
 
 
 def data_attrs(html, name):

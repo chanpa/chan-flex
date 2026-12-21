@@ -1,0 +1,50 @@
+{% macro exercise_art(exercise,muscle_palette) %}
+    <div class="catalog-anatomy" aria-hidden="true">
+        {% if exercise.exercise_type.value == "cardio" %}
+            <svg viewBox="0 0 24 24"><path d="M1 12h5l4-9 4 18 4-9h5" /></svg>
+        {% else %}
+            {% set thumbnail=true %}
+            {% set muscle_colors = muscle_palette(exercise) %}
+            {% include "components/anatomy_map.html" %}
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro card(item,name,source,author,suffix,art=none,cover=none) %}
+    <article class="catalog-tile">
+        <a href="{{ request.url.path }}/{{ item.id }}{{ suffix }}">
+            <div
+                class="catalog-art {% if art %}is-exercise{% endif %}"
+                style="--art:var(--cover-{{ cover if cover is not none else item.id.encode()|sum % 6 }})"
+            >
+                {{ art or '' }}
+                <div>
+                    <span>{{ source }}</span>{% if author %}· By {{ author }}{% endif %}
+                </div>
+            </div>
+            <div class="catalog-copy">
+                {% if item.goals %}
+                    <small
+                        >{% for goal in item.goals %}{{ goals.get(goal, goal) }}{{ " · " if not loop.last }}{% endfor %}</small
+                    >
+                {% endif %}
+                <h2>{{ name }}</h2>
+                {{ caller() }}
+            </div>
+            <span aria-hidden="true" class="catalog-open">↗</span>
+        </a>
+        {% set saved=item.id in saved_ids %}
+        {% if saved or (item.author_id != current_user.id and item.created_by != current_user.id) %}
+            <button
+                type="button"
+                class="catalog-save"
+                aria-label="Bookmark {{ name }}"
+                aria-pressed="{{ 'true' if saved else 'false' }}"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 3h14v18l-7-5-7 5z" />
+                </svg>
+            </button>
+        {% endif %}
+    </article>
+{% endmacro %}

@@ -2,460 +2,571 @@
 {% block title %}New Exercise — ChanFlex{% endblock %}
 
 {% block content %}
-    {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
+    {% from "exercises/_navigation.html" import query_suffix, collection_suffix with context %}
     {% set selected_type = form.get("exercise_type", "strength") if form else "strength" %}
     {% set selected_activity = form.get("activity_type", "") if form else "" %}
     {% set is_strength = selected_type != "cardio" %}
     {% set is_cardio = selected_type == "cardio" %}
     {% set is_other = is_cardio and selected_activity == "other" %}
 
-    {{ breadcrumb("New exercise") }}
-
-    <div class="mb-6 sm:mb-10">
-        <p class="tag accent-text mb-2">Private to you</p>
-        <h1
-            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
-        >
-            New Exercise
-        </h1>
-    </div>
-
-    {% if errors %}
-        {% for field, message in errors.items() if field not in ['name', 'muscles', 'activity_type', 'measurements', 'exercise_type', 'equipment', 'category', 'requirements'] %}
-            <p class="tag text-[var(--color-red-400)] mb-3">{{ message }}</p>
-        {% endfor %}
-    {% endif %}
-
-    <form
-        method="post"
-        action="/exercises{{ query_suffix }}"
-        class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8"
-    >
-        <div class="lg:col-span-2 space-y-5">
+    {% set picker = request.query_params.get("picker") == "1" %}
+    <div class="exercise-builder {% if picker %}nested-exercise{% endif %}">
+        <div class="flex items-center justify-between mb-4">
+            {% if picker %}
+                <button type="button" onclick="cancelExercise()">
+                    ← Workout draft
+                </button>
+            {% else %}
+                <nav aria-label="Breadcrumb">
+                    <a href="/programs">← Library</a> /
+                    <a href="/exercises{{ collection_suffix }}">Exercises</a>
+                </nav>
+            {% endif %}
+            <span class="text-muted">Private to you</span>
+        </div>
+        {% macro preview() %}
+            {% with thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
+        {% endmacro %}
+        <section class="panel exercise-identity">
             <div>
-                <label class="tag text-muted block mb-2" for="name"
-                    >Exercise Name</label
-                >
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    maxlength="100"
-                    class="input-field text-lg"
-                    placeholder="e.g. Barbell Bench Press"
-                    value="{{ form.name if form else '' }}"
+                <p class="tag accent-text">New Exercise</p>
+                <h1 id="move-name">My exercise</h1>
+                <p id="move-meta" class="text-muted"></p>
+            </div>
+            <div data-strength-only>{{ preview() }}</div>
+            <svg data-cardio-only hidden viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                    d="M1 12h5l4-9 4 18 4-9h5"
+                    stroke="var(--mint)"
+                    fill="none"
                 />
-                {% if errors and errors['name'] %}
-                    <p class="tag text-[var(--color-red-400)] mt-1.5">
-                        {{ errors['name'] }}
-                    </p>
-                {% endif %}
-            </div>
+            </svg>
+        </section>
+        {% if errors %}
+            {% for field, message in errors.items() if field not in ['name', 'muscles', 'activity_type', 'measurements', 'exercise_type', 'equipment', 'category', 'requirements'] %}
+                <p role="alert" class="tag text-[var(--color-red-400)] mb-3">
+                    {{ message }}
+                </p>
+            {% endfor %}
+        {% endif %}
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form
+            method="post"
+            action="/exercises{{ query_suffix }}"
+            id="exercise-builder"
+        >
+            <div class="panel space-y-3">
                 <div>
-                    <label class="tag text-muted block mb-2" for="exercise_type"
-                        >Exercise Type</label
+                    <label class="tag text-muted block mb-2" for="name"
+                        >Exercise Name</label
                     >
-                    <select
-                        id="exercise_type"
-                        name="exercise_type"
-                        class="select-field"
-                    >
-                        {% for t in exercise_types %}
-                            <option
-                                value="{{ t.value }}"
-                                {% if selected_type == t.value %}selected{% endif %}
-                            >
-                                {{ t.value | title }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    {% if errors and errors['exercise_type'] %}
-                        <p class="tag text-[var(--color-red-400)] mt-1.5">
-                            {{ errors['exercise_type'] }}
-                        </p>
-                    {% endif %}
-                </div>
-                <div>
-                    <label class="tag text-muted block mb-2" for="equipment"
-                        >Equipment category</label
-                    >
-                    <select
-                        id="equipment"
-                        name="equipment"
-                        class="select-field"
-                    >
-                        <option value="">Select a category</option>
-                        {% for e in equipment_list %}
-                            <option
-                                value="{{ e.value }}"
-                                {% if form and form.equipment == e.value %}selected{% endif %}
-                            >
-                                {{ e.value | replace("_", " ") | title }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    <p class="text-sm text-muted mt-2">
-                        Used for filtering. Optional for cardio.
-                    </p>
-                    {% if errors and errors['equipment'] %}
-                        <p class="tag text-[var(--color-red-400)] mt-1.5">
-                            {{ errors['equipment'] }}
-                        </p>
-                    {% endif %}
-                </div>
-            </div>
-
-            <details
-                id="required-equipment"
-                class="border border-theme p-4"
-                {% if errors and errors['requirements'] %}open{% endif %}
-            >
-                <summary class="cursor-pointer">
-                    <span class="tag text-muted">Required equipment</span>
-                    <span
-                        class="text-sm text-muted ml-2"
-                        aria-live="polite"
-                    ></span>
-                </summary>
-                <div class="mt-4">
-                    {% if errors and errors['requirements'] %}
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        maxlength="100"
+                        class="input-field text-lg"
+                        placeholder="e.g. Barbell Bench Press"
+                        value="{{ form.name if form else '' }}"
+                    />
+                    {% if errors and errors['name'] %}
                         <p
                             role="alert"
-                            class="text-[var(--color-red-400)] mb-2"
+                            class="tag text-[var(--color-red-400)] mt-1.5"
                         >
-                            {{ errors['requirements'] }}
-                        </p>
-                    {% endif %}
-                    {% with collapsible=true %}
-                        {% include "exercises/_requirements.html" %}
-                    {% endwith %}
-                </div>
-            </details>
-            <div data-strength-only {% if not is_strength %}hidden{% endif %}>
-                <label for="strength_unit" class="tag text-muted block mb-2"
-                    >Measured in</label
-                >
-                <select
-                    id="strength_unit"
-                    class="select-field"
-                    name="strength_unit"
-                >
-                    <option value="reps">Reps</option>
-                    <option
-                        value="seconds"
-                        {% if form and form.strength_unit == "seconds" %}selected{% endif %}
-                    >
-                        Seconds
-                    </option>
-                </select>
-            </div>
-
-            <div data-strength-only {% if not is_strength %}hidden{% endif %}>
-                <label class="tag text-muted block mb-2" for="category"
-                    >Category</label
-                >
-                <select id="category" name="category" class="select-field">
-                    {% for c in categories %}
-                        <option
-                            value="{{ c.value }}"
-                            {% if form and form.category == c.value %}selected{% endif %}
-                        >
-                            {{ c.value | title }}
-                        </option>
-                    {% endfor %}
-                </select>
-                {% if errors and errors['category'] %}
-                    <p class="tag text-[var(--color-red-400)] mt-1.5">
-                        {{ errors['category'] }}
-                    </p>
-                {% endif %}
-            </div>
-
-            <div
-                data-cardio-only
-                class="border border-theme p-4 sm:p-5 space-y-4"
-                {% if not is_cardio %}hidden{% endif %}
-            >
-                <div>
-                    <label class="tag text-muted block mb-2" for="activity_type"
-                        >Activity Type</label
-                    >
-                    <select
-                        id="activity_type"
-                        name="activity_type"
-                        class="select-field"
-                    >
-                        <option value="">Select an activity type</option>
-                        {% for activity in activity_types %}
-                            <option
-                                value="{{ activity.value }}"
-                                {% if selected_activity == activity.value %}selected{% endif %}
-                            >
-                                {{ activity_labels[activity.value] }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    {% if errors and errors['activity_type'] %}
-                        <p class="tag text-[var(--color-red-400)] mt-1.5">
-                            {{ errors['activity_type'] }}
+                            {{ errors['name'] }}
                         </p>
                     {% endif %}
                 </div>
 
-                <div data-other-only {% if not is_other %}hidden{% endif %}>
-                    <p class="tag text-muted mb-1">Supported measurements</p>
-                    <p class="tag text-faint normal-case font-normal mb-3">
-                        Duration is always supported. Choose the other
-                        measurements this activity can record.
-                    </p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {% for option in measurement_options %}
+                <fieldset>
+                    <legend>Track by</legend>
+                    <div class="exercise-tracking">
+                        {% for t in exercise_types %}
                             <label
-                                class="flex items-center gap-2 text-muted text-sm"
-                            >
-                                <input
-                                    type="checkbox"
-                                    name="measurements"
-                                    value="{{ option.value }}"
-                                    class="accent-[var(--accent)]"
-                                    {% if option.value in selected_measurements %}checked{% endif %}
-                                    {% if not is_other %}disabled{% endif %}
+                                ><input
+                                    type="radio"
+                                    name="exercise_type"
+                                    value="{{ t.value }}"
+                                    {% if selected_type == t.value %}checked{% endif %}
                                 />
-                                {{ option.label }}
-                            </label>
+                                <span
+                                    >{{ t.value|title }}<small
+                                        >{{ "Reps or holds" if t.value == "strength" else "Time and distance" }}</small
+                                    ></span
+                                ></label
+                            >
                         {% endfor %}
                     </div>
-                </div>
-                {% if errors and errors['measurements'] %}
-                    <p class="tag text-[var(--color-red-400)]">
-                        {{ errors['measurements'] }}
-                    </p>
-                {% endif %}
-            </div>
-
-            <div>
-                <label class="tag text-muted block mb-2" for="description"
-                    >Description</label
-                >
-                <textarea
-                    id="description"
-                    name="description"
-                    rows="3"
-                    class="input-field"
-                    placeholder="Brief description of the movement..."
-                >
-{{ form.description if form else '' }}</textarea
-                >
-            </div>
-
-            <div>
-                <label class="tag text-muted block mb-2" for="instructions"
-                    >Instructions
-                    <span class="text-faint normal-case font-normal ml-1"
-                        >(one step per line)</span
-                    ></label
-                >
-                <textarea
-                    id="instructions"
-                    name="instructions"
-                    rows="5"
-                    class="input-field"
-                    placeholder="Lie flat on the bench&#10;Grip the bar shoulder-width apart&#10;Lower the bar to your chest&#10;Press back to full extension"
-                >
-{{ form.instructions if form else '' }}</textarea
-                >
-            </div>
-            <div>
-                <label class="tag text-muted block mb-2" for="video_url"
-                    >Video URL
-                    <span class="text-faint normal-case font-normal ml-1"
-                        >(optional)</span
-                    ></label
-                >
-                <input
-                    type="url"
-                    id="video_url"
-                    name="video_url"
-                    maxlength="500"
-                    class="input-field"
-                    placeholder="https://youtube.com/..."
-                    value="{{ form.video_url if form else '' }}"
-                />
-            </div>
-        </div>
-
-        <div class="space-y-5">
-            <div
-                data-strength-only
-                class="border border-theme p-4 sm:p-6"
-                {% if not is_strength %}hidden{% endif %}
-            >
-                <div
-                    class="flex items-center justify-between mb-4 border-b border-subtle pb-4"
-                >
-                    <h2 class="display font-bold text-xl uppercase">Muscles</h2>
-                    <button
-                        type="button"
-                        onclick="addMuscleRow()"
-                        class="tag accent-text hover:[color:var(--accent-hover)] transition-colors cursor-pointer bg-transparent border-0"
+                    {% if errors and errors['exercise_type'] %}
+                        <p role="alert">{{ errors['exercise_type'] }}</p>
+                    {% endif %}
+                </fieldset>
+                <div class="exercise-classification">
+                    <div>
+                        <label class="tag text-muted block mb-2" for="equipment"
+                            >Equipment category</label
+                        >
+                        <select
+                            id="equipment"
+                            name="equipment"
+                            class="select-field"
+                        >
+                            <option value="">Choose…</option>
+                            {% for e in equipment_list %}
+                                <option
+                                    value="{{ e.value }}"
+                                    {% if form and form.equipment == e.value %}selected{% endif %}
+                                >
+                                    {{ e.value | replace("_", " ") | title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <p class="text-sm text-muted mt-2" data-cardio-only>
+                            Optional for cardio.
+                        </p>
+                        {% if errors and errors['equipment'] %}
+                            <p
+                                role="alert"
+                                class="tag text-[var(--color-red-400)] mt-1.5"
+                            >
+                                {{ errors['equipment'] }}
+                            </p>
+                        {% endif %}
+                    </div>
+                    <div
+                        data-strength-only
+                        {% if not is_strength %}hidden{% endif %}
                     >
-                        + Add
-                    </button>
+                        <label
+                            for="strength_unit"
+                            class="tag text-muted block mb-2"
+                            >Measured in</label
+                        >
+                        <select
+                            id="strength_unit"
+                            class="select-field"
+                            name="strength_unit"
+                        >
+                            <option value="reps">Reps</option>
+                            <option
+                                value="seconds"
+                                {% if form and form.strength_unit == "seconds" %}selected{% endif %}
+                            >
+                                Seconds
+                            </option>
+                        </select>
+                    </div>
+
+                    <div
+                        data-strength-only
+                        {% if not is_strength %}hidden{% endif %}
+                    >
+                        <label class="tag text-muted block mb-2" for="category"
+                            >Category</label
+                        >
+                        <select
+                            id="category"
+                            name="category"
+                            class="select-field"
+                        >
+                            {% for c in categories %}
+                                <option
+                                    value="{{ c.value }}"
+                                    {% if form and form.category == c.value %}selected{% endif %}
+                                >
+                                    {{ c.value | title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        {% if errors and errors['category'] %}
+                            <p
+                                role="alert"
+                                class="tag text-[var(--color-red-400)] mt-1.5"
+                            >
+                                {{ errors['category'] }}
+                            </p>
+                        {% endif %}
+                    </div>
                 </div>
-                {% if errors and errors['muscles'] %}
-                    <p class="tag text-[var(--color-red-400)] mb-4">
-                        {{ errors['muscles'] }}
+                <div
+                    data-cardio-only
+                    class="border border-theme p-4 sm:p-5 space-y-4"
+                    {% if not is_cardio %}hidden{% endif %}
+                >
+                    <div>
+                        <label
+                            class="tag text-muted block mb-2"
+                            for="activity_type"
+                            >Activity Type</label
+                        >
+                        <select
+                            id="activity_type"
+                            name="activity_type"
+                            class="select-field"
+                        >
+                            <option value="">Select an activity type</option>
+                            {% for activity in activity_types %}
+                                <option
+                                    value="{{ activity.value }}"
+                                    {% if selected_activity == activity.value %}selected{% endif %}
+                                >
+                                    {{ activity_labels[activity.value] }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        {% if errors and errors['activity_type'] %}
+                            <p
+                                role="alert"
+                                class="tag text-[var(--color-red-400)] mt-1.5"
+                            >
+                                {{ errors['activity_type'] }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div data-other-only {% if not is_other %}hidden{% endif %}>
+                        <p class="tag text-muted mb-1">
+                            Supported measurements
+                        </p>
+                        <p class="tag text-faint normal-case font-normal mb-3">
+                            Duration is always supported. Choose the other
+                            measurements this activity can record.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {% for option in measurement_options %}
+                                <label
+                                    class="flex items-center gap-2 text-muted text-sm"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        name="measurements"
+                                        value="{{ option.value }}"
+                                        class="accent-[var(--accent)]"
+                                        {% if option.value in selected_measurements %}checked{% endif %}
+                                        {% if not is_other %}disabled{% endif %}
+                                    />
+                                    {{ option.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% if errors and errors['measurements'] %}
+                        <p role="alert" class="tag text-[var(--color-red-400)]">
+                            {{ errors['measurements'] }}
+                        </p>
+                    {% endif %}
+                </div>
+
+                <details
+                    id="required-equipment"
+                    class="border-y border-theme py-4"
+                    {% if errors and errors['requirements'] %}open{% endif %}
+                >
+                    <summary class="cursor-pointer">
+                        <span class="tag text-muted">Required equipment</span>
+                        <span
+                            class="text-sm text-muted ml-2"
+                            aria-live="polite"
+                        ></span>
+                    </summary>
+                    <div class="mt-4">
+                        {% if errors and errors['requirements'] %}
+                            <p
+                                role="alert"
+                                class="text-[var(--color-red-400)] mb-2"
+                            >
+                                {{ errors['requirements'] }}
+                            </p>
+                        {% endif %}
+                        {% with collapsible=true %}
+                            {% include "exercises/_requirements.html" %}
+                        {% endwith %}
+                    </div>
+                </details>
+                <div
+                    data-strength-only
+                    class="exercise-muscles"
+                    {% if not is_strength %}hidden{% endif %}
+                >
+                    <div
+                        class="flex items-center justify-between mb-4 border-b border-subtle pb-4"
+                    >
+                        <h2 class="display font-bold text-xl uppercase">
+                            Muscles
+                        </h2>
+                        <button
+                            type="button"
+                            onclick="addMuscleRow()"
+                            class="tag accent-text hover:[color:var(--accent-hover)] transition-colors cursor-pointer bg-transparent border-0"
+                        >
+                            + Add
+                        </button>
+                    </div>
+                    {% if errors and errors['muscles'] %}
+                        <p
+                            role="alert"
+                            class="tag text-[var(--color-red-400)] mb-4"
+                        >
+                            {{ errors['muscles'] }}
+                        </p>
+                    {% endif %}
+                    {{ preview() }}
+                    <div id="muscle-rows" class="space-y-3">
+                        {% for row in muscle_rows %}
+                            <div class="muscle-row flex gap-2 items-center">
+                                <select
+                                    name="muscles[{{ loop.index0 }}][muscle]"
+                                    class="select-field flex-1 min-w-0 text-sm"
+                                >
+                                    <option value="">Muscle</option>
+                                    {% for m in muscle_groups %}
+                                        <option
+                                            value="{{ m.value }}"
+                                            {% if row and row.muscle == m.value %}selected{% endif %}
+                                        >
+                                            {{ m.value | replace("_", " ") | title }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <select
+                                    name="muscles[{{ loop.index0 }}][role]"
+                                    class="select-field text-sm"
+                                >
+                                    {% for r in muscle_roles %}
+                                        <option
+                                            value="{{ r.value }}"
+                                            {% if row and row.role == r.value %}selected{% endif %}
+                                        >
+                                            {{ r.value | title }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <button
+                                    type="button"
+                                    onclick="removeRow(this)"
+                                    class="remove-btn shrink-0"
+                                >
+                                    ×
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <p class="text-muted mt-4 text-sm">
+                        At least one Primary muscle required
+                    </p>
+                </div>
+
+                <div
+                    data-strength-only
+                    class="space-y-2"
+                    {% if not is_strength %}hidden{% endif %}
+                >
+                    <p class="tag text-muted mb-3">Role guide</p>
+                    <dl
+                        class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2"
+                    >
+                        <dt class="tag">Primary</dt>
+                        <dd class="text-muted text-xs">Main target muscle</dd>
+                        <dt class="tag text-muted">Secondary</dt>
+                        <dd class="text-muted text-xs">
+                            Significantly involved
+                        </dd>
+                        <dt class="tag text-faint">Tertiary</dt>
+                        <dd class="text-faint text-xs">Stabiliser / minor</dd>
+                    </dl>
+                </div>
+
+                <div>
+                    <label class="tag text-muted block mb-2" for="description"
+                        >Description</label
+                    >
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="3"
+                        class="input-field"
+                        placeholder="Brief description of the movement..."
+                    >
+{{ form.description if form else '' }}</textarea
+                    >
+                </div>
+
+                <div>
+                    <label class="tag text-muted block mb-2" for="instructions"
+                        >Instructions
+                        <span class="text-faint normal-case font-normal ml-1"
+                            >(one step per line)</span
+                        ></label
+                    >
+                    <textarea
+                        id="instructions"
+                        name="instructions"
+                        rows="3"
+                        class="input-field"
+                        placeholder="Lie flat on the bench&#10;Grip the bar shoulder-width apart&#10;Lower the bar to your chest&#10;Press back to full extension"
+                    >
+{{ form.instructions if form else '' }}</textarea
+                    >
+                </div>
+                <div>
+                    <label class="tag text-muted block mb-2" for="video_url"
+                        >Video URL
+                        <span class="text-faint normal-case font-normal ml-1"
+                            >(optional)</span
+                        ></label
+                    >
+                    <input
+                        type="url"
+                        id="video_url"
+                        name="video_url"
+                        maxlength="500"
+                        class="input-field"
+                        placeholder="https://youtube.com/..."
+                        value="{{ form.video_url if form else '' }}"
+                    />
+                </div>
+            </div>
+            <div class="exercise-actions mobile-actions">
+                {% if picker %}
+                    <button
+                        class="btn-ghost"
+                        type="button"
+                        onclick="cancelExercise()"
+                    >
+                        Cancel
+                    </button>
+                {% else %}
+                    <a
+                        class="btn-ghost"
+                        href="/exercises{{ collection_suffix }}"
+                        >Cancel</a
+                    >
+                {% endif %}
+                {% if picker %}
+                    <p role="alert" hidden data-save-error>
+                        Unable to save. Please retry.
                     </p>
                 {% endif %}
-                <div id="muscle-rows" class="space-y-3">
-                    {% for row in muscle_rows | default([none]) %}
-                        <div class="muscle-row flex gap-2 items-center">
-                            <select
-                                name="muscles[{{ loop.index0 }}][muscle]"
-                                class="select-field flex-1 text-sm"
-                            >
-                                {% for m in muscle_groups %}
-                                    <option
-                                        value="{{ m.value }}"
-                                        {% if row and row.muscle == m %}selected{% endif %}
-                                    >
-                                        {{ m.value | replace("_", " ") | title }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                            <select
-                                name="muscles[{{ loop.index0 }}][role]"
-                                class="select-field w-28 text-sm"
-                            >
-                                {% for r in muscle_roles %}
-                                    <option
-                                        value="{{ r.value }}"
-                                        {% if row and row.role == r %}selected{% endif %}
-                                    >
-                                        {{ r.value | title }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                            <button
-                                type="button"
-                                onclick="removeRow(this)"
-                                class="remove-btn shrink-0"
-                            >
-                                ×
-                            </button>
-                        </div>
-                    {% endfor %}
-                </div>
-                <p class="tag text-faint mt-4 text-xs">
-                    At least one Primary muscle required
-                </p>
+                <button class="btn-primary" type="submit">
+                    Create Exercise
+                </button>
             </div>
-
-            <div
-                data-strength-only
-                class="border border-theme p-4 sm:p-5 space-y-2"
-                {% if not is_strength %}hidden{% endif %}
-            >
-                <p class="tag text-muted mb-3">Role guide</p>
-                <dl
-                    class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2"
-                >
-                    <dt class="tag accent-text">Primary</dt>
-                    <dd class="text-muted text-xs">Main target muscle</dd>
-                    <dt class="tag text-muted">Secondary</dt>
-                    <dd class="text-muted text-xs">Significantly involved</dd>
-                    <dt class="tag text-faint">Tertiary</dt>
-                    <dd class="text-faint text-xs">Stabiliser / minor</dd>
-                </dl>
-            </div>
-
-            <div
-                data-cardio-only
-                class="border border-theme p-4 sm:p-5 space-y-2"
-                {% if not is_cardio %}hidden{% endif %}
-            >
-                <p class="tag text-muted mb-1">Cardio Exercise</p>
-                <p class="text-muted text-xs leading-relaxed">
-                    Cardio Exercises use an activity type instead of muscle
-                    assignments. Their supported measurements come from that
-                    activity type.
-                </p>
-            </div>
-
-            <button
-                type="submit"
-                class="btn-primary w-full text-center py-4 text-lg"
-            >
-                Create Exercise
-            </button>
-        </div>
-    </form>
-
-    <script
-        data-muscles='{{ muscle_groups | map(attribute="value") | list | tojson }}'
-        data-roles='{{ muscle_roles | map(attribute="value") | list | tojson }}'
-    >
-        const exerciseTypeSelect = document.getElementById("exercise_type");
-        const activityTypeSelect = document.getElementById("activity_type");
-
-        function syncExerciseControls() {
-            const type = exerciseTypeSelect.value;
-            document
-                .querySelectorAll("[data-strength-only]")
-                .forEach((element) => {
-                    element.hidden = type !== "strength";
-                });
-            document
-                .querySelectorAll("[data-cardio-only]")
-                .forEach((element) => {
-                    element.hidden = type !== "cardio";
-                });
-            const isOther =
-                type === "cardio" && activityTypeSelect.value === "other";
-            document.querySelector("[data-other-only]").hidden = !isOther;
-            document
-                .querySelectorAll('input[name="measurements"]')
-                .forEach((input) => {
-                    input.disabled = !isOther;
-                });
+        </form>
+    </div>
+    <script data-colors="{{ role_colors | tojson | forceescape }}">
+        function cancelExercise() {
+            if (parent === window) location.assign("/exercises");
+            else
+                parent.postMessage({ type: "private-exercise" }, window.origin);
         }
-
-        exerciseTypeSelect.addEventListener("change", syncExerciseControls);
-        activityTypeSelect.addEventListener("change", syncExerciseControls);
-        syncExerciseControls();
-
-        const muscles = JSON.parse(document.currentScript.dataset.muscles);
-        const roles = JSON.parse(document.currentScript.dataset.roles);
-        function buildOptions(values) {
-            return values
-                .map(
-                    (v) =>
-                        `<option value="${v}">${v.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}</option>`,
-                )
-                .join("");
-        }
-        function addMuscleRow() {
-            const container = document.getElementById("muscle-rows");
-            const rowIndex = container.children.length;
-            const div = document.createElement("div");
-            div.className = "muscle-row flex gap-2 items-center";
-            div.innerHTML = `
-            <select name="muscles[${rowIndex}][muscle]" class="select-field flex-1 text-sm">${buildOptions(muscles)}</select>
-            <select name="muscles[${rowIndex}][role]" class="select-field w-28 text-sm">${buildOptions(roles)}</select>
-            <button type="button" onclick="removeRow(this)" class="remove-btn shrink-0">×</button>`;
-            container.appendChild(div);
-        }
-        function removeRow(btn) {
-            const container = document.getElementById("muscle-rows");
-            if (container.children.length <= 1) return;
-            btn.parentElement.remove();
-            Array.from(container.children).forEach((row, index) => {
-                for (const select of row.querySelectorAll("select")) {
-                    select.name = select.name.replace(/\[\d+\]/, `[${index}]`);
+        if (window !== parent) {
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && !event.defaultPrevented) {
+                    event.preventDefault();
+                    cancelExercise();
                 }
             });
         }
+        const builder = document.getElementById("exercise-builder");
+        if (frameElement?.submitExercise) {
+            builder.onsubmit = (event) => {
+                event.preventDefault();
+                frameElement.submitExercise(builder);
+            };
+        }
+        const colors = JSON.parse(document.currentScript.dataset.colors);
+        const rows = document.getElementById("muscle-rows");
+        const activityTypeSelect = document.getElementById("activity_type");
+
+        function syncExerciseControls() {
+            const type = builder.elements.exercise_type.value;
+            const strength = type === "strength";
+            document
+                .querySelectorAll("[data-strength-only]")
+                .forEach((el) => (el.hidden = !strength));
+            document
+                .querySelectorAll("[data-cardio-only]")
+                .forEach((el) => (el.hidden = strength));
+            const isOther = !strength && activityTypeSelect.value === "other";
+            document.querySelector("[data-other-only]").hidden = !isOther;
+            builder
+                .querySelectorAll('input[name="measurements"]')
+                .forEach((input) => (input.disabled = !isOther));
+            document.getElementById("move-name").textContent =
+                builder.elements.namedItem("name").value.trim() ||
+                "My exercise";
+            const equipment = builder.elements.equipment;
+            const meta = strength
+                ? [
+                      builder.elements.strength_unit.value === "seconds"
+                          ? "Timed strength"
+                          : "Strength",
+                      equipment.value && equipment.selectedOptions[0].text,
+                  ]
+                : [
+                      "Cardio",
+                      activityTypeSelect.value &&
+                          activityTypeSelect.selectedOptions[0].text,
+                  ];
+            document.getElementById("move-meta").textContent = meta
+                .filter(Boolean)
+                .join(" · ");
+            const editor = builder.parentElement;
+            for (const option of rows.querySelector("select").options)
+                editor.style.removeProperty("--" + option.value);
+            for (const row of rows.children) {
+                const [muscle, role] = row.querySelectorAll("select");
+                if (muscle.value)
+                    editor.style.setProperty(
+                        "--" + muscle.value,
+                        colors[role.value],
+                    );
+            }
+        }
+        function numberRows() {
+            Array.from(rows.children).forEach((row, index) => {
+                for (const select of row.querySelectorAll("select")) {
+                    select.name = select.name.replace(/\[\d+\]/, `[${index}]`);
+                    select.setAttribute(
+                        "aria-label",
+                        (select.name.endsWith("[muscle]")
+                            ? "Muscle "
+                            : "Role ") +
+                            (index + 1),
+                    );
+                }
+                const remove = row.querySelector("button");
+                remove.disabled = rows.children.length === 1;
+                remove.setAttribute(
+                    "aria-label",
+                    "Remove muscle " + (index + 1),
+                );
+            });
+            syncExerciseControls();
+        }
+        function addMuscleRow() {
+            const row = rows.firstElementChild.cloneNode(true);
+            row.querySelectorAll("select").forEach(
+                (select) => (select.selectedIndex = 0),
+            );
+            rows.appendChild(row);
+            numberRows();
+            row.querySelector("select").focus();
+        }
+        function removeRow(button) {
+            button.parentElement.remove();
+            numberRows();
+            rows.lastElementChild.querySelector("select").focus();
+        }
+        builder.addEventListener("input", syncExerciseControls);
+        const firstError = document.querySelector(
+            ".exercise-builder [role=alert]:not([hidden])",
+        );
+        if (firstError) {
+            firstError.tabIndex = -1;
+            firstError.focus();
+        }
+        numberRows();
     </script>
 {% endblock %}

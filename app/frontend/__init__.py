@@ -20,9 +20,20 @@ templates.env.globals["published_workouts"] = published_workouts
 templates.env.filters["format_duration"] = format_duration
 templates.env.filters["schedule_label"] = schedule_label
 
-templates.env.globals["stylesheet_version"] = sha256(
-    (Path(__file__).parent / "static/styles.css").read_bytes()
-).hexdigest()[:16]
+templates.env.globals["asset_versions"] = {
+    name: sha256((Path(__file__).parent / "static" / name).read_bytes()).hexdigest()[
+        :16
+    ]
+    for name in (
+        "styles.css",
+        "discovery.js",
+        "preview.js",
+        "workout-draft.js",
+        "program-draft.js",
+        "cardio-timers.js",
+        "active-session.js",
+    )
+}
 
 
 def render(

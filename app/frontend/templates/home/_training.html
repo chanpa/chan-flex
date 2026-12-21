@@ -1,0 +1,284 @@
+{% if active_sessions %}
+    <section aria-labelledby="dashboard-active-title">
+        <h2 class="sr-only" id="dashboard-active-title">Active Session</h2>
+        {% for session in active_sessions %}
+            {% set saved, total = efforts[session.id] %}
+            <div class="training-cover mb-5">
+                <p class="tag">
+                    Active Session · Started
+                    {{ local_datetime(session.started_at, current_user.timezone).strftime("%H:%M") }}
+                </p>
+                <h3 class="headline">{{ session.display_workout_name }}</h3>
+                <p>
+                    {{ saved }} of {{ total }} efforts
+                    saved{% if session.pending_choices %}
+                        · {{ session.pending_choices|length }} pending choices
+                    {% endif %}
+                </p>
+                {% if total %}
+                    <progress
+                        value="{{ saved }}"
+                        max="{{ total }}"
+                        aria-label="Saved efforts"
+                    ></progress>
+                {% endif %}
+                <a class="btn-primary" href="/sessions/{{ session.id }}"
+                    >Resume</a
+                >
+            </div>
+        {% endfor %}
+    </section>
+{% endif %}
+{% include "sessions/_visit.html" %}
+{% set current = destination == "Current" %}
+<section aria-labelledby="dashboard-followed-title">
+    <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 id="dashboard-followed-title" class="font-bold text-xl">
+            Followed Programs
+        </h2>
+        <a class="progress-link" href="/discover/programs">Discover</a>
+    </div>
+    {% set feature = namespace(available=not current and not active_sessions and not visit) %}
+    <div class="{{ 'program-grid' if current else 'grid gap-5' }}">
+        {% for item in followed_programs %}
+            {% set status = item.status %}
+            {% set program = status.program %}
+            <article
+                class="training-card"
+                aria-labelledby="dashboard-program-{{ program.id }}"
+            >
+                <header class="dashboard-program-header px-4 sm:px-6 py-4">
+                    <a
+                        href="/programs/{{ program.id }}"
+                        class="hover:underline"
+                    >
+                        <h2
+                            id="dashboard-program-{{ program.id }}"
+                            class="display font-bold text-xl sm:text-2xl break-words"
+                        >
+                            {{ program.name }}
+                        </h2>
+                    </a>
+                    {% with compact_header=true %}
+                        {% include "programs/_run.html" %}
+                    {% endwith %}
+                    {% if current and program.description %}
+                        <p
+                            class="col-span-full text-sm text-faint line-clamp-2 mt-2"
+                        >
+                            {{ program.description }}
+                        </p>
+                    {% endif %}
+                </header>
+                {% if current %}
+                    {% set workouts = program.available_workouts %}
+                    <div class="training-totals border-t border-subtle">
+                        <span
+                            >{{ workouts|length }}
+                            {{ "Workout" if workouts|length == 1 else "Workouts" }}</span
+                        >
+                        <span
+                            >{{ workouts|sum(attribute='position_count') }}
+                            Exercises</span
+                        >
+                        {% if program.duration_weeks %}
+                            <span
+                                >{{ program.duration_weeks }}
+                                {{ "Week" if program.duration_weeks == 1 else "Weeks" }}</span
+                            >
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <div>
+                    {% if current and status.training_open and program.schedule %}
+                        <div
+                            class="grid grid-cols-7 p-4 text-center text-sm border-t border-subtle"
+                        >
+                            {% for day in weekdays %}
+                                {% set assigned = workouts|selectattr("id", "equalto", program.schedule.get(day))|first %}
+                                {% set label = day ~ ", " ~ (assigned.name if assigned else "Flexible") %}
+                                <span
+                                    role="img"
+                                    aria-label="{{ label }}"
+                                    title="{{ label }}"
+                                    class="{{ 'accent-text font-bold' if assigned else 'text-faint' }}"
+                                >
+                                    {{ day[:3] }}<br />{{ "●" if assigned else "–" }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if item.workouts %}
+                        {% if item.suggested_return %}
+                            <div
+                                class="flex items-center gap-3 px-4 sm:px-6 py-4 bg-elevated"
+                            >
+                                <time
+                                    datetime="{{ item.suggested_return.isoformat() }}"
+                                    title="{{ item.suggested_return.strftime("%A, %d %b %Y") }}"
+                                    class="shrink-0 rounded-lg bg-surface border border-theme text-center px-3 py-1"
+                                >
+                                    <span
+                                        class="block tag text-xs text-[var(--secondary)]"
+                                        >{{ item.suggested_return.strftime("%b") }}</span
+                                    >
+                                    <span
+                                        class="block display font-bold text-xl leading-tight"
+                                        >{{ item.suggested_return.day }}</span
+                                    >
+                                </time>
+                                <div>
+                                    <p class="font-bold">
+                                        Rest until
+                                        {{ item.suggested_return.strftime("%A") }}
+                                    </p>
+                                    <p class="text-sm text-muted">
+                                        You can start early.
+                                    </p>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if not program.available_workouts|selectattr("role", "equalto", "regular")|list %}
+                            <p class="px-5 py-3 text-faint">
+                                Supplementary only
+                            </p>
+                        {% endif %}
+                        <ul class="divide-y divide-[var(--border-subtle)]">
+                            {% for number, workout in item.workouts if workout.id not in scheduled_extras %}
+                                {% if workout.role == "supplementary" and loop.changed(workout.role) %}
+                                    <li class="font-bold px-4 py-3">
+                                        On demand
+                                    </li>
+                                {% endif %}
+                                {% set is_next = workout.id == item.next_workout_id %}
+                                {% set scheduled = workout.id == item.scheduled_workout_id %}
+                                {% set featured = feature.available and (scheduled or is_next) %}
+                                {% if featured %}{% set feature.available = false %}{% endif %}
+                                <li
+                                    class="training-row {{ 'training-cover training-lead' if featured else '' }}"
+                                >
+                                    <div
+                                        class="flex items-center gap-3 min-w-0"
+                                    >
+                                        {% if workout.role == "regular" and not featured %}
+                                            <span
+                                                class="display font-extrabold text-xl text-faint shrink-0 w-6"
+                                                >{{ number }}</span
+                                            >
+                                        {% endif %}
+                                        <div class="min-w-0">
+                                            {% if scheduled %}
+                                                <p
+                                                    class="tag accent-text text-xs mb-1"
+                                                >
+                                                    Scheduled today
+                                                </p>
+                                            {% endif %}
+                                            {% if is_next %}
+                                                <p
+                                                    class="tag accent-text text-xs mb-1"
+                                                >
+                                                    Next Workout
+                                                </p>
+                                            {% endif %}
+                                            <a
+                                                href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                                                class="{{ 'headline' if featured else 'font-bold' }} break-words hover:underline"
+                                                >{{ workout.name }}</a
+                                            >
+                                            {% if featured %}
+                                                <p>
+                                                    {{ workout.position_count }}
+                                                    {{ "exercise" if workout.position_count == 1 else "exercises" }}
+                                                </p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <form
+                                        method="post"
+                                        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
+                                        class="shrink-0"
+                                    >
+                                        <button
+                                            type="submit"
+                                            class="{{ 'btn-primary' if is_next or scheduled else 'btn-ghost' }} text-xs"
+                                            aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
+                                        >
+                                            {{ "Start early" if item.suggested_return and workout.role == "regular" else "Start" }}
+                                        </button>
+                                    </form>
+                                    {% if featured %}
+                                        <a
+                                            class="training-preview"
+                                            href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                                            >Preview</a
+                                        >
+                                    {% endif %}
+                                    {% if due and workout.role == "regular" and not active_sessions and not visit %}
+                                        <button
+                                            type="button"
+                                            class="{{ 'training-preview' if featured else 'progress-link' }}"
+                                            aria-haspopup="dialog"
+                                            aria-label="Pair workouts with {{ workout.name }}"
+                                            data-pair="{{ workout.name }}"
+                                            data-visit="/programs/{{ program.id }}/workouts/{{ workout.id }}/visit"
+                                        >
+                                            Pair workouts
+                                        </button>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% elif not status.paused %}
+                        <div class="p-4 sm:p-6">
+                            <p class="text-muted mb-3">
+                                No workouts ready to start
+                            </p>
+                            <a
+                                class="btn-ghost"
+                                href="/programs/{{ program.id }}"
+                                >Manage Workouts</a
+                            >
+                        </div>
+                    {% endif %}
+                    {% if current %}
+                        <div
+                            class="flex justify-between border-t border-subtle px-5 py-3"
+                        >
+                            <a
+                                class="progress-link"
+                                href="/programs/{{ program.id }}"
+                                >View program</a
+                            >
+                            {% if status.training_open and (program.schedule or workouts|selectattr('role','equalto','regular')|list) %}
+                                <a
+                                    class="progress-link"
+                                    href="/programs/{{ program.id }}#weekly-schedule"
+                                    >Schedule</a
+                                >
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </article>
+        {% else %}
+            <div class="panel text-center">
+                <p class="headline text-3xl">No programs yet</p>
+                <p class="my-4 text-faint">
+                    Find a training plan or build one from scratch.
+                </p>
+                <div class="flex justify-center gap-2 flex-wrap">
+                    <a class="btn-primary" href="/discover/programs"
+                        >Discover Programs</a
+                    >
+                    <a class="btn-ghost" href="/programs/new">Create Program</a>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+{% include "home/_reminders.html" %}
+{% if due and not active_sessions and not visit %}
+    {% include "home/_arrange.html" %}
+{% endif %}

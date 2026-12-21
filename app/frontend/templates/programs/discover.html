@@ -1,73 +1,66 @@
-{% extends "base.html" %}
+{% extends "components/discovery.html" %}
 {% from "components/ui.html" import checkbox_option %}
-
-{% block title %}Discover Programs — ChanFlex{% endblock %}
-{% block content %}
-    {% from "components/collections.html" import discover %}
-    {{ discover("Programs") }}
-
-    <form method="get" action="/discover/programs" class="space-y-4 mb-6">
-        <label class="block">
-            <span class="text-sm text-muted">Search Programs</span>
-            <input
-                type="search"
-                name="search"
-                class="input-field"
-                value="{{ filters.search }}"
-                placeholder="Name, description or author"
-            />
-        </label>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {% for name, label, options in filter_choices %}
-                <label class="block">
-                    <span class="text-sm text-muted">{{ label }}</span>
-                    <select class="select-field" name="{{ name }}">
-                        <option value="">Any</option>
-                        {% for value, text in options %}
-                            <option
-                                value="{{ value }}"
-                                {% if filters[name] == value %}selected{% endif %}
-                            >
-                                {{ text }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </label>
-            {% endfor %}
+{% from "components/catalog_card.html" import card with context %}
+{% set catalog="Programs" %}
+{% set count=listings|length %}
+{% block fields %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {% for name, label, options in filter_choices %}
+            <label class="block">
+                <span class="text-sm text-muted">{{ label }}</span>
+                <select class="select-field" name="{{ name }}">
+                    <option value="">Any</option>
+                    {% for value, text in options %}
+                        <option
+                            value="{{ value }}"
+                            {% if filters[name] == value %}selected{% endif %}
+                        >
+                            {{ text }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+        {% endfor %}
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="sm:col-span-2">
+            {% include "programs/_setup_inventories.html" %}
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="sm:col-span-2">
-                {% include "programs/_setup_inventories.html" %}
+        <fieldset>
+            <legend class="text-sm text-muted mb-2">Training goals</legend>
+            <div class="flex flex-wrap gap-3">
+                {% for value, label in goals.items() %}
+                    {{ checkbox_option('goal', value, label, value in filters.goals) }}
+                {% endfor %}
             </div>
-            <fieldset>
-                <legend class="text-sm text-muted mb-2">Training goals</legend>
-                <div class="flex flex-wrap gap-3">
-                    {% for value, label in goals.items() %}
-                        {{ checkbox_option('goal', value, label, value in filters.goals) }}
-                    {% endfor %}
-                </div>
-            </fieldset>
-            <fieldset>
-                <legend class="text-sm text-muted mb-2">
-                    Available equipment
-                </legend>
-                <div class="flex flex-wrap gap-3">
-                    {% for value in equipment_options %}
-                        {{ checkbox_option('equipment', value, value|replace('_', ' ')|capitalize, value in filters.equipment) }}
-                    {% endfor %}
-                </div>
-            </fieldset>
-        </div>
-        <div class="flex flex-wrap gap-3">
-            <button type="submit" class="btn-primary">Apply filters</button>
-            {% if filters.active %}
-                <a class="btn-ghost" href="/discover/programs">Clear filters</a>
+        </fieldset>
+        <fieldset>
+            <legend class="text-sm text-muted mb-2">Available equipment</legend>
+            <div class="flex flex-wrap gap-3">
+                {% for value in equipment_options %}
+                    {{ checkbox_option('equipment', value, value|replace('_', ' ')|capitalize, value in filters.equipment) }}
+                {% endfor %}
+            </div>
+        </fieldset>
+    </div>
+{% endblock %}
+{% block cards %}
+    {% for listing in listings %}
+        {% call card(listing,listing.name,sources[listing.source],listing.author,query_suffix,cover=listing.snapshot.cover or 0) %}
+            <p>{{ listing.description }}</p>
+            {% if listing.frequency_label %}
+                <p>
+                    {{ listing.frequency_label }}{{ ' (Regular only)' if listing.supplementary_count else '' }}
+                </p>
             {% endif %}
-        </div>
-    </form>
-
-    {% if not listings %}
-        <p class="text-muted">No Programs match your filters.</p>
-    {% endif %}
-    {% include "programs/_catalog_cards.html" %}
+            {% if listing.supplementary_count %}
+                <p>
+                    {{ listing.supplementary_count }} Supplementary
+                    {{ "Workout" if listing.supplementary_count == 1 else "Workouts" }}
+                </p>
+            {% endif %}
+        {% endcall %}
+    {% else %}
+        <p class="panel">No Programs match your filters.</p>
+    {% endfor %}
 {% endblock %}

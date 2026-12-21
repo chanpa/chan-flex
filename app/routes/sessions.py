@@ -7,8 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import CardioResult, SessionSet, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.repositories.session_repo import SessionRepository
+from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.session import CardioTimerChange, SessionExerciseOrder, SessionSetLog
+from app.services import visits
 from app.services.cardio_results import CardioOccurrence, cardio_result_rows
 from app.services.cardio_timers import CardioTimerConflict
 from app.services.session_writes import (
@@ -21,7 +22,6 @@ from app.services.session_writes import (
     WorkoutHasNoExercises,
     WorkoutUnavailable,
 )
-from app.services import visits
 from app.services.workout_history import WorkoutHistory
 
 router = APIRouter()
@@ -179,6 +179,10 @@ async def view_session(
     if detail is None:
         raise HTTPException(status_code=404)
 
+    if detail["ws"].is_finished:
+        detail["can_review_targets"] = await WorkoutRepository(db).can_review_targets(
+            detail["ws"].workout_id, current_user.id
+        )
     detail["visit"] = await visits.read(db, current_user.id)
     return render(
         request,
@@ -426,13 +430,12 @@ async def list_sessions(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
-    session_repo = SessionRepository(db)
-    sessions = await session_repo.get_all_for_user(current_user.id)
+    months = await WorkoutHistory(db).months(current_user.id, current_user.timezone)
     return render(
         request,
         "sessions/list.html",
         {
-            "sessions": sessions,
+            "months": months,
         },
         current_user=current_user,
         active_page="sessions",

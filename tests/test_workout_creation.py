@@ -286,7 +286,7 @@ async def test_review_same_name_replacement(
     )
     assert edited.status_code == 303
     page = await client.get(placement + "/review")
-    current, proposed = page.text.split("Library source</h2>")
+    current, proposed = re.split(r"Library source\s*</h2>", page.text)
     assert "barbell" in current and "Requirements unknown" in current
     assert "dumbbell" in proposed
     assert "Grip the bar" in current and "Press each side" in proposed
@@ -395,3 +395,61 @@ async def test_pre_upgrade_library_revision_detects_strength_edits(
         setattr(option, field, value)
     await db_session.commit()
     assert "The Library source has changed" in (await client.get(review)).text
+
+
+async def test_draft_retries_are_atomic(client, workout_with_exercise):
+    option = {
+        "exercise_id": workout_with_exercise["exercise"].id,
+        "sets": "2",
+        "reps": "9",
+    }
+    data = {
+        "name": "Evening draft",
+        "draft_id": "93ea278e-4e31-4cf5-81e6-17b52662f111",
+        "positions": json.dumps([[option]]),
+    }
+    for invalid in [
+        {"cover": "../file"},
+        {"cover": "6"},
+        *[
+            {"positions": json.dumps([[option], [{**option, **patch}]])}
+            for patch in (
+                {"sets": "0"},
+                {"side": "invalid"},
+                {"rest_seconds": "-1"},
+                {"load_kg": "nan"},
+                {"seconds": "10"},
+            )
+        ],
+    ]:
+        assert (await client.post("/workouts", data=data | invalid)).status_code == 422
+        assert "Evening draft" not in (await client.get("/workouts")).text
+    saved = (await client.post("/workouts", data=data)).headers["location"]
+    assert (await client.post("/workouts", data=data)).headers["location"] == saved
+    page = await client.get(saved)
+    assert "2 sets × 9 reps" in " ".join(re.sub("<[^>]+>", " ", page.text).split())
+    assert "var(--cover-0)" in page.text
+
+
+def test_workout_cover_legacy_writers(tmp_path):
+    from tests.sqlite_migrations import upgrade
+
+    database = tmp_path / "covers.db"
+    upgrade(database, "20261226_weekly_goal")
+    insert = "INSERT INTO workouts (id, name, library_user_id) VALUES (?, 'Lift','1')"
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "INSERT INTO users (id,google_id,email) VALUES ('1','old','old@test')"
+        )
+        db.execute(insert, ("a",))
+    upgrade(database, "20261227_workout_cover")
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT cover FROM workouts").fetchone() == (None,)
+        db.execute("UPDATE workouts SET cover=5")
+        db.execute(insert, ("b",))
+    upgrade(database, "head")
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT cover FROM workouts ORDER BY id").fetchall() == [
+            (5,),
+            (None,),
+        ]

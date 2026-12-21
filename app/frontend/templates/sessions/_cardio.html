@@ -41,7 +41,7 @@
 {% endmacro %}
 
 {% macro active(cardio, session_id, occurrence_id) %}
-    <div class="p-4 space-y-4">
+    <div class="cardio-entry p-4 space-y-4">
         {{ targets(cardio) }}
         {% if cardio.previous_rows %}
             <section>
@@ -61,40 +61,49 @@
         </section>
         {% if not cardio.result %}
             <section data-cardio-timer hidden aria-label="Cardio timer">
-                <p class="tag text-muted mb-2" data-timer-clock></p>
-                <div class="flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        class="btn-ghost"
-                        data-timer-action="start"
-                    >
-                        Start timer
-                    </button>
-                    <button
-                        type="button"
-                        class="btn-ghost"
-                        data-timer-action="pause"
-                        hidden
-                    >
-                        Pause timer
-                    </button>
-                    <button
-                        type="button"
-                        class="btn-ghost"
-                        data-timer-action="resume"
-                        hidden
-                    >
-                        Resume timer
-                    </button>
-                    <button
-                        type="button"
-                        class="btn-ghost"
-                        data-timer-action="stop"
-                        hidden
-                    >
-                        Stop timer
-                    </button>
+                <div class="cardio-clock">
+                    <p data-timer-clock><span></span> · <strong></strong></p>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            type="button"
+                            class="btn-primary"
+                            data-timer-action="start"
+                        >
+                            Start timer
+                        </button>
+                        <button
+                            type="button"
+                            class="btn-ghost"
+                            data-timer-action="pause"
+                            hidden
+                        >
+                            Pause timer
+                        </button>
+                        <button
+                            type="button"
+                            class="btn-ghost"
+                            data-timer-action="resume"
+                            hidden
+                        >
+                            Resume timer
+                        </button>
+                        <button
+                            type="button"
+                            class="btn-primary"
+                            data-timer-action="stop"
+                            hidden
+                        >
+                            Stop timer
+                        </button>
+                    </div>
                 </div>
+                {% if cardio.target_seconds %}
+                    <progress
+                        aria-label="Time target"
+                        max="{{ cardio.target_seconds }}"
+                        value="0"
+                    ></progress>
+                {% endif %}
                 <p class="text-sm" role="status"></p>
             </section>
         {% endif %}

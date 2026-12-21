@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+Library collections (#363) — `test_all_library_views_keep_search_and_fit` verifies legacy archive URLs keep the search term.
+
 `test_supplementary_workout_settings` verifies that Remove from Program and Archive Workout both appear below the Exercise editor at 390px and 1280px, away from Start.
 
 On a phone, `test_remove_supplementary_workout` accepts the removal prompt,
@@ -12,7 +14,13 @@ finds its link in Library.
 
 `test_past_programs` checks the archive explanation, original and catalog groups, known outcomes and legacy Archived at 390 and 1280 px. `test_pause_resume_current_programs` checks retained follow identity and absence from Saved and the Programs archive. `test_archive_conflict_and_independent_restore_preserve_history` starts a Workout, confirms Program archiving is blocked, finishes the Session, archives the Program and verifies the Finished Session remains readable.
 
+For #373, `test_remove_supplementary_workout` removes the unnumbered placement and finds it in Library. `test_past_programs` checks the archive explanation, stop and completion outcomes and retained session.
+
 ## Other evidence and remaining checks
+
+For #373, `test_remove_to_library` rejects removal during an Active Session, then keeps history after removal. `test_start_and_archive_respect_commit_order` checks both sides of the archive race. `test_visible_workout_numbers_and_roles` checks consecutive numbers around archive and restore.
+
+`test_workout_archive_keeps_finished_session_readable` checks that retiring a Workout preserves its historical results.
 
 `test_pause_guards_only_affected_training_and_keeps_rotation` checks through HTTP that an Active Session blocks pausing its own Program but allows pausing another Program.
 

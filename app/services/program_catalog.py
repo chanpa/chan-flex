@@ -66,7 +66,7 @@ class CatalogListing:
     snapshot: dict
     goals: tuple[str, ...]
     experience: str | None
-    weekly_frequency: tuple[int, int] | None
+    weekly_frequency: tuple[int, ...] | None
     duration_weeks: int | None
     community: CommunityDetails | None = None
 
@@ -136,7 +136,10 @@ class CatalogListing:
             author=program.display_name,
             goals=tuple(program.goals),
             experience=program.experience,
-            weekly_frequency=tuple(program.weekly_frequency) or None,
+            # Accept a single fixed frequency as well as a low–high pair.
+            weekly_frequency=tuple(program.weekly_frequency)
+            if program.weekly_frequency
+            else None,
             duration_weeks=program.duration_weeks,
             snapshot=program.snapshot,
         )
@@ -163,9 +166,9 @@ class CatalogListing:
     def frequency_label(self) -> str:
         if self.weekly_frequency is None:
             return ""
-        low, high = self.weekly_frequency
+        low, high = self.weekly_frequency[0], self.weekly_frequency[-1]
         count = str(low) if low == high else f"{low}–{high}"
-        return f"{count} sessions per week"
+        return "1 session per week" if count == "1" else f"{count} sessions per week"
 
 
 @dataclass(frozen=True)
@@ -235,6 +238,8 @@ class ProgramCatalog:
     async def variation_source(self, program: Program) -> CatalogListing | None:
         # Credit the original even if it is no longer publicly discoverable.
         key = ListingKey.from_copy(program)
+        if key is None and program.template_origin:
+            key = ListingKey(**program.template_origin)
         if key is None:
             return None
         if key.source == "official":
@@ -379,7 +384,7 @@ class CatalogFilters:
             and (
                 not self.frequency
                 or frequency is not None
-                and self.frequency in map(str, range(frequency[0], frequency[1] + 1))
+                and self.frequency in map(str, range(frequency[0], frequency[-1] + 1))
             )
             and (
                 not (self.setup or self.equipment)

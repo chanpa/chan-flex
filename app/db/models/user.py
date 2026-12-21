@@ -1,5 +1,6 @@
 from sqlalchemy import (
     Boolean,
+    Integer,
     JSON,
     ForeignKey,
     Column,
@@ -26,6 +27,17 @@ class User(Base):
     email_verified = Column(Boolean)
     name = Column(String)
     picture_url = Column(String)
+    hold_preparations = (0, 3, 5, 10)
+    hold_preparation = Column(Integer, nullable=False, default=3, server_default="3")
+    timer_cues = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    weekly_goals = range(1, 8)
+    weekly_goal = Column(Integer, nullable=False, default=4, server_default="4")
+    weight_steps = (250, 500, 1000, 1250, 2000, 2500, 5000)
+    weight_step_grams = Column(
+        Integer, nullable=False, default=2500, server_default="2500"
+    )
     timezone = Column(
         String(64),
         nullable=False,

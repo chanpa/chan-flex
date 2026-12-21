@@ -36,12 +36,16 @@ async def root(
         current_user.id, current_user.timezone
     )
     dashboard_data["visit"] = await visits.read(db, current_user.id)
+    progress_service = ProgressService(db)
     dashboard_data.update(
-        await ProgressService(db).get_activity_calendar(
+        await progress_service.get_activity_calendar(
             current_user.id, timezone_name=current_user.timezone
         )
     )
 
+    dashboard_data["week"] = await progress_service.training_week(
+        current_user.id, dashboard_data["activity_end"], dashboard_data["timezone_name"]
+    )
     return render(
         request,
         "home/dashboard.html",

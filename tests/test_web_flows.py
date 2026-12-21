@@ -27,7 +27,7 @@ from app.dependencies import get_db
 async def test_landing_page_and_protected_routes(anonymous_client, client):
     landing = await anonymous_client.get("/")
     assert landing.status_code == 200
-    assert 'Chan<span class="text-theme">Flex</span>' in landing.text
+    assert "CHAN FLEX" in landing.text
 
     protected = await anonymous_client.get("/programs", follow_redirects=False)
     assert protected.status_code == 403

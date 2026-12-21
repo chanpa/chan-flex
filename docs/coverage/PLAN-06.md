@@ -2,11 +2,17 @@
 
 ## Current browser evidence
 
+Library collections (#363) — `test_all_library_views_keep_search_and_fit` checks the Program and Workout archive destinations on a short phone.
+
 `test_archive_conflict_and_independent_restore_preserve_history` follows Programs and Archived to restore a Program while its independently archived Workout remains archived.
 
 `test_past_programs` checks both actions clear the completion message at phone and desktop widths. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` checks cancellation, keeping private edits on Run again, then confirmed adoption on restoration. `test_past_programs` exercises all completion choices and reopens prior history after restoration. Archive browser journeys browse and restore Programs and Workouts; `test_archive_conflict_and_independent_restore_preserve_history` verifies a separately archived Workout stays archived after its Program is restored. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` also checks the follower’s Workout note appears as a private edit on restart.
 
+For #373, `test_past_programs` restores the edited copy, opens the earlier Run in Progress and restarts a completed Program after explicit adoption. `test_restore_one_recommendation` checks the retained and reset reminders independently.
+
 ## Other evidence and remaining checks
+
+`test_program_restore_keeps_independent_workout_archive` checks restoration leaves a separately retired Workout archived.
 
 `test_program_restore_keeps_independent_workout_archive` checks the archived placement links back to the Program’s Archived Workouts.
 
@@ -39,3 +45,5 @@
 `test_manual_placement_preview_and_review` compares Before and After for a manual recommendation. `test_review_supplementary_defaults` follows a pre-schedule Barbell Bench Press with a dumbbell alternative, verifies retaining or resetting a private date when copying reorders both equipment lists, and prevents transfer to ambiguous duplicates. Both use HTTP.
 
 `test_restore_one_of_two_placements` rejects an unreviewed choice and stale revision, retries after a failed commit with both private rules intact, then resets only one date. `test_restore_one_recommendation` reopens both placements after confirming on a phone and checks their intervals and first dates. These checks use SQLite. PostgreSQL remains unverified locally.
+
+For #369, `test_recovered_history_requires_fresh_adoption_review` restores missing history between review and confirmation. HTTP 409 shows the recovered comparison and the copy stays archived. `test_adoption_retries_preserve_finished_session_and_old_workout` checks a stale schedule and preserved history after retry. These request checks used SQLite.

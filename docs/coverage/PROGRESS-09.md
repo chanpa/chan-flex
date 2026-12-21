@@ -2,7 +2,11 @@
 
 ## Current browser evidence
 
+`test_overview_selection_survives_session_visit` verifies that browser Back from a Finished Session restores the selected week on both the chart and its table row.
+
 `test_progress_chart_and_table_keep_the_return_path` starts at Program details at 1280 pixels and nested Workout details at 390 pixels. After switching tabs and reopening a week it follows Back to Program or Back to Workout to the original address. `e2e/test_cardio_plan_progress.py` checks that changing Program clears the Run selection on phone and desktop. `e2e/test_progress_visuals.py` compares tab screenshots at 390 and 1280 pixels in both themes, checks active tabs, chart label spacing, legend colors, hover and record markers. `test_contextual_progress_shortcuts_and_return_navigation` checks dashboard activity, Exercise/Workout/Program/Finished Session shortcuts, preselected views and return links on desktop and mobile in both themes.
+
+`test_cardio_exercise_chart_selection_and_drilldown` verifies that Back restores the Exercise URL with Program, Workout, metric and selected efforts after a session visit.
 
 ## Other evidence and remaining checks
 

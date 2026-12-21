@@ -1,381 +1,79 @@
 {% extends "base.html" %}
 {% block title %}Dashboard — ChanFlex{% endblock %}
-
 {% block content %}
     <nav class="breadcrumbs mb-4" aria-label="Breadcrumb">
         / <span class="breadcrumb-active" aria-current="page">Dashboard</span>
     </nav>
-    {% include "sessions/_visit.html" %}
-    <div class="mb-8 sm:mb-12">
-        <p class="tag text-muted mb-1">Welcome back</p>
-        <h1
-            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
-        >
-            {{ current_user.name.split()[0] }}
-        </h1>
-    </div>
-
-    {% if active_sessions %}
-        <section
-            class="summary p-4 sm:p-6 mb-8"
-            aria-labelledby="dashboard-active-title"
-        >
-            <h2
-                id="dashboard-active-title"
-                class="display text-xl sm:text-2xl font-bold mb-4"
-            >
-                Active Session
-            </h2>
-            <div class="card-stack">
-                {% for session in active_sessions %}
-                    <div class="flex items-center justify-between gap-3">
-                        <p class="display font-bold break-words min-w-0">
-                            {{ session.display_workout_name }}
-                        </p>
-                        <a
-                            class="btn-primary shrink-0"
-                            href="/sessions/{{ session.id }}"
-                            >Resume</a
-                        >
-                    </div>
-                {% endfor %}
-            </div>
-        </section>
-    {% endif %}
-
-    <section class="mb-8 sm:mb-12" aria-labelledby="dashboard-followed-title">
-        <div class="flex items-center justify-between gap-3 mb-4">
-            <h2
-                id="dashboard-followed-title"
-                class="display font-bold text-2xl sm:text-3xl uppercase"
-            >
-                Followed Programs
-            </h2>
-            <a class="btn-ghost shrink-0" href="/discover/programs">Discover</a>
-        </div>
-        <div class="card-stack">
-            {% for item in followed_programs %}
-                {% set status = item.status %}
-                {% set program = status.program %}
-                <article
-                    class="border border-theme {{ 'border-dashed' if status.paused else '' }}"
-                    aria-labelledby="dashboard-program-{{ program.id }}"
+    <div class="home-heading">
+        <div>
+            <p class="text-faint">{{ activity_end.strftime("%A, %-d %B") }}</p>
+            <h1 class="display">
+                Ready, {{ current_user.name.split()[0] }}<span
+                    class="accent-text"
+                    >?</span
                 >
-                    <header
-                        class="card-header dashboard-program-header px-4 sm:px-6 py-4"
-                    >
-                        <a
-                            href="/programs/{{ program.id }}"
-                            class="hover:underline"
-                        >
-                            <h3
-                                id="dashboard-program-{{ program.id }}"
-                                class="display font-bold text-xl sm:text-2xl break-words"
-                            >
-                                {{ program.name }}
-                            </h3>
-                        </a>
-                        {% with compact_header=true %}
-                            {% include "programs/_run.html" %}
-                        {% endwith %}
-                    </header>
-                    {% if item.workouts %}
-                        {% if item.suggested_return %}
-                            <div
-                                class="flex items-center gap-3 px-4 sm:px-6 pb-4 bg-elevated"
-                            >
-                                <time
-                                    datetime="{{ item.suggested_return.isoformat() }}"
-                                    title="{{ item.suggested_return.strftime("%A, %d %b %Y") }}"
-                                    class="shrink-0 rounded-lg bg-surface border border-theme text-center px-3 py-1"
-                                >
-                                    <span
-                                        class="block tag text-xs text-[var(--secondary)]"
-                                        >{{ item.suggested_return.strftime("%b") }}</span
-                                    >
-                                    <span
-                                        class="block display font-bold text-xl leading-tight"
-                                        >{{ item.suggested_return.day }}</span
-                                    >
-                                </time>
-                                <div>
-                                    <p class="font-bold">
-                                        Rest until
-                                        {{ item.suggested_return.strftime("%A") }}
-                                    </p>
-                                    <p class="text-sm text-muted">
-                                        You can start early.
-                                    </p>
-                                </div>
-                            </div>
-                        {% endif %}
-                        <ul class="divide-y divide-[var(--border-subtle)]">
-                            {% for number, workout in item.workouts | sort(attribute="1.role") if workout.id not in scheduled_extras %}
-                                {% if workout.role == "supplementary" and loop.changed(workout.role) %}
-                                    <li class="font-bold px-4 py-3">
-                                        Supplementary Workouts
-                                    </li>
-                                {% endif %}
-                                {% set is_next = workout.id == item.next_workout_id %}
-                                {% set scheduled = workout.id == item.scheduled_workout_id %}
-                                <li
-                                    class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3"
-                                >
-                                    <div
-                                        class="flex items-center gap-3 min-w-0"
-                                    >
-                                        <span
-                                            class="display font-extrabold text-xl text-faint shrink-0 w-6"
-                                            >{{ number }}</span
-                                        >
-                                        <div class="min-w-0">
-                                            {% if scheduled %}
-                                                <p
-                                                    class="tag accent-text text-xs mb-1"
-                                                >
-                                                    Scheduled today
-                                                </p>
-                                            {% endif %}
-                                            {% if is_next %}
-                                                <p
-                                                    class="tag accent-text text-xs mb-1"
-                                                >
-                                                    Next Workout
-                                                </p>
-                                            {% endif %}
-                                            <a
-                                                href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
-                                                class="display font-bold break-words hover:[color:var(--accent)]"
-                                                >{{ workout.name }}</a
-                                            >
-                                        </div>
-                                    </div>
-                                    <form
-                                        method="post"
-                                        action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                                        class="shrink-0"
-                                    >
-                                        <button
-                                            type="submit"
-                                            class="{{ 'btn-primary' if is_next or scheduled else 'btn-ghost' }} text-xs"
-                                            aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
-                                        >
-                                            Start
-                                        </button>
-                                    </form>
-                                    {% if due and workout.role == "regular" and not active_sessions and not visit %}
-                                        {% include "home/_arrange.html" %}
-                                    {% endif %}
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% elif not status.paused %}
-                        <div class="p-4 sm:p-6">
-                            <p class="text-muted mb-3">
-                                No workouts ready to start
-                            </p>
+            </h1>
+        </div>
+        <nav class="home-counts" aria-label="Training counts">
+            <details class="relative">
+                <summary class="cursor-pointer">Create</summary>
+                <div class="menu-panel">
+                    <a class="menu-item" href="/programs/new">New Program</a>
+                    <a class="menu-item" href="/workouts/new">New Workout</a>
+                    <a class="menu-item" href="/exercises/new">New Exercise</a>
+                </div>
+            </details>
+            <a href="/programs"><b>{{ program_count }}</b> Programs</a>
+            <a href="/programs#dashboard-followed-title"
+                ><b>{{ workout_count }}</b> Workouts</a
+            >
+            <a href="/discover/exercises"
+                ><b>{{ exercise_count }}</b> Exercises</a
+            >
+        </nav>
+    </div>
+    <div class="home-columns">
+        <div class="home-stack">
+            <div class="home-training">{% include "home/_training.html" %}</div>
+            {% include "home/_recent.html" %}
+        </div>
+        <div class="home-stack">
+            {% include "home/_week.html" %}
+            <section class="panel home-trend" aria-label="Weekly activity">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-bold text-xl">Activity</h2>
+                    <a class="progress-link" href="/progress">See trends</a>
+                </div>
+                <p class="text-faint mt-2">Sessions · last 8 weeks</p>
+                {% set peak = weekly_trend|map(attribute=1)|max or 1 %}
+                <ol class="home-bars">
+                    {% for start, count in weekly_trend %}
+                        <li>
                             <a
-                                class="btn-ghost"
-                                href="/programs/{{ program.id }}"
-                                >Manage Workouts</a
+                                href="/progress?focus_start={{ start }}&amp;focus_end={{ start + week_span }}#focused-sessions"
+                                title="{{ start.strftime('Week of %b %-d') }} · {{ count }}"
                             >
-                        </div>
-                    {% endif %}
-                </article>
-            {% else %}
-                <p class="text-muted">No followed Programs yet</p>
-            {% endfor %}
-        </div>
-    </section>
-
-    {% include "home/_reminders.html" %}
-    {% from "components/ui.html" import summary %}
-    <div class="summary-grid grid-cols-3 stats mb-8 sm:mb-12">
-        {{ summary('Program' if program_count == 1 else 'Programs', 'program', count=program_count) }}
-        {{ summary('Workout' if workout_count == 1 else 'Workouts', 'workout', count=workout_count) }}
-        {{ summary('Exercises', 'exercise', count=exercise_count) }}
-    </div>
-
-    <section
-        class="summary p-4 sm:p-6 mb-8 sm:mb-12"
-        aria-labelledby="dashboard-activity-title"
-    >
-        <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-            <div>
-                <p class="tag text-muted mb-1">Training consistency</p>
-                <h2
-                    id="dashboard-activity-title"
-                    class="display text-xl sm:text-2xl font-bold"
-                >
-                    Daily activity · past year
-                </h2>
-                <p class="text-xs text-faint">
-                    {{ activity_start.strftime('%b %-d, %Y') }} –
-                    {{ activity_end.strftime('%b %-d, %Y') }} ·
-                    {{ timezone_name }}
-                </p>
-            </div>
-            <a class="progress-link" href="/progress?range=1y"
-                >Open full calendar →</a
-            >
-        </div>
-        <a
-            class="block overflow-x-auto"
-            href="/progress?range=1y"
-            aria-label="View Progress activity"
-        >
-            <svg
-                class="activity-calendar w-full min-w-[22rem]"
-                viewBox="0 0 {{ 24 + activity_weeks * 8 }} 76"
-                role="img"
-                aria-labelledby="dashboard-activity-chart-title dashboard-activity-chart-desc"
-                preserveAspectRatio="xMinYMin meet"
-            >
-                <title id="dashboard-activity-chart-title">
-                    {{- 'Daily training activity during the past year' -}}
-                </title>
-                <desc id="dashboard-activity-chart-desc">
-                    Each square is a local date. Darker green means more
-                    qualifying Finished Sessions. Open Progress for the full
-                    calendar and daily session details.
-                </desc>
-                {% for item in activity_days %}
-                    {% set day_label = item.date.strftime('%A, %B %-d, %Y') ~ ': ' ~ item.count ~ (' session' if item.count == 1 else ' sessions') %}
-                    <rect
-                        x="{{ 20 + item.week_index * 8 }}"
-                        y="{{ 12 + item.weekday_index * 8 }}"
-                        width="6"
-                        height="6"
-                        rx="1"
-                        class="activity-day activity-level-{{ item.level }}"
+                                <span class="sr-only"
+                                    >{{ start.strftime('Week of %b %-d') }}</span
+                                >
+                                <b>{{ count }}</b>
+                                <div
+                                    style="height:{{ count * 68 / peak }}px"
+                                ></div>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+            <section class="panel home-links">
+                <h2 class="font-bold text-xl mb-2">Discover</h2>
+                {% for name in ["Programs", "Workouts", "Exercises"] %}
+                    <a href="/discover/{{ name|lower }}"
+                        >Browse {{ name }} <span aria-hidden="true">→</span></a
                     >
-                        <title>{{ day_label }}</title>
-                    </rect>
                 {% endfor %}
-            </svg>
-        </a>
-        <p class="text-xs text-faint mt-2">
-            One square per local date. Session counts use the same
-            finished-session records as Progress.
-        </p>
-    </section>
-
-    <!-- Quick actions -->
-    <div
-        class="grid grid-cols-1 sm:grid-cols-2 gap-px overflow-hidden bg-[var(--border)] border border-theme mb-8 sm:mb-12"
-    >
-        <a
-            href="/programs/new"
-            class="bg-surface hover:bg-elevated transition-colors p-5 sm:p-8 group block"
-        >
-            <p
-                class="display font-extrabold text-2xl accent-text mb-1 group-hover:[color:var(--accent-hover)]"
-            >
-                + New Program
-            </p>
-            <p class="text-sm text-faint">Start a fresh training block</p>
-        </a>
-        <a
-            href="/discover/exercises"
-            class="bg-surface hover:bg-elevated transition-colors p-5 sm:p-8 group block"
-        >
-            <p
-                class="display font-extrabold text-2xl mb-1 group-hover:accent-text transition-colors"
-            >
-                Browse Exercises
-            </p>
-            <p class="text-sm text-faint">
-                {{ exercise_count }} movements in the library
-            </p>
-        </a>
+            </section>
+            {% include "home/_activity.html" %}
+        </div>
     </div>
-
-    <!-- Recent sessions -->
-    {% if recent_sessions %}
-        <div>
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="display font-bold text-2xl sm:text-3xl uppercase">
-                    Recent Sessions
-                </h2>
-                <a
-                    href="/sessions"
-                    class="tag text-muted hover:[color:var(--accent)] transition-colors text-xs"
-                    >View all →</a
-                >
-            </div>
-            <div class="card-stack">
-                {% for ws in recent_sessions %}
-                    <a
-                        href="/sessions/{{ ws.id }}"
-                        class="flex items-center justify-between bg-surface hover:bg-elevated transition-colors p-4 sm:p-5 group block border border-theme"
-                    >
-                        <div class="min-w-0">
-                            <p class="tag text-faint text-xs mb-1">
-                                {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%a %b %d, %Y') }}
-                            </p>
-                            <h3
-                                class="display font-bold text-lg sm:text-xl uppercase group-hover:accent-text transition-colors truncate"
-                            >
-                                {{ ws.display_workout_name }}
-                            </h3>
-                            <div class="flex items-center gap-3 mt-1">
-                                {% set done = ws.sets | selectattr("completed") | list %}
-                                <span class="tag text-faint text-xs"
-                                    >{{ ws.completed_set_count }} sets</span
-                                >
-                                {% if ws.duration_minutes %}
-                                    <span class="tag text-faint text-xs"
-                                        >· {{ ws.duration_minutes }} min</span
-                                    >
-                                {% endif %}
-                                {% set total_vol = namespace(count=0) %}
-                                {% for s in done %}{% if s.weight_kg and s.reps_completed %}{% set total_vol.count = total_vol.count + (s.weight_kg * s.reps_completed) %}{% endif %}{% endfor %}
-                                {% if total_vol.count > 0 %}
-                                    <span class="tag text-faint text-xs"
-                                        >·
-                                        {{ "%.0f"|format(total_vol.count) }}kg</span
-                                    >
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-3 shrink-0 ml-4">
-                            {% if ws.is_finished %}
-                                <span
-                                    class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5 hidden sm:inline"
-                                    >Done</span
-                                >
-                            {% else %}
-                                <span
-                                    class="tag text-muted border border-theme px-2 py-0.5 animate-pulse hidden sm:inline"
-                                    >In Progress</span
-                                >
-                            {% endif %}
-                            <span
-                                class="text-faint group-hover:accent-text transition-colors text-xl"
-                                >→</span
-                            >
-                        </div>
-                    </a>
-                {% endfor %}
-            </div>
-        </div>
-    {% else %}
-        <div>
-            <h2 class="display font-bold text-2xl sm:text-3xl uppercase mb-4">
-                Recent Sessions
-            </h2>
-            <div
-                class="border border-theme p-8 sm:p-12 text-center"
-                style="border-style:dashed"
-            >
-                <p class="display font-bold text-2xl uppercase text-faint mb-2">
-                    No sessions yet
-                </p>
-                <p class="text-sm text-faint mb-5">
-                    Start a workout from any program to begin tracking.
-                </p>
-                <a href="/programs" class="btn-primary">Go to Library</a>
-            </div>
-        </div>
-    {% endif %}
 {% endblock %}

@@ -2,9 +2,15 @@
 
 ## Current browser evidence
 
+`test_review_next_targets` opens review from a Finished Session in Chromium.
+
 `test_active_session_completions_move_to_bottom_and_preserve_order` checks saved order with incomplete and fully completed sessions. `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks strength-only, mixed and cardio-only summaries, recorded zero calories, and omitted unrecorded totals. `test_contextual_progress_shortcuts_and_return_navigation` opens Exercise Progress from a Finished Session and returns. The PROGRESS-11 journey checks that only the winning occurrence has a personal-record indicator when two efforts share one Exercise.
 
+`e2e/test_application_journeys.py::test_filter_session_history_and_return` checks 682 kg from 62 kg × 11, a visible set note at 390 px, collapsing results and reopening with Enter. Chromium comparisons at 390 and 1280 px in both themes show the cover, grouped totals and disclosures. Results start expanded and records stay with the earning Exercise to distinguish repeated occurrences.
+
 ## Other evidence and remaining checks
+
+`tests/test_next_targets.py::test_mixed_targets_stay_on_one_placement` checks Program guidance, atomic rejection of incomplete cardio targets and confirmation for one placement. The active and finished prescription, Library source and second placement keep 500 m while the next start shows 525 m. Archived targets reject reads and writes.
 
 `test_history_totals_keep_saved_cardio_after_replacing_targets_and_archiving` checks elapsed time versus cardio duration, normalized km from m and km, separate repeated targets, skipped status, completion order and rejected writes to Finished Sessions. Workout history tests cover prior comparisons and legacy strength results. `test_cardio_records_use_individual_efforts_and_recalculate_after_deletion` verifies the Finished Session’s records are keyed by the winning occurrence ID. `e2e/test_exercise_alternatives.py` checks selected targets and totals across two attempts. `test_recorded_cardio_survives_removal_without_a_prescription` checks missing and partial saved order, retains the archived occurrence and displays a saved 12-minute result and note without inferring the current distance unit. A disposable Chromium check at 390 and 1280 px confirmed this result appeared without an empty Targets section. `test_legacy_cardio_plan_keeps_sets_without_inventing_targets` verifies a strength-style Cardio occurrence retains its logged set and rest after removal, rejects cardio logging and creates no Cardio result. The latter case lacks browser coverage. `test_resume_and_reorder_keep_recorded_cardio_without_a_prescription` reopens a Finished Session with its original duration, unitless distance and note after reordering.
 

@@ -11,11 +11,6 @@ function updateTimer() {
 updateTimer();
 setInterval(updateTimer, 1000);
 
-const mobileNotes = document.getElementById("mobile-session-notes");
-mobileNotes.addEventListener("input", () => {
-  document.getElementById("session-notes").value = mobileNotes.value;
-});
-
 const exerciseList = document.getElementById("exercise-list");
 const setRowSelector = "[data-set-url]";
 const cardioFormSelector = "[data-cardio-url]";
@@ -115,7 +110,6 @@ function initializeSetRow(row) {
       if (label) label.hidden = !partial;
     }
     row.classList.toggle("bg-elevated", saved.completed);
-    row.classList.toggle("opacity-60", saved.completed);
     if (finished) {
       action = "finished";
       button.hidden = true;
@@ -306,6 +300,7 @@ async function chooseExercise(event) {
     for (const row of card.querySelectorAll(setRowSelector))
       row.dispatchEvent(new Event("hold-completed"));
     card.id = chosen.id;
+    card.dataset.name = chosen.dataset.name;
     card.dataset.exerciseId = option;
     card.dataset.selectionId = chosen.dataset.selectionId;
     if (chosen.hasAttribute("data-completion-index"))
@@ -411,6 +406,17 @@ function initializeExerciseOrder() {
     }
   }
 
+  document.getElementById("session-order")?.addEventListener("click", event => {
+    const move = event.target.closest("[data-move-up]");
+    if (!move || dragging) return;
+    const card = document.getElementById(move.dataset.moveUp);
+    const previous = card?.previousElementSibling;
+    if (!previous || completed(card)) return;
+    exerciseList.insertBefore(card, previous);
+    finishDrag();
+    document.getElementById("session-lineup").focus();
+  });
+
   window.Sortable?.create(exerciseList, {
     draggable: "[data-exercise-card]:not([data-completed])",
     handle: ".drag-handle",
@@ -447,6 +453,299 @@ function initializeRating(form) {
       status.textContent = "Could not save rating. Try again.";
     } finally {
       button.disabled = select.disabled = false;
+    }
+  });
+}
+
+function initializeTraining() {
+  const dock = document.querySelector(".session-dock");
+  const current = document.getElementById("current-exercise");
+  const log = document.getElementById("log-effort");
+  const order = document.getElementById("session-order");
+  const progress = document.getElementById("session-progress");
+  const effortSelector = "[data-set-url], [data-cardio-url], [data-pending-choice]";
+  const finish = document.getElementById("finish-form");
+  const timerReview = document.querySelector("[data-unfinished]");
+  initializeSteps();
+  initializeHoldPreferences();
+  initializeRest();
+  let selected;
+
+  finish.addEventListener("submit", event => {
+    const incomplete = [];
+    for (const card of exerciseCards()) {
+      const count = Array.from(card.querySelectorAll(effortSelector))
+        .filter(row => !row.hasAttribute("data-completed")).length;
+      if (count) incomplete.push(card.dataset.name + " (" + count + ")");
+    }
+    const review = incomplete.length ? "Unfinished: " + incomplete.join(", ") + "." : "";
+    const message = "Finish workout? Keep logged results and session notes. Unsaved entries will be lost. " + review;
+    if (timerReview) {
+      timerReview.textContent = "Exercises with unfinished work: " + incomplete.length + ".";
+      finish.dataset.review = message;
+    } else if (!window.confirm(message)) {
+      event.preventDefault();
+    }
+  }, true);
+
+  function update() {
+    const efforts = Array.from(exerciseList.querySelectorAll(effortSelector));
+    const remaining = efforts.filter(row => !row.hasAttribute("data-completed"));
+    progress.max = efforts.length || 1;
+    progress.value = efforts.length - remaining.length;
+    if (!remaining.includes(selected)) selected = remaining[0];
+    const active = selected?.closest("[data-exercise-card]");
+    order.replaceChildren(...exerciseCards().map(card => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = "#" + card.id;
+      if (active === card) link.setAttribute("aria-current", "step");
+      link.setAttribute("aria-label", "Jump to " + card.dataset.name);
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        card.scrollIntoView();
+        selected = remaining.find(row => card.contains(row));
+        card.tabIndex = -1;
+        card.focus({preventScroll: true});
+        update();
+      });
+      link.textContent = (card.hasAttribute("data-completed") ? "✓ " : "") + card.dataset.name;
+      item.append(link);
+      if (!card.hasAttribute("data-completed") && card.previousElementSibling) {
+        const move = document.createElement("button");
+        move.type = "button";
+        move.dataset.moveUp = card.id;
+        move.setAttribute("aria-label", "Move " + card.dataset.name + " up");
+        move.textContent = "↑";
+        item.append(move);
+      }
+      return item;
+    }));
+    for (const link of exerciseList.querySelectorAll(".set-strip button")) {
+      const row = document.getElementById(link.getAttribute("aria-controls"));
+      if (row === selected) link.setAttribute("aria-current", "step");
+      else link.removeAttribute("aria-current");
+      link.toggleAttribute("data-done", row.hasAttribute("data-completed"));
+      link.setAttribute("aria-label", "Go to set " + link.textContent.trim() +
+        (row.hasAttribute("data-completed") ? ", completed" : ""));
+    }
+    current.textContent = active?.dataset.name || "All done";
+    current.setAttribute("aria-label", "Show " + current.textContent);
+    current.href = active ? "#" + active.id : "#session-end";
+    const holdAction = selected?.querySelector("[data-hold-timer]:not([hidden]) [data-timer-action]:not([hidden])");
+    const timing = holdAction && holdAction.dataset.timerAction !== "start";
+    log.textContent = timing ? "Show hold" : !selected ? "Review" :
+      selected.matches(setRowSelector) ? "Log set " + selected.dataset.setNumber + (selected.dataset.side ? " · " + selected.dataset.side : "") :
+      selected.matches(cardioFormSelector) ? "Log cardio" : "Choose";
+    dock.hidden = false;
+  }
+
+  exerciseList.addEventListener("click", event => {
+    const link = event.target.closest(".set-strip button");
+    if (!link) return;
+    event.preventDefault();
+    const row = document.getElementById(link.getAttribute("aria-controls"));
+    row.scrollIntoView({block: "center"});
+    row.querySelector("[data-set-action]").focus({preventScroll: true});
+  });
+  exerciseList.addEventListener("hold-state", event => {
+    if (event.detail === "running" || (event.detail === "paused" && !selected?.querySelector("[data-timer-action=pause]:not([hidden])"))) {
+      selected = event.target;
+    }
+    update();
+  });
+  exerciseList.addEventListener("cardio-running", event => {
+    selected = event.target.querySelector(cardioFormSelector);
+    update();
+  });
+  exerciseList.addEventListener("focusin", event => {
+    const row = event.target.closest(effortSelector);
+    if (row && !row.hasAttribute("data-completed")) {
+      selected = row;
+      update();
+    }
+  });
+  log.addEventListener("click", () => {
+    const button = selected?.querySelector("[data-set-action], [data-cardio-action]");
+    if (!button) return current.click();
+    if (button.disabled) {
+      const control = selected.querySelector("[data-hold-timer]:not([hidden]) [data-timer-action]:not([hidden])");
+      if (control) {
+        control.scrollIntoView({block: "center"});
+        control.focus({preventScroll: true});
+      }
+      return;
+    }
+    const bounds = button.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= dock.getBoundingClientRect().top) {
+      selected.scrollIntoView({block: "center"});
+      return;
+    }
+    button.click();
+  });
+  new MutationObserver(() => {
+    if (!exerciseList.contains(document.activeElement)) selected = null;
+    update();
+  }).observe(exerciseList, {childList: true});
+  new MutationObserver(update).observe(exerciseList, {
+    subtree: true, attributeFilter: ["data-completed", "data-exercise-id"],
+  });
+  update();
+}
+
+if (document.querySelector(".session-dock")) initializeTraining();
+
+function initializeSteps() {
+  const form = document.getElementById("weight-step");
+  const select = form.elements.grams;
+  let grams = Number(select.querySelector("[selected]").value);
+  const status = form.querySelector("[role=status]");
+  select.addEventListener("change", () => status.textContent = "Unsaved");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const body = new FormData(form);
+    const button = form.querySelector("button");
+    button.disabled = select.disabled = true;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST", body, headers: {Accept: "application/json"},
+      });
+      if (!response.ok) throw new Error();
+      grams = (await response.json()).grams;
+      status.textContent = "Increment saved";
+    } catch {
+      status.textContent = "Could not save increment. Try again.";
+    } finally {
+      button.disabled = select.disabled = false;
+    }
+  });
+
+  exerciseList.addEventListener("click", event => {
+    const button = event.target.closest("[data-adjust]");
+    if (!button) return;
+    const field = button.parentElement.querySelector("input");
+    if (field.disabled || field.readOnly || field.validity.badInput) return;
+    const step = field.name === "weight_kg" ? grams / 1000 : 1;
+    const value = Number(field.value || field.dataset.suggestion || 0);
+    const adjusted = value + step * Number(button.dataset.adjust);
+    field.value = Math.max(Number(field.min), Number(adjusted.toFixed(10)));
+    field.dispatchEvent(new Event("input", {bubbles: true}));
+  });
+}
+
+function initializeRest() {
+  const bar = document.getElementById("rest-actions");
+  let active;
+  let key;
+  let until;
+
+  function tick() {
+    const seconds = Math.ceil((until - Date.now()) / 1000);
+    bar.hidden = active.hidden = !(seconds > 0);
+    if (!bar.hidden) {
+      const label = "Rest · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+      bar.querySelector("span").textContent = active.textContent = label;
+    }
+  }
+
+  function start(rest) {
+    if (active && Date.parse(active.dataset.saved) >= Date.parse(rest.dataset.saved)) return;
+    if (active) active.hidden = true;
+    active = rest;
+    key = "rest:" + rest.closest(setRowSelector).id + ":" + rest.dataset.saved;
+    until = Date.parse(rest.dataset.saved) + Number(rest.dataset.rest) * 1000;
+    try {
+      const override = sessionStorage.getItem(key);
+      if (override !== null) until = Number(override);
+    } catch { /* Continue without storage. */ }
+    tick();
+  }
+
+  function adjust(deadline) {
+    until = deadline;
+    try {
+      sessionStorage.setItem(key, String(until));
+    } catch { /* Continue without storage. */ }
+    tick();
+  }
+
+  bar.querySelector("[data-extend]").addEventListener("click", () => adjust(until + 30000));
+  bar.querySelector("[data-skip]").addEventListener("click", () => adjust(0));
+  for (const rest of exerciseList.querySelectorAll("[data-rest][data-saved]:not([data-saved=''])")) start(rest);
+  exerciseList.addEventListener("hold-completed", event => {
+    const rest = event.target.querySelector("[data-rest]");
+    if (rest && event.detail) {
+      rest.dataset.saved = event.detail + "Z";
+      start(rest);
+    }
+  }, true);
+  setInterval(() => {
+    if (!active || bar.hidden) return;
+    tick();
+    if (bar.hidden) document.dispatchEvent(new Event("rest-ended"));
+  }, 500);
+}
+
+function initializeHoldPreferences() {
+  const form = document.getElementById("hold-preferences");
+  const status = form.querySelector("[role=status]");
+  let enabled = form.elements.cues.defaultChecked;
+  let audio;
+  function enableAudio() {
+    try {
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") void audio.resume().catch(() => {});
+    } catch {
+      // Audio may be unavailable even when vibration works.
+    }
+  }
+
+  function cue(targetReached) {
+    if (!enabled) return;
+    try {
+      navigator.vibrate?.(targetReached ? [120, 80, 120] : 120);
+    } catch {
+      // Some mobile browsers restrict haptics.
+    }
+    if (!audio || audio.state !== "running") return;
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    tone.frequency.value = targetReached ? 880 : 550;
+    gain.gain.value = 0.12;
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
+    tone.connect(gain).connect(audio.destination);
+    tone.start();
+    tone.stop(audio.currentTime + 0.35);
+  }
+
+  document.addEventListener("hold-cue", event => cue(event.detail));
+  document.addEventListener("rest-ended", () => cue(true));
+  document.addEventListener("click", () => {
+    if (enabled) enableAudio();
+  });
+  form.addEventListener("change", () => status.textContent = "Unsaved");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (form.elements.cues.checked) enableAudio();
+    const body = new FormData(form);
+    for (const control of form.elements) control.disabled = true;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST", body, headers: {Accept: "application/json"},
+      });
+      if (!response.ok) throw new Error();
+      const saved = await response.json();
+      enabled = saved.cues;
+      for (const field of exerciseList.querySelectorAll("[data-preparation]")) {
+        const useDefault = field.value === field.defaultValue;
+        field.defaultValue = saved.seconds;
+        if (useDefault) field.value = saved.seconds;
+      }
+      status.textContent = "Timer settings saved";
+    } catch {
+      status.textContent = "Could not save timer settings. Try again.";
+    } finally {
+      for (const control of form.elements) control.disabled = false;
     }
   });
 }

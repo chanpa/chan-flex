@@ -3,8 +3,10 @@ import json
 import os
 import shutil
 import socket
+import sqlite3
 import sys
 import time
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -71,25 +73,24 @@ def build_database(database_path, *, fresh):
         database_path, "head" if fresh else "20261216_program_runs", timeout=30
     )
 
-    db_engine = create_engine(f"sqlite:///{database_path}")
-    with Session(db_engine) as db:
-        user = User(
-            google_id="playwright-user",
-            email="playwright@example.test",
-            email_verified=True,
-            name="Playwright User",
-            timezone="Europe/Helsinki",
+    # Use only fields present before the upgrade, as an older writer would.
+    with sqlite3.connect(database_path) as db:
+        db.execute(
+            "INSERT INTO users (id, google_id, email, email_verified, name) "
+            "VALUES (?, 'playwright-user', 'playwright@example.test', 1, 'Playwright User')",
+            (str(uuid.uuid4()),),
         )
-        db.add(user)
-        db.commit()
-
-    db_engine.dispose()
     if not fresh:
         sqlite_migrations.upgrade(database_path, "head", timeout=30)
 
 
 @pytest.fixture(scope="module")
-def browser_app(tmp_path_factory, worker_id, request):
+def browser_now():
+    return datetime.now(timezone.utc)
+
+
+@pytest.fixture(scope="module")
+def browser_app(tmp_path_factory, worker_id, request, browser_now):
     fresh = getattr(request, "param", None) == "fresh"
     template = shared_template(
         tmp_path_factory,
@@ -155,7 +156,7 @@ def browser_app(tmp_path_factory, worker_id, request):
         db.add_all([workout_exercise, other_workout_exercise])
         db.flush()
 
-        current_finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        current_finished_at = browser_now.replace(tzinfo=None)
         previous_finished_at = current_finished_at - timedelta(days=7)
         previous = WorkoutSession(
             user_id=user.id,
@@ -177,13 +178,13 @@ def browser_app(tmp_path_factory, worker_id, request):
                     "position": row.position,
                     "sets": row.sets,
                     "reps": row.reps,
-                    "rest_seconds": row.rest_seconds,
+                    "rest_seconds": 60 if row.position == 1 else row.rest_seconds,
                 }
                 for row in (workout_exercise, other_workout_exercise)
             ],
             user_id=user.id,
             workout_id=workout.id,
-            started_at=datetime.now(timezone.utc),
+            started_at=browser_now,
         )
         db.add_all([previous, current, active])
         db.flush()

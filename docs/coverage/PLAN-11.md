@@ -2,11 +2,15 @@
 
 ## Current browser evidence
 
+For #367, `test_community_revision_withdraw_and_republish_on_phone_and_desktop` verifies the Community source filter in the direct preview breadcrumb before saving and following. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the author’s original from Published.
+
 `test_follow_choose_resume_and_switch_options` expands Workout 01 in a Community preview, opens the instructions for Barbell Bench Press and verifies the reviewed cues before following the Program.
 
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop` saves and follows, starts fresh, checks two Restore actions without horizontal overflow, restores the first copy and sees the current copy link after republication. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the author’s original instead of offering Follow. `test_report_submission_confirmation_on_phone_and_desktop` sees retry guidance without success after a rejected insert at 390px, returns to submit successfully and retries at 1280px with a different reason. One report retains the original reason.
 
 ## Other evidence and remaining checks
+
+`test_follow_and_adopt_preserve_repeated_exercise_and_alternative` checks repeated prescriptions through updates.
 
 `test_update_and_withdraw_require_current_review` checks the reader sees the report form on a republished Program and the author does not.
 
@@ -35,3 +39,7 @@ The Community case of `test_verified_requirements_per_option` distinguishes a co
 `test_reports_and_copies_across_workout_revisions` denies an author report, confirms a reader’s first report, hides its reason from the author, rejects the obsolete revision and accepts a new report. The same address returns 404 during withdrawal and shows revision 3 after republication. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_retirement_preserves_community_program` and `test_retirement_keeps_training_but_blocks_distribution` identify the retired Exercise on both previews and remove blocked actions. Direct requests to follow, copy, place or start still fail. Retirement-specific checks use service and HTTP tests only.
+
+For #368, `test_report_submission_confirmation_on_phone_and_desktop` checks the revision and privacy notice before submitting a Program report, failed storage and retry, and the retained personal copy. `test_community_report_submission_retry_and_stale` verifies a single fixed weekly frequency remains a single value in the frozen report and stale submissions are rejected. Compared the expanded report form at 390×844 and 1280×900 in light and dark in Chromium. The production disclosure follows the Program details so readers can check the revision before submitting. The reference has no corresponding report form.
+
+For #369, `test_community_revision_withdraw_and_republish_on_phone_and_desktop` verifies that the shared comparison omits the follower’s private tempo notes and the withdrawn listing returns 404. The public listing and existing follower link return at revision 4.

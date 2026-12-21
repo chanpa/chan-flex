@@ -2,9 +2,21 @@
 
 ## Current browser evidence
 
+`test_back_after_saving_populated_draft` uses Back after saving a Workout with an Exercise, checks the Library opens, then verifies Forward returns to the same Workout with its nine-rep target.
+
+The same test retries a private Exercise after a missing muscle and verifies its eleven-rep target on Forward, both standalone and inside a Program. The template and corrected empty Workout tests also check Back and Forward. `test_template_return` checks that Forward reopens both template and Exercise previews. Back restores the focused result, and Escape returns to the eleven-rep draft in both Workout editors.
+
+`test_nested_program_builder` reopens a new Workout without saving its Program, cancels a rename, changed reps and a removed choice, then saves a note and verifies the original title, both rep targets and the new note after final save. `test_program_template_and_library_copy` opens the placement independently from the Library source.
+
 `test_plans_two_walks_around_a_lift` plans repeated treadmill walks with different targets around a lift on mobile, checks irrelevant controls stay hidden, and removes only the first walk. `test_removing_prescribed_exercise_keeps_order_and_session_history` checks strength history after removal.
 
+For #373, `test_reuse_workout_and_review_library_changes` changes the placement role, verifies the source stays independent and reviews an added alternative before adoption.
+
+`test_empty_workout_recovery` corrects a blank name at 390 px, checks Cover 6 and the original draft token, opens template previews, enters duration and incline with units and verifies the saved cover.
+
 ## Other evidence and remaining checks
+
+`test_back_restored_draft_accepts_changes_once` submits a changed name with the original Program or Workout token and verifies both copies and the stable retry URL.
 
 `test_invalid_cardio_targets_leave_plan_unchanged` covers missing, malformed, nonpositive, nonfinite and unsupported targets. `tests/test_workout_prescription.py` checks repeated Exercise groups, validated edits, movement and removal. `test_upgrade_keeps_legacy_ties_as_separate_exercises` guards legacy positions. `test_plan_cardio_occurrence_with_duration_distance_and_incline` checks the same 30:00 walk, 5 km, 12% incline and note on Workout detail and in publication confirmation. `test_editing_followed_walk_adds_only_new_target_units` checks that adding a 5 km distance and a 130 bpm heart rate to a copied 20:00 walk captures units without changing existing or unspecified units. `test_append_and_remove_keep_active_prescription_order` verifies an unused row is deleted. `test_choose_from_original_options_after_start_and_finish_without_choosing` verifies removal archives the second pending option so the trainee can still choose it.
 
@@ -41,3 +53,9 @@ At 390px, `test_matching_private_and_shared_walks` checks that Private is fully 
 `test_discover_and_prescribe_official_hold` finds the dynamic Tricep Pushdown and timed Cable Triceps Pushdown Hold in the Workout picker, submits the timed selection and verifies its name and 30-second target on reopening the personal Workout. This selection is covered through HTTP only.
 
 `test_finished_session_keeps_name_and_progress_after_rename` synchronizes a press correction and reloads the personal prescription. It keeps the edited 11 reps and grip note. This case uses SQLite.
+
+For #371, Chromium’s `test_mixed_draft` cancels a preview, undoes removal, replaces a lift with a private timed hold, moves it ahead of a lift and a cardio alternative, corrects a missing duration, saves and reloads at 390 px. `test_apply_workout_template` applies a catalog preview and saves an edited set count. `test_draft_retries_are_atomic` rejects invalid covers and prescriptions with no partial Library record and verifies the same destination after resubmission.
+
+Compared new Workout and template preview at 390 × 844 and 1280 × 900 in light and dark Chromium. The production preview includes revision credit, alternatives and full instructions, so its replacement action takes more scrolling. The editor keeps a sticky Save area and the six cover choices. Physical phone keyboard behavior remains unverified.
+
+For #371, a Chromium touch rehearsal at 320 px in light mode and 390 px in dark mode reduced the viewport height to 310 px to simulate an open keyboard. Create Workout showed a visible missing-duration error for the second choice and retained 52.5 kg on Barbell Squat. Entering ten minutes for Treadmill Walking left Create Workout reachable and the saved Workout reopened after reload. Physical keyboard overlays remain untested.

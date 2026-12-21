@@ -1,0 +1,59 @@
+<section class="panel" aria-labelledby="dashboard-activity-title">
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <div>
+            <p class="tag text-muted mb-1">Training consistency</p>
+            <h2
+                id="dashboard-activity-title"
+                class="display text-xl sm:text-2xl font-bold"
+            >
+                Daily activity · past year
+            </h2>
+            <p class="text-xs text-faint">
+                {{ activity_start.strftime('%b %-d, %Y') }} –
+                {{ activity_end.strftime('%b %-d, %Y') }} · {{ timezone_name }}
+            </p>
+        </div>
+        <a class="progress-link" href="/progress?range=1y"
+            >Open full calendar →</a
+        >
+    </div>
+    <a
+        class="block overflow-x-auto"
+        href="/progress?range=1y"
+        aria-label="View Progress activity"
+    >
+        <svg
+            class="activity-calendar w-full "
+            viewBox="0 0 {{ 24 + activity_weeks * 8 }} 76"
+            role="img"
+            aria-labelledby="dashboard-activity-chart-title dashboard-activity-chart-desc"
+            preserveAspectRatio="xMinYMin meet"
+        >
+            <title id="dashboard-activity-chart-title">
+                {{- 'Daily training activity during the past year' -}}
+            </title>
+            <desc id="dashboard-activity-chart-desc">
+                Each square is a local date. Darker green means more qualifying
+                Finished Sessions. Open Progress for the full calendar and daily
+                session details.
+            </desc>
+            {% for item in activity_days %}
+                {% set day_label = item.date.strftime('%A, %B %-d, %Y') ~ ': ' ~ item.count ~ (' session' if item.count == 1 else ' sessions') %}
+                <rect
+                    x="{{ 20 + item.week_index * 8 }}"
+                    y="{{ 12 + item.weekday_index * 8 }}"
+                    width="6"
+                    height="6"
+                    rx="1"
+                    class="activity-day activity-level-{{ item.level }}"
+                >
+                    <title>{{ day_label }}</title>
+                </rect>
+            {% endfor %}
+        </svg>
+    </a>
+    <p class="text-xs text-faint mt-2">
+        One square per local date. Session counts use the same finished-session
+        records as Progress.
+    </p>
+</section>

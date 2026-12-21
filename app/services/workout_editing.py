@@ -96,7 +96,7 @@ class WorkoutEditor:
         option = self._option_for(values)
         if option is not original and exercise.revisions:
             self._retain(option, exercise.revisions[-1])
-        _edit_prescription(option, prescription)
+        edit_prescription(option, prescription)
         option.notes = values.notes
 
     def _option_for(self, values: WorkoutExerciseCreate) -> WorkoutExercise:
@@ -135,7 +135,7 @@ class WorkoutEditor:
         return option
 
 
-def _edit_prescription(row: WorkoutExercise, prescription: PrescriptionValues) -> None:
+def edit_prescription(row: WorkoutExercise, prescription: PrescriptionValues) -> None:
     if row.measurement_units is not None and prescription.targets:
         # A copied target can have an unknown unit. Only new measurements get defaults.
         added = prescription.targets.keys() - (row.targets or {}).keys()

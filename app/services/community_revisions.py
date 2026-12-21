@@ -94,6 +94,10 @@ def publication_changes(
 
 def plan_changes(before: dict, after: dict) -> list[str]:
     lines = []
+    if (before.get("cover") or 0) != (after.get("cover") or 0):
+        lines.append(
+            f"Cover: {(before.get('cover') or 0) + 1} → {(after.get('cover') or 0) + 1}"
+        )
     for key, label in _PLAN_FIELDS.items():
         old, new = before.get(key), after.get(key)
         if key not in before:

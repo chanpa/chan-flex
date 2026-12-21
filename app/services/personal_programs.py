@@ -43,6 +43,7 @@ async def apply_listing(
     previous: dict[str, Workout] | None = None,
 ) -> list[Workout]:
     snapshot = listing.snapshot
+    program.cover = snapshot.get("cover") or 0
     program.name = snapshot["name"]
     program.description = snapshot["description"]
     program.duration_weeks = snapshot["duration_weeks"]

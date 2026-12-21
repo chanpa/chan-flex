@@ -228,7 +228,10 @@ and fetch the pinned Barlow font through npm when missing.
 
 `e2e/test_ui_regressions.py` compares the Program grid and a crowded record
 chart against `e2e/screenshots/` at 390 and 1280 pixels in light and dark
-themes. The chart uses a fixed date range spanning six consecutive workouts
+themes. The same target checks the Dashboard with a resumable Workout,
+an expanded Program preview with muscle names, a Workout draft and the
+first logging card. These four viewport captures use 11 March 2026 at
+noon UTC for the rolling sessions, local Dashboard date and browser clock. The chart uses a fixed date range spanning six consecutive workouts
 at the right edge. The phone test taps Complete and checks that the next
 action is visible and unobstructed before any further interaction.
 

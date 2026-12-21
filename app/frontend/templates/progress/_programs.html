@@ -21,12 +21,12 @@
         {{ unit }}
     {% endif %}
 {%- endmacro %}
-<div id="progress-view">
+<div id="progress-view" class="plan-progress">
     <section class="card-stack" aria-labelledby="program-progress-title">
-        <div class="summary p-4 sm:p-6">
+        <div class="plan-report">
             <form
                 id="program-progress-filters"
-                class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5"
+                class="flex flex-col gap-3 mb-4"
                 method="get"
                 action="{{ progress_nav.path }}"
                 hx-get="{{ progress_nav.path }}"
@@ -34,6 +34,7 @@
                 hx-swap="outerHTML"
                 hx-push-url="true"
                 hx-trigger="change"
+                onchange="if (!window.htmx) this.requestSubmit()"
                 hx-on::config-request="if (!event.detail.parameters.run_id) delete event.detail.parameters.run_id"
             >
                 {% include "progress/_return_to.html" %}
@@ -70,6 +71,19 @@
                                     >
                                         Run {{ loop.index }} ·
                                         {{ local_datetime(run.started_on, current_user.timezone).strftime('%b %-d, %Y') if run.started_on else 'Unstarted' }}
+                                        {% if run.paused_on %}
+                                            · Paused since
+                                            {{ run.paused_on.strftime('%b %-d, %Y') }}
+                                        {% elif run.completed %}
+                                            · Completed
+                                        {% elif run.is_closed %}
+                                            · Ended
+                                        {% endif %}
+                                        {% if run.paused_days %}
+                                            · {{ run.paused_days }}
+                                            {{ 'day' if run.paused_days == 1 else 'days' }}
+                                            on pause
+                                        {% endif %}
                                     </option>
                                 {% endfor %}
                             </select>
@@ -126,7 +140,7 @@
                     <p class="tag text-muted">
                         {{ total_sessions }} qualifying
                         {{ 'session' if total_sessions == 1 else 'sessions' }} ·
-                        {{ 'Archived Program' if program.is_archived else 'Active Program' }}
+                        {{ 'Archived Program' if program.is_archived else 'Paused Program' if runs|selectattr('paused_on')|list else 'Active Program' }}
                     </p>
                 {% endif %}
             </form>
@@ -163,19 +177,23 @@
                     selected dates.
                 </p>
             {% else %}
-                {% set max_value = namespace(value=0) %}
+                {% set span = [points|length * 32, 500]|max %}
+                {% set counts = metric in ['sessions', 'sets', 'hold_time'] %}
+                {% set max_value = namespace(value=3 if counts else 0) %}
                 {% for point in points %}{% if point.value is not none and point.value > max_value.value %}{% set max_value.value = point.value %}{% endif %}{% endfor %}
+                {% include "progress/_plan_totals.html" %}
                 <div
-                    class="overflow-x-auto"
+                    class="overflow-x-auto plan-chart"
                     role="group"
                     aria-label="Weekly Program progression chart"
                 >
                     <svg
-                        class="frequency-chart w-full min-w-[36rem]"
-                        viewBox="0 0 720 240"
+                        class="frequency-chart w-full"
+                        style="min-width: {{ span + 52 }}px"
+                        viewBox="0 0 {{ span + 52 }} 240"
                         role="group"
                         aria-labelledby="program-chart-title program-chart-description"
-                        preserveAspectRatio="none"
+                        preserveAspectRatio="xMidYMid meet"
                     >
                         <title id="program-chart-title">
                             {{- 'Weekly ' ~ metric_label|lower ~ ' for ' ~ program.name -}}
@@ -186,11 +204,12 @@
                             appear as gaps. Select a week to inspect its
                             Finished Sessions.
                         </desc>
-                        {{ chart.guides(max_value.value, fractional=metric.startswith('cardio_')) }}
+                        {{ chart.guides(max_value.value, fractional=not counts, span=span) }}
                         {% for point in points %}
                             {% set bar_height = 2 if point.value == 0 and point.session_count else ((point.value / max_value.value * 152) if point.value is not none and max_value.value else 0) %}
                             <a
                                 href="{{ progress_nav.period_url(point.start, point.end) }}"
+                                {% if point.start == focus_start and point.end == focus_end %}aria-current="true"{% endif %}
                                 tabindex="0"
                                 aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions"
                             >
@@ -200,10 +219,19 @@
                                     {{ point_text(point, metric, unit)|trim }}
                                 {% endset %}
                                 <title>{{- tooltip.split()|join(" ") -}}</title>
-                                {{ chart.bar(loop.index0, points|length, bar_height if point.value is not none else none, point.start) }}
+                                <rect
+                                    class="period-target"
+                                    fill="transparent"
+                                    x="{{ 42 + loop.index0 * span / points|length }}"
+                                    y="36"
+                                    width="{{ span / points|length }}"
+                                    height="164"
+                                />
+                                {{ chart.bar(loop.index0, points|length, bar_height if point.value is not none else none, point.start, span=span) }}
                             </a>
                         {% endfor %}
                     </svg>
+                    {% include "progress/_plan_chart.html" %}
                 </div>
                 {% if metric.startswith('cardio_') %}
                     <p class="text-sm text-faint mt-3">
@@ -216,7 +244,7 @@
                     </p>
                 {% endif %}
 
-                <div class="mt-5 overflow-x-auto">
+                <div class="summary mt-5 overflow-x-auto">
                     <table class="progress-table w-full">
                         <caption class="sr-only">
                             Weekly {{ metric_label|lower }} for
@@ -233,7 +261,9 @@
                         <tbody>
                             {% for point in points %}
                                 {% if point.session_count > 0 %}
-                                    <tr>
+                                    <tr
+                                        {% if point.start == focus_start and point.end == focus_end %}aria-current="true"{% endif %}
+                                    >
                                         <th scope="row">
                                             {{ point.start.strftime('%b %-d, %Y') }}
                                         </th>

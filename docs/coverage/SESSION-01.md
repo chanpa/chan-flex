@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+For #366, `test_catalog_workout_actions` starts directly, abandons, then finishes an independent Session with two scheduled copies. Both remain due. Starting and qualifying the evening placement changes only that copy to Upcoming at 390 and 1280 px.
+
+`test_dashboard_trains_across_two_programs` checks that starting the current placement again returns to the same Session and starting a different one offers Resume.
+
 `test_dashboard_visit` resumes the original URL after leaving the page and sees one Active Session.
 
 `test_switch_between_same_name_walks` starts with shared and private Outdoor Walking alternatives at 390 px. It checks distinct button names, selects the shared walk, switches to the private walk, reloads and switches back. Each selection links to the corresponding Exercise from Workout detail.
@@ -13,6 +17,8 @@
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+`test_dashboard_bookmark_keeps_active_session_and_next_workout` checks Current also puts Resume before training choices. `test_standalone_progress_across_local_weeks` verifies that the same Resume URL and two saved efforts from mixed training appear on both pages.
 
 `test_private_visit_keeps_selected_day_across_retry` checks a conflicting start, repeated handoff requests and access by another user.
 
@@ -43,3 +49,7 @@
 `test_finished_session_keeps_name_and_progress_after_rename` resumes a second session after synchronizing an Official correction. It keeps the captured press name and 11-rep suggestion. This check uses SQLite and HTTP.
 
 `test_retirement_keeps_training_but_blocks_distribution` logs a set and finishes a direct session after retirement. A new direct start fails with HTTP 409 while a previously copied Workout starts. Retirement-specific checks use service and HTTP tests only.
+
+Night Shift #374. `test_training_options_and_resume` in `e2e/test_active_session_js.py` checks the previous 62 kg × 11 result, theme switching with an unsaved note, logging, minimizing and reloading the same attempt with the saved note at 390 and 1280 px. Phone navigation gives way to Log. `test_dashboard_trains_across_two_programs` checks repeat starts and a conflicting Program. `test_simultaneous_starts_create_at_most_one_active_session`, `test_cardio_snapshot_survives_resume_plan_removal_and_archive` and `test_catalog_session_survives_withdrawal` check concurrent starts and retention after removal or withdrawal at the request/service boundary.
+
+Compared training and Workout options in Chromium at 390 × 844 and 1280 × 900 in both themes against c093222. Production retains header, dated breadcrumb and the full scrollable Exercise list for access to corrections and drag ordering. The desktop order panel and phone action track the selected effort. Minimize returns to Dashboard with logged results and server timers. Unsubmitted drafts are local to the page. Strength controls, preferences and timer layouts continue in #375–377. Physical keyboard and mobile device checks remain open.

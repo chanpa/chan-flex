@@ -3,11 +3,14 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import CommunityReport, User
+from app.db.models.program import SavedWorkout
+from app.db.models import CommunityReport, User, Workout
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.routes.library import library_search_suffix, matches_search
 from app.repositories.program_repo import ProgramRepository
 from app.routes.sessions import _start
 from app.routes.workout import _copy_errors
@@ -22,7 +25,7 @@ from app.services.workout_publication import (
     fits_workout,
     matches_listing,
 )
-from app.services.workout_views import published_muscle_colors
+from app.services.workout_views import published_muscles
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
 catalog_router = APIRouter(tags=["discover"])
@@ -32,7 +35,7 @@ Database = Annotated[AsyncSession, Depends(get_db)]
 
 def publication_suffix(request: Request) -> str:
     return (
-        "?from_published=true"
+        "?from_published=true" + library_search_suffix(request, "&")
         if request.query_params.get("from_published") == "true"
         else ""
     )
@@ -95,6 +98,7 @@ async def publish(
                 active_page="library",
                 status_code=409,
             )
+    workout = published_workouts(preview.snapshot)[0]
     return render(
         request,
         "workouts/publish_preview.html",
@@ -102,7 +106,8 @@ async def publish(
             "preview": preview,
             "publication_suffix": suffix,
             "snapshot": preview.snapshot,
-            "workout": published_workouts(preview.snapshot)[0],
+            "workout": workout,
+            **published_muscles(workout),
             "workout_id": workout_id,
             "listing": preview.listing,
         },
@@ -114,7 +119,7 @@ async def publish(
 def filters(request):
     query = {
         key: request.query_params[key]
-        for key in ("q", "source", "setup", "from_saved", "program_id")
+        for key in ("q", "source", "setup", "from_saved", "program_id", "search")
         if request.query_params.get(key)
     }
     return {
@@ -134,6 +139,16 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
     )
     workout = published_workouts(listing.snapshot)[0]
     programs = await ProgramRepository(db).get_all_for_user(current_user.id)
+    copies = await db.execute(
+        select(Workout.id, Workout.name)
+        .where(
+            Workout.library_user_id == current_user.id,
+            Workout.session_listing.is_(None),
+            Workout.is_archived.is_(False),
+            Workout.catalog_origin["id"].as_string() == listing_id,
+        )
+        .order_by(Workout.name, Workout.id)
+    )
     return render(
         request,
         "workouts/publication.html",
@@ -141,12 +156,13 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
             **filters(request),
             "from_published": from_published,
             "programs": programs,
+            "copies": copies.all(),
             "matches": await publications.scheduled(
                 listing_id, programs, current_user.timezone
             ),
             "saved": await publications.bookmark(listing_id),
             "workout": workout,
-            "muscle_colors": published_muscle_colors(workout),
+            **published_muscles(workout),
             "fits": fits_workout(workout, request.query_params.get("setup")),
             "snapshot": listing.snapshot,
             "retired": await retired_choice(db, listing.snapshot)
@@ -211,7 +227,17 @@ async def published(request: Request, current_user: Account, db: Database):
     return render(
         request,
         "workouts/published.html",
-        {"workouts": workouts},
+        {
+            "workouts": [
+                (item, archived)
+                for item, archived in workouts
+                if matches_search(
+                    request,
+                    item.snapshot["workouts"][0]["name"],
+                    item.snapshot["display_name"],
+                )
+            ]
+        },
         current_user=current_user,
         active_page="library",
     )
@@ -225,6 +251,13 @@ async def discover(request: Request, current_user: Account, db: Database):
         "workouts/discover.html",
         {
             **filters(request),
+            "saved_ids": set(
+                await db.scalars(
+                    select(SavedWorkout.listing_id).where(
+                        SavedWorkout.user_id == current_user.id
+                    )
+                )
+            ),
             "workouts": [
                 w for w in workouts if matches_listing(w, request.query_params)
             ],
@@ -273,7 +306,7 @@ async def bookmark(
     with _copy_errors():
         await WorkoutPublications(db, current_user.id).set_saved(listing_id, save)
     if not save and request.query_params.get("from_saved"):
-        return RedirectResponse("/workouts/saved", 303)
+        return RedirectResponse("/workouts/saved" + library_search_suffix(request), 303)
     return RedirectResponse(
         f"/discover/workouts/{listing_id}{filters(request)['suffix']}", 303
     )
@@ -284,7 +317,17 @@ async def saved(request: Request, current_user: Account, db: Database):
     return render(
         request,
         "workouts/saved.html",
-        {"workouts": await WorkoutPublications(db, current_user.id).saved()},
+        {
+            "workouts": [
+                item
+                for item in await WorkoutPublications(db, current_user.id).saved()
+                if matches_search(
+                    request,
+                    item.snapshot["workouts"][0]["name"],
+                    item.snapshot["display_name"],
+                )
+            ]
+        },
         current_user=current_user,
         active_page="library",
     )

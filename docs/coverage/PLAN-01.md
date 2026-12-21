@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+`test_empty_program_recovery` corrects decimal duration and rest days separately at 390 px, then checks one saved Program with the selected cover, equipment, progression, duration and rest. `test_back_after_saving_populated_draft` returns to Library after saving and reopens the scheduled Monday Workout on Forward.
+
+The populated Program test also submits fractional rest days with recovery collapsed. It checks that the section reopens with the field’s error, Monday stays selected, and Forward restores the saved placement and its private Exercise after correction. The empty Program and template tests check Back and Forward after saving, too.
+
+For #372, `test_nested_program_builder` cancels a preview and a nested edit, corrects a missing name, saves a mixed Program and reopens Current. The editor matches the reference cover and action layout at 390 and 1280 in light and dark. Production adds an expandable settings group and retains account and breadcrumb controls.
+
+`test_pause_resume_current_programs` starts the same suggested placement from Current as on Dashboard, then pauses and resumes a personal Program and a catalog copy. `test_ui_screenshots` captures the Current grid in both themes at both widths with the fixed navigation outside the captured component.
+
 `test_reuse_workout_and_review_library_changes` checks a Library Workout card shows one Exercise and one Set, uses three columns at 1280px, two at 768px and one at 390px, and opens the saved Workout.
 
 `test_official_program_discovery_from_programs` checks that Discover offers New Program at /programs/new and New Workout at /workouts/new at 390px and 1280px.
@@ -10,7 +18,11 @@
 
 `test_ui_screenshots` compares all three states in both themes and widths. `test_pause_resume_current_programs` verifies Start matches the dashboard suggestion, distinct ready and active colors, planned weeks beside the counts, aligned desktop headings and dividers and dashed paused cards at both widths. `test_pause_resume_current_programs` checks Ready to start, Week 1, paused-last order and Resume on a personal Program and Official copy at 390px and 1280px. `test_person_can_create_and_reopen_a_prescribed_workout` creates a Program from Programs, enters description and duration, and sees its detail page. `test_contextual_progress_shortcuts_and_return_navigation` opens its filtered Program Progress tab and returns.
 
+On the Night Shift Program detail (#373), `test_past_programs` opens Previous Run after restoring a catalog copy and verifies that Progress selects the ended Run. `test_pause_resume_current_programs` checks both paused and resumed states in Current.
+
 ## Other evidence and remaining checks
+
+`test_back_restored_draft_accepts_changes_once` submits a changed name with the original Program or Workout token and verifies both copies and the stable retry URL.
 
 `test_set_totals_count_each_position_once` checks Library cards and Workout details show five sets for a choice of two three-set options followed by two sets, and hide totals when one option changes to four.
 

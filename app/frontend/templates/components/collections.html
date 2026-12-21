@@ -26,7 +26,7 @@
     </script>
 {% endmacro %}
 
-{% macro plan_breadcrumb(program, label, workout_parent=none) %}
+{% macro plan_breadcrumb(program, label, workout_parent=none, suffix="") %}
     <nav
         class="breadcrumbs min-w-0 wrap-anywhere text-xs sm:text-sm lg:text-base"
         aria-label="Breadcrumb"
@@ -34,7 +34,7 @@
         / <a href="/programs">Library</a> /
         {% if program %}
             {% set view = "archived" if program.is_archived else "mine" %}
-            <a href="/programs/{{ view }}">Programs</a> /
+            <a href="/programs/{{ view }}{{ suffix }}">Programs</a> /
         {% endif %}
         {% if workout_parent %}
             {% set parent_label = program.name if program else "Workouts" %}
@@ -77,11 +77,101 @@
     {{ tabs("Discover destinations", catalogs, destination) }}
 {% endmacro %}
 
-{% macro empty_library(collection, view) %}
-    <div class="flex flex-col items-start gap-4">
-        <p class="text-muted">No {{ view|lower }} {{ collection }} yet.</p>
+{% macro empty_library(collection, view, term="") %}
+    <div class="library-empty">
+        {% if term %}
+            <h2>No matches</h2>
+            <p>Try another search or clear the search field.</p>
+        {% else %}
+            <p class="text-muted">No {{ view|lower }} {{ collection }} yet.</p>
+        {% endif %}
         <a class="btn-ghost" href="/discover/{{ collection|lower }}"
             >Discover {{ collection }}</a
         >
     </div>
+{% endmacro %}
+
+{% macro library_search(request, collection, count) %}
+    {% set term = request.query_params.get("search", "") %}
+    <form class="library-search" role="search">
+        {% for name, value in request.query_params.items() if name in ("type","muscle","activity_type","equipment","category","limit") %}
+            <input type="hidden" name="{{ name }}" value="{{ value }}" />
+        {% endfor %}
+        <button aria-label="Search">
+            <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+            >
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15 15l6 6" />
+            </svg>
+        </button>
+        <input
+            type="search"
+            aria-label="Search Library {{ collection }}"
+            name="search"
+            value="{{ term }}"
+            placeholder="Search {{ collection|lower }}…"
+        />
+        {% if term %}
+            <a href="{{ request.url.path }}" aria-label="Clear search">×</a>
+        {% endif %}
+    </form>
+    <div class="library-results">
+        <p role="status">
+            <strong>{{ count }}</strong>
+            {{ (collection[:-1] if count == 1 else collection)|lower }}
+        </p>
+        <div role="group" aria-label="Results layout">
+            {% for mode, path in [("Grid","M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"), ("List","M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12")] %}
+                <button
+                    type="button"
+                    aria-label="{{ mode }} view"
+                    aria-pressed="{{ 'true' if mode == 'Grid' else 'false' }}"
+                >
+                    <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                    >
+                        <path d="{{ path }}" />
+                    </svg>
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+    <script>
+        {
+            const toolbar = document.currentScript.previousElementSibling;
+            const [grid, list] = toolbar.querySelectorAll("button");
+            const key = "library-layout-{{ collection }}";
+            function selectLayout(compact) {
+                toolbar.classList.toggle("compact", compact);
+                grid.setAttribute("aria-pressed", String(!compact));
+                list.setAttribute("aria-pressed", String(compact));
+            }
+            for (const button of [grid, list])
+                button.addEventListener("click", () => {
+                    selectLayout(button === list);
+                    try {
+                        localStorage.setItem(
+                            key,
+                            button === list ? "list" : "grid",
+                        );
+                    } catch {}
+                });
+            try {
+                selectLayout(localStorage.getItem(key) === "list");
+            } catch {}
+        }
+    </script>
 {% endmacro %}

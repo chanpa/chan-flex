@@ -2,6 +2,22 @@
 
 ## Current browser evidence
 
+For #384, `make test-ui-screenshots` passed on Linux with updates disabled.
+`test_ui_screenshots_training` adds 16 reviewed Chromium images across
+two widths and two palettes. They cover Resume, expanded anatomy with
+names, draft cover selection and logging with suggested weight and reps.
+`test_ui_screenshots` retained all eight Program and record comparisons.
+`test_large_text_navigation` caught clipping at 150% text on Progress and
+now checks document width and all five links from 320 to 1280 px at 150% and 200%.
+
+A clean packaging rehearsal reproduced missing Barlow fonts on the
+integrated site. The updated Docker allowlist includes both weights
+and the license. The image smoke test fetches these and six covers.
+See the [verification map](../night-shift/matrix.md#integrated-checks)
+for host checks and [rollback rehearsal](../night-shift/rollback.md)
+for SQLite and PostgreSQL. Hosted image and exact-head verification
+remain separate PR checks.
+
 For #356, the 17 catalog cases with diagnostics took 13.19–13.24s on
 four CPUs, down from 14.52–14.79s. Serial time fell from 35.21s to
 32.91s. The comparison covered four working databases and both closed

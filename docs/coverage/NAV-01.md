@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+Library collections (#363) — `test_all_library_views_keep_search_and_fit` checks all twelve search boxes, zero counts, selected links and legacy redirects at 320px. `test_library_search_and_return_on_short_phone` checks typed search, a single matching Program, breadcrumb return, focused result and clearing. `test_library_tabs_stay_put_with_long_names` checks keyboard navigation, vertical tab position and page width at 320, 390 and 1280px. Compared populated Programs, Saved Programs, Saved Workouts and personal Exercises at 390 and 1280px in both themes. Kept the production breadcrumb as the section label, training controls on followed plans and explicit View and Remove actions on saved Workouts. The production cards use cover 0 until cover selection is available.
+
+In Chromium at 390 px, `test_forward_restores_current_bookmark` saves and removes bookmarks on Discover cards for Programs, Workouts and Exercises. Forward restores each preview with the current button label, pressed state and form action. Going Back during a preview removal updates the result and leaves an enabled Save button on Forward. The removed item stays out of Saved.
+
+In Chromium at 390 and 1280 px, `test_discover_source_bookmark_and_position` switches from Community to Official Programs and Workouts, toggles a bookmark, reloads and returns through the breadcrumb to the same focused result and scroll position. `test_discover_scopes_and_return` checks that the Exercises list view and Strength scope survive the return. The #364 comparisons with the reference in both themes retain the production breadcrumb as the section label, real authors and the New action.
+
+Night Shift (#360) uses the same five links at both widths. `test_local_sign_in_sign_out_navigation_and_theme` checks their order and the bottom placement and minimum 44px height of the phone links. `test_theme_and_account_keyboard_navigation` checks menu dismissal, focus return and Settings page width across the breakpoint. Compared the shell against the reference at 390 and 1280 px in both modes. Kept the production breadcrumb and used the signed-in name with an initial. The smallest widths omit the avatar for space. Physical safe-area insets remain a device check.
+
 `test_dashboard_trains_across_two_programs` checks the full Library / Programs / Program name path on New Workout and the saved Workout at 390px and 1280px. Selecting Programs opens the Unarchived collection at `/programs/mine`.
 
 `test_official_program_discovery_from_programs` opens the landing page at 390px and 1280px. The new account clicks Sign in with Google at each width and sees the Local heading. The main Discover link opens Programs, the Discover breadcrumb in each catalog opens the chooser, all three choices reach the matching catalog, and the Programs breadcrumb restores the filtered results.
@@ -49,3 +57,9 @@ Independent Workouts and additional bookmark and publication types await their r
 In Chromium at 390 and 1280 pixels, `test_catalog_workout_actions` checks the Discover and Saved Workout breadcrumb links and at least 20px between the Back button and listing information. It returns to the same search, source and setup URL after saving, and opens the listing from Saved Workouts. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_reports_and_copies_across_workout_revisions` submits the rendered Workout report form over HTTP and follows the confirmation redirect. Revision 1 retains the search, Community source, dumbbell setup and selected destination Program. Revision 2 links back to Saved Workouts.
+
+[Before Night Shift](../night-shift/README.md) records the passing access and Dashboard journeys and both themes at 390 and 1280 px. The comparison checklist tracks pending redesign checks by issue.
+
+For #369, `test_missing_revision_keeps_adoption_comparison_available` checks matching Official and Community previews and restart reviews when history is missing. Both still show what adoption would replace in the current plan. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` checks revision 1 against revision 3 and the unavailable bookmark through republication.
+
+For #384, `test_template_return` checks Program and Workout editors at 390 and 1280 px in Chromium. From an Exercise, browser Back restores the expanded template, visible muscle names, focused Exercise and scroll position within one pixel. A second Back restores the focused template result and any Program search. Forward reopens the Exercise, including a two-entry jump from the results. After jumping back and pressing Escape, the name and eleven-rep target remain in standalone and nested Workout drafts. Compared both template previews with the study at both widths in light and dark. Production places Back beside Cancel above the longer prescriptions and keeps Replace draft after the details.

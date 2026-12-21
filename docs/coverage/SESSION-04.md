@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_rendered_set_row_saves_retries_and_shows_finish_winner` verifies failed corrections keep typed weight, reps and notes through retry. When Finish wins, the last saved values replace the stale correction and editing ends.
+
 `test_mobile_hold_and_cardio` corrects a saved side from 8 to 9 seconds and reloads with the original rest countdown still in progress.
 
 Existing strength journeys exercise edit, retry and stale edit; the mixed mobile session corrects a cardio result and reloads.

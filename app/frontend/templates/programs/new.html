@@ -1,99 +1,284 @@
 {% extends "base.html" %}
 {% block title %}New Program — ChanFlex{% endblock %}
-
 {% block content %}
-    <div class="top-container">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            /
-            <a href="/programs">Library</a>
-            /
-            <span class="breadcrumb-active">New program</span>
-        </nav>
-    </div>
-
-    <div class="mb-6 sm:mb-10">
-        <h1
-            class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none"
-        >
-            New Program
-        </h1>
-    </div>
-
-    <form
-        method="post"
-        action="/programs"
-        class="max-w-xl space-y-5 sm:space-y-6"
-    >
-        <div>
-            <label class="tag text-muted block mb-2" for="name"
-                >Program Name</label
-            >
-            <input
-                type="text"
-                id="name"
-                name="name"
-                class="input-field"
-                placeholder="e.g. 12 Week Strength Block"
-                value="{{ form['name'] if form else '' }}"
-            />
-            {% if errors and errors['name'] %}
-                <p class="tag text-[var(--color-red-400)] mt-1.5">
-                    {{ errors['name'] }}
-                </p>
-            {% endif %}
-        </div>
-        <div>
-            <label class="tag text-muted block mb-2" for="description"
-                >Description
-                <span class="text-faint normal-case font-normal ml-1"
-                    >(optional)</span
-                ></label
-            >
-            <textarea
-                id="description"
-                name="description"
-                rows="3"
-                class="input-field"
-                placeholder="What is this program for?"
-            >
-{{ form['description'] if form else '' }}</textarea
-            >
-        </div>
-        <div>
-            <label class="tag text-muted block mb-2" for="duration_weeks"
-                >Duration
-                <span class="text-faint normal-case font-normal ml-1"
-                    >(weeks, optional)</span
-                ></label
-            >
-            <input
-                type="number"
-                id="duration_weeks"
-                name="duration_weeks"
-                min="1"
-                max="52"
-                placeholder="e.g. 12"
-                class="input-field w-full sm:w-32"
-                value="{{ form['duration_weeks'] if form else '' }}"
-            />
-            {% if errors and errors['duration_weeks'] %}
-                <p class="tag text-[var(--color-red-400)] mt-1.5">
-                    {{ errors['duration_weeks'] }}
-                </p>
-            {% endif %}
-        </div>
-        <div
-            class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
-        >
+    <div class="workout-builder">
+        <div class="flex justify-between gap-3 items-center mb-5">
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                / <a href="/programs">Library</a> / New Program
+            </nav>
             <button
-                type="submit"
-                class="btn-primary py-4 px-10 text-lg text-center"
+                type="button"
+                class="accent-text font-bold shrink-0"
+                id="templates"
             >
-                Create Program
+                Use template
             </button>
-            <a href="/programs" class="btn-ghost text-center py-4 px-6"
-                >Cancel</a
-            >
         </div>
-    </form>
+        <form id="program-draft" method="post" action="/programs">
+            <input
+                type="hidden"
+                name="draft_id"
+                value="{{ form.draft_id if form and form.draft_id else draft_id }}"
+            />
+            <input type="hidden" name="program_template" />
+            <input type="hidden" name="program_revision" />
+            <header class="draft-hero">
+                <p class="tag">Training plan</p>
+                <h1 class="display">New Program</h1>
+                <p id="summary">0 workouts · Open-ended</p>
+                {% set cover = form.get("cover", 0)|int if form else 0 %}
+                {% include "workouts/_covers.html" %}
+            </header>
+            <section class="panel grid gap-4">
+                <div class="grid grid-cols-[1fr_auto] gap-3">
+                    <label
+                        >Program Name<input
+                            type="text"
+                            name="name"
+                            id="name"
+                            class="input-field"
+                            placeholder="e.g. Summer strength"
+                            required
+                            maxlength="100"
+                            value="{{ form.name if form else '' }}"
+                        />
+                        <span
+                            role="alert"
+                            class="text-[var(--red)]"
+                            id="name-error"
+                            >{{ errors.name if errors else '' }}</span
+                        ></label
+                    >
+                    <label class="w-24 sm:w-56"
+                        ><span>Duration</span
+                        ><span class="sr-only"> (weeks, optional)</span>
+                        <input
+                            type="number"
+                            name="duration_weeks"
+                            id="duration_weeks"
+                            min="1"
+                            max="52"
+                            placeholder="Weeks"
+                            class="input-field"
+                            value="{{ form.duration_weeks if form else '' }}"
+                        />
+                        <span
+                            role="alert"
+                            class="text-[var(--red)]"
+                            id="duration_weeks-error"
+                            >{{ errors.duration_weeks if errors else '' }}</span
+                        ></label
+                    >
+                </div>
+                <label
+                    >Description · optional<textarea
+                        class="input-field"
+                        name="description"
+                        rows="2"
+                        placeholder="What do you want to achieve?"
+                    >
+{{ form.description if form else '' }}</textarea
+                    >
+                </label>
+                <details {% if errors %}open{% endif %}>
+                    <summary class="font-bold cursor-pointer py-2">
+                        Progression, equipment & recovery
+                    </summary>
+                    <label
+                        >Progression<textarea
+                            rows="2"
+                            name="progression"
+                            aria-label="Progression"
+                            class="input-field"
+                            placeholder="How should the targets change over time?"
+                        >
+{{ form.progression if form else '' }}</textarea
+                        >
+                    </label>
+                    <div class="grid sm:grid-cols-2 gap-3 mt-4">
+                        <label
+                            >Equipment setup<select
+                                class="select-field block"
+                                name="setup"
+                            >
+                                <option value="">No preference</option>
+                                {% for key,label in setup_labels.items() %}
+                                    <option
+                                        value="{{ key }}"
+                                        {% if form and form.setup == key %}selected{% endif %}
+                                    >
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select></label
+                        >
+                        <label
+                            >Recommended rest days<input
+                                class="input-field"
+                                type="number"
+                                name="rest_days"
+                                aria-describedby="rest_days-error"
+                                value="{{ form.rest_days if form else '' }}"
+                                min="0"
+                                max="999999"
+                            />
+                            <span
+                                role="alert"
+                                class="text-[var(--red)]"
+                                id="rest_days-error"
+                                >{{ errors.rest_days if errors else '' }}</span
+                            ></label
+                        >
+                    </div>
+                </details>
+            </section>
+            <section class="panel">
+                <div class="flex justify-between gap-2 items-center flex-wrap">
+                    <h2 class="display text-2xl">
+                        Workouts <span class="text-muted" id="count">0</span>
+                    </h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="btn-ghost" type="button" id="add">
+                            Add existing
+                        </button>
+                        <button
+                            type="button"
+                            id="new"
+                            disabled
+                            class="btn-primary"
+                        >
+                            + New Workout
+                        </button>
+                    </div>
+                </div>
+                <div class="draft-empty">
+                    <span aria-hidden="true">＋</span
+                    ><strong>Choose your first workout</strong>
+                    <p class="text-muted">
+                        Add independent copies from Library or Discover, or
+                        build one here.
+                    </p>
+                </div>
+                <div id="placements"></div>
+            </section>
+            <footer class="draft-actions mobile-actions">
+                <p role="alert" id="placements-error">
+                    {{ errors.placements if errors else '' }}
+                </p>
+                <a class="btn-ghost" href="/programs">Cancel</a>
+                <button class="btn-primary" type="submit">
+                    Create Program
+                </button>
+            </footer>
+        </form>
+    </div>
+    <template id="placement">
+        <section class="draft-row">
+            <div class="draft-tools">
+                <strong class="wrap-anywhere"></strong>
+                <button type="button" data-edit class="accent-text">
+                    Edit Workout
+                </button>
+                <button type="button" data-up>Move up</button
+                ><button type="button" data-down>Move down</button
+                ><button type="button" data-remove>Remove</button>
+            </div>
+            {% include "workouts/_role.html" %}
+            <fieldset class="mt-3">
+                <legend>Schedule · leave blank for flexible days</legend>
+                <div class="flex gap-3 flex-wrap">
+                    {% for day in weekdays %}
+                        <label class="py-2"
+                            ><input type="checkbox" value="{{ day }}" />
+                            {{ day[:3] }}</label
+                        >
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <label data-reminder
+                >Remind me every (days) · leave blank for manual<input
+                    class="input-field"
+                    type="number"
+                    min="1"
+                    max="9999"
+            /></label>
+        </section>
+    </template>
+    <dialog id="child-editor" aria-label="New Workout">
+        <iframe title="Workout editor"></iframe>
+    </dialog>
+    <dialog
+        class="draft-picker"
+        id="picker"
+        aria-label="Choose a template or Workout"
+    >
+        <button
+            type="button"
+            class="btn-ghost"
+            onclick="this.closest('dialog').close()"
+        >
+            Cancel
+        </button>
+        <input
+            class="input-field my-3"
+            type="search"
+            aria-label="Search"
+            placeholder="Search"
+        />
+        <div id="program-list">
+            {% for item in templates %}
+                <button
+                    type="button"
+                    class="draft-result"
+                    data-program="{{ item.id }}"
+                >
+                    Preview {{ item.name }} · {{ item.author }}
+                </button>
+            {% else %}
+                No templates available.
+            {% endfor %}
+        </div>
+        <div id="workout-list">
+            <button type="button" class="btn-ghost" id="library-tab">
+                Library
+            </button>
+            <button type="button" class="btn-ghost" id="discover-tab">
+                Discover
+            </button>
+            <div id="library">
+                {% for item in library %}
+                    <button
+                        type="button"
+                        class="draft-result"
+                        data-library="{{ item.id }}"
+                        data-revision="{{ revision(item) }}"
+                        data-name="{{ item.name }}"
+                    >
+                        {{ item.name }} · {{ item.position_count }} exercises
+                    </button>
+                {% else %}
+                    <p class="my-4">No Library Workouts yet.</p>
+                {% endfor %}
+            </div>
+            <div id="discover">
+                {% for item in discover %}
+                    <button
+                        type="button"
+                        class="draft-result"
+                        data-listing="{{ item.id }}"
+                        data-revision="{{ item.revision }}"
+                        data-name="{{ item.snapshot.workouts[0].name }}"
+                    >
+                        {{ item.snapshot.workouts[0].name }} ·
+                        {{ item.snapshot.display_name }}
+                    </button>
+                {% else %}
+                    No shared Workouts available.
+                {% endfor %}
+            </div>
+        </div>
+        <div id="template-preview"></div>
+    </dialog>
+    {% include "components/preview.html" %}
+    <script src="/static/program-draft.js?v={{ asset_versions['program-draft.js'] }}"></script>
 {% endblock %}

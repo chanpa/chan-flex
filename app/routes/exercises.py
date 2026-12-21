@@ -6,9 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.models import User, CommunityReport, Exercise
 from app.db.models.exercise import (
+    ExerciseMuscle,
     SavedExercise,
     ActivityType,
     Equipment,
@@ -18,7 +20,9 @@ from app.db.models.exercise import (
     MuscleRole,
 )
 from app.dependencies import get_db, require_current_user
+from app.exercise_catalog import DEFAULT_EXERCISES_BY_ID
 from app.frontend import render
+from app.routes.library import library_search_suffix, matches_search
 from app.routes.archives import archive_redirect
 from app.isometric_exercises import HOLDS
 from app.repositories.exercise_repo import ExerciseFilters, ExerciseRepository
@@ -48,6 +52,15 @@ router = APIRouter(prefix="/exercises", tags=["exercises"])
 catalog_router = APIRouter(prefix="/discover", tags=["discover"])
 
 
+def _muscle_palette(exercise):
+    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
+    for exercise_muscle in exercise.muscles:
+        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
+            exercise_muscle.role
+        ]
+    return muscle_colors
+
+
 def _equipment_context(selected):
     return {
         "requirement_options": REQUIREMENT_OPTIONS,
@@ -64,6 +77,19 @@ def _new_exercise_context(form=None) -> dict:
         "equipment_list": list(Equipment),
         "categories": list(ExerciseCategory),
         "muscle_roles": list(MuscleRole),
+        "muscle_colors": {m.value: f"var(--{m.value}, white)" for m in MuscleGroup},
+        "role_colors": {
+            role.value: color for role, color in MUSCLE_ROLE_COLORS.items()
+        },
+        "muscle_rows": [
+            {
+                "muscle": form[key],
+                "role": form.get(key.removesuffix("[muscle]") + "[role]"),
+            }
+            for key in form or ()
+            if key.startswith("muscles[") and key.endswith("][muscle]")
+        ]
+        or [None],
         "exercise_types": list(ExerciseType),
         "activity_types": list(ActivityType),
         "activity_labels": {
@@ -101,6 +127,8 @@ async def list_exercises(
         return archive_redirect(request, "/exercises/archived")
     archived = request.url.path.endswith("/archived")
     if personal:
+        filters.search = filters.search.strip() if filters.search else None
+        filters.source = None
         filters.isometric = False
         filters.body_area = filters.tendon = None
     exercises, total = await ExerciseRepository(db).get_all(
@@ -112,8 +140,18 @@ async def list_exercises(
     )
     return render(
         request=request,
-        template="exercises/list.html",
+        template="exercises/list.html" if personal else "exercises/discover.html",
         context={
+            "saved_ids": set()
+            if personal
+            else set(
+                await db.scalars(
+                    select(SavedExercise.exercise_id).where(
+                        SavedExercise.user_id == current_user.id
+                    )
+                )
+            ),
+            "muscle_palette": _muscle_palette,
             "personal": personal,
             "archived": personal and archived,
             "exercises": exercises,
@@ -149,15 +187,18 @@ async def search_exercises(
 ):
     filters = ExerciseFilters(search=q, type=exercise_type)
     exercises = await ExerciseRepository(db).quick_matches(filters, current_user.id)
-    return [
-        {
-            **workout_exercise_selection(e),
-            "equipment": e.equipment.value if e.equipment else None,
-            "category": e.category.value if e.category else None,
-            "activity_type": e.activity_type.value if e.activity_type else None,
-        }
-        for e in exercises
-    ]
+    return [_picker_option(e) for e in exercises]
+
+
+def _picker_option(exercise: Exercise) -> dict:
+    return {
+        **workout_exercise_selection(exercise),
+        "equipment": exercise.equipment.value if exercise.equipment else None,
+        "category": exercise.category.value if exercise.category else None,
+        "activity_type": exercise.activity_type.value
+        if exercise.activity_type
+        else None,
+    }
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -183,7 +224,10 @@ async def exercise_collection(
 ):
     saved = request.url.path.endswith("/saved")
     query = (
-        select(Exercise).where(Exercise.is_shared).order_by(Exercise.name, Exercise.id)
+        select(Exercise)
+        .options(selectinload(Exercise.muscles))
+        .where(Exercise.is_shared)
+        .order_by(Exercise.name, Exercise.id)
     )
     if saved:
         query = query.join(SavedExercise).where(
@@ -199,7 +243,12 @@ async def exercise_collection(
         {
             "destination": "Saved" if saved else "Published",
             "content_type": "Exercises",
-            "movements": (await db.scalars(query)).all(),
+            "muscle_palette": _muscle_palette,
+            "movements": [
+                item
+                for item in await db.scalars(query)
+                if matches_search(request, item.name, item.public_author)
+            ],
         },
         current_user=current_user,
         active_page="library",
@@ -232,6 +281,23 @@ async def preview_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    # A published Official option carries its reserved ID, even on installations
+    # with a different local binding or where it has not yet been installed.
+    definition = DEFAULT_EXERCISES_BY_ID.get(exercise_id)
+    if definition and request.query_params.get("from_workout") == "true":
+        binding = await db.scalar(
+            select(Exercise.id).where(
+                Exercise.official_key == definition["official_key"]
+            )
+        )
+        if binding is None:
+            data = definition.copy()
+            data.setdefault("exercise_type", ExerciseType.STRENGTH)
+            data.setdefault("strength_unit", "reps")
+            muscles = [ExerciseMuscle(**row) for row in data.pop("muscles")]
+            preview = Exercise(**data, muscles=muscles, is_shared=True)
+            return _detail(request, current_user, preview, uninstalled=True)
+        exercise_id = binding
     exercise = await _active_catalog_exercise(db, exercise_id)
     key = (current_user.id, exercise_id)
     return _detail(
@@ -257,6 +323,7 @@ def _detail(
     listing=None,
     draft=None,
     edit_error=None,
+    uninstalled=False,
 ):
     from_published = (
         request.query_params.get("from_published") == "true"
@@ -268,11 +335,7 @@ def _detail(
         selected = (
             [NONE] if exercise.requirements == [] else exercise.requirements or []
         )
-    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
-    for exercise_muscle in exercise.muscles:
-        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
-            exercise_muscle.role
-        ]
+    muscle_colors = _muscle_palette(exercise)
     supported_measurements = [
         measurement_display(measurement, exercise.activity_type)
         for measurement in exercise_supported_measurements(
@@ -286,6 +349,7 @@ def _detail(
         status_code=422 if error or edit_error else 200,
         context={
             "exercise": exercise,
+            "uninstalled": uninstalled,
             "listing": listing,
             "from_published": from_published,
             "saved": saved,
@@ -334,7 +398,6 @@ async def create_exercise(
                 **_new_exercise_context(form),
                 "errors": errors,
                 "form": form,
-                "muscle_rows": body.muscles if body else [None],
             },
             current_user=current_user,
             active_page="library",
@@ -352,7 +415,6 @@ async def create_exercise(
                 **_new_exercise_context(form),
                 "errors": {"name": f"'{body.name}' already exists"},
                 "form": form,
-                "muscle_rows": body.muscles,
             },
             current_user=current_user,
             active_page="library",
@@ -361,6 +423,14 @@ async def create_exercise(
 
     await db.commit()
 
+    if request.query_params.get("picker") == "1":
+        exercise = await repo.get_by_id(exercise_id, current_user.id)
+        return render(
+            request=request,
+            template="exercises/_selected.html",
+            context={"selection": _picker_option(exercise)},
+            current_user=current_user,
+        )
     if workout_id:
         prefix = f"/programs/{program_id}" if program_id else ""
         params = {
@@ -462,6 +532,7 @@ async def publish_exercise(
             "exercises/publish.html",
             {
                 "release": release,
+                "exercise": exercise if from_published else None,
                 "from_published": from_published,
             },
             current_user=current_user,
@@ -546,7 +617,9 @@ async def catalog_action(
             await db.delete(bookmark)
         await db.commit()
         if request.query_params.get("from_saved") == "true":
-            return RedirectResponse("/exercises/saved", 303)
+            return RedirectResponse(
+                "/exercises/saved" + library_search_suffix(request), 303
+            )
         return _exercise_redirect(request, f"/discover/exercises/{exercise_id}")
     exercise = await _active_catalog_exercise(db, exercise_id)
     if exercise.created_by == current_user.id:

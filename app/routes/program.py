@@ -1,8 +1,13 @@
 import re
+from uuid import uuid4
+from app.repositories.workout_repo import WorkoutRepository
+from app.services.workout_copies import revision as workout_revision
+from app.services.workout_publication import WorkoutPublications
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import FormData
 
@@ -11,6 +16,7 @@ from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.routes.archives import archive_redirect
+from app.routes.library import library_search_suffix, matches_search
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
@@ -33,13 +39,17 @@ from app.services.program_catalog import (
     ProgramCatalog,
 )
 from app.services.personal_programs import retired_choice
+from app.services.program_drafts import save_program as save_draft
 from app.services.program_following import follow_program
 from app.services.program_lifecycle import (
     FollowingAction,
     PauseAction,
     ProgramLifecycle,
 )
+from app.services import visits
+from app.services.dashboard import DashboardService
 from app.services.program_restart import ProgramRestart
+from app.services.workout_views import published_muscles
 from app.services.timezones import local_today
 
 router = APIRouter(prefix="/programs", tags=["programs"])
@@ -57,6 +67,19 @@ async def list_programs(
     if archived:
         return archive_redirect(request, "/programs/archived")
     archived = request.url.path.endswith("/archived")
+    if not archived:
+        choices = await DashboardService(db).training_choices(
+            current_user.id, current_user.timezone
+        )
+        choices["weekdays"] = WEEKDAYS
+        choices["visit"] = await visits.read(db, current_user.id)
+        return render(
+            request,
+            "programs/current.html",
+            choices,
+            current_user=current_user,
+            active_page="library",
+        )
     programs = await ProgramRepository(db).get_all_for_user(
         current_user.id, archived=archived
     )
@@ -65,11 +88,13 @@ async def list_programs(
         request,
         "programs/list.html",
         {
-            "programs": programs,
+            "programs": [
+                item
+                for item in programs
+                if matches_search(request, item.name, item.description)
+            ],
             "archived": archived,
-            "outcomes": await ProgramRepository(db).latest_outcomes(current_user.id)
-            if archived
-            else {},
+            "outcomes": await ProgramRepository(db).latest_outcomes(current_user.id),
         },
         current_user=current_user,
         active_page="library",
@@ -91,7 +116,11 @@ async def created_programs(
         request,
         "programs/list.html",
         {
-            "programs": programs,
+            "programs": [
+                item
+                for item in programs
+                if matches_search(request, item.name, item.description)
+            ],
             "created": True,
             "publications": publications,
         },
@@ -100,17 +129,54 @@ async def created_programs(
     )
 
 
+async def draft_context(db, user_id):
+    return {
+        "draft_id": str(uuid4()),
+        "templates": await ProgramCatalog(db).discover(),
+        "library": await WorkoutRepository(db).library(
+            user_id, with_prescriptions=True
+        ),
+        "revision": workout_revision,
+        "discover": await WorkoutPublications(db, user_id).available(),
+        "weekdays": WEEKDAYS,
+        "setup_labels": SETUP_LABELS,
+    }
+
+
 @router.get("/new", response_class=HTMLResponse)
 async def new_program_form(
     request: Request,
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     return render(
         request,
         "programs/new.html",
-        {},
+        await draft_context(db, current_user.id),
         current_user=current_user,
         active_page="library",
+    )
+
+
+@router.get("/templates/{listing_id}", response_class=HTMLResponse)
+async def preview_program_template(
+    request: Request,
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    listing = await require_catalog_listing(db, listing_id)
+    return render(
+        request,
+        "programs/_template.html",
+        {
+            "listing": listing,
+            "snapshot": listing.snapshot,
+            "goals": GOALS,
+            "experience": EXPERIENCE,
+            "published_muscles": published_muscles,
+        },
+        current_user=current_user,
     )
 
 
@@ -125,8 +191,16 @@ async def saved_programs(
         request,
         "programs/saved.html",
         {
-            "listings": saved_listings,
-            "unavailable": unavailable,
+            "listings": [
+                item
+                for item in saved_listings
+                if matches_search(request, item.name, item.author, item.description)
+            ],
+            "unavailable": [
+                item
+                for item in unavailable
+                if matches_search(request, item.name, item.display_name)
+            ],
             "query_suffix": "?from_saved=true",
             "sources": {"official": "Official", "community": "Community"},
         },
@@ -148,15 +222,7 @@ async def discover_programs(
         {item.duration_weeks for item in catalog if item.duration_weeks is not None}
     )
     filter_choices = (
-        (
-            "source",
-            "Source",
-            [
-                (key, label)
-                for key, label in sources.items()
-                if any(item.source == key for item in catalog)
-            ],
-        ),
+        ("source", "Source", sources.items()),
         ("setup", "Equipment setup", SETUP_LABELS.items()),
         ("experience", "Experience", EXPERIENCE.items()),
         ("frequency", "Sessions per week", [(str(n), n) for n in range(1, 8)]),
@@ -173,6 +239,9 @@ async def discover_programs(
         request,
         "programs/discover.html",
         {
+            "saved_ids": set(
+                await SavedProgramRepository(db).listing_ids(current_user.id)
+            ),
             "listings": [item for item in catalog if filters.matches(item)],
             "query_suffix": catalog_query_suffix(request),
             "filters": filters,
@@ -206,38 +275,34 @@ async def preview_catalog_program(
         "setup_inventories": SETUP_INVENTORIES,
         "listing": listing,
         "snapshot": listing.snapshot,
+        "published_muscles": published_muscles,
+        "goals": GOALS,
+        "experience": EXPERIENCE,
         "actions": actions,
         "from_saved": from_saved,
         "saved": await SavedProgramRepository(db).contains(current_user.id, listing_id),
         "query_suffix": catalog_query_suffix(request),
     }
+    followed_program = actions.followed_copy
+    if followed_program and followed_program.source_revision != listing.revision:
+        preview["comparison"] = publication_changes(
+            listing, followed_program.source_revision
+        )
     if listing.community:
-        followed_program = actions.followed_copy
-        comparison = None
-        if followed_program and followed_program.source_revision != listing.revision:
-            comparison = publication_changes(listing, followed_program.source_revision)
-        return render(
-            request,
-            "programs/community_preview.html",
-            {
-                **preview,
-                "comparison": comparison,
-                "retired": await retired_choice(db, listing.snapshot),
-                "from_published": from_published and actions.is_author,
-                "reported": request.query_params.get("reported") == "true"
-                and await has_report(db, current_user.id, listing_id, listing.revision),
-            },
-            current_user=current_user,
-            active_page="library"
-            if from_saved or (from_published and actions.is_author)
-            else "discover",
+        preview.update(
+            retired=await retired_choice(db, listing.snapshot),
+            from_published=from_published and actions.is_author,
+            reported=request.query_params.get("reported") == "true"
+            and await has_report(db, current_user.id, listing_id, listing.revision),
         )
     return render(
         request,
-        "programs/official_preview.html",
+        "programs/preview.html",
         preview,
         current_user=current_user,
-        active_page="library" if from_saved else "discover",
+        active_page="library"
+        if from_saved or (from_published and actions.is_author)
+        else "discover",
     )
 
 
@@ -267,7 +332,7 @@ async def unsave_program(
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
     if not public:
-        return RedirectResponse("/programs/saved", 303)
+        return RedirectResponse("/programs/saved" + library_search_suffix(request), 303)
     return catalog_preview_redirect(request, listing_id)
 
 
@@ -389,7 +454,15 @@ async def published_programs(
     return render(
         request,
         "programs/published.html",
-        {"listings": listings},
+        {
+            "listings": [
+                item
+                for item in listings
+                if matches_search(
+                    request, item.name, item.display_name, item.description
+                )
+            ]
+        },
         current_user=current_user,
         active_page="library",
     )
@@ -497,6 +570,7 @@ def render_publication_preview(
         "programs/publish.html",
         {
             "preview": preview,
+            "published_muscles": published_muscles,
             "publication": preview.listing,
             "goals": GOALS,
             "experience": EXPERIENCE,
@@ -565,6 +639,10 @@ async def get_program(
     else:
         workouts = program.available_workouts
 
+    previous = await repo.last_ended_run(program.id)
+    today = local_today(current_user.timezone)
+    monday = today - timedelta(days=today.weekday())
+    regular = {w.id: w.name for w in workouts if w.role == "regular"}
     return render(
         request,
         "programs/detail.html",
@@ -572,12 +650,20 @@ async def get_program(
             "program": program,
             "workouts": workouts,
             "archived_workouts": archived_workouts,
+            "today": today,
+            "training_days": [
+                (
+                    day,
+                    monday + timedelta(days=index),
+                    regular.get((program.schedule or {}).get(day)),
+                )
+                for index, day in enumerate(WEEKDAYS)
+            ],
             "setup_labels": SETUP_LABELS,
             "setup_inventories": SETUP_INVENTORIES,
             "setup": program.equipment_setup,
-            "outcome": await repo.last_ended_run(program.id)
-            if program.is_archived
-            else None,
+            "previous": previous,
+            "outcome": previous if program.is_archived else None,
             "run": program.current_run,
             "weekdays": WEEKDAYS,
         },
@@ -719,29 +805,22 @@ async def create_program(
 ):
     form = await request.form()
     program_data, errors = parse_program_form(form)
-    if errors:
-        return render(
-            request,
-            "programs/new.html",
-            {
-                "errors": errors,
-                "form": form,
-            },
-            current_user=current_user,
-            active_page="library",
-            status_code=422,
-        )
-
-    repo = ProgramRepository(db)
-    program = await repo.create(
-        user_id=current_user.id,
-        name=program_data.name,
-        description=program_data.description,
-        duration_weeks=program_data.duration_weeks,
+    if not errors:
+        try:
+            identity = await save_draft(db, current_user.id, program_data, form)
+            return RedirectResponse(url=f"/programs/{identity}", status_code=303)
+        except ValueError as exc:
+            errors["placements"] = str(exc)
+    if "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"detail": errors}, status_code=422)
+    return render(
+        request,
+        "programs/new.html",
+        {"errors": errors, "form": form, **await draft_context(db, current_user.id)},
+        current_user=current_user,
+        active_page="library",
+        status_code=422,
     )
-    await db.commit()
-
-    return RedirectResponse(url=f"/programs/{program.id}", status_code=303)
 
 
 @router.post("/{program_id}/schedule")

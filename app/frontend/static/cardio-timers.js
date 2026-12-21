@@ -30,65 +30,23 @@ function visibleRunningTimer() {
   );
 }
 
-let audio;
-function enableAudio() {
-  try {
-    audio ??= new AudioContext();
-    if (audio.state === "suspended") void audio.resume().catch(() => {});
-  } catch {
-    // Audio may be unavailable even when vibration works.
-  }
-}
-
 function cue(targetReached) {
-  try {
-    navigator.vibrate?.(targetReached ? [120, 80, 120] : 120);
-  } catch {
-    // Some mobile browsers restrict haptics.
-  }
-  if (!audio || audio.state !== "running") return;
-  const tone = audio.createOscillator();
-  const gain = audio.createGain();
-  tone.frequency.value = targetReached ? 880 : 550;
-  gain.gain.value = 0.12;
-  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
-  tone.connect(gain).connect(audio.destination);
-  tone.start();
-  tone.stop(audio.currentTime + 0.35);
+  document.dispatchEvent(new CustomEvent("hold-cue", { detail: targetReached }));
 }
 
 function holdClock(elapsed, state, target) {
+  if (state === "ready") return ["Ready", formatDuration(target)];
   if (state === "stopped")
-    return "Stopped · " + formatDuration(Math.max(0, elapsed));
+    return ["Stopped", formatDuration(Math.max(0, elapsed))];
   const prefix = state === "paused" ? "Paused · " : "";
   if (elapsed < 0)
-    return (
-      prefix +
-      "Preparing · " +
-      formatDuration(Math.ceil(-elapsed / 1000) * 1000)
-    );
+    return [prefix + "Preparing", formatDuration(Math.ceil(-elapsed / 1000) * 1000)];
   if (elapsed >= target)
-    return prefix + "Overtime · +" + formatDuration(elapsed - target);
-  return (
-    prefix +
-    "Hold · " +
-    formatDuration(target - Math.floor(elapsed / 1000) * 1000)
-  );
+    return [prefix + "Overtime", "+" + formatDuration(elapsed - target)];
+  return [prefix + "Hold", formatDuration(target - Math.floor(elapsed / 1000) * 1000)];
 }
 
 function updateClocks() {
-  for (const rest of document.querySelectorAll(
-    "[data-rest][data-saved]:not([data-saved=''])",
-  )) {
-    const remaining =
-      Date.parse(rest.dataset.saved) +
-      Number(rest.dataset.rest) * 1000 -
-      Date.now();
-    rest.hidden = !(remaining > 0);
-    if (!rest.hidden)
-      rest.textContent =
-        "Rest · " + formatDuration(Math.ceil(remaining / 1000) * 1000);
-  }
   const sinceSample = Math.max(0, Date.now() - sampledAt);
   for (const [id, entry] of timerCards) {
     const { controls } = entry;
@@ -102,9 +60,19 @@ function updateClocks() {
       else if (entry.previous < 0 && elapsed >= 0) cue(false);
     }
     entry.previous = timer ? elapsed : undefined;
-    controls.querySelector("[data-timer-clock]").textContent = target
-      ? holdClock(elapsed, state, target)
-      : `${state[0].toUpperCase()}${state.slice(1)} · ${formatDuration(elapsed)}`;
+    const clock = controls.querySelector("[data-timer-clock]");
+    if (target) {
+      const [label, value] = holdClock(elapsed, state, target);
+      clock.querySelector("span").textContent = label;
+      clock.querySelector("strong").textContent = value;
+      controls.querySelector("progress").value = Math.max(0, elapsed / 1000);
+    } else {
+      clock.querySelector("span").textContent =
+        state[0].toUpperCase() + state.slice(1);
+      clock.querySelector("strong").textContent = formatDuration(elapsed);
+      const progress = controls.querySelector("progress");
+      if (progress) progress.value = elapsed / 1000;
+    }
   }
 }
 
@@ -116,6 +84,13 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
   }
   for (const [id, { card, controls }] of timerCards) {
     const timer = snapshot[id];
+    if (
+      !controls.dataset.holdTimer &&
+      timer?.state === "running" &&
+      timers[id]?.state !== "running"
+    ) {
+      card.dispatchEvent(new Event("cardio-running", { bubbles: true }));
+    }
     if (timer) controls.dataset.timerRevision = timer.revision;
     else delete controls.dataset.timerRevision;
     const row = controls.closest("[data-set-url]");
@@ -125,12 +100,10 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
     if (row) {
       const active = timer?.state === "running" || timer?.state === "paused";
       row.querySelector("[data-set-action]").disabled = active;
+      controls.querySelector("label").hidden = active;
       controls.querySelector("[data-preparation]").disabled = active;
     }
-    if (
-      timer?.state === "stopped" &&
-      timer.revision !== timers[id]?.revision
-    ) {
+    if (timer?.state === "stopped" && timer.revision !== timers[id]?.revision) {
       if (row) {
         const seconds = Math.max(0, Math.floor(timer.elapsed_ms / 1000));
         if (id !== stoppedId && duration.dataset.edited && duration.value) {
@@ -154,6 +127,9 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
       );
     }
     controls.hidden = false;
+    if (row && timer?.state !== timers[id]?.state) {
+      row.dispatchEvent(new CustomEvent("hold-state", { bubbles: true, detail: timer?.state }));
+    }
     if (buttons.includes(focused) && focused.hidden) {
       if (timer?.state === "stopped") duration.focus();
       else buttons.find((button) => !button.hidden).focus();
@@ -169,7 +145,6 @@ async function changeTimer(id, form, button, status) {
   const prep = form.querySelector("[data-preparation]");
   if (prep && button.dataset.timerAction === "start" && !prep.reportValidity())
     return;
-  if (prep) enableAudio();
   pending = true;
   const requestedCards = new Map(timerCards);
   button.setAttribute("aria-disabled", "true");
@@ -237,8 +212,6 @@ function initializeTimer(event) {
   form.addEventListener(
     controls.dataset.holdTimer ? "hold-completed" : "cardio-completed",
     (event) => {
-      const rest = form.querySelector("[data-rest]");
-      if (rest && event.detail) rest.dataset.saved = event.detail + "Z";
       controls.hidden = true;
       timerCards.delete(id);
       delete timers[id];
@@ -328,7 +301,7 @@ finishForm.addEventListener("submit", (event) => {
   if (pending) return;
   const running = visibleRunningTimer();
   if (running) askAboutTimer(running);
-  else if (window.confirm("Finish this workout?")) void finishWorkout();
+  else if (window.confirm(finishForm.dataset.review)) void finishWorkout();
 });
 for (const button of finishDialog.querySelectorAll("[data-finish-timer]")) {
   button.addEventListener("click", () =>

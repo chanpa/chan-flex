@@ -181,6 +181,7 @@ async def test_calendar_reads_only_qualifying_finishes_in_the_local_year(
         return result()
 
     calendar = await service.get_activity_calendar(user.id, **options)
+    assert [count for _, count in calendar["weekly_trend"]] == [0, 0, 0, 0, 1, 2, 0, 1]
     assert sorted(rows) == [
         (first,),
         (datetime(2026, 3, 8, 20),),
@@ -941,3 +942,46 @@ async def test_overview_omits_all_history_comparison_and_preserves_unknown_volum
     assert volume["value"] is None
     assert volume["change"] is None
     assert volume["change_percent"] is None
+
+
+async def test_partial_month_lists_only_contributing_sessions(
+    db_session, user, cardio_training
+):
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        timezone_name="Europe/Helsinki",
+        range_key="custom",
+        bucket="monthly",
+        start_date=date(2026, 3, 9),
+        end_date=date(2026, 3, 15),
+        focus_start=date(2026, 3, 1),
+        focus_end=date(2026, 3, 31),
+        today=date(2026, 3, 31),
+    )
+    assert overview["buckets"][0]["count"] == 2
+    assert {row.id for row in overview["focus_sessions"]} == {
+        row.id for row in cardio_training[1:3]
+    }
+
+
+async def test_dashboard_training_week_matches_overview(
+    anonymous_client, login_as, user, cardio_training
+):
+    with freeze_time("2026-03-09 15:00", real_asyncio=True) as clock:
+        login_as(anonymous_client, user.id)
+        for zone, total in (("Europe/Helsinki", 2), ("UTC", 1)):
+            await anonymous_client.post("/settings/timezone", data={"timezone": zone})
+            home = compact_html((await anonymous_client.get("/")).text)
+            progress = (await anonymous_client.get("/progress")).text
+            label = f"Monday, March 9, 2026: {total} session"
+            assert label in progress
+            assert f"Today, {label}" in home
+            week = home.split('id="weekly-goal"')[1].split("</section>")[0]
+            assert f"{total} of 4 sessions" in week
+            assert "150 kg" in week
+            for index, attempt in enumerate(cardio_training):
+                assert (attempt.id in week) == (
+                    index == 2 or (index == 1 and total == 2)
+                )
+        clock.tick(timedelta(days=7))
+        assert "0 of 4 sessions" in (await anonymous_client.get("/")).text

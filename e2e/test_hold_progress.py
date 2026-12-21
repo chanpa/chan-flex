@@ -73,6 +73,30 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
         await expect(card.get_by_text("Rating saved")).to_be_visible()
         await page.get_by_role("button", name="Finish Workout").last.click()
         await expect(page.get_by_text("Discomfort 0/10")).to_be_visible()
+    active = page.url
+    await page.goto(f"{base}/progress/exercises")
+    await page.get_by_role("link", name="Press Hold").click()
+    await expect(
+        page.get_by_label("Exercise chart metric").locator("option")
+    ).to_have_text(
+        [
+            "Total hold time",
+            "Completed sets",
+            "Longest hold",
+            "Highest weight",
+            "Highest weight at target",
+        ]
+    )
+    await page.get_by_text("Review load", exact=True).click()
+    placement = f"/programs/{browser_app['program_id']}/workouts/{workout}"
+    await page.locator(f'a[href="{placement}/targets"]').click()
+    await expect(page.get_by_text("Press Hold", exact=False).first).to_be_visible()
+    await page.go_back()
+    await page.get_by_role("button", name="Keep load").click()
+    await expect(page.get_by_role("status")).to_have_text(
+        "Your current targets are unchanged."
+    )
+    await page.goto(active)
     await card.get_by_text("Review resistance").click()
     weight = card.locator("[name=weight_kg]")
     await expect(weight).to_have_attribute("placeholder", "4.0")

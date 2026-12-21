@@ -1,0 +1,11 @@
+<section class="overview-totals" aria-label="Recorded totals">
+    {% for key, value in recorded_totals.items() %}
+        <article
+            class="summary"
+            {% if key == metric %}aria-current="true"{% endif %}
+        >
+            <p class="text-sm text-muted">{{ metric_options[key] }}</p>
+            <strong class="text-xl">{{ value }}</strong>
+        </article>
+    {% endfor %}
+</section>

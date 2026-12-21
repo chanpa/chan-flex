@@ -120,6 +120,8 @@ def parse_exercise_form(form: Mapping[str, str]) -> tuple[ExerciseCreate | None,
 
         if not muscles and "muscles" not in errors:
             errors["muscles"] = "At least one muscle is required"
+        elif len({m.muscle for m in muscles}) != len(muscles):
+            errors["muscles"] = "Select each muscle once"
         elif muscles and not any(m.role == MuscleRole.PRIMARY for m in muscles):
             errors["muscles"] = "At least one primary muscle is required"
     else:

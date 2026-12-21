@@ -3,11 +3,21 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+        />
         <title>{% block title %}CHANFLEX{% endblock %}</title>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <script>
+            try {
+                if (localStorage.getItem("theme") === "light")
+                    document.documentElement.classList.add("light");
+            } catch {
+                // Storage may be disabled. Keep the default dark theme.
+            }
+        </script>
         <link
-            href="{{ url_for('static', path='/styles.css') }}?v={{ stylesheet_version }}"
+            href="{{ url_for('static', path='/styles.css') }}?v={{ asset_versions['styles.css'] }}"
             rel="stylesheet"
         />
         <link
@@ -22,152 +32,147 @@
     <body
         class="text-theme min-h-screen {% if current_user %}training{% endif %}"
     >
-        <header
-            class="border-b border-subtle sticky top-0 z-50 bg-translucent backdrop-blur-sm"
-        >
-            <div
-                class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16"
-            >
-                <a
-                    href="/"
-                    class="display font-extrabold text-xl sm:text-2xl brand shrink-0"
-                >
-                    <img
-                        src="/static/favicon.svg?v=2"
-                        width="32"
-                        height="32"
-                        alt=""
-                    /><span class="accent-text"
-                        >Chan<span class="text-theme">Flex</span></span
-                    >
-                </a>
-
-                <!-- Desktop nav -->
+        <header class="site-header">
+            <a href="/" class="brand">CHAN FLEX</a>
+            {% if current_user %}
+                {{ navigation(active_page) }}
+            {% endif %}
+            <div class="account-actions">
                 {% if current_user %}
-                    {{ navigation(active_page) }}
-                {% endif %}
-
-                <div class="flex items-center gap-2 sm:gap-3">
-                    {% if current_user %}
-                        <details class="account-menu">
-                            <summary
-                                class="account-menu-trigger"
-                                aria-label="Account menu for {{ current_user.name }}"
+                    {% set account_name = current_user.name or 'Account' %}
+                    <button
+                        type="button"
+                        class="theme-switch"
+                        onclick="toggleTheme()"
+                        aria-label="Switch to light mode"
+                    >
+                        <svg
+                            aria-hidden="true"
+                            width="21"
+                            height="21"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path
+                                class="sun"
+                                d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1"
+                            />
+                            <path
+                                class="moon"
+                                d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"
+                            />
+                        </svg>
+                    </button>
+                    <details class="account-menu">
+                        <summary
+                            class="account-menu-trigger"
+                            aria-label="Account menu for {{ account_name }}"
+                        >
+                            <span class="avatar" aria-hidden="true"
+                                >{{ account_name[:1]|upper }}</span
                             >
-                                <span class="account-menu-name"
-                                    >{{ current_user.name }}</span
-                                >
-                                <svg
-                                    aria-hidden="true"
-                                    class="account-menu-chevron"
-                                    width="14"
-                                    height="14"
-                                    viewBox="0 0 20 20"
-                                    fill="none"
-                                >
-                                    <path
-                                        d="m5 7.5 5 5 5-5"
-                                        stroke="currentColor"
-                                        stroke-width="1.8"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    />
-                                </svg>
-                            </summary>
-                            <div class="menu-panel">
-                                <a class="menu-item" href="/settings"
-                                    >Settings</a
-                                >
-                                <button
-                                    type="button"
-                                    onclick="toggleTheme()"
-                                    id="theme-toggle"
-                                    class="menu-item"
-                                >
-                                    Switch to light mode
-                                </button>
-                                <form method="post" action="/auth/logout">
-                                    <button
-                                        class="menu-item account-menu-logout"
-                                    >
-                                        Log out
-                                    </button>
-                                </form>
-                            </div>
-                        </details>
-                    {% else %}
-                        <a
-                            href="/auth/login"
-                            class="btn-primary text-sm py-2 px-4"
-                            >Sign In</a
-                        >
-                    {% endif %}
-
-                    {% if current_user %}
-                        <button
-                            aria-label="Navigation menu"
-                            onclick="toggleMobileMenu()"
-                            class="lg:hidden text-muted bg-transparent border-0 cursor-pointer p-1 transition-colors"
-                        >
+                            <span class="account-menu-name"
+                                >{{ account_name }}</span
+                            >
                             <svg
-                                class="w-6 h-6"
+                                aria-hidden="true"
+                                class="account-menu-chevron"
+                                width="14"
+                                height="14"
+                                viewBox="0 0 20 20"
                                 fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
                             >
                                 <path
+                                    d="m5 7.5 5 5 5-5"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
                                     stroke-linecap="round"
                                     stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M4 6h16M4 12h16M4 18h16"
                                 />
                             </svg>
-                        </button>
-                    {% endif %}
-                </div>
+                        </summary>
+                        <div class="menu-panel">
+                            <a class="menu-item" href="/settings">Settings</a>
+                            <button
+                                type="button"
+                                onclick="toggleTheme()"
+                                id="theme-toggle"
+                                data-theme-label
+                                class="menu-item"
+                            >
+                                Switch to light mode
+                            </button>
+                            <form method="post" action="/auth/logout">
+                                <button class="menu-item account-menu-logout">
+                                    Log out
+                                </button>
+                            </form>
+                        </div>
+                    </details>
+                {% else %}
+                    <a href="/auth/login" class="btn-primary text-sm py-2 px-4"
+                        >Sign In</a
+                    >
+                {% endif %}
             </div>
-
-            {% if current_user %}
-                <!-- Mobile dropdown -->
-                <div
-                    id="mobile-menu"
-                    class="hidden lg:hidden border-t border-subtle bg-surface"
-                >
-                    {{ navigation(active_page, true) }}
-                </div>
-            {% endif %}
         </header>
-
-        <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-            {% block content %}{% endblock %}
-        </main>
+        {% set library_term = request.query_params.get("search", "") %}
+        {% set library_suffix = "?search=" ~ library_term|urlencode if library_term else "" %}
+        {% set library_append = "&search=" ~ library_term|urlencode if library_term else "" %}
+        {% macro library_return(identity) -%}
+            {{ library_suffix ~ "#item-" ~ identity if library_suffix else "" }}
+        {%- endmacro %}
+        <main class="py-6 sm:py-10">{% block content %}{% endblock %}</main>
 
         <script>
-            (function () {
-                if (localStorage.getItem("theme") === "light")
-                    document.documentElement.classList.add("light");
-                updateThemeAction();
-            })();
-
             function toggleTheme() {
-                const isLight =
+                const light =
                     document.documentElement.classList.toggle("light");
-                localStorage.setItem("theme", isLight ? "light" : "dark");
                 updateThemeAction();
+                try {
+                    localStorage.setItem("theme", light ? "light" : "dark");
+                } catch {
+                    // Theme changes still work on this page.
+                }
             }
+
             function updateThemeAction() {
-                const button = document.getElementById("theme-toggle");
-                if (button)
-                    button.textContent =
-                        document.documentElement.classList.contains("light")
-                            ? "Switch to dark mode"
-                            : "Switch to light mode";
-            }
-            function toggleMobileMenu() {
-                document.querySelector("details.account-menu").open = false;
+                const label = document.documentElement.classList.contains(
+                    "light",
+                )
+                    ? "Switch to dark mode"
+                    : "Switch to light mode";
+                const control = document.querySelector(".theme-switch");
+                if (control) {
+                    control.setAttribute("aria-label", label);
+                    control.title = label;
+                }
                 document
-                    .getElementById("mobile-menu")
-                    .classList.toggle("hidden");
+                    .querySelectorAll("[data-theme-label]")
+                    .forEach((item) => {
+                        item.textContent = label;
+                    });
+            }
+            updateThemeAction();
+
+            const accountMenu = document.querySelector(".account-menu");
+            if (accountMenu) {
+                accountMenu.addEventListener("keydown", (event) => {
+                    if (event.key === "Escape" && accountMenu.open) {
+                        accountMenu.open = false;
+                        accountMenu.querySelector("summary").focus();
+                    }
+                });
+                function dismissAccount(event) {
+                    if (!accountMenu.contains(event.target))
+                        accountMenu.open = false;
+                }
+                document.addEventListener("click", dismissAccount);
+                document.addEventListener("focusin", dismissAccount);
             }
         </script>
     </body>
