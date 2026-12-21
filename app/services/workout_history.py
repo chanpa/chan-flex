@@ -55,6 +55,7 @@ class FinishedSessionSetRow(TypedDict):
 
 class ActiveSessionSetRow(TypedDict):
     set: SessionSet
+    previous: str | None
     suggested_weight: float | None
     suggested_reps: int | None
 
@@ -479,6 +480,17 @@ def _finished_rows(rows: list[SessionSet]) -> list[FinishedSessionSetRow]:
     ]
 
 
+def _previous_result(row: SessionSet) -> str:
+    values = []
+    if row.weight_kg is not None:
+        values.append(f"{row.weight_kg:g} kg")
+    if row.duration_seconds is not None:
+        values.append(f"{row.duration_seconds}s")
+    elif row.reps_completed is not None:
+        values.append(f"{row.reps_completed} reps")
+    return " · ".join(values) or "Logged"
+
+
 def _active_rows(
     rows: list[SessionSet], prior: list[SessionSet], target: Occurrence | None
 ) -> list[ActiveSessionSetRow]:
@@ -491,6 +503,7 @@ def _active_rows(
         suggestions.append(
             {
                 "set": row,
+                "previous": _previous_result(old) if old and old.completed else None,
                 "suggested_weight": old.weight_kg
                 if old
                 else (target or {}).get("load_kg"),
