@@ -39,3 +39,4 @@ The phone and desktop checks in `test_official_program_discovery_from_programs` 
 `test_manual_supplementary_start_keeps_captured_role` shows Ready to start after Sunday’s optional finish and after Wednesday’s abandoned Regular start. Local checks use SQLite. Live PostgreSQL remains unverified.
 
 For #386, Chromium’s `test_program_template_and_library_copy` selects a published Workout then a Library Workout, confirms the two-Workout count and order and saves the Monday placement as an independent copy.
+The same test removes and restores a scheduled copy and verifies Monday remains checked. `test_empty_program_recovery` previews two full rest days and retains setup and progression through validation.

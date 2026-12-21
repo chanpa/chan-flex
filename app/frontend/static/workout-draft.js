@@ -107,6 +107,14 @@
       .filter(Boolean)
       .join(" · ");
   }
+  function thumbnail(item) {
+    const image = byId(
+      item.exercise_type === "cardio" ? "cardio-thumbnail" : "muscle-thumbnail",
+    ).content.firstElementChild.cloneNode(true);
+    for (const [muscle, color] of Object.entries(item.colors || {}))
+      image.style.setProperty("--" + muscle, color);
+    return image;
+  }
   async function exercises(collection, scope, q, offset, signal) {
     const params = new URLSearchParams({ collection, q, offset });
     if (scope === "Holds") params.set("holds", "true");
@@ -118,11 +126,7 @@
       total,
       items: items.map((item) => {
         const cardio = item.exercise_type === "cardio";
-        const image = byId(
-          cardio ? "cardio-thumbnail" : "muscle-thumbnail",
-        ).content.firstElementChild.cloneNode(true);
-        for (const [muscle, color] of Object.entries(item.colors))
-          image.style.setProperty("--" + muscle, color);
+        const image = thumbnail(item);
         const type = cardio
           ? "Cardio"
           : item.strength_unit === "seconds"
@@ -187,6 +191,42 @@
   }
   byId("add-choice").onclick = () => choose();
   byId("add-choice").disabled = false;
+  const toggle = byId("toggle-targets");
+  function toggleLabel() {
+    toggle.hidden = !groups.length;
+    const closed = list.querySelector("details:not([open])");
+    const label = closed ? "Expand all targets" : "Collapse targets";
+    toggle.title = label;
+    toggle.setAttribute("aria-label", label);
+  }
+  toggle.onclick = () => {
+    const expand = !!list.querySelector("details:not([open])");
+    list
+      .querySelectorAll("details")
+      .forEach((section) => (section.open = expand));
+    toggleLabel();
+  };
+  function dose({ selection, fields }) {
+    if (selection.exercise_type === "cardio")
+      return (
+        [
+          fields.duration,
+          fields.distance && fields.distance + " " + selection.distance_unit,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Set cardio targets"
+      );
+    const count =
+      selection.strength_unit === "seconds"
+        ? fields.seconds + " s"
+        : fields.reps + " reps";
+    return (
+      fields.sets +
+      " × " +
+      count +
+      (fields.load_kg ? " · " + fields.load_kg + " kg" : "")
+    );
+  }
   function render(focus) {
     list.replaceChildren();
     caption();
@@ -196,7 +236,11 @@
       const row = element("article", null, "draft-row");
       const head = element("div", null, "draft-tools");
       head.append(
-        element("strong", String(i + 1).padStart(2, "0"), "tag accent-text"),
+        element(
+          "strong",
+          "Position " + String(i + 1).padStart(2, "0"),
+          "tag accent-text",
+        ),
       );
       for (const [offset, label] of [
         [-1, "↑ Move up"],
@@ -216,8 +260,19 @@
         if (j) row.append(element("p", "or", "tag text-muted"));
         const details = element("details");
         details.open = !choice.closed;
-        details.ontoggle = () => (choice.closed = !details.open);
-        const summary = element("summary", describe(choice.selection));
+        const summary = element("summary");
+        const image = thumbnail(choice.selection);
+        image.classList.add("order-art");
+        const title = element("span", describe(choice.selection));
+        const prescription = element("small", dose(choice));
+        title.append(prescription);
+        summary.append(image, title);
+        details.ontoggle = () => {
+          if (!details.isConnected) return;
+          choice.closed = !details.open;
+          prescription.textContent = dose(choice);
+          toggleLabel();
+        };
         const actions = element("div", null, "draft-tools");
         actions.append(
           button("Replace", () => choose(group, j)),
@@ -236,6 +291,7 @@
       row.append(button("+ Add alternative", () => choose(group)));
       list.append(row);
     });
+    toggleLabel();
   }
   undo.onclick = () => {
     const { group, choice, i, j } = removed;
@@ -324,6 +380,19 @@
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         error.textContent = body?.detail || "Check your choices and try again.";
+        const invalid = error.textContent.match(
+          /^Exercise (\d+), choice (\d+)/,
+        );
+        if (invalid) {
+          const section =
+            list.children[invalid[1] - 1]?.querySelectorAll("details")[
+              invalid[2] - 1
+            ];
+          if (section) {
+            section.open = true;
+            section.querySelector("summary").focus();
+          }
+        }
       } else if (cancel)
         finish({ ...Object.fromEntries(data), choices: groups });
       else if (res.redirected) location.replace(res.url);

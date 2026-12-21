@@ -4,7 +4,7 @@
 
 {% block content %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
-    {% set cover=form.cover|default(0)|int %}
+    {% set cover=form.cover|default(1)|int %}
     <div class="workout-builder {% if nested %}nested-builder{% endif %}">
         <div class="flex justify-between gap-3 items-center mb-5">
             {% if nested %}
@@ -66,6 +66,27 @@
                         <span class="text-muted" id="exercise-count">0</span>
                     </h2>
                     <button
+                        id="toggle-targets"
+                        type="button"
+                        hidden
+                        class="accent-text"
+                        aria-label="Collapse targets"
+                    >
+                        <svg
+                            width="20"
+                            height="20"
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12"
+                            />
+                        </svg>
+                    </button>
+                    <button
                         class="btn-primary"
                         type="button"
                         id="add-choice"
@@ -75,7 +96,20 @@
                     </button>
                 </div>
                 <div class="draft-empty">
-                    <span aria-hidden="true">＋</span
+                    <svg
+                        aria-hidden="true"
+                        width="28"
+                        height="28"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path
+                            d="M3 14l7 7M4 11l9 9M11 4l9 9M14 3l7 7M9 15l6-6M3 21l2-2M19 5l2-2"
+                        /></svg
                     ><strong>Choose your first exercise</strong>
                     <p class="text-muted">
                         Mix strength, timed holds and cardio in training order.

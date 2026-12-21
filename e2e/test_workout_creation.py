@@ -419,6 +419,9 @@ async def test_program_template_and_library_copy(browser, browser_app):
         "Independent source"
     )
     await page.get_by_label("Mon", exact=True).last.check()
+    await page.get_by_role("button", name="Remove", exact=True).last.click()
+    await page.get_by_role("button", name="Undo removal").click()
+    await expect(page.get_by_label("Mon", exact=True).last).to_be_checked()
     await page.get_by_role("button", name="Create Program").click()
     await expect(
         page.get_by_role("button", name=re.compile("Monday Independent source"))
@@ -611,6 +614,9 @@ async def test_empty_program_recovery(browser, browser_app, invalid):
     rest = page.get_by_label("Recommended rest days")
     duration = page.get_by_label("Duration (weeks, optional)")
     await rest.fill("2.0" if invalid == "rest" else "2")
+    await expect(page.get_by_text("2 full rest days", exact=False)).to_be_visible(
+        timeout=1500
+    )
     await duration.fill("4.0" if invalid == "duration" else "4")
     create = page.get_by_role("button", name="Create Program")
     await create.click()
@@ -673,3 +679,9 @@ async def test_ordered_exercise_picker(browser, browser_app):
     await expect(rows).to_have_text(
         [re.compile(".*Treadmill.*"), re.compile(".*Bench.*")]
     )
+    await page.get_by_role("button", name="Expand all targets").click(timeout=1500)
+    await page.get_by_label("Reps", exact=True).fill("12")
+    await page.get_by_role("button", name="Collapse targets").click()
+    await expect(page.get_by_text("3 × 12 reps")).to_be_visible()
+    await rows.last.click()
+    await expect(page.get_by_label("Reps", exact=True)).to_have_value("12")

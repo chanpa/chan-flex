@@ -7,6 +7,8 @@
     preview = byId("template-preview");
   const dialog = byId("child-editor"),
     frame = dialog.querySelector("iframe");
+  const undo = byId("undo");
+  const folded = new WeakSet();
   let rows = [],
     editing = null;
 
@@ -19,12 +21,19 @@
       .querySelector("header")
       .style.setProperty("--art", "var(--cover-" + fields.cover.value + ")");
     byId("count").textContent = n;
+    const rest = Number(fields.rest_days.value);
+    byId("recovery-preview").textContent = !fields.rest_days.validity.valid
+      ? ""
+      : rest
+        ? "After a Regular Workout, allow " +
+          rest +
+          (rest === 1 ? " full rest day." : " full rest days.")
+        : "No delay between sessions.";
+    const duration = weeks
+      ? weeks + (weeks === "1" ? " week" : " weeks")
+      : "Open-ended";
     byId("summary").textContent =
-      n +
-      " workout" +
-      (n === 1 ? "" : "s") +
-      " · " +
-      (weeks ? weeks + " weeks" : "Open-ended");
+      duration + " · " + n + (n === 1 ? " workout" : " workouts");
   }
   form.oninput = summary;
   function showRows() {
@@ -35,18 +44,31 @@
     rows.forEach((row, i) => {
       const el = byId("placement").content.firstElementChild.cloneNode(true);
       const get = (selector) => el.querySelector(selector);
+      el.style.setProperty("--art", "var(--cover-" + (row.cover || 0) + ")");
+      el.open = !folded.has(row);
+      el.ontoggle = () => {
+        if (el.isConnected) el.open ? folded.delete(row) : folded.add(row);
+      };
       get("strong").textContent = i + 1 + " · " + row.name;
       function move(to) {
         rows.splice(i, 1);
         rows.splice(to, 0, row);
         showRows();
-        list.children[to].querySelector("select").focus();
+        list.children[to].querySelector("summary").focus();
       }
       get("[data-up]").disabled = i === 0;
       get("[data-down]").disabled = i === rows.length - 1;
       get("[data-up]").onclick = () => move(i - 1);
       get("[data-down]").onclick = () => move(i + 1);
       get("[data-remove]").onclick = () => {
+        undo.hidden = false;
+        undo.onclick = () => {
+          rows.splice(i, 0, row);
+          undo.hidden = true;
+          showRows();
+          list.children[i].querySelector("summary").focus();
+        };
+        undo.focus();
         rows.splice(i, 1);
         showRows();
       };
@@ -138,6 +160,7 @@
         image,
         item: {
           name,
+          cover: option.dataset.cover,
           revision,
           role: role || "regular",
           ...(library ? { library_id: library } : { listing_id: listing }),
@@ -161,6 +184,7 @@
       const snapshot = JSON.parse(data.snapshot);
       byId("replace").onclick = () => {
         form.reset();
+        undo.hidden = true;
         fields.program_template.value = id;
         fields.program_revision.value = data.revision;
         for (const key of [
@@ -175,6 +199,7 @@
         rows = snapshot.workouts.map((item, index) => ({
           index: String(index),
           name: item.name,
+          cover: item.cover,
           role: item.role || "regular",
         }));
         picker.close();
@@ -183,6 +208,14 @@
       };
     });
   };
+  form.addEventListener(
+    "invalid",
+    (event) => {
+      const section = event.target.closest("details");
+      if (section) section.open = true;
+    },
+    true,
+  );
   form.onsubmit = async (event) => {
     event.preventDefault();
     const save = form.querySelector("button[type=submit]");
