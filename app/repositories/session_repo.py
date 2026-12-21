@@ -42,9 +42,7 @@ class SessionRepository:
             self._base_query()
             .execution_options(populate_existing=True)
             .options(
-                selectinload(WorkoutSession.workout)
-                .joinedload(Workout.program)
-                .load_only(Program.progression),
+                selectinload(WorkoutSession.workout).joinedload(Workout.program),
                 selectinload(WorkoutSession.cardio_results),
             )
             .where(

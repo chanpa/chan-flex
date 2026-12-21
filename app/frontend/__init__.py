@@ -28,6 +28,7 @@ templates.env.globals["asset_versions"] = {
         "styles.css",
         "discovery.js",
         "preview.js",
+        "draft-picker.js",
         "workout-draft.js",
         "program-draft.js",
         "cardio-timers.js",
