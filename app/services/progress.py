@@ -423,15 +423,18 @@ class ProgressService:
         focus_sessions = []
         focus_session_dates = {}
         if focus_start and focus_end:
+            # A calendar day is independent of the range. A bar may represent
+            # only part of its first or last week or month.
+            source = dated if focus_start == focus_end else filtered
             focus_sessions = [
                 session
-                for session, finished in dated
+                for session, finished in source
                 if focus_start <= finished <= focus_end
             ]
             focus_sessions.sort(key=lambda session: session.finished_at, reverse=True)
             focus_session_dates = {
                 session.id: finished
-                for session, finished in dated
+                for session, finished in source
                 if focus_start <= finished <= focus_end
             }
 
