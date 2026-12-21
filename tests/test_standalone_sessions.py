@@ -39,6 +39,10 @@ async def test_standalone_progress_across_local_weeks(
                 cardio + "/log", data={"duration": duration, "distance": 1}
             )
         ).is_success
+        for path in ("/", "/programs"):
+            page = compact_html((await client.get(path)).text)
+            assert "2 of 3 efforts saved" in page
+            assert f'href="{url}">Resume</a>' in page
         assert (await client.post(url + "/finish")).status_code == 303
         return url
 

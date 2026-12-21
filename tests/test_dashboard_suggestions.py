@@ -46,7 +46,7 @@ async def test_dashboard_bookmark_keeps_active_session_and_next_workout(
 
     assert len(bookmarked.history) == 1
     assert bookmarked.url == direct.url
-    for dashboard in (direct, bookmarked):
+    for dashboard in (direct, bookmarked, await client.get("/programs")):
         assert dashboard.status_code == 200
         page = compact_html(dashboard.text)
         resume = f'href="{active}">Resume</a>'
@@ -71,6 +71,11 @@ async def test_dashboard_suggests_the_next_trainable_workout(
     async def expect_next(workout):
         dashboard = await client.get("/")
         assert f'aria-label="Start next workout: {workout.name}"' in dashboard.text
+        for page in (dashboard, await client.get("/programs")):
+            assert (
+                re.search(r'action="([^"]+/start)"', page.text)[1]
+                == f"{workout_url(workout)}/start"
+            )
 
     await expect_next(first)
     started = await client.post(f"{workout_url(third)}/start")
@@ -209,13 +214,29 @@ async def test_dashboard_orders_by_session_activity_and_finish_order(
     other.updated_at = datetime(2030, 1, 1)
     await db_session.commit()
 
-    dashboard = await client.get("/")
-    assert f'aria-label="Start next workout: {third.name}"' in dashboard.text
-    cards = [
-        dashboard.text.index(f'aria-labelledby="dashboard-program-{item}"')
-        for item in (program.id, other.id, "untrained-a", "untrained-b", "untrained-z")
-    ]
-    assert cards == sorted(cards)
+    async def expect_order():
+        for path in ("/", "/programs"):
+            page = (await client.get(path)).text
+            assert f'aria-label="Start next workout: {third.name}"' in page
+            cards = [
+                page.index(f'aria-labelledby="dashboard-program-{item}"')
+                for item in (
+                    program.id,
+                    other.id,
+                    "untrained-a",
+                    "untrained-b",
+                    "untrained-z",
+                )
+            ]
+            assert cards == sorted(cards)
+
+    await expect_order()
+    placement = f"/programs/{other.id}/workouts/{other_workout.id}"
+    saved = (await client.post(placement + "/save")).headers["location"]
+    active = (await client.post(saved + "/start")).headers["location"]
+    await expect_order()
+    assert (await client.post(active + "/finish")).status_code == 303
+    await expect_order()
 
 
 @pytest.mark.asyncio
@@ -584,6 +605,9 @@ async def test_optional_run_activity_and_access(
             assert (await client.post(session + "/finish")).status_code == 303
         dashboard = (await client.get("/")).text
         assert "Start next workout:" not in dashboard
+        current = (await client.get("/programs")).text
+        assert "Start next workout:" not in current
+        assert f'action="{placement}/start"' in current
         assert "Sunday, December 13, 2026: 2 sessions" in dashboard
         progress = (
             await client.get(
