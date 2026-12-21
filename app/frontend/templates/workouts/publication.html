@@ -41,8 +41,35 @@
             </div>
             {% from "workouts/_summary.html" import summary with context %}
             {% set source = "Community" if listing.author_id else "Official" %}
-            <header class="mb-5 sm:mb-6">
-                {% call summary(workout, source, workout.positions|length) %}
+            {% set links %}
+                <div class="flex flex-wrap gap-4 accent-text font-bold mt-3">
+                    {% if programs and not retired %}
+                        <a
+                            href="#destination-program"
+                            onclick="document.getElementById('destination-program').focus();return false"
+                            >+ Add to program</a
+                        >
+                    {% elif not retired %}
+                        <a href="/programs/new">+ Create program</a>
+                    {% endif %}
+                    {% if copies|length == 1 %}
+                        <a
+                            href="/progress/workouts?workout_id={{ copies[0].id }}&amp;return_to=%2Fworkouts%2F{{ copies[0].id }}"
+                            >Progress</a
+                        >
+                    {% elif copies %}
+                        <a
+                            href="#copy-progress"
+                            onclick="document.getElementById('copy-progress').focus();return false"
+                            >Progress by copy</a
+                        >
+                    {% else %}
+                        <a href="/progress/workouts">Progress</a>
+                    {% endif %}
+                </div>
+            {% endset %}
+            <header class="mb-4">
+                {% call summary(workout, source, workout.positions|length,links) %}
                     <p class="text-muted mt-3 text-sm">
                         By {{ snapshot.display_name }} · Revision
                         {{ listing.revision }}

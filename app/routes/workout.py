@@ -20,6 +20,10 @@ from app.repositories.workout_repo import WorkoutRepository
 from app.routes.archives import archive_redirect
 from app.routes.library import matches_search
 from app.schemas.workout import WorkoutSubmission
+from app.services import visits
+from app.services.dashboard import DashboardService, workout_facts, rest_advice
+from app.services.timezones import local_today
+from app.services.program_status import ProgramStatus
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
 from app.services.next_targets import TargetReview
@@ -207,6 +211,29 @@ async def _render_workout_detail(
                 and w.reminder["rule"]["mode"] != "manual"
                 and w.exercises
             ]
+    due = []
+    suggested_return = None
+    if (
+        program
+        and workout.role == "regular"
+        and ProgramStatus(program, current_user.timezone).can_start(workout)
+    ):
+        sessions = SessionRepository(db)
+        if program.rest_days:
+            recent = await sessions.get_current_run_last_workouts(current_user.id)
+            if program.id in recent:
+                suggested_return = rest_advice(
+                    program,
+                    recent[program.id][1],
+                    local_today(current_user.timezone),
+                    current_user.timezone,
+                )
+        if not await sessions.get_active_for_user(
+            current_user.id
+        ) and not await visits.read(db, current_user.id):
+            due = await DashboardService(db).pairing_options(
+                current_user.id, current_user.timezone
+            )
     performed = []
     if workout.position_count < len(workout.exercises):
         performed = await SessionRepository(db).performed_options(
@@ -226,6 +253,12 @@ async def _render_workout_detail(
             "workout": workout,
             "available": workout.is_available_in(program),
             "program_choices": choices,
+            "due": due,
+            "suggested_return": suggested_return,
+            "workout_facts": workout_facts,
+            "latest": await history.latest_result(
+                workout.id, current_user.id, current_user.timezone
+            ),
             "default_scope": scope,
             "weekdays": WEEKDAYS,
             "placements": placements,

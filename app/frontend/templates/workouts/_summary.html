@@ -1,4 +1,4 @@
-{% macro summary(workout, badge, count) %}
+{% macro summary(workout, badge, count, links="") %}
     <div class="workout-overview">
         <div class="@container min-w-0 flex-1 wrap-anywhere">
             <div
@@ -35,7 +35,8 @@
                     {{- workout.notes -}}
                 </p>
             {% endif %}
+            {{ links }}
         </div>
-        {% include "workouts/_muscles.html" %}
+        {% with focus_heading=links %}{% include "workouts/_muscles.html" %}{% endwith %}
     </div>
 {% endmacro %}

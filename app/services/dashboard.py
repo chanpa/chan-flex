@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.models import (
     CommunityProgram,
@@ -19,7 +20,7 @@ from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.services.progress import ProgressService
-from app.services.reminders import suggestions
+from app.services.reminders import suggestions, placement_dates
 from app.services.program_status import ProgramStatus
 from app.services.timezones import DEFAULT_TIMEZONE, local_datetime, local_today
 
@@ -38,6 +39,15 @@ class FollowedProgram:
         return next((w for _, w in self.workouts if w.id == assigned), None)
 
 
+def rest_advice(program, finished_at, today, timezone_name):
+    finished = local_datetime(finished_at, timezone_name)
+    if finished and program.rest_days:
+        earliest = finished.date() + timedelta(days=program.rest_days + 1)
+        if earliest > today:
+            return earliest
+    return None
+
+
 def _followed_program(
     program: Program,
     last_finish: tuple[str, datetime] | None,
@@ -48,12 +58,7 @@ def _followed_program(
     if not status.training_open:
         return FollowedProgram(status, [], None)
     last_workout_id, finished_at = last_finish or (None, None)
-    finished = local_datetime(finished_at, timezone_name)
-    suggested_return = None
-    if finished and program.rest_days:
-        earliest = finished.date() + timedelta(days=program.rest_days + 1)
-        if earliest > today:
-            suggested_return = earliest
+    suggested_return = rest_advice(program, finished_at, today, timezone_name)
     sequence = program.workouts
     trainable = [
         (workout.day_number or position, workout)
@@ -135,6 +140,34 @@ class DashboardService:
         self.workouts = WorkoutRepository(session)
         self.exercises = ExerciseRepository(session)
         self.sessions = SessionRepository(session)
+
+    async def pairing_options(self, user_id, timezone_name):
+        """Read only reminder candidates, not sibling regular prescriptions."""
+        candidates = await self.db.execute(
+            select(Program, Workout)
+            .join(Workout, Workout.program_id == Program.id)
+            .where(
+                Program.user_id == user_id,
+                ~Program.is_archived,
+                ~Program.following_paused,
+                ~Workout.is_archived,
+                Workout.role == "supplementary",
+                Workout.reminder.is_not(None),
+            )
+            .options(selectinload(Program.current_run), selectinload(Workout.exercises))
+        )
+        placements = [
+            (plan, w)
+            for plan, w in candidates
+            if not plan.run_paused
+            and w.exercises
+            and w.reminder
+            and w.reminder["rule"]["mode"] != "manual"
+        ]
+        due, _ = await placement_dates(
+            self.db, user_id, timezone_name, placements, local_today(timezone_name)
+        )
+        return due
 
     async def training_choices(
         self, user_id: str, timezone_name: str | None = None

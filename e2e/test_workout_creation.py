@@ -763,3 +763,37 @@ async def test_personal_template_undo(browser, browser_app, kind):
     )
     await page.goto(source)
     await expect(page.get_by_role("heading", name="Library original")).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_edit_independent_draft(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    page.set_default_timeout(4000)
+    placement = f"{browser_app['base_url']}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
+    await page.goto(placement)
+    await expect(page.get_by_role("link", name="View details")).to_have_attribute(
+        "href", re.compile("/sessions/.+")
+    )
+    await page.get_by_role("button", name="Save to Library").click()
+    await page.wait_for_url(re.compile(r"^https?://[^/]+/workouts/[^/]+$"))
+    copy = page.url
+    edit = page.get_by_role("link", name="Edit targets")
+    await edit.click()
+    reps = page.locator("#positions").get_by_label("Reps").first
+    await reps.fill("16")
+    await page.get_by_role("link", name="Cancel").click()
+    await expect(page).to_have_url(copy)
+    await edit.click()
+    await expect(reps).not_to_have_value("16")
+    await reps.fill("16")
+    await page.get_by_label("Workout Name").fill("Independent routine")
+    await page.get_by_role("button", name="Save Workout").click()
+    await expect(page).to_have_url(copy)
+    await expect(page.locator("h1")).to_have_text("Independent routine")
+    await expect(page.locator('[data-strength-target="reps"]').first).to_contain_text(
+        "16"
+    )
+    assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    await page.goto(placement)
+    await expect(page.locator("h1")).to_have_text("Browser Test Workout")
+    await page.context.close()
