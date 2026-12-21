@@ -180,6 +180,9 @@ async def view_session(
         raise HTTPException(status_code=404)
 
     if detail["ws"].is_finished:
+        detail["just_finished"] = (
+            request.session.pop("finished_session", None) == session_id
+        )
         detail["can_review_targets"] = await WorkoutRepository(db).can_review_targets(
             detail["ws"].workout_id, current_user.id
         )
@@ -418,6 +421,7 @@ async def finish_session(
             return _timer_conflict(exc)
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    request.session["finished_session"] = session_id
     url = f"/sessions/{session_id}"
     if wants_json:
         return JSONResponse({"url": url})

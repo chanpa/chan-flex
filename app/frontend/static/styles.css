@@ -433,6 +433,9 @@
   .w-\[min\(90\%\,28rem\)\] {
     width: min(90%, 28rem);
   }
+  .w-fit {
+    width: fit-content;
+  }
   .w-full {
     width: 100%;
   }
@@ -462,6 +465,9 @@
   }
   .min-w-0 {
     min-width: calc(var(--spacing) * 0);
+  }
+  .min-w-48 {
+    min-width: calc(var(--spacing) * 48);
   }
   .min-w-\[36rem\] {
     min-width: 36rem;
@@ -6860,6 +6866,133 @@ html:has(#child-editor[open]) {
   .history-attempt:not([hidden]) {
     gap: 10px;
   }
+}
+.report-cover {
+  background-image: linear-gradient(95deg,#090b0cf5,#080a0bc2 55%,#080a0b88),var(--report-photo);
+}
+.report-status {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #c6fa92;
+}
+.report-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+.report-actions .btn-ghost {
+  background: #15191cb0;
+  border-color: #fff6;
+  color: white;
+}
+.report-cover [aria-label="Session totals"] {
+  border-top: 1px solid #fff3;
+  padding-top: 14px;
+}
+.report-cover [aria-label="Session totals"] > div:not([role]),.report-cover [role="group"] > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.report-name {
+  padding: 14px 0 0 28px;
+}
+.report-cover .display:not(h1) {
+  font-family: inherit;
+  font-size: 26px;
+}
+.report-grid, .report-grid aside {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  grid-template-columns: 100%;
+}
+.report-grid h2 {
+  font-size: 21px;
+  font-weight: 700;
+}
+.report-records {
+  background: linear-gradient(140deg,light-dark(#fff6dc,#382f1e88),transparent 90%),var(--card);
+  box-shadow: inset 0 0 0 1px light-dark(#b07a1450,#ffcc7229);
+}
+.report-records h2,.report-records small {
+  color: var(--gold);
+  display: block;
+}
+.report-records a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  padding-block: 14px;
+}
+.report-records a + a {
+  border-top: 1px solid var(--line);
+}
+.report-records a:hover b {
+  color: var(--accent);
+}
+.report-records strong {
+  flex: none;
+}
+.report-exercise summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  list-style: none;
+  color: var(--ink);
+  padding: 0 0 14px;
+}
+.report-exercise summary::after {
+  content: "⌄";
+  margin-left: auto;
+}
+.report-exercise details[open] summary::after {
+  transform: rotate(180deg);
+}
+.report-exercise .display {
+  font-family: inherit;
+  text-transform: none;
+}
+.report-completion {
+  color: var(--accent);
+  font-size: 20px;
+}
+.session-report form[action$="/delete"] {
+  justify-content: center;
+}
+@media (min-width:781px) {
+  .report-grid:has(aside) {
+    grid-template-columns: minmax(0,1.58fr) minmax(0,1fr);
+  }
+  .report-grid aside {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width:780px) {
+  .report-cover .display:not(h1) {
+    font-size: 21px;
+  }
+  .report-actions .btn-ghost {
+    padding-inline: 12px;
+    font-size: 15px;
+  }
+}
+.report-completion::before {
+  content: "✓";
+}
+.report-completion[data-state="skipped"]::before {
+  color: var(--muted);
+  content: "−";
+}
+.report-completion[data-state="partial"]::before {
+  color: var(--gold);
+  content: "◷";
+}
+.report-completion[data-state="partial"] + div small::after {
+  content: " · Partial";
 }
 @property --tw-rotate-x {
   syntax: "*";

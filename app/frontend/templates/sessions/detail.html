@@ -8,6 +8,7 @@
         <p class="tag text-muted">{{ label }}</p>
     </div>
 {% endmacro %}
+{% from "workouts/_icons.html" import icon %}
 {% block title %}
     {{ ws.display_workout_name }}
     —
@@ -16,20 +17,63 @@
 
 {% block content %}
     <div class="session-report mx-auto max-w-[1080px]">
-        <div class="top-container">
-            <nav class="breadcrumbs">
-                /
-                <a href="/sessions">Sessions</a>
-                /
-                <span class="breadcrumb-active"
-                    >{{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%A, %B %d %Y') }}</span
+        {% set date = local_datetime(ws.finished_at, current_user.timezone).strftime('%A, %B %d %Y') %}
+        <nav class="flex items-center justify-between mb-4">
+            {% if just_finished %}
+                <a class="text-muted" href="/">← Dashboard</a>
+            {% else %}
+                <a class="text-muted" href="/sessions" id="report-back"
+                    >← Back to Sessions</a
                 >
-            </nav>
-        </div>
-        {% include "sessions/_visit.html" %}
-
-        <div class="report-cover">
+                <script>
+                    const originPage =
+                        document.referrer && new URL(document.referrer);
+                    if (
+                        originPage &&
+                        originPage.origin === location.origin &&
+                        history.length > 1
+                    ) {
+                        const back = document.querySelector("#report-back");
+                        const section = originPage.pathname.split("/")[1];
+                        const label = {
+                            progress: "Progress",
+                            sessions: "Sessions",
+                            programs: "Library",
+                            workouts: "Library",
+                            "": "Dashboard",
+                        }[section];
+                        if (
+                            label &&
+                            originPage.pathname !== location.pathname
+                        ) {
+                            back.textContent = "← Back to " + label;
+                            back.href = originPage.href;
+                            back.onclick = (event) => {
+                                if (
+                                    event.ctrlKey ||
+                                    event.metaKey ||
+                                    event.shiftKey ||
+                                    event.altKey
+                                )
+                                    return;
+                                event.preventDefault();
+                                history.back();
+                            };
+                        }
+                    }
+                </script>
+            {% endif %}
+            <a class="progress-link" href="/sessions">All sessions</a>
+        </nav>
+        <div
+            class="report-cover"
+            style="--report-photo:var(--cover-{{ ws.workout.cover or 0 }})"
+        >
             <div>
+                <p class="report-status">
+                    <span aria-hidden="true">✓</span>
+                    <span>{{ report.status if just_finished else date }}</span>
+                </p>
                 <h1
                     class="display font-extrabold text-4xl sm:text-6xl uppercase tracking-tight leading-none mb-3"
                 >
@@ -52,8 +96,8 @@
                         <p>Standalone Session</p>
                     {% endif %}
                 {% endif %}
+                {% if just_finished %}<p>{{ date }}</p>{% endif %}
             </div>
-
             <section
                 aria-label="Session totals"
                 class="flex flex-wrap gap-4 sm:gap-8 mt-6"
@@ -91,191 +135,338 @@
                     </div>
                 {% endif %}
             </section>
+            <div class="report-actions">
+                <a
+                    class="btn-ghost inline-flex items-center gap-2"
+                    href="/progress/workouts?workout_id={{ ws.workout.id }}&amp;return_to=%2Fsessions%2F{{ ws.id }}"
+                    >{{ icon("progress") }} Workout progress</a
+                >
+                {% if ws.workout.program_id %}
+                    <a
+                        class="btn-ghost"
+                        href="/programs/{{ ws.workout.program_id }}"
+                        >Program</a
+                    >
+                {% elif not ws.workout.session_listing %}
+                    <a class="btn-ghost" href="/workouts/{{ ws.workout.id }}"
+                        >Open workout</a
+                    >
+                {% endif %}
+            </div>
         </div>
-        {% if can_review_targets %}
-            <a
-                class="btn-ghost inline-flex my-4"
-                href="{% if ws.workout.program_id %}/programs/{{ ws.workout.program_id }}{% endif %}/workouts/{{ ws.workout.id }}/targets"
-                >Next targets</a
-            >
-        {% endif %}
-        {% if ws.notes %}
-            <section class="panel mb-5">
-                <h2 class="headline text-xl mb-2">Session notes</h2>
-                <p class="whitespace-pre-wrap">{{ ws.notes }}</p>
-            </section>
-        {% endif %}
-        <div class="card-stack panel">
-            <h2 class="headline text-2xl">Exercise results</h2>
-            {% for card in cards %}
-                {% set we = card.workout_exercise %}
-                {% set cardio = card.cardio %}
-                <div class="report-exercise">
-                    <div class="flex items-start gap-3 justify-between pt-4">
-                        <div>
-                            {% if we %}
-                                {{ session_exercise_link(card, "text-lg sm:text-xl") }}
-                                {% set target = card.target %}
-                                {% if target and target.sets %}
-                                    {% if target.notes %}
-                                        <p class="text-sm text-muted">
-                                            {{ target.notes }}
-                                        </p>
-                                    {% endif %}
-                                    <p class="text-sm text-muted">
-                                        Target · {{ target.sets }} ×
-                                        {% from "_strength.html" import target_label %}{{ target_label(target) }}
-                                        {% if target.rest_seconds is not none %}
-                                            · {{ target.rest_seconds }}s rest
-                                        {% endif %}
-                                    </p>
-                                {% endif %}
-                            {% else %}
-                                <span
-                                    class="display font-bold text-lg sm:text-xl uppercase text-muted"
-                                    >Removed exercise</span
+        {% include "sessions/_visit.html" %}
+        <div class="report-grid">
+            {% if report.awards or can_review_targets or ws.notes or report.comparison %}
+                <aside>
+                    {% if report.awards %}
+                        <section class="panel report-records">
+                            <h2>
+                                ★ {{ report.awards|length }} personal
+                                record{{ 's' if report.awards|length != 1 }}
+                            </h2>
+                            {% for card,record in report.awards[:4] %}
+                                <a
+                                    href="/progress/exercises?exercise_id={{ record.exercise_id }}&amp;metric={{ record.metric }}&amp;return_to=%2Fsessions%2F{{ ws.id }}"
                                 >
-                            {% endif %}
-                            {% set exercise_comparison = card.comparisons %}
-                            {% if exercise_comparison %}
-                                <div
-                                    class="flex items-center flex-wrap gap-2 mt-2 text-xs"
-                                >
-                                    {% for item in exercise_comparison %}
-                                        <span
-                                            class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}"
-                                            >{{ item.label }}</span
+                                    <span
+                                        ><b
+                                            >{{ card.prescribed_name or card.workout_exercise.prescribed_name }}</b
                                         >
-                                    {% endfor %}
-                                    <span class="tag text-faint">vs prior</span>
-                                </div>
-                            {% endif %}
-                            {% if card.workout_exercise_id in (ws.discomfort or {}) %}
-                                <p>
-                                    Discomfort
-                                    {{ ws.discomfort[card.workout_exercise_id] }}/10
-                                </p>
-                            {% endif %}
-                            {% set records = card.records %}
-                            {% if records %}
-                                <ul
-                                    class="report-awards mt-3 text-sm"
-                                    aria-label="Personal records earned in this Finished Session"
-                                >
-                                    {% for record in records %}
-                                        <li class="record-gold">
-                                            <span aria-hidden="true">★</span>
-                                            Personal record ·
-                                            {{ record_ui.summary(record) }}
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            {% endif %}
-                        </div>
-                    </div>
-                    <details open>
-                        {% set result_label = 'Cardio results' if cardio else 'Set results' %}
-                        <summary
-                            aria-label="{{ result_label }} for {{ card.prescribed_name or we.prescribed_name if we else 'Removed exercise' }}"
-                        >
-                            {% if cardio %}
-                                <span class="tag text-muted text-xs shrink-0"
-                                    >{{ 'Completed' if cardio.result else 'Skipped' }}</span
-                                >
-                            {% else %}
-                                <span class="tag text-muted text-xs shrink-0"
-                                    >{{ card.sets | selectattr("completed") | list | length }}/{{ card.sets | length }}
-                                    {{ "sides" if card.target and card.target.side=="separate" else "sets" }}</span
-                                >
-                            {% endif %}
-                        </summary>
-                        {% if cardio %}
-                            {{ cardio_ui.read_only(cardio) }}
-                        {% endif %}
-                        {% if card.sets %}
-                            <div class="divide-y divide-[var(--border-subtle)]">
-                                {% for s in card.sets %}
-                                    <div
-                                        class="flex flex-wrap items-center gap-4 sm:gap-6 py-3 {% if not s.completed and s.set_number not in card.partial %}text-muted{% endif %}"
+                                        <small
+                                            >{{ record.label }} ·
+                                            +{{ '%g'|format(record.improvement) }}
+                                            {{ record.unit }}</small
+                                        ></span
                                     >
-                                        <span
-                                            class="display font-bold text-lg text-faint w-4 shrink-0"
-                                            >{{ s.set_number }}</span
-                                        >
-                                        {% if s.side != "together" %}
-                                            <span
-                                                >{{ s.side | title }}{{ ' · Partial · Missing' if not s.completed and s.set_number in card.partial else '' }}</span
-                                            >
-                                        {% endif %}
-                                        {% if s.completed or not (card.target and card.target.seconds) %}
-                                            <div
-                                                class="flex-1 flex flex-wrap items-center gap-4 sm:gap-8"
-                                            >
-                                                <div>
-                                                    <p
-                                                        class="display font-bold text-xl sm:text-2xl"
-                                                    >
-                                                        {{ s.weight_display }}<span
-                                                            class="text-sm text-faint"
-                                                        >
-                                                            kg</span
-                                                        >
-                                                    </p>
-                                                </div>
-                                                <span class="display text-faint"
-                                                    >×</span
-                                                >
-                                                <div>
-                                                    <p
-                                                        class="display font-bold text-xl sm:text-2xl"
-                                                    >
-                                                        {% if s.duration_seconds %}
-                                                            {{ s.duration_seconds }}
-                                                            seconds
-                                                        {% else %}
-                                                            {{ s.reps_display }}<span
-                                                                class="text-sm text-faint"
-                                                            >
-                                                                reps</span
-                                                            >
-                                                        {% endif %}
-                                                    </p>
-                                                </div>
-                                                {% if s.notes %}
-                                                    <p
-                                                        class="text-muted text-sm basis-full"
-                                                    >
-                                                        {{ s.notes }}
-                                                    </p>
-                                                {% endif %}
-                                            </div>
-                                        {% endif %}{% if s.completed %}
-                                            <span class="accent-text shrink-0"
-                                                >✓</span
-                                            >
-                                        {% else %}
-                                            <span class="text-faint shrink-0"
-                                                >—</span
-                                            >
-                                        {% endif %}
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                    </details>
-                    {% if we %}
-                        <div class="px-4 sm:px-5 py-2 text-right">
+                                    <strong
+                                        >{{ '%g'|format(record.value) }}
+                                        {{ record.unit }}</strong
+                                    >
+                                </a>
+                            {% endfor %}
+                            {% if report.awards|length>4 %}
+                                <small
+                                    >+{{ report.awards|length - 4 }} more below
+                                    their exercises</small
+                                >
+                            {% endif %}
+                        </section>
+                    {% endif %}
+                    {% if can_review_targets %}
+                        <section class="panel">
+                            <h2>Next time</h2>
+                            <p class="text-muted my-3">
+                                {% if report.met %}
+                                    You met every strength target for
+                                    {{ report.met }}
+                                    exercise{{ 's' if report.met != 1 }}.
+                                {% elif report.logged %}
+                                    Compare your results with the plan.
+                                {% else %}
+                                    No results logged.
+                                {% endif %}
+                                Your targets stay the same until you change
+                                them.
+                            </p>
                             <a
-                                class="progress-link text-sm"
-                                aria-label="Open personal Progress for this Exercise"
-                                href="/progress/exercises?exercise_id={{ we.exercise.id }}&amp;return_to=%2Fsessions%2F{{ ws.id }}"
-                                >View Progress →</a
+                                class="progress-link"
+                                href="{% if ws.workout.program_id %}/programs/{{ ws.workout.program_id }}{% endif %}/workouts/{{ ws.workout.id }}/targets"
+                                >Review next targets →</a
                             >
-                        </div>
+                        </section>
+                    {% endif %}
+                    {% if ws.notes %}
+                        <section class="panel mb-5">
+                            <h2 class="headline text-xl mb-2">Session notes</h2>
+                            <p class="whitespace-pre-wrap">{{ ws.notes }}</p>
+                        </section>
+                    {% endif %}
+                    {% if report.comparison %}
+                        {% set previous = report.comparison.previous %}
+                        <section class="panel">
+                            <div
+                                class="flex items-center justify-between gap-2 flex-wrap mb-2"
+                            >
+                                <h2>Previous attempt</h2>
+                                <a
+                                    class="progress-link"
+                                    href="/sessions/{{ previous.id }}"
+                                    >{{ local_datetime(previous.finished_at, current_user.timezone).strftime('%b %-d, %Y') }}</a
+                                >
+                            </div>
+                            {% for change in report.comparison.prescription %}
+                                <p class="history-star">{{ change }}</p>
+                            {% endfor %}
+                            {% for name,value in report.comparison.changes.items() %}
+                                <p
+                                    class="flex items-center justify-between gap-2 py-1"
+                                >
+                                    <span class="text-muted">{{ name }}</span
+                                    ><b>{{ value }}</b>
+                                </p>
+                            {% endfor %}
+                        </section>
+                    {% endif %}
+                </aside>
+            {% endif %}
+            <section class="panel">
+                <div class="flex justify-between gap-2 items-center mb-3">
+                    <h2>
+                        Exercises
+                        <small class="text-muted"
+                            >{{ report.logged }}/{{ cards|length }}</small
+                        >
+                    </h2>
+                    {% if cards|length>1 %}
+                        <button
+                            type="button"
+                            class="progress-link"
+                            onclick="document.querySelectorAll('.report-exercise details').forEach(item=>item.open=true)"
+                        >
+                            Show all
+                        </button>
                     {% endif %}
                 </div>
-            {% endfor %}
+                {% for card in cards %}
+                    {% set we = card.workout_exercise %}
+                    {% set cardio = card.cardio %}
+                    <div class="report-exercise">
+                        {% set records = card.records %}
+                        {% set count = card.sets|selectattr("completed")|list|length %}
+                        <div class="report-name">
+                            {% if we %}
+                                {{ session_exercise_link(card,"text-lg") }}
+                            {% else %}
+                                Removed exercise
+                            {% endif %}
+                            {% if records %}
+                                <span class="record-gold">★</span>
+                            {% endif %}
+                        </div>
+                        {% if we %}
+                            {% set target = card.target %}
+                            {% if target and target.sets %}
+                                {% if target.notes %}
+                                    <p class="text-sm text-muted">
+                                        {{ target.notes }}
+                                    </p>
+                                {% endif %}
+                                <p class="text-sm text-muted">
+                                    Target · {{ target.sets }} ×
+                                    {% from "_strength.html" import target_label %}{{ target_label(target) }}
+                                    {% if target.rest_seconds is not none %}
+                                        · {{ target.rest_seconds }}s rest
+                                    {% endif %}
+                                </p>
+                            {% endif %}
+                        {% endif %}
+                        {% set exercise_comparison = card.comparisons %}
+                        {% if exercise_comparison %}
+                            <div
+                                class="flex items-center flex-wrap gap-2 mt-2 text-xs"
+                            >
+                                {% for item in exercise_comparison %}
+                                    <span
+                                        class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}"
+                                        >{{ item.label }}</span
+                                    >
+                                {% endfor %}
+                                <span class="tag text-faint">vs prior</span>
+                            </div>
+                        {% endif %}
+                        <details
+                            {% if loop.first or records or cards|length<3 or just_finished %}open{% endif %}
+                        >
+                            <summary
+                                aria-label="{{ 'Cardio results' if cardio else 'Set results' }} for {{ card.prescribed_name or we.prescribed_name if we else 'Removed exercise' }}"
+                            >
+                                <span
+                                    class="report-completion"
+                                    aria-hidden="true"
+                                    data-state="{{ 'complete' if (cardio and cardio.result) or (count and count == card.sets|length) else 'partial' if count else 'skipped' }}"
+                                ></span>
+                                <div>
+                                    <small class="block text-muted">
+                                        {% if cardio %}
+                                            {{ 'Completed' if cardio.result else 'Skipped' }}
+                                        {% else %}
+                                            {{ count }}/{{ card.sets|length }}
+                                            {{ "sides" if card.target and card.target.side=="separate" else "sets" }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </summary>
+                            <div>
+                                {% if card.workout_exercise_id in (ws.discomfort or {}) %}
+                                    <p>
+                                        Discomfort
+                                        {{ ws.discomfort[card.workout_exercise_id] }}/10
+                                    </p>
+                                {% endif %}
+                                {% set records = card.records %}
+                                {% if records %}
+                                    <ul
+                                        class="report-awards mt-3 text-sm"
+                                        aria-label="Personal records earned in this Finished Session"
+                                    >
+                                        {% for record in records %}
+                                            <li class="record-gold">
+                                                <span aria-hidden="true"
+                                                    >★</span
+                                                >
+                                                Personal record ·
+                                                {{ record_ui.summary(record) }}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                            {% if cardio %}
+                                {{ cardio_ui.read_only(cardio) }}
+                            {% endif %}
+                            {% if card.sets %}
+                                <div
+                                    class="divide-y divide-[var(--border-subtle)]"
+                                >
+                                    {% for s in card.sets %}
+                                        <div
+                                            class="flex flex-wrap items-center gap-4 sm:gap-6 py-3 {% if not s.completed and s.set_number not in card.partial %}text-muted{% endif %}"
+                                        >
+                                            <span
+                                                class="display font-bold text-lg text-faint w-4 shrink-0"
+                                                >{{ s.set_number }}</span
+                                            >
+                                            {% if s.side != "together" %}
+                                                <span
+                                                    >{{ s.side | title }}{{ ' · Partial · Missing' if not s.completed and s.set_number in card.partial else '' }}</span
+                                                >
+                                            {% endif %}
+                                            {% if s.completed or not (card.target and card.target.seconds) %}
+                                                <div
+                                                    class="flex-1 flex flex-wrap items-center gap-4 sm:gap-8"
+                                                >
+                                                    <div>
+                                                        <p
+                                                            class="display font-bold text-xl sm:text-2xl"
+                                                        >
+                                                            {{ s.weight_display }}<span
+                                                                class="text-sm text-faint"
+                                                            >
+                                                                kg</span
+                                                            >
+                                                        </p>
+                                                    </div>
+                                                    <span
+                                                        class="display text-faint"
+                                                        >×</span
+                                                    >
+                                                    <div>
+                                                        <p
+                                                            class="display font-bold text-xl sm:text-2xl"
+                                                        >
+                                                            {% if s.duration_seconds %}
+                                                                {{ s.duration_seconds }}
+                                                                seconds
+                                                            {% else %}
+                                                                {{ s.reps_display }}<span
+                                                                    class="text-sm text-faint"
+                                                                >
+                                                                    reps</span
+                                                                >
+                                                            {% endif %}
+                                                        </p>
+                                                    </div>
+                                                    {% if s.notes %}
+                                                        <p
+                                                            class="text-muted text-sm basis-full"
+                                                        >
+                                                            {{ s.notes }}
+                                                        </p>
+                                                    {% endif %}
+                                                </div>
+                                            {% endif %}{% if s.completed %}
+                                                <span
+                                                    class="accent-text shrink-0"
+                                                    >✓</span
+                                                >
+                                            {% else %}
+                                                <span
+                                                    class="text-faint shrink-0"
+                                                    >—</span
+                                                >
+                                            {% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            {% if we %}
+                                <div class="px-4 sm:px-5 py-2 text-right">
+                                    <a
+                                        class="progress-link text-sm"
+                                        aria-label="Open personal Progress for this Exercise"
+                                        href="/progress/exercises?exercise_id={{ we.exercise.id }}&amp;return_to=%2Fsessions%2F{{ ws.id }}"
+                                        >View Progress →</a
+                                    >
+                                </div>
+                            {% endif %}
+                        </details>
+                    </div>
+                {% endfor %}
+                {% if not report.logged %}
+                    <p>
+                        No results recorded. This session stays out of Progress
+                        and your weekly goal.
+                    </p>
+                {% endif %}
+            </section>
         </div>
+        {% if just_finished %}
+            <a
+                href="/"
+                class="btn-primary block mx-auto w-fit mt-5 min-w-48 text-center"
+                >Done</a
+            >
+        {% endif %}
         <form
             method="post"
             action="/sessions/{{ ws.id }}/delete"

@@ -29,7 +29,7 @@ from app.services.cardio_targets import (
 from app.services.cardio_timers import timer_snapshot
 from app.services.cardio_totals import cardio_totals
 from app.services.exercise_revisions import prescribed_exercise
-from app.services.progress import ProgressService
+from app.services.progress import ProgressService, compare_attempts
 from app.services.session_order import completion_positions
 from app.services.strength_progress import resistance_reviews
 from app.services.timezones import local_datetime
@@ -93,6 +93,7 @@ class SessionCard(TypedDict):
 
 
 class SessionDetail(TypedDict):
+    report: dict | None
     ws: WorkoutSession
     cards: list[SessionCard]
     totals: FinishedSessionTotals | None
@@ -180,6 +181,7 @@ class WorkoutHistory:
         if session is None:
             return None
 
+        previous = None
         if session.is_finished:
             previous = await self.sessions.get_last_completed_for_workout(
                 workout_id=session.workout_id,
@@ -200,6 +202,9 @@ class WorkoutHistory:
         cards = await self._session_cards(session, prior_sets, timezone_name)
         return {
             "ws": session,
+            "report": _report(session, previous, cards)
+            if session.is_finished
+            else None,
             "cards": cards,
             "totals": _finished_session_totals(session)
             if session.is_finished
@@ -314,6 +319,40 @@ class WorkoutHistory:
                 }
             )
         return cards
+
+
+def _report(session, previous, cards):
+    logged = performed(session)
+    incomplete = any(not row.completed for row in session.sets) or len(logged) < len(
+        cards
+    )
+    if not logged:
+        status = "No results logged"
+    elif incomplete:
+        status = "Finished early"
+    else:
+        status = "Workout complete"
+    sets = _sets_by_occurrence(session)
+    targets = prescribed_occurrences(session)
+    met = sum(
+        _target_status(targets.get(key), _completed_sets(rows)) == "Target met"
+        for key, rows in sets.items()
+    )
+    # A strength record may be shared by multiple occurrences of an Exercise.
+    awards = {
+        (record["exercise_id"], record["metric"]): (card, record)
+        for card in cards
+        for record in card["records"]
+    }
+    return {
+        "status": status,
+        "logged": len(logged),
+        "met": met,
+        "awards": list(awards.values()),
+        "comparison": compare_attempts(previous, session)
+        if previous and logged
+        else None,
+    }
 
 
 def _search_text(session: WorkoutSession) -> str:
