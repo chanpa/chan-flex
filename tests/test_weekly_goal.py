@@ -13,7 +13,12 @@ async def test_private_weekly_goal(client, anonymous_client, login_as, db_sessio
 
     async def selected(account, goal):
         page = await account.get("/settings")
-        assert f'value="{goal}" selected' in compact_html(page.text)
+        saved_form = (
+            compact_html(page.text)
+            .split('action="/settings/weekly-goal"', 1)[1]
+            .split("</form>", 1)[0]
+        )
+        assert f'value="{goal}" selected' in saved_form
 
     await selected(client, 4)
     saved = await client.post("/settings/weekly-goal", data={"goal": "7"})
@@ -44,3 +49,21 @@ def test_weekly_goal_upgrade_preserves_old_writes(tmp_path):
             (1,),
             (4,),
         ]
+
+
+async def test_training_preferences_are_atomic(client):
+    await client.post("/settings/timezone", data={"timezone": "Asia/Tokyo"})
+    valid = {"goal": "6", "grams": "1250", "seconds": "10", "cues": "on"}
+    saved = await client.post("/settings/preferences", data=valid)
+    assert saved.status_code == 200
+    for field in valid:
+        invalid = {"goal": "5", "grams": "500", "seconds": "5"}
+        invalid[field] = "invalid"
+        response = await client.post("/settings/preferences", data=invalid)
+        assert response.status_code == 422
+        assert response.json()["detail"]
+        page = await client.get("/settings")
+        settings = compact_html(page.text.split("<main", 1)[1])
+        for value in ("Asia/Tokyo", 6, 1250, 10):
+            assert f'value="{value}" selected' in settings
+        assert 'name="cues" checked' in settings

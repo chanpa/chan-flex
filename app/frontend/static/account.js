@@ -1,0 +1,132 @@
+function setupAccount() {
+  const menu = document.querySelector(".account-menu");
+  const trigger = menu.querySelector("summary");
+  const panel = menu.querySelector(".menu-panel");
+  const edit = panel.querySelector('a[href="/settings#weekly-goal"]');
+  let goalLink;
+  const dialog = menu.querySelector("template").content.querySelector("dialog");
+  const title = dialog.querySelector("h2");
+  const name = title.textContent;
+  const close = dialog.querySelector("button");
+  const form = dialog.querySelector("form");
+  const error = form.querySelector('[role="alert"]');
+  const toast = document.querySelector(".preference-toast");
+  let timer;
+  let previous;
+
+  panel.className = "account-links";
+  form.before(panel);
+  menu.append(dialog);
+
+  function render() {
+    const view = history.state?.account;
+    // Keep Settings and Workout options as the only forms on their pages.
+    if (view === "preferences" || view === "goal") panel.after(form);
+    else form.remove();
+    if (!view) {
+      if (dialog.open) {
+        dialog.close();
+        menu.open = false;
+        (previous === "goal" && goalLink ? goalLink : trigger).focus({
+          preventScroll: true,
+        });
+      }
+    } else {
+      const editing = view !== "menu";
+      title.textContent = editing ? "Training preferences" : name;
+      panel.hidden = editing;
+      form.reset();
+      error.hidden = true;
+      menu.open = true;
+      if (!dialog.open) dialog.showModal();
+      if (previous === "preferences" && !editing) edit.focus();
+      else close.focus();
+      dialog.scrollTop = 0;
+    }
+    previous = view;
+  }
+  function bind(link, account) {
+    link.setAttribute("aria-haspopup", "dialog");
+    link.addEventListener("click", (event) => {
+      if (
+        link !== trigger &&
+        (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey)
+      )
+        return;
+      event.preventDefault();
+      history.pushState({ ...history.state, account }, "");
+      render();
+    });
+  }
+  bind(trigger, "menu");
+  bind(edit, "preferences");
+  document.addEventListener("DOMContentLoaded", () => {
+    goalLink = document.querySelector(".goal-ring");
+    if (goalLink) bind(goalLink, "goal");
+  });
+  close.onclick = () => history.back();
+  dialog.onclick = (event) => {
+    if (event.target === dialog) history.back();
+  };
+  dialog.oncancel = (event) => {
+    event.preventDefault();
+    history.back();
+  };
+  addEventListener("popstate", render);
+  render();
+
+  function saved(data) {
+    for (const select of form.querySelectorAll("select")) {
+      for (const option of select.options)
+        option.defaultSelected = option.value === data.get(select.name);
+    }
+    form.elements.cues.defaultChecked = data.has("cues");
+    const goal = Number(data.get("goal"));
+    const kg = Number(data.get("grams")) / 1000;
+    panel.querySelector("[data-summary]").textContent =
+      `${goal} session${goal === 1 ? "" : "s"} per week · ${kg} kg steps`;
+    if (goalLink) {
+      const total = goalLink.dataset.total;
+      goalLink.setAttribute(
+        "aria-label",
+        `${total} of ${goal} sessions. Change weekly goal`,
+      );
+      goalLink.querySelector("small").textContent = " / " + goal;
+      goalLink
+        .querySelector("[pathLength]")
+        .setAttribute(
+          "stroke-dasharray",
+          Math.min(100, (total * 100) / goal) + " 100",
+        );
+    }
+    for (const id of ["weekly-goal", "weight-step", "hold-preferences"]) {
+      const field = document.querySelector(`form#${id} select`);
+      if (field) field.value = data.get(field.name);
+    }
+    const cues = document.querySelector("#hold-preferences input");
+    if (cues) cues.checked = data.has("cues");
+    if (dialog.open) history.go(previous === "preferences" ? -2 : -1);
+    toast.textContent = "Preferences updated";
+    clearTimeout(timer);
+    timer = setTimeout(() => (toast.textContent = ""), 3500);
+  }
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const button = form.querySelector("button");
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      const response = await fetch(form.action, { method: "POST", body: data });
+      const result = await response.json();
+      if (response.ok) return saved(data);
+      error.textContent = result.detail;
+    } catch {
+      error.textContent =
+        "Could not verify the save. Check Settings and try again.";
+    } finally {
+      button.disabled = false;
+    }
+    error.hidden = false;
+  };
+}

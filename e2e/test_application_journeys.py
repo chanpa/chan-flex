@@ -334,6 +334,7 @@ async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
     )
     await expect(page).to_have_url(re.compile(r"metric=reps"))
     await (await open_account_theme_switch(page)).click()
+    await page.keyboard.press("Escape")
     await expect(
         page.get_by_role("heading", name="Playwright Bench Press")
     ).to_be_visible()

@@ -32,6 +32,10 @@
     <body
         class="text-theme min-h-screen {% if current_user %}training{% endif %}"
     >
+        {% if current_user %}
+            <div class="preference-toast" aria-live="polite"></div>
+            <script src="/static/account.js?v={{ asset_versions['account.js'] }}"></script>
+        {% endif %}
         <header class="site-header">
             <a href="/" class="brand">CHAN FLEX</a>
             {% if current_user %}
@@ -95,24 +99,11 @@
                                 />
                             </svg>
                         </summary>
-                        <div class="menu-panel">
-                            <a class="menu-item" href="/settings">Settings</a>
-                            <button
-                                type="button"
-                                onclick="toggleTheme()"
-                                id="theme-toggle"
-                                data-theme-label
-                                class="menu-item"
-                            >
-                                Switch to light mode
-                            </button>
-                            <form method="post" action="/auth/logout">
-                                <button class="menu-item account-menu-logout">
-                                    Log out
-                                </button>
-                            </form>
-                        </div>
+                        {% include "_account.html" %}
                     </details>
+                    <script>
+                        window.setupAccount?.();
+                    </script>
                 {% else %}
                     <a href="/auth/login" class="btn-primary text-sm py-2 px-4"
                         >Sign In</a
@@ -161,22 +152,6 @@
                     });
             }
             updateThemeAction();
-
-            const accountMenu = document.querySelector(".account-menu");
-            if (accountMenu) {
-                accountMenu.addEventListener("keydown", (event) => {
-                    if (event.key === "Escape" && accountMenu.open) {
-                        accountMenu.open = false;
-                        accountMenu.querySelector("summary").focus();
-                    }
-                });
-                function dismissAccount(event) {
-                    if (!accountMenu.contains(event.target))
-                        accountMenu.open = false;
-                }
-                document.addEventListener("click", dismissAccount);
-                document.addEventListener("focusin", dismissAccount);
-            }
         </script>
     </body>
 </html>

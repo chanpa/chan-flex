@@ -1,0 +1,125 @@
+{% macro icon(path) %}
+    <svg
+        aria-hidden="true"
+        width="21"
+        height="21"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="{{ path }}" />
+    </svg>
+{% endmacro %}
+<div class="menu-panel">
+    <div class="account-zone">
+        {{ current_user.timezone }} · <a href="/settings">Settings</a>
+    </div>
+    <a class="menu-item" href="/programs/saved">
+        {{ icon("M6 3h12v18l-6-4-6 4z") }}
+        <span><b>Saved Programs</b><small>Bookmarks in Library</small></span>
+    </a>
+    <a class="menu-item" href="/settings#weekly-goal">
+        {{ icon("M3 5H21V21H3Z M7 3V7 M17 3V7 M3 10H21 M8 15H11 M14 15H16") }}
+        <span
+            ><b>Training preferences</b
+            ><small data-summary
+                >{{ current_user.weekly_goal }}
+                session{{ "s" if current_user.weekly_goal != 1 }} per week ·
+                {{ "%g"|format(current_user.weight_step_grams / 1000) }} kg
+                steps</small
+            ></span
+        >
+    </a>
+    <button
+        type="button"
+        onclick="toggleTheme()"
+        id="theme-toggle"
+        class="menu-item"
+    >
+        <span class="sun"
+            >{{ icon("M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1") }}</span
+        >
+        <span class="moon"
+            >{{ icon("M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z") }}</span
+        >
+        <b data-theme-label>Switch to light mode</b
+        ><span class="theme-swatch" aria-hidden="true"></span>
+    </button>
+    <form method="post" action="/auth/logout">
+        <button class="menu-item account-menu-logout">
+            {{ icon("M10 3H4v18h6 M10 12h11 M16 7l5 5-5 5") }} Log out
+        </button>
+    </form>
+</div>
+<template id="account-template">
+    <dialog class="account-sheet" aria-labelledby="account-title">
+        <div>
+            <div class="account-heading">
+                <h2 id="account-title">{{ account_name }}</h2>
+                <button type="button" aria-label="Close">×</button>
+            </div>
+            <form
+                method="post"
+                action="/settings/preferences"
+                autocomplete="off"
+            >
+                <label
+                    >Weekly session goal
+                    <select name="goal" required>
+                        {% for value in current_user.weekly_goals %}
+                            <option
+                                value="{{ value }}"
+                                {% if value == current_user.weekly_goal %}selected{% endif %}
+                            >
+                                {{ value }} session{{ "s" if value != 1 }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label
+                    >Weight increment
+                    <select name="grams" required>
+                        {% for step in current_user.weight_steps %}
+                            <option
+                                value="{{ step }}"
+                                {% if step == current_user.weight_step_grams %}selected{% endif %}
+                            >
+                                {{ "%g"|format(step / 1000) }} kg
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label
+                    >Hold countdown
+                    <select name="seconds" required>
+                        {% for seconds in current_user.hold_preparations %}
+                            <option
+                                value="{{ seconds }}"
+                                {% if seconds == current_user.hold_preparation %}selected{% endif %}
+                            >
+                                {{ seconds ~ " seconds" if seconds else "Start immediately" }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label
+                    ><input
+                        type="checkbox"
+                        name="cues"
+                        {% if current_user.timer_cues %}checked{% endif %}
+                    />
+                    Sound and vibration cues</label
+                >
+                <small
+                    >Plays at hold start, target and rest end where
+                    supported.</small
+                >
+                <p role="alert" hidden></p>
+                <button class="btn-primary">Save preferences</button>
+            </form>
+        </div>
+    </dialog>
+</template>

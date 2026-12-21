@@ -2,6 +2,8 @@
 
 [Issue #386](https://github.com/chanpa/chan-flex/issues/386) covers the Active Session at `/sessions/{id}` separately. At the audited baseline the user scrolls through a stack of recording forms. The fix focuses on one Exercise and set, with the order available for navigation. The findings below describe the **other screens before that fix**.
 
+See the [implementation results and comparison sheets](parity-results.md) for what changed after this audit.
+
 ## Where to start
 
 1. Make Dashboard counts reach the collections they describe. Put Resume, the next Workout and Preview ahead of plan management on Dashboard and Current.
