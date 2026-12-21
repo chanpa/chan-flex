@@ -1,0 +1,123 @@
+{% macro result(id, name, cover, count, personal, author="", weeks=none, sets=none, training=none) %}
+    <button
+        type="button"
+        class="order-result"
+        {% if plans %}data-program="{{ id }}"{% else %}data-template="{{ id }}"{% endif %}
+        {% if personal %}hidden{% endif %}
+    >
+        <span
+            class="order-art"
+            style="background-image:var(--cover-{{ cover or 0 }})"
+        ></span>
+        <span
+            ><b><span class="sr-only">Preview </span>{{ name }}</b>
+            <small>
+                {% if plans %}
+                    {% if training and training.experience %}
+                        {{ training.experience|replace("-", " ")|capitalize }}
+                        ·
+                    {% endif %}
+                    {% if training and training.weekly_frequency %}
+                        {{ training.weekly_frequency[0] }}{% if training.weekly_frequency[0]!=training.weekly_frequency[-1] %}–{{ training.weekly_frequency[-1] }}{% endif %}×
+                        / week ·
+                    {% elif weeks or personal %}
+                        {{ weeks ~ (" week" if weeks==1 else " weeks") if weeks else "Open-ended" }}
+                        ·
+                    {% endif %}{{ count }}
+                    {{ "workout" if count==1 else "workouts" }}
+                {% else %}
+                    {{ count }}
+                    {{ "exercise" if count==1 else "exercises" }}
+                    {% if sets %}· {{ sets }} {{ "set" if sets==1 else "sets" }}{% endif %}
+                {% endif %}
+                · {{ "Library" if personal else author }}
+            </small></span
+        ><i aria-hidden="true">›</i>
+    </button>
+{% endmacro %}
+<dialog
+    class="draft-picker order-picker template-picker"
+    aria-label="Use a template"
+>
+    <div id="template-list">
+        <div class="flex items-center justify-between">
+            <h2 class="font-bold text-[26px] tracking-tight">Use a template</h2>
+            <button
+                type="button"
+                aria-label="Cancel"
+                onclick="this.closest('dialog').close()"
+            >
+                ×
+            </button>
+        </div>
+        <p class="text-muted mt-2">
+            Replaces this draft’s details and sequence with a copy.
+        </p>
+        <div class="order-sources">
+            <button type="button" aria-pressed="false">Library</button>
+            <button type="button" aria-pressed="true">Discover</button>
+        </div>
+        <label class="order-search">
+            <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+            >
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15 15l6 6" />
+            </svg>
+            <input
+                type="search"
+                aria-label="Search templates"
+                placeholder="Search {{ 'programs' if plans else 'workouts' }}…"
+            />
+        </label>
+        <div class="template-results">
+            {% for item in templates %}
+                {% if plans %}
+                    {{ result(item.id,item.name,item.snapshot.cover,item.snapshot.workouts|length,false,item.author,item.duration_weeks,training=item) }}
+                {% else %}
+                    {% set workout=published_workouts(item.snapshot)[0] %}
+                    {{ result(item.id,workout.name,workout.cover,workout.positions|length,false,item.snapshot.display_name,sets=workout_set_total(workout)) }}
+                {% endif %}
+            {% endfor %}
+            {% for item in personal_templates %}
+                {% if plans %}
+                    {{ result("library-" ~ item.id,item.name,item.cover,item.available_workouts|length,true,weeks=item.duration_weeks) }}
+                {% else %}
+                    {{ result("library-" ~ item.id,item.name,item.cover,item.position_count,true,sets=workout_set_total(item)) }}
+                {% endif %}
+            {% endfor %}
+            <p class="text-muted py-6 text-center" role="status" hidden>
+                No templates found.
+            </p>
+        </div>
+    </div>
+    <div
+        id="template-controls"
+        class="flex items-center justify-between"
+        hidden
+    >
+        <button type="button" class="btn-ghost" onclick="history.back()">
+            Back
+        </button>
+        <button
+            type="button"
+            aria-label="Cancel"
+            onclick="this.closest('dialog').close()"
+        >
+            ×
+        </button>
+    </div>
+    <div id="template-preview"></div>
+</dialog>
+<div id="template-undo" hidden>
+    Template applied
+    <button type="button" class="accent-text font-bold">
+        Undo replacement
+    </button>
+</div>

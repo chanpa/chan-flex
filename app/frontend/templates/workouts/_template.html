@@ -5,10 +5,14 @@
     data-name="{{ workout.name }}"
     data-notes="{{ workout.notes or '' }}"
     data-cover="{{ workout.cover }}"
-    data-revision="{{ listing.revision }}"
+    data-revision="{{ revision }}"
 >
     {% call summary(workout,"Template",workout.positions|length) %}
-        <p>By {{ snapshot.display_name }} · Revision {{ listing.revision }}</p>
+        {% if personal %}
+            <p>Library · Private copy</p>
+        {% else %}
+            <p>By {{ snapshot.display_name }} · Revision {{ revision }}</p>
+        {% endif %}
     {% endcall %}
 </header>
 {% include "workouts/_publication_info.html" %}

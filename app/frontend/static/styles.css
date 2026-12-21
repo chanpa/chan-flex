@@ -864,6 +864,9 @@
     font-size: var(--text-xs);
     line-height: var(--tw-leading, var(--text-xs--line-height));
   }
+  .text-\[26px\] {
+    font-size: 26px;
+  }
   .leading-none {
     --tw-leading: 1;
     line-height: 1;
@@ -5572,9 +5575,6 @@ body:has(.nested-builder) .site-header {
   max-height: 88dvh;
   overscroll-behavior: contain;
 }
-#choose-template {
-  width: min(96%,1050px);
-}
 .draft-picker::backdrop {
   background: #0009;
 }
@@ -6183,6 +6183,52 @@ html:has(#child-editor[open]) {
 }
 [data-exercise-card]:has(.set-row):not(:has(.set-row:not([hidden]) details.effort-notes[open])) [data-discomfort], .set-row:has([name=weight_kg]:disabled) [data-last-weight] {
   display: none;
+}
+.template-picker[open] {
+  width: min(94vw,600px);
+}
+.template-picker[open]:has(#template-list[hidden]) {
+  display: block;
+  width: min(94%,760px);
+}
+.template-picker[open] #template-list:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex-shrink: 1;
+}
+.template-picker #template-list > :not(.template-results) {
+  flex-shrink: 0;
+}
+.template-results {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-top: 12px;
+  max-height: min(40dvh,410px);
+  min-height: 65px;
+}
+.template-results .order-result[hidden] {
+  display: none;
+}
+.template-results i {
+  font-size: 22px;
+  color: var(--accent);
+}
+#template-undo:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 12px;
+  background: var(--card);
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+#template-undo button {
+  margin-left: 12px;
+  padding-block: 6px;
 }
 @property --tw-rotate-x {
   syntax: "*";

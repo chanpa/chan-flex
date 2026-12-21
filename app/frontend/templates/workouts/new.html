@@ -211,31 +211,7 @@
             </button>
         </footer>
     </div>
-    <dialog
-        class="draft-picker"
-        id="choose-template"
-        aria-label="Workout templates"
-    >
-        <button class="btn-ghost" onclick="this.closest('dialog').close()">
-            Cancel
-        </button>
-        <div id="template-list">
-            <h2 class="display text-2xl my-4">Use a template</h2>
-            {% for item in templates %}
-                <button
-                    type="button"
-                    class="draft-result"
-                    data-template="{{ item.id }}"
-                >
-                    Preview {{ item.snapshot.workouts[0].name }} ·
-                    {{ item.snapshot.display_name }}
-                </button>
-            {% else %}
-                No templates available.
-            {% endfor %}
-        </div>
-        <div id="template-preview"></div>
-    </dialog>
+    {% with plans=false %}{% include "components/template_picker.html" %}{% endwith %}
     {% set kind="Exercises" %}
     {% include "components/draft_picker.html" %}
     <template id="muscle-thumbnail">

@@ -230,39 +230,7 @@
     <dialog id="child-editor" aria-label="New Workout">
         <iframe title="Workout editor"></iframe>
     </dialog>
-    <dialog
-        class="draft-picker"
-        id="picker"
-        aria-label="Choose a template or Workout"
-    >
-        <button
-            type="button"
-            class="btn-ghost"
-            onclick="this.closest('dialog').close()"
-        >
-            Cancel
-        </button>
-        <input
-            class="input-field my-3"
-            type="search"
-            aria-label="Search"
-            placeholder="Search"
-        />
-        <div id="program-list">
-            {% for item in templates %}
-                <button
-                    type="button"
-                    class="draft-result"
-                    data-program="{{ item.id }}"
-                >
-                    Preview {{ item.name }} · {{ item.author }}
-                </button>
-            {% else %}
-                No templates available.
-            {% endfor %}
-        </div>
-        <div id="template-preview"></div>
-    </dialog>
+    {% with plans=true %}{% include "components/template_picker.html" %}{% endwith %}
     {% set kind="Workouts" %}
     {% include "components/draft_picker.html" %}
     <template id="workout-options">

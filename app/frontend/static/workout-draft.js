@@ -313,35 +313,24 @@
     render();
   }
   window.loadWorkoutDraft = load;
-  const templates = byId("choose-template"),
-    options = byId("template-list"),
-    preview = byId("template-preview");
-  function resetTemplates() {
-    options.hidden = false;
-    preview.replaceChildren();
-    templates.scrollTop = 0;
-  }
-  byId("templates").onclick = () => {
-    resetTemplates();
-    templates.showModal();
-  };
-  options.onclick = (event) => {
-    const id = event.target.dataset.template;
-    if (!id) return;
-    openDraftTemplate(event.target, "/workouts/templates/", id, () => {
-      const data = preview.querySelector("[data-choices]").dataset;
-      byId("replace-draft").onclick = () => {
-        load({
-          ...data,
-          choices: JSON.parse(data.choices),
-          template_id: id,
-          template_revision: data.revision,
-        });
-        templates.close();
-        controls.name.focus();
-      };
+  templatePicker("/workouts/templates/", (id, data) => {
+    const previous = {
+      ...Object.fromEntries(new FormData(form)),
+      ...origin,
+      choices: groups,
+    };
+    load({
+      ...data,
+      choices: JSON.parse(data.choices),
+      template_id: id,
+      template_revision: data.revision,
     });
-  };
+    controls.name.focus();
+    return () => {
+      load(previous);
+      controls.name.focus();
+    };
+  });
   const cancel = byId("cancel-draft");
   function finish(draft) {
     window.parent.postMessage(
