@@ -14,7 +14,7 @@ For #366, `test_workout_preview_alternatives` checks the attribution, totals, si
 
 Compared the Shoulder Press and Raises preview with the pinned Workout preview in light and dark Chromium at 320 × 568, 390 × 844 and 1280 × 900. Production keeps the filtered breadcrumb, revision, full instructions and equipment, so fewer rows fit above the fold. The title, Back, Copy and Start remain reachable as the prescription scrolls. A short-phone comparison exposed a clipped Close control, now covered by `test_nested_workout_exercise_return`.
 
-`test_reuse_workout_and_review_library_changes` measures the space between Save to Library, the source link, Review source changes and Edit Workout at 390px and 1280px. It checks the source link uses just the Library source label and the review shows the copied revision.
+`test_reuse_workout_and_review_library_changes` requires at least 10 px between Save to Library, the source link, Review source changes and Edit Workout at 390px and 1280px. It checks the source link uses just the Library source label and the review shows the copied revision.
 
 `test_supplementary_workout_settings` checks Start is fully in view above settings and follows + Add Exercise to the search field at both widths. A local Chromium check with a four-Exercise, five-set Supplementary Workout verified the role and totals together in both themes and no horizontal scrolling from 320px to 1280px.
 
@@ -30,7 +30,7 @@ For #373, `test_discover_and_train_with_setup` checks that the preferred Bench P
 
 In `tests/test_workout_prescription.py`, `test_move_group_then_remove_each_option_after_start` reloads Workout detail after moving a group via its second option and after each removal. Both options appear between Squat and Row at position 2, then only Press remains there, then Row becomes position 2. `test_replace_middle_option_after_start_keeps_original_history` verifies the middle choice changes without disturbing its neighbors or their targets. These edit sequences have HTTP coverage only.
 
-`test_local_sign_in_can_open_and_start_ordered_sample_workouts` opens all 26 sample Workouts and checks the first press, pull, reps and rest. `test_official_upgrade_review_preserves_history` checks Goblet Squat appears in the personal Workout only after adoption.
+`test_local_sign_in_can_open_and_start_ordered_sample_workouts` opens all 26 sample Workouts and checks the first press, pull, “1 set”, “8 reps” and rest. `test_official_upgrade_review_preserves_history` checks Goblet Squat appears in the personal Workout only after adoption.
 
 `test_reuse_workout_and_review_library_changes` saves a placement, adds its copy to a Program and confirms the new alternative appears only after review and adoption. `test_review_adopts_alternative_in_one_program_with_schedule_choice_and_history` rejects confirmation after either side changes, compares the full equipment list for both alternatives on each side, checks the other Program and verifies that the remembered alternative starts with three sets and the weekday assignment survives.
 

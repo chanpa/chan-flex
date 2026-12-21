@@ -2819,7 +2819,7 @@ html:has(.account-sheet[open]) { overflow:hidden; }
 .routine-option details[open] summary { transform:rotate(180deg); color:var(--accent); }
 .routine-option details[open] { padding-bottom:16px; }
 @media (max-width:780px) {
-    .routine-cover { gap:8px; padding:16px; margin-bottom:12px; }
+    .routine-cover { gap:10px; padding:16px; margin-bottom:12px; }
     .routine-cover .headline { font-size:32px; }
     .routine-layout { margin-block:12px; }
     .routine-layout > .panel { padding:14px; }

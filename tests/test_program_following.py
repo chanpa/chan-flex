@@ -366,13 +366,13 @@ async def test_follow_and_adopt_preserve_repeated_exercise_and_alternative(
             lift.id,
         ]
         assert html.index(">Heavy<") < html.index(">or<") < html.index(">Easy<")
-        assert findall(r">([0-9]+)</p><p[^>]*>(?:sets|reps)</p>", html) == [
-            "3",
-            str(reps),
-            "2",
-            "8",
-            "1",
-            "12",
+        assert findall(r">([0-9]+)</p><p[^>]*>(sets?|reps)</p>", html) == [
+            ("3", "sets"),
+            (str(reps), "reps"),
+            ("2", "sets"),
+            ("8", "reps"),
+            ("1", "set"),
+            ("12", "reps"),
         ]
         assert html.index(">Easy<") < html.index(">Finish strong<")
         assert "65s" in html
