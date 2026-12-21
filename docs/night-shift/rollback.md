@@ -8,3 +8,7 @@ SQLite and PostgreSQL 17.9 passed both rounds using disposable databases, archiv
 - **verify** reran integration migration and runtime check. Confirmed both sets of preferences, defaults on both other accounts, covers and origin, null new fields on the earlier writer’s copy, copies tied to the same listing at revision 1, the logged set, finish notes and both finishes in the same Run. Catalog synchronization reported 107 unchanged on rerun.
 
 **Recovery constraint** — The untouched earlier production runtime rejected the expanded schema on both engines with “Schema does not match this image”. Its ASGI routes worked when tested directly. As documented in the [rollout guide](../rollout.md), a schema-changing rollout requires manual recovery. Keep all five added Alembic files when reverting the application. In a separate round on each engine, eb6db6e with those five files from 93b98b6 passed production runtime check, migrate and check, followed by the same rollback writes and integration verification. No Docker rollout, live OAuth, destructive downgrade, multiple publication revisions or browser interaction was tested here.
+
+## Recovery after #386
+
+The rehearsal above ended at `20261229_hold_preferences`. If the database has advanced to `20261230_exercise_copies`, retain that sixth migration alongside the previous five in the recovery image. Downgrading drops the table that links private Exercise copies to catalog revisions. Recovery at this revision has not been rehearsed.
