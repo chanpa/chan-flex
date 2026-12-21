@@ -7763,7 +7763,7 @@ html:has(.account-sheet[open]) {
     grid-template-columns: minmax(0,1fr);
     gap: 10px;
   }
-  .workout-sheet .workout-muscle-map {
+  #preview .workout-sheet .workout-muscle-map {
     width: min(100%,290px);
   }
 }
