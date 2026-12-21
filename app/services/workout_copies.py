@@ -65,6 +65,8 @@ def revision(workout: Workout) -> str:
         workout.notes,
         [(row.id, _revision_prescription(row)) for row in workout.exercises],
     ]
+    if workout.cover:
+        content.append(workout.cover)
     return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 
 
@@ -95,6 +97,7 @@ class Review:
             row.is_archived = False
             for field, value in _prescription(option).items():
                 setattr(row, field, value)
+        self.placement.cover = self.source.cover or 0
         self.placement.name = self.source.name
         self.placement.notes = self.source.notes
         self.placement.source_revision = revision(self.source)
@@ -137,6 +140,7 @@ class WorkoutCopies:
             user_id,
             None if to_library else program,
             name=source.name,
+            cover=source.cover or 0,
             notes=source.notes,
             catalog_origin=source.catalog_origin,
             source_workout_id=source.id,

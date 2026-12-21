@@ -66,7 +66,7 @@ class CatalogListing:
     snapshot: dict
     goals: tuple[str, ...]
     experience: str | None
-    weekly_frequency: tuple[int, int] | None
+    weekly_frequency: tuple[int, ...] | None
     duration_weeks: int | None
     community: CommunityDetails | None = None
 
@@ -137,7 +137,7 @@ class CatalogListing:
             goals=tuple(program.goals),
             experience=program.experience,
             # Accept a single fixed frequency as well as a low–high pair.
-            weekly_frequency=(program.weekly_frequency[0], program.weekly_frequency[-1])
+            weekly_frequency=tuple(program.weekly_frequency)
             if program.weekly_frequency
             else None,
             duration_weeks=program.duration_weeks,
@@ -166,7 +166,7 @@ class CatalogListing:
     def frequency_label(self) -> str:
         if self.weekly_frequency is None:
             return ""
-        low, high = self.weekly_frequency
+        low, high = self.weekly_frequency[0], self.weekly_frequency[-1]
         count = str(low) if low == high else f"{low}–{high}"
         return "1 session per week" if count == "1" else f"{count} sessions per week"
 
@@ -382,7 +382,7 @@ class CatalogFilters:
             and (
                 not self.frequency
                 or frequency is not None
-                and self.frequency in map(str, range(frequency[0], frequency[1] + 1))
+                and self.frequency in map(str, range(frequency[0], frequency[-1] + 1))
             )
             and (
                 not (self.setup or self.equipment)

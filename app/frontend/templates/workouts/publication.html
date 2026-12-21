@@ -76,38 +76,8 @@
             {% endfor %}
             {% include "workouts/_catalog_actions.html" %}
             {% if can_report %}
-                {% if reported %}
-                    <p class="mt-6" role="status">
-                        Report submitted. Thank you.
-                    </p>
-                {% else %}
-                    <details class="mt-8 border-t border-theme pt-5">
-                        <summary class="cursor-pointer text-muted">
-                            Report inappropriate Workout
-                        </summary>
-                        <form
-                            method="post"
-                            class="mt-5 space-y-4"
-                            action="/discover/workouts/{{ listing.id }}/report{{ suffix }}"
-                        >
-                            <input
-                                type="hidden"
-                                name="revision"
-                                value="{{ listing.revision }}"
-                            />
-                            <label class="block"
-                                >Reason<textarea
-                                    class="input-field block resize-y"
-                                    rows="4"
-                                    name="reason"
-                                    required
-                                    maxlength="2000"
-                                ></textarea>
-                            </label>
-                            <button class="btn-ghost">Submit report</button>
-                        </form>
-                    </details>
-                {% endif %}
+                {% from "components/publication.html" import report %}
+                {{ report("Workout", "/discover/workouts/" ~ listing.id ~ "/report" ~ suffix, listing.revision, reported) }}
             {% endif %}
         </div>
         <div class="preview-actions">

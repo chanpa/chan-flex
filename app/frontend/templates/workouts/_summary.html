@@ -3,7 +3,7 @@
         <div class="@container min-w-0 flex-1 wrap-anywhere">
             <div
                 class="workout-cover"
-                style="--art:var(--cover-{{ listing.id.encode()|sum % 6 if listing else 0 }})"
+                style="--art:var(--cover-{{ workout.cover or 0 }})"
             >
                 <div
                     class="flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-2 mb-3"

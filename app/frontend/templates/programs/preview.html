@@ -109,50 +109,8 @@
             {% endif %}
 
             {% if listing.community and not actions.is_author %}
-                {% if reported %}
-                    <p role="status" class="mt-6 accent-text">
-                        Report submitted. Thank you.
-                    </p>
-                {% endif %}
-                <details class="mt-8 border-t border-theme pt-5">
-                    <summary class="cursor-pointer text-muted font-semibold">
-                        Report inappropriate Program
-                    </summary>
-                    <form
-                        class="mt-5 space-y-4"
-                        method="post"
-                        action="/discover/programs/{{ listing.id }}/report{{ query_suffix }}"
-                    >
-                        <input
-                            type="hidden"
-                            name="revision"
-                            value="{{ listing.revision }}"
-                        />
-                        <div>
-                            <label
-                                class="block font-semibold mb-2"
-                                for="report-reason"
-                                >Reason</label
-                            >
-                            <textarea
-                                id="report-reason"
-                                class="input-field block resize-y"
-                                rows="4"
-                                name="reason"
-                                required
-                                minlength="1"
-                                maxlength="2000"
-                                placeholder="Describe what concerns you about this program."
-                            ></textarea>
-                        </div>
-                        <button
-                            class="btn-ghost w-full sm:w-auto"
-                            type="submit"
-                        >
-                            Submit report
-                        </button>
-                    </form>
-                </details>
+                {% from "components/publication.html" import report %}
+                {{ report("Program", "/discover/programs/" ~ listing.id ~ "/report" ~ query_suffix, listing.revision, reported) }}
             {% endif %}
         </div>
         {% include "programs/_follow_actions.html" %}

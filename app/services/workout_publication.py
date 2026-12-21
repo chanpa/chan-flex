@@ -114,7 +114,9 @@ class WorkoutPublications:
             workout, {release.draft.id: release.details for release in releases}
         )
         snapshot = {
-            "workouts": [{k: prescription[k] for k in ("name", "notes", "exercises")}],
+            "workouts": [
+                {k: prescription[k] for k in ("name", "notes", "cover", "exercises")}
+            ],
             "display_name": author,
             "origin": workout.catalog_origin,
             "usage": details.usage.strip(),
@@ -157,7 +159,7 @@ class WorkoutPublications:
         listing.withdrawn = True
         await self.db.commit()
 
-    async def _prescription(self, listing: WorkoutListing, revision, program_id=None):
+    async def template_copy(self, listing: WorkoutListing, revision, program_id=None):
         if str(listing.revision) != revision:
             raise PlanUnavailable("Review the current Workout before continuing.")
         snapshot = listing.snapshot
@@ -181,7 +183,7 @@ class WorkoutPublications:
     async def session_workout(self, listing_id, revision):
         # Caller holds the user write lock. Revalidate even on a repeat visit.
         listing = await self.public(listing_id, lock=True)
-        copy = await self._prescription(listing, revision)
+        copy = await self.template_copy(listing, revision)
         key = f"{listing_id}:{revision}"
         existing = await self.db.scalar(
             select(Workout.id).filter_by(
@@ -206,7 +208,7 @@ class WorkoutPublications:
         listing = await self.public(listing_id, lock=True)
         if program_id is None and listing.author_id == self.user_id:
             raise PlanUnavailable("You already own the original Workout.")
-        copy = await self._prescription(listing, revision, program_id)
+        copy = await self.template_copy(listing, revision, program_id)
         if program:
             copy.day_number = len(program.workouts) + 1
         set_copy_role(copy, role)

@@ -1,9 +1,10 @@
 from collections import Counter
 from contextlib import contextmanager
 from typing import Annotated, Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -11,12 +12,12 @@ from app.db.models import User
 from app.db.models.program import WEEKDAYS
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.routes.library import matches_search
-from app.routes.archives import archive_redirect
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.routes.archives import archive_redirect
+from app.routes.library import matches_search
 from app.schemas.workout import WorkoutSubmission
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
@@ -26,15 +27,19 @@ from app.services.plan_mutations import (
     PlanMutations,
 )
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
-from app.services.reminders import update_reminder, default_scope
+from app.services.published_workouts import published_workouts
+from app.services.reminders import default_scope, update_reminder
 from app.services.workout_copies import WorkoutCopies, revision
+from app.services.workout_drafts import build_draft, template_fields
 from app.services.workout_editing import check_selection
 from app.services.workout_history import WorkoutHistory
+from app.services.workout_publication import WorkoutPublications
 from app.services.workout_views import (
     build_add_exercise_form,
     build_edit_exercise_form,
     build_prescription_rows,
     personal_choices,
+    published_muscles,
 )
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
@@ -323,6 +328,46 @@ async def adopt_workout(
     return RedirectResponse(f"{_collection(program_id)}/{workout_id}", 303)
 
 
+@library_router.get("/workouts/templates/{listing_id}")
+async def workout_template(
+    request: Request,
+    listing_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    publications = WorkoutPublications(db, current_user.id)
+    with _copy_errors():
+        listing = await publications.public(listing_id)
+        copy = await publications.template_copy(listing, str(listing.revision))
+    [workout] = published_workouts(listing.snapshot)
+    return render(
+        request,
+        "workouts/_template.html",
+        {
+            "workout": workout,
+            "snapshot": listing.snapshot,
+            "listing": listing,
+            "choices": template_fields(copy),
+            **published_muscles(workout),
+        },
+        current_user=current_user,
+    )
+
+
+@library_router.post("/workouts/validate-draft")
+async def validate_draft(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    with _copy_errors():
+        try:
+            await build_draft(db, current_user.id, await request.form())
+        except ValueError as exc:
+            return JSONResponse({"detail": str(exc)}, 422)
+    return {"valid": True}
+
+
 @router.get("/new", response_class=HTMLResponse)
 async def new_workout_form(
     request: Request,
@@ -344,6 +389,12 @@ async def new_workout_form(
         request,
         "workouts/new.html",
         {
+            "draft_id": str(uuid4()),
+            "nested": request.query_params.get("nested") == "1" and not program,
+            "templates": await WorkoutPublications(db, current_user.id).available(),
+            "measurements": {
+                m.value: measurement_display(m) for m in TARGET_MEASUREMENTS
+            },
             "program": program,
             "collection": _collection(program_id),
             "library": await _library_choices(db, current_user.id, program),
@@ -418,6 +469,8 @@ async def create_workout(
     except PlanUnavailable as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except InvalidWorkout as exc:
+        if request.headers.get("accept") == "application/json":
+            return JSONResponse({"detail": str(exc)}, 422)
         return render(
             request,
             "workouts/new.html",

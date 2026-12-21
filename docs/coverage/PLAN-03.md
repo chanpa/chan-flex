@@ -43,3 +43,7 @@ At 390px, `test_matching_private_and_shared_walks` checks that Private is fully 
 `test_discover_and_prescribe_official_hold` finds the dynamic Tricep Pushdown and timed Cable Triceps Pushdown Hold in the Workout picker, submits the timed selection and verifies its name and 30-second target on reopening the personal Workout. This selection is covered through HTTP only.
 
 `test_finished_session_keeps_name_and_progress_after_rename` synchronizes a press correction and reloads the personal prescription. It keeps the edited 11 reps and grip note. This case uses SQLite.
+
+For #371, Chromium’s `test_mixed_draft` cancels a preview, undoes removal, replaces a lift with a private timed hold, moves it ahead of a lift and a cardio alternative, corrects a missing duration, saves and reloads at 390 px. `test_apply_workout_template` applies a catalog preview and saves an edited set count. `test_draft_retries_are_atomic` rejects invalid covers and prescriptions with no partial Library record and verifies the same destination after resubmission.
+
+Compared new Workout and template preview at 390 × 844 and 1280 × 900 in light and dark Chromium. The production preview includes revision credit, alternatives and full instructions, so its replacement action takes more scrolling. The editor keeps a sticky Save area and the six cover choices. Physical phone keyboard behavior remains unverified.

@@ -1,7 +1,7 @@
 import re
 
 import pytest
-from browser_helpers import signed_in_page, start_workout
+from browser_helpers import sign_in_locally, signed_in_page, start_workout
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -53,6 +53,12 @@ async def test_publish_workout_variation_on_phone(browser, browser_app):
     await page.get_by_label("Publish Quiet swim").check()
     await page.get_by_role("button", name="Preview all publications").click()
     await expect(page.get_by_text("Gentle kick").first).to_be_visible()
+    position = page.get_by_role("region", name="Exercise 01")
+    swim = position.get_by_role("article").filter(has_text="Quiet swim")
+    await expect(swim.get_by_role("heading")).to_have_text("Quiet swim")
+    await expect(swim.get_by_text("Gentle kick")).to_be_visible()
+    await expect(swim.get_by_text("By Mobile coach")).to_be_visible()
+    await expect(swim.get_by_role("link")).to_have_count(0)
     await expect(
         page.get_by_text(
             "Variation based on Full Body A · Squat and Bench by Chan Flex"
@@ -68,6 +74,24 @@ async def test_publish_workout_variation_on_phone(browser, browser_app):
     await expect(page.get_by_role("link", name="Open your Workout")).to_have_attribute(
         "href", source.removeprefix(base)
     )
+    reader = await browser.new_page(viewport={"width": 1280, "height": 900})
+    await sign_in_locally(reader, base)
+    assert (await reader.request.get(source)).status == 404
+    await reader.goto(public)
+    await expect(reader.get_by_role("link", name="Open your Workout")).to_have_count(0)
+    option = reader.get_by_role("article").filter(has_text="Quiet swim")
+    await expect(option.get_by_text("By Mobile coach")).to_be_visible()
+    await option.get_by_text("Instructions", exact=True).click()
+    await expect(option.get_by_text("Gentle kick")).to_be_visible()
+    await reader.get_by_text("Report inappropriate Workout").click()
+    await expect(reader.get_by_text("Private report · Revision 1")).to_be_visible()
+    await reader.get_by_label("Reason").fill("Confidential concern")
+    await reader.get_by_role("button", name="Submit report").click()
+    await expect(reader.get_by_role("status")).to_contain_text("Report submitted")
+    await reader.context.close()
+    await page.reload()
+    await expect(page.get_by_text("Confidential concern")).to_have_count(0)
+    await expect(page.get_by_text("Report submitted")).to_have_count(0)
     await page.goto(source)
     await page.get_by_role("button", name="Archive Workout").click()
     await page.goto(base + "/programs/published")

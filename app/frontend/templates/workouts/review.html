@@ -16,7 +16,11 @@
                         Copied revision {{ workout.source_revision[:8] }}
                     </p>
                 {% endif %}
-                {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
+                <img
+                    class="w-full h-28 object-cover rounded-xl"
+                    src="/static/cover-{{ workout.cover or 0 }}.webp"
+                    alt="Cover {{ (workout.cover or 0)+1 }}"
+                />{% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
                 {% for position,options in rows | groupby("workout_exercise.position") %}
                     <div class="mt-4">
                         {% for row in options %}
@@ -60,9 +64,9 @@
         {% endfor %}
     </div>
     <p class="mb-4">
-        Adopting replaces this Workout’s name, notes and prescription, including
-        your edits. Your schedule, session history and other copies stay
-        unchanged.
+        Adopting replaces this Workout’s cover, name, notes and prescription,
+        including your edits. Your schedule, session history and other copies
+        stay unchanged.
     </p>
     <form method="post" action="{{ path }}/adopt" class="flex flex-wrap gap-3">
         <input type="hidden" name="review" value="{{ review }}" />

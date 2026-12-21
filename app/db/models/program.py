@@ -215,6 +215,7 @@ class Workout(Base):
     source_revision: Mapped[str | None] = mapped_column(String(64))
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     day_number: Mapped[int | None] = mapped_column(Integer)
+    cover: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(Text)
     is_archived: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()

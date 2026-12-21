@@ -129,6 +129,7 @@ class PublishedWorkout:
     name: str
     notes: str | None
     positions: list[list[PublishedOption]]
+    cover: int = 0
     role: str = "regular"
     recommendation: dict | None = None
     publication_key: str | None = None
@@ -185,6 +186,7 @@ def published_workouts(snapshot: dict) -> list[PublishedWorkout]:
     return [
         PublishedWorkout(
             name=workout["name"],
+            cover=workout.get("cover") or 0,
             role=workout.get("role", "regular"),
             recommendation=workout.get("recommendation"),
             count_scope="same" if mixed else "all",
@@ -242,6 +244,7 @@ def _snapshot_option(item: WorkoutExercise, releases: dict) -> dict:
 def snapshot_workout(workout: Workout, releases: dict) -> dict:
     return {
         "name": workout.name,
+        "cover": workout.cover or 0,
         "role": workout.role,
         **(
             {
@@ -285,6 +288,7 @@ def build_workouts(
         Workout(
             program_id=program_id,
             name=workout.name,
+            cover=workout.cover,
             role=workout.role if program_id else None,
             publication_key=workout.publication_key,
             catalog_origin=workout.catalog_origin,
