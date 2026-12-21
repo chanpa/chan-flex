@@ -38,6 +38,7 @@
             {% include "home/_recent.html" %}
         </div>
         <div class="home-stack">
+            {% include "home/_week.html" %}
             <section class="panel home-trend" aria-label="Weekly activity">
                 <div class="flex items-center justify-between">
                     <h2 class="font-bold text-xl">Activity</h2>
@@ -47,14 +48,19 @@
                 {% set peak = weekly_trend|map(attribute=1)|max or 1 %}
                 <ol class="home-bars">
                     {% for start, count in weekly_trend %}
-                        <li
-                            title="{{ start.strftime('Week of %b %-d') }} · {{ count }}"
-                        >
-                            <span class="sr-only"
-                                >{{ start.strftime('Week of %b %-d') }}</span
+                        <li>
+                            <a
+                                href="/progress?focus_start={{ start }}&amp;focus_end={{ start + week_span }}#focused-sessions"
+                                title="{{ start.strftime('Week of %b %-d') }} · {{ count }}"
                             >
-                            <b>{{ count }}</b>
-                            <div style="height:{{ count * 68 / peak }}px"></div>
+                                <span class="sr-only"
+                                    >{{ start.strftime('Week of %b %-d') }}</span
+                                >
+                                <b>{{ count }}</b>
+                                <div
+                                    style="height:{{ count * 68 / peak }}px"
+                                ></div>
+                            </a>
                         </li>
                     {% endfor %}
                 </ol>

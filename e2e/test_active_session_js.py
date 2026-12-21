@@ -140,7 +140,8 @@ async def test_training_options_and_resume(browser, browser_app, width):
     if width == 390:
         await expect(page.get_by_role("navigation", name="Main")).to_be_hidden()
     await expect(page.get_by_text("Previous · 62 kg · 11 reps")).to_be_visible()
-    notes = page.get_by_label("Notes / RPE for set 1").first
+    notes = page.locator(f"#notes-{browser_app['active_set_id']}")
+    await expect(notes).to_have_accessible_name("Notes / RPE for set 1")
     await notes.fill("Warmup")
     await page.get_by_role("button", name="Workout options").click()
     await (
@@ -157,7 +158,8 @@ async def test_training_options_and_resume(browser, browser_app, width):
     await page.reload()
     await expect(page).to_have_url(url)
     await expect(page.locator("html")).to_have_class("light")
-    await expect(page.locator('input[value="Warmup"]')).to_be_disabled()
+    await expect(notes).to_have_value("Warmup")
+    await expect(notes).to_be_disabled()
     await page.close()
 
 

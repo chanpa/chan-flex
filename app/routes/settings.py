@@ -83,3 +83,28 @@ async def update_weight_step(
     if request.headers.get("Accept") == "application/json":
         return {"grams": current_user.weight_step_grams}
     return RedirectResponse("/settings", status_code=303)
+
+
+@router.post("/settings/weekly-goal")
+async def update_weekly_goal(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    goal = (await request.form()).get("goal")
+    if goal not in {str(value) for value in current_user.weekly_goals}:
+        return render(
+            request,
+            "settings.html",
+            {
+                "timezone_value": current_user.timezone or DEFAULT_TIMEZONE,
+                "timezone_choices": timezone_choices(),
+                "goal_error": "Choose a weekly goal of 1–7 sessions.",
+            },
+            current_user=current_user,
+            active_page="settings",
+            status_code=422,
+        )
+    current_user.weekly_goal = int(goal)
+    await db.commit()
+    return RedirectResponse("/#weekly-goal", status_code=303)

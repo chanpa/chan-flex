@@ -119,7 +119,10 @@ async def test_dashboard_visit(browser, browser_app):
         first = await qualify()
         await page.reload()
         await check_visit(
-            page.locator("main > :first-child > .breadcrumbs:first-child"), "Lift"
+            page.locator(
+                "main > :first-child > .top-container:first-child > .breadcrumbs:first-child"
+            ).get_by_role("link", name="Sessions", exact=True),
+            "Lift",
         )
         await page.goto(url)
         await check_visit(dashboard_breadcrumb, "Lift")
