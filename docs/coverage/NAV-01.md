@@ -57,3 +57,5 @@ In Chromium at 390 and 1280 pixels, `test_catalog_workout_actions` checks the Di
 `test_reports_and_copies_across_workout_revisions` submits the rendered Workout report form over HTTP and follows the confirmation redirect. Revision 1 retains the search, Community source, dumbbell setup and selected destination Program. Revision 2 links back to Saved Workouts.
 
 [Before Night Shift](../night-shift/README.md) records the passing access and Dashboard journeys and both themes at 390 and 1280 px. The comparison checklist tracks pending redesign checks by issue.
+
+For #369, `test_missing_revision_keeps_adoption_comparison_available` checks matching Official and Community previews and restart reviews when history is missing. Both still show what adoption would replace in the current plan. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` checks revision 1 against revision 3 and the unavailable bookmark through republication.
