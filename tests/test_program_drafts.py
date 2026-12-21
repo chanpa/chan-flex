@@ -84,3 +84,30 @@ async def test_back_restored_draft_accepts_changes_once(client, collection):
     assert (await client.post(collection, data=form)).headers["location"] == changed
     assert "First plan" in (await client.get(original)).text
     assert "Second plan" in (await client.get(changed)).text
+
+
+@pytest.mark.parametrize("kind", ["programs", "workouts"])
+async def test_personal_template_revision(client, kind, login_as, db_session):
+    from app.db.models import User
+
+    url = f"/{kind}"
+    original = (await client.post(url, data={"name": "Original"})).headers["location"]
+    key = "library-" + original.split("/")[-1]
+    preview = await client.get(f"{url}/templates/{key}")
+    assert preview.status_code == 200
+    assert "Original" in preview.text
+    data = (
+        {"program_template": key, "program_revision": "stale"}
+        if kind == "programs"
+        else {"template_id": key, "template_revision": "stale"}
+    )
+    failed = await client.post(url, data={"name": "Changed", **data})
+    assert failed.status_code in {409, 422}
+    assert "Changed" not in (await client.get(url)).text
+    other = User(google_id="another-user", email="another@example.test", name="Other")
+    db_session.add(other)
+    await db_session.commit()
+    client.cookies.clear()
+    login_as(client, other.id)
+    assert (await client.get(f"{url}/templates/{key}")).status_code == 404
+    assert "Original" not in (await client.get(f"{url}/new")).text

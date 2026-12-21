@@ -108,7 +108,7 @@ class WorkoutCopies:
         self.db = db
         self.workouts = WorkoutRepository(db)
 
-    async def _source(
+    async def source(
         self, user_id: str, workout_id: str, program_id: str | None = None
     ):
         workout = await self.workouts.get_by_id(
@@ -122,22 +122,28 @@ class WorkoutCopies:
 
     @staticmethod
     def placement(source):
+        copy = WorkoutCopies.independent(source)
+        copy.source_workout_id = source.id
+        copy.source_revision = revision(source)
+        for option, row in zip(copy.exercises, source.exercises, strict=True):
+            option.source_option_id = row.id
+        return copy
+
+    @staticmethod
+    def independent(source):
         _check_copyable(source)
         return Workout(
             name=source.name,
             cover=source.cover or 0,
             notes=source.notes,
             catalog_origin=source.catalog_origin,
-            source_workout_id=source.id,
-            source_revision=revision(source),
             exercises=[
-                WorkoutExercise(source_option_id=row.id, **_prescription(row))
-                for row in source.exercises
+                WorkoutExercise(**_prescription(row)) for row in source.exercises
             ],
         )
 
     async def from_library(self, user_id, workout_id, expected):
-        source = await self._source(user_id, workout_id)
+        source = await self.source(user_id, workout_id)
         if revision(source) != expected:
             raise PlanUnavailable("The Library Workout changed. Choose it again.")
         return self.placement(source)
@@ -154,7 +160,7 @@ class WorkoutCopies:
         program = await lock_owned_program(self.db, user_id, program_id)
         if program.is_archived:
             raise PlanUnavailable("Restore this Program first.")
-        source = await self._source(
+        source = await self.source(
             user_id, workout_id, program_id if to_library else None
         )
         copy = self.placement(source)
@@ -178,10 +184,10 @@ class WorkoutCopies:
             raise PlanNotFound("Program not found")
         if program.is_archived:
             raise PlanUnavailable("Restore this Program first.")
-        placement = await self._source(user_id, workout_id, program_id)
+        placement = await self.source(user_id, workout_id, program_id)
         if not placement.source_workout_id:
             raise PlanNotFound("No Library source")
-        source = await self._source(user_id, placement.source_workout_id)
+        source = await self.source(user_id, placement.source_workout_id)
         return Review(placement, source)
 
     async def adopt(self, user_id: str, program_id: str, workout_id: str, token: str):

@@ -463,6 +463,9 @@ async def test_template_return(browser, browser_app, kind, nested, width):
         title = "Full Body A · Squat and Bench"
     result = picker.get_by_role("button", name=f"Preview {title}")
     await result.press("Enter")
+    await expect(picker.get_by_role("button", name="Replace draft")).to_be_in_viewport(
+        timeout=2000
+    )
     if kind == "Program":
         await picker.get_by_text("Workout 01", exact=True).click()
     await picker.get_by_text("Show names", exact=True).first.click()
@@ -685,3 +688,73 @@ async def test_ordered_exercise_picker(browser, browser_app):
     await expect(page.get_by_text("3 × 12 reps")).to_be_visible()
     await rows.last.click()
     await expect(page.get_by_label("Reps", exact=True)).to_have_value("12")
+
+
+@pytest.mark.parametrize("kind", ["Program", "Workout"])
+async def test_personal_template_undo(browser, browser_app, kind):
+    page = await signed_in_page(browser, browser_app, 390, height=844)
+    page.set_default_timeout(4000)
+    url = browser_app["base_url"] + f"/{kind.lower()}s/new"
+    await page.goto(url)
+    name = page.get_by_label(f"{kind} Name")
+    await name.fill("Library original")
+    editor = page
+    if kind == "Program":
+        await page.get_by_role("button", name="New Workout").click()
+        editor = page.frame_locator("#child-editor iframe")
+        await editor.get_by_label("Workout Name").fill("Library placement")
+    for target in ("13", "8"):
+        await editor.get_by_role("button", name="Add Exercise").click()
+        await editor.get_by_label("Search Exercises").fill("Playwright Bench")
+        await editor.get_by_role("button", name="Playwright Bench Press").first.click()
+        await editor.get_by_role("button", name="Add 1 exercise").click()
+        await editor.get_by_label("Reps").last.fill(target)
+    if kind == "Program":
+        await editor.get_by_role("button", name="Keep in draft").click()
+        await page.get_by_label("Mon", exact=True).check()
+    save = page.get_by_role("button", name=f"Create {kind}")
+    await save.click()
+    await page.wait_for_url(re.compile(r"/[a-f0-9-]{36}$"))
+    source = page.url
+    await page.goto(url)
+    await name.fill("Restore this")
+    await page.get_by_label("Cover 6").check()
+    dialog = page.get_by_role("dialog")
+    for attempt in range(2):
+        await page.get_by_role("button", name="Use template").click()
+        await dialog.get_by_role("button", name="Library", exact=True).click()
+        await dialog.get_by_role("searchbox").fill("original")
+        await dialog.get_by_role("button", name="Preview Library original").click()
+        if kind == "Program":
+            await dialog.get_by_text("Workout 01", exact=True).click()
+        await dialog.get_by_role("link", name="Playwright Bench Press").first.click()
+        await expect(
+            page.get_by_role("heading", level=1, name="Playwright Bench Press")
+        ).to_be_visible()
+        await page.evaluate("history.back()")
+        await dialog.get_by_role("button", name="Replace draft").click()
+        if not attempt:
+            await page.get_by_role("button", name="Undo replacement").click()
+            await expect(name).to_have_value("Restore this")
+            await expect(page.get_by_label("Cover 6")).to_be_checked()
+    if kind == "Program":
+        await expect(page.get_by_label("Mon", exact=True)).to_be_checked()
+    else:
+        await expect(page.get_by_label("Reps").first).to_have_value("13")
+        await expect(page.get_by_label("Reps").last).to_have_value("8")
+    await name.fill("Independent clone")
+    await save.click()
+    await page.wait_for_url(re.compile(r"/[a-f0-9-]{36}$"))
+    assert page.url != source
+    if kind == "Program":
+        await page.get_by_role(
+            "link", name=re.compile(r"\d+ Library placement")
+        ).click()
+    await expect(page.locator('[data-strength-target="reps"]').first).to_contain_text(
+        "13"
+    )
+    await expect(page.locator('[data-strength-target="reps"]').last).to_contain_text(
+        "8"
+    )
+    await page.goto(source)
+    await expect(page.get_by_role("heading", name="Library original")).to_be_visible()

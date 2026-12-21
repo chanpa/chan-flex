@@ -42,3 +42,5 @@ The phone and desktop checks in `test_official_program_discovery_from_programs` 
 
 For #386, Chromium’s `test_program_template_and_library_copy` selects a published Workout then a Library Workout, confirms the two-Workout count and order and saves the Monday placement as an independent copy.
 The same test removes and restores a scheduled copy and verifies Monday remains checked. `test_empty_program_recovery` previews two full rest days and retains setup and progression through validation.
+
+For #386, Chromium’s `test_personal_template_undo[Program]` creates a Monday placement with two Bench Press positions at 13 and 8 reps, searches Library templates, returns from an Exercise, replaces the draft and undoes it to recover the name and Cover 6. Applying again and saving under a new name preserves Monday and both targets in order at a different URL. The original retains its name. `test_personal_template_revision[programs]` rejects stale saves and denies another account access to the template. The chooser includes unarchived personal Programs and excludes followed catalog copies.

@@ -2,9 +2,6 @@
   const byId = (id) => document.getElementById(id);
   const form = byId("program-draft"),
     fields = form.elements;
-  const picker = byId("picker"),
-    search = picker.querySelector("input"),
-    preview = byId("template-preview");
   const dialog = byId("child-editor"),
     frame = dialog.querySelector("iframe");
   const undo = byId("undo");
@@ -127,21 +124,6 @@
     showRows();
   });
 
-  search.oninput = () => {
-    for (const result of picker.querySelectorAll(".draft-result"))
-      result.hidden = !result.textContent
-        .toLowerCase()
-        .includes(search.value.trim().toLowerCase());
-  };
-  byId("templates").onclick = () => {
-    search.hidden = false;
-    search.value = "";
-    search.oninput();
-    byId("program-list").hidden = false;
-    preview.replaceChildren();
-    picker.showModal();
-    search.focus();
-  };
   function workouts(source, scope, query) {
     const selector = source === "Library" ? "[data-library]" : "[data-listing]";
     const options = byId("workout-options").content.querySelectorAll(selector);
@@ -176,38 +158,43 @@
       showRows();
       byId("placements").children[first].querySelector("select").focus();
     });
-  byId("program-list").onclick = (event) => {
-    const id = event.target.dataset.program;
-    if (!id) return;
-    openDraftTemplate(event.target, "/programs/templates/", id, () => {
-      const data = preview.querySelector("[data-snapshot]").dataset;
-      const snapshot = JSON.parse(data.snapshot);
-      byId("replace").onclick = () => {
-        form.reset();
-        undo.hidden = true;
-        fields.program_template.value = id;
-        fields.program_revision.value = data.revision;
-        for (const key of [
-          "description",
-          "duration_weeks",
-          "progression",
-          "rest_days",
-        ])
-          fields[key].value = snapshot[key] ?? "";
-        fields.name.value = (snapshot.name + " copy").slice(0, 100);
-        fields.cover.value = snapshot.cover || "0";
-        rows = snapshot.workouts.map((item, index) => ({
-          index: String(index),
-          name: item.name,
-          cover: item.cover,
-          role: item.role || "regular",
-        }));
-        picker.close();
-        showRows();
-        fields.name.focus();
-      };
-    });
-  };
+  templatePicker("/programs/templates/", (id, data) => {
+    const previous = Object.fromEntries(new FormData(form));
+    const placements = rows;
+    const snapshot = JSON.parse(data.snapshot);
+    form.reset();
+    undo.hidden = true;
+    fields.program_template.value = id;
+    fields.program_revision.value = data.revision;
+    for (const key of [
+      "description",
+      "duration_weeks",
+      "progression",
+      "rest_days",
+      "setup",
+    ])
+      fields[key].value = snapshot[key] ?? "";
+    fields.name.value = (snapshot.name + " copy").slice(0, 100);
+    fields.cover.value = snapshot.cover || "0";
+    rows = snapshot.workouts.map((item, index) => ({
+      index: String(index),
+      name: item.name,
+      cover: String(item.cover || 0),
+      role: item.role || "regular",
+      days: item.days || [],
+      every: item.every || "",
+    }));
+    showRows();
+    fields.name.focus();
+    return () => {
+      for (const [key, value] of Object.entries(previous))
+        fields[key].value = value;
+      rows = placements;
+      undo.hidden = true;
+      showRows();
+      fields.name.focus();
+    };
+  });
   form.addEventListener(
     "invalid",
     (event) => {

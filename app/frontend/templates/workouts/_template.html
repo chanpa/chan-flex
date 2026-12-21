@@ -1,23 +1,34 @@
-{% from "workouts/_summary.html" import summary with context %}
-<header
-    class="my-4"
-    data-choices="{{ choices|tojson|forceescape }}"
-    data-name="{{ workout.name }}"
-    data-notes="{{ workout.notes or '' }}"
-    data-cover="{{ workout.cover }}"
-    data-revision="{{ listing.revision }}"
->
-    {% call summary(workout,"Template",workout.positions|length) %}
-        <p>By {{ snapshot.display_name }} · Revision {{ listing.revision }}</p>
-    {% endcall %}
-</header>
-{% include "workouts/_publication_info.html" %}
-{% for choices in workout.positions %}
-    {% set position=loop.index %}
-    {% include "workouts/_preview_position.html" %}
-{% endfor %}
-<p class="mb-3">
-    Replace the draft’s cover, name, notes and exercises with an editable copy.
-    Nothing is saved yet.
-</p>
-<button class="btn-primary" id="replace-draft">Replace draft</button>
+<div class="template-scroll">
+    {% from "workouts/_summary.html" import summary with context %}
+    <header
+        class="my-4"
+        data-choices="{{ choices|tojson|forceescape }}"
+        data-name="{{ workout.name }}"
+        data-notes="{{ workout.notes or '' }}"
+        data-cover="{{ workout.cover }}"
+        data-revision="{{ revision }}"
+    >
+        {% call summary(workout,"Template",workout.positions|length) %}
+            {% if personal %}
+                <p>Library · Private copy</p>
+            {% else %}
+                <p>By {{ snapshot.display_name }} · Revision {{ revision }}</p>
+            {% endif %}
+        {% endcall %}
+    </header>
+    {% include "workouts/_publication_info.html" %}
+    {% for choices in workout.positions %}
+        {% set position=loop.index %}
+        {% include "workouts/_preview_position.html" %}
+    {% endfor %}
+    <p class="mb-3">
+        Replace the draft’s cover, name, notes and exercises with an editable
+        copy. Nothing is saved yet.
+    </p>
+</div>
+<div class="template-actions">
+    <button type="button" class="btn-ghost" onclick="history.back()">
+        Back
+    </button>
+    <button class="btn-primary" id="replace-draft">Replace draft</button>
+</div>

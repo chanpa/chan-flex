@@ -62,3 +62,5 @@ For #371, a Chromium touch rehearsal at 320 px in light mode and 390 px in dark 
 
 For #386, Chromium’s `test_ordered_exercise_picker` retries an aborted search, inspects a timed movement thumbnail, deselects it, and selects cardio then strength across searches. Switching to an empty Library keeps the count and adds both positions in that order. `test_mixed_draft` exercises the separate single-choice alternative and replacement paths.
 The ordered picker test also expands the added targets, changes reps, collapses all targets and reopens the edited position with its new count.
+
+For #386, Chromium’s `test_personal_template_undo[Workout]` searches Library, opens the Exercise from a preview, returns, replaces the draft and recovers the original name and cover with Undo replacement. It then saves an independent copy with the two repeated positions still targeting 13 and 8 reps in order. `test_personal_template_revision[workouts]` verifies stale saves fail and a different account cannot see the personal template or open its preview.

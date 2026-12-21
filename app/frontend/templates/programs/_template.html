@@ -1,16 +1,44 @@
-<div
-    class="my-4"
-    data-snapshot="{{ snapshot|tojson|forceescape }}"
-    data-revision="{{ listing.revision }}"
->
-    {% include "programs/_preview_summary.html" %}
-    {% if snapshot.progression %}
-        <p class="mb-4 whitespace-pre-line">{{ snapshot.progression }}</p>
-    {% endif %}
-    {% include "programs/_preview_workouts.html" %}
+<div class="template-scroll">
+    <div
+        class="my-4"
+        data-snapshot="{{ snapshot|tojson|forceescape }}"
+        data-revision="{{ revision }}"
+    >
+        {% if personal %}
+            <header
+                class="workout-cover mb-4 wrap-anywhere"
+                style="--art:var(--cover-{{ snapshot.cover }})"
+            >
+                <h1 class="display text-4xl uppercase">{{ snapshot.name }}</h1>
+                <p>
+                    Library · {{ snapshot.workouts|length }}
+                    {{ "workout" if snapshot.workouts|length == 1 else "workouts" }}{% if snapshot.duration_weeks %}
+                        · {{ snapshot.duration_weeks }} weeks
+                    {% endif %}
+                </p>
+            </header>
+            {% include "programs/_snapshot_rest_days.html" %}
+            <p class="whitespace-pre-line wrap-anywhere">
+                {{ snapshot.description }}
+            </p>
+        {% else %}
+            {% include "programs/_preview_summary.html" %}
+        {% endif %}
+        {% if snapshot.progression %}
+            <p class="mb-4 whitespace-pre-line">{{ snapshot.progression }}</p>
+        {% endif %}
+        {% with preserve_order=true %}{% include "programs/_preview_workouts.html" %}{% endwith %}
+    </div>
+    <p class="my-3">
+        Replace all details, Workouts and schedules with an editable copy.
+        Nothing is saved until you create the Program.
+    </p>
 </div>
-<p class="my-3">
-    Replace all details, Workouts and schedules with an editable copy. Nothing
-    is saved until you create the Program.
-</p>
-<button type="button" class="btn-primary" id="replace">Replace draft</button>
+<div class="template-actions">
+    <button type="button" class="btn-ghost" onclick="history.back()">
+        Back
+    </button>
+    <button type="button" class="btn-primary" id="replace">
+        Replace draft
+    </button>
+</div>
