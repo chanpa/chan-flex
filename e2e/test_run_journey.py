@@ -59,6 +59,7 @@ async def test_past_programs(browser, browser_app, width):
             f"{url}/programs/{plan.id}"
             for plan in [original, stopped, completed, legacy]
         ]
+        prior_run_id = run.id
         session_url = f"{url}/sessions/{history.id}"
         db.commit()
 
@@ -99,6 +100,12 @@ async def test_past_programs(browser, browser_app, width):
     await expect(page.get_by_text("Published changes since revision 1")).to_be_visible()
     await page.get_by_role("button", name="Keep my plan").click()
     await expect(page.get_by_role("button", name="Stop Following")).to_be_visible()
+    previous = page.get_by_role("link", name="Previous Run")
+    await expect(previous).to_be_visible()
+    await previous.click()
+    await expect(page.get_by_role("combobox", name="Run", exact=True)).to_have_value(
+        prior_run_id
+    )
     await page.goto(f"{url}/programs")
     await expect(page.get_by_text(f"Edited copy {width}", exact=True)).to_be_visible()
     await page.goto(session_url)
@@ -210,3 +217,35 @@ async def test_restore_one_recommendation(browser, browser_app):
             await page.goto(copy)
     finally:
         engine.dispose()
+
+
+@pytest.mark.parametrize("width", [320, 1280])
+async def test_placement_return_and_week(browser, browser_app, width):
+    url = browser_app["base_url"]
+    page = await browser.new_page(viewport={"width": width, "height": 568})
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": url}]
+    )
+    library = f"{url}/programs/mine?search=Browser"
+    await page.goto(library)
+    await page.get_by_role("link", name="Browser Test Program").click()
+    await page.get_by_role("link", name="Browser Test Workout").click()
+    trail = page.get_by_role("navigation", name="Breadcrumb")
+    await trail.get_by_role("link", name="Browser Test Program").click()
+    await trail.get_by_role("link", name="Programs", exact=True).click()
+    await expect(page).to_have_url(f"{library}#item-{browser_app['program_id']}")
+    await page.get_by_role("link", name="Browser Test Program").click()
+    week = page.get_by_role("group", name="Training days")
+    monday = week.get_by_role("button", name="Monday")
+    await monday.click()
+    field = page.get_by_role("combobox", name="Monday", exact=True)
+    await expect(field).to_be_focused()
+    await field.select_option(label="Browser Test Workout")
+    await page.get_by_role("button", name="Save schedule").click()
+    await page.reload()
+    await expect(monday).to_contain_text("Browser Test Workout")
+    await expect(week.get_by_role("button", name="Tuesday")).to_contain_text("Flexible")
+    assert await page.evaluate(
+        "document.documentElement.scrollWidth <= window.innerWidth"
+    )
+    await page.close()

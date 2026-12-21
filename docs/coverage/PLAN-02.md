@@ -18,6 +18,8 @@ without a Workout number.
 
 `test_reuse_workout_and_review_library_changes` selects Supplementary on a phone, finds no role control on the Library source and checks that adopting source edits preserves the role.
 
+For #373, `test_placement_return_and_week` opens Monday from the local week at 320 and 1280 px, checks focus, saves a Workout, reloads and verifies Monday and flexible Tuesday without horizontal overflow. `test_dashboard_trains_across_two_programs` covers the saved setup, rest advice and rotation. Compared Program detail and placement with the pinned prototype at 390 and 1280 px in both themes. The website keeps expandable settings below the week and opens the selected weekday inline to retain form validation and Dashboard links.
+
 ## Other evidence and remaining checks
 
 `test_publication_preview_is_snapshot_and_published_is_owner_only` verifies copied rest days remain private after editing. `test_official_previews_are_available_without_personal_copies` checks Mentzer’s two days. `test_weekday_assignments_are_private_to_each_copy` checks separate accounts, foreign and archived Workouts and an unchanged preview.

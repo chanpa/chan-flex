@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
@@ -598,6 +599,10 @@ async def get_program(
     else:
         workouts = program.available_workouts
 
+    previous = await repo.last_ended_run(program.id)
+    today = local_today(current_user.timezone)
+    monday = today - timedelta(days=today.weekday())
+    regular = {w.id: w.name for w in workouts if w.role == "regular"}
     return render(
         request,
         "programs/detail.html",
@@ -605,12 +610,20 @@ async def get_program(
             "program": program,
             "workouts": workouts,
             "archived_workouts": archived_workouts,
+            "today": today,
+            "training_days": [
+                (
+                    day,
+                    monday + timedelta(days=index),
+                    regular.get((program.schedule or {}).get(day)),
+                )
+                for index, day in enumerate(WEEKDAYS)
+            ],
             "setup_labels": SETUP_LABELS,
             "setup_inventories": SETUP_INVENTORIES,
             "setup": program.equipment_setup,
-            "outcome": await repo.last_ended_run(program.id)
-            if program.is_archived
-            else None,
+            "previous": previous,
+            "outcome": previous if program.is_archived else None,
             "run": program.current_run,
             "weekdays": WEEKDAYS,
         },

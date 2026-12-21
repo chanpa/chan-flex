@@ -41,7 +41,7 @@ def workout_set_total(workout: Workout | PublishedWorkout) -> int | None:
     return sum(value or 0 for value in by_position.values()) or None
 
 
-def personal_muscles(
+def personal_choices(
     workout: Workout, history: list[tuple[str, list[str]]], setup: str | None
 ) -> dict:
     first = {}
@@ -49,13 +49,18 @@ def personal_muscles(
         row.id: first.setdefault(row.position, row.id) for row in workout.exercises
     }
     preferred = preferred_options(groups, history, workout.exercises, setup)
-    return _muscle_map(
-        (target.muscle, target.role)
+    selected = {
+        row.position: row
         for row in workout.exercises
         if row.id == preferred.get(groups[row.id], groups[row.id])
+    }
+    muscles = _muscle_map(
+        (target.muscle, target.role)
+        for row in selected.values()
         if not is_cardio_prescription(row)
         for target in prescribed_exercise(row).muscles
     )
+    return {"selected_options": selected, **muscles}
 
 
 def published_muscles(workout: PublishedWorkout) -> dict:
