@@ -4,6 +4,8 @@
 
 `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown` verifies the metric list, metres, swimming pace per 100 m and rowing pace per 500 m on mobile and desktop Chromium. It applies Program and Workout filters, opens the selected session’s efforts by touch or keyboard, and follows the Finished Session link. This also covers the cardio Exercise portions of PROGRESS-03, PROGRESS-04, PROGRESS-08 and PROGRESS-09. The PROGRESS-11 journey checks that a 2-minute milestone effort remains distinct from its 8-minute aggregate chart point.
 
+`test_cardio_exercise_chart_selection_and_drilldown` also verifies the lower-is-faster pace cue and the selected swimming efforts after browser Back on touch and desktop.
+
 ## Other evidence and remaining checks
 
 `test_repeated_efforts_keep_prescription_order_with_a_missing_position` checks that two walks recorded in reverse order appear in prescription order even when the second position is missing. `tests/test_cardio_exercise_progress.py` checks two 15-minute walks give one 30-minute point, separate Exercise identities, weighted heart rate/resistance/power, paired speed and pace, zero versus absent data, and date-filtered metric availability. `test_two_walks_make_one_duration_point_for_the_selected_exercise` also verifies each Exercise in a cardio-only history appears once in search. `test_completed_strength_set_does_not_add_skipped_cardio_to_search` excludes an unrecorded run from mixed history. `e2e/test_exercise_alternatives.py` checks separate cycling and walking attempts.

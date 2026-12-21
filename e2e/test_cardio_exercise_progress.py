@@ -135,6 +135,7 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
     )
     await expect(metric).to_have_value("pace")
     chart = page.get_by_role("group", name="Average pace chart", exact=True)
+    await expect(chart).to_contain_text("Lower pace is faster")
     line, markers = await chart.evaluate(
         """chart => [
                     Array.from(chart.querySelector("polyline").points, point => [point.x, point.y]),
@@ -184,8 +185,13 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
     await expect(efforts.get_by_text("Distance: 100 m", exact=True)).to_be_in_viewport()
     await expect(efforts.get_by_text("Distance: 200 m", exact=True)).to_be_visible()
     await expect(efforts.get_by_text("Distance: 1000 m", exact=True)).to_have_count(0)
+    selected = page.url
     await efforts.get_by_role("link", name="Open Finished Session").click()
     await expect(page).to_have_url(f"{base_url}/sessions/{cardio_history}")
+    await page.go_back()
+    await expect(page).to_have_url(selected)
+    await expect(efforts).to_be_in_viewport()
+    await expect(metric).to_have_value("pace")
     await page.goto(f"{base_url}/progress/exercises")
     await page.get_by_role("link", name="Indoor Row").click()
     await select_exercise_metric(page, "pace", "Average pace chart")

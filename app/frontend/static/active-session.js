@@ -467,6 +467,7 @@ function initializeTraining() {
   const finish = document.getElementById("finish-form");
   const timerReview = document.querySelector("[data-unfinished]");
   initializeSteps();
+  initializeHoldPreferences();
   initializeRest();
   let selected;
 
@@ -531,7 +532,9 @@ function initializeTraining() {
     current.textContent = active?.dataset.name || "All done";
     current.setAttribute("aria-label", "Show " + current.textContent);
     current.href = active ? "#" + active.id : "#session-end";
-    log.textContent = !selected ? "Review" :
+    const holdAction = selected?.querySelector("[data-hold-timer]:not([hidden]) [data-timer-action]:not([hidden])");
+    const timing = holdAction && holdAction.dataset.timerAction !== "start";
+    log.textContent = timing ? "Show hold" : !selected ? "Review" :
       selected.matches(setRowSelector) ? "Log set " + selected.dataset.setNumber + (selected.dataset.side ? " · " + selected.dataset.side : "") :
       selected.matches(cardioFormSelector) ? "Log cardio" : "Choose";
     dock.hidden = false;
@@ -544,6 +547,12 @@ function initializeTraining() {
     const row = document.getElementById(link.getAttribute("aria-controls"));
     row.scrollIntoView({block: "center"});
     row.querySelector("[data-set-action]").focus({preventScroll: true});
+  });
+  exerciseList.addEventListener("hold-state", event => {
+    if (event.detail === "running" || (event.detail === "paused" && !selected?.querySelector("[data-timer-action=pause]:not([hidden])"))) {
+      selected = event.target;
+    }
+    update();
   });
   exerciseList.addEventListener("cardio-running", event => {
     selected = event.target.querySelector(cardioFormSelector);
@@ -559,6 +568,14 @@ function initializeTraining() {
   log.addEventListener("click", () => {
     const button = selected?.querySelector("[data-set-action], [data-cardio-action]");
     if (!button) return current.click();
+    if (button.disabled) {
+      const control = selected.querySelector("[data-hold-timer]:not([hidden]) [data-timer-action]:not([hidden])");
+      if (control) {
+        control.scrollIntoView({block: "center"});
+        control.focus({preventScroll: true});
+      }
+      return;
+    }
     const bounds = button.getBoundingClientRect();
     if (bounds.bottom <= 0 || bounds.top >= dock.getBoundingClientRect().top) {
       selected.scrollIntoView({block: "center"});
@@ -662,5 +679,73 @@ function initializeRest() {
       start(rest);
     }
   }, true);
-  setInterval(() => { if (active && !bar.hidden) tick(); }, 500);
+  setInterval(() => {
+    if (!active || bar.hidden) return;
+    tick();
+    if (bar.hidden) document.dispatchEvent(new Event("rest-ended"));
+  }, 500);
+}
+
+function initializeHoldPreferences() {
+  const form = document.getElementById("hold-preferences");
+  const status = form.querySelector("[role=status]");
+  let enabled = form.elements.cues.defaultChecked;
+  let audio;
+  function enableAudio() {
+    try {
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") void audio.resume().catch(() => {});
+    } catch {
+      // Audio may be unavailable even when vibration works.
+    }
+  }
+
+  function cue(targetReached) {
+    if (!enabled) return;
+    try {
+      navigator.vibrate?.(targetReached ? [120, 80, 120] : 120);
+    } catch {
+      // Some mobile browsers restrict haptics.
+    }
+    if (!audio || audio.state !== "running") return;
+    const tone = audio.createOscillator();
+    const gain = audio.createGain();
+    tone.frequency.value = targetReached ? 880 : 550;
+    gain.gain.value = 0.12;
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
+    tone.connect(gain).connect(audio.destination);
+    tone.start();
+    tone.stop(audio.currentTime + 0.35);
+  }
+
+  document.addEventListener("hold-cue", event => cue(event.detail));
+  document.addEventListener("rest-ended", () => cue(true));
+  document.addEventListener("click", () => {
+    if (enabled) enableAudio();
+  });
+  form.addEventListener("change", () => status.textContent = "Unsaved");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (form.elements.cues.checked) enableAudio();
+    const body = new FormData(form);
+    for (const control of form.elements) control.disabled = true;
+    try {
+      const response = await fetch(form.action, {
+        method: "POST", body, headers: {Accept: "application/json"},
+      });
+      if (!response.ok) throw new Error();
+      const saved = await response.json();
+      enabled = saved.cues;
+      for (const field of exerciseList.querySelectorAll("[data-preparation]")) {
+        const useDefault = field.value === field.defaultValue;
+        field.defaultValue = saved.seconds;
+        if (useDefault) field.value = saved.seconds;
+      }
+      status.textContent = "Timer settings saved";
+    } catch {
+      status.textContent = "Could not save timer settings. Try again.";
+    } finally {
+      for (const control of form.elements) control.disabled = false;
+    }
+  });
 }

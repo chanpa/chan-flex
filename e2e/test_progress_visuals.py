@@ -101,6 +101,23 @@ async def test_progress_visuals(browser, browser_app, width, theme, tmp_path):
                 "fill", gold
             )
 
+            await star.focus()
+            await expect(
+                page.locator(".exercise-chart text").filter(has_text="62.0 kg")
+            ).to_be_visible()
+            await star.press("Enter")
+            row = page.get_by_role("row").and_(page.locator(":target"))
+            await expect(row).to_be_in_viewport()
+            await expect(row).to_contain_text("62")
+            selected = page.url
+            await row.get_by_role("link").click()
+            await expect(page).to_have_url(
+                f"{base}/sessions/{browser_app['current_session_id']}"
+            )
+            await page.go_back()
+            await expect(page).to_have_url(selected)
+            await expect(row).to_be_in_viewport()
+
 
 async def test_clustered_chart_dates(
     browser,

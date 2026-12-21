@@ -32,15 +32,25 @@ class WorkoutRepository:
             .selectinload(Exercise.muscles),
         )
 
-    async def can_review_targets(self, workout_id: str, user_id: str) -> bool:
-        query = owned_workouts(select(Workout.id), user_id).where(
-            Workout.id == workout_id,
+    def _editable_targets(self, user_id: str):
+        return owned_workouts(select(Workout, Program.name), user_id).where(
             Workout.session_listing.is_(None),
             Workout.is_archived.is_(False),
             or_(Workout.program_id.is_(None), Program.is_archived.is_(False)),
             Workout.exercises.any(),
         )
+
+    async def can_review_targets(self, workout_id: str, user_id: str) -> bool:
+        query = self._editable_targets(user_id).where(Workout.id == workout_id)
         return await self.session.scalar(query.exists().select())
+
+    async def resistance_options(self, user_id: str, exercise_id: str):
+        query = (
+            self._editable_targets(user_id)
+            .where(Workout.exercises.any(WorkoutExercise.exercise_id == exercise_id))
+            .order_by(Program.name, Workout.name)
+        )
+        return (await self.session.execute(query)).all()
 
     async def library(
         self,
