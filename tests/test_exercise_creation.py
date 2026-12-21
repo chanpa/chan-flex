@@ -1182,7 +1182,12 @@ async def test_discover_and_prescribe_official_hold(
             "/discover/exercises", params={"limit": 100, **params}
         )
         assert response.status_code == 200
-        return set(re.findall(r"<h2[^>]*>\s*([^<]+?)\s*</h2>", response.text))
+        cards = re.findall(r"<article\b.*?</article>", response.text, re.DOTALL)
+        return {
+            heading
+            for card in cards
+            for heading in re.findall(r"<h2[^>]*>\s*([^<]+?)\s*</h2>", card)
+        }
 
     assert await results(isometric=True) == HOLD_REQUIREMENTS.keys() | {
         "Plank",
@@ -1204,7 +1209,12 @@ async def test_discover_and_prescribe_official_hold(
         isometric=True,
         body_area="Lower leg",
     ) == {"Dumbbell Calf Raise Hold"}
-    assert not await results(tendon="Achilles", body_area="Knee")
+    empty = await client.get(
+        "/discover/exercises", params={"tendon": "Achilles", "body_area": "Knee"}
+    )
+    assert empty.status_code == 200
+    assert "No matches" in empty.text
+    assert "<article" not in empty.text
     for movement in HOLD_REQUIREMENTS:
         detail = (await client.get("/discover/exercises/" + official_id(movement))).text
         for label in (
