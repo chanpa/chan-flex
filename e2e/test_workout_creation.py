@@ -556,7 +556,9 @@ async def test_back_after_saving_populated_draft(browser, browser_app, kind, pri
         await editor.get_by_label("Equipment category").select_option("bodyweight")
         create = editor.get_by_role("button", name="Create Exercise")
         await create.click()
-        await expect(editor.get_by_role("alert")).to_contain_text("valid muscle")
+        await expect(editor.get_by_role("alert")).to_have_text(
+            "At least one muscle is required"
+        )
         await editor.locator('[data-region="chest"]').click()
         await create.click()
         await child.get_by_label("Reps").fill("11")

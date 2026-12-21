@@ -62,7 +62,7 @@ async def test_new_hold_returns_to_library_without_discover_filters(
     await page.locator("#strength_unit").select_option("seconds")
     await page.locator("select[name=category]").select_option("strength")
     await page.locator("select[name=equipment]").select_option("bodyweight")
-    await page.locator('select[name$="[muscle]"]').first.select_option("quads")
+    await page.locator('[data-region="quads"]').click()
     await page.get_by_role("button", name="Create Exercise").click()
     await expect(page).to_have_url(base + library)
     hold = page.get_by_role("heading", name="Personal Knee Hold")

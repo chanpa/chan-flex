@@ -1322,11 +1322,6 @@
       padding-bottom: calc(var(--spacing) * 5);
     }
   }
-  .sm\:pl-5 {
-    @media (width >= 40rem) {
-      padding-left: calc(var(--spacing) * 5);
-    }
-  }
   .sm\:text-2xl {
     @media (width >= 40rem) {
       font-size: var(--text-2xl);
@@ -6257,6 +6252,67 @@ html:has(#child-editor[open]) {
     flex: 1;
     justify-content: center;
   }
+}
+.personal-movement {
+  max-width: 780px;
+}
+article.personal-movement {
+  background: var(--card);
+  padding: clamp(10px,2.5vw,24px);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+.personal-movement .top-container {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.personal-movement #edit-exercise {
+  scroll-margin-block: 80px;
+}
+.personal-movement h1 {
+  font: 400 clamp(32px,4vw,50px)/1.12 Anton,Impact,sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -.02em;
+  margin: 12px 0;
+}
+.exercise-sheet .workout-muscle-map {
+  border-radius: 14px;
+  background: var(--surface);
+}
+.personal-movement .preview-body {
+  background: none;
+  padding: 0;
+}
+.personal-movement .preview-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.personal-movement .preview-actions :is(a,form button) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+#preview .exercise-sheet .preview-actions {
+  padding-block: 12px;
+}
+@media (max-width:480px) {
+  .personal-movement .preview-actions {
+    gap: 8px;
+  }
+  .personal-movement .preview-actions :is(a,form button) {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+}
+#preview .exercise-sheet .preview-actions :is(form,a) {
+  flex: 1;
+}
+#preview .exercise-sheet .preview-actions .btn-primary {
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 @property --tw-rotate-x {
   syntax: "*";

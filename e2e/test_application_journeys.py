@@ -1076,6 +1076,10 @@ async def test_create_and_inspect_private_exercise(browser, browser_app):
     await expect(page.get_by_role("link", name="▶ Watch Demo")).to_have_attribute(
         "href", "https://example.test/single-leg-rdl"
     )
+    await page.get_by_role("link", name="Edit Exercise", exact=True).click()
+    await expect(page.locator('textarea[name="instructions"]')).to_be_visible()
+    await page.get_by_text("Edit details").click()
+    await expect(page.locator('textarea[name="instructions"]')).to_be_hidden()
     await page.get_by_text("Edit details").click()
     await page.locator('textarea[name="instructions"]').fill("Slow hinge")
     await page.get_by_role("button", name="Save details").click()
@@ -1144,8 +1148,32 @@ async def test_create_and_inspect_private_exercise(browser, browser_app):
     await second_page.get_by_label("Reason").fill("Private feedback")
     await second_page.get_by_role("button", name="Submit private report").click()
     await expect(second_page.get_by_text("Report received")).to_be_visible()
+    await second_page.get_by_role("button", name="Copy to Library").click()
+    await expect(second_page.get_by_text("Private", exact=True)).to_be_visible()
+    copy_url = second_page.url
+    assert copy_url != draft
+    progress = second_page.get_by_role("link", name="Track personal progress")
+    archive_copy = second_page.get_by_role("button", name="Archive Exercise")
+    assert (
+        abs(
+            (await progress.bounding_box())["y"]
+            - (await archive_copy.bounding_box())["y"]
+        )
+        < 5
+    )
+    await archive_copy.click()
+    await second_page.goto(listing)
+    await second_page.get_by_role("button", name="Restore copy").click()
+    await expect(second_page).to_have_url(copy_url)
+    await second_page.goto(listing)
+    await second_page.get_by_role("link", name="Open copy").click()
+    await expect(second_page).to_have_url(copy_url)
     await page.goto(draft)
     await page.get_by_role("button", name="Withdraw Exercise").click()
+    await second_page.reload()
+    await expect(
+        second_page.get_by_text("Slow hinge", exact=False).first
+    ).to_be_visible()
     await second_page.goto(browser_app["base_url"] + "/programs/saved")
     await (
         second_page.get_by_role("navigation", name="Library destinations")
