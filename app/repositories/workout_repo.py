@@ -32,6 +32,16 @@ class WorkoutRepository:
             .selectinload(Exercise.muscles),
         )
 
+    async def can_review_targets(self, workout_id: str, user_id: str) -> bool:
+        query = owned_workouts(select(Workout.id), user_id).where(
+            Workout.id == workout_id,
+            Workout.session_listing.is_(None),
+            Workout.is_archived.is_(False),
+            or_(Workout.program_id.is_(None), Program.is_archived.is_(False)),
+            Workout.exercises.any(),
+        )
+        return await self.session.scalar(query.exists().select())
+
     async def library(
         self,
         user_id: str,

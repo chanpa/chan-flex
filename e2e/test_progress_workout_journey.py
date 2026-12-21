@@ -125,3 +125,33 @@ async def test_personal_records_agree_across_exercise_overview_and_finished_sess
     await page.goto(f"{base_url}/sessions/{session_id}")
     await expect(page.get_by_text("Personal record", exact=False).first).to_be_visible()
     await expect(page.get_by_text("Training volume", exact=False).first).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_review_next_targets(browser, browser_app, width):
+    page = await browser.new_page(viewport={"width": width, "height": 844})
+    base = browser_app["base_url"]
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
+    )
+    await page.goto(f"{base}/sessions/{browser_app['current_session_id']}")
+    await page.get_by_role("link", name="Next targets").click()
+    await expect(page.locator("main")).to_contain_text("11 @ 62 kg")
+    await page.get_by_label("Reps").first.fill("9")
+    await page.get_by_role("button", name="Review changes").click()
+    await expect(page.locator("main")).to_contain_text("1 × 9 reps")
+    await page.get_by_role("button", name="Back", exact=True).click()
+    await expect(page.get_by_label("Reps").first).to_have_value("9")
+    await page.get_by_role("link", name="Cancel").click()
+    await page.get_by_role("link", name="Next targets").click()
+    await expect(page.get_by_label("Reps").first).to_have_value("8")
+    await page.get_by_label("Weight · kg").first.fill("1.125")
+    await page.get_by_role("button", name="+2.5 kg").first.click()
+    await page.get_by_role("button", name="Review changes").click()
+    await page.get_by_role("button", name="Apply changes").click()
+    await page.get_by_role("link", name="Next targets").click()
+    await expect(page.get_by_label("Weight · kg").first).to_have_value("3.625")
+    await page.get_by_label("Weight · kg").first.fill("")
+    await page.get_by_role("button", name="Review changes").click()
+    await page.get_by_role("button", name="Apply changes").click()
+    await page.close()

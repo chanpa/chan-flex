@@ -1901,3 +1901,11 @@ html:has(#child-editor[open]) { overflow:hidden; }
 .cardio-entry summary { padding-block: 12px; }
 .cardio-entry input { font-size: 18px; font-weight: bold; }
 .cardio-entry [data-cardio-fields] h3 { font-size: 18px; }
+
+/* Future target review */
+.next-targets { overflow-wrap: anywhere; }
+.next-targets summary { cursor:pointer; font-size:1.125rem; }
+.next-targets summary span { font-size:1rem; margin-left:1.1rem; }
+.next-targets .input-field { display:block; margin-top:.375rem; scroll-margin-block:96px; }
+.next-targets .mobile-actions { padding-bottom:calc(.75rem + env(safe-area-inset-bottom)); }
+.next-targets button:disabled { opacity:.55; cursor:default; }
