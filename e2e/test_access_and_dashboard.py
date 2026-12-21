@@ -72,6 +72,7 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
     await expect(page.locator("html")).to_have_class("light")
     await page.set_viewport_size({"width": 390, "height": 844})
     await (await open_account_theme_switch(page)).click()
+    await page.keyboard.press("Escape")
     mobile_menu = page.get_by_role("navigation", name="Main")
     for link in await mobile_menu.get_by_role("link").all():
         bounds = await link.bounding_box()
@@ -322,9 +323,11 @@ async def test_theme_and_account_keyboard_navigation(browser, browser_app, width
     await page.get_by_role("button", name="Switch to light mode").click()
     await expect(zone).to_have_value("Asia/Tokyo")
     await trigger.press("Enter")
-    await expect(page.get_by_role("button", name="Switch to dark mode")).to_have_count(
-        2
-    )
+    await expect(
+        page.get_by_role("dialog").get_by_role("button", name="Switch to dark mode")
+    ).to_be_visible()
+    await page.keyboard.press("Escape")
+    await expect(page.get_by_role("button", name="Switch to dark mode")).to_be_visible()
     await page.reload()
     await expect(page.locator("body")).to_have_css(
         "background-color", "rgb(241, 244, 241)"
@@ -368,3 +371,24 @@ async def test_featured_workout_and_current_schedule(browser, browser_app):
     await expect(sheet.get_by_label("Monday")).to_be_focused()
     await sheet.get_by_role("button", name="Clear schedule").click()
     await expect(card.get_by_label("Monday, Browser Test Workout")).to_have_count(0)
+
+
+async def test_account_links_without_javascript(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await browser.new_page(
+        java_script_enabled=False, viewport={"width": 320, "height": 568}
+    )
+    await page.goto(base)
+    await page.get_by_role("link", name="Sign in with Google").click()
+    await page.get_by_title("Change weekly goal").click()
+    await expect(page).to_have_url(base + "/settings#weekly-goal")
+    await page.get_by_label("Weekly goal", exact=True).select_option("5")
+    await page.get_by_role("button", name="Save weekly goal").click()
+    await expect(page.get_by_title("Change weekly goal")).to_have_accessible_name(
+        "0 of 5 sessions. Change weekly goal"
+    )
+    await page.goto(base + "/unavailable")
+    await page.locator("summary.account-menu-trigger").click()
+    await page.get_by_role("link", name="Settings", exact=True).click()
+    await expect(page.get_by_label("Time zone")).to_be_visible()
+    await page.context.close()

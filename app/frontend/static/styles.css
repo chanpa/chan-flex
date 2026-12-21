@@ -7513,6 +7513,157 @@ html:has(.session-sheet[open]) {
   display: flex;
   margin: 24px auto;
 }
+html:has(.account-sheet[open]) {
+  overflow: hidden;
+}
+.account-sheet {
+  margin: auto;
+  width: min(94vw,520px);
+  max-width: 94vw;
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--card);
+  border-radius: 17px;
+  border: 1px solid var(--panel-border);
+}
+.account-sheet::backdrop {
+  background: var(--backdrop);
+  backdrop-filter: blur(5px);
+}
+.account-sheet > div {
+  padding: clamp(16px,4vw,24px);
+}
+.account-heading, .account-sheet label, .account-links .menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.account-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.account-heading h2 {
+  font-size: 26px;
+  font-weight: bold;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.account-heading button {
+  background: var(--soft);
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 24px;
+}
+.account-zone {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.account-zone a {
+  color: var(--accent);
+  font-weight: bold;
+}
+.account-links .menu-item {
+  padding: 14px 0;
+  font-size: 16px;
+  gap: 12px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.account-links .menu-item svg {
+  display: block;
+  flex: none;
+  color: var(--accent);
+  background: var(--soft);
+  width: 46px;
+  height: 46px;
+  padding: 12px;
+  border-radius: 12px;
+}
+.account-links .theme-swatch {
+  width: 38px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: 8px;
+  flex: none;
+  background: light-dark(#171a1c, white);
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+}
+.account-links .theme-swatch::before, .account-links .theme-swatch::after {
+  content: "";
+  height: 4px;
+  width: 80%;
+  border-radius: 4px;
+  background: light-dark(white,#1d2723);
+}
+.account-links .theme-swatch::after {
+  width: 54%;
+  background: light-dark(var(--lime),#478724);
+}
+.account-links a.menu-item::after {
+  content: "›";
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 22px;
+}
+.account-links .account-menu-logout {
+  border: none;
+  font-weight: bold;
+  padding-bottom: 0;
+}
+.account-sheet small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+.account-sheet > div > form:not([hidden]) {
+  display: grid;
+  gap: 14px;
+}
+.account-sheet label {
+  font-weight: bold;
+  font-size: 15px;
+  min-height: 42px;
+}
+.account-sheet label:has(select) {
+  display: grid;
+  gap: 7px;
+}
+.account-sheet select {
+  background: var(--field);
+  border: 1px solid var(--field-edge);
+  border-radius: 10px;
+  padding: 0 12px;
+  min-height: 46px;
+  font-weight: 500;
+  font-size: 16px;
+}
+.account-sheet input {
+  accent-color: var(--accent);
+  width: 19px;
+  height: 19px;
+}
+.account-sheet [role=alert] {
+  color: var(--red);
+}
+.preference-toast:not(:empty) {
+  position: fixed;
+  z-index: 100;
+  bottom: calc(90px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--card);
+  border-radius: 30px;
+  padding: 12px 20px;
+  white-space: nowrap;
+}
 .routine-cover {
   gap: 12px;
   overflow-wrap: anywhere;
