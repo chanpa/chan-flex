@@ -162,6 +162,10 @@ async def test_private_workout_alternative_requires_current_consent(
     form["preview_digest"] = digest(await client.post(url + "/preview", data=details))
     result = await client.post(url, data=form)
     public = (await client.get(result.headers["location"])).text
+    personal = compact_html((await client.get(f"/workouts/{workout.id}")).text)
+    assert 'href="/static/anatomy.svg#chest" style="fill: #facc15"' in personal
+    assert "Includes all alternatives" in public
+    assert "Show names" in public
     assert 'href="/static/anatomy.svg#chest" style="fill: #ef4444"' in compact_html(
         public
     )

@@ -26,7 +26,16 @@
                     <h3
                         class="display text-xl sm:text-2xl font-bold leading-tight"
                     >
-                        {{ item.name }}
+                        {% if item.exercise and item.exercise.id %}
+                            <a
+                                data-preview-link
+                                class="accent-text"
+                                href="/discover/exercises/{{ item.exercise.id }}?from_workout=true"
+                                >{{ item.name }}</a
+                            >
+                        {% else %}
+                            {{ item.name }}
+                        {% endif %}
                     </h3>
                     {% if item.exercise and item.exercise.author %}
                         <p class="text-muted text-sm mt-1">

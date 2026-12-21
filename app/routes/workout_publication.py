@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.program import SavedWorkout
-from app.db.models import CommunityReport, User
+from app.db.models import CommunityReport, User, Workout
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.routes.library import library_search_suffix, matches_search
@@ -25,7 +25,7 @@ from app.services.workout_publication import (
     fits_workout,
     matches_listing,
 )
-from app.services.workout_views import published_muscle_colors
+from app.services.workout_views import published_muscles
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
 catalog_router = APIRouter(tags=["discover"])
@@ -137,6 +137,16 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
     )
     workout = published_workouts(listing.snapshot)[0]
     programs = await ProgramRepository(db).get_all_for_user(current_user.id)
+    copies = await db.execute(
+        select(Workout.id, Workout.name)
+        .where(
+            Workout.library_user_id == current_user.id,
+            Workout.session_listing.is_(None),
+            Workout.is_archived.is_(False),
+            Workout.catalog_origin["id"].as_string() == listing_id,
+        )
+        .order_by(Workout.name, Workout.id)
+    )
     return render(
         request,
         "workouts/publication.html",
@@ -144,12 +154,13 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
             **filters(request),
             "from_published": from_published,
             "programs": programs,
+            "copies": copies.all(),
             "matches": await publications.scheduled(
                 listing_id, programs, current_user.timezone
             ),
             "saved": await publications.bookmark(listing_id),
             "workout": workout,
-            "muscle_colors": published_muscle_colors(workout),
+            **published_muscles(workout),
             "fits": fits_workout(workout, request.query_params.get("setup")),
             "snapshot": listing.snapshot,
             "retired": await retired_choice(db, listing.snapshot)

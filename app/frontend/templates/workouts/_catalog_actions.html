@@ -1,4 +1,3 @@
-{% set path = "/discover/workouts/" ~ listing.id %}
 <section
     aria-label="Workout actions"
     class="border border-theme mt-6 px-4 sm:px-6"
@@ -33,22 +32,7 @@
             copying are unavailable until the author replaces it or the Exercise
             returns.
         </p>
-    {% elif workout.positions %}
-        <form class="workout-action" method="post" action="{{ path }}/start">
-            <input
-                type="hidden"
-                name="revision"
-                value="{{ listing.revision }}"
-            />
-            <div>
-                <h2>Independent session</h2>
-                <p>Your Program schedule stays the same.</p>
-            </div>
-            <button class="btn-primary">
-                {{ 'Train independently' if matches else 'Start workout' }}
-            </button>
-        </form>
-    {% else %}
+    {% elif not workout.positions %}
         <p class="py-5">No Exercises to start.</p>
     {% endif %}
     {% if programs and not retired %}
@@ -98,22 +82,21 @@
             >
         </div>
     {% endif %}
-    {% set own_listing = listing.author_id == current_user.id %}
-    {% if not own_listing or saved %}
-        <form
-            class="workout-action"
-            method="post"
-            action="{{ path }}/{{ 'unsave' if saved else 'save' }}{{ suffix }}"
-        >
-            <div>
-                <h2>{{ 'Saved in Library' if saved else 'Bookmark' }}</h2>
-                <p>Follow updates in your Saved Workouts.</p>
+    {% for copy in copies %}
+        <div class="workout-action" role="group" aria-label="{{ copy.name }}">
+            <h2>{{ copy.name }}</h2>
+            <div class="flex flex-wrap gap-3">
+                <a class="btn-ghost" href="/workouts/{{ copy.id }}"
+                    >Open existing copy</a
+                >
+                <a
+                    class="btn-ghost"
+                    href="/progress/workouts?workout_id={{ copy.id }}&amp;return_to=%2Fworkouts%2F{{ copy.id }}"
+                    >Workout Progress</a
+                >
             </div>
-            <button class="btn-ghost">
-                {{ 'Remove bookmark' if saved else 'Save for later' }}
-            </button>
-        </form>
-    {% endif %}
+        </div>
+    {% endfor %}
     {% if own_listing %}
         {% if listing.source_workout_id %}
             <div class="workout-action">
@@ -126,7 +109,12 @@
             </div>
         {% endif %}
     {% elif not retired %}
-        <form class="workout-action" method="post" action="{{ path }}/copy">
+        <form
+            id="personal-copy"
+            class="workout-action"
+            method="post"
+            action="{{ path }}/copy"
+        >
             <input
                 type="hidden"
                 name="revision"
@@ -136,7 +124,6 @@
                 <h2>Personal copy</h2>
                 <p>Save a private version you can edit in your Library.</p>
             </div>
-            <button class="btn-ghost">Create personal copy</button>
         </form>
     {% endif %}
 </section>

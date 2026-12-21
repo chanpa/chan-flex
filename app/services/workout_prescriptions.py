@@ -186,6 +186,17 @@ def preselect_choices(
     groups = {
         option["workout_exercise_id"]: key for key, option in _pending_options(session)
     }
+    for option in preferred_options(groups, history, exercises, setup).values():
+        choose_occurrence(session, option, preselected=True)
+
+
+def preferred_options(
+    groups: dict[str, str],
+    history: list[tuple[str, list[str]]],
+    exercises: list[WorkoutExercise],
+    setup: str | None,
+) -> dict[str, str]:
+    """Resolve each alternative group for both the preview and Session."""
     defaults = {}
     compatible = set()
     if setup:
@@ -209,8 +220,7 @@ def preselect_choices(
                 if groups.get(key) == group and (not setup or key in compatible):
                     defaults[group] = key
                 break
-    for option in defaults.values():
-        choose_occurrence(session, option, preselected=True)
+    return defaults
 
 
 def choose_occurrence(

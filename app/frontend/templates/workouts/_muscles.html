@@ -1,0 +1,27 @@
+{% if muscle_colors %}
+    <div class="workout-anatomy">
+        {% include "components/anatomy_card.html" %}
+        {% if workout.positions is defined %}
+            {% if workout.options()|length > workout.positions|length %}
+                <p class="text-muted text-sm">Includes all alternatives</p>
+            {% endif %}
+        {% elif workout.position_count < workout.exercises|length %}
+            <p class="text-muted text-sm">
+                Preferred or first choice at each position
+            </p>
+        {% endif %}
+        <details>
+            <summary class="cursor-pointer font-bold py-3 accent-text">
+                <span>Show names</span><span>Hide names</span>
+            </summary>
+            <dl>
+                {% for role,names in role_names.items() %}
+                    <dt class="font-bold">{{ role|title }}</dt>
+                    <dd class="text-muted">
+                        {{ names|join(", ")|replace("_"," ")|title or "—" }}
+                    </dd>
+                {% endfor %}
+            </dl>
+        </details>
+    </div>
+{% endif %}

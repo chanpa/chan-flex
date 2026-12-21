@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.db.models import User, CommunityReport, Exercise
 from app.db.models.exercise import (
+    ExerciseMuscle,
     SavedExercise,
     ActivityType,
     Equipment,
@@ -19,6 +20,7 @@ from app.db.models.exercise import (
     MuscleRole,
 )
 from app.dependencies import get_db, require_current_user
+from app.exercise_catalog import DEFAULT_EXERCISES_BY_ID
 from app.frontend import render
 from app.routes.library import library_search_suffix, matches_search
 from app.routes.archives import archive_redirect
@@ -263,6 +265,23 @@ async def preview_exercise(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
+    # A published Official option carries its reserved ID, even on installations
+    # with a different local binding or where it has not yet been installed.
+    definition = DEFAULT_EXERCISES_BY_ID.get(exercise_id)
+    if definition and request.query_params.get("from_workout") == "true":
+        binding = await db.scalar(
+            select(Exercise.id).where(
+                Exercise.official_key == definition["official_key"]
+            )
+        )
+        if binding is None:
+            data = definition.copy()
+            data.setdefault("exercise_type", ExerciseType.STRENGTH)
+            data.setdefault("strength_unit", "reps")
+            muscles = [ExerciseMuscle(**row) for row in data.pop("muscles")]
+            preview = Exercise(**data, muscles=muscles, is_shared=True)
+            return _detail(request, current_user, preview, uninstalled=True)
+        exercise_id = binding
     exercise = await _active_catalog_exercise(db, exercise_id)
     key = (current_user.id, exercise_id)
     return _detail(
@@ -288,6 +307,7 @@ def _detail(
     listing=None,
     draft=None,
     edit_error=None,
+    uninstalled=False,
 ):
     from_published = (
         request.query_params.get("from_published") == "true"
@@ -313,6 +333,7 @@ def _detail(
         status_code=422 if error or edit_error else 200,
         context={
             "exercise": exercise,
+            "uninstalled": uninstalled,
             "listing": listing,
             "from_published": from_published,
             "saved": saved,

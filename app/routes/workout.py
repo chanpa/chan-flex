@@ -15,6 +15,7 @@ from app.routes.library import matches_search
 from app.routes.archives import archive_redirect
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
+from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
 from app.schemas.workout import WorkoutSubmission
 from app.services.activity_types import Measurement, measurement_display
@@ -33,7 +34,7 @@ from app.services.workout_views import (
     build_add_exercise_form,
     build_edit_exercise_form,
     build_prescription_rows,
-    build_workout_muscle_colors,
+    personal_muscles,
 )
 
 router = APIRouter(prefix="/workouts", tags=["workouts"])
@@ -192,7 +193,11 @@ async def _render_workout_detail(
                 and w.reminder["rule"]["mode"] != "manual"
                 and w.exercises
             ]
-    muscle_colors = build_workout_muscle_colors(workout.exercises)
+    performed = []
+    if workout.position_count < len(workout.exercises):
+        performed = await SessionRepository(db).performed_options(
+            current_user.id, workout.id
+        )
     history = WorkoutHistory(db)
     exercise_progress = await history.workout_progress(workout, current_user.id)
     cardio_progress = await history.workout_cardio_progress(
@@ -210,7 +215,9 @@ async def _render_workout_detail(
             "default_scope": scope,
             "weekdays": WEEKDAYS,
             "placements": placements,
-            "muscle_colors": muscle_colors,
+            **personal_muscles(
+                workout, performed, program.equipment_setup if program else None
+            ),
             "prescription_rows": build_prescription_rows(workout.exercises),
             "exercise_progress": exercise_progress,
             "cardio_progress": cardio_progress,

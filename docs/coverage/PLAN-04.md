@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+For #366, `test_workout_preview_alternatives` checks the attribution, totals, side, rest, equipment, notes and instructions at 390 and 1280 px. `test_catalog_workout_actions` bookmarks a filtered result, opens it from Saved, creates and renames a copy, checks the original title, and follows Progress and Open existing copy to that specific copy. It adds two Program placements with separate schedules.
+
+Compared the Shoulder Press and Raises preview with the pinned Workout preview in light and dark Chromium at 320 × 568, 390 × 844 and 1280 × 900. Production keeps the filtered breadcrumb, revision, full instructions and equipment, so fewer rows fit above the fold. The title, Back, Copy and Start remain reachable as the prescription scrolls. A short-phone comparison exposed a clipped Close control, now covered by `test_nested_workout_exercise_return`.
+
 `test_reuse_workout_and_review_library_changes` measures the space between Save to Library, the source link, Review source changes and Edit Workout at 390px and 1280px. It checks the source link uses just the Library source label and the review shows the copied revision.
 
 `test_supplementary_workout_settings` checks Start is fully in view above settings and follows + Add Exercise to the search field at both widths. A local Chromium check with a four-Exercise, five-set Supplementary Workout verified the role and totals together in both themes and no horizontal scrolling from 320px to 1280px.
