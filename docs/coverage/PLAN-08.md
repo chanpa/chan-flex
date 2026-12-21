@@ -2,13 +2,15 @@
 
 ## Current browser evidence
 
+For #364, `test_discover_source_bookmark_and_position` checks source switches and persistent bookmark controls in both catalogs at 390 and 1280 px. Compared Programs, Workouts and the Program filters in light and dark at both widths. The production dialog scrolls to accommodate multiple goals, equipment choices and the setup inventory. Search submits with Enter or the search button and counts reflect the submitted query.
+
 `test_workout_preview_alternatives` opens Beginner 5×5 A and verifies the uppercase Library heading sizes, three Exercise positions and 15 sets counting each position once, author, revision and notes. It checks that the anatomy card shows primary quadriceps below the heading on a phone and beside it on desktop, without horizontal overflow.
 
 `test_program_preview_alternatives` checks that Classic Body-Part Split starts collapsed and Enter opens and closes Chest. It checks that Beginner 5×5 has two independently expandable numbered Workout cards with names and counts, each containing three inset Exercise cards with a distinct background. It checks that the preview restarts Exercise numbering for each Workout, compares squat options side by side at 1280px and stacked at 390px, and expands the instructions without horizontal overflow.
 
 `test_workout_preview_alternatives` compares the two shoulder presses side by side at 1280px and stacked at 390px. It checks the targets, distinct rest periods, equipment, coaching note and demo links, expands four numbered steps and checks the list uses the full option width without horizontal overflow.
 
-`test_catalog_workout_actions` checks the Discover Workout grid has one column at 390px and two at 1280px, retains Chan Flex credit and opens a filtered preview. It checks all five controls fit the viewport with at least 12px between consecutive controls, then starts independently, bookmarks, copies and adds the Workout to a Program.
+`test_catalog_workout_actions` checks the Discover Workout grid has one column at 390px and three at 1280px, retains Chan Flex credit and opens a filtered preview. It checks all five controls fit the viewport with at least 12px between consecutive controls, then starts independently, bookmarks, copies and adds the Workout to a Program.
 
 `test_official_program_discovery_from_programs` opens the Supplementary list with new and existing accounts at both widths.
 

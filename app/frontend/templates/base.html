@@ -120,6 +120,12 @@
                 {% endif %}
             </div>
         </header>
+        {% set library_term = request.query_params.get("search", "") %}
+        {% set library_suffix = "?search=" ~ library_term|urlencode if library_term else "" %}
+        {% set library_append = "&search=" ~ library_term|urlencode if library_term else "" %}
+        {% macro library_return(identity) -%}
+            {{ library_suffix ~ "#item-" ~ identity if library_suffix else "" }}
+        {%- endmacro %}
         <main class="py-6 sm:py-10">{% block content %}{% endblock %}</main>
 
         <script>

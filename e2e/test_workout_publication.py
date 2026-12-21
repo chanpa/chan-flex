@@ -129,6 +129,7 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
 
     await page.goto(base + "/discover/workouts")
     await page.get_by_label("Search Workouts").fill("Chan Flex")
+    await page.get_by_role("button", name="Filters", exact=True).click()
     await page.get_by_role("combobox", name="Source").select_option("official")
     await page.get_by_label("Equipment setup").select_option("dumbbell")
     await button("Apply filters").click()
@@ -137,8 +138,8 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
     result = page.locator(f'a[href^="{listing}?"]')
     await expect(result).to_contain_text("Chan Flex")
     assert await result.evaluate(
-        "a => getComputedStyle(a.parentElement).gridTemplateColumns.split(' ').length"
-    ) == (1 if width == 390 else 2)
+        "a => getComputedStyle(a.closest('#catalog')).gridTemplateColumns.split(' ').length"
+    ) == (1 if width == 390 else 3)
     await page.locator(f'a[href^="{listing}?"]').click()
     preview = page.url
     await expect(page.get_by_text("Fits Dumbbell setup")).to_be_visible()
@@ -245,6 +246,7 @@ async def test_tendon_discovery(browser, browser_app, width):
     )
     await page.goto(base + "/discover/workouts")
     await page.get_by_label("Search Workouts").fill("Tendon")
+    await page.get_by_role("button", name="Filters", exact=True).click()
     await page.get_by_label("Equipment setup").select_option("bodyweight")
     await page.get_by_role("button", name="Apply filters").click()
     results = page.url

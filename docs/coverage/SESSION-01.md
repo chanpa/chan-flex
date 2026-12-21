@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_dashboard_trains_across_two_programs` checks that starting the current placement again returns to the same Session and starting a different one offers Resume.
+
 `test_dashboard_visit` resumes the original URL after leaving the page and sees one Active Session.
 
 `test_switch_between_same_name_walks` starts with shared and private Outdoor Walking alternatives at 390 px. It checks distinct button names, selects the shared walk, switches to the private walk, reloads and switches back. Each selection links to the corresponding Exercise from Workout detail.
@@ -13,6 +15,8 @@
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+`test_dashboard_bookmark_keeps_active_session_and_next_workout` checks Current also puts Resume before training choices. `test_standalone_progress_across_local_weeks` verifies that the same Resume URL and two saved efforts from mixed training appear on both pages.
 
 `test_private_visit_keeps_selected_day_across_retry` checks a conflicting start, repeated handoff requests and access by another user.
 

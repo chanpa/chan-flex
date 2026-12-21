@@ -1,6 +1,6 @@
 {% from "components/collections.html" import tabs, creation_action %}
 {% set collection = (content_type or "Programs") if destination in ("Saved", "Published") else destination %}
-<div class="tab-heading">
+<div class="tab-heading library-heading">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
         / <a href="/programs">Library</a> /
         <span class="breadcrumb-active" aria-current="page"

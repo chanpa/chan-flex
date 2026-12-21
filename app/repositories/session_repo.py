@@ -329,15 +329,20 @@ class SessionRepository:
             for program_id, workout_id, finished_at in rows
         }
 
-    async def get_active_for_user(self, user_id: str) -> list[WorkoutSession]:
+    async def get_active_for_user(
+        self, user_id: str, *, with_progress: bool = False
+    ) -> list[WorkoutSession]:
+        query = select(WorkoutSession).options(selectinload(WorkoutSession.workout))
+        if with_progress:
+            query = query.options(
+                selectinload(WorkoutSession.sets),
+                selectinload(WorkoutSession.cardio_results),
+            )
         result = await self.session.scalars(
-            select(WorkoutSession)
-            .options(selectinload(WorkoutSession.workout))
-            .where(
+            query.where(
                 WorkoutSession.user_id == user_id,
                 WorkoutSession.finished_at.is_(None),
-            )
-            .order_by(WorkoutSession.started_at.desc(), WorkoutSession.id)
+            ).order_by(WorkoutSession.started_at.desc(), WorkoutSession.id)
         )
         return list(result)
 

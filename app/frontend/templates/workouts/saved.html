@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Saved Workouts — ChanFlex{% endblock %}
 {% block content %}
-    {% from "components/collections.html" import empty_library %}
+    {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Saved' %}
     {% set content_type = 'Workouts' %}
     {% include "programs/_navigation.html" %}
+    {{ library_search(request, "Workouts", workouts|length) }}
     {% if workouts %}
         <div class="library-grid">
             {% for listing in workouts %}
-                <article class="library-card">
+                <article class="library-card library-photo">
                     <h2 class="display">
                         {{ listing.snapshot.workouts[0].name }}
                     </h2>
@@ -20,13 +21,14 @@
                         {% if not listing.withdrawn %}
                             <a
                                 class="btn-ghost"
-                                href="/discover/workouts/{{ listing.id }}?from_saved=true"
+                                id="item-{{ listing.id }}"
+                                href="/discover/workouts/{{ listing.id }}?from_saved=true{{ library_append }}"
                                 >View Workout</a
                             >
                         {% endif %}
                         <form
                             method="post"
-                            action="/discover/workouts/{{ listing.id }}/unsave?from_saved=true"
+                            action="/discover/workouts/{{ listing.id }}/unsave?from_saved=true{{ library_append }}"
                         >
                             <button class="btn-ghost">Remove bookmark</button>
                         </form>
@@ -35,6 +37,6 @@
             {% endfor %}
         </div>
     {% else %}
-        {{ empty_library("Workouts", "Saved") }}
+        {{ empty_library("Workouts", "Saved", library_term) }}
     {% endif %}
 {% endblock %}

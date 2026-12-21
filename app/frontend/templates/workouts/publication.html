@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
 {% block content %}
-    {% set back = "/workouts/published" if from_published else "/workouts/saved" if filters.from_saved else "/discover/workouts" ~ suffix %}
+    {% set back = "/workouts/published" ~ library_return(listing.id) if from_published else "/workouts/saved" ~ library_return(listing.id) if filters.from_saved else "/discover/workouts" ~ suffix %}
     <div class="top-container flex-wrap gap-3">
         <nav class="breadcrumbs min-w-0" aria-label="Breadcrumb">
             {% if from_published or filters.from_saved %}

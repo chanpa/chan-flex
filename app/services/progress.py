@@ -213,11 +213,17 @@ class ProgressService:
                 qualifying_finish(user_id),
             )
         )
+        dates = [_local_date(finish, zone_name) for finish in finishes]
+        weeks = Counter(day - timedelta(days=day.weekday()) for day in dates)
+        monday = today - timedelta(days=today.weekday())
+        trend = [
+            (start, weeks[start])
+            for start in (monday - timedelta(weeks=i) for i in reversed(range(8)))
+        ]
         return {
             "timezone_name": zone_name,
-            **_activity_calendar(
-                (_local_date(finish, zone_name) for finish in finishes), today
-            ),
+            "weekly_trend": trend,
+            **_activity_calendar(dates, today),
         }
 
     async def get_overview(

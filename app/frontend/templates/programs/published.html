@@ -1,11 +1,12 @@
 {% extends "base.html" %}{% block title %}Published Programs — ChanFlex{% endblock %}{% block content %}
-    {% from "components/collections.html" import empty_library %}
+    {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Published' %}
     {% include "programs/_navigation.html" %}
+    {{ library_search(request, "Programs", listings|length) }}
     {% if listings %}
         <div class="library-grid">
             {% for listing in listings %}
-                <article class="library-card">
+                <article class="library-card library-photo">
                     <div
                         class="flex flex-wrap items-start justify-between gap-3"
                     >
@@ -45,14 +46,15 @@
                         {% if listing.source_program_id %}
                             <a
                                 class="btn-primary text-center"
-                                href="/programs/{{ listing.source_program_id }}/publish"
+                                href="/programs/{{ listing.source_program_id }}/publish{{ library_suffix }}"
                                 >{{ 'Review and republish' if listing.withdrawn else 'Preview update' }}</a
                             >
                         {% endif %}
                         {% if not listing.withdrawn %}
                             <a
                                 class="btn-ghost text-center"
-                                href="/discover/programs/{{ listing.id }}?from_published=true"
+                                id="item-{{ listing.id }}"
+                                href="/discover/programs/{{ listing.id }}?from_published=true{{ library_append }}"
                                 >View public listing</a
                             >
                             <form
@@ -74,6 +76,6 @@
             {% endfor %}
         </div>
     {% else %}
-        {{ empty_library("Programs", "Published") }}
+        {{ empty_library("Programs", "Published", library_term) }}
     {% endif %}
 {% endblock %}

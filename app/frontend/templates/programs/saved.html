@@ -1,20 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Saved Programs — ChanFlex{% endblock %}
 {% block content %}
-    {% from "components/collections.html" import empty_library %}
+    {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Saved' %}
     {% include "programs/_navigation.html" %}
+    {{ library_search(request, "Programs", listings|length + unavailable|length) }}
 
     {% if listings %}
         {% include "programs/_catalog_cards.html" %}
     {% elif not unavailable %}
-        {{ empty_library("Programs", "Saved") }}
+        {{ empty_library("Programs", "Saved", library_term) }}
     {% endif %}
     {% if unavailable %}
         <h2 class="display text-xl font-bold mt-6">Unavailable</h2>
         <ul class="divide-y divide-theme">
             {% for listing in unavailable %}
-                <li class="flex items-center justify-between gap-4 py-4">
+                <li
+                    class="flex flex-wrap wrap-anywhere items-center justify-between gap-4 py-4"
+                >
                     <span
                         ><strong>{{ listing.name }}</strong>
                         <span class="text-muted"
@@ -23,7 +26,7 @@
                     >
                     <form
                         method="post"
-                        action="/discover/programs/{{ listing.id }}/unsave"
+                        action="/discover/programs/{{ listing.id }}/unsave{{ library_suffix }}"
                     >
                         <button class="btn-ghost" type="submit">Remove</button>
                     </form>

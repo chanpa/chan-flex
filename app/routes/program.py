@@ -11,6 +11,7 @@ from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.routes.archives import archive_redirect
+from app.routes.library import library_search_suffix, matches_search
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
@@ -39,6 +40,8 @@ from app.services.program_lifecycle import (
     PauseAction,
     ProgramLifecycle,
 )
+from app.services import visits
+from app.services.dashboard import DashboardService
 from app.services.program_restart import ProgramRestart
 from app.services.timezones import local_today
 
@@ -57,6 +60,19 @@ async def list_programs(
     if archived:
         return archive_redirect(request, "/programs/archived")
     archived = request.url.path.endswith("/archived")
+    if not archived:
+        choices = await DashboardService(db).training_choices(
+            current_user.id, current_user.timezone
+        )
+        choices["weekdays"] = WEEKDAYS
+        choices["visit"] = await visits.read(db, current_user.id)
+        return render(
+            request,
+            "programs/current.html",
+            choices,
+            current_user=current_user,
+            active_page="library",
+        )
     programs = await ProgramRepository(db).get_all_for_user(
         current_user.id, archived=archived
     )
@@ -65,11 +81,13 @@ async def list_programs(
         request,
         "programs/list.html",
         {
-            "programs": programs,
+            "programs": [
+                item
+                for item in programs
+                if matches_search(request, item.name, item.description)
+            ],
             "archived": archived,
-            "outcomes": await ProgramRepository(db).latest_outcomes(current_user.id)
-            if archived
-            else {},
+            "outcomes": await ProgramRepository(db).latest_outcomes(current_user.id),
         },
         current_user=current_user,
         active_page="library",
@@ -91,7 +109,11 @@ async def created_programs(
         request,
         "programs/list.html",
         {
-            "programs": programs,
+            "programs": [
+                item
+                for item in programs
+                if matches_search(request, item.name, item.description)
+            ],
             "created": True,
             "publications": publications,
         },
@@ -125,8 +147,16 @@ async def saved_programs(
         request,
         "programs/saved.html",
         {
-            "listings": saved_listings,
-            "unavailable": unavailable,
+            "listings": [
+                item
+                for item in saved_listings
+                if matches_search(request, item.name, item.author, item.description)
+            ],
+            "unavailable": [
+                item
+                for item in unavailable
+                if matches_search(request, item.name, item.display_name)
+            ],
             "query_suffix": "?from_saved=true",
             "sources": {"official": "Official", "community": "Community"},
         },
@@ -148,15 +178,7 @@ async def discover_programs(
         {item.duration_weeks for item in catalog if item.duration_weeks is not None}
     )
     filter_choices = (
-        (
-            "source",
-            "Source",
-            [
-                (key, label)
-                for key, label in sources.items()
-                if any(item.source == key for item in catalog)
-            ],
-        ),
+        ("source", "Source", sources.items()),
         ("setup", "Equipment setup", SETUP_LABELS.items()),
         ("experience", "Experience", EXPERIENCE.items()),
         ("frequency", "Sessions per week", [(str(n), n) for n in range(1, 8)]),
@@ -173,6 +195,9 @@ async def discover_programs(
         request,
         "programs/discover.html",
         {
+            "saved_ids": set(
+                await SavedProgramRepository(db).listing_ids(current_user.id)
+            ),
             "listings": [item for item in catalog if filters.matches(item)],
             "query_suffix": catalog_query_suffix(request),
             "filters": filters,
@@ -267,7 +292,7 @@ async def unsave_program(
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
     if not public:
-        return RedirectResponse("/programs/saved", 303)
+        return RedirectResponse("/programs/saved" + library_search_suffix(request), 303)
     return catalog_preview_redirect(request, listing_id)
 
 
@@ -389,7 +414,15 @@ async def published_programs(
     return render(
         request,
         "programs/published.html",
-        {"listings": listings},
+        {
+            "listings": [
+                item
+                for item in listings
+                if matches_search(
+                    request, item.name, item.display_name, item.description
+                )
+            ]
+        },
         current_user=current_user,
         active_page="library",
     )

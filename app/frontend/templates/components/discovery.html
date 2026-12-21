@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "components/collections.html" import discover %}
+{% block title %}Discover {{ catalog }} — ChanFlex{% endblock %}
+{% block content %}
+    {{ discover(catalog,query_suffix if catalog=="Exercises" else "") }}
+    <div class="catalog-toolbar">
+        <form id="filter-form" class="catalog-tools">
+            {% if filters.program_id %}
+                <input
+                    type="hidden"
+                    name="program_id"
+                    value="{{ filters.program_id }}"
+                />
+            {% endif %}
+            {% if limit and request.query_params.get("limit") %}
+                <input type="hidden" name="limit" value="{{ limit }}" />
+            {% endif %}
+            <div class="catalog-search">
+                <button type="submit" aria-label="Search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="10" cy="10" r="7" />
+                        <path d="m15 15 6 6" />
+                    </svg>
+                </button>
+                <input
+                    type="search"
+                    name="{{ 'q' if catalog=='Workouts' else 'search' }}"
+                    aria-label="Search {{ catalog }}"
+                    placeholder="Search {{ catalog|lower }}…"
+                    value="{{ filters.search or filters.q or '' }}"
+                />
+            </div>
+            <button
+                class="btn-ghost"
+                type="button"
+                aria-label="Filters"
+                aria-haspopup="dialog"
+                onclick="document.getElementById('catalog-filters').showModal()"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
+                    <circle cx="9" cy="7" r="3" />
+                    <circle cx="15" cy="17" r="3" />
+                </svg>
+                Filters <span id="filter-count"></span>
+            </button>
+            {% set clear_url=request.url.path ~ ("?program_id=" ~ filters.program_id|urlencode if filters.program_id else "") %}
+            <dialog id="catalog-filters" aria-labelledby="filter-title">
+                <div class="flex items-center justify-between mb-4">
+                    <h1 class="headline text-2xl" id="filter-title">
+                        Filter {{ catalog|lower }}
+                    </h1>
+                    <button
+                        type="button"
+                        aria-label="Close"
+                        onclick="this.closest('dialog').close()"
+                        class="btn-ghost"
+                    >
+                        ×
+                    </button>
+                </div>
+                <div class="catalog-fields">
+                    {% block fields %}{% endblock %}
+                </div>
+                <div class="flex items-center justify-between mt-4">
+                    <a href="{{ clear_url }}" class="accent-text">Clear all</a>
+                    <button class="btn-primary" type="submit">
+                        Apply filters
+                    </button>
+                </div>
+            </dialog>
+        </form>
+        {% set exercise=catalog=="Exercises" %}
+        <div
+            class="catalog-scopes"
+            role="group"
+            aria-label="{{ 'Exercise type' if exercise else 'Catalog source' }}"
+        >
+            {% set selected = (filters.type.value if filters.type else "") if exercise else filters.source|default("") %}
+            {% for label in (["All","Strength","Cardio"] if exercise else ["All","Official","Community"]) %}
+                <button
+                    type="button"
+                    value="{{ '' if loop.first else label|lower }}"
+                    aria-pressed="{{ 'true' if selected==('' if loop.first else label|lower) else 'false' }}"
+                >
+                    {{ label }}
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="catalog-chips">
+        {% if catalog!="Programs" or filters.active %}
+            <a hidden href="{{ clear_url }}"
+                >{{ 'Clear' if exercise else 'Clear filters' }}</a
+            >
+        {% endif %}
+    </div>
+    <div class="catalog-results">
+        <p>
+            <strong>{{ count }}</strong>
+            {{ (catalog[:-1] if count==1 else catalog)|lower }}
+        </p>
+        <div>
+            <button aria-pressed="true" aria-label="Grid view">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"
+                    />
+                </svg>
+            </button>
+            <button aria-pressed="false" aria-label="List view">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+    <div id="catalog">{% block cards %}{% endblock %}</div>
+    {% block footer %}{% endblock %}
+    <script src="/static/discovery.js?v={{ asset_versions['discovery.js'] }}"></script>
+{% endblock %}

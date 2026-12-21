@@ -5,7 +5,9 @@
     <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
         / <a href="/programs">Library</a> /
         {% if publication_suffix %}
-            <a href="/workouts/published">Published Workouts</a>
+            <a href="/workouts/published{{ library_suffix }}"
+                >Published Workouts</a
+            >
         {% else %}
             <a href="/workouts">Workouts</a>
         {% endif %}
