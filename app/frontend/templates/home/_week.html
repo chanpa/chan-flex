@@ -108,7 +108,6 @@
                 if (!dialog.open) dialog.showModal();
             } else if (dialog.open) {
                 dialog.close();
-                day.focus();
             }
         }
     }
@@ -121,6 +120,8 @@
             );
             showSelectedDay();
         });
+        // Restore focus after the browser finishes navigating to the original fragment.
+        day.nextElementSibling.addEventListener("close", () => day.focus());
         for (const action of ["cancel", "submit"]) {
             day.nextElementSibling.addEventListener(action, (event) => {
                 event.preventDefault();
