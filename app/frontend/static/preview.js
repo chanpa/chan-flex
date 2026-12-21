@@ -67,39 +67,53 @@
       if (!signal.aborted) location.assign(link.href);
     }
   });
-  // Saved removals use the server redirect back to the updated collection.
-  dialog.addEventListener("submit", async (event) => {
-    const form = event.target;
-    const bookmark =
-      stack[depth - 1].trigger.parentElement.querySelector(".catalog-save");
-    if (
-      !form.matches("[data-bookmark]") ||
-      stack[depth - 1].trigger.closest(".library-actions")
-    )
-      return;
-    event.preventDefault();
-    event.submitter.disabled = true;
+  // Back detaches the preview but keeps its form available for Forward.
+  async function updateBookmark(link, action, submitter) {
+    const card = link.parentElement.querySelector(".catalog-save");
+    if (card) card.disabled = true;
+    if (submitter) submitter.disabled = true;
     try {
-      const response = await fetch(form.action, { method: "POST" });
+      const response = await fetch(action, { method: "POST" });
+      if (!response.ok || new URL(response.url).pathname !== link.pathname)
+        throw new Error();
       const doc = new DOMParser().parseFromString(
         await response.text(),
         "text/html",
       );
       const next = doc.querySelector("[data-bookmark]");
-      if (!response.ok || !next) throw new Error();
+      if (!next) throw new Error();
       const button = next.querySelector("button");
-      bookmark?.setAttribute(
-        "aria-pressed",
-        button.getAttribute("aria-pressed"),
-      );
-      if (form.isConnected) {
-        form.replaceWith(next);
+      card?.setAttribute("aria-pressed", button.getAttribute("aria-pressed"));
+      const entry = stack.find((item) => item.trigger === link);
+      entry?.content.querySelector("[data-bookmark]")?.replaceWith(next);
+      if (submitter && button.isConnected)
         button.focus({ preventScroll: true });
-      }
     } catch {
-      event.submitter.disabled = false;
       alert("Could not update this bookmark. Reload and try again.");
+    } finally {
+      if (card) card.disabled = false;
+      if (submitter) submitter.disabled = false;
     }
+  }
+
+  document.querySelectorAll(".catalog-save").forEach((button) => {
+    button.onclick = () => {
+      const link = button.previousElementSibling;
+      const saved = button.getAttribute("aria-pressed") === "true";
+      const action =
+        link.pathname + (saved ? "/unsave" : "/save") + link.search;
+      updateBookmark(link, action);
+    };
+  });
+
+  // Saved removals use the server redirect back to the updated collection.
+  dialog.addEventListener("submit", (event) => {
+    const form = event.target;
+    const link = stack[depth - 1].trigger;
+    if (!form.matches("[data-bookmark]") || link.closest(".library-actions"))
+      return;
+    event.preventDefault();
+    updateBookmark(link, form.action, event.submitter);
   });
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();

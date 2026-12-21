@@ -133,23 +133,3 @@
     } catch {}
   });
 }
-document.querySelectorAll(".catalog-save").forEach((button) => {
-  button.onclick = async () => {
-    const link = button.previousElementSibling;
-    const saved = button.getAttribute("aria-pressed") === "true";
-    button.disabled = true;
-    try {
-      const response = await fetch(
-        link.pathname + (saved ? "/unsave" : "/save"),
-        { method: "POST" },
-      );
-      if (!response.ok || new URL(response.url).pathname !== link.pathname)
-        throw new Error();
-      button.setAttribute("aria-pressed", !saved);
-    } catch {
-      alert("Could not update this bookmark. Reload and try again.");
-    } finally {
-      button.disabled = false;
-    }
-  };
-});

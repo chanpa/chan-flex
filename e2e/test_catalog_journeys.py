@@ -771,3 +771,54 @@ async def test_nested_program_return(browser, browser_app, width):
     trail = page.get_by_role("navigation", name="Breadcrumb")
     await trail.get_by_role("link", name="Programs", exact=True).click()
     await expect(page).to_have_url(results)
+
+
+@pytest.mark.parametrize(
+    ("collection", "save", "remove"),
+    [
+        ("programs", "Save Program", "Remove from Saved"),
+        ("workouts", "Save for later", "Remove bookmark"),
+        ("exercises", "Save Exercise", "Remove from Saved"),
+    ],
+)
+async def test_forward_restores_current_bookmark(
+    browser, browser_app, collection, save, remove
+):
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    await page.goto(f"{base}/discover/{collection}?source=official")
+    card = page.get_by_role("article").first
+    name = await card.get_by_role("heading").text_content()
+    bookmark = card.get_by_role("button", name="Bookmark")
+    dialog = page.get_by_role("dialog")
+    await card.get_by_role("link").click()
+    await expect(dialog.get_by_role("button", name=save)).to_be_visible()
+    for pressed, label, action in [
+        ("true", remove, "unsave"),
+        ("false", save, "save"),
+        ("true", remove, "unsave"),
+    ]:
+        await page.go_back()
+        await bookmark.click()
+        await expect(bookmark).to_have_attribute("aria-pressed", pressed)
+        await page.go_forward()
+        button = dialog.get_by_role("button", name=label)
+        await expect(button).to_have_attribute("aria-pressed", pressed, timeout=1500)
+        await expect(button.locator("..")).to_have_attribute(
+            "action", re.compile(f"/{action}([?]|$)")
+        )
+
+    async def leave_before_removal(route):
+        await page.go_back()
+        await expect(dialog).to_be_hidden()
+        await route.continue_()
+
+    await page.route("**/unsave*", leave_before_removal, times=1)
+    await dialog.get_by_role("button", name=remove).click()
+    await expect(bookmark).to_have_attribute("aria-pressed", "false")
+    await page.go_forward()
+    restored = dialog.get_by_role("button", name=save)
+    await expect(restored).to_be_enabled()
+    await expect(restored).to_have_attribute("aria-pressed", "false")
+    await page.goto(f"{base}/{collection}/saved")
+    await expect(page.get_by_text(name.strip(), exact=True)).to_have_count(0)
