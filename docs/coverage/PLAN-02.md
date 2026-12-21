@@ -2,11 +2,13 @@
 
 ## Current browser evidence
 
+`test_program_template_and_library_copy` replaces a draft from a preview and assigns a Library copy to Monday. `test_nested_program_builder` gives a Discover placement a separate Supplementary reminder.
+
 `test_dashboard_trains_across_two_programs` checks that matching Today and Next suggestions in Current share one button, then follows Schedule to the open weekday editor at both widths.
 
 `test_supplementary_workout_settings` changes the Program role to Supplementary at 390px and 1280px. It saves My schedule and Suggested schedule separately, reopens the settings and checks that saving either leaves the other row’s summary intact.
 
-`test_catalog_workout_actions` checks the Library and Discover panel sits below creation at 390px and to its right at 1280px, fits the screen and carries the destination Program into Discover. At both widths it selects
+`test_catalog_workout_actions` checks that at 390px and 1280px the Library and Discover panel fits the screen width and sits at least 16px below the draft. It verifies that Create Workout is fully in view and that Discover retains the destination Program. At both widths it selects
 Supplementary for that Program and another destination, then checks the
 saved role before creating reminders.
 

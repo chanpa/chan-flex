@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`e2e/test_progress_workout_journey.py::test_review_next_targets` opens Next targets at 390 and 1280 px, checks the prior 62 kg result, cancels a reps edit, then confirms a 2.5 kg step from 1.125 kg and reopens the Workout. Chromium comparisons in both themes at these widths show the compact expandable review and confirmation. A dedicated page keeps the server-validated form and Back action available without a modal.
+
 For #366, `test_workout_preview_alternatives` checks the attribution, totals, side, rest, equipment, notes and instructions at 390 and 1280 px. `test_catalog_workout_actions` bookmarks a filtered result, opens it from Saved, creates and renames a copy, checks the original title, and follows Progress and Open existing copy to that specific copy. It adds two Program placements with separate schedules.
 
 Compared the Shoulder Press and Raises preview with the pinned Workout preview in light and dark Chromium at 320 × 568, 390 × 844 and 1280 × 900. Production keeps the filtered breadcrumb, revision, full instructions and equipment, so fewer rows fit above the fold. The title, Back, Copy and Start remain reachable as the prescription scrolls. A short-phone comparison exposed a clipped Close control, now covered by `test_nested_workout_exercise_return`.

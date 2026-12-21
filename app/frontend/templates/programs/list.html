@@ -25,6 +25,7 @@
                             id="item-{{ program.id }}"
                             href="/programs/{{ program.id }}{{ library_suffix }}"
                             class="library-card group library-photo"
+                            style="--art:var(--cover-{{ program.cover or 0 }})"
                         >
                             {% if created %}
                                 <p class="tag text-muted mb-2">

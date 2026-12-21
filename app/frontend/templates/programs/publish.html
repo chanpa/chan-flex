@@ -34,7 +34,10 @@
             {% endif %}
             {% set snapshot = preview.snapshot %}
             <div class="space-y-3">
-                <h2 class="display text-2xl sm:text-3xl font-bold">
+                <h2
+                    class="workout-cover display text-2xl sm:text-3xl font-bold"
+                    style="--art:var(--cover-{{ snapshot.cover or 0 }})"
+                >
                     {{ snapshot.name }}
                 </h2>
                 {% if preview.source_id %}

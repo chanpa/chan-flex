@@ -31,6 +31,7 @@ def snapshot_program(program: Program, releases: tuple[Release, ...] = ()) -> di
     return {
         "name": program.name,
         "description": program.description or "",
+        "cover": program.cover or 0,
         "progression": program.progression or "",
         "rest_days": program.rest_days,
         "duration_weeks": program.duration_weeks,

@@ -120,6 +120,28 @@ class WorkoutCopies:
             raise PlanUnavailable("Restore this Workout before copying it.")
         return workout
 
+    @staticmethod
+    def placement(source):
+        _check_copyable(source)
+        return Workout(
+            name=source.name,
+            cover=source.cover or 0,
+            notes=source.notes,
+            catalog_origin=source.catalog_origin,
+            source_workout_id=source.id,
+            source_revision=revision(source),
+            exercises=[
+                WorkoutExercise(source_option_id=row.id, **_prescription(row))
+                for row in source.exercises
+            ],
+        )
+
+    async def from_library(self, user_id, workout_id, expected):
+        source = await self._source(user_id, workout_id)
+        if revision(source) != expected:
+            raise PlanUnavailable("The Library Workout changed. Choose it again.")
+        return self.placement(source)
+
     async def copy(
         self,
         user_id: str,
@@ -135,21 +157,12 @@ class WorkoutCopies:
         source = await self._source(
             user_id, workout_id, program_id if to_library else None
         )
-        _check_copyable(source)
-        copy = Workout.create(
-            user_id,
-            None if to_library else program,
-            name=source.name,
-            cover=source.cover or 0,
-            notes=source.notes,
-            catalog_origin=source.catalog_origin,
-            source_workout_id=source.id,
-            source_revision=revision(source),
-            exercises=[
-                WorkoutExercise(source_option_id=row.id, **_prescription(row))
-                for row in source.exercises
-            ],
-        )
+        copy = self.placement(source)
+        if to_library:
+            copy.library_user_id = user_id
+        else:
+            copy.program_id = program.id
+            copy.day_number = len(program.workouts) + 1
         set_copy_role(copy, role)
         self.db.add(copy)
         await self.db.flush()

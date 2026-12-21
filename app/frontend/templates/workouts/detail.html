@@ -60,6 +60,13 @@
                 >Progress</span
             >
         </a>
+        {% if available and prescription_rows %}
+            <a
+                class="btn-ghost"
+                href="{{ collection }}/{{ workout.id }}/targets"
+                >Next targets</a
+            >
+        {% endif %}
         {% if available and program %}
             <div
                 class="workout-library-actions"

@@ -17,12 +17,16 @@ def parse_program_form(form: Mapping[str, str]) -> tuple[ProgramCreate | None, d
 
     if not name:
         errors["name"] = "Name is required"
+    elif len(name) > 100:
+        errors["name"] = "Use 100 characters or fewer."
 
     if duration_raw:
         try:
             duration_weeks = int(duration_raw)
             if duration_weeks < 1:
                 errors["duration_weeks"] = "Must be at least 1 week"
+            elif duration_weeks > 52:
+                errors["duration_weeks"] = "Use at most 52 weeks."
         except ValueError:
             errors["duration_weeks"] = "Must be a whole number"
 

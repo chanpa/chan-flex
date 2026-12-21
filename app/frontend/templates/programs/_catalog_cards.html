@@ -5,6 +5,7 @@
             id="item-{{ listing.id }}"
             href="/discover/programs/{{ listing.id }}{{ query_suffix }}{{ library_append }}"
             class="library-card library-photo"
+            style="--art:var(--cover-{{ listing.snapshot.cover or 0 }})"
         >
             <p class="mb-3 text-sm text-muted">
                 <span class="tag accent-text border accent-border px-2 py-0.5"

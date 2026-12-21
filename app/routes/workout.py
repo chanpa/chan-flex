@@ -21,6 +21,7 @@ from app.routes.library import matches_search
 from app.schemas.workout import WorkoutSubmission
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
+from app.services.next_targets import TargetReview
 from app.services.plan_mutations import (
     InvalidWorkout,
     InvalidWorkoutExercise,
@@ -29,6 +30,8 @@ from app.services.plan_mutations import (
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
 from app.services.published_workouts import published_workouts
 from app.services.reminders import default_scope, update_reminder
+from app.services.strength_progress import resistance_reviews
+from app.services.user_writes import lock_user_writes
 from app.services.workout_copies import WorkoutCopies, revision
 from app.services.workout_drafts import build_draft, template_fields
 from app.services.workout_editing import check_selection
@@ -401,6 +404,61 @@ async def new_workout_form(
         },
         current_user=current_user,
         active_page="library",
+    )
+
+
+@router.get("/{workout_id}/targets", response_class=HTMLResponse)
+@router.post("/{workout_id}/targets", response_class=HTMLResponse)
+async def next_targets(
+    request: Request,
+    program_id: ProgramId,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    path = f"{_collection(program_id)}/{workout_id}"
+    form = await request.form() if request.method == "POST" else None
+    if form is not None and "confirmation" in form:
+        await lock_user_writes(db, current_user.id)
+    program = await _owned_program(db, program_id, current_user.id)
+    workout = await WorkoutRepository(db).get_by_id(
+        workout_id, program_id, user_id=current_user.id, fresh=True
+    )
+    if not workout:
+        raise HTTPException(404, "Workout not found")
+    if not workout.is_available_in(program) or not workout.exercises:
+        raise HTTPException(409, "Targets are unavailable for this Workout.")
+    review = TargetReview(workout)
+    with _copy_errors():
+        if form is not None and review.review(
+            form, request.app.state.settings.secret_key
+        ):
+            await db.commit()
+            return RedirectResponse(path, 303)
+    history = WorkoutHistory(db)
+    return render(
+        request,
+        "workouts/next_targets.html",
+        {
+            "workout": workout,
+            "program": program,
+            "path": path,
+            "review": review,
+            "strength": await history.target_results(
+                workout, current_user.id, current_user.timezone
+            ),
+            "cardio": await history.workout_cardio_progress(
+                workout, current_user.id, current_user.timezone
+            ),
+            "resistance": await resistance_reviews(
+                db,
+                current_user.id,
+                {row.exercise_id for row in workout.exercises if row.seconds},
+            ),
+        },
+        current_user=current_user,
+        active_page="library",
+        status_code=422 if review.error else 200,
     )
 
 

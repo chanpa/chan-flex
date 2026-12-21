@@ -128,3 +128,17 @@ async def test_hold_period_and_record_recalculation(client, holds):
     assert "Highest weight: 11 kg · Right · 15 seconds" in saved
     assert "Highest weight at target: 5 kg · Left · 31 seconds" in saved
     assert "Longest hold: 31 seconds · Left" in saved
+
+
+async def test_review_future_hold_against_original_prescription(client, holds):
+    perform, _, url = holds
+    for _ in range(3):
+        session = await perform((31, 5), (30, 4), rating=1)
+    path = url + "/targets"
+    assert path in (await client.get(session)).text
+    page = await page_text(client, path)
+    assert "Review resistance" in page and "Left 31 seconds @ 5 kg" in page
+    assert "Target met" in page and "Discomfort · 1 / 10" in page
+    await perform((30, 4), rating=3)
+    page = await page_text(client, path)
+    assert "Partial" in page and "Review resistance" not in page

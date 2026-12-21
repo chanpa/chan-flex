@@ -974,7 +974,7 @@ main:has(> .hero) {
 }
 .library-photo::before {
     content: "";
-    background: linear-gradient(#05080844, transparent 35%, var(--card)), var(--cover-0) center 38% / cover;
+    background: linear-gradient(#05080844, transparent 35%, var(--card)), var(--art,var(--cover-0)) center 38% / cover;
 }
 .library-card h2 { font-size: clamp(21px,1.9vw,28px); text-transform: none; }
 .library-card .tag { font-size: 12px; }
@@ -1863,6 +1863,20 @@ html:has(.draft-picker[open]) { overflow:hidden; }
 .program-sheet .preview-actions #setup-form { flex: 1; max-width: 340px; }
 .program-sheet #setup-form button { width: 100%; }
 
+/* Program draft */
+#child-editor { margin:auto; width:100%; max-width:100%; height:100dvh; max-height:100dvh; background:var(--bg); }
+#child-editor iframe { width:100%; height:100%; border:0; }
+html:has(#child-editor[open]) { overflow:hidden; }
+#picker [aria-pressed=true] { background:var(--accent); color:var(--on); }
+#program-draft input[type=checkbox] { accent-color:var(--accent); }
+#program-draft #new { color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); }
+#program-draft :is(#new,#add) { min-height:44px; padding:8px 14px; }
+#program-draft button:disabled { opacity:.45; }
+@media(max-width:540px) {
+    #program-draft h2 + div { width:100%; }
+    #program-draft h2 + div button { flex:1; padding-inline:4px; }
+}
+
 /* Cardio effort */
 .cardio-entry [data-cardio-timer] {
     background: var(--surface);
@@ -1908,3 +1922,11 @@ html:has(.draft-picker[open]) { overflow:hidden; }
 .cardio-entry summary { padding-block: 12px; }
 .cardio-entry input { font-size: 18px; font-weight: bold; }
 .cardio-entry [data-cardio-fields] h3 { font-size: 18px; }
+
+/* Future target review */
+.next-targets { overflow-wrap: anywhere; }
+.next-targets summary { cursor:pointer; font-size:1.125rem; }
+.next-targets summary span { font-size:1rem; margin-left:1.1rem; }
+.next-targets .input-field { display:block; margin-top:.375rem; scroll-margin-block:96px; }
+.next-targets .mobile-actions { padding-bottom:calc(.75rem + env(safe-area-inset-bottom)); }
+.next-targets button:disabled { opacity:.55; cursor:default; }
