@@ -343,6 +343,8 @@ const exerciseCards = () =>
   Array.from(exerciseList.querySelectorAll("[data-exercise-card]"));
 exerciseCards().forEach(initializeExercise);
 
+const queueCards = new WeakMap();
+
 function initializeExerciseOrder() {
   const status = document.getElementById("exercise-order-status");
   const completed = (card) => card.hasAttribute("data-completed");
@@ -403,7 +405,7 @@ function initializeExerciseOrder() {
   queue.addEventListener("click", event => {
     const move = event.target.closest("[data-move]");
     if (!move || dragging) return;
-    const card = document.getElementById(move.closest("li").dataset.card);
+    const card = queueCards.get(move.closest("li"));
     const down = move.dataset.move === "down";
     const sibling = down ? card.nextElementSibling : card.previousElementSibling;
     if (!sibling || completed(card) || completed(sibling)) return;
@@ -424,7 +426,7 @@ function initializeExerciseOrder() {
     },
     onEnd() {
       delete queue.dataset.dragging;
-      showOrder(Array.from(queue.children, item => document.getElementById(item.dataset.card)));
+      showOrder(Array.from(queue.children, item => queueCards.get(item)));
       finishDrag();
       queue.dispatchEvent(new Event("reordered"));
     },
@@ -536,8 +538,12 @@ function initializeTraining() {
 
   function queueItem(card, index, cards) {
     const item = document.createElement("li");
-    item.dataset.card = card.id;
-    const rows = [...card.querySelectorAll(effortSelector)];
+    queueCards.set(item, card);
+    const sets = new Map();
+    for (const row of card.querySelectorAll(setRowSelector)) {
+      const key = row.dataset.setNumber;
+      sets.set(key, (sets.get(key) ?? true) && completed(row));
+    }
     const link = document.createElement("a");
     link.href = "#" + card.id;
     if (active === card) link.setAttribute("aria-current", "step");
@@ -551,8 +557,8 @@ function initializeTraining() {
     const title = document.createElement("b");
     title.textContent = card.dataset.name;
     const subtitle = document.createElement("small");
-    subtitle.textContent = card.querySelector(setRowSelector)
-      ? rows.filter(completed).length + " / " + rows.length + " sets"
+    subtitle.textContent = sets.size
+      ? [...sets.values()].filter(Boolean).length + " / " + sets.size + " sets"
       : completed(card) ? "Completed" : card.querySelector(cardioFormSelector) ? "Cardio" : "Choose";
     title.append(subtitle);
     link.append(badge, title);
@@ -577,6 +583,19 @@ function initializeTraining() {
     return item;
   }
 
+  function renderQueue(cards) {
+    if (order.hasAttribute("data-dragging")) return;
+    const focused = document.activeElement;
+    const card = queueCards.get(focused.closest("li"));
+    const items = cards.map(queueItem);
+    order.replaceChildren(...items);
+    if (!card) return;
+    const item = items[cards.indexOf(card)];
+    const direction = focused.dataset.move;
+    const move = direction && item.querySelector(`[data-move="${direction}"]`);
+    (move || item.querySelector("a")).focus({preventScroll: true});
+  }
+
   function update() {
     const cards = exerciseCards();
     const efforts = Array.from(exerciseList.querySelectorAll(effortSelector));
@@ -589,14 +608,16 @@ function initializeTraining() {
       const rows = efforts.filter(row => active?.contains(row));
       selected = rows.find(unfinished) || rows[0];
     }
-    cards.forEach((card, index) => {
+    // Number completed exercises first, even though the queue locks them at the end.
+    const done = cards.filter(completed);
+    [...done, ...cards.filter(unfinished)].forEach((card, index) => {
       card.hidden = card !== active;
       card.querySelector(".exercise-count").textContent =
         "Exercise " + number(index + 1) + " / " + number(cards.length);
     });
     for (const row of efforts) row.hidden = row !== selected;
-    if (!order.hasAttribute("data-dragging")) order.replaceChildren(...cards.map(queueItem));
-    lineup.querySelector("h2 span").textContent = cards.filter(completed).length + "/" + cards.length;
+    renderQueue(cards);
+    lineup.querySelector("h2 span").textContent = done.length + "/" + cards.length;
     for (const link of exerciseList.querySelectorAll(".set-strip button")) {
       const row = document.getElementById(link.getAttribute("aria-controls"));
       if (row === selected) link.setAttribute("aria-current", "step");
@@ -689,14 +710,16 @@ function initializeTraining() {
   new MutationObserver(records => {
     if (records.some(record => record.target === selected &&
         record.attributeName === "data-completed" && record.oldValue === null)) {
+      const focused = document.activeElement;
+      const follow = focused === log || focused === document.body || active.contains(focused);
       if (completed(active)) {
         active = exerciseCards().find(unfinished) || active;
         active.tabIndex = -1;
         active.hidden = false;
-        active.focus({preventScroll:true});
+        if (follow) active.focus({preventScroll:true});
       }
       selected = null;
-      window.scrollTo(0, 0);
+      if (follow) window.scrollTo(0, 0);
     }
     update();
   }).observe(exerciseList, {

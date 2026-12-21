@@ -151,6 +151,10 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
     async def create_program_and_workout(program_name, workout_name):
         await page.goto(f"{browser_app['base_url']}/programs/new")
         await page.get_by_label("Program Name").fill(program_name)
+        await page.get_by_text("Progression, equipment & recovery").click()
+        await page.get_by_label("Progression", exact=True).fill(
+            "Add two reps each week."
+        )
         await page.get_by_role("button", name="Create Program").click()
         await expect(page.get_by_role("heading", name=program_name)).to_be_visible()
         await page.get_by_role("link", name="Add Workout").first.click()
@@ -172,6 +176,8 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
     first_workout_url = await create_program_and_workout("Resume Program", "Resume Day")
     await start_workout(page.get_by_role("button", name="▶ Start"))
     await expect(page.get_by_role("heading", name="Resume Day")).to_be_visible()
+    await page.get_by_text("Progression", exact=True).click()
+    await expect(page.get_by_text("Add two reps each week.")).to_be_visible()
     await expect(page.locator("#elapsed-time")).to_be_visible()
     session_url = page.url
     rows = page.locator(".set-row")

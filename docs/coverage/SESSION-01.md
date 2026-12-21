@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` reads the custom progression entered during Program creation. `test_catalog_workout_actions` verifies that an independent start omits Progression.
+
 `test_focused_training` checks one visible weight editor and opens a second Exercise through Order on both phone and desktop. `test_ui_screenshots_training` compares all four logging baselines.
 
 Each sheet shows the previous implementation, production with this change and c093222 in both themes. The comparison uses a Barbell setup and no prior history. The browser test covers populated history separately.

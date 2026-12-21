@@ -228,6 +228,7 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
                 })"""
     )
     await start_workout(button("Start workout"))
+    await expect(page.get_by_text("Progression", exact=True)).to_have_count(0)
     await expect(page.locator("#finish-form")).to_be_visible()
     assert (await post(page.url + "/abandon")).ok
     await page.goto(preview)

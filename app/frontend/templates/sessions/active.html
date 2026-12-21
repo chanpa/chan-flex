@@ -252,7 +252,7 @@
                                         {{ target.seconds or target.reps }}
                                         {{ "seconds" if target.seconds else ("rep" if target.reps == 1 else "reps") }}{% if target.load_kg is defined and target.load_kg is not none %}
                                             {{ " · " }}
-                                            {{ "%g"|format(target.load_kg) }}
+                                            {{ target.load_kg }}
                                             kg
                                         {% endif %}{% if target.side and target.side != "together" %}
                                             {{ " · " }}
@@ -673,13 +673,14 @@
                         <button type="button" id="close-order">Close</button>
                     </div>
                     <ol id="session-order"></ol>
-                    <details class="progress-guide">
-                        <summary>Progression</summary>
-                        <p>
-                            Use your last performance as a starting point.
-                            Adjust the weight or count before logging each set.
-                        </p>
-                    </details>
+                    {% if ws.workout.program and ws.workout.program.progression %}
+                        <details class="progress-guide">
+                            <summary>Progression</summary>
+                            <p class="whitespace-pre-line">
+                                {{ ws.workout.program.progression }}
+                            </p>
+                        </details>
+                    {% endif %}
                 </section>
             </aside>
             <dialog id="order-dialog" aria-label="Workout order"></dialog>

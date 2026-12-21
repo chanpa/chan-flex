@@ -392,11 +392,13 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     await expect(cards.nth(0)).to_contain_text("Playwright Back Squat")
     await expect(cards.nth(1)).to_contain_text("Playwright Bench Press")
     await expect(squat).to_be_focused()
+    await expect(squat.get_by_text("Exercise 02 / 02")).to_be_visible()
     await reorder_workout(page)
     queue = page.locator("#session-order li")
     await expect(queue.last.get_by_title("Drag to reorder")).to_have_count(0)
     await expect(queue.first.get_by_title("Drag to reorder")).to_be_visible()
     await queue.last.get_by_role("link").click()
+    await expect(bench.get_by_text("Exercise 01 / 02")).to_be_visible()
     await expect(page.get_by_role("button", name="Edit set 1")).to_be_enabled()
     db_engine = create_engine(browser_app["database_url"])
     try:

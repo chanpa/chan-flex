@@ -2,7 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import pytest
-from browser_helpers import jump_to, reorder_workout, start_workout
+from browser_helpers import jump_to, reorder_workout, signed_in_page, start_workout
 from playwright.async_api import expect
 from workout_helpers import expect_prescription, prepare_workout
 
@@ -270,3 +270,79 @@ async def test_choice_and_completion_while_drag_and_first_set_replies_wait(
         await expect(page.locator("[data-workout-exercise-id]")).to_contain_text(
             [PRESS, CHOICE, SQUAT, ROW, DONE]
         )
+
+
+async def test_choice_during_drag_keeps_order_editable(browser, browser_app):
+    async with session_to_reorder(browser, browser_app, "Choice during drag") as (
+        page,
+        cards,
+        orders,
+        _,
+    ):
+        choices = asyncio.Queue()
+        await page.route("**/choose", choices.put_nowait)
+        option = page.get_by_role("button", name=CHOICE)
+        chosen_id = await option.get_attribute("value")
+        await option.click()
+        choice = await asyncio.wait_for(choices.get(), 5)
+        await drag_first_past_third(cards, drop=False)
+        await choice.continue_()
+        await expect(cards.get_by_role("link", name=CHOICE)).to_have_count(1)
+        await page.mouse.up()
+        order = await asyncio.wait_for(orders.get(), 5)
+        assert order.request.post_data_json["exercise_ids"][2] == chosen_id
+        await resolve_order(page, order, 200)
+        await expect(cards).to_contain_text([SQUAT, ROW, CHOICE, DONE])
+        assert orders.empty()
+        await page.get_by_role("button", name=f"Move {CHOICE} up").press("Enter")
+        await resolve_order(page, await asyncio.wait_for(orders.get(), 5), 200)
+        await page.reload()
+        await expect(cards).to_contain_text([SQUAT, CHOICE, ROW, DONE])
+
+
+async def test_queue_counts_both_sides_as_one_set(browser, browser_app):
+    program, workout, cookie = prepare_workout(
+        browser_app["database_url"],
+        "Both sides",
+        personal=True,
+        positions=[{CHOICE: dict(sets=1, reps=8, side="separate")}],
+    )
+    base = browser_app["base_url"]
+    page = await browser.new_page(viewport={"width": 390, "height": 844})
+    await page.context.add_cookies([{"name": "session", "value": cookie, "url": base}])
+    await page.goto(f"{base}/programs/{program}/workouts/{workout}")
+    await start_workout(page.get_by_role("button", name="Start"))
+    for side, count in (("left", 0), ("right", 1)):
+        await page.get_by_role("button", name=f"Log set 1 · {side}").click()
+        await expect(page.get_by_label(f"Go to set 1 {side}, completed")).to_have_count(
+            1
+        )
+        for reload in (False, True):
+            if reload:
+                await page.reload()
+            await page.get_by_role("button", name="Order", exact=True).click()
+            await expect(page.locator("#session-order")).to_contain_text(
+                f"{count} / 1 sets"
+            )
+            await page.get_by_role("button", name="Close", exact=True).click()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_late_log_preserves_focus(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.goto(
+        f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
+    )
+    logs = asyncio.Queue()
+    await page.route("**/sets/*/log", logs.put_nowait)
+    await page.get_by_role("button", name="Log set 1").press("Enter")
+    log = await asyncio.wait_for(logs.get(), 5)
+    if width == 390:
+        await page.get_by_role("button", name="Order", exact=True).click()
+        target = page.get_by_role("link", name="Jump to Playwright Back Squat")
+    else:
+        target = page.get_by_role("button", name="Finish Workout")
+    await target.focus()
+    await log.continue_()
+    await expect(page.locator("#session-order li").last).to_contain_text("Bench Press")
+    await expect(target).to_be_focused()
