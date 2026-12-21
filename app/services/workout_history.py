@@ -107,11 +107,15 @@ class WorkoutHistory:
 
     async def months(self, user_id: str, timezone_name: str) -> dict[str, list[dict]]:
         months = defaultdict(list)
+        records = await self.progress.get_personal_records(
+            user_id, timezone_name=timezone_name
+        )
         for ws in await self.sessions.history(user_id):
             date = local_datetime(ws.finished_at or ws.started_at, timezone_name).date()
             months[date.strftime("%B %Y")].append(
                 {
                     "session": ws,
+                    "record_count": len(records["by_session"].get(ws.id, [])),
                     "date": date,
                     "search": _search_text(ws),
                     "totals": _finished_session_totals(ws) if ws.is_finished else None,

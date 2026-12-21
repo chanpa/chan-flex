@@ -2375,3 +2375,22 @@ html:has(#child-editor[open]) { overflow:hidden; }
     }
     .training-week a { padding-block: 12px; }
 }
+
+/* Session record badges */
+.history-star {
+    display:inline-flex;
+    color:var(--gold);
+    background:var(--gold-soft);
+    padding:3px 6px;
+    margin-left:4px;
+    font-size:13px;
+    border-radius:6px;
+    vertical-align:middle;
+}
+.history-status { flex-wrap:wrap; gap:2px; }
+.history-photo { flex:none; }
+@media(max-width:600px) {
+    .history-status button { padding:8px; font-size:14px; }
+    .history-photo { width:52px; height:44px; }
+    .history-attempt:not([hidden]) { gap:10px; }
+}
