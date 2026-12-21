@@ -111,7 +111,7 @@ async def list_exercises(
     filters: ExerciseFilters = Depends(),
     archived: bool = Query(False, include_in_schema=False),
     offset: int = Query(0, ge=0),
-    limit: int = Query(9, ge=1, le=100),
+    limit: int = Query(12, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -131,6 +131,8 @@ async def list_exercises(
         offset=offset,
         limit=limit,
     )
+    if not personal and request.query_params.get("count_only") == "true":
+        return JSONResponse({"count": total})
     return render(
         request=request,
         template="exercises/list.html" if personal else "exercises/discover.html",

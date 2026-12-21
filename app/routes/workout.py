@@ -314,7 +314,7 @@ async def copy_workout(
             program_id,
             source_id,
             to_library=False,
-            role=form.get("role"),
+            role=form.get("destination_role", form.get("role")),
         )
     return RedirectResponse(f"{_collection(program_id)}/{copy}", 303)
 

@@ -35,7 +35,7 @@
                 type="button"
                 aria-label="Filters"
                 aria-haspopup="dialog"
-                onclick="document.getElementById('catalog-filters').showModal()"
+                id="open-filters"
             >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
@@ -45,9 +45,12 @@
                 Filters <span id="filter-count"></span>
             </button>
             {% set clear_url=request.url.path ~ ("?program_id=" ~ filters.program_id|urlencode if filters.program_id else "") %}
+            {% if limit and request.query_params.get("limit") %}
+                {% set clear_url=clear_url ~ "?limit=" ~ limit %}
+            {% endif %}
             <dialog id="catalog-filters" aria-labelledby="filter-title">
                 <div class="flex items-center justify-between mb-4">
-                    <h1 class="headline text-2xl" id="filter-title">
+                    <h1 class="text-2xl font-bold" id="filter-title">
                         Filter {{ catalog|lower }}
                     </h1>
                     <button
@@ -62,10 +65,22 @@
                 <div class="catalog-fields">
                     {% block fields %}{% endblock %}
                 </div>
-                <div class="flex items-center justify-between mt-4">
-                    <a href="{{ clear_url }}" class="accent-text">Clear all</a>
-                    <button class="btn-primary" type="submit">
-                        Apply filters
+                <div class="catalog-apply">
+                    <a
+                        id="reset-catalog"
+                        href="{{ clear_url }}"
+                        class="accent-text"
+                        >Clear all</a
+                    >
+                    <button
+                        class="btn-primary"
+                        type="submit"
+                        aria-label="Apply filters"
+                        aria-describedby="draft-results"
+                    >
+                        <span aria-live="polite" id="draft-results"
+                            >Show results ({{ count }})</span
+                        >
                     </button>
                 </div>
             </dialog>
@@ -115,8 +130,29 @@
             </button>
         </div>
     </div>
-    <div id="catalog">{% block cards %}{% endblock %}</div>
+    <div id="catalog">
+        {% if not count %}
+            <section class="library-empty">
+                <h2>No matches</h2>
+                {% block empty %}{% endblock %}
+                <button
+                    class="btn-primary mt-4"
+                    type="button"
+                    id="clear-filters"
+                >
+                    Clear filters
+                </button>
+            </section>
+        {% else %}
+            {% block cards %}
+            {% endblock %}
+        {% endif %}
+    </div>
     {% block footer %}{% endblock %}
+    <script
+        defer
+        src="/static/results.js?v={{ asset_versions['results.js'] }}"
+    ></script>
     {% include "components/preview.html" %}
     <script src="/static/discovery.js?v={{ asset_versions['discovery.js'] }}"></script>
 {% endblock %}

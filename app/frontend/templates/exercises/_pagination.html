@@ -1,6 +1,7 @@
 {% if has_prev or has_next %}
     {% set query %}{% if filters.source %}&source={{ filters.source|urlencode }}{% endif %}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}{% if filters.isometric %}&isometric=true{% endif %}{% if filters.body_area %}&body_area={{ filters.body_area | urlencode }}{% endif %}{% if filters.tendon %}&tendon={{ filters.tendon | urlencode }}{% endif %}{% endset %}
     <div
+        data-pagination
         class="flex justify-between items-center mt-6 sm:mt-8 pt-6 border-t border-subtle"
     >
         {% if has_prev %}

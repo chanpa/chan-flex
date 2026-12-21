@@ -109,14 +109,15 @@
     }
   }
 
-  document.querySelectorAll(".catalog-save").forEach((button) => {
-    button.onclick = () => {
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".catalog-save");
+    if (button) {
       const link = button.previousElementSibling;
       const saved = button.getAttribute("aria-pressed") === "true";
       const action =
         link.pathname + (saved ? "/unsave" : "/save") + link.search;
       updateBookmark(link, action);
-    };
+    }
   });
 
   // Saved removals use the server redirect back to the updated collection.

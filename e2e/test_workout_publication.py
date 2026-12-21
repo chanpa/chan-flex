@@ -189,12 +189,14 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
     assert await result.evaluate(
         "a => getComputedStyle(a.closest('#catalog')).gridTemplateColumns.split(' ').length"
     ) == (1 if width == 390 else 3)
+    if day == 2:
+        await page.get_by_role("button", name="Show more").click()
     await page.locator(f'a[href^="{listing}?"]').click()
     dialog = page.get_by_role("dialog")
     await expect(dialog.get_by_text("Fits Dumbbell setup")).to_be_visible()
     preview = page.url
     crumb = dialog.get_by_role("navigation", name="Breadcrumb")
-    workout_name = (await page.get_by_role("heading", level=1).text_content()).strip()
+    workout_name = (await dialog.get_by_role("heading", level=1).text_content()).strip()
     await expect(crumb).to_have_text(f"/ Discover / Workouts / {workout_name}")
     await expect(crumb.get_by_role("link", name="Discover")).to_have_attribute(
         "href", "/discover"
@@ -272,6 +274,8 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
             assert options["x"] >= 0
             assert options["x"] + options["width"] <= width
             await page.get_by_role("link", name="Add from Discover").click()
+            if day == 2:
+                await page.get_by_role("button", name="Show more").click()
             await page.locator(f'a[href^="{listing}?"]').click()
             await expect(page.get_by_label("Destination Program")).to_have_value(
                 plan.split("/")[-1]

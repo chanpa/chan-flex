@@ -27,6 +27,7 @@ templates.env.globals["asset_versions"] = {
     for name in (
         "styles.css",
         "discovery.js",
+        "results.js",
         "preview.js",
         "draft-picker.js",
         "workout-draft.js",

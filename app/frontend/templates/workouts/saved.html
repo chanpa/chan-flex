@@ -9,7 +9,10 @@
     {% if workouts %}
         <div class="library-grid">
             {% for listing in workouts %}
-                <article class="library-card library-photo">
+                <article
+                    class="library-card library-photo"
+                    style="--art:var(--cover-{{ listing.snapshot.workouts[0].cover or 0 }})"
+                >
                     <h2 class="display">
                         {{ listing.snapshot.workouts[0].name }}
                     </h2>
