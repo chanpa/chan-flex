@@ -1,9 +1,18 @@
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Program, Workout, WorkoutSession
+from app.db.models import (
+    CommunityProgram,
+    OfficialProgram,
+    Exercise,
+    Program,
+    Workout,
+    WorkoutSession,
+    WorkoutListing,
+)
 from app.db.models.program import WEEKDAYS
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
@@ -128,7 +137,6 @@ class DashboardService:
             "scheduled_extras": {w.id for _, _, w in due + upcoming},
             "due": due,
             "upcoming": upcoming,
-            "program_count": len(programs),
             "followed_programs": followed_programs,
             "active_sessions": active_sessions,
             "efforts": {session.id: _efforts(session) for session in active_sessions},
@@ -138,6 +146,34 @@ class DashboardService:
         return {
             **await self.training_choices(user_id, timezone_name),
             "workout_count": await self.workouts.get_workout_count(user_id),
-            "exercise_count": await self.exercises.get_exercise_count(),
+            "program_count": await self.db.scalar(
+                select(func.count(Program.id)).where(
+                    Program.user_id == user_id,
+                    ~Program.is_archived,
+                    Program.source_listing_id.is_(None),
+                    Program.source_community_id.is_(None),
+                )
+            ),
+            "exercise_count": await self.db.scalar(
+                select(func.count(Exercise.id)).where(
+                    Exercise.created_by == user_id,
+                    ~Exercise.is_shared,
+                    ~Exercise.is_archived,
+                )
+            ),
+            "discover_counts": {
+                "Programs": await self.db.scalar(select(func.count(OfficialProgram.id)))
+                + await self.db.scalar(
+                    select(func.count(CommunityProgram.id)).where(
+                        ~CommunityProgram.withdrawn
+                    )
+                ),
+                "Workouts": await self.db.scalar(
+                    select(func.count(WorkoutListing.id)).where(
+                        ~WorkoutListing.withdrawn
+                    )
+                ),
+                "Exercises": await self.exercises.get_exercise_count(),
+            },
             "recent_sessions": await self.sessions.get_all_for_user(user_id, limit=3),
         }

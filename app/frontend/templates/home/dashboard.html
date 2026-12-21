@@ -23,13 +23,9 @@
                     <a class="menu-item" href="/exercises/new">New Exercise</a>
                 </div>
             </details>
-            <a href="/programs"><b>{{ program_count }}</b> Programs</a>
-            <a href="/programs#dashboard-followed-title"
-                ><b>{{ workout_count }}</b> Workouts</a
-            >
-            <a href="/discover/exercises"
-                ><b>{{ exercise_count }}</b> Exercises</a
-            >
+            <a href="/programs/mine"><b>{{ program_count }}</b> Programs</a>
+            <a href="/workouts"><b>{{ workout_count }}</b> Workouts</a>
+            <a href="/exercises"><b>{{ exercise_count }}</b> Exercises</a>
         </nav>
     </div>
     <div class="home-columns">
@@ -67,9 +63,10 @@
             </section>
             <section class="panel home-links">
                 <h2 class="font-bold text-xl mb-2">Discover</h2>
-                {% for name in ["Programs", "Workouts", "Exercises"] %}
+                {% for name, count in discover_counts.items() %}
                     <a href="/discover/{{ name|lower }}"
-                        >Browse {{ name }} <span aria-hidden="true">→</span></a
+                        >Browse {{ name }}
+                        <span class="text-faint">{{ count }} →</span></a
                     >
                 {% endfor %}
             </section>

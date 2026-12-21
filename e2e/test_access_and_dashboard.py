@@ -132,7 +132,16 @@ async def test_dashboard_shortcuts_and_empty_state(browser, browser_app, width):
     await expect(stats).to_contain_text("Workout")
     await expect(stats).to_contain_text("Exercises")
     await expect(stats.locator("b").nth(0)).to_have_text("1")
-    await expect(stats.locator("b").nth(1)).to_have_text("1")
+    # The seeded placement and shared exercises are not Library items.
+    await expect(stats.locator("b")).to_have_text(["1", "0", "0"])
+    for index, path in enumerate(("/programs/mine", "/workouts", "/exercises")):
+        await expect(stats.get_by_role("link").nth(index)).to_have_attribute(
+            "href", path
+        )
+    await expect(active).to_contain_text("Browser Test Program")
+    clock = active.locator("time")
+    await expect(clock).to_be_visible()
+    await expect(clock).not_to_have_text(await clock.inner_text())
     await expect(page.get_by_role("link", name="Browser Test Program")).to_be_visible()
     await expect(
         page.get_by_role("link", name="Browser Test Workout", exact=True)

@@ -346,6 +346,9 @@ class SessionRepository:
         query = select(WorkoutSession).options(selectinload(WorkoutSession.workout))
         if with_progress:
             query = query.options(
+                selectinload(WorkoutSession.workout)
+                .joinedload(Workout.program)
+                .load_only(Program.name),
                 selectinload(WorkoutSession.sets),
                 selectinload(WorkoutSession.cardio_results),
             )

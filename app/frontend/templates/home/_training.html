@@ -5,12 +5,18 @@
             {% set saved, total = efforts[session.id] %}
             <div class="training-cover mb-5">
                 <p class="tag">
-                    Active Session · Started
-                    {{ local_datetime(session.started_at, current_user.timezone).strftime("%H:%M") }}
+                    {% set started = local_datetime(session.started_at, current_user.timezone) %}
+                    Active Session ·
+                    <time
+                        data-started="{{ started.isoformat() }}"
+                        title="Started {{ started.strftime('%H:%M') }}"
+                        >Started {{ started.strftime('%H:%M') }}</time
+                    >
                 </p>
                 <h3 class="headline">{{ session.display_workout_name }}</h3>
                 <p>
-                    {{ saved }} of {{ total }} efforts
+                    {{ session.workout.program.name if session.workout.program else "Independent" }}
+                    · {{ saved }} of {{ total }} efforts
                     saved{% if session.pending_choices %}
                         · {{ session.pending_choices|length }} pending choices
                     {% endif %}
@@ -28,6 +34,28 @@
             </div>
         {% endfor %}
     </section>
+    <script type="module">
+        const clocks = document.querySelectorAll("time[data-started]");
+        function tick() {
+            for (const clock of clocks) {
+                const seconds = Math.max(
+                    0,
+                    Math.floor(
+                        (Date.now() - Date.parse(clock.dataset.started)) / 1000,
+                    ),
+                );
+                clock.textContent = [
+                    Math.floor(seconds / 3600),
+                    Math.floor(seconds / 60) % 60,
+                    seconds % 60,
+                ]
+                    .map((value) => String(value).padStart(2, "0"))
+                    .join(":");
+            }
+        }
+        tick();
+        setInterval(tick, 1000);
+    </script>
 {% endif %}
 {% include "sessions/_visit.html" %}
 {% set current = destination == "Current" %}
