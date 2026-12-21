@@ -126,6 +126,9 @@
         {% macro library_return(identity) -%}
             {{ library_suffix ~ "#item-" ~ identity if library_suffix else "" }}
         {%- endmacro %}
+        {% if current_user %}
+            <script src="/static/session-dialogs.js?v={{ asset_versions['session-dialogs.js'] }}"></script>
+        {% endif %}
         <main class="py-6 sm:py-10">{% block content %}{% endblock %}</main>
 
         <script>

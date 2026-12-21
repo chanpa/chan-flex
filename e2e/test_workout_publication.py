@@ -274,6 +274,8 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
             assert options["x"] >= 0
             assert options["x"] + options["width"] <= width
             await page.get_by_role("link", name="Add from Discover").click()
+            if day == 2:
+                await page.get_by_role("button", name="Show more").click()
             await page.locator(f'a[href^="{listing}?"]').click()
             await expect(page.get_by_label("Destination Program")).to_have_value(
                 plan.split("/")[-1]

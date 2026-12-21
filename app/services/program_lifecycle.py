@@ -37,7 +37,7 @@ class ProgramLifecycle:
         program = await lock_owned_program(self.db, user_id, program_id)
         if program.is_archived:
             return
-        if await self._has_active_session(program_id):
+        if await self.has_active_session(program_id):
             raise PlanHasActiveSession(
                 "Finish or abandon the Active Session before completing this Run."
             )
@@ -52,7 +52,7 @@ class ProgramLifecycle:
     ) -> None:
         program = await lock_owned_program(self.db, user_id, program_id)
         if not program.is_archived:
-            if await self._has_active_session(program_id):
+            if await self.has_active_session(program_id):
                 raise PlanHasActiveSession(
                     "Finish or abandon the Active Session before archiving this plan."
                 )
@@ -68,7 +68,7 @@ class ProgramLifecycle:
     ) -> None:
         program = await lock_owned_program(self.db, user_id, program_id)
         run = program.current_run
-        if action == "pause" and await self._has_active_session(program_id):
+        if action == "pause" and await self.has_active_session(program_id):
             raise PlanHasActiveSession(
                 "Finish or abandon the Active Session before pausing."
             )
@@ -108,7 +108,7 @@ class ProgramLifecycle:
         if not matches_attempt(program, expected_run):
             raise PlanUnavailable("The current Run has changed.")
         if stopping:
-            if await self._has_active_session(program_id):
+            if await self.has_active_session(program_id):
                 raise PlanHasActiveSession(
                     "Finish or abandon the Active Session before stopping following."
                 )
@@ -118,7 +118,7 @@ class ProgramLifecycle:
         program.following_paused = stopping
         await self.db.commit()
 
-    async def _has_active_session(self, program_id: str) -> bool:
+    async def has_active_session(self, program_id: str) -> bool:
         active = (
             select(WorkoutSession.id)
             .join(WorkoutSession.workout)

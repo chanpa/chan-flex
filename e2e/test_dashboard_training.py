@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 import pytest
@@ -100,10 +101,10 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
         main.get_by_role("listitem").filter(has=page.get_by_role("link", name="Day C"))
     ).to_contain_text("3")
     await main.get_by_role("link", name=name).click()
-    schedule = page.get_by_text("Weekly schedule", exact=True)
+    schedule = page.get_by_role("button", name=re.compile("Assign days|Edit week"))
     await expect(schedule).to_be_visible()
     await schedule.click()
-    weekly_schedule = page.get_by_role("group").filter(has=schedule)
+    weekly_schedule = page.get_by_role("dialog", name="Assign training days")
     days = weekly_schedule.get_by_role("combobox")
     await expect(days).to_have_count(7)
     for day in await days.all():
@@ -140,7 +141,14 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await expect(
         page.get_by_role("heading", name="Resume an Active Session")
     ).to_be_visible()
-    await page.get_by_role("link", name="Resume Day C").click()
+    conflict = page.get_by_role("dialog", name="Resume an Active Session")
+    await expect(conflict).to_be_visible()
+    await expect(page).to_have_url(base_url + "/")
+    await page.keyboard.press("Escape")
+    await expect(conflict).to_have_count(0)
+    await expect(other.get_by_role("button", name="Start Other B")).to_be_focused()
+    await other.get_by_role("button", name="Start Other B").click()
+    await conflict.get_by_role("link", name="Resume Day C").click()
     await expect(page).to_have_url(session_url)
     await finish()
     await expect(
@@ -179,31 +187,42 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await expect(
         page.locator("main > :first-child > .breadcrumbs:first-child")
     ).to_be_visible()
+    progression = page.locator("details").get_by_text(
+        "Add weight after reaching the target reps."
+    )
+    await expect(progression).to_be_hidden()
+    await page.locator("summary").filter(has_text="Progression").click()
+    await expect(progression).to_be_visible()
     sections = [
-        page.get_by_text("Alternate upper and lower body training."),
-        page.get_by_text("Add weight after reaching the target reps."),
-        page.get_by_text("Recommended rest days: 0"),
-        page.get_by_text("Weekly schedule", exact=True),
         page.get_by_role("button", name="Complete Run"),
+        page.get_by_text("Alternate upper and lower body training."),
+        progression,
+        page.get_by_text("Weekly schedule", exact=True),
+        page.get_by_text("Recommended rest days: 0"),
     ]
     positions = [(await section.bounding_box())["y"] for section in sections]
     assert positions == sorted(positions)
     settings = page.get_by_role("region", name="Program settings")
-    await expect(settings.locator(":scope > details > summary")).to_have_text(
+    await expect(settings.locator(".plan-preferences button")).to_have_text(
         [
             "Recommended rest days: 0",
-            "Weekly schedule Flexible",
-            "Equipment setup No preference",
+            "Equipment setupNo preference",
+            "Edit progressionNotes & targets",
         ]
     )
+    await expect(settings.get_by_role("button", name="Assign days")).to_be_visible()
     setup = settings.get_by_label("Private setup for this Program")
     await expect(setup).to_be_hidden()
-    await settings.get_by_text("Equipment setup", exact=True).click()
+    await settings.get_by_role("button", name="Equipment setup").click()
+    await expect(page.get_by_role("dialog", name="Equipment setup")).to_be_visible()
     await setup.select_option("barbell")
-    await settings.get_by_role("button", name="Save setup").click()
-    await expect(settings.locator(":scope > details > summary").last).to_contain_text(
-        "Barbell setup"
+    await expect(settings.get_by_role("status")).to_contain_text(
+        "of 2 positions covered"
     )
+    await settings.get_by_role("button", name="Save setup").click()
+    await expect(
+        settings.get_by_role("button", name="Equipment setup")
+    ).to_contain_text("Barbell setup")
     await expect(setup).to_be_hidden()
     await page.get_by_role(
         "link",
@@ -246,7 +265,7 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
         await page.get_by_text("Recommended rest days: 0").click()
         await page.get_by_label("Full days off").fill(str(days_off))
         await page.get_by_role("button", name="Save rest days").click()
-        await page.get_by_text("Weekly schedule", exact=True).click()
+        await schedule.click()
         for day in await days.all():
             await day.select_option(label=assignment)
         await page.get_by_role("button", name="Save schedule").click()

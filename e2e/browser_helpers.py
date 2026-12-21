@@ -29,6 +29,7 @@ async def open_section(page, width, name):
 
 async def start_workout(button):
     await button.click()
+    await button.page.locator("#finish-form, [data-start-conflict]").wait_for()
     # The form is visible before the module handling its submit event runs.
     # An early click can navigate to the JSON response instead of updating it.
     await button.page.wait_for_load_state("domcontentloaded")

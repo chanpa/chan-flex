@@ -4,7 +4,7 @@
 
 `e2e/test_cardio_plan_progress.py` opens a selected archived Run’s contributing session on phone and desktop. `test_session_history_links_summaries_deletion_and_empty_state` opens an Active Session and a Finished Session from history and follows the empty-history link as a user with no Sessions.
 
-`e2e/test_application_journeys.py::test_filter_session_history_and_return` checks Finished filtering, case-insensitive Exercise, set note, Workout, local date, no matches and Back restoring search, results and focus on a phone. Chromium comparisons at 390 and 1280 px in both themes show the monthly list and compact cover rows. Status filters include Active and Finished for real unfinished attempts. The study has only finished data. Very large account performance remains unmeasured.
+`e2e/test_application_journeys.py::test_filter_session_history_and_return` checks Records filtering and the single matching month count, Finished filtering, case-insensitive Exercise, set note, Workout, local date, no matches and Back restoring search, results and focus on a phone. Chromium comparisons at 390 and 1280 px in both themes show the monthly list and compact cover rows. Status filters include Active and Finished for real unfinished attempts. The study has only finished data. Very large account performance remains unmeasured.
 
 ## Other evidence and remaining checks
 

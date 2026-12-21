@@ -61,6 +61,11 @@ async def test_filter_session_history_and_return(browser, browser_app):
     await search.fill("playwright back squat")
     row = page.get_by_role("link", name="Browser Test Workout")
     await expect(row).to_have_count(1)
+    await search.fill("")
+    await page.get_by_role("button", name="Records", exact=True).click()
+    await expect(row).to_have_count(1)
+    await expect(page.get_by_text("1 session", exact=True)).to_be_visible()
+    await page.get_by_role("button", name="Finished", exact=True).click()
     await search.fill("steady tempo")
     await expect(row).to_have_count(1)
     await search.fill("missing workout")
@@ -72,11 +77,20 @@ async def test_filter_session_history_and_return(browser, browser_app):
     await expect(row).to_have_count(1)
     await row.click()
     await expect(page.get_by_text("682", exact=True)).to_be_visible()
+    await expect(page.get_by_role("heading", name="Previous attempt")).to_be_visible()
+    await expect(page.get_by_text("+202 kg", exact=True)).to_be_visible()
+    await expect(page.get_by_role("heading", name="Next time")).to_be_visible()
+    await expect(page.get_by_role("link", name="Workout progress")).to_have_attribute(
+        "href", re.compile("/progress/workouts\\?workout_id=")
+    )
     note = page.get_by_text("steady tempo", exact=True)
     await expect(note).to_be_visible()
     toggle = page.get_by_label("Set results for Playwright Bench Press")
     await toggle.click()
     await expect(note).to_be_hidden()
+    await page.get_by_role("button", name="Show all", exact=True).click()
+    await expect(note).to_be_visible()
+    await toggle.click()
     await toggle.press("Enter")
     await expect(note).to_be_visible()
     page.once("dialog", lambda dialog: dialog.dismiss())
@@ -1767,6 +1781,10 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await expect(page.locator(".set-row").get_by_role("status")).to_have_text("Saved.")
     page.once("dialog", lambda dialog: dialog.accept())
     await page.get_by_role("button", name="Finish Workout").click()
+    await expect(page.get_by_text("Workout complete", exact=True)).to_be_visible()
+    await expect(page.get_by_role("link", name="Done", exact=True)).to_have_attribute(
+        "href", "/"
+    )
     finished_url = page.url
     finished_session_id = finished_url.rstrip("/").split("/")[-1]
     await expect(page.get_by_text("400", exact=True)).to_be_visible()
@@ -1783,6 +1801,7 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await expect(active_row.get_by_text("In Progress", exact=True)).to_be_visible()
     await expect(finished_row.get_by_text("Done", exact=True)).to_be_visible()
     await finished_row.click()
+    await expect(page.get_by_role("link", name="Done", exact=True)).to_have_count(0)
     await expect(
         page.get_by_role("heading", name="History Journey Day")
     ).to_be_visible()
@@ -1811,6 +1830,8 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     )
     empty_page = await empty_context.new_page()
     await empty_page.goto(f"{base_url}/sessions")
+    await expect(empty_page.get_by_role("searchbox")).to_be_visible()
+    await expect(empty_page.get_by_role("button", name="Records")).to_be_visible()
     await expect(empty_page.get_by_text("No sessions yet")).to_be_visible()
     await expect(empty_page.get_by_role("link", name="Go to Library")).to_be_visible()
 

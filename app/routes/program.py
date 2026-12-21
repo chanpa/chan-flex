@@ -1,25 +1,25 @@
 import re
-from uuid import uuid4
-from app.repositories.workout_repo import WorkoutRepository
-from app.services.workout_copies import revision as workout_revision
-from app.services.workout_publication import WorkoutPublications
 from datetime import timedelta
 from urllib.parse import urlencode
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import FormData
 
-from app.db.models.program import WEEKDAYS
 from app.db.models import User
+from app.db.models.program import WEEKDAYS
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.routes.archives import archive_redirect
-from app.routes.library import library_search_suffix, matches_search
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
+from app.repositories.session_repo import SessionRepository
+from app.repositories.workout_repo import WorkoutRepository
+from app.routes.archives import archive_redirect
+from app.routes.library import library_search_suffix, matches_search
 from app.schemas.program import parse_program_form
+from app.services import visits
 from app.services.community_publication import (
     CommunityPublications,
     PrivateExercises,
@@ -28,7 +28,9 @@ from app.services.community_publication import (
 )
 from app.services.community_reports import has_report, submit_report
 from app.services.community_revisions import publication_changes
+from app.services.dashboard import DashboardService
 from app.services.equipment import SETUP_INVENTORIES, SETUP_LABELS
+from app.services.personal_programs import retired_choice
 from app.services.plan_mutations import InvalidProgramSetting, PlanMutations
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
 from app.services.program_catalog import (
@@ -38,19 +40,27 @@ from app.services.program_catalog import (
     CatalogListing,
     ProgramCatalog,
 )
-from app.services.personal_programs import retired_choice
-from app.services.program_drafts import library_template, save_program as save_draft
+from app.services.program_drafts import (
+    edit_program,
+    edit_revision,
+    editor_fields,
+    library_template,
+)
+from app.services.program_drafts import (
+    save_program as save_draft,
+)
 from app.services.program_following import follow_program
 from app.services.program_lifecycle import (
     FollowingAction,
     PauseAction,
     ProgramLifecycle,
 )
-from app.services import visits
-from app.services.dashboard import DashboardService
 from app.services.program_restart import ProgramRestart
+from app.services.timezones import local_datetime, local_today
+from app.services.workout_copies import revision as workout_revision
+from app.services.workout_prescriptions import setup_coverage
+from app.services.workout_publication import WorkoutPublications
 from app.services.workout_views import published_muscles
-from app.services.timezones import local_today
 
 router = APIRouter(prefix="/programs", tags=["programs"])
 catalog_router = APIRouter(tags=["discover"])
@@ -444,8 +454,18 @@ async def report_community_program(
     listing = await ProgramCatalog(db).public_community(listing_id)
     if not listing or listing.revision != revision:
         href = f"/discover/programs/{listing_id}" if listing else "/discover/programs"
-        return HTMLResponse(
-            f'<main><h1>Publication unavailable</h1><p>This publication changed or was withdrawn. Return to Discover to choose an available Program.</p><a href="{href}">Return to Discover</a></main>',
+        return render(
+            request,
+            "error.html",
+            {
+                "title": "Publication unavailable",
+                "message": "This publication changed or was withdrawn. Return to Discover to choose an available Program.",
+                "status_code": 409,
+                "recovery_href": href,
+                "recovery_label": "Return to Discover",
+            },
+            current_user=current_user,
+            active_page="discover",
             status_code=409,
         )
     if listing.is_author(current_user.id):
@@ -638,7 +658,7 @@ async def get_program(
     current_user: User = Depends(require_current_user),
 ):
     repo = ProgramRepository(db)
-    program = await repo.get_by_id(program_id, current_user.id, fresh=True)
+    program = await repo.get_for_publication(program_id, current_user.id)
     if not program:
         raise HTTPException(status_code=404, detail="Program not found")
 
@@ -657,6 +677,10 @@ async def get_program(
     previous = await repo.last_ended_run(program.id)
     today = local_today(current_user.timezone)
     monday = today - timedelta(days=today.weekday())
+    last = (
+        await SessionRepository(db).get_current_run_last_workouts(current_user.id)
+    ).get(program.id)
+    finished = local_datetime(last[1], current_user.timezone) if last else None
     regular = {w.id: w.name for w in workouts if w.role == "regular"}
     return render(
         request,
@@ -666,6 +690,8 @@ async def get_program(
             "workouts": workouts,
             "archived_workouts": archived_workouts,
             "today": today,
+            "setup_coverage": setup_coverage(program.available_workouts),
+            "last_regular": finished.date() if finished else None,
             "training_days": [
                 (
                     day,
@@ -770,6 +796,24 @@ async def archive_program(
     return RedirectResponse(url="/programs", status_code=303)
 
 
+@router.post("/{program_id}/progression")
+async def save_progression(
+    program_id: str,
+    progression: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await PlanMutations(db).set_progression(
+            current_user.id, program_id, progression
+        )
+    except PlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except PlanHasActiveSession as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return RedirectResponse(f"/programs/{program_id}", 303)
+
+
 @router.post("/{program_id}/restore", response_class=HTMLResponse)
 async def restore_program(
     request: Request,
@@ -836,6 +880,56 @@ async def create_program(
         active_page="library",
         status_code=422,
     )
+
+
+@router.get("/{program_id}/edit", response_class=HTMLResponse)
+async def program_editor(
+    request: Request,
+    program_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    program = await ProgramRepository(db).get_for_publication(
+        program_id, current_user.id
+    )
+    if not program or program.is_archived:
+        raise HTTPException(404, "Program not found")
+    return render(
+        request,
+        "programs/new.html",
+        {
+            **await draft_context(db, current_user.id),
+            "editing": program.id,
+            "form": editor_fields(program),
+            "edit_revision": edit_revision(program),
+        },
+        current_user=current_user,
+        active_page="library",
+    )
+
+
+@router.post("/{program_id}/edit")
+async def update_program(
+    request: Request,
+    program_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    if any(not isinstance(value, str) for value in form.values()):
+        raise HTTPException(422, "Invalid draft")
+    data, errors = parse_program_form(form)
+    if not errors:
+        try:
+            await edit_program(db, current_user.id, program_id, data, form)
+            return RedirectResponse(f"/programs/{program_id}", 303)
+        except PlanNotFound as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except PlanUnavailable as exc:
+            return JSONResponse({"detail": {"placements": str(exc)}}, 409)
+        except ValueError as exc:
+            errors["placements"] = str(exc)
+    return JSONResponse({"detail": errors}, 422)
 
 
 @router.post("/{program_id}/schedule")

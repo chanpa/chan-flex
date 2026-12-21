@@ -6,11 +6,16 @@
 >
     <form method="dialog" class="flex items-center justify-between gap-2">
         <h3 class="font-bold text-xl" id="schedule-name-{{ program.id }}">
-            Weekly schedule
+            {{ "Assign training days" if detail_sheet else "Weekly schedule" }}
         </h3>
         <button class="btn-ghost">Close</button>
     </form>
-    <p class="text-faint mb-3" data-plan-name></p>
+    <p class="text-faint mb-3" data-plan-name>
+        {% if detail_sheet %}
+            Choose your usual training days or leave them flexible. Only you can
+            see this schedule. You can always start a different Workout.
+        {% endif %}
+    </p>
     <form action="{{ target }}" method="post">
         {% for day in weekdays %}
             <label
