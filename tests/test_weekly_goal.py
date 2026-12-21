@@ -13,7 +13,12 @@ async def test_private_weekly_goal(client, anonymous_client, login_as, db_sessio
 
     async def selected(account, goal):
         page = await account.get("/settings")
-        assert f'value="{goal}" selected' in compact_html(page.text)
+        saved_form = (
+            compact_html(page.text)
+            .split('action="/settings/weekly-goal"', 1)[1]
+            .split("</form>", 1)[0]
+        )
+        assert f'value="{goal}" selected' in saved_form
 
     await selected(client, 4)
     saved = await client.post("/settings/weekly-goal", data={"goal": "7"})
@@ -52,13 +57,13 @@ async def test_training_preferences_are_atomic(client):
     saved = await client.post("/settings/preferences", data=valid)
     assert saved.status_code == 200
     for field in valid:
-        invalid = dict.fromkeys(valid, "5")
-        invalid.update(grams="500", cues="on")
+        invalid = {"goal": "5", "grams": "500", "seconds": "5"}
         invalid[field] = "invalid"
         response = await client.post("/settings/preferences", data=invalid)
         assert response.status_code == 422
         assert response.json()["detail"]
-        html = compact_html((await client.get("/settings")).text)
+        page = await client.get("/settings")
+        settings = compact_html(page.text.split("<main", 1)[1])
         for value in ("Asia/Tokyo", 6, 1250, 10):
-            assert f'value="{value}" selected' in html
-        assert 'name="cues" checked' in html
+            assert f'value="{value}" selected' in settings
+        assert 'name="cues" checked' in settings
