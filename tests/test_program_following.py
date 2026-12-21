@@ -1326,20 +1326,22 @@ async def test_setup_filters_require_one_verified_option_at_every_position(
     assert not await matches("bodyweight&equipment=machine&equipment=resistance_band")
 
 
+def selected_setup(page):
+    options = page.text.partition('<select name="setup"')[2].partition("</select>")[0]
+    return findall(r'<option\s+value="([^"]*)"\s+selected', options)
+
+
 async def test_setup_is_private_to_a_personal_program(
     client, catalog_listing, follower, community_listing, login_as
 ):
     follower_id = follower.id
     url = f"/discover/programs/{catalog_listing.id}"
 
-    def selected(page):
-        return findall(r'<option\s+value="([^"]*)"\s+selected', page.text)
-
-    assert selected(await client.get(url + "?setup=dumbbell")) == ["dumbbell"]
+    assert selected_setup(await client.get(url + "?setup=dumbbell")) == ["dumbbell"]
     copy = (await client.post(url + "/follow", data={"setup": "barbell"})).headers[
         "location"
     ]
-    assert selected(await client.get(copy)) == ["barbell"]
+    assert selected_setup(await client.get(copy)) == ["barbell"]
     assert (
         await client.post(copy + "/setup", data={"setup": "wrong"})
     ).status_code == 422
@@ -1347,17 +1349,17 @@ async def test_setup_is_private_to_a_personal_program(
         await client.post(copy + "/setup", data={"setup": "dumbbell"})
     ).status_code == 303
     await client.post(url + "/follow", data={"setup": "barbell"})
-    assert selected(await client.get(copy)) == ["dumbbell"]
+    assert selected_setup(await client.get(copy)) == ["dumbbell"]
     client.cookies.clear()
     login_as(client, community_listing.author_id)
     assert (
         await client.post(copy + "/setup", data={"setup": "barbell"})
     ).status_code == 404
-    assert not selected(await client.get(url))
+    assert not selected_setup(await client.get(url))
     client.cookies.clear()
     login_as(client, follower_id)
     assert (await client.post(copy + "/setup", data={"setup": ""})).status_code == 303
-    assert selected(await client.get(copy)) == [""]
+    assert selected_setup(await client.get(copy)) == [""]
 
 
 @pytest.mark.parametrize(
@@ -1425,7 +1427,7 @@ async def test_setup_uses_reviewed_options_in_new_and_existing_copies(
     assert "Pull-up bar" in preview.text
     assert "Rope attachment" in preview.text
     assert "Requirements unknown" in preview.text
-    assert findall(r'<option\s+value="([^"]*)"\s+selected', preview.text) == [setup]
+    assert selected_setup(preview) == [setup]
     data = {} if existing else {"setup": setup}
     response = await client.post(url + "/follow", data=data)
     assert response.status_code == 303, response.text

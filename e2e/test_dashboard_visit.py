@@ -51,6 +51,13 @@ async def test_dashboard_visit(browser, browser_app):
             assert (
                 await post(path + "/reminder", form={"mode": "days", "every": 3})
             ).ok
+        await page.goto(copies[0])
+        await expect(page.get_by_role("button", name="Pair workouts")).to_have_count(0)
+        await page.goto(f"{base}/{regular}")
+        await page.get_by_role("button", name="Pair workouts").click()
+        planner = page.get_by_role("dialog", name="Plan this visit")
+        await expect(planner.get_by_role("group")).to_have_count(2)
+        await page.keyboard.press("Escape")
         reminders = page.get_by_role("region", name="Supplementary reminders")
         visit = page.get_by_role("region", name="This visit")
         dashboard_breadcrumb = page.locator(

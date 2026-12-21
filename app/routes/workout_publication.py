@@ -157,6 +157,12 @@ async def show(request: Request, listing_id: str, current_user: Account, db: Dat
             "from_published": from_published,
             "programs": programs,
             "copies": copies.all(),
+            "independent_id": await db.scalar(
+                select(Workout.id).where(
+                    Workout.library_user_id == current_user.id,
+                    Workout.session_listing == f"{listing.id}:{listing.revision}",
+                )
+            ),
             "matches": await publications.scheduled(
                 listing_id, programs, current_user.timezone
             ),

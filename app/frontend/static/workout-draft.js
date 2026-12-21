@@ -312,6 +312,8 @@
     error.textContent = "";
     render();
   }
+  const existing = byId("existing-choices");
+  if (existing) load({ choices: JSON.parse(existing.value) });
   window.loadWorkoutDraft = load;
   templatePicker("/workouts/templates/", (id, data) => {
     const previous = {
