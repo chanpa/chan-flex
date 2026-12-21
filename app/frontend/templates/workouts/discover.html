@@ -40,9 +40,11 @@
                 {{ "Exercise" if workout.positions|length==1 else "Exercises" }}
             </p>
         {% endcall %}
-    {% else %}
-        <p class="panel">
-            {{ 'No matching Workouts.' if filters else 'No published Workouts yet.' }}
-        </p>
     {% endfor %}
+{% endblock %}
+
+{% block empty %}
+    <p>
+        {{ 'No matching Workouts.' if filters else 'No published Workouts yet.' }}
+    </p>
 {% endblock %}

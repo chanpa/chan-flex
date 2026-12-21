@@ -37,7 +37,34 @@
     }
   }
   scope.addEventListener("change", compatibleFields);
+  const draft = document.getElementById("draft-results");
+  let pending;
+  async function updateCount() {
+    pending?.abort();
+    pending = new AbortController();
+    const { signal } = pending;
+    const url = new URL(criteria(), location.href);
+    url.searchParams.set("count_only", "true");
+    draft.textContent = "Show results (…)";
+    try {
+      const response = await fetch(url, { signal });
+      if (!response.ok) throw new Error();
+      const { count } = await response.json();
+      if (!signal.aborted) draft.textContent = `Show results (${count})`;
+    } catch {
+      if (!signal.aborted) draft.textContent = "Show results";
+    }
+  }
+  document.getElementById("open-filters").onclick = () => {
+    dialog.showModal();
+    updateCount();
+  };
+  document.getElementById("clear-filters")?.addEventListener("click", () => {
+    location.assign(document.getElementById("reset-catalog").href);
+  });
+  dialog.addEventListener("change", updateCount);
   dialog.addEventListener("close", () => {
+    pending?.abort();
     const query = search.value;
     form.reset();
     search.value = query;
@@ -104,32 +131,4 @@
   try {
     setView(localStorage.getItem(key) === "list");
   } catch {}
-  catalog.addEventListener("click", (event) => {
-    const result = event.target.closest("a");
-    if (!result) return;
-    try {
-      sessionStorage.setItem(
-        "discover-return",
-        JSON.stringify({
-          page: location.href,
-          result: result.pathname,
-          top: scrollY,
-        }),
-      );
-    } catch {}
-  });
-  addEventListener("pageshow", () => {
-    try {
-      const state = JSON.parse(sessionStorage.getItem("discover-return"));
-      sessionStorage.removeItem("discover-return");
-      if (state?.page !== location.href) return;
-      const result = [...catalog.querySelectorAll("a")].find(
-        (a) => a.pathname === state.result,
-      );
-      if (result) {
-        result.focus({ preventScroll: true });
-        scrollTo(0, state.top);
-      }
-    } catch {}
-  });
 }

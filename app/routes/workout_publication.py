@@ -2,7 +2,7 @@ from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -246,6 +246,9 @@ async def published(request: Request, current_user: Account, db: Database):
 @catalog_router.get("")
 async def discover(request: Request, current_user: Account, db: Database):
     workouts = await WorkoutPublications(db, current_user.id).available()
+    matches = [w for w in workouts if matches_listing(w, request.query_params)]
+    if request.query_params.get("count_only") == "true":
+        return JSONResponse({"count": len(matches)})
     return render(
         request,
         "workouts/discover.html",
@@ -258,9 +261,7 @@ async def discover(request: Request, current_user: Account, db: Database):
                     )
                 )
             ),
-            "workouts": [
-                w for w in workouts if matches_listing(w, request.query_params)
-            ],
+            "workouts": matches,
         },
         current_user=current_user,
         active_page="discover",

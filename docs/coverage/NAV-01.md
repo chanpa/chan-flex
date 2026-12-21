@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+For #386, `test_all_library_views_keep_search_and_fit` checks the Library heading and Clear search on all twelve collection views. `test_library_reveals_twelve_at_a_time_and_restores_result` opens the thirteenth Program in list view and verifies the expanded list and focus on return. `test_catalog_draft_count_and_empty_reset` checks all three Discover catalogs for a draft zero before navigation and Clear filters in the empty panel. `test_official_program_discovery_from_programs` checks two draft results after changing frequency. `test_catalog_workout_actions` reveals more Workouts before opening the second Full Body A/B Workout at 1280px.
+
 `test_focused_training` checks the site banner gives way to a visible Log set action and an Order button at 390 and 1280 px.
 
 Library collections (#363) — `test_all_library_views_keep_search_and_fit` checks all twelve search boxes, zero counts, selected links and legacy redirects at 320px. `test_library_search_and_return_on_short_phone` checks typed search, a single matching Program, breadcrumb return, focused result and clearing. `test_library_tabs_stay_put_with_long_names` checks keyboard navigation, vertical tab position and page width at 320, 390 and 1280px. Compared populated Programs, Saved Programs, Saved Workouts and personal Exercises at 390 and 1280px in both themes. Kept the production breadcrumb as the section label, training controls on followed plans and explicit View and Remove actions on saved Workouts. The production cards use cover 0 until cover selection is available.
@@ -14,7 +16,7 @@ Night Shift (#360) uses the same five links at both widths. `test_local_sign_in_
 
 `test_dashboard_trains_across_two_programs` checks the full Library / Programs / Program name path on New Workout and the saved Workout at 390px and 1280px. Selecting Programs opens the Unarchived collection at `/programs/mine`.
 
-`test_official_program_discovery_from_programs` opens the landing page at 390px and 1280px. The new account clicks Sign in with Google at each width and sees the Local heading. The main Discover link opens Programs, the Discover breadcrumb in each catalog opens the chooser, all three choices reach the matching catalog, and the Programs breadcrumb restores the filtered results.
+`test_official_program_discovery_from_programs` opens the landing page at 390px and 1280px. The new account clicks Sign in with Google at each width and sees the Local heading. The main Discover link opens Programs, the Discover breadcrumb in each catalog opens searchable Programs, all three choices reach the matching catalog, and the Programs breadcrumb restores the filtered results.
 
 `test_official_program_discovery_from_programs` and `test_catalog_workout_actions` verify that Discover and Saved breadcrumbs end with the Program or Workout name on phone and desktop and that return links preserve the originating view.
 
