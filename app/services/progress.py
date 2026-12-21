@@ -551,6 +551,21 @@ class ProgressService:
             "for_session_occurrence": selected_by_occurrence,
         }
 
+    async def _scope_records(self, user_id, zone_name, session_ids):
+        # Determine lifetime bests first. Earlier Runs and attempts still set baselines.
+        if not session_ids:
+            return []
+        records = await self.get_personal_records(user_id, timezone_name=zone_name)
+        return sorted(
+            (
+                item
+                for key in session_ids
+                for item in records["by_session"].get(key, [])
+            ),
+            key=lambda item: (item["finished_at"], item["session_id"]),
+            reverse=True,
+        )
+
     async def get_program_progress(
         self,
         user_id: str,
@@ -782,6 +797,9 @@ class ProgressService:
         return {
             "programs": programs,
             "program": selected_program,
+            "scope_records": await self._scope_records(
+                user_id, zone_name, [session.id for session, _ in filtered]
+            ),
             "runs": runs,
             "run_id": run_id,
             "range_key": range_key,
@@ -839,8 +857,25 @@ class ProgressService:
         if range_key not in RANGES:
             range_key = "3m"
 
-        exercise_query = completed_set_query(user_id).with_only_columns(Exercise)
-        if query.strip():
+        selected_exercise = (
+            await self.session.scalar(
+                select(Exercise)
+                .options(selectinload(Exercise.muscles))
+                .where(Exercise.id == exercise_id, visible_to(user_id))
+            )
+            if exercise_id
+            else None
+        )
+        if selected_exercise and query.strip():
+            if query.strip().casefold() not in selected_exercise.name.casefold():
+                selected_exercise = None
+
+        exercise_query = (
+            completed_set_query(user_id)
+            .with_only_columns(Exercise)
+            .options(selectinload(Exercise.muscles))
+        )
+        if not selected_exercise and query.strip():
             exercise_query = exercise_query.where(
                 Exercise.name.ilike(f"%{query.strip()}%")
             )
@@ -879,31 +914,26 @@ class ProgressService:
             if workout_program_id != selected_program_id:
                 selected_workout_id = ""
 
-        selected_exercise = (
-            await self.session.scalar(
-                select(Exercise).where(Exercise.id == exercise_id, visible_to(user_id))
-            )
-            if exercise_id
-            else None
+        cardio_ids, cardio_points = await cardio_exercise_history(
+            self.session,
+            user_id,
+            selected_exercise
+            if selected_exercise
+            and selected_exercise.exercise_type is ExerciseType.CARDIO
+            else None,
+            zone_name,
         )
-        if selected_exercise and query.strip():
-            if query.strip().casefold() not in selected_exercise.name.casefold():
-                selected_exercise = None
-
-        cardio_points = []
-        if (
-            selected_exercise is None
-            or selected_exercise.exercise_type is ExerciseType.CARDIO
-        ):
-            cardio_ids, cardio_points = await cardio_exercise_history(
-                self.session, user_id, selected_exercise, zone_name
+        if cardio_ids:
+            cardio_query = (
+                select(Exercise)
+                .options(selectinload(Exercise.muscles))
+                .where(Exercise.id.in_(cardio_ids))
             )
-            cardio_choices = await self.session.scalars(
-                select(Exercise).where(
-                    Exercise.id.in_(cardio_ids),
-                    Exercise.name.ilike(f"%{query.strip()}%"),
+            if not selected_exercise and query.strip():
+                cardio_query = cardio_query.where(
+                    Exercise.name.ilike(f"%{query.strip()}%")
                 )
-            )
+            cardio_choices = await self.session.scalars(cardio_query)
             choices = {
                 exercise.id: exercise
                 for exercise in (*exercise_choices, *cardio_choices)
@@ -1292,6 +1322,9 @@ class ProgressService:
             "workouts": workouts,
             "workout": workout,
             "attempts": attempts,
+            "scope_records": await self._scope_records(
+                user_id, zone_name, [attempt["id"] for attempt in attempts]
+            ),
             "recorded_totals": _recorded_totals(attempts, metric_options),
             "metric": metric,
             "metric_label": WORKOUT_METRIC_LABELS[metric],

@@ -1,22 +1,5 @@
-<section class="panel" aria-labelledby="dashboard-activity-title">
-    <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-        <div>
-            <p class="tag text-muted mb-1">Training consistency</p>
-            <h2
-                id="dashboard-activity-title"
-                class="display text-xl sm:text-2xl font-bold"
-            >
-                Daily activity · past year
-            </h2>
-            <p class="text-xs text-faint">
-                {{ activity_start.strftime('%b %-d, %Y') }} –
-                {{ activity_end.strftime('%b %-d, %Y') }} · {{ timezone_name }}
-            </p>
-        </div>
-        <a class="progress-link" href="/progress?range=1y"
-            >Open full calendar →</a
-        >
-    </div>
+<div class="border-t border-subtle mt-3 pt-3">
+    <p class="text-faint text-sm">Daily activity · past year</p>
     <a
         class="block overflow-x-auto"
         href="/progress?range=1y"
@@ -52,8 +35,4 @@
             {% endfor %}
         </svg>
     </a>
-    <p class="text-xs text-faint mt-2">
-        One square per local date. Session counts use the same finished-session
-        records as Progress.
-    </p>
-</section>
+</div>

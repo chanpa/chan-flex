@@ -4,7 +4,7 @@
 
 `test_supplementary_workout_settings` verifies that manual starts keep placement but hide interval, date and count controls. It selects a Program for counting finishes, saves a separate weekday recommendation using the keyboard and pointer, and switches to fixed weekdays with an invalid interval hidden and disabled. At 390px and 1280px, it confirms a reset keeps the saved weekday and clears the first due date and preferred placement.
 
-`test_manage_supplementary_reminder` saves a three-day rule, opens Reminder options, defers until tomorrow, expands Upcoming and disables the reminder. Compared reminders at 390×844 and 1280×900 in light and dark Chromium (#378). The dashboard keeps Start and Reminder options as text and places Pair workouts beside each eligible Regular Workout so the person can choose which one to pair.
+`test_manage_supplementary_reminder` saves a three-day rule, opens Reminder options, defers until tomorrow, expands Upcoming and disables the reminder. Compared reminders at 390×844 and 1280×900 in light and dark Chromium (#378). Dashboard rows include estimated minutes when the prescription permits, a labeled play button and an options menu. On demand has a separate disclosure. Pair workouts stays beside each eligible Regular Workout.
 
 ## Other evidence and remaining checks
 

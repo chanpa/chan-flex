@@ -149,7 +149,12 @@ async def compare_image(locator, path):
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
-async def test_ui_screenshots(ui_page, visual_history, theme, width, tmp_path):
+async def test_ui_screenshots(
+    ui_page, visual_history, theme, width, tmp_path, browser_now, monkeypatch
+):
+    monkeypatch.setattr(
+        "app.services.dashboard.local_today", lambda zone: browser_now.date()
+    )
     page = ui_page
     await page.set_viewport_size({"width": width, "height": 844})
     await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")

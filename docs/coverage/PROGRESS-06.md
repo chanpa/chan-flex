@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_progress_controls_and_scoped_records` switches Program chart measures and checks the adjacent records panel on desktop and Run disclosure on mobile. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` expands Filter on phones before comparing Runs.
+
 #383 covers PROGRESS-06, PROGRESS-08 and PROGRESS-09. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` verifies the paused Run and selected week on both chart and table after Back. It selects a week without sessions by touch at 390 pixels and Enter at 1280 pixels, checks the empty detail and no matching row, then changes Program. `test_progress_visuals` checks long-range date spacing. Phone and desktop comparisons in both themes retained explicit Run and date selectors and full history tables alongside recorded totals. Exercise records remain covered separately by PROGRESS-07, PROGRESS-10 and PROGRESS-11.
 
 `e2e/test_cardio_plan_progress.py` checks distinct same-day Runs on an archived Program, an empty Run, 1.25 km and scoped chart and table links at 390 and 1280 pixels. `test_program_progress_shows_weekly_chart_table_and_session_drilldown` checks strength volume and session count on mobile. `e2e/test_cardio_plan_progress.py` switches a custom range to Cardio distance, checks the chart and table, opens a week and verifies its session list scrolls into view, and follows a Finished Session link (also PROGRESS-08–09).

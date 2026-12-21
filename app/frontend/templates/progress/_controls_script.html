@@ -1,0 +1,65 @@
+<script>
+    {
+        const view = document.currentScript.closest("#progress-view");
+        const form = view.querySelector("form");
+        const ranges = document.querySelector('[data-switch="range"]');
+        ranges.hidden = !form;
+        if (form) {
+            for (const button of ranges.children)
+                button.setAttribute(
+                    "aria-pressed",
+                    button.value === form.elements.range.value,
+                );
+            for (const field of form.querySelectorAll("select")) {
+                if (field.closest("label").offsetWidth === 1)
+                    field.tabIndex = -1;
+            }
+            function choose(name, value) {
+                const field = form.elements[name];
+                if (name === "exercise_id") form.elements.q.value = "";
+                field.value = value;
+                field.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+            for (const group of [
+                ranges,
+                ...view.querySelectorAll("[data-switch]"),
+            ]) {
+                const current = group.querySelector("[aria-pressed=true]");
+                if (current && group.scrollWidth > group.clientWidth)
+                    group.scrollLeft =
+                        current.getBoundingClientRect().left -
+                        group.getBoundingClientRect().left -
+                        (group.clientWidth - current.offsetWidth) / 2;
+                group.onclick = (event) => {
+                    const button = event.target.closest("button");
+                    if (button) choose(group.dataset.switch, button.value);
+                };
+            }
+            const picker = view.querySelector("#progress-picker");
+            if (picker) {
+                const searchBox = picker.querySelector("input");
+                searchBox.onkeydown = (event) => {
+                    if (event.key === "Escape") {
+                        event.preventDefault();
+                        picker.close();
+                    }
+                };
+                searchBox.oninput = (event) => {
+                    const search = event.target.value.toLowerCase().trim();
+                    for (const option of picker.querySelectorAll(
+                        "[data-field]",
+                    ))
+                        option.hidden = !option.textContent
+                            .toLowerCase()
+                            .includes(search);
+                };
+                picker.onclick = (event) => {
+                    const option = event.target.closest("[data-field]");
+                    if (!option) return;
+                    picker.close();
+                    choose(option.dataset.field, option.value);
+                };
+            }
+        }
+    }
+</script>

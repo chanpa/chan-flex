@@ -68,10 +68,9 @@ async def list_programs(
         return archive_redirect(request, "/programs/archived")
     archived = request.url.path.endswith("/archived")
     if not archived:
-        choices = await DashboardService(db).training_choices(
+        choices = await DashboardService(db).training_page(
             current_user.id, current_user.timezone
         )
-        choices["weekdays"] = WEEKDAYS
         choices["visit"] = await visits.read(db, current_user.id)
         return render(
             request,
@@ -852,6 +851,9 @@ async def save_schedule(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except InvalidProgramSetting as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return_to = request.query_params.get("return_to")
+    if return_to in {"/", "/programs"}:
+        return RedirectResponse(return_to, status_code=303)
     return RedirectResponse(f"/programs/{program_id}", status_code=303)
 
 

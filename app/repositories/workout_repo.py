@@ -106,11 +106,9 @@ class WorkoutRepository:
 
     async def get_workout_count(self, user_id: str) -> int:
         return await self.session.scalar(
-            select(func.count(Workout.id))
-            .join(Program)
-            .where(
-                Program.user_id == user_id,
-                Program.is_archived.is_(False),
+            select(func.count(Workout.id)).where(
+                Workout.library_user_id == user_id,
+                Workout.session_listing.is_(None),
                 Workout.is_archived.is_(False),
             )
         )
