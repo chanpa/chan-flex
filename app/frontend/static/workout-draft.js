@@ -241,21 +241,11 @@
     resetTemplates();
     templates.showModal();
   };
-  options.onclick = async (event) => {
+  options.onclick = (event) => {
     const id = event.target.dataset.template;
     if (!id) return;
-    options.hidden = true;
-    templates.scrollTop = 0;
-    preview.textContent = "Loading…";
-    try {
-      const response = await fetch(
-        "/workouts/templates/" + encodeURIComponent(id),
-      );
-      if (!response.ok) throw Error();
-      preview.innerHTML = await response.text();
+    openDraftTemplate(event.target, "/workouts/templates/", id, () => {
       const data = preview.querySelector("[data-choices]").dataset;
-      for (const link of preview.querySelectorAll("a")) link.target = "_blank";
-      byId("back-templates").onclick = resetTemplates;
       byId("replace-draft").onclick = () => {
         load({
           ...data,
@@ -266,12 +256,7 @@
         templates.close();
         controls.name.focus();
       };
-    } catch {
-      preview.replaceChildren(
-        element("p", "Template unavailable. Choose another."),
-        button("Back", resetTemplates),
-      );
-    }
+    });
   };
   const cancel = byId("cancel-draft");
   function finish(draft) {

@@ -116,3 +116,57 @@
     trigger.focus({ preventScroll: true });
   });
 }
+
+// Draft templates stay in the picker. Exercise links use the regular preview
+// dialog above it, so returning leaves the expanded template in place.
+window.openDraftTemplate = async (trigger, path, id, onReady) => {
+  const picker = trigger.closest("dialog");
+  const results = trigger.parentElement;
+  const search = picker.querySelector("input[type=search]");
+  const content = picker.querySelector("#template-preview");
+  const scroll = picker.scrollTop;
+  const controller = new AbortController();
+  const { signal } = controller;
+
+  history.pushState({ template: true }, "");
+  addEventListener(
+    "popstate",
+    (event) => {
+      if (event.state?.template || event.state?.preview) return;
+      controller.abort();
+      content.replaceChildren();
+      back.remove();
+      results.hidden = false;
+      if (search) search.hidden = false;
+      if (picker.open) {
+        picker.scrollTop = scroll;
+        trigger.focus({ preventScroll: true });
+      }
+    },
+    { signal },
+  );
+  picker.addEventListener("close", () => history.back(), { signal });
+
+  results.hidden = true;
+  if (search) search.hidden = true;
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "btn-ghost";
+  back.textContent = "Back";
+  back.onclick = () => history.back();
+  content.before(back);
+  back.focus();
+  picker.scrollTop = 0;
+  content.textContent = "Loading…";
+  try {
+    const response = await fetch(path + encodeURIComponent(id), { signal });
+    if (!response.ok || response.redirected) throw Error();
+    const html = await response.text();
+    if (signal.aborted) return;
+    content.innerHTML = html;
+    onReady();
+  } catch {
+    if (!signal.aborted)
+      content.textContent = "Template unavailable. Choose another.";
+  }
+};

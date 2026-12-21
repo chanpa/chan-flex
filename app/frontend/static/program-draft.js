@@ -142,20 +142,10 @@
     picker.close();
     showRows();
   };
-  byId("program-list").onclick = async (event) => {
+  byId("program-list").onclick = (event) => {
     const id = event.target.dataset.program;
     if (!id) return;
-    search.hidden = true;
-    byId("program-list").hidden = true;
-    preview.textContent = "Loading…";
-    picker.scrollTop = 0;
-    try {
-      const response = await fetch(
-        "/programs/templates/" + encodeURIComponent(id),
-      );
-      if (!response.ok || response.redirected) throw Error();
-      preview.innerHTML = await response.text();
-      for (const link of preview.querySelectorAll("a")) link.target = "_blank";
+    openDraftTemplate(event.target, "/programs/templates/", id, () => {
       const data = preview.querySelector("[data-snapshot]").dataset;
       const snapshot = JSON.parse(data.snapshot);
       byId("replace").onclick = () => {
@@ -180,9 +170,7 @@
         showRows();
         fields.name.focus();
       };
-    } catch {
-      preview.textContent = "Template unavailable. Choose another.";
-    }
+    });
   };
   form.onsubmit = async (event) => {
     if (

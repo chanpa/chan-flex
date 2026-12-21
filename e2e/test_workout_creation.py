@@ -361,3 +361,44 @@ async def test_program_template_and_library_copy(browser, browser_app):
     assert page.url != source
     await page.goto(source)
     await expect(page.get_by_role("heading", name="Independent source")).to_be_visible()
+
+
+@pytest.mark.parametrize("kind", ["Program", "Workout"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_template_return(browser, browser_app, kind, width):
+    page = await signed_in_page(browser, browser_app, width, height=844)
+    page.set_default_timeout(3000)
+    await page.goto(browser_app["base_url"] + f"/{kind.lower()}s/new")
+    name = page.get_by_label(f"{kind} Name")
+    await name.fill("Keep my draft")
+    await page.get_by_role("button", name="Use template").click()
+    picker = page.get_by_role("dialog", name=re.compile("template"))
+    if kind == "Program":
+        await picker.get_by_role("searchbox").fill("Beginner")
+        title = "Beginner 5×5"
+    else:
+        title = "Full Body A · Squat and Bench"
+    result = picker.get_by_role("button", name=f"Preview {title}")
+    await result.press("Enter")
+    if kind == "Program":
+        await picker.get_by_text("Workout 01", exact=True).click()
+    await picker.get_by_text("Show names", exact=True).first.click()
+    exercise = picker.get_by_role("link").first
+    heading = await exercise.text_content()
+    await exercise.scroll_into_view_if_needed()
+    await exercise.focus()
+    before = await exercise.bounding_box()
+    await exercise.press("Enter")
+    await expect(
+        page.get_by_role("heading", level=1, name=heading.strip())
+    ).to_be_visible(timeout=2000)
+    await page.go_back()
+    await expect(exercise).to_be_focused()
+    assert (await exercise.bounding_box())["y"] == pytest.approx(before["y"], abs=1)
+    await expect(picker.get_by_text("Hide names", exact=True).first).to_be_visible()
+    await page.go_back()
+    await expect(result).to_be_focused()
+    if kind == "Program":
+        await expect(picker.get_by_role("searchbox")).to_have_value("Beginner")
+    await page.keyboard.press("Escape")
+    await expect(name).to_have_value("Keep my draft")
