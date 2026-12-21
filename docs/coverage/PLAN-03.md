@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_back_after_saving_populated_draft` uses Back after saving a Workout with an Exercise, checks the Library opens, then verifies Forward returns to the same Workout with its nine-rep target.
+
 `test_nested_program_builder` reopens a new Workout without saving its Program, cancels a rename, changed reps and a removed choice, then saves a note and verifies the original title, both rep targets and the new note after final save. `test_program_template_and_library_copy` opens the placement independently from the Library source.
 
 `test_plans_two_walks_around_a_lift` plans repeated treadmill walks with different targets around a lift on mobile, checks irrelevant controls stay hidden, and removes only the first walk. `test_removing_prescribed_exercise_keeps_order_and_session_history` checks strength history after removal.

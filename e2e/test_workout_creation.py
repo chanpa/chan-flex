@@ -445,3 +445,79 @@ async def test_empty_workout_recovery(browser, browser_app):
     await page.get_by_role("button", name="Create Workout").click()
     await expect(page.get_by_role("heading", name="Corrected walk")).to_be_visible()
     await expect(page.locator('[style*="var(--cover-5)"]').first).to_be_visible()
+
+
+@pytest.mark.parametrize("kind", ["Program", "Workout"])
+async def test_back_after_saving_populated_draft(browser, browser_app, kind):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(browser_app["base_url"] + "/programs")
+    origin = page.url
+    await page.goto(f"{browser_app['base_url']}/{kind.lower()}s/new")
+    name = f"Saved {kind}"
+    await page.get_by_label(f"{kind} Name").fill(name)
+    if kind == "Program":
+        await page.get_by_role("button", name="New Workout").click()
+        child = page.frame_locator("#child-editor iframe")
+        await child.get_by_label("Workout Name").fill("Scheduled lift")
+        await child.get_by_role("button", name="Keep in draft").click()
+        await page.get_by_label("Mon", exact=True).check()
+    else:
+        await page.get_by_role("button", name="Add Exercise").click()
+        await page.get_by_label("Search Exercises").fill("Playwright Bench")
+        await page.get_by_role("button", name="Playwright Bench Press").first.click()
+        await page.get_by_label("Reps").fill("9")
+    await page.get_by_role("button", name=f"Create {kind}").click()
+    await expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
+    await page.wait_for_url(re.compile(r"/[a-f0-9-]{36}$"))
+    saved = page.url
+    await page.go_back()
+    assert page.url == origin
+    await page.go_forward()
+    await expect(page).to_have_url(saved)
+    if kind == "Program":
+        await expect(
+            page.get_by_role("button", name=re.compile("Monday Scheduled lift"))
+        ).to_be_visible()
+    else:
+        await expect(page.locator("main")).to_contain_text("× 9 reps")
+
+
+@pytest.mark.parametrize("invalid", ["duration", "rest"])
+async def test_empty_program_recovery(browser, browser_app, invalid):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(browser_app["base_url"] + "/programs/new")
+    name = f"Recover {invalid}"
+    await page.get_by_label("Program Name").fill(name)
+    await page.get_by_label("Cover 6").check()
+    await page.get_by_text("Progression, equipment & recovery").click()
+    progression = page.get_by_role("textbox", name="Progression")
+    await progression.fill("Add one rep each week")
+    setup = page.get_by_label("Equipment setup")
+    await setup.select_option(label="Barbell setup")
+    rest = page.get_by_label("Recommended rest days")
+    duration = page.get_by_label("Duration (weeks, optional)")
+    await rest.fill("2.0" if invalid == "rest" else "2")
+    await duration.fill("4.0" if invalid == "duration" else "4")
+    create = page.get_by_role("button", name="Create Program")
+    await create.click()
+    await expect(page.get_by_role("alert").filter(has_text="whole")).to_be_visible()
+    await expect(page.get_by_label("Cover 6")).to_be_checked()
+    await expect(progression).to_have_value("Add one rep each week")
+    await expect(setup.locator("option:checked")).to_have_text("Barbell setup")
+    if invalid == "duration":
+        await expect(rest).to_have_value("2")
+        await duration.fill("4")
+    else:
+        await expect(duration).to_have_value("4")
+        await rest.fill("2")
+    await create.click()
+    await page.wait_for_url(re.compile(r"/[a-f0-9-]{36}$"))
+    await expect(page.locator(".plan-cover")).to_have_attribute(
+        "style", re.compile("--cover-5")
+    )
+    await expect(page.locator(".plan-cover")).to_contain_text("4 weeks")
+    await expect(page.locator("main")).to_contain_text("Barbell setup")
+    await expect(page.get_by_text("Add one rep each week")).to_be_visible()
+    await expect(page.locator("main")).to_contain_text("Recommended rest days: 2")
+    await page.goto(browser_app["base_url"] + "/programs")
+    await expect(page.get_by_role("link", name=re.compile(name))).to_have_count(1)

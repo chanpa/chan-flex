@@ -15,14 +15,18 @@
             </button>
         </div>
         <form id="program-draft" method="post" action="/programs">
-            <input type="hidden" name="draft_id" value="{{ draft_id }}" />
+            <input
+                type="hidden"
+                name="draft_id"
+                value="{{ form.draft_id if form and form.draft_id else draft_id }}"
+            />
             <input type="hidden" name="program_template" />
             <input type="hidden" name="program_revision" />
             <header class="draft-hero">
                 <p class="tag">Training plan</p>
                 <h1 class="display">New Program</h1>
                 <p id="summary">0 workouts · Open-ended</p>
-                {% set cover=0 %}
+                {% set cover = form.get("cover", 0)|int if form else 0 %}
                 {% include "workouts/_covers.html" %}
             </header>
             <section class="panel grid gap-4">
@@ -76,7 +80,7 @@
 {{ form.description if form else '' }}</textarea
                     >
                 </label>
-                <details>
+                <details {% if errors %}open{% endif %}>
                     <summary class="font-bold cursor-pointer py-2">
                         Progression, equipment & recovery
                     </summary>
@@ -84,9 +88,12 @@
                         >Progression<textarea
                             rows="2"
                             name="progression"
+                            aria-label="Progression"
                             class="input-field"
                             placeholder="How should the targets change over time?"
-                        ></textarea>
+                        >
+{{ form.progression if form else '' }}</textarea
+                        >
                     </label>
                     <div class="grid sm:grid-cols-2 gap-3 mt-4">
                         <label
@@ -96,7 +103,10 @@
                             >
                                 <option value="">No preference</option>
                                 {% for key,label in setup_labels.items() %}
-                                    <option value="{{ key }}">
+                                    <option
+                                        value="{{ key }}"
+                                        {% if form and form.setup == key %}selected{% endif %}
+                                    >
                                         {{ label }}
                                     </option>
                                 {% endfor %}
@@ -107,6 +117,7 @@
                                 class="input-field"
                                 type="number"
                                 name="rest_days"
+                                value="{{ form.rest_days if form else '' }}"
                                 min="0"
                                 max="999999"
                         /></label>

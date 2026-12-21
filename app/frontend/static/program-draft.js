@@ -79,12 +79,13 @@
     frame.onload = () => {
       if (row && dialog.open) frame.contentWindow.loadWorkoutDraft(row);
     };
-    frame.src = "/workouts/new?nested=1";
+    // Frame navigations also enter browser history and can reopen a spent draft.
+    frame.contentWindow.location.replace("/workouts/new?nested=1");
     dialog.showModal();
   }
   dialog.onclose = () => {
     frame.onload = null;
-    frame.src = "about:blank";
+    frame.contentWindow.location.replace("about:blank");
   };
   byId("new").onclick = () => openEditor(null);
   window.addEventListener("message", (event) => {
@@ -207,7 +208,7 @@
         res.ok &&
         new URL(res.url).pathname.startsWith("/programs/")
       ) {
-        location.assign(res.url);
+        location.replace(res.url);
         return;
       }
       const { detail } = await res.json();

@@ -299,7 +299,7 @@
         error.textContent = body?.detail || "Check your choices and try again.";
       } else if (cancel)
         finish({ ...Object.fromEntries(data), choices: groups });
-      else if (res.redirected) location.assign(res.url);
+      else if (res.redirected) location.replace(res.url);
       else error.textContent = "Check your sign-in and retry.";
     } catch {
       error.textContent = "Unable to save. Please retry.";
