@@ -3,8 +3,9 @@
 >
     {% for listing in listings %}
         <a
-            href="/discover/programs/{{ listing.id }}{{ query_suffix }}"
-            class="bg-[var(--bg)] hover:bg-surface transition-colors block p-4 sm:p-6"
+            id="item-{{ listing.id }}"
+            href="/discover/programs/{{ listing.id }}{{ query_suffix }}{% if destination == "Saved" %}{{ library_append }}{% endif %}"
+            class="{{ 'library-card library-photo' if destination == 'Saved' else 'bg-[var(--bg)] hover:bg-surface transition-colors block p-4 sm:p-6' }}"
         >
             <p class="mb-3 text-sm text-muted">
                 <span class="tag accent-text border accent-border px-2 py-0.5"

@@ -11,7 +11,8 @@
     <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
         / <a href="/programs">Library</a>
         {% if publication %}
-            / <a href="/programs/published">Published</a> / {{ review_title }}
+            / <a href="/programs/published{{ library_suffix }}">Published</a> /
+            {{ review_title }}
         {% else %}
             / Preview publication
         {% endif %}

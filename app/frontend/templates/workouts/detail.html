@@ -13,7 +13,7 @@
         {% set parent = collection ~ '/archived' %}
     {% endif %}
     <div class="top-container">
-        {{ plan_breadcrumb(program, workout.name, parent) }}
+        {{ plan_breadcrumb(program, workout.name, parent if program else parent ~ library_return(workout.id)) }}
     </div>
 
     {% from "workouts/_summary.html" import summary with context %}

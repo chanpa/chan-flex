@@ -5,7 +5,7 @@
 {% block content %}
     {% set status = program_status(program, current_user.timezone) %}
     <div class="top-container flex-wrap gap-3">
-        {{ plan_breadcrumb(program, program.name) }}
+        {{ plan_breadcrumb(program, program.name, suffix=library_return(program.id)) }}
         <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
             <a
                 class="btn-ghost text-[var(--text)] text-xs sm:text-sm px-3 sm:px-4"

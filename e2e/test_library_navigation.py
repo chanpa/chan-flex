@@ -282,3 +282,122 @@ async def test_official_program_discovery_from_programs(
         await expect(page.get_by_text("No programs yet")).to_be_visible()
         response = await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
         assert response is not None and response.status == 404
+
+
+async def test_library_search_and_return_on_short_phone(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 320, height=568)
+    await page.goto(f"{browser_app['base_url']}/programs/mine")
+    search = page.get_by_role("searchbox", name="Search Library Programs")
+    await expect(search).to_be_visible(timeout=1200)
+    await search.fill("bRoWsEr")
+    await search.press("Enter")
+    await expect(page.get_by_role("status")).to_have_text("1 program")
+    result = page.get_by_role("link", name="Browser Test Program")
+    await result.focus()
+    await result.press("Enter")
+    await (
+        page.get_by_role("navigation", name="Breadcrumb")
+        .get_by_role("link", name="Programs")
+        .click()
+    )
+    await expect(search).to_have_value("bRoWsEr")
+    await expect(result).to_be_focused()
+    await search.fill("missing")
+    await search.press("Enter")
+    await expect(page.get_by_role("status")).to_have_text("0 programs")
+    await expect(result).to_have_count(0)
+    await page.get_by_role("link", name="Clear search").click()
+    await expect(result).to_be_visible()
+
+
+async def test_all_library_views_keep_search_and_fit(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 320, height=568)
+    base = browser_app["base_url"]
+    for collection in ("Programs", "Workouts", "Exercises"):
+        path = "/" + collection.lower()
+        addresses = {
+            "Unarchived": {
+                "Programs": "/programs/mine",
+                "Exercises": "/exercises/mine",
+            }.get(collection, path),
+            "Archived": path + "?archived=true",
+            "Saved": path + "/saved",
+            "Published": path + "/published",
+        }
+        for state, address in addresses.items():
+            delimiter = "&" if "?" in address else "?"
+            await page.goto(f"{base}{address}{delimiter}search=nonexistent")
+            if state == "Archived":
+                await expect(page).to_have_url(
+                    f"{base}{path}/archived?search=nonexistent"
+                )
+            await expect(page.get_by_role("searchbox")).to_have_value(
+                "nonexistent", timeout=1500
+            )
+            await expect(page.get_by_role("status")).to_have_text(
+                f"0 {collection.lower()}"
+            )
+            for label in (collection, state):
+                await expect(
+                    page.get_by_role("link", name=label, exact=True)
+                ).to_be_in_viewport(ratio=1)
+            assert await page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            )
+
+
+async def test_library_layout_and_saved_search(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    await page.goto(f"{base}/discover/programs/beginner-5x5")
+    await page.get_by_role("button", name="Save Program").click()
+    await page.goto(f"{base}/programs/saved?search=Beginner")
+    await expect(page.get_by_role("status")).to_have_text("1 program")
+    compact = page.get_by_role("button", name="List view")
+    await expect(compact).to_be_visible(timeout=1200)
+    await compact.click()
+    await page.get_by_role("link", name="Beginner 5×5").click()
+    await page.get_by_role("link", name="Saved", exact=True).click()
+    await expect(compact).to_have_attribute("aria-pressed", "true")
+    await expect(page.get_by_role("searchbox")).to_have_value("Beginner")
+    await expect(page.get_by_role("link", name="Beginner 5×5")).to_be_focused(
+        timeout=1500
+    )
+    await page.get_by_role("button", name="Grid view").click()
+    await expect(compact).to_have_attribute("aria-pressed", "false")
+
+
+@pytest.mark.parametrize("width", [320, 390, 1280])
+async def test_library_tabs_stay_put_with_long_names(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width, height=568)
+    base = browser_app["base_url"]
+    await page.goto(f"{base}/programs/new")
+    name = "Long" * 23 + str(width)
+    await page.get_by_label("Program Name").fill(name)
+    await page.get_by_role("button", name="Create Program").click()
+    await expect(page.get_by_role("heading", name=name)).to_be_visible()
+    await page.goto(f"{base}/programs")
+    tabs = page.get_by_role("navigation", name="Library destinations")
+    await page.evaluate("document.fonts.ready")
+    initial = await tabs.bounding_box()
+    for label in ("Programs", "Workouts", "Exercises"):
+        await tabs.get_by_role("link", name=label).press("Enter")
+        await expect(tabs.locator('[aria-current="page"]')).to_have_text(label)
+        await page.evaluate("document.fonts.ready")
+        assert (await tabs.bounding_box())["y"] == initial["y"]
+        if label == "Programs":
+            await expect(page.get_by_role("link", name=name)).to_be_visible()
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+async def test_remove_from_filtered_saved_exercises(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    await page.goto(f"{base}/discover/exercises/{browser_app['exercise_id']}")
+    await page.get_by_role("button", name="Save Exercise").click()
+    results = f"{base}/exercises/saved?search=Bench"
+    await page.goto(results)
+    await page.get_by_role("link", name="View Exercise").click()
+    await page.get_by_role("button", name="Remove from Saved").click()
+    await expect(page).to_have_url(results, timeout=1500)
+    await expect(page.get_by_role("status")).to_have_text("0 exercises")

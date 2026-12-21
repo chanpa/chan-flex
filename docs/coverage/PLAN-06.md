@@ -2,11 +2,15 @@
 
 ## Current browser evidence
 
+Library collections (#363) — `test_all_library_views_keep_search_and_fit` checks the Program and Workout archive destinations on a short phone.
+
 `test_archive_conflict_and_independent_restore_preserve_history` follows Programs and Archived to restore a Program while its independently archived Workout remains archived.
 
 `test_past_programs` checks both actions clear the completion message at phone and desktop widths. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` checks cancellation, keeping private edits on Run again, then confirmed adoption on restoration. `test_past_programs` exercises all completion choices and reopens prior history after restoration. Archive browser journeys browse and restore Programs and Workouts; `test_archive_conflict_and_independent_restore_preserve_history` verifies a separately archived Workout stays archived after its Program is restored. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` also checks the follower’s Workout note appears as a private edit on restart.
 
 ## Other evidence and remaining checks
+
+`test_program_restore_keeps_independent_workout_archive` checks restoration leaves a separately retired Workout archived.
 
 `test_program_restore_keeps_independent_workout_archive` checks the archived placement links back to the Program’s Archived Workouts.
 

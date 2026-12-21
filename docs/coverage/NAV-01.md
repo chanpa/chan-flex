@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+Library collections (#363) — `test_all_library_views_keep_search_and_fit` checks all twelve search boxes, zero counts, selected links and legacy redirects at 320px. `test_library_search_and_return_on_short_phone` checks typed search, a single matching Program, breadcrumb return, focused result and clearing. `test_library_tabs_stay_put_with_long_names` checks keyboard navigation, vertical tab position and page width at 320, 390 and 1280px. Compared Programs, Saved Workouts and personal Exercises at 390 and 1280px in both themes. Kept the production breadcrumb and training controls. The seeded account has no personal Exercises or Saved Workouts, so populated card comparison is pending.
+
 Night Shift (#360) uses the same five links at both widths. `test_local_sign_in_sign_out_navigation_and_theme` checks their order and the bottom placement and minimum 44px height of the phone links. `test_theme_and_account_keyboard_navigation` checks menu dismissal, focus return and Settings page width across the breakpoint. Compared the shell against the reference at 390 and 1280 px in both modes. Kept the production breadcrumb and used the signed-in name with an initial. The smallest widths omit the avatar for space. Physical safe-area insets remain a device check.
 
 `test_dashboard_trains_across_two_programs` checks the full Library / Programs / Program name path on New Workout and the saved Workout at 390px and 1280px. Selecting Programs opens the Unarchived collection at `/programs/mine`.

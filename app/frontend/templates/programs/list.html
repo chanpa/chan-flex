@@ -2,10 +2,11 @@
 {% block title %}Programs — ChanFlex{% endblock %}
 
 {% block content %}
-    {% from "components/collections.html" import empty_library %}
+    {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Programs' if created or archived else 'Current' %}
     {% include "programs/_navigation.html" %}
 
+    {% if created or archived %}{{ library_search(request, "Programs", programs|length) }}{% endif %}
     {% if programs %}
         {% set groups = [('Programs I created', programs | selectattr('is_created') | list), ('Catalog copies', programs | rejectattr('is_created') | list)] if archived else [('', programs)] %}
         {% for heading, items in groups if items %}
@@ -19,10 +20,11 @@
                     {% set workouts = program.workouts if archived else program.available_workouts %}
                     {% set total_exercises = namespace(count=0) %}
                     {% for workout in workouts %}{% set total_exercises.count = total_exercises.count + (workout.position_count) %}{% endfor %}
-                    <article class="bg-[var(--bg)]">
+                    <article>
                         <a
-                            href="/programs/{{ program.id }}"
-                            class="bg-[var(--bg)] hover:bg-surface transition-colors group flex flex-col p-4 sm:p-6"
+                            id="item-{{ program.id }}"
+                            href="/programs/{{ program.id }}{{ library_suffix }}"
+                            class="library-card group library-photo"
                         >
                             {% if created %}
                                 <p class="tag text-muted mb-2">
@@ -78,7 +80,7 @@
             </div>
         {% endfor %}
     {% elif created or archived %}
-        {{ empty_library("Programs", "Archived" if archived else "Unarchived") }}
+        {{ empty_library("Programs", "Archived" if archived else "Unarchived", library_term) }}
     {% else %}
         <div
             class="border border-theme p-10 sm:p-20 text-center"

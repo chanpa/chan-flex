@@ -5,7 +5,9 @@
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             {% if from_saved %}
                 / <a href="/programs">Library</a> /
-                <a href="/programs/saved">Saved</a>
+                <a href="/programs/saved{{ library_return(listing.id) }}"
+                    >Saved</a
+                >
             {% else %}
                 / <a href="/discover">Discover</a> /
                 <a href="/discover/programs{{ query_suffix }}">Programs</a>

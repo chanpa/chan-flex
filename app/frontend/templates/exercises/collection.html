@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ destination }} Exercises — ChanFlex{% endblock %}
 {% block content %}
-    {% from "components/collections.html" import empty_library %}
+    {% from "components/collections.html" import empty_library, library_search %}
     {% include 'programs/_navigation.html' %}
+    {{ library_search(request, "Exercises", movements|length) }}
     {% if movements %}
         <ul class="library-grid">
             {% for movement in movements %}
@@ -26,12 +27,13 @@
                         {% if destination == 'Published' %}
                             <a
                                 class="btn-primary"
-                                href="/exercises/{{ movement.source_id }}?from_published=true"
+                                id="item-{{ movement.source_id }}"
+                                href="/exercises/{{ movement.source_id }}?from_published=true{{ library_append }}"
                                 >Manage publication</a
                             >
                         {% elif movement.is_archived %}
                             <form
-                                action="/discover/exercises/{{ movement.id }}/unsave?from_saved=true"
+                                action="/discover/exercises/{{ movement.id }}/unsave?from_saved=true{{ library_append }}"
                                 method="post"
                             >
                                 <button class="btn-ghost">
@@ -41,7 +43,8 @@
                         {% else %}
                             <a
                                 class="btn-ghost"
-                                href="/discover/exercises/{{ movement.id }}?from_saved=true"
+                                id="item-{{ movement.id }}"
+                                href="/discover/exercises/{{ movement.id }}?from_saved=true{{ library_append }}"
                                 >View Exercise</a
                             >
                         {% endif %}
@@ -50,6 +53,6 @@
             {% endfor %}
         </ul>
     {% else %}
-        {{ empty_library("Exercises", destination) }}
+        {{ empty_library("Exercises", destination, library_term) }}
     {% endif %}
 {% endblock %}

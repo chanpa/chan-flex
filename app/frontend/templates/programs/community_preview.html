@@ -6,10 +6,12 @@
     <nav class="breadcrumbs mb-6 sm:mb-8 wrap-anywhere" aria-label="Breadcrumb">
         {% if from_published %}
             / <a href="/programs">Library</a> /
-            <a href="/programs/published">Published</a>
+            <a href="/programs/published{{ library_return(listing.id) }}"
+                >Published</a
+            >
         {% elif from_saved %}
             / <a href="/programs">Library</a> /
-            <a href="/programs/saved">Saved</a>
+            <a href="/programs/saved{{ library_return(listing.id) }}">Saved</a>
         {% else %}
             / <a href="/discover">Discover</a> /
             <a href="/discover/programs{{ query_suffix }}">Programs</a>

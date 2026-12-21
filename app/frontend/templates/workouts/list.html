@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Workouts — ChanFlex{% endblock %}
 {% block content %}
-    {% from "components/collections.html" import empty_library %}
+    {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Workouts' %}
     {% include "programs/_navigation.html" %}
+    {{ library_search(request, "Workouts", workouts|length) }}
     {% if workouts %}
         <div class="library-grid">
             {% for workout in workouts %}
                 <a
-                    class="bg-[var(--bg)] hover:bg-surface transition-colors group flex flex-col p-4 sm:p-6 break-words"
-                    href="/workouts/{{ workout.id }}"
+                    class="library-card group library-photo"
+                    id="item-{{ workout.id }}"
+                    href="/workouts/{{ workout.id }}{{ library_suffix }}"
                 >
                     {% if archived %}
                         <p class="tag text-muted mb-2">Archived</p>
@@ -48,6 +50,6 @@
             {% endfor %}
         </div>
     {% else %}
-        {{ empty_library("Workouts", "Archived" if archived else "Unarchived") }}
+        {{ empty_library("Workouts", "Archived" if archived else "Unarchived", library_term) }}
     {% endif %}
 {% endblock %}
