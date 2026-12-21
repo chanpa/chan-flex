@@ -56,3 +56,30 @@ async def update_timezone(
     current_user.timezone = timezone_name
     await db.commit()
     return RedirectResponse("/settings", status_code=303)
+
+
+@router.post("/settings/weight-step")
+async def update_weight_step(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    grams = (await request.form()).get("grams")
+    if grams not in {str(step) for step in current_user.weight_steps}:
+        return render(
+            request,
+            "settings.html",
+            {
+                "timezone_value": current_user.timezone or DEFAULT_TIMEZONE,
+                "timezone_choices": timezone_choices(),
+                "weight_error": "Choose a listed weight increment.",
+            },
+            current_user=current_user,
+            active_page="settings",
+            status_code=422,
+        )
+    current_user.weight_step_grams = int(grams)
+    await db.commit()
+    if request.headers.get("Accept") == "application/json":
+        return {"grams": current_user.weight_step_grams}
+    return RedirectResponse("/settings", status_code=303)

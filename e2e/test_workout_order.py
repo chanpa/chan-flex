@@ -28,7 +28,7 @@ async def session_to_reorder(browser, browser_app, name, *, row_sets=1):
         browser_app["database_url"], name, personal=True, positions=positions
     )
     plan = f"{base}/programs/{program}/workouts/{workout}"
-    context = await browser.new_context(viewport={"width": 1280, "height": 1800})
+    context = await browser.new_context(viewport={"width": 1280, "height": 2400})
     page = await context.new_page()
     page.set_default_timeout(5000)
     await page.context.add_cookies([{"name": "session", "value": cookie, "url": base}])

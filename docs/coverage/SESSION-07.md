@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_move_unfinished_by_keyboard` opens Order at 390 px and moves Back Squat ahead of Bench Press with Enter. Reload shows Back Squat as the current Exercise.
+
 For #348, the [hosted drag failure](https://github.com/chanpa/chan-flex/actions/runs/50647206802/job/156280480415)
 in `test_rejection_during_drag_keeps_preview_until_drop` captured a third
 drag ending at y=707 on the first card. The target settled at y=1227.
