@@ -696,19 +696,32 @@ async def test_ordered_exercise_picker(browser, browser_app):
 
 
 @pytest.mark.parametrize("kind", ["Program", "Workout"])
-async def test_personal_template_undo(browser, browser_app, kind):
+@pytest.mark.parametrize("private", [False, True])
+async def test_personal_template_undo(browser, browser_app, kind, private):
     page = await signed_in_page(browser, browser_app, 390, height=844)
     page.set_default_timeout(4000)
     url = browser_app["base_url"] + f"/{kind.lower()}s/new"
     await page.goto(url)
     name = page.get_by_label(f"{kind} Name")
-    await name.fill("Library original")
+    original = "Personal original" if private else "Library original"
+    await name.fill(original)
     editor = page
     if kind == "Program":
         await page.get_by_role("button", name="New Workout").click()
         editor = page.frame_locator("#child-editor iframe")
         await editor.get_by_label("Workout Name").fill("Library placement")
-    for target in ("13", "8"):
+    exercise = "Playwright Bench Press"
+    if private:
+        exercise = f"Private {kind} template press"
+        await editor.get_by_role("button", name="Add Exercise").click()
+        await editor.get_by_role("button", name="New private Exercise").click()
+        form = editor.frame_locator('iframe[title="New private Exercise"]')
+        await form.get_by_label("Exercise Name").fill(exercise)
+        await form.get_by_label("Equipment category").select_option("bodyweight")
+        await form.locator('[data-region="chest"]').click()
+        await form.get_by_role("button", name="Create Exercise").click()
+        await editor.get_by_label("Reps").fill("13")
+    for target in ["8"] if private else ["13", "8"]:
         await editor.get_by_role("button", name="Add Exercise").click()
         await editor.get_by_label("Search Exercises").fill("Playwright Bench")
         await editor.get_by_role("button", name="Playwright Bench Press").first.click()
@@ -729,14 +742,20 @@ async def test_personal_template_undo(browser, browser_app, kind):
         await page.get_by_role("button", name="Use template").click()
         await dialog.get_by_role("button", name="Library", exact=True).click()
         await dialog.get_by_role("searchbox").fill("original")
-        await dialog.get_by_role("button", name="Preview Library original").click()
+        await dialog.get_by_role("button", name=f"Preview {original}").click()
         if kind == "Program":
             await dialog.get_by_text("Workout 01", exact=True).click()
-        await dialog.get_by_role("link", name="Playwright Bench Press").first.click()
+        trigger = dialog.get_by_role("link", name=exercise).first
+        await trigger.click()
         await expect(
-            page.get_by_role("heading", level=1, name="Playwright Bench Press")
+            page.get_by_role("heading", level=1, name=exercise)
         ).to_be_visible()
         await page.evaluate("history.back()")
+        await expect(trigger).to_be_focused()
+        await page.evaluate("history.forward()")
+        await page.locator("#preview .preview-head [data-close]").click()
+        await expect(trigger).to_be_focused()
+        await expect(page).to_have_url(url)
         await dialog.get_by_role("button", name="Replace draft").click()
         if not attempt:
             await page.get_by_role("button", name="Undo replacement").click()
@@ -762,7 +781,7 @@ async def test_personal_template_undo(browser, browser_app, kind):
         "8"
     )
     await page.goto(source)
-    await expect(page.get_by_role("heading", name="Library original")).to_be_visible()
+    await expect(page.get_by_role("heading", name=original)).to_be_visible()
 
 
 @pytest.mark.parametrize("width", [390, 1280])

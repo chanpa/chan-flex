@@ -49,7 +49,13 @@
         "text/html",
       );
       const content = doc.querySelector("[data-preview]");
-      if (!response.ok || !content) throw new Error();
+      if (
+        !response.ok ||
+        !content?.querySelector(".preview-head [id]") ||
+        !content.querySelector(".preview-body") ||
+        !content.querySelector("[data-close]")
+      )
+        throw new Error();
       if (signal.aborted || location.href !== origin) return;
       rememberScroll();
       // Only a new navigation replaces the browser's Forward entries.

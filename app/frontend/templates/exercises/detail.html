@@ -22,23 +22,25 @@
         {% if exercise.created_by == current_user.id and not saved %}data-bookmark-disabled{% endif %}
         class="exercise-sheet {% if not exercise.is_shared %}personal-movement{% endif %}"
     >
-        {% if exercise.is_shared %}
-            <div class="preview-head">
+        <div class="preview-head">
+            {% if exercise.is_shared %}
                 <h1 class="font-bold" id="preview-title">
                     {{ exercise.name }}
                 </h1>
-                <button type="button" aria-label="Close" data-close>×</button>
-            </div>
-        {% endif %}
+            {% else %}
+                <div>
+                    <p class="tag accent-text">
+                        {{ exercise.exercise_type.value | title }} ·
+                        <span>Private</span>
+                    </p>
+                    <h1 id="preview-title">{{ exercise.name }}</h1>
+                </div>
+            {% endif %}
+            <button type="button" aria-label="Close" data-close>×</button>
+        </div>
         <div class="preview-body wrap-anywhere">
             {% if exercise.is_shared %}
                 {{ breadcrumb(exercise.name) }}
-            {% else %}
-                <p class="tag accent-text">
-                    {{ exercise.exercise_type.value | title }} ·
-                    <span>Private</span>
-                </p>
-                <h1 id="preview-title">{{ exercise.name }}</h1>
             {% endif %}
             {% if cardio %}
                 <div class="border border-theme bg-elevated p-4 sm:p-6">

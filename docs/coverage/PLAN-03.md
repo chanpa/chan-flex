@@ -64,3 +64,5 @@ For #386, Chromium’s `test_ordered_exercise_picker` retries an aborted search,
 The ordered picker test also expands the added targets, changes reps, collapses all targets and reopens the edited position with its new count.
 
 For #386, Chromium’s `test_personal_template_undo[Workout]` searches Library, opens the Exercise from a preview, returns, replaces the draft and recovers the original name and cover with Undo replacement. It then saves an independent copy with the two repeated positions still targeting 13 and 8 reps in order. `test_personal_template_revision[workouts]` verifies stale saves fail and a different account cannot see the personal template or open its preview.
+
+Chromium’s `test_personal_template_undo` also follows shared and private Exercise previews through Back, Forward and Close in both Program and Workout templates and checks restored focus and draft URL.
