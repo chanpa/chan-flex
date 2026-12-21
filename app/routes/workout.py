@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.models import User
 from app.db.models.program import WEEKDAYS
+from app.db.models.exercise import MuscleGroup
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
@@ -404,6 +405,7 @@ async def _render_new_workout(
             "errors": {"name": error} if error else {},
             "nested": request.query_params.get("nested") == "1" and not program,
             "templates": await WorkoutPublications(db, current_user.id).available(),
+            "muscle_colors": {m.value: f"var(--{m.value}, white)" for m in MuscleGroup},
             "measurements": {
                 m.value: measurement_display(m) for m in TARGET_MEASUREMENTS
             },

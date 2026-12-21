@@ -59,3 +59,6 @@ For #371, Chromium’s `test_mixed_draft` cancels a preview, undoes removal, rep
 Compared new Workout and template preview at 390 × 844 and 1280 × 900 in light and dark Chromium. The production preview includes revision credit, alternatives and full instructions, so its replacement action takes more scrolling. The editor keeps a sticky Save area and the six cover choices. Physical phone keyboard behavior remains unverified.
 
 For #371, a Chromium touch rehearsal at 320 px in light mode and 390 px in dark mode reduced the viewport height to 310 px to simulate an open keyboard. Create Workout showed a visible missing-duration error for the second choice and retained 52.5 kg on Barbell Squat. Entering ten minutes for Treadmill Walking left Create Workout reachable and the saved Workout reopened after reload. Physical keyboard overlays remain untested.
+
+For #386, Chromium’s `test_ordered_exercise_picker` retries an aborted search, inspects a timed movement thumbnail, deselects it, and selects cardio then strength across searches. Switching to an empty Library keeps the count and adds both positions in that order. `test_mixed_draft` exercises the separate single-choice alternative and replacement paths.
+The ordered picker test also expands the added targets, changes reps, collapses all targets and reopens the edited position with its new count.

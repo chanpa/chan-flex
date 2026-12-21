@@ -171,13 +171,36 @@ async def list_exercises(
 
 @router.get("/search", response_class=JSONResponse)
 async def search_exercises(
+    collection: Literal["Library", "Discover"] | None = None,
+    holds: bool = False,
+    offset: int = Query(0, ge=0),
     q: str = Query(default="", min_length=0),
     exercise_type: ExerciseType | None = Query(None, alias="type"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     filters = ExerciseFilters(search=q, type=exercise_type)
-    exercises = await ExerciseRepository(db).quick_matches(filters, current_user.id)
+    repo = ExerciseRepository(db)
+    if collection:
+        filters.timed = holds
+        matches, total = await repo.get_all(
+            filters,
+            owner_id=current_user.id if collection == "Library" else None,
+            offset=offset,
+        )
+        return {
+            "total": total,
+            "items": [
+                {
+                    **_picker_option(ex),
+                    "colors": {
+                        m.muscle.value: MUSCLE_ROLE_COLORS[m.role] for m in ex.muscles
+                    },
+                }
+                for ex in matches
+            ],
+        }
+    exercises = await repo.quick_matches(filters, current_user.id)
     return [_picker_option(e) for e in exercises]
 
 

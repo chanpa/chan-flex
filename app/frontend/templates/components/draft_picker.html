@@ -1,0 +1,57 @@
+<dialog
+    class="draft-picker order-picker"
+    id="order-picker"
+    aria-labelledby="order-title"
+>
+    <div class="flex items-center justify-between">
+        <h2 id="order-title">Add {{ kind|lower }}</h2>
+        <button
+            type="button"
+            aria-label="Cancel"
+            onclick="this.closest('dialog').close()"
+        >
+            ×
+        </button>
+    </div>
+    <div class="order-sources">
+        <button type="button">Library</button>
+        <button type="button">Discover</button>
+    </div>
+    <label class="order-search">
+        <svg
+            viewBox="0 0 24 24"
+            width="19"
+            height="19"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+        >
+            <circle cx="10" cy="10" r="7" />
+            <path d="M15 15l6 6" />
+        </svg>
+        <input
+            type="search"
+            aria-label="Search {{ kind }}"
+            placeholder="Search {{ kind|lower }}…"
+        />
+    </label>
+    {% if kind=="Exercises" %}
+        <div class="order-scopes">
+            {% for scope in ["All","Strength","Holds","Cardio"] %}
+                <button type="button">{{ scope }}</button>
+            {% endfor %}
+        </div>
+        <button type="button" id="private-choice" class="accent-text font-bold">
+            + New private Exercise
+        </button>
+    {% endif %}
+    <div id="draft-results"></div>
+    <button
+        class="btn-primary"
+        type="button"
+        id="append-selection"
+        aria-live="polite"
+    ></button>
+</dialog>
+<script src="/static/draft-picker.js?v={{ asset_versions['draft-picker.js'] }}"></script>
