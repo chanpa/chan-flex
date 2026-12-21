@@ -158,6 +158,34 @@
                     >Track personal progress</a
                 >
             {% endif %}
+            {% if exercise.is_shared and not uninstalled and not (exercise.created_by == current_user.id and exercise.source_id) %}
+                {% if private_copy and private_copy.is_archived %}
+                    <form
+                        method="post"
+                        action="/exercises/{{ private_copy.id }}/restore"
+                    >
+                        <button class="btn-primary">Restore copy</button>
+                    </form>
+                {% elif private_copy %}
+                    <a
+                        class="btn-primary"
+                        href="/exercises/{{ private_copy.id }}"
+                        >Open copy</a
+                    >
+                {% else %}
+                    <form
+                        method="post"
+                        action="/discover/exercises/{{ exercise.id }}/copy"
+                    >
+                        <input
+                            type="hidden"
+                            name="revision"
+                            value="{{ copy_revision }}"
+                        />
+                        <button class="btn-primary">Copy to Library</button>
+                    </form>
+                {% endif %}
+            {% endif %}
             <button type="button" data-close>Back</button>
         </div>
     </article>

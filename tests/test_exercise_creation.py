@@ -1256,3 +1256,32 @@ async def test_duplicate_muscle_keeps_draft_for_correction(client):
     assert "Select each muscle once" in response.text
     assert "Use a low incline</textarea" in response.text
     assert (await client.post("/exercises", data=exercise_form())).status_code == 303
+
+
+@pytest.mark.asyncio
+async def test_catalog_copy_keeps_private_edits_and_identity(
+    client, workout_with_exercise
+):
+    url = f"/discover/exercises/{workout_with_exercise['exercise'].id}"
+    preview = (await client.get(url)).text
+    assert "Copy to Library" in preview
+    data = {
+        "revision": re.search(r'name="revision"\s+value="([a-f0-9]{64})"', preview)[1]
+    }
+    assert (
+        await client.post(url + "/copy", data={"revision": "old"})
+    ).status_code == 409
+    copied = await client.post(url + "/copy", data=data)
+    assert copied.status_code == 303
+    private = copied.headers["location"]
+    assert private.startswith("/exercises/")
+    assert "Open copy" in (await client.get(url)).text
+    await client.post(private + "/edit", data={"instructions": "My cues"})
+    assert "My cues" not in (await client.get(url)).text
+    await client.post(private + "/archive")
+    assert "Restore copy" in (await client.get(url)).text
+    assert (await client.post(url + "/copy", data=data)).headers["location"] == private
+    assert "Restore copy" in (await client.get(url)).text
+    await client.post(private + "/restore")
+    assert "My cues" in (await client.get(private)).text
+    assert "Open copy" in (await client.get(url)).text
