@@ -202,24 +202,22 @@
         </div>
         <div id="template-preview"></div>
     </dialog>
-    <dialog class="draft-picker" id="choose-exercise" aria-label="Exercises">
-        <div class="flex gap-2 items-center justify-between mb-4">
-            <button class="btn-ghost" onclick="this.closest('dialog').close()">
-                Cancel
-            </button>
-            <button type="button" id="private-choice" class="accent-text">
-                New private Exercise
-            </button>
-        </div>
-        <input
-            class="input-field"
-            aria-label="Search Exercises"
-            placeholder="Search Exercises"
-            type="search"
-            autofocus
-        />
-        <div id="draft-results"></div>
-    </dialog>
+    {% set kind="Exercises" %}
+    {% include "components/draft_picker.html" %}
+    <template id="muscle-thumbnail">
+        {% with thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
+    </template>
+    <template id="cardio-thumbnail">
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+        >
+            <path d="M1 12h5l4-9 4 18 4-9h5" />
+        </svg>
+    </template>
     {% include "exercises/_picker.html" %}
     {% include "components/preview.html" %}
     <script src="/static/workout-draft.js?v={{ asset_versions['workout-draft.js'] }}"></script>

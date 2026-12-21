@@ -6,9 +6,8 @@
   const list = byId("positions"),
     undo = byId("undo"),
     error = byId("draft-error");
-  const picker = byId("choose-exercise"),
-    search = picker.querySelector("input"),
-    results = byId("draft-results");
+  const picker = byId("order-picker"),
+    search = picker.querySelector("input");
   let groups = [],
     origin = {},
     removed = null;
@@ -108,55 +107,83 @@
       .filter(Boolean)
       .join(" · ");
   }
-  function choose(group, index) {
-    function select(selection) {
-      picker.close();
-      const fields = {
-        exercise_id: selection.id,
-        exercise_revision: String(selection.revision ?? ""),
-      };
-      if (selection.exercise_type !== "cardio")
-        Object.assign(
-          fields,
-          { sets: "3", side: "together" },
-          selection.strength_unit === "seconds"
-            ? { seconds: "30" }
-            : { reps: "10" },
-        );
-      const choice = { selection, fields };
-      if (!group) {
-        group = [choice];
-        groups.push(group);
-      } else if (index === undefined) group.push(choice);
-      else group[index] = choice;
-      render(choice);
-    }
-    byId("private-choice").onclick = () =>
-      openPrivateExercise(select, search.value);
-    search.value = "";
-    search.oninput = async () => {
-      const query = search.value;
-      results.textContent = "Searching…";
-      try {
-        const response = await fetch(
-          "/exercises/search?q=" + encodeURIComponent(query),
-        );
-        const matches = await response.json();
-        if (search.value !== query || !picker.open) return;
-        results.replaceChildren(
-          ...matches.map((ex) =>
-            button(describe(ex), () => select(ex), "draft-result"),
-          ),
-        );
-        if (!matches.length)
-          results.textContent =
-            "No matches. Create a private Exercise or try another name.";
-      } catch {
-        results.textContent = "Could not load Exercises. Try searching again.";
-      }
+  async function exercises(collection, scope, q, offset, signal) {
+    const params = new URLSearchParams({ collection, q, offset });
+    if (scope === "Holds") params.set("holds", "true");
+    else if (scope !== "All") params.set("type", scope.toLowerCase());
+    const response = await fetch("/exercises/search?" + params, { signal });
+    if (!response.ok) throw Error();
+    const { items, total } = await response.json();
+    return {
+      total,
+      items: items.map((item) => {
+        const cardio = item.exercise_type === "cardio";
+        const image = byId(
+          cardio ? "cardio-thumbnail" : "muscle-thumbnail",
+        ).content.firstElementChild.cloneNode(true);
+        for (const [muscle, color] of Object.entries(item.colors))
+          image.style.setProperty("--" + muscle, color);
+        const type = cardio
+          ? "Cardio"
+          : item.strength_unit === "seconds"
+            ? "Hold"
+            : "Strength";
+        return {
+          key: item.id,
+          item,
+          name: item.name,
+          image,
+          detail: [
+            type,
+            item.equipment?.replaceAll("_", " "),
+            item.private ? "Private" : item.source,
+            item.author,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        };
+      }),
     };
-    picker.showModal();
-    search.oninput();
+  }
+  function newChoice(selection) {
+    const fields = {
+      exercise_id: selection.id,
+      exercise_revision: String(selection.revision ?? ""),
+    };
+    if (selection.exercise_type !== "cardio")
+      Object.assign(
+        fields,
+        { sets: "3", side: "together" },
+        selection.strength_unit === "seconds"
+          ? { seconds: "30" }
+          : { reps: "10" },
+      );
+    return { selection, fields };
+  }
+  function choose(group, index) {
+    byId("order-title").textContent = !group
+      ? "Add exercises"
+      : index === undefined
+        ? "Add alternative"
+        : "Replace exercise";
+    const finish = draftPicker(
+      "exercise",
+      exercises,
+      (items) => {
+        const choices = items.map(newChoice);
+        if (!group) {
+          choices.forEach((choice, i) => {
+            choice.closed = i !== 0;
+            groups.push([choice]);
+          });
+        } else if (index === undefined) group.push(choices[0]);
+        else group[index] = choices[0];
+        render(choices[0]);
+      },
+      !!group,
+    );
+    byId("private-choice").onclick = () =>
+      openPrivateExercise((item) => finish([item]), search.value);
   }
   byId("add-choice").onclick = () => choose();
   byId("add-choice").disabled = false;

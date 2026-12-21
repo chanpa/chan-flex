@@ -105,45 +105,54 @@
     showRows();
   });
 
-  function source(library) {
-    byId("library").hidden = !library;
-    byId("discover").hidden = library;
-    byId("library-tab").setAttribute("aria-pressed", library);
-    byId("discover-tab").setAttribute("aria-pressed", !library);
-  }
-  byId("library-tab").onclick = () => source(true);
-  byId("discover-tab").onclick = () => source(false);
   search.oninput = () => {
     for (const result of picker.querySelectorAll(".draft-result"))
       result.hidden = !result.textContent
         .toLowerCase()
         .includes(search.value.trim().toLowerCase());
   };
-  function choose(program) {
+  byId("templates").onclick = () => {
     search.hidden = false;
     search.value = "";
     search.oninput();
-    byId("program-list").hidden = !program;
-    byId("workout-list").hidden = program;
+    byId("program-list").hidden = false;
     preview.replaceChildren();
-    source(true);
     picker.showModal();
     search.focus();
-  }
-  byId("add").onclick = () => choose(false);
-  byId("templates").onclick = () => choose(true);
-  byId("workout-list").onclick = (event) => {
-    const { library, listing, name, revision } = event.target.dataset;
-    if (!library && !listing) return;
-    rows.push({
-      name,
-      revision,
-      role: "regular",
-      ...(library ? { library_id: library } : { listing_id: listing }),
-    });
-    picker.close();
-    showRows();
   };
+  function workouts(source, scope, query) {
+    const selector = source === "Library" ? "[data-library]" : "[data-listing]";
+    const options = byId("workout-options").content.querySelectorAll(selector);
+    const items = [];
+    for (const option of options) {
+      const { library, listing, name, revision, role } = option.dataset;
+      const detail = option.textContent.trim();
+      if (!(name + " " + detail).toLowerCase().includes(query.toLowerCase()))
+        continue;
+      const image = document.createElement("span");
+      image.style.backgroundImage = option.style.backgroundImage;
+      items.push({
+        key: source + (library || listing),
+        name,
+        detail,
+        image,
+        item: {
+          name,
+          revision,
+          role: role || "regular",
+          ...(library ? { library_id: library } : { listing_id: listing }),
+        },
+      });
+    }
+    return { items, total: items.length };
+  }
+  byId("add").onclick = () =>
+    draftPicker("workout", workouts, (items) => {
+      const first = rows.length;
+      rows.push(...items);
+      showRows();
+      byId("placements").children[first].querySelector("select").focus();
+    });
   byId("program-list").onclick = (event) => {
     const id = event.target.dataset.program;
     if (!id) return;

@@ -238,47 +238,35 @@
                 No templates available.
             {% endfor %}
         </div>
-        <div id="workout-list">
-            <button type="button" class="btn-ghost" id="library-tab">
-                Library
-            </button>
-            <button type="button" class="btn-ghost" id="discover-tab">
-                Discover
-            </button>
-            <div id="library">
-                {% for item in library %}
-                    <button
-                        type="button"
-                        class="draft-result"
-                        data-library="{{ item.id }}"
-                        data-revision="{{ revision(item) }}"
-                        data-name="{{ item.name }}"
-                    >
-                        {{ item.name }} · {{ item.position_count }} exercises
-                    </button>
-                {% else %}
-                    <p class="my-4">No Library Workouts yet.</p>
-                {% endfor %}
-            </div>
-            <div id="discover">
-                {% for item in discover %}
-                    <button
-                        type="button"
-                        class="draft-result"
-                        data-listing="{{ item.id }}"
-                        data-revision="{{ item.revision }}"
-                        data-name="{{ item.snapshot.workouts[0].name }}"
-                    >
-                        {{ item.snapshot.workouts[0].name }} ·
-                        {{ item.snapshot.display_name }}
-                    </button>
-                {% else %}
-                    No shared Workouts available.
-                {% endfor %}
-            </div>
-        </div>
         <div id="template-preview"></div>
     </dialog>
+    {% set kind="Workouts" %}
+    {% include "components/draft_picker.html" %}
+    <template id="workout-options">
+        {% for item in library %}
+            <span
+                data-library="{{ item.id }}"
+                data-revision="{{ revision(item) }}"
+                data-name="{{ item.name }}"
+                style="background-image:var(--cover-{{ item.cover or 0 }})"
+                >{{ item.position_count }}
+                {{ "exercise" if item.position_count==1 else "exercises" }}</span
+            >
+        {% endfor %}
+        {% for item in discover %}
+            {% set workout=published_workouts(item.snapshot)[0] %}
+            <span
+                data-listing="{{ item.id }}"
+                data-revision="{{ item.revision }}"
+                data-name="{{ workout.name }}"
+                data-role="{{ workout.role }}"
+                style="background-image:var(--cover-{{ workout.cover }})"
+                >{{ workout.positions|length }}
+                {{ "exercise" if workout.positions|length==1 else "exercises" }}
+                · {{ item.snapshot.display_name }}</span
+            >
+        {% endfor %}
+    </template>
     {% include "components/preview.html" %}
     <script src="/static/program-draft.js?v={{ asset_versions['program-draft.js'] }}"></script>
 {% endblock %}

@@ -5137,6 +5137,186 @@ html:has(#private-editor[open]) {
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
+.order-picker {
+  max-height: 94dvh;
+  padding-bottom: 15px;
+}
+.order-picker::backdrop {
+  backdrop-filter: blur(4px);
+}
+#order-title {
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -.03em;
+}
+#private-choice {
+  margin-block: 7px;
+}
+.order-picker [aria-label=Cancel] {
+  width: 38px;
+  height: 38px;
+  background: var(--soft);
+  border-radius: 50%;
+  font-size: 24px;
+}
+.order-sources, .order-scopes, .order-search, .order-result {
+  display: flex;
+  align-items: center;
+}
+.order-sources {
+  gap: 28px;
+  margin: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.order-sources button {
+  padding: 4px 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+.order-sources [aria-pressed=true] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.order-search {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 0 12px;
+  gap: 9px;
+  border-radius: 12px;
+  color: var(--muted);
+}
+.order-search input {
+  height: 44px;
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+}
+.order-scopes {
+  gap: 6px;
+  margin: 12px 0;
+}
+.order-scopes button {
+  min-height: 42px;
+  padding: 7px 13px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 24px;
+}
+.order-scopes [aria-pressed=true] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+.order-picker #draft-results {
+  margin-top: 10px;
+  min-height: 110px;
+  max-height: min(42dvh,410px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+.order-result {
+  width: 100%;
+  gap: 16px;
+  padding: 10px 9px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.order-result b {
+  font-size: 18px;
+}
+.order-result small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.order-result i {
+  margin-left: auto;
+  background: var(--soft);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  font-weight: bold;
+  font-style: normal;
+}
+.order-result[aria-pressed=true] {
+  background: var(--tint);
+}
+.order-result[aria-pressed=true] i {
+  background: var(--lime);
+  color: var(--on);
+}
+.order-result:hover b, .order-picker #draft-results > button:not(.order-result) {
+  color: var(--accent);
+}
+.order-picker #draft-results > button:not(.order-result) {
+  width: 100%;
+  padding: 24px 0;
+}
+.order-art {
+  flex: none;
+  width: 54px;
+  height: 60px;
+  color: var(--accent);
+}
+.order-art .workout-anatomy-map {
+  height: 100%;
+  width: 100%;
+}
+svg.order-art {
+  padding: 8px;
+}
+span.order-art {
+  background: center/cover;
+  border-radius: 8px;
+  width: 76px;
+}
+#append-selection {
+  width: 100%;
+  margin-top: 12px;
+  position: sticky;
+  bottom: 0;
+}
+#append-selection:disabled {
+  background: var(--line);
+  color: var(--muted);
+}
+@media (max-width:600px) {
+  .order-scopes {
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .order-picker {
+    width: 94%;
+    padding: 16px;
+  }
+  .order-scopes button {
+    padding: 10px 9px;
+    font-size: 13px;
+  }
+  .order-picker #draft-results {
+    max-height: 37dvh;
+  }
+  .order-result {
+    padding: 10px 4px;
+    gap: 10px;
+  }
+  .order-result b {
+    font-size: 16px;
+  }
+  .order-art {
+    width: 46px;
+    height: 52px;
+  }
+}
 .workout-builder {
   max-width: 962px;
   margin: auto;
