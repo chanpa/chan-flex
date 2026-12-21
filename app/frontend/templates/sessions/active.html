@@ -494,7 +494,13 @@
                 </form>
             </div>
         </dialog>
-        <script type="module" src="/static/cardio-timers.js"></script>
+        <script
+            type="module"
+            src="/static/cardio-timers.js?v={{ asset_versions['cardio-timers.js'] }}"
+        ></script>
     {% endif %}
-    <script type="module" src="/static/active-session.js"></script>
+    <script
+        type="module"
+        src="/static/active-session.js?v={{ asset_versions['active-session.js'] }}"
+    ></script>
 {% endblock %}

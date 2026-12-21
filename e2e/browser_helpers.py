@@ -20,9 +20,11 @@ async def signed_in_page(browser, browser_app, width=None, *, height=844):
 
 
 async def open_section(page, width, name):
-    if width == 390:
-        await page.get_by_role("button", name="Navigation menu").click()
-    await page.locator("header").get_by_role("link", name=name, exact=True).click()
+    await (
+        page.get_by_role("navigation", name="Main")
+        .get_by_role("link", name=name, exact=True)
+        .click()
+    )
 
 
 async def start_workout(button):

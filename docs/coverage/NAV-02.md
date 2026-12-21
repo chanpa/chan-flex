@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-Pending deployment check: revisit Progress with the old stylesheet cached and confirm a normal reload displays the account trigger and styled tabs. Manual verification pending: open username menu, confirm the theme action label reflects the current theme, switch themes, and reload to confirm the choice persists. Existing `test_local_sign_in_sign_out_navigation_and_theme` covers desktop theme persistence.
+`test_theme_and_account_keyboard_navigation` checks the default dark canvas, an unsaved time zone selection after switching to light, both action labels, a normal reload and the next local login at 320, 390, 781 and 1280 px. `test_local_sign_in_sign_out_navigation_and_theme` changes appearance in the account menu on Progress and reloads. Compared the shell and production-only Settings and error screens in Chromium at 390 and 1280 px in both themes. An upgrade from a previously deployed build with old cached assets remains a release check.
 
 ## Other evidence and remaining checks
 

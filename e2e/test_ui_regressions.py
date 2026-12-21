@@ -20,7 +20,6 @@ from app.db.models import (
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
-ROOT = Path(__file__).resolve().parents[1]
 BASELINES = Path(__file__).with_name("screenshots")
 
 
@@ -91,22 +90,9 @@ def visual_history(browser_app):
 @pytest_asyncio.fixture(loop_scope="session")
 async def ui_page(browser, visual_history):
     base = visual_history["base_url"]
-    fonts = ROOT / "node_modules/@fontsource/barlow/files"
-    css = "".join(
-        f"@font-face {{font-family:Barlow;font-weight:{w};src:url('{base}/static/barlow-latin-{w}-normal.woff2')}}"
-        for w in range(400, 900, 100)
-    )
 
     async def local_assets(route):
-        url = route.request.url
-        if url.startswith("https://fonts.googleapis.com/"):
-            await route.fulfill(
-                content_type="text/css",
-                body=css,
-            )
-        elif url.startswith(base + "/static/barlow-"):
-            await route.fulfill(path=fonts / url.split("/")[-1])
-        elif url.startswith(base):
+        if route.request.url.startswith(base):
             await route.continue_()
         else:
             await route.abort()

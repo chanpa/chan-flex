@@ -3,14 +3,14 @@
 
 {% block content %}
     <div class="top-container">
-        <nav class="breadcrumbs">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
             <span class="breadcrumb-active">Settings</span>
         </nav>
     </div>
 
     <section class="card-stack max-w-2xl">
-        <div class="border border-theme bg-surface p-5 sm:p-8">
+        <div class="panel">
             <h1
                 class="display font-extrabold text-3xl sm:text-4xl uppercase mb-2"
             >
@@ -20,10 +20,7 @@
                 Choose the time zone used for your training dates and progress.
             </p>
             {% if error %}
-                <p
-                    class="text-sm text-[var(--color-red-500)] mb-4"
-                    role="alert"
-                >
+                <p class="text-sm text-[var(--red)] mb-4" role="alert">
                     {{ error }}
                 </p>
             {% endif %}

@@ -2,9 +2,9 @@
 
 ## Current browser evidence
 
-`test_local_sign_in_sign_out_navigation_and_theme` opens Settings, uses both theme controls and logs out. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
+`test_theme_and_account_keyboard_navigation` opens the account menu with Enter, tabs to Settings, dismisses with Escape, checks focus restoration and signs out with the keyboard at 320, 390, 781 and 1280 px.
 
-Manual verification pending: open the username menu, confirm Settings, theme switch and Log out are visible and keyboard reachable; choose Log out and confirm return to landing. Existing `test_local_sign_in_sign_out_navigation_and_theme` covers landing return and protected-page prompt.
+`test_local_sign_in_sign_out_navigation_and_theme` opens Settings, uses both theme controls and logs out. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
 
 ## Other evidence and remaining checks
 

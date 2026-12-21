@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+Night Shift (#360) uses the same five links at both widths. `test_local_sign_in_sign_out_navigation_and_theme` checks their order and the bottom placement and minimum 44px height of the phone links. `test_theme_and_account_keyboard_navigation` checks menu dismissal, focus return and Settings page width across the breakpoint. Compared the shell against the reference at 390 and 1280 px in both modes. Kept the production breadcrumb and used the signed-in name with an initial. The smallest widths omit the avatar for space. Physical safe-area insets remain a device check.
+
 `test_dashboard_trains_across_two_programs` checks the full Library / Programs / Program name path on New Workout and the saved Workout at 390px and 1280px. Selecting Programs opens the Unarchived collection at `/programs/mine`.
 
 `test_official_program_discovery_from_programs` opens the landing page at 390px and 1280px. The new account clicks Sign in with Google at each width and sees the Local heading. The main Discover link opens Programs, the Discover breadcrumb in each catalog opens the chooser, all three choices reach the matching catalog, and the Programs breadcrumb restores the filtered results.

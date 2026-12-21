@@ -69,20 +69,21 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
     await expect(page.locator("html")).to_have_class("light")
     await page.set_viewport_size({"width": 390, "height": 844})
     await (await open_account_theme_switch(page)).click()
-    await page.locator('button[onclick="toggleMobileMenu()"]').click()
-    mobile_menu = page.locator("#mobile-menu")
+    mobile_menu = page.get_by_role("navigation", name="Main")
+    for link in await mobile_menu.get_by_role("link").all():
+        bounds = await link.bounding_box()
+        assert bounds and bounds["height"] >= 44 and bounds["y"] >= 740
     await expect(mobile_menu.get_by_role("link")).to_have_text(links)
     await expect(mobile_menu.get_by_role("link", name="Progress")).to_be_visible()
     await mobile_menu.get_by_role("link", name="Dashboard").click()
     await expect(breadcrumb).to_be_visible()
     await expect(breadcrumb).to_have_text("/ Dashboard")
-    await page.locator('button[onclick="toggleMobileMenu()"]').click()
     await mobile_menu.get_by_role("link", name="Progress").click()
     await expect(page).to_have_url(f"{base_url}/progress")
     await open_account_menu(page)
     await page.get_by_role("button", name="Log out").click()
     await expect(page.get_by_role("link", name="Sign In", exact=True)).to_be_visible()
-    await expect(page.get_by_role("button", name="Navigation menu")).to_have_count(0)
+    await expect(page.get_by_role("navigation", name="Main")).to_have_count(0)
     response = await page.goto(f"{base_url}/programs")
     assert response is not None and response.status == 403
     await expect(page.get_by_role("heading", name="Login required")).to_be_visible()
@@ -267,3 +268,44 @@ async def test_contextual_progress_shortcuts_and_return_navigation(
     await expect(page.get_by_role("link", name="View Program Progress")).to_be_visible()
     await page.get_by_role("link", name="View Program Progress").click()
     await expect(page.get_by_role("link", name="Back to Program")).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [320, 390, 781, 1280])
+async def test_theme_and_account_keyboard_navigation(browser, browser_app, width):
+    page = await browser.new_page(viewport={"width": width, "height": 568})
+    base = browser_app["base_url"]
+    await page.goto(base)
+    await expect(page.locator("body")).to_have_css(
+        "background-color", "rgb(11, 13, 14)"
+    )
+    await page.get_by_role("link", name="Sign in with Google").click()
+    trigger = page.get_by_label("Account menu for Local")
+    await trigger.press("Enter")
+    settings = page.get_by_role("link", name="Settings", exact=True)
+    await page.keyboard.press("Tab")
+    await expect(settings).to_be_focused()
+    await page.keyboard.press("Escape")
+    await expect(trigger).to_be_focused()
+    await expect(settings).to_be_hidden()
+    await trigger.press("Enter")
+    await settings.press("Enter")
+    zone = page.get_by_label("Time zone")
+    await zone.select_option("Asia/Tokyo")
+    await page.get_by_role("button", name="Switch to light mode").click()
+    await expect(zone).to_have_value("Asia/Tokyo")
+    await trigger.press("Enter")
+    await expect(page.get_by_role("button", name="Switch to dark mode")).to_have_count(
+        2
+    )
+    await page.reload()
+    await expect(page.locator("body")).to_have_css(
+        "background-color", "rgb(241, 244, 241)"
+    )
+    assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    await trigger.press("Enter")
+    await page.get_by_role("button", name="Log out").press("Enter")
+    await page.get_by_role("link", name="Sign in with Google").click()
+    await expect(page.locator("body")).to_have_css(
+        "background-color", "rgb(241, 244, 241)"
+    )
+    await page.context.close()

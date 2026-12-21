@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+Night Shift (#360) retained the production gym photograph, entry point and protected-link prompts because the study starts signed in. Reviewed the visitor page and signed-in error recovery in Chromium at 390 and 1280 px in both themes. `test_local_sign_in_sign_out_navigation_and_theme` checks the 403 login action and 404 destinations after logout.
+
 `test_local_sign_in_sign_out_navigation_and_theme` starts at landing, completes the local OAuth callback, and reaches the authenticated dashboard. It also checks the protected-page sign-in prompt after logout.
 
 ## Other evidence and remaining checks
