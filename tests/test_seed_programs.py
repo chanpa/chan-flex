@@ -647,7 +647,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261224_catalog_enums"
+            == "20261225_weight_step"
         )
 
 
@@ -1405,15 +1405,24 @@ async def test_tendon_workouts(anonymous_client, seeded_programs):
         "Dumbbell Wrist Extension Hold": "Dumbbells",
         "Dumbbell Wrist Flexion Hold": "Dumbbells",
     }
+
+    def check_headings(response):
+        headings = re.findall(
+            r"<h2[^>]*>([^<]*Tendon Conditioning)</h2>", compact_html(response.text)
+        )
+        assert sorted(headings) == sorted(
+            f"{area} Tendon Conditioning" for area in routines
+        )
+
+    check_headings(results)
     for setup in ("barbell", "dumbbell", "full_gym", "bodyweight", "resistance_bands"):
         filtered = await client.get(
             "/discover/workouts",
             params={"q": "Tendon", "source": "official", "setup": setup},
         )
-        assert filtered.text.count("Tendon Conditioning") == 6
+        check_headings(filtered)
     for area, groups in routines.items():
         title = f"{area} Tendon Conditioning"
-        assert results.text.count(title) == 1
         url = "/discover/workouts/tendon-" + area.lower().replace(" ", "-")
         page = compact_html((await client.get(url + "?setup=bodyweight")).text)
         for label in (
@@ -1471,7 +1480,7 @@ async def test_tendon_workouts(anonymous_client, seeded_programs):
             text("UPDATE alembic_version SET version_num = '20261219_saved_workouts'")
         )
     run_migration(database_url, "upgrade", "head")
-    assert (await client.get("/workouts/saved")).text.count("Tendon Conditioning") == 6
+    check_headings(await client.get("/workouts/saved"))
 
 
 async def test_tendon_placement(anonymous_client, seeded_programs, login_as):

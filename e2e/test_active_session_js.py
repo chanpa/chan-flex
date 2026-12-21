@@ -178,3 +178,55 @@ async def test_review_unfinished_exercises_before_finishing(browser, browser_app
     assert "logged results" in messages[0]
     await expect(page.get_by_role("button", name="Workout options")).to_be_visible()
     await page.close()
+
+
+async def test_adjust_strength_and_rest(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(
+        f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
+    )
+    await page.get_by_role("button", name="Workout options").click()
+    await page.get_by_label("Weight increment").select_option(label="1.25 kg")
+    await page.get_by_role("button", name="Save increment").click()
+    await expect(page.get_by_text("Increment saved")).to_be_visible()
+    await page.keyboard.press("Escape")
+    await page.reload()
+    weight = page.get_by_label("kg", exact=True).first
+    increase = page.get_by_role("button", name="Increase weight").first
+    await increase.click()
+    await expect(weight).to_have_value("63.25")
+    await weight.fill("22.1")
+    await increase.click()
+    await expect(weight).to_have_value("23.35")
+    await page.get_by_role("button", name="Decrease reps").first.click()
+    await expect(page.get_by_label("reps", exact=True).first).to_have_value("10")
+    await page.get_by_role("button", name="Log set 1").click()
+    await expect(
+        page.get_by_role("link", name="Show Playwright Back Squat")
+    ).to_be_in_viewport()
+    await page.get_by_role("button", name="+30s").click()
+    await page.reload()
+    await expect(page.get_by_text("Rest · 1:2").first).to_be_visible()
+    await page.get_by_role("button", name="Skip rest").click()
+    await page.reload()
+    await expect(page.get_by_role("button", name="Skip rest")).to_be_hidden()
+    await page.close()
+
+
+@pytest.mark.parametrize("browser_app", ["keyboard-order"], indirect=True)
+async def test_move_unfinished_by_keyboard(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    page.set_default_timeout(5000)
+    await page.goto(
+        f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
+    )
+    await page.get_by_role("link", name="Order", exact=True).press("Enter")
+    async with page.expect_response("**/order"):
+        await page.get_by_role("button", name="Move Playwright Back Squat up").press(
+            "Enter"
+        )
+    await page.reload()
+    await expect(
+        page.get_by_role("link", name="Show Playwright Back Squat")
+    ).to_be_visible()
+    await page.close()
