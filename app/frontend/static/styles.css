@@ -1044,13 +1044,6 @@
       }
     }
   }
-  .hover\:\[color\:var\(--accent-hover\)\] {
-    &:hover {
-      @media (hover: hover) {
-        color: var(--accent-hover);
-      }
-    }
-  }
   .hover\:text-\[var\(--color-red-400\)\] {
     &:hover {
       @media (hover: hover) {
@@ -1330,11 +1323,6 @@
   .sm\:pb-5 {
     @media (width >= 40rem) {
       padding-bottom: calc(var(--spacing) * 5);
-    }
-  }
-  .sm\:pl-5 {
-    @media (width >= 40rem) {
-      padding-left: calc(var(--spacing) * 5);
     }
   }
   .sm\:text-2xl {
@@ -6199,6 +6187,148 @@ html:has(#child-editor[open]) {
 }
 [data-exercise-card]:has(.set-row):not(:has(.set-row:not([hidden]) details.effort-notes[open])) [data-discomfort], .set-row:has([name=weight_kg]:disabled) [data-last-weight] {
   display: none;
+}
+.region-editor {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.region-editor .workout-muscle-map-content {
+  position: sticky;
+  top: 12px;
+}
+.region-editor .workout-anatomy-map {
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+.role-options, .region-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.role-options {
+  margin-block: 14px;
+}
+.role-options button, .region-options button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 15px;
+}
+.role-options button {
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 700;
+}
+.role-options i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.role-options [aria-pressed=true] {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--muted);
+}
+.region-options [aria-pressed=true] {
+  background: var(--tone);
+  @supports (color: color-mix(in lab, red, red)) {
+    background: color-mix(in srgb,var(--tone) 12%,transparent);
+  }
+  border-color: var(--tone);
+  @supports (color: color-mix(in lab, red, red)) {
+    border-color: color-mix(in srgb,var(--tone) 55%,transparent);
+  }
+  font-weight: 700;
+}
+.region-options small:empty {
+  display: none;
+}
+@media (max-width:680px) {
+  .region-editor {
+    display: block;
+  }
+  .region-editor .workout-muscle-map-content {
+    position: static;
+    width: 145px;
+    margin: 0 auto 12px;
+  }
+  .role-options button, .region-options button {
+    padding: 6px 8px;
+    font-size: 14px;
+    min-height: 44px;
+  }
+  .role-options button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+.personal-movement {
+  max-width: 780px;
+}
+article.personal-movement {
+  background: var(--card);
+  padding: clamp(10px,2.5vw,24px);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+.personal-movement .top-container {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.personal-movement #edit-exercise {
+  scroll-margin-block: 80px;
+}
+.personal-movement h1 {
+  font: 400 clamp(32px,4vw,50px)/1.12 Anton,Impact,sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -.02em;
+  margin: 12px 0;
+}
+.exercise-sheet .workout-muscle-map {
+  border-radius: 14px;
+  background: var(--surface);
+}
+.personal-movement .preview-body {
+  background: none;
+  padding: 0;
+}
+.personal-movement .preview-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.personal-movement .preview-actions :is(a,form button) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+#preview .exercise-sheet .preview-actions {
+  padding-block: 12px;
+}
+@media (max-width:480px) {
+  .personal-movement .preview-actions {
+    gap: 8px;
+  }
+  .personal-movement .preview-actions :is(a,form button) {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+}
+#preview .exercise-sheet .preview-actions :is(form,a) {
+  flex: 1;
+}
+#preview .exercise-sheet .preview-actions .btn-primary {
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 .template-picker[open] {
   width: min(94vw,600px);

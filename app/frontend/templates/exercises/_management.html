@@ -1,5 +1,5 @@
 <section aria-label="Exercise settings" class="settings-list mt-6">
-    <details {% if edit_error %}open{% endif %}>
+    <details id="edit-exercise" {% if edit_error %}open{% endif %}>
         <summary>Edit details</summary>
         {% if edit_error %}
             <p role="alert">{{ edit_error }}</p>
@@ -72,11 +72,9 @@
 </section>
 <section
     aria-labelledby="publication-title"
-    class="mt-6 border border-theme p-4 sm:p-5 space-y-4"
+    class="mt-3 border-t border-theme pt-3 space-y-2"
 >
-    <h2 class="display text-xl font-bold" id="publication-title">
-        Community publication
-    </h2>
+    <h2 class="font-bold" id="publication-title">Community publication</h2>
     {% if listing %}
         <p class="text-sm text-muted">
             Revision {{ listing.revisions|length }} ·
@@ -117,15 +115,6 @@
                 required
                 value="{{ listing.public_author if listing else '' }}"
         /></label>
-        <button class="btn-primary">Preview publication</button>
+        <button class="btn-ghost">Preview publication</button>
     </form>
 </section>
-<form
-    method="post"
-    class="mt-6 border-t border-subtle pt-4"
-    action="/exercises/{{ exercise.id }}/{{ 'restore' if exercise.is_archived else 'archive' }}{{ query_suffix }}"
->
-    <button class="btn-ghost rounded-full" type="submit">
-        {{ "Restore" if exercise.is_archived else "Archive" }} Exercise
-    </button>
-</form>
