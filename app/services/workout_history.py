@@ -123,6 +123,27 @@ class WorkoutHistory:
         )
         return _build_exercise_progress(appearances)
 
+    async def target_results(self, workout: Workout, user_id: str, timezone_name: str):
+        recent = await self.sessions.get_recent_workout_exercise_appearances(
+            workout.id,
+            user_id,
+            [row.id for row in workout.exercises if not is_cardio_prescription(row)],
+            with_prescription=True,
+        )
+        results = {}
+        for key, visits in recent.items():
+            sets = visits[0].sets
+            session = sets[0].session
+            target = prescribed_occurrences(session).get(key)
+            results[key] = dict(
+                date=local_datetime(session.finished_at, timezone_name).date(),
+                target=target,
+                summary=_summarize_sets(sets),
+                rating=(session.discomfort or {}).get(key),
+                status=_target_status(target, sets),
+            )
+        return results
+
     async def workout_cardio_progress(
         self, workout: Workout, user_id: str, timezone_name: str
     ) -> dict[str, list[dict]]:
@@ -138,6 +159,7 @@ class WorkoutHistory:
                         result.session.finished_at, timezone_name
                     ).date(),
                     "rows": _historical_cardio_rows(result),
+                    "targets": _historical_cardio_targets(result),
                     "notes": result.notes,
                 }
                 for result in efforts
@@ -301,6 +323,15 @@ def _search_text(session: WorkoutSession) -> str:
             fields.add(result.workout_exercise.prescribed_name)
         fields.add(result.notes)
     return " ".join(sorted(filter(None, fields)))
+
+
+def _historical_cardio_targets(result: CardioResult) -> list[dict[str, str]]:
+    snapshot = cardio_occurrences(result.session).get(result.workout_exercise_id)
+    return (
+        cardio_measurement_rows(snapshot.targets, snapshot.target_units)
+        if snapshot
+        else []
+    )
 
 
 def _historical_cardio_rows(result: CardioResult) -> list[dict[str, str]]:
@@ -546,3 +577,23 @@ def _active_rows(
 
 def _recorded_value_display(value: int | float | None) -> str:
     return "—" if value is None else str(value)
+
+
+def _target_status(target, sets):
+    if (
+        not target
+        or not target.get("sets")
+        or not (target.get("reps") or target.get("seconds"))
+    ):
+        return None
+    if len(sets) < target["sets"] * (2 if target.get("side") == "separate" else 1):
+        return "Partial"
+    load = target.get("load_kg")
+    for effort in sets:
+        if (
+            (load is not None and (effort.weight_kg is None or effort.weight_kg < load))
+            or (effort.duration_seconds or 0) < (target.get("seconds") or 0)
+            or (effort.reps_completed or 0) < (target.get("reps") or 0)
+        ):
+            return "Below target"
+    return "Target met"

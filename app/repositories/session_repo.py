@@ -175,12 +175,15 @@ class SessionRepository:
         workout_exercise_ids: list[str],
         *,
         for_suggestions: bool = False,
+        with_prescription: bool = False,
     ) -> dict[str, list[WorkoutExerciseAppearance]]:
         if not workout_exercise_ids:
             return {}
 
         chronology = (
-            WorkoutSession.finished_at if for_suggestions else WorkoutSession.started_at
+            WorkoutSession.finished_at
+            if for_suggestions or with_prescription
+            else WorkoutSession.started_at
         )
         # Dense rank gives every qualifying set in one appearance the same rank.
         query = (
@@ -210,10 +213,15 @@ class SessionRepository:
                 | SessionSet.duration_seconds.is_not(None)
             )
         ranked_sets = query.subquery()
+        statement = select(SessionSet, ranked_sets.c.finished_at)
+        if with_prescription:
+            statement = statement.options(selectinload(SessionSet.session))
         result = await self.session.execute(
-            select(SessionSet, ranked_sets.c.finished_at)
-            .join(ranked_sets, ranked_sets.c.set_id == SessionSet.id)
-            .where(ranked_sets.c.appearance_rank <= (1 if for_suggestions else 2))
+            statement.join(ranked_sets, ranked_sets.c.set_id == SessionSet.id)
+            .where(
+                ranked_sets.c.appearance_rank
+                <= (1 if for_suggestions or with_prescription else 2)
+            )
             .order_by(
                 SessionSet.workout_exercise_id,
                 ranked_sets.c.appearance_rank,

@@ -92,6 +92,13 @@
                 {% endif %}
             </section>
         </div>
+        {% if can_review_targets %}
+            <a
+                class="btn-ghost inline-flex my-4"
+                href="{% if ws.workout.program_id %}/programs/{{ ws.workout.program_id }}{% endif %}/workouts/{{ ws.workout.id }}/targets"
+                >Next targets</a
+            >
+        {% endif %}
         {% if ws.notes %}
             <section class="panel mb-5">
                 <h2 class="headline text-xl mb-2">Session notes</h2>

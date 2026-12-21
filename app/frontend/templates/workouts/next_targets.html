@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% from "sessions/_cardio.html" import measurements %}
+{% block title %}Next targets — {{ workout.name }}{% endblock %}
+{% block content %}
+    <form method="post" class="next-targets panel mx-auto max-w-xl space-y-4">
+        <h1 class="display text-4xl uppercase">
+            {{ "Apply next targets?" if review.confirmation else "Next targets" }}
+        </h1>
+        <p>
+            {{ workout.name }} · Changes apply to the next start of this
+            Workout.
+        </p>
+        {% if program and program.progression %}
+            <details>
+                <summary>{{ program.name }} · Progression</summary>
+                <p class="whitespace-pre-wrap">{{ program.progression }}</p>
+            </details>
+        {% endif %}
+        <input type="hidden" name="revision" value="{{ review.revision }}" />
+        {% if review.error %}<p role="alert">{{ review.error }}</p>{% endif %}
+        {% if review.confirmation %}
+            <p>
+                Saved results and sessions in progress keep their original
+                targets.
+            </p>
+            <input
+                type="hidden"
+                name="confirmation"
+                value="{{ review.confirmation }}"
+            />
+        {% endif %}
+        {% for entry in review.entries %}
+            {% set row = entry.option %}
+            {% if review.confirmation %}
+                {% for key,value in entry.values.items() %}
+                    <input
+                        type="hidden"
+                        name="{{ row.id }}.{{ key }}"
+                        value="{{ value }}"
+                    />
+                {% endfor %}
+                {% if entry.proposal %}
+                    <section class="border-t pt-4">
+                        <b>{{ row.position }} · {{ row.prescribed_name }}</b>
+                        <p class="text-muted">{{ entry.current }}</p>
+                        <p class="text-accent">→ {{ entry.proposed }}</p>
+                    </section>
+                {% endif %}
+            {% else %}
+                <details
+                    class="border-t pt-4"
+                    {% if loop.first or entry.error %}open{% endif %}
+                >
+                    <summary>
+                        <b>{{ row.position }} · {{ row.prescribed_name }}</b
+                        ><span class="block text-muted"
+                            >{{ entry.current }}</span
+                        >
+                    </summary>
+                    <div class="rounded-xl my-3 p-3 bg-[var(--field)]">
+                        {% if row.id in strength %}
+                            <p class="text-muted">
+                                Last result · {{ strength[row.id].date }}
+                            </p>
+                            {% set last = strength[row.id] %}
+                            {% if last.status %}
+                                {% from "_strength.html" import target_label %}
+                                <p>
+                                    {{ last.target.sets }} ×
+                                    {{ target_label(last.target) }} ·
+                                    <b>{{ last.status }}</b>
+                                </p>
+                            {% endif %}
+                            <p>{{ last.summary }}</p>
+                            {% if last.rating is not none %}
+                                <p>Discomfort · {{ last.rating }} / 10</p>
+                            {% endif %}
+                        {% elif row.id in cardio %}
+                            <p class="text-muted">
+                                Last result · {{ cardio[row.id][0].date }}
+                            </p>
+                            {% if cardio[row.id][0].targets %}
+                                <p>Target</p>
+                                {{ measurements(cardio[row.id][0].targets) }}
+                                <p>Recorded</p>
+                            {% endif %}
+                            {{ measurements(cardio[row.id][0].rows) }}
+                        {% else %}
+                            No results for this option yet.
+                        {% endif %}
+                        {% if row.exercise_id in resistance %}
+                            <p>
+                                Three successful sessions. Review resistance if
+                                the holds felt controlled and comfortable. You
+                                can keep your current load.
+                            </p>
+                        {% endif %}
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        {% for key,label in entry.labels.items() %}
+                            <label
+                                >{{ label }}
+                                <input
+                                    class="input-field"
+                                    {% if key == 'duration' %}
+                                        type="text" placeholder="hh:mm:ss"
+                                    {% else %}
+                                        type="number" step="any"
+                                    {% endif %}
+                                    name="{{ row.id }}.{{ key }}"
+                                    value="{{ entry.values[key] }}"
+                                    data-current="{{ entry.original[key] }}"
+                                />
+                            </label>
+                        {% endfor %}
+                    </div>
+                    {% if "load_kg" in entry.labels %}
+                        <div class="flex gap-2 mt-3">
+                            {% for sign in [-1,1] %}
+                                <button
+                                    type="button"
+                                    class="btn-ghost min-h-11"
+                                    data-nudge="{{ sign * current_user.weight_step_grams }}"
+                                >
+                                    {{ "+" if sign == 1 else "−" }}{{ "%g"|format(current_user.weight_step_grams / 1000) }}
+                                    kg
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if entry.error %}
+                        <p role="alert">{{ entry.error }}</p>
+                    {% endif %}
+                </details>
+            {% endif %}
+        {% endfor %}
+        <div
+            class="mobile-actions sticky bottom-0 flex justify-between bg-[var(--card)] py-3"
+        >
+            {% if review.confirmation %}
+                <button name="back" class="btn-ghost">Back</button>
+                <button class="btn-primary">Apply changes</button>
+            {% else %}
+                <a href="{{ path }}" class="btn-ghost">Cancel</a>
+                <button class="btn-primary" data-review>Review changes</button>
+            {% endif %}
+        </div>
+    </form>
+    <script>
+        const reviewButton = document.querySelector("[data-review]");
+        function updateReview() {
+            const changed = [
+                ...reviewButton.form.querySelectorAll("details input"),
+            ].some((field) => field.value !== field.dataset.current);
+            reviewButton.disabled = !changed;
+        }
+        if (reviewButton) {
+            reviewButton.form.addEventListener("input", updateReview);
+            updateReview();
+        }
+        document.querySelectorAll("[data-nudge]").forEach((button) => {
+            button.addEventListener("click", () => {
+                const input = button
+                    .closest("details")
+                    .querySelector('input[name$=".load_kg"]');
+                if (!input.validity.badInput) {
+                    input.value = Math.max(
+                        0,
+                        Number(
+                            (
+                                Number(input.value) +
+                                Number(button.dataset.nudge) / 1000
+                            ).toFixed(10),
+                        ),
+                    );
+                    updateReview();
+                }
+            });
+        });
+    </script>
+{% endblock %}
