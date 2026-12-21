@@ -36,12 +36,25 @@
         {% endif %}
     </g>
 {% endmacro %}
-<div id="progress-view">
+{% macro point_label_text(point,display) %}
+    <text
+        x="{{ [96, [point.chart_x, 660]|min]|max }}"
+        y="{{ point.chart_y + 22 if point.chart_y < 40 else point.chart_y - 10 }}"
+        text-anchor="middle"
+        paint-order="stroke"
+        stroke="var(--bg-elevated)"
+        stroke-width="4"
+        class="chart-axis invisible pointer-events-none group-hover/point:visible group-focus-within/point:visible"
+        aria-hidden="true"
+        >{{ display }}</text
+    >
+{% endmacro %}
+<div id="progress-view" class="exercise-progress">
     <section class="card-stack" aria-labelledby="exercise-progress-title">
-        <div class="summary p-4 sm:p-6">
+        <div class="exercise-history">
             <form
                 id="exercise-progress-filters"
-                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end mb-6"
+                class="exercise-controls"
                 method="get"
                 action="{{ progress_nav.path }}"
                 hx-get="{{ progress_nav.path }}"
@@ -49,19 +62,29 @@
                 hx-swap="outerHTML"
                 hx-push-url="true"
                 hx-trigger="change"
+                onchange="if (!window.htmx && event.target.type !== 'search') this.requestSubmit()"
             >
                 {% include "progress/_return_to.html" %}
-                <label class="field-label">
-                    <span>Search Exercises</span>
-                    <input
-                        class="input-field"
-                        type="search"
-                        name="q"
-                        value="{{ query }}"
-                        placeholder="Exercise name"
-                        aria-label="Search Exercises by name"
-                    />
-                </label>
+                {% if exercise %}
+                    <input type="hidden" name="q" value="{{ query }}" />
+                    <a
+                        class="progress-link"
+                        href="{{ progress_nav.change_exercise_url() }}"
+                        >Change Exercise</a
+                    >
+                {% else %}
+                    <label class="field-label">
+                        <span>Search Exercises</span>
+                        <input
+                            class="input-field"
+                            type="search"
+                            name="q"
+                            value="{{ query }}"
+                            placeholder="Exercise name"
+                            aria-label="Search Exercises by name"
+                        />
+                    </label>
+                {% endif %}
                 <label class="field-label">
                     <span>Program</span>
                     <select class="select-field" name="program_id">
@@ -153,18 +176,17 @@
                         </select>
                     </label>
                 {% endif %}
-                <div>
+                {% if not exercise %}
                     <button class="btn-primary" type="submit">
                         Search Progress
                     </button>
-                    {% if exercise %}
-                        <a
-                            class="progress-link ml-3"
-                            href="{{ progress_nav.change_exercise_url() }}"
-                            >Change Exercise</a
-                        >
-                    {% endif %}
-                </div>
+                {% else %}
+                    <noscript
+                        ><button class="btn-primary" type="submit">
+                            Apply filters
+                        </button></noscript
+                    >
+                {% endif %}
             </form>
 
             {% if not exercise %}
@@ -229,18 +251,42 @@
                 </div>
 
                 {% if review_resistance %}
-                    <p class="mb-3">
-                        Review resistance · You met your hold targets in three
-                        consecutive sessions. If they felt controlled and
-                        comfortable, you can review your weight in your next
-                        session. Keeping it unchanged is always an option.
-                    </p>
+                    <section class="hold-review">
+                        <h3 class="font-bold text-xl">Review resistance</h3>
+                        <p>
+                            You met your hold targets in three consecutive
+                            sessions. Review the load only if the holds felt
+                            controlled and comfortable.
+                        </p>
+                        <button
+                            class="btn-ghost"
+                            type="button"
+                            onclick="this.closest('section').hidden=true; const status = document.getElementById('load-status'); status.textContent='Your current targets are unchanged.'; status.focus()"
+                        >
+                            Keep load
+                        </button>
+                        <details>
+                            <summary class="btn-primary">Review load</summary>
+                            <p>
+                                Choose a Workout. You’ll confirm any change
+                                before it applies.
+                            </p>
+                            {% for workout, program_name in resistance_options %}
+                                <a
+                                    class="progress-link block py-3"
+                                    href="{{ '/programs/' ~ workout.program_id if workout.program_id else '' }}/workouts/{{ workout.id }}/targets"
+                                    >{{ program_name or 'Library' }} ·
+                                    {{ workout.name }}</a
+                                >
+                            {% else %}
+                                <p>No editable Workouts use this Exercise.</p>
+                            {% endfor %}
+                        </details>
+                    </section>
+                    <p id="load-status" tabindex="-1" role="status"></p>
                 {% endif %}
                 {% if not is_cardio %}
-                    <div
-                        class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6"
-                        aria-label="Exercise summary"
-                    >
+                    <div class="exercise-totals" aria-label="Exercise summary">
                         {% if hold_summary %}
                             {{ hold_metrics(hold_summary,metrics,metric_labels,hold_units) }}
                         {% else %}
@@ -275,16 +321,31 @@
 
                 {% if has_matches %}
                     <div
-                        class="mb-6"
+                        class="summary exercise-series p-4 sm:p-6"
+                        id="exercise-series"
+                        tabindex="-1"
                         role="group"
                         aria-label="{{ metric_label }} chart"
                     >
+                        <div
+                            class="flex flex-wrap gap-2 justify-between items-center mb-3"
+                        >
+                            <h3 class="font-bold text-xl">
+                                {{ metric_label }} · {{ metric_unit }}
+                            </h3>
+                            <a class="progress-link" href="#exercise-results"
+                                >Show table</a
+                            >
+                        </div>
+                        {% if metric == 'pace' %}
+                            <p>Lower pace is faster.</p>
+                        {% endif %}
                         {% if chart_has_values %}
                             <div class="overflow-x-auto">
                                 <svg
                                     class="exercise-chart w-full min-w-[36rem]"
                                     viewBox="0 0 720 240"
-                                    role="{{ 'group' if is_cardio else 'img' }}"
+                                    role="group"
                                     aria-labelledby="exercise-chart-title exercise-chart-desc"
                                     preserveAspectRatio="none"
                                 >
@@ -345,7 +406,7 @@
                                             {% if point.chart_x is defined %}
                                                 {% set point_label = point.date.strftime('%b %-d, %Y') ~ ': ' ~ point.metric_display %}
                                                 {% set point_records = point.records|selectattr('chart_metric', 'equalto', metric)|list %}
-                                                <g class="group/cardio-point">
+                                                <g class="group/point">
                                                     <a
                                                         href="#efforts-{{ point.session_id }}"
                                                         tabindex="0"
@@ -371,17 +432,7 @@
                                                         </title>
                                                         {{ marker(point, point_records) }}
                                                     </a>
-                                                    <text
-                                                        x="{{ [96, [point.chart_x, 660]|min]|max }}"
-                                                        y="{{ point.chart_y + 22 if point.chart_y < 40 else point.chart_y - 10 }}"
-                                                        text-anchor="middle"
-                                                        paint-order="stroke"
-                                                        stroke="var(--bg-elevated)"
-                                                        stroke-width="4"
-                                                        class="chart-axis invisible pointer-events-none group-hover/cardio-point:visible group-focus-within/cardio-point:visible"
-                                                        aria-hidden="true"
-                                                        >{{ point.metric_display }}</text
-                                                    >
+                                                    {{ point_label_text(point,point.metric_display) }}
                                                 </g>
                                             {% endif %}
                                         {% else %}
@@ -389,21 +440,26 @@
                                             {% set point_records = point.records|selectattr('metric', 'equalto', metric)|list %}
                                             {% if value is not none %}
                                                 {% set tooltip = point.date.strftime('%b %-d, %Y') ~ ': ' ~ value|round(1) ~ ' ' ~ metric_unit ~ (' · ' ~ point.winners[metric].context if hold_summary and metric in point.winners else '') ~ (' · Personal record' if point_records else '') %}
-                                                <a
-                                                    href="/sessions/{{ point.session_id }}"
-                                                    tabindex="0"
-                                                    aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ value|round(1) }} {{ metric_unit }}{% if point_records %}
-                                                        . Personal record:
-                                                        {{ point_records[0].label }},
-                                                        improved by
-                                                        {{ '%g'|format(point_records[0].improvement) }}
-                                                        {{ point_records[0].unit }}
-                                                        over the previous best
-                                                        {{ '%g'|format(point_records[0].previous_best) }}
-                                                        {{ point_records[0].unit }}
-                                                    {% endif %}. Open Finished Session"
-                                                    ><title>{{ tooltip }}</title
-                                                    >{{ marker(point, point_records) }}</a
+                                                <g class="group/point"
+                                                    ><a
+                                                        href="#sets-{{ point.session_id }}"
+                                                        tabindex="0"
+                                                        aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ value|round(1) }} {{ metric_unit }}{% if point_records %}
+                                                            . Personal record:
+                                                            {{ point_records[0].label }},
+                                                            improved by
+                                                            {{ '%g'|format(point_records[0].improvement) }}
+                                                            {{ point_records[0].unit }}
+                                                            over the previous
+                                                            best
+                                                            {{ '%g'|format(point_records[0].previous_best) }}
+                                                            {{ point_records[0].unit }}
+                                                        {% endif %}. Inspect recorded sets"
+                                                        ><title>
+                                                            {{- tooltip -}}</title
+                                                        >{{ marker(point, point_records) }}</a
+                                                    >
+                                                    {{ point_label_text(point, value|round(1) ~ ' ' ~ metric_unit) }}</g
                                                 >
                                             {% endif %}
                                         {% endif %}
@@ -411,6 +467,18 @@
                                     {{ axis.exercise_dates(points, start_date, end_date) }}
                                 </svg>
                             </div>
+                            <script>
+                                for (const chart of document.querySelectorAll(
+                                    ".exercise-chart",
+                                )) {
+                                    chart.parentElement.scrollLeft =
+                                        chart.parentElement.scrollWidth;
+                                }
+                            </script>
+                            <p class="text-muted">
+                                Select a point to inspect the
+                                {{ 'efforts' if is_cardio else 'sets' }}.
+                            </p>
                         {% else %}
                             <p class="text-muted p-4 text-center">
                                 No recorded {{ metric_label|lower }} values in
@@ -420,7 +488,15 @@
                         {% endif %}
                     </div>
 
-                    <div class="overflow-x-auto">
+                    <div class="panel" id="exercise-results" tabindex="-1">
+                        <div
+                            class="flex flex-wrap justify-between items-center gap-2 mb-3"
+                        >
+                            <h3 class="text-xl font-bold">Session history</h3>
+                            <a class="progress-link" href="#exercise-series"
+                                >Show chart</a
+                            >
+                        </div>
                         <table class="progress-table w-full">
                             <caption class="sr-only">
                                 {{ display_name }}
@@ -439,7 +515,12 @@
                             </thead>
                             <tbody>
                                 {% for point in points|reverse %}
-                                    <tr>
+                                    <tr
+                                        {% if not is_cardio %}
+                                            id="sets-{{ point.session_id }}"
+                                            tabindex="-1"
+                                        {% endif %}
+                                    >
                                         <th scope="row">
                                             <a
                                                 class="progress-link"
@@ -448,8 +529,8 @@
                                             >
                                         </th>
                                         <td>
-                                            {{ point.program_name }} ·
-                                            {{ point.workout_name }}
+                                            {{ point.program_name or "Library" }}
+                                            · {{ point.workout_name }}
                                         </td>
                                         {% if is_cardio %}
                                             <td>

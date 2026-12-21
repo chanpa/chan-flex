@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.repositories.exercise_repo import visible_to
-from app.repositories.workout_repo import owned_workouts
+from app.repositories.workout_repo import WorkoutRepository, owned_workouts
 from app.db.models import (
     Exercise,
     Program,
@@ -1038,6 +1038,10 @@ class ProgressService:
             result["review_resistance"] = bool(
                 await resistance_reviews(self.session, user_id, {selected_exercise.id})
             )
+            if result["review_resistance"]:
+                result["resistance_options"] = await WorkoutRepository(
+                    self.session
+                ).resistance_options(user_id, selected_exercise.id)
             result["hold_summary"] = {
                 "hold_time": sum(p["hold_time"] for p in points),
                 "hold_sets": sum(p["hold_sets"] for p in points),
