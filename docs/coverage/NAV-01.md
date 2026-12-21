@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_focused_training` checks the site banner gives way to a visible Log set action and an Order button at 390 and 1280 px.
+
 Library collections (#363) — `test_all_library_views_keep_search_and_fit` checks all twelve search boxes, zero counts, selected links and legacy redirects at 320px. `test_library_search_and_return_on_short_phone` checks typed search, a single matching Program, breadcrumb return, focused result and clearing. `test_library_tabs_stay_put_with_long_names` checks keyboard navigation, vertical tab position and page width at 320, 390 and 1280px. Compared populated Programs, Saved Programs, Saved Workouts and personal Exercises at 390 and 1280px in both themes. Kept the production breadcrumb as the section label, training controls on followed plans and explicit View and Remove actions on saved Workouts. The production cards use cover 0 until cover selection is available.
 
 In Chromium at 390 px, `test_forward_restores_current_bookmark` saves and removes bookmarks on Discover cards for Programs, Workouts and Exercises. Forward restores each preview with the current button label, pressed state and form action. Going Back during a preview removal updates the result and leaves an enabled Save button on Forward. The removed item stays out of Saved.

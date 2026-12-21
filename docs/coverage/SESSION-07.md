@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_focused_training` jumps to another Exercise using Order at both widths. `test_active_session_saves_rapid_moves_in_order` drags queue entries and checks saved order or rollback with draft and focus retained.
+
 `test_move_unfinished_by_keyboard` opens Order at 390 px and moves Back Squat ahead of Bench Press with Enter. Reload shows Back Squat as the current Exercise.
 
 For #348, the [hosted drag failure](https://github.com/chanpa/chan-flex/actions/runs/50647206802/job/156280480415)

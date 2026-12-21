@@ -33,6 +33,7 @@ from app.services.progress import ProgressService
 from app.services.session_order import completion_positions
 from app.services.strength_progress import resistance_reviews
 from app.services.timezones import local_datetime
+from app.services.workout_views import muscle_map
 from app.services.workout_prescriptions import (
     Occurrence,
     cardio_occurrences,
@@ -56,6 +57,7 @@ class FinishedSessionSetRow(TypedDict):
 class ActiveSessionSetRow(TypedDict):
     set: SessionSet
     previous: str | None
+    last: SessionSet | None
     suggested_weight: float | None
     suggested_reps: int | None
 
@@ -77,7 +79,7 @@ class SessionCard(TypedDict):
     workout_exercise: WorkoutExercise | None
     prescribed_name: str | None
     instructions: str | None
-    primary_muscles: list[str]
+    anatomy: dict
     target: Occurrence | None
     choices: list[Occurrence]
     selection_id: str | None
@@ -268,13 +270,12 @@ class WorkoutHistory:
                     "workout_exercise_id": key,
                     "completion_index": positions.get(key),
                     "workout_exercise": exercise,
-                    "primary_muscles": [
-                        m.muscle.value
-                        for m in prescribed_exercise(exercise).muscles
-                        if m.role.value == "primary"
-                    ]
-                    if exercise and not session.is_finished
-                    else [],
+                    "anatomy": muscle_map(
+                        (target.muscle, target.role)
+                        for target in prescribed_exercise(exercise).muscles
+                    )
+                    if exercise and not session.is_finished and not effort
+                    else {},
                     "prescribed_name": target.get("name") if target else None,
                     "instructions": (target.get("exercise") or {}).get("instructions")
                     if target
@@ -563,6 +564,7 @@ def _active_rows(
         suggestions.append(
             {
                 "set": row,
+                "last": old if old and old.completed else None,
                 "previous": _previous_result(old) if old and old.completed else None,
                 "suggested_weight": old.weight_kg
                 if old

@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+`test_focused_training` checks one visible weight editor and opens a second Exercise through Order on both phone and desktop. `test_ui_screenshots_training` compares all four logging baselines.
+
+Each sheet shows the previous implementation, production with this change and c093222 in both themes. The comparison uses a Barbell setup and no prior history. The browser test covers populated history separately.
+
+| Sets | Phone | Desktop |
+| --- | --- | --- |
+| One | [390 × 844](../night-shift/sheets/active-one-390x844.webp) | [1280 × 900](../night-shift/sheets/active-one-1280x900.webp) |
+| Three | [390 × 844](../night-shift/sheets/active-three-390x844.webp) | [1280 × 900](../night-shift/sheets/active-three-1280x900.webp) |
+
 For #366, `test_catalog_workout_actions` starts directly, abandons, then finishes an independent Session with two scheduled copies. Both remain due. Starting and qualifying the evening placement changes only that copy to Upcoming at 390 and 1280 px.
 
 `test_dashboard_trains_across_two_programs` checks that starting the current placement again returns to the same Session and starting a different one offers Resume.

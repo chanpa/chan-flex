@@ -54,7 +54,7 @@ def personal_choices(
         for row in workout.exercises
         if row.id == preferred.get(groups[row.id], groups[row.id])
     }
-    muscles = _muscle_map(
+    muscles = muscle_map(
         (target.muscle, target.role)
         for row in selected.values()
         if not is_cardio_prescription(row)
@@ -64,7 +64,7 @@ def personal_choices(
 
 
 def published_muscles(workout: PublishedWorkout) -> dict:
-    return _muscle_map(
+    return muscle_map(
         (MuscleGroup(muscle), MuscleRole(role))
         for choices in workout.positions
         for option in choices
@@ -73,7 +73,7 @@ def published_muscles(workout: PublishedWorkout) -> dict:
     )
 
 
-def _muscle_map(targets: Iterable[tuple[MuscleGroup, MuscleRole]]) -> dict:
+def muscle_map(targets: Iterable[tuple[MuscleGroup, MuscleRole]]) -> dict:
     roles: dict[MuscleGroup, MuscleRole] = {}
     for muscle, role in targets:
         if (

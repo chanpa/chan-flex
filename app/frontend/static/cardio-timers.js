@@ -91,6 +91,7 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
     ) {
       card.dispatchEvent(new Event("cardio-running", { bubbles: true }));
     }
+    controls.dataset.state = timer?.state ?? "ready";
     if (timer) controls.dataset.timerRevision = timer.revision;
     else delete controls.dataset.timerRevision;
     const row = controls.closest("[data-set-url]");
@@ -232,7 +233,7 @@ function askAboutTimer(running, message = "") {
     Boolean(label);
   reviewedTimer = running;
   finishDialog.querySelector("[data-timed-exercise]").textContent =
-    card.querySelector(".card-header a, .card-header .display").textContent +
+    card.dataset.name +
     (label ? " · " + label : "");
   dialogStatus.textContent = message;
   if (!finishDialog.open) finishDialog.showModal();

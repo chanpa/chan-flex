@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_focused_training` selects Use last and checks 62 kg and 11 reps in the current editor at 390 and 1280 px.
+
 `test_adjust_strength_and_rest` adjusts the previous 62 kg by 1.25 kg, then changes a typed 22.1 kg to 23.35 kg and decreases 11 suggested reps to 10.
 
 `test_set_suggestions_validation_finish_and_abandon_paths` checks prior weight and rep suggestions, overrides them on an unlogged set, and applies a prior zero suggestion.

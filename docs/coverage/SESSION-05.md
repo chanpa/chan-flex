@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_review_all_logged` completes both Exercises and opens the session notes from Review and finish. The current Exercise stays available for corrections.
+
 `test_dashboard_visit` finishes Practice and sees Lift offered with no Active Session until explicitly starting it. Ending a later visit leaves no Active Session.
 
 `test_mobile_hold_and_cardio` identifies the running right side at Finish, hides direct recording, returns to training and later discards the timer with one corrected left result.

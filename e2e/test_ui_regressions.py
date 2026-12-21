@@ -206,9 +206,7 @@ async def test_ui_screenshots_training(
     await compare_image(page, tmp_path / f"editor-{width}-{theme}.png")
 
     await page.goto(f"/sessions/{visual_history['active_session_id']}")
-    await expect(
-        page.get_by_role("button", name="Complete set 1").first
-    ).to_be_visible()
+    await expect(page.get_by_role("button", name="Log set 1")).to_be_visible()
     await compare_image(page, tmp_path / f"logging-{width}-{theme}.png")
 
 
@@ -217,10 +215,10 @@ async def test_phone_keeps_next_set_reachable(ui_page, visual_history):
     await page.goto(f"/sessions/{visual_history['active_session_id']}")
     cards = page.locator("[data-exercise-card]")
     first = cards.first
-    await first.get_by_role("button", name="Complete set 1").tap()
+    action = page.get_by_role("button", name="Log set 1")
+    await action.tap()
     await expect(cards.last).to_have_attribute("data-completed", "")
     await expect(first).to_be_focused()
-    action = first.get_by_role("button", name="Complete set 1")
     await expect(action).to_be_in_viewport(ratio=1)
     assert await action.evaluate("""el => {
         const r = el.getBoundingClientRect();
