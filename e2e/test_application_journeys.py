@@ -42,6 +42,53 @@ async def open_account_theme_switch(page):
     return page.locator("#theme-toggle")
 
 
+async def test_filter_session_history_and_return(browser, browser_app):
+    page = await browser.new_page(viewport={"width": 390, "height": 844})
+    url = browser_app["base_url"]
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": url}]
+    )
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        current = db.get(WorkoutSession, browser_app["current_session_id"])
+        next(row for row in current.sets if row.weight_kg == 62).notes = "steady tempo"
+        db.commit()
+    engine.dispose()
+    await page.goto(url + "/sessions")
+    search = page.get_by_role("searchbox", name="Search session history")
+    await expect(search).to_be_visible()
+    await page.get_by_role("button", name="Finished", exact=True).click()
+    await search.fill("playwright back squat")
+    row = page.get_by_role("link", name="Browser Test Workout")
+    await expect(row).to_have_count(1)
+    await search.fill("steady tempo")
+    await expect(row).to_have_count(1)
+    await search.fill("missing workout")
+    await expect(page.get_by_text("No matching sessions")).to_be_visible()
+    await search.fill("Browser Test Workout")
+    await expect(row).to_have_count(2)
+    date = browser_app["current_session_local_date"]
+    await search.fill(date)
+    await expect(row).to_have_count(1)
+    await row.click()
+    await expect(page.get_by_text("682", exact=True)).to_be_visible()
+    note = page.get_by_text("steady tempo", exact=True)
+    await expect(note).to_be_visible()
+    toggle = page.get_by_label("Set results for Playwright Bench Press")
+    await toggle.click()
+    await expect(note).to_be_hidden()
+    await toggle.press("Enter")
+    await expect(note).to_be_visible()
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    await page.get_by_role("button", name="Delete", exact=True).click()
+    await expect(note).to_be_visible()
+    await page.go_back()
+    await expect(search).to_have_value(date)
+    await expect(row).to_have_count(1)
+    await expect(row).to_be_focused()
+    await page.context.close()
+
+
 async def test_landing_page_offers_google_sign_in(browser, browser_app):
     page = await browser.new_page()
     response = await page.goto(browser_app["base_url"])

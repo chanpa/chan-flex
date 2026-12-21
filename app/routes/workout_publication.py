@@ -10,6 +10,7 @@ from app.db.models.program import SavedWorkout
 from app.db.models import CommunityReport, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.routes.library import library_search_suffix, matches_search
 from app.repositories.program_repo import ProgramRepository
 from app.routes.sessions import _start
 from app.routes.workout import _copy_errors
@@ -34,7 +35,7 @@ Database = Annotated[AsyncSession, Depends(get_db)]
 
 def publication_suffix(request: Request) -> str:
     return (
-        "?from_published=true"
+        "?from_published=true" + library_search_suffix(request, "&")
         if request.query_params.get("from_published") == "true"
         else ""
     )
@@ -116,7 +117,7 @@ async def publish(
 def filters(request):
     query = {
         key: request.query_params[key]
-        for key in ("q", "source", "setup", "from_saved", "program_id")
+        for key in ("q", "source", "setup", "from_saved", "program_id", "search")
         if request.query_params.get(key)
     }
     return {
@@ -213,7 +214,17 @@ async def published(request: Request, current_user: Account, db: Database):
     return render(
         request,
         "workouts/published.html",
-        {"workouts": workouts},
+        {
+            "workouts": [
+                (item, archived)
+                for item, archived in workouts
+                if matches_search(
+                    request,
+                    item.snapshot["workouts"][0]["name"],
+                    item.snapshot["display_name"],
+                )
+            ]
+        },
         current_user=current_user,
         active_page="library",
     )
@@ -282,7 +293,7 @@ async def bookmark(
     with _copy_errors():
         await WorkoutPublications(db, current_user.id).set_saved(listing_id, save)
     if not save and request.query_params.get("from_saved"):
-        return RedirectResponse("/workouts/saved", 303)
+        return RedirectResponse("/workouts/saved" + library_search_suffix(request), 303)
     return RedirectResponse(
         f"/discover/workouts/{listing_id}{filters(request)['suffix']}", 303
     )
@@ -293,7 +304,17 @@ async def saved(request: Request, current_user: Account, db: Database):
     return render(
         request,
         "workouts/saved.html",
-        {"workouts": await WorkoutPublications(db, current_user.id).saved()},
+        {
+            "workouts": [
+                item
+                for item in await WorkoutPublications(db, current_user.id).saved()
+                if matches_search(
+                    request,
+                    item.snapshot["workouts"][0]["name"],
+                    item.snapshot["display_name"],
+                )
+            ]
+        },
         current_user=current_user,
         active_page="library",
     )

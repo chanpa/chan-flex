@@ -2,21 +2,15 @@
 {% block title %}Exercises — ChanFlex{% endblock %}
 
 {% block content %}
-    {% from "components/collections.html" import empty_library %}
+    {% from "components/collections.html" import empty_library, library_search %}
     {% from "exercises/_navigation.html" import query_suffix with context %}
-    {% from "components/collections.html" import discover %}
-    {% if personal %}
-        {% set destination = "Exercises" %}
-        {% with query_suffix="" if archived else query_suffix %}
-            {% include "programs/_navigation.html" %}
-        {% endwith %}
-    {% else %}
-        {{ discover("Exercises",query_suffix) }}
-    {% endif %}
-
-    {% if not personal %}
-        {% include "exercises/_filters.html" %}
-    {% elif filters.search or filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type %}
+    {% from "components/catalog_card.html" import exercise_art %}
+    {% set destination = "Exercises" %}
+    {% with query_suffix="" if archived else query_suffix %}
+        {% include "programs/_navigation.html" %}
+    {% endwith %}
+    {{ library_search(request, "Exercises", total) }}
+    {% if filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type %}
         <a
             class="inline-block text-muted mb-4 underline"
             href="/exercises{% if archived %}/archived{% endif %}"
@@ -27,15 +21,14 @@
         <div class="library-grid">
             {% for exercise in exercises %}
                 <a
-                    href="{{ '/discover' if exercise.is_shared else '' }}/exercises/{{ exercise.id }}{{ query_suffix }}"
-                    class="bg-[var(--bg)] hover:bg-surface transition-colors group block p-4 sm:p-6"
+                    id="item-{{ exercise.id }}"
+                    href="/exercises/{{ exercise.id }}{{ query_suffix }}"
+                    class="library-card group"
                 >
-                    <div class="flex gap-2 mb-3 sm:mb-4 flex-wrap">
-                        {% if exercise.is_shared %}
-                            <span class="tag text-muted"
-                                >{{ 'Community' if exercise.created_by else 'Official' }}</span
-                            >
-                        {% endif %}
+                    <div class="library-art">
+                        {{ exercise_art(exercise,muscle_palette) }}
+                    </div>
+                    <div class="flex gap-2 flex-wrap">
                         {% if exercise.is_archived %}
                             <span class="tag text-muted">Archived</span>
                         {% endif %}
@@ -91,50 +84,8 @@
             {% endfor %}
         </div>
 
-        {% if has_prev or has_next %}
-            <div
-                class="flex justify-between items-center mt-6 sm:mt-8 pt-6 border-t border-subtle"
-            >
-                {% if has_prev %}
-                    <a
-                        href="?offset={{ offset - limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}{% if filters.isometric %}&isometric=true{% endif %}{% if filters.body_area %}&body_area={{ filters.body_area | urlencode }}{% endif %}{% if filters.tendon %}&tendon={{ filters.tendon | urlencode }}{% endif %}"
-                        class="btn-ghost"
-                        >← Prev</a
-                    >
-                {% else %}
-                    <span></span>
-                {% endif %}
-                <span class="tag text-faint text-xs"
-                    >{{ offset + 1 }}–{{ [offset + limit, total] | min }} of
-                    {{ total }}</span
-                >
-                {% if has_next %}
-                    <a
-                        href="?offset={{ offset + limit }}&limit={{ limit }}{% if filters.search %}&search={{ filters.search | urlencode }}{% endif %}{% if filters.type %}&type={{ filters.type.value }}{% endif %}{% if filters.activity_type %}&activity_type={{ filters.activity_type.value }}{% endif %}{% if filters.muscle %}&muscle={{ filters.muscle.value }}{% endif %}{% if filters.equipment %}&equipment={{ filters.equipment.value }}{% endif %}{% if filters.category %}&category={{ filters.category.value }}{% endif %}{% if filters.isometric %}&isometric=true{% endif %}{% if filters.body_area %}&body_area={{ filters.body_area | urlencode }}{% endif %}{% if filters.tendon %}&tendon={{ filters.tendon | urlencode }}{% endif %}"
-                        class="btn-ghost"
-                        >Next →</a
-                    >
-                {% endif %}
-            </div>
-        {% endif %}
-    {% elif personal %}
-        {{ empty_library("Exercises", "Archived" if archived else "Unarchived") }}
+        {% include "exercises/_pagination.html" %}
     {% else %}
-        <div
-            class="border border-theme p-10 sm:p-16 text-center"
-            style="border-style:dashed"
-        >
-            <p
-                class="display font-bold text-3xl sm:text-4xl uppercase text-faint mb-3"
-            >
-                No exercises found
-            </p>
-            <p class="text-faint mb-6 text-sm">
-                Try adjusting your filters or add a new exercise.
-            </p>
-            <a href="/exercises/new{{ query_suffix }}" class="btn-primary"
-                >+ Add Exercise</a
-            >
-        </div>
+        {{ empty_library("Exercises", "Archived" if archived else "Unarchived", library_term) }}
     {% endif %}
 {% endblock %}

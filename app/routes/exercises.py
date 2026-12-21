@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.models import User, CommunityReport, Exercise
 from app.db.models.exercise import (
@@ -19,6 +20,7 @@ from app.db.models.exercise import (
 )
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.routes.library import library_search_suffix, matches_search
 from app.routes.archives import archive_redirect
 from app.isometric_exercises import HOLDS
 from app.repositories.exercise_repo import ExerciseFilters, ExerciseRepository
@@ -110,6 +112,7 @@ async def list_exercises(
         return archive_redirect(request, "/exercises/archived")
     archived = request.url.path.endswith("/archived")
     if personal:
+        filters.search = filters.search.strip() if filters.search else None
         filters.source = None
         filters.isometric = False
         filters.body_area = filters.tendon = None
@@ -203,7 +206,10 @@ async def exercise_collection(
 ):
     saved = request.url.path.endswith("/saved")
     query = (
-        select(Exercise).where(Exercise.is_shared).order_by(Exercise.name, Exercise.id)
+        select(Exercise)
+        .options(selectinload(Exercise.muscles))
+        .where(Exercise.is_shared)
+        .order_by(Exercise.name, Exercise.id)
     )
     if saved:
         query = query.join(SavedExercise).where(
@@ -219,7 +225,12 @@ async def exercise_collection(
         {
             "destination": "Saved" if saved else "Published",
             "content_type": "Exercises",
-            "movements": (await db.scalars(query)).all(),
+            "muscle_palette": _muscle_palette,
+            "movements": [
+                item
+                for item in await db.scalars(query)
+                if matches_search(request, item.name, item.public_author)
+            ],
         },
         current_user=current_user,
         active_page="library",
@@ -562,7 +573,9 @@ async def catalog_action(
             await db.delete(bookmark)
         await db.commit()
         if request.query_params.get("from_saved") == "true":
-            return RedirectResponse("/exercises/saved", 303)
+            return RedirectResponse(
+                "/exercises/saved" + library_search_suffix(request), 303
+            )
         return _exercise_redirect(request, f"/discover/exercises/{exercise_id}")
     exercise = await _active_catalog_exercise(db, exercise_id)
     if exercise.created_by == current_user.id:

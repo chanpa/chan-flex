@@ -11,6 +11,7 @@ from app.db.models import User
 from app.db.models.program import WEEKDAYS
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
+from app.routes.library import matches_search
 from app.routes.archives import archive_redirect
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
@@ -110,7 +111,14 @@ async def library_workouts(
     return render(
         request,
         "workouts/list.html",
-        {"workouts": workouts, "archived": archived},
+        {
+            "workouts": [
+                item
+                for item in workouts
+                if matches_search(request, item.name, item.notes)
+            ],
+            "archived": archived,
+        },
         current_user=current_user,
         active_page="library",
     )

@@ -477,17 +477,14 @@ async def test_equipment_correction_keeps_exercise_filters(client):
     invalid = await client.post(action, data={"requirements": "bogus"})
     assert invalid.status_code == 422
     assert f'action="{escape(action)}"' in invalid.text
-    assert (
-        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in invalid.text
-    )
+    return_link = f'href="/exercises{escape(filters)}#item-{item["id"]}"'
+    assert return_link in invalid.text
 
     saved = await client.post(
         action, data={"requirements": ["dumbbell", "bench"]}, follow_redirects=True
     )
     assert saved.url.path == url
-    assert (
-        'href="/exercises?search=Incline&amp;type=strength&amp;limit=1"' in saved.text
-    )
+    assert return_link in saved.text
 
 
 async def test_new_exercise_keeps_catalog_filters(client):

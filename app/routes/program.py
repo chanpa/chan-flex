@@ -11,6 +11,7 @@ from app.db.models import User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.routes.archives import archive_redirect
+from app.routes.library import library_search_suffix, matches_search
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.saved_program_repo import SavedProgramRepository
 from app.schemas.program import parse_program_form
@@ -80,7 +81,11 @@ async def list_programs(
         request,
         "programs/list.html",
         {
-            "programs": programs,
+            "programs": [
+                item
+                for item in programs
+                if matches_search(request, item.name, item.description)
+            ],
             "archived": archived,
             "outcomes": await ProgramRepository(db).latest_outcomes(current_user.id),
         },
@@ -104,7 +109,11 @@ async def created_programs(
         request,
         "programs/list.html",
         {
-            "programs": programs,
+            "programs": [
+                item
+                for item in programs
+                if matches_search(request, item.name, item.description)
+            ],
             "created": True,
             "publications": publications,
         },
@@ -138,8 +147,16 @@ async def saved_programs(
         request,
         "programs/saved.html",
         {
-            "listings": saved_listings,
-            "unavailable": unavailable,
+            "listings": [
+                item
+                for item in saved_listings
+                if matches_search(request, item.name, item.author, item.description)
+            ],
+            "unavailable": [
+                item
+                for item in unavailable
+                if matches_search(request, item.name, item.display_name)
+            ],
             "query_suffix": "?from_saved=true",
             "sources": {"official": "Official", "community": "Community"},
         },
@@ -275,7 +292,7 @@ async def unsave_program(
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
     if not public:
-        return RedirectResponse("/programs/saved", 303)
+        return RedirectResponse("/programs/saved" + library_search_suffix(request), 303)
     return catalog_preview_redirect(request, listing_id)
 
 
@@ -397,7 +414,15 @@ async def published_programs(
     return render(
         request,
         "programs/published.html",
-        {"listings": listings},
+        {
+            "listings": [
+                item
+                for item in listings
+                if matches_search(
+                    request, item.name, item.display_name, item.description
+                )
+            ]
+        },
         current_user=current_user,
         active_page="library",
     )
