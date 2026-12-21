@@ -256,7 +256,7 @@
                     {% endif %}
                 </aside>
             {% endif %}
-            <section class="panel">
+            <section class="panel card-stack">
                 <div class="flex justify-between gap-2 items-center mb-3">
                     <h2>
                         Exercises
@@ -350,23 +350,6 @@
                                         {{ ws.discomfort[card.workout_exercise_id] }}/10
                                     </p>
                                 {% endif %}
-                                {% set records = card.records %}
-                                {% if records %}
-                                    <ul
-                                        class="report-awards mt-3 text-sm"
-                                        aria-label="Personal records earned in this Finished Session"
-                                    >
-                                        {% for record in records %}
-                                            <li class="record-gold">
-                                                <span aria-hidden="true"
-                                                    >★</span
-                                                >
-                                                Personal record ·
-                                                {{ record_ui.summary(record) }}
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                {% endif %}
                             </div>
                             {% if cardio %}
                                 {{ cardio_ui.read_only(cardio) }}
@@ -445,6 +428,21 @@
                                         </div>
                                     {% endfor %}
                                 </div>
+                            {% endif %}
+
+                            {% if records %}
+                                <ul
+                                    class="report-awards mt-3 text-sm"
+                                    aria-label="Personal records earned in this Finished Session"
+                                >
+                                    {% for record in records %}
+                                        <li class="record-gold">
+                                            <span aria-hidden="true">★</span>
+                                            Personal record ·
+                                            {{ record_ui.summary(record) }}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
                             {% endif %}
                             {% if we %}
                                 <div class="px-4 sm:px-5 py-2 text-right">

@@ -1517,10 +1517,10 @@ html:has(#rest-actions:not([hidden])) { scroll-padding-bottom:calc(160px + env(s
 /* Session history */
 .history-search {
     width: 100%;
-    padding: 14px 18px;
+    padding: 12px 14px 12px 46px;
     background: var(--field);
     border: 1px solid var(--muted);
-    border-radius: 14px;
+    border-radius: 12px;
 }
 .history-status {
     display: flex;
@@ -2434,6 +2434,16 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
 }
 
 /* Session record badges */
+.session-history .breadcrumbs { text-transform:none; letter-spacing:normal; font-weight:500; }
+.session-history .history-empty { padding-block:46px; }
+.session-history .progress-link,.session-report .progress-link { text-decoration:none; }
+.session-history .history-attempt h3 { font-size:17px; }
+.session-history .history-status [aria-pressed="true"] { background:light-dark(var(--accent),var(--soft)); color:light-dark(white,var(--ink)); }
+@media(max-width:600px) {
+    .session-history h1 { font-size:40px; }
+    .session-history .history-attempt h3 { font-size:16px; }
+    .session-history .history-status { margin-block:14px; }
+}
 .history-star {
     display:inline-flex;
     color:var(--gold);
@@ -2499,14 +2509,14 @@ html:has(.session-sheet[open]) { overflow:hidden; }
     margin:auto;
     width:min(560px,96vw);
     max-width:none;
-    max-height:92dvh;
+    max-height:88dvh;
     overflow:auto;
     overscroll-behavior:contain;
     color:var(--ink);
     background:var(--card);
     border-radius:20px;
 }
-.session-sheet::backdrop { background:#070a0cb0; backdrop-filter:blur(5px); }
+.session-sheet::backdrop { background:light-dark(#0f1c1759,#08091399); backdrop-filter:blur(5px); }
 .sheet-close {
     position:absolute;
     top:10px;
@@ -2537,7 +2547,7 @@ html:has(.session-sheet[open]) { overflow:hidden; }
 .session-sheet .next-targets .mobile-actions { justify-content:flex-end; }
 .session-sheet .next-targets details > div:first-of-type { background:var(--soft); }
 @media(max-width:600px) {
-    .session-sheet { margin:auto auto 12px; width:94%; border-radius:18px; }
+    .session-sheet { width:94%; border-radius:18px; }
     .session-sheet .mobile-actions .btn-primary { flex:1; padding-inline:8px; }
 }
 
