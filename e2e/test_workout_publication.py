@@ -262,14 +262,11 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
         plan = (await post(base + "/programs", form={"name": f"{name} {width}"})).url
         if name == "Morning":
             await page.goto(plan + "/workouts/new")
-            creation = await page.get_by_role(
-                "button", name="Create Workout"
-            ).bounding_box()
+            await expect(button("Create Workout")).to_be_in_viewport(ratio=1)
+            draft = await page.locator("#workout-draft").bounding_box()
             options = await page.locator("main aside").bounding_box()
-            if width == 390:
-                assert options["y"] >= creation["y"] + creation["height"] + 24
-            else:
-                assert options["x"] >= creation["x"] + creation["width"] + 24
+            assert options["y"] >= draft["y"] + draft["height"] + 16
+            assert options["x"] >= 0
             assert options["x"] + options["width"] <= width
             await page.get_by_role("link", name="Add from Discover").click()
             await page.locator(f'a[href^="{listing}?"]').click()
@@ -473,8 +470,7 @@ async def test_remove_supplementary_workout(browser, browser_app):
     await page.goto(plan + "/workouts/new")
     await page.get_by_label("Workout Name").fill("Optional mobility")
     await (
-        page.locator("form")
-        .filter(has_text="Create Workout")
+        page.locator("#workout-draft")
         .get_by_label("Program role")
         .select_option("supplementary")
     )
