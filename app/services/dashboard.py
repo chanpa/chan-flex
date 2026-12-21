@@ -18,9 +18,10 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.services.progress import ProgressService
 from app.services.reminders import suggestions
 from app.services.program_status import ProgramStatus
-from app.services.timezones import local_datetime, local_today
+from app.services.timezones import DEFAULT_TIMEZONE, local_datetime, local_today
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,33 @@ def _efforts(session: WorkoutSession) -> tuple[int, int]:
     return saved, len(session.sets) + max(cardio, len(session.cardio_results))
 
 
+def workout_facts(workout: Workout) -> tuple[str, int | None]:
+    """Estimate one choice per position. Avoid implying unlike options are additive."""
+    positions = {}
+    for row in workout.exercises:
+        cardio = row.targets is not None
+        seconds = (row.targets or {}).get("duration")
+        if not cardio:
+            sides = 2 if row.side == "separate" else 1
+            effort = row.seconds or (row.reps or 0) * 4
+            seconds = 60 + (sides * effort + (row.rest_seconds or 0)) * (row.sets or 0)
+        facts = (0 if cardio else row.sets or 0, seconds, cardio)
+        if positions.setdefault(row.position, facts) != facts:
+            return "Varies by choice", None
+    sets = sum(count for count, _, _ in positions.values())
+    duration = sum(seconds or 0 for _, seconds, cardio in positions.values() if cardio)
+    parts = []
+    if sets:
+        parts.append(f"{sets} set" + ("s" if sets != 1 else ""))
+    if duration:
+        parts.append(f"{duration / 60:g} min cardio")
+    seconds = [seconds for _, seconds, _ in positions.values()]
+    estimate = (
+        max(1, int(sum(seconds) / 60 + 0.5)) if seconds and all(seconds) else None
+    )
+    return " · ".join(parts) or "No duration target", estimate
+
+
 class DashboardService:
     def __init__(self, session: AsyncSession):
         self.db = session
@@ -133,8 +161,16 @@ class DashboardService:
         active_sessions = await self.sessions.get_active_for_user(
             user_id, with_progress=True
         )
+        scheduled = {w.id for _, _, w in due + upcoming}
+        on_demand = [
+            (None, item.status.program, workout)
+            for item in followed_programs
+            for _, workout in item.workouts
+            if workout.role == "supplementary" and workout.id not in scheduled
+        ]
         return {
-            "scheduled_extras": {w.id for _, _, w in due + upcoming},
+            "today": today,
+            "on_demand": on_demand,
             "due": due,
             "upcoming": upcoming,
             "followed_programs": followed_programs,
@@ -142,9 +178,30 @@ class DashboardService:
             "efforts": {session.id: _efforts(session) for session in active_sessions},
         }
 
+    async def training_page(self, user_id: str, timezone_name: str | None) -> dict:
+        choices = await self.training_choices(user_id, timezone_name)
+        today = choices["today"]
+        week = await ProgressService(self.db).training_week(
+            user_id, today, timezone_name or DEFAULT_TIMEZONE
+        )
+        completed = {}
+        for day, sessions in week["days"].items():
+            for session in sessions:
+                if session.program_run_id and session.workout_role == "regular":
+                    completed.setdefault(
+                        (day, session.program_run_id, session.workout_id), session
+                    )
+        return {
+            **choices,
+            "week": week,
+            "completed": completed,
+            "workout_facts": workout_facts,
+            "weekdays": WEEKDAYS,
+        }
+
     async def get_data(self, user_id: str, timezone_name: str | None = None) -> dict:
         return {
-            **await self.training_choices(user_id, timezone_name),
+            **await self.training_page(user_id, timezone_name),
             "workout_count": await self.workouts.get_workout_count(user_id),
             "program_count": await self.db.scalar(
                 select(func.count(Program.id)).where(

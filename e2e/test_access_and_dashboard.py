@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+from browser_helpers import signed_in_page
 from playwright.async_api import expect
 
 from app.services.timezones import local_today
@@ -336,3 +337,34 @@ async def test_theme_and_account_keyboard_navigation(browser, browser_app, width
         "background-color", "rgb(241, 244, 241)"
     )
     await page.context.close()
+
+
+async def test_featured_workout_and_current_schedule(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.request.post(
+        f"{base}/sessions/{browser_app['active_session_id']}/abandon"
+    )
+    await page.goto(base)
+    card = page.get_by_role("article", name="Browser Test Program")
+    preview = card.get_by_role("link", name="Preview")
+    await expect(preview).to_have_attribute(
+        "href",
+        f"/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}",
+    )
+    await expect(card).to_contain_text("3 sets")
+    await expect(card).to_contain_text("~3 min")
+    assert (await preview.bounding_box())["y"] < (
+        await card.locator("header").bounding_box()
+    )["y"]
+    await page.goto(base + "/programs")
+    await card.get_by_role("link", name="Schedule", exact=True).click()
+    sheet = page.get_by_role("dialog", name="Weekly schedule")
+    await expect(sheet).to_be_visible()
+    await sheet.get_by_label("Monday").select_option(label="Browser Test Workout")
+    await sheet.get_by_role("button", name="Save schedule").click()
+    await expect(page).to_have_url(base + "/programs")
+    await card.get_by_label("Monday, Browser Test Workout").click()
+    await expect(sheet.get_by_label("Monday")).to_be_focused()
+    await sheet.get_by_role("button", name="Clear schedule").click()
+    await expect(card.get_by_label("Monday, Browser Test Workout")).to_have_count(0)

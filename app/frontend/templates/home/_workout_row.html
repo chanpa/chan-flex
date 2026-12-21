@@ -1,0 +1,100 @@
+{% set workload, estimate = workout_facts(workout) %}
+{% set path = "/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
+{% set is_next = workout.id == item.next_workout_id %}
+{% set scheduled = workout.id == item.scheduled_workout_id %}
+<li
+    class="training-row {{ 'training-cover training-lead' if featured else '' }}"
+    style="--art:var(--cover-{{ workout.cover if workout.cover != none else program.cover or 0 }})"
+>
+    <div class="min-w-0">
+        {% if scheduled or is_next %}
+            <p class="tag accent-text text-xs mb-1">
+                {% if scheduled %}Scheduled today{{ " · " if is_next else "" }}{% endif %}
+                {% if is_next %}
+                    Next
+                    Workout{{ " in rotation" if item.scheduled_workout_id and not scheduled else "" }}
+                {% endif %}
+            </p>
+        {% else %}
+            <span class="text-faint mr-3">{{ number }}</span>
+        {% endif %}
+        <a
+            class="{{ 'headline' if featured else 'font-bold' }} break-words hover:underline"
+            href="{{ path }}"
+            >{{ workout.name }}</a
+        >
+        {% if featured %}
+            <p>
+                {{ program.name }}{{ " / Week " ~ status.week if status.week else "" }}
+            </p>
+            <p class="training-facts">
+                <span
+                    ><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>
+                    {{ workout.position_count }}
+                    {{ "exercise" if workout.position_count == 1 else "exercises" }}</span
+                >
+                <span
+                    ><i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                    {{ workload }}</span
+                >
+                {% if estimate %}
+                    <span
+                        ><i class="fa-regular fa-clock" aria-hidden="true"></i>
+                        ~{{ estimate }} min</span
+                    >
+                {% endif %}
+            </p>
+            {% if item.suggested_return %}{% include "home/_rest.html" %}{% endif %}
+        {% endif %}
+    </div>
+    <form method="post" action="{{ path }}/start" class="shrink-0">
+        <button
+            type="submit"
+            class="{{ 'btn-primary' if is_next or scheduled else 'btn-ghost' }} text-xs"
+            aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
+        >
+            {{ "Start early" if item.suggested_return else "Start" }}
+        </button>
+    </form>
+    {% if featured %}
+        <a class="training-preview" href="{{ path }}">Preview</a>
+    {% endif %}
+    {% if due and not active_sessions and not visit %}
+        <button
+            hidden
+            type="button"
+            class="{{ 'training-preview' if featured else 'progress-link' }}"
+            aria-haspopup="dialog"
+            aria-label="Pair workouts with {{ workout.name }}"
+            data-pair="{{ workout.name }}"
+            data-minutes="{{ estimate or 0 }}"
+            data-visit="{{ path }}/visit"
+        >
+            Pair workouts
+        </button>
+        <noscript
+            ><details>
+                <summary>Pair workouts with {{ workout.name }}</summary>
+                <form method="post" action="{{ path }}/visit">
+                    {% for _, plan, extra in due %}
+                        <label class="block"
+                            >{{ plan.name }} · {{ extra.name }} · Placement
+                            {{ extra.day_number }}
+                            <select class="select-field" name="{{ extra.id }}">
+                                {% for order in ["before","after","omit"] %}
+                                    <option
+                                        value="{{ order }}"
+                                        {% if ('before' if extra.reminder.rule.placement == 'before' else 'after') == order %}selected{% endif %}
+                                    >
+                                        {{ order|capitalize }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endfor %}
+                    <button class="btn-primary">Start visit</button>
+                </form>
+            </details></noscript
+        >
+    {% endif %}
+</li>

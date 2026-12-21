@@ -267,6 +267,7 @@ class SessionRepository:
     ) -> list[WorkoutSession]:
         result = await self.session.execute(
             self._base_query()
+            .options(selectinload(WorkoutSession.cardio_results))
             .where(WorkoutSession.user_id == user_id)
             .order_by(WorkoutSession.started_at.desc())
             .limit(limit)
@@ -344,9 +345,7 @@ class SessionRepository:
         query = select(WorkoutSession).options(selectinload(WorkoutSession.workout))
         if with_progress:
             query = query.options(
-                selectinload(WorkoutSession.workout)
-                .joinedload(Workout.program)
-                .load_only(Program.name),
+                selectinload(WorkoutSession.workout).joinedload(Workout.program),
                 selectinload(WorkoutSession.sets),
                 selectinload(WorkoutSession.cardio_results),
             )

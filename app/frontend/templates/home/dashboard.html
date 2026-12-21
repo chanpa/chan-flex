@@ -60,17 +60,19 @@
                         </li>
                     {% endfor %}
                 </ol>
+                {% include "home/_activity.html" %}
             </section>
             <section class="panel home-links">
                 <h2 class="font-bold text-xl mb-2">Discover</h2>
                 {% for name, count in discover_counts.items() %}
                     <a href="/discover/{{ name|lower }}"
                         >Browse {{ name }}
-                        <span class="text-faint">{{ count }} →</span></a
+                        <span class="text-faint"
+                            >{{ count }} available →</span
+                        ></a
                     >
                 {% endfor %}
             </section>
-            {% include "home/_activity.html" %}
         </div>
     </div>
 {% endblock %}
