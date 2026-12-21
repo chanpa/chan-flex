@@ -815,19 +815,18 @@ async def test_exercise_catalog_discovers_cardio_and_strength_on_mobile_and_desk
     await expect(page.get_by_role("link", name=treadmill_name)).to_be_visible()
     await expect(page.get_by_role("link", name=run_name)).to_have_count(0)
     await page.get_by_role("link", name=treadmill_name).click()
-    await expect(page.get_by_role("heading", name=treadmill_name)).to_be_visible()
-    await expect(page.get_by_text("Activity type")).to_be_visible()
+    preview = page.get_by_role("dialog", name=treadmill_name)
+    await expect(preview.get_by_role("heading", name=treadmill_name)).to_be_visible()
+    await expect(preview.get_by_text("Activity type")).to_be_visible()
+    await expect(preview.get_by_text("Treadmill", exact=True).first).to_be_visible()
+    await expect(preview.get_by_text("Supported measurements")).to_be_visible()
+    await expect(preview.get_by_text("Duration (hh:mm:ss)")).to_be_visible()
+    await expect(preview.get_by_text("Distance (km)")).to_be_visible()
+    await expect(preview.get_by_text("Incline (%)")).to_be_visible()
     await expect(
-        page.get_by_role("dialog").get_by_text("Treadmill", exact=True).first
+        preview.get_by_role("link", name="Track personal progress")
     ).to_be_visible()
-    await expect(page.get_by_text("Supported measurements")).to_be_visible()
-    await expect(page.get_by_text("Duration (hh:mm:ss)")).to_be_visible()
-    await expect(page.get_by_text("Distance (km)")).to_be_visible()
-    await expect(page.get_by_text("Incline (%)")).to_be_visible()
-    await expect(
-        page.get_by_role("link", name="Track personal progress")
-    ).to_be_visible()
-    await expect(page.get_by_role("region", name="Muscles worked")).to_have_count(0)
+    await expect(preview.get_by_role("region", name="Muscles worked")).to_have_count(0)
     await page.goto(
         f"{browser_app['base_url']}/discover/exercises?type=strength&activity_type=walking&search=Playwright"
     )
