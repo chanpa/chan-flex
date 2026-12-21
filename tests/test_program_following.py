@@ -1895,6 +1895,10 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
     workout = findall(
         f'href="({original}/workouts/[a-f0-9-]+)"', (await client.get(original)).text
     )[0]
+    await client.post(
+        workout + "/edit",
+        data={"name": "Shared lift", "notes": "Warm up first.", "cover": "3"},
+    )
     source = (await client.post(workout + "/save")).headers["location"]
     assert source in (await client.get("/workouts")).text
     copies = []
@@ -1912,6 +1916,7 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
         ).headers["location"]
         copies.append(placement)
         page = (await client.get(placement)).text
+        assert "var(--cover-3)" in page
         assert source in page and "Warm up first." in page
         assert (
             page.index("Dumbbell Bench Press")
@@ -1921,9 +1926,11 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
         assert "0.3 km" in page and "4%" in page
     assert (
         await client.post(
-            copies[0] + "/edit", data={"name": "Local change", "role": "supplementary"}
+            copies[0] + "/edit",
+            data={"name": "Local change", "role": "supplementary", "cover": "1"},
         )
     ).status_code == 303
+    assert "var(--cover-1)" in (await client.get(copies[0])).text
     assert "Local change" in (await client.get(copies[0])).text
     assert 'value="supplementary" selected' in compact_html(
         (await client.get(copies[0])).text
@@ -1936,6 +1943,7 @@ async def test_save_and_copy_workout_preserves_order_targets_and_private_edits(
         await client.post(source + "/edit", data={"name": "Test", "role": "regular"})
     ).status_code == 422
     for other in (workout, source, copies[1]):
+        assert "var(--cover-3)" in (await client.get(other)).text
         assert "Local change" not in (await client.get(other)).text
     await client.post(source + "/archive")
     assert (

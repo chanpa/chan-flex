@@ -31,3 +31,5 @@ In `tests/test_workout_prescription.py`, `test_move_group_then_remove_each_optio
 `test_pre_upgrade_library_revision_detects_strength_edits` reviews a placement saved before timed prescriptions. The Library source still matches until its load or side changes.
 
 `test_correction_preserves_reviewed_workout_choices` checks both copies of Knee Tendon Conditioning retain Wall Sit at option index one for 30 seconds with no extra equipment, even when the renamed catalog entry requires a bench. The stored prescription is checked on SQLite and PostgreSQL.
+
+For #371, `test_save_and_copy_workout_preserves_order_targets_and_private_edits` verifies that the cover survives saving a placement to Library and copying into two Programs. Changing one cover leaves the other copies alone. `test_workout_publication_is_independent_and_private` checks the public cover and a reader’s copy after a private change. `test_workout_cover_legacy_writers` checks SQLite rows added before and after the migration. PostgreSQL 17 also retained both the edited cover and a legacy insert in a local upgrade check.

@@ -348,6 +348,7 @@ def _cardio_card(
         "editable": True,
         "targets": cardio_measurement_rows(targets, snapshot.target_units),
         "target_notes": snapshot.notes,
+        "target_seconds": targets.get("duration"),
         "fields": fields,
         "result": result,
         "saved_rows": cardio_result_rows(result, snapshot) if result else [],

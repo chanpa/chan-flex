@@ -33,7 +33,7 @@
 {% block cards %}
     {% for listing in workouts %}
         {% set workout=published_workouts(listing.snapshot)[0] %}
-        {% call card(listing,workout.name,"Community" if listing.author_id else "Official",listing.snapshot.display_name,suffix) %}
+        {% call card(listing,workout.name,"Community" if listing.author_id else "Official",listing.snapshot.display_name,suffix,cover=workout.cover) %}
             {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
             <p>
                 {{ workout.positions|length }}

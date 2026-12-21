@@ -90,9 +90,16 @@ function updateClocks() {
       else if (entry.previous < 0 && elapsed >= 0) cue(false);
     }
     entry.previous = timer ? elapsed : undefined;
-    controls.querySelector("[data-timer-clock]").textContent = target
-      ? holdClock(elapsed, state, target)
-      : `${state[0].toUpperCase()}${state.slice(1)} · ${formatDuration(elapsed)}`;
+    const clock = controls.querySelector("[data-timer-clock]");
+    if (target) {
+      clock.textContent = holdClock(elapsed, state, target);
+    } else {
+      clock.querySelector("span").textContent =
+        state[0].toUpperCase() + state.slice(1);
+      clock.querySelector("strong").textContent = formatDuration(elapsed);
+      const progress = controls.querySelector("progress");
+      if (progress) progress.value = elapsed / 1000;
+    }
   }
 }
 
@@ -104,6 +111,13 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
   }
   for (const [id, { card, controls }] of timerCards) {
     const timer = snapshot[id];
+    if (
+      !controls.dataset.holdTimer &&
+      timer?.state === "running" &&
+      timers[id]?.state !== "running"
+    ) {
+      card.dispatchEvent(new Event("cardio-running", { bubbles: true }));
+    }
     if (timer) controls.dataset.timerRevision = timer.revision;
     else delete controls.dataset.timerRevision;
     const row = controls.closest("[data-set-url]");
@@ -115,10 +129,7 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
       row.querySelector("[data-set-action]").disabled = active;
       controls.querySelector("[data-preparation]").disabled = active;
     }
-    if (
-      timer?.state === "stopped" &&
-      timer.revision !== timers[id]?.revision
-    ) {
+    if (timer?.state === "stopped" && timer.revision !== timers[id]?.revision) {
       if (row) {
         const seconds = Math.max(0, Math.floor(timer.elapsed_ms / 1000));
         if (id !== stoppedId && duration.dataset.edited && duration.value) {
