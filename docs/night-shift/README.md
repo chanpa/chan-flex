@@ -2,6 +2,8 @@
 
 [Port #358](https://github.com/chanpa/chan-flex/issues/358) · [Baseline #359](https://github.com/chanpa/chan-flex/issues/359) · [Product outcomes](../product-spec.md)
 
+[See the verification map](matrix.md) for all 54 outcomes and the post-port comparisons. The [rollback rehearsal](rollback.md) describes the schema constraint on application recovery.
+
 ## Before the port
 
 Each Chromium strip reads left to right. The first two panels are the landing page and the Dashboard after local sign-in at `eb6db6e`. The third is the pinned reference Dashboard. The new account has no Followed Programs. The study starts signed in with simulated training. Compare layout and affordances across those states, never the counts or dates.

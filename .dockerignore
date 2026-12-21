@@ -14,6 +14,9 @@
 !app/frontend/static/*.webp
 !app/frontend/static/anton.ttf
 !app/frontend/static/anton-license.txt
+!app/frontend/static/barlow-latin-500-normal.woff2
+!app/frontend/static/barlow-latin-700-normal.woff2
+!app/frontend/static/barlow-license.txt
 !app/frontend/static/favicon.png
 !app/frontend/static/styles.css
 !scripts/backup_database.py
