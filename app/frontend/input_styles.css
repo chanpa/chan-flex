@@ -1675,3 +1675,58 @@ html:has(#private-editor[open]) { overflow:hidden; }
 .exercise-builder dt:nth-of-type(2)::before { background:#facc15; }
 .exercise-builder dt:nth-of-type(3)::before { background:#22c55e; }
 .exercise-identity h1 { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+
+/* Workout drafts */
+.workout-builder { max-width:962px; margin:auto; }
+body:has(.nested-builder) .site-header { display:none; }
+.draft-hero {
+    position:relative; border-radius:20px; color:white; padding:32px 36px;
+    background:linear-gradient(90deg,#090b0b 18%,#090b0bbb 45%,transparent 90%), linear-gradient(0deg,#0009,transparent 58%), var(--art,var(--cover-0)) right 36%/68% auto no-repeat #090b0b;
+    min-height:208px; display:grid; align-content:center;
+}
+.draft-hero h1.display { font-size:clamp(42px,4.35vw,64px); line-height:1.14; letter-spacing:-.02em; max-width:560px; overflow-wrap:anywhere; margin:14px 0 10px; }
+.draft-hero .tag { color:var(--lime); }
+.workout-builder #add-choice { color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); }
+.draft-covers { display:flex; gap:9px; min-width:0; }
+.draft-hero .draft-covers { position:absolute; bottom:25px; right:26px; }
+.draft-covers label { width:53px; height:40px; background:#101112 center/cover; border-radius:8px; box-shadow:inset 0 0 0 1px #fff3,0 1px 5px #0007; }
+.draft-covers label:has(:checked) { outline:2px solid var(--lime); outline-offset:2px; }
+.draft-covers label:focus-within { box-shadow:0 0 0 4px white; }
+.draft-covers label input { opacity:0; cursor:pointer; width:100%; height:100%; margin:0; }
+.workout-builder :is(.panel,aside) { margin-top:16px; }
+.workout-builder label { font-weight:700; font-size:15px; }
+.workout-builder .input-field { display:block; font-size:16px; margin-top:6px; font-weight:500; width:100%; scroll-margin-block:96px; }
+.draft-empty { padding:34px 14px; text-align:center; margin-top:20px; border:1px dashed var(--line); border-radius:16px; }
+.draft-empty strong { display:block; margin:8px 0 4px; font-size:19px; }
+.draft-empty span { font-size:28px; color:var(--accent); }
+.draft-row { margin-top:16px; border-radius:16px; border:1px solid var(--line); padding:14px; }
+.draft-tools { display:flex; align-items:center; flex-wrap:wrap; gap:14px; }
+.draft-tools strong { margin-right:auto; }
+.draft-row button { min-height:44px; font-weight:bold; }
+.draft-row summary { font-size:19px; font-weight:700; cursor:pointer; overflow-wrap:anywhere; padding-block:10px; scroll-margin-block:100px; }
+.draft-targets { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr)); margin-block:8px; }
+.draft-note { grid-column:1/-1; }
+.draft-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; position:sticky; z-index:12; bottom:0; padding:12px 0 calc(12px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line); margin-top:20px; }
+.draft-actions [role=alert]:not(:empty) { flex-basis:100%; color:var(--red); }
+.draft-actions #undo { margin-right:auto; min-height:44px; }
+.draft-picker { color:var(--ink); background:var(--card); padding:22px; border-radius:20px; margin:auto; width:min(94%,600px); max-height:88dvh; overscroll-behavior:contain; }
+#choose-template { width:min(96%,1050px); }
+.draft-picker::backdrop { background:#0009; }
+.draft-result { display:block; padding:16px 4px; text-align:left; width:100%; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.draft-result:hover { color:var(--accent); }
+html:has(.draft-picker[open]) { overflow:hidden; }
+@media(max-width:780px){
+    .draft-hero { padding:18px 16px; background-size:auto,auto,cover; min-height:170px; }
+    .workout-builder .panel { padding:14px; margin-top:12px; }
+    .workout-builder .breadcrumbs { font-size:11px; letter-spacing:0; }
+    .draft-empty { padding:16px 8px; margin-top:12px; }
+    .draft-empty span { font-size:20px; }
+    .workout-builder .draft-hero h1.display { margin:8px 0; }
+    .draft-hero .draft-covers { position:static; margin-top:14px; gap:7px; }
+    .draft-hero h1.display { font-size:36px; }
+    .draft-targets { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .draft-actions .btn-primary { flex:1; }
+    .draft-actions #undo { flex-basis:100%; }
+    .draft-picker { padding:14px; }
+    .draft-tools { gap:8px; }
+}

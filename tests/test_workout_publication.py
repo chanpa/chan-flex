@@ -21,7 +21,8 @@ async def test_workout_publication_is_independent_and_private(
 ):
     path = (
         await client.post(
-            "/workouts", data={"name": "Short lift", "notes": "Brace first"}
+            "/workouts",
+            data={"name": "Short lift", "notes": "Brace first", "cover": "5"},
         )
     ).headers["location"]
     publish = path + "/publish"
@@ -38,7 +39,7 @@ async def test_workout_publication_is_independent_and_private(
     assert response.status_code == 303
     link = response.headers["location"]
     assert link in (await client.get("/workouts/published")).text
-    await client.post(path + "/edit", data={"name": "Secret edits"})
+    await client.post(path + "/edit", data={"name": "Secret edits", "cover": "2"})
     assert (await client.post(publish, data=form)).status_code == 409
     reader = User(google_id="reader", email="reader@example.org")
     db_session.add(reader)
@@ -49,6 +50,11 @@ async def test_workout_publication_is_independent_and_private(
     for value in ("Coach Jo", "Short lift", "Warm up", "Twice weekly", "Brace first"):
         assert value in page
     assert "Secret edits" not in page and path not in page
+    assert "var(--cover-5)" in page
+    copied = (await client.post(link + "/copy", data={"revision": "1"})).headers[
+        "location"
+    ]
+    assert "var(--cover-5)" in (await client.get(copied)).text
     assert "workout-muscle-map" not in page
     assert link not in (await client.get("/workouts/published")).text
     assert (await client.get(publish)).status_code == 404
