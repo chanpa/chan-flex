@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 import pytest
-from browser_helpers import start_workout
+from browser_helpers import review_workout, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -50,6 +50,7 @@ async def test_cardio_only_finish_updates_dashboard_and_overview(browser, browse
     page = await context.new_page()
     await page.goto(f"{base_url}/sessions/{browser_app['active_session_id']}")
     page.once("dialog", lambda dialog: dialog.accept())
+    await review_workout(page)
     await page.get_by_role("button", name="Abandon").click()
     await expect(page).to_have_url(f"{base_url}/sessions")
     await page.goto(f"{base_url}/programs/{program_id}/workouts/{workout_id}")
@@ -59,7 +60,7 @@ async def test_cardio_only_finish_updates_dashboard_and_overview(browser, browse
     await page.get_by_label("Distance").fill("1.25")
     await page.get_by_text("More details").click()
     await page.get_by_label("Calories").fill("0")
-    await page.get_by_role("button", name="Complete cardio").click()
+    await page.get_by_role("button", name="Log cardio").click()
     await expect(page.get_by_role("button", name="Edit result")).to_be_visible()
     page.once("dialog", lambda dialog: dialog.accept())
     await page.get_by_role("button", name="Finish Workout").last.click()

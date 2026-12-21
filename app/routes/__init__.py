@@ -3,7 +3,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User
-from app.dependencies import get_current_user, get_db, require_current_user
+from app.dependencies import get_current_user, get_db
 from app.frontend import render
 from app.routes import (
     auth,
@@ -39,13 +39,12 @@ async def root(
     progress_service = ProgressService(db)
     dashboard_data.update(
         await progress_service.get_activity_calendar(
-            current_user.id, timezone_name=current_user.timezone
+            current_user.id,
+            timezone_name=current_user.timezone,
+            today=dashboard_data["today"],
         )
     )
 
-    dashboard_data["week"] = await progress_service.training_week(
-        current_user.id, dashboard_data["activity_end"], dashboard_data["timezone_name"]
-    )
     return render(
         request,
         "home/dashboard.html",
@@ -55,16 +54,9 @@ async def root(
     )
 
 
-@router.get("/discover", response_class=HTMLResponse)
-async def discover(
-    request: Request, current_user: User = Depends(require_current_user)
-):
-    return render(
-        request,
-        "home/discover.html",
-        active_page="discover",
-        current_user=current_user,
-    )
+router.add_api_route(
+    "/discover", program.discover_programs, response_class=HTMLResponse
+)
 
 
 @router.get("/health")

@@ -35,7 +35,12 @@ def assert_name_conflict(response):
     assert "Incline Dumbbell Press&#39; already exists" in response.text
     for value in ("  Incline Dumbbell Press  ", "https://example.test/press"):
         assert f'value="{value}"' in response.text
-    for value in ("hypertrophy", "dumbbell", "chest", "triceps", "secondary"):
+    for index, muscle, role in [(0, "chest", "primary"), (1, "triceps", "secondary")]:
+        for key, value in (("muscle", muscle), ("role", role)):
+            assert re.search(
+                rf'name="muscles\[{index}\]\[{key}\]"\s+value="{value}"', response.text
+            )
+    for value in ("hypertrophy", "dumbbell"):
         assert re.search(rf'value="{value}"\s+selected\b', response.text)
     assert "Use a low incline</textarea" in response.text
     assert "Lower slowly</textarea" in response.text
@@ -749,7 +754,7 @@ async def test_long_exercise_fields_return_creation_form(client, field, value, m
     assert response.status_code == 422
     assert message in response.text
     assert value in response.text and "Lower slowly" in response.text
-    assert re.search(r'value="triceps"\s+selected', response.text)
+    assert re.search(r'name="muscles\[1\]\[muscle\]"\s+value="triceps"', response.text)
     assert (
         await find_exercises(client, "Incline" if field == "video_url" else "NNN") == []
     )
@@ -1177,7 +1182,12 @@ async def test_discover_and_prescribe_official_hold(
             "/discover/exercises", params={"limit": 100, **params}
         )
         assert response.status_code == 200
-        return set(re.findall(r"<h2[^>]*>\s*([^<]+?)\s*</h2>", response.text))
+        cards = re.findall(r"<article\b.*?</article>", response.text, re.DOTALL)
+        return {
+            heading
+            for card in cards
+            for heading in re.findall(r"<h2[^>]*>\s*([^<]+?)\s*</h2>", card)
+        }
 
     assert await results(isometric=True) == HOLD_REQUIREMENTS.keys() | {
         "Plank",
@@ -1199,7 +1209,12 @@ async def test_discover_and_prescribe_official_hold(
         isometric=True,
         body_area="Lower leg",
     ) == {"Dumbbell Calf Raise Hold"}
-    assert not await results(tendon="Achilles", body_area="Knee")
+    empty = await client.get(
+        "/discover/exercises", params={"tendon": "Achilles", "body_area": "Knee"}
+    )
+    assert empty.status_code == 200
+    assert "No matches" in empty.text
+    assert "<article" not in empty.text
     for movement in HOLD_REQUIREMENTS:
         detail = (await client.get("/discover/exercises/" + official_id(movement))).text
         for label in (
@@ -1256,3 +1271,40 @@ async def test_duplicate_muscle_keeps_draft_for_correction(client):
     assert "Select each muscle once" in response.text
     assert "Use a low incline</textarea" in response.text
     assert (await client.post("/exercises", data=exercise_form())).status_code == 303
+
+
+@pytest.mark.asyncio
+async def test_catalog_copy_keeps_private_edits_and_identity(
+    client, workout_with_exercise
+):
+    url = f"/discover/exercises/{workout_with_exercise['exercise'].id}"
+    namesake = {**exercise_form(), "name": "Regression Exercise"}
+    assert (await client.post("/exercises", data=namesake)).status_code == 303
+    preview = (await client.get(url)).text
+    assert "Copy to Library" in preview
+    data = {
+        "revision": re.search(r'name="revision"\s+value="([a-f0-9]{64})"', preview)[1]
+    }
+    assert (
+        await client.post(url + "/copy", data={"revision": "old"})
+    ).status_code == 409
+    copied = await client.post(url + "/copy", data=data)
+    assert copied.status_code == 303
+    private = copied.headers["location"]
+    assert private.startswith("/exercises/")
+    details = (await client.get(private)).text
+    assert "Regression Exercise (copy)" in details
+    assert "Use a low incline" not in details
+    assert (
+        await client.post("/discover" + private + "/copy", data=data)
+    ).status_code == 404
+    assert "Open copy" in (await client.get(url)).text
+    await client.post(private + "/edit", data={"instructions": "My cues"})
+    assert "My cues" not in (await client.get(url)).text
+    await client.post(private + "/archive")
+    assert "Restore copy" in (await client.get(url)).text
+    assert (await client.post(url + "/copy", data=data)).headers["location"] == private
+    assert "Restore copy" in (await client.get(url)).text
+    await client.post(private + "/restore")
+    assert "My cues" in (await client.get(private)).text
+    assert "Open copy" in (await client.get(url)).text

@@ -22,8 +22,28 @@ async def test_weekly_goal_and_day_links(browser, browser_app, width, theme):
     await page.goto(base)
     goal = page.get_by_role("region", name="Weekly goal")
     await goal.get_by_title("Change weekly goal").click()
-    await page.get_by_label("Weekly goal", exact=True).select_option("1")
-    await page.get_by_role("button", name="Save weekly goal").click()
+    preferences = page.get_by_role("dialog", name="Training preferences")
+    await preferences.get_by_label("Weekly session goal").select_option("1")
+    await preferences.get_by_label("Weight increment").select_option("1250")
+    await preferences.get_by_label("Hold countdown").select_option("10")
+    await preferences.get_by_label("Sound and vibration cues").check()
+    await preferences.get_by_role("button", name="Save preferences").click()
+    await expect(page.get_by_text("Preferences updated")).to_be_visible()
+    await expect(goal.get_by_title("Change weekly goal")).to_be_focused()
+    await page.reload()
+    await page.locator(".account-menu summary").click()
+    account = page.get_by_role("dialog")
+    await expect(account).to_contain_text("1 session per week · 1.25 kg steps")
+    await expect(account.get_by_role("link", name="Saved Programs")).to_have_attribute(
+        "href", "/programs/saved"
+    )
+    await account.get_by_text("Training preferences").click()
+    await expect(preferences.get_by_label("Hold countdown")).to_have_value("10")
+    await expect(preferences.get_by_label("Sound and vibration cues")).to_be_checked()
+    await page.go_back()
+    await expect(account.get_by_role("link", name="Saved Programs")).to_be_visible()
+    await page.keyboard.press("Escape")
+    await expect(page.locator(".account-menu summary")).to_be_focused()
     await expect(goal.get_by_title("Change weekly goal")).to_have_accessible_name(
         "1 of 1 sessions. Change weekly goal"
     )
@@ -58,4 +78,37 @@ async def test_weekly_goal_and_day_links(browser, browser_app, width, theme):
     await expect(page.locator("#focused-sessions")).to_contain_text(
         "No qualifying sessions"
     )
+    await page.close()
+
+
+async def test_account_preferences_keep_settings_context(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await signed_in_page(browser, browser_app, 320, height=568)
+    await page.goto(base + "/settings")
+    zone = page.get_by_label("Time zone")
+    await zone.select_option("Asia/Tokyo")
+    trigger = page.locator(".account-menu summary")
+    await trigger.click()
+    dialog = page.get_by_role("dialog")
+    await dialog.get_by_role("link", name="Training preferences").click()
+    goal = dialog.get_by_label("Weekly session goal")
+    await goal.select_option("6")
+    await dialog.get_by_label("Weight increment").evaluate(
+        "field => field.add(new Option('Invalid', '999', false, true))"
+    )
+    save = dialog.get_by_role("button", name="Save preferences")
+    await save.click()
+    await expect(dialog.get_by_role("alert")).to_have_text(
+        "Choose a listed weight increment."
+    )
+    await expect(goal).to_have_value("6")
+    await dialog.get_by_label("Weight increment").select_option("500")
+    await save.click()
+    await expect(trigger).to_be_focused()
+    await expect(zone).to_have_value("Asia/Tokyo")
+    await expect(page.get_by_label("Weekly goal", exact=True)).to_have_value("6")
+    await trigger.click()
+    await expect(dialog).to_contain_text("6 sessions per week · 0.5 kg steps")
+    await dialog.get_by_role("link", name="Saved Programs").click()
+    await expect(page).to_have_url(base + "/programs/saved")
     await page.close()

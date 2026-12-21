@@ -1,0 +1,132 @@
+{% from "components/catalog_card.html" import exercise_art %}
+{% from "exercises/_source.html" import exercise_label, private_label %}
+{% macro switches(name, items, selected, title, labels=none) %}
+    <div
+        class="progress-switch"
+        role="group"
+        aria-label="{{ title }}"
+        data-switch="{{ name }}"
+    >
+        {% for item in items %}
+            {% set value, label = (item,labels[item]) if labels else item %}
+            <button
+                type="button"
+                value="{{ value }}"
+                aria-pressed="{{ 'true' if selected == value else 'false' }}"
+            >
+                {{ label }}
+            </button>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro measures(options, metric) %}
+    {{ switches("metric", options.items(), metric, "Chart measure") }}
+{% endmacro %}
+
+{% macro picture(item, kind) %}
+    {% if kind == "exercise" %}
+        {{ exercise_art(item, muscle_palette) }}
+    {% elif item %}
+        <span
+            class="progress-photo"
+            style="background-image:var(--cover-{{ item.cover or 0 }})"
+        ></span>
+    {% endif %}
+{% endmacro %}
+
+{% macro description(item, kind) %}
+    {% if kind == "exercise" %}
+        {{ item.equipment.value|replace('_',' ')|title if item.equipment else "No equipment" }}
+        {{ private_label(item) }}
+    {% elif kind == "workout" %}
+        {{ item.program.name if item.program else "Catalog revision " ~ item.catalog_origin.revision if item.session_listing else "Library" }}
+        {% if item.program and item.day_number %}· #{{ item.day_number }}{% endif %}
+        {% if item.is_archived or (item.program and item.program.is_archived) %}
+            · Archived
+        {% endif %}
+    {% else %}
+        {{ "Archived Program" if item and item.is_archived else "Program" }}
+    {% endif %}
+{% endmacro %}
+
+{% macro picker(kind, selected, choices) %}
+    <div class="progress-choice">
+        {{ picture(selected,kind) }}
+        <div>
+            <small>{{ description(selected,kind) }}</small>
+            <h2 id="{{ kind }}-progress-title">
+                {{ exercise_label(selected.name, selected.public_author) if kind == "exercise" else selected.name if selected else "Choose a Program" }}
+            </h2>
+        </div>
+        <button
+            type="button"
+            aria-label="Choose {{ kind }}"
+            aria-haspopup="dialog"
+            onclick="document.getElementById('progress-picker').showModal()"
+        >
+            ⌄
+        </button>
+    </div>
+    <dialog id="progress-picker" aria-labelledby="picker-heading">
+        <div class="flex items-center justify-between mb-3">
+            <h2 id="picker-heading" class="display text-2xl">
+                Choose {{ 'an' if kind == 'exercise' else 'a' }} {{ kind }}
+            </h2>
+            <button
+                type="button"
+                class="btn-ghost"
+                onclick="this.closest('dialog').close()"
+            >
+                Close
+            </button>
+        </div>
+        <input
+            class="input-field w-full"
+            type="search"
+            aria-label="Search {{ kind }}s"
+            placeholder="Search {{ kind }}s…"
+            autofocus
+            onchange="event.stopPropagation()"
+        />
+        <div class="progress-options">
+            {% for item in choices %}
+                <button
+                    type="button"
+                    value="{{ item.id }}"
+                    data-field="{{ kind }}_id"
+                >
+                    {{ picture(item,kind) }}
+                    <span
+                        ><small>{{ description(item,kind) }}</small
+                        >{{ exercise_label(item.name, item.public_author) if kind == "exercise" else item.name }}</span
+                    >
+                </button>
+            {% endfor %}
+            <p class="text-muted py-4">No matching {{ kind }}s.</p>
+        </div>
+    </dialog>
+{% endmacro %}
+
+{% macro filter_button(active) %}
+    <button
+        type="button"
+        aria-expanded="{{ 'true' if active else 'false' }}"
+        class="scope-toggle"
+        aria-controls="progress-scope"
+        onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')"
+    >
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            width="21"
+            aria-hidden="true"
+        >
+            <path d="M3 7h6m4 0h8M3 17h10m4 0h4" />
+            <circle cx="11" cy="7" r="2" />
+            <circle cx="15" cy="17" r="2" /></svg
+        >Filter
+    </button>
+{% endmacro %}

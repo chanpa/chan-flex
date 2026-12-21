@@ -156,7 +156,7 @@ browser-alternatives := e2e/test_exercise_alternatives.py
 browser-training := e2e/test_dashboard_training.py e2e/test_dashboard_visit.py \
     e2e/test_hold_timer.py e2e/test_cardio_session.py
 browser-workouts := e2e/test_workout_creation.py e2e/test_workout_publication.py \
-    e2e/test_workout_order.py
+    e2e/test_workout_order.py e2e/test_workout_start.py
 browser-progress := e2e/test_browser_diagnostics.py e2e/test_progress_visuals.py \
     e2e/test_cardio_exercise_progress.py e2e/test_cardio_plan_progress.py \
     e2e/test_progress_workout_journey.py e2e/test_hold_progress.py

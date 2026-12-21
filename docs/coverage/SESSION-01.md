@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+`test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` reads the custom progression entered during Program creation. It runs in its own browser module so clearing the initial Active Session leaves the conflict check in `test_edit_independent_draft` independent of test order. `test_catalog_workout_actions` verifies that an independent start omits Progression.
+
+`test_focused_training` checks one visible weight editor and opens a second Exercise through Order on both phone and desktop. `test_ui_screenshots_training` compares all four logging baselines.
+
+Each sheet shows the previous implementation, production with this change and c093222 in both themes. The comparison uses a Barbell setup and no prior history. The browser test covers populated history separately.
+
+| Sets | Phone | Desktop |
+| --- | --- | --- |
+| One | [390 × 844](../night-shift/sheets/active-one-390x844.webp) | [1280 × 900](../night-shift/sheets/active-one-1280x900.webp) |
+| Three | [390 × 844](../night-shift/sheets/active-three-390x844.webp) | [1280 × 900](../night-shift/sheets/active-three-1280x900.webp) |
+
 For #366, `test_catalog_workout_actions` starts directly, abandons, then finishes an independent Session with two scheduled copies. Both remain due. Starting and qualifying the evening placement changes only that copy to Upcoming at 390 and 1280 px.
 
 `test_dashboard_trains_across_two_programs` checks that starting the current placement again returns to the same Session and starting a different one offers Resume.
@@ -50,6 +61,8 @@ For #366, `test_catalog_workout_actions` starts directly, abandons, then finishe
 
 `test_retirement_keeps_training_but_blocks_distribution` logs a set and finishes a direct session after retirement. A new direct start fails with HTTP 409 while a previously copied Workout starts. Retirement-specific checks use service and HTTP tests only.
 
-Night Shift #374. `test_training_options_and_resume` in `e2e/test_active_session_js.py` checks the previous 62 kg × 11 result, theme switching with an unsaved note, logging, minimizing and reloading the same attempt with the saved note at 390 and 1280 px. Phone navigation gives way to Log. `test_dashboard_trains_across_two_programs` checks repeat starts and a conflicting Program. `test_simultaneous_starts_create_at_most_one_active_session`, `test_cardio_snapshot_survives_resume_plan_removal_and_archive` and `test_catalog_session_survives_withdrawal` check concurrent starts and retention after removal or withdrawal at the request/service boundary.
+Night Shift #374. `test_training_options_and_resume` in `e2e/test_active_session_js.py` checks the previous 62 kg × 11 result, theme switching with an unsaved note, logging, minimizing and reloading the same attempt with the saved note at 390 and 1280 px. Phone navigation gives way to Log. `test_dashboard_trains_across_two_programs` checks repeat starts and a conflicting Program, including a Resume dialog over the original URL, Escape, restored focus and successful resume on both widths. The full-page HTTP 409 response remains available without scripts. `test_simultaneous_starts_create_at_most_one_active_session`, `test_cardio_snapshot_survives_resume_plan_removal_and_archive` and `test_catalog_session_survives_withdrawal` check concurrent starts and retention after removal or withdrawal at the request/service boundary.
 
 Compared training and Workout options in Chromium at 390 × 844 and 1280 × 900 in both themes against c093222. Production retains header, dated breadcrumb and the full scrollable Exercise list for access to corrections and drag ordering. The desktop order panel and phone action track the selected effort. Minimize returns to Dashboard with logged results and server timers. Unsubmitted drafts are local to the page. Strength controls, preferences and timer layouts continue in #375–377. Physical keyboard and mobile device checks remain open.
+
+`test_decide_later_follows_current_order` advances through three pending groups, wraps to the first, reorders and repeats, checking an unsaved weight and original choices remain available.

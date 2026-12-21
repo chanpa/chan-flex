@@ -5,10 +5,11 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.repositories.session_repo import qualifying_finish
 from app.repositories.exercise_repo import visible_to
 from app.repositories.workout_repo import WorkoutRepository, owned_workouts
 from app.db.models import (
@@ -110,17 +111,6 @@ def _resolve_date_range(
     start = start_date or (today - timedelta(days=89))
     end = end_date or today
     return (end, start) if end < start else (start, end)
-
-
-def qualifying_finish(user_id: str):
-    return and_(
-        WorkoutSession.user_id == user_id,
-        WorkoutSession.finished_at.is_not(None),
-        or_(
-            WorkoutSession.sets.any(SessionSet.completed.is_(True)),
-            WorkoutSession.cardio_results.any(),
-        ),
-    )
 
 
 def _activity_start(today: date) -> date:
@@ -551,6 +541,21 @@ class ProgressService:
             "for_session_occurrence": selected_by_occurrence,
         }
 
+    async def _scope_records(self, user_id, zone_name, session_ids):
+        # Determine lifetime bests first. Earlier Runs and attempts still set baselines.
+        if not session_ids:
+            return []
+        records = await self.get_personal_records(user_id, timezone_name=zone_name)
+        return sorted(
+            (
+                item
+                for key in session_ids
+                for item in records["by_session"].get(key, [])
+            ),
+            key=lambda item: (item["finished_at"], item["session_id"]),
+            reverse=True,
+        )
+
     async def get_program_progress(
         self,
         user_id: str,
@@ -782,6 +787,9 @@ class ProgressService:
         return {
             "programs": programs,
             "program": selected_program,
+            "scope_records": await self._scope_records(
+                user_id, zone_name, [session.id for session, _ in filtered]
+            ),
             "runs": runs,
             "run_id": run_id,
             "range_key": range_key,
@@ -839,8 +847,25 @@ class ProgressService:
         if range_key not in RANGES:
             range_key = "3m"
 
-        exercise_query = completed_set_query(user_id).with_only_columns(Exercise)
-        if query.strip():
+        selected_exercise = (
+            await self.session.scalar(
+                select(Exercise)
+                .options(selectinload(Exercise.muscles))
+                .where(Exercise.id == exercise_id, visible_to(user_id))
+            )
+            if exercise_id
+            else None
+        )
+        if selected_exercise and query.strip():
+            if query.strip().casefold() not in selected_exercise.name.casefold():
+                selected_exercise = None
+
+        exercise_query = (
+            completed_set_query(user_id)
+            .with_only_columns(Exercise)
+            .options(selectinload(Exercise.muscles))
+        )
+        if not selected_exercise and query.strip():
             exercise_query = exercise_query.where(
                 Exercise.name.ilike(f"%{query.strip()}%")
             )
@@ -879,31 +904,26 @@ class ProgressService:
             if workout_program_id != selected_program_id:
                 selected_workout_id = ""
 
-        selected_exercise = (
-            await self.session.scalar(
-                select(Exercise).where(Exercise.id == exercise_id, visible_to(user_id))
-            )
-            if exercise_id
-            else None
+        cardio_ids, cardio_points = await cardio_exercise_history(
+            self.session,
+            user_id,
+            selected_exercise
+            if selected_exercise
+            and selected_exercise.exercise_type is ExerciseType.CARDIO
+            else None,
+            zone_name,
         )
-        if selected_exercise and query.strip():
-            if query.strip().casefold() not in selected_exercise.name.casefold():
-                selected_exercise = None
-
-        cardio_points = []
-        if (
-            selected_exercise is None
-            or selected_exercise.exercise_type is ExerciseType.CARDIO
-        ):
-            cardio_ids, cardio_points = await cardio_exercise_history(
-                self.session, user_id, selected_exercise, zone_name
+        if cardio_ids:
+            cardio_query = (
+                select(Exercise)
+                .options(selectinload(Exercise.muscles))
+                .where(Exercise.id.in_(cardio_ids))
             )
-            cardio_choices = await self.session.scalars(
-                select(Exercise).where(
-                    Exercise.id.in_(cardio_ids),
-                    Exercise.name.ilike(f"%{query.strip()}%"),
+            if not selected_exercise and query.strip():
+                cardio_query = cardio_query.where(
+                    Exercise.name.ilike(f"%{query.strip()}%")
                 )
-            )
+            cardio_choices = await self.session.scalars(cardio_query)
             choices = {
                 exercise.id: exercise
                 for exercise in (*exercise_choices, *cardio_choices)
@@ -1224,23 +1244,7 @@ class ProgressService:
                 continue
             if finished > end:
                 break
-            sets = [row for row in session.sets if row.completed]
-            reps_values = [
-                row.reps_completed for row in sets if row.reps_completed is not None
-            ]
-            volume_values = [
-                row.weight_kg * row.reps_completed
-                for row in sets
-                if row.weight_kg is not None and row.reps_completed is not None
-            ]
-            values = {
-                "volume": sum(volume_values) if volume_values else None,
-                "sets": session.completed_set_count,
-                **({"hold_time": session.hold_seconds} if session.hold_seconds else {}),
-                "reps": sum(reps_values) if reps_values else None,
-                "duration": session.duration_minutes,
-                **_plan_cardio_values([session]),
-            }
+            values = _attempt_values(session)
             change_summary = (
                 _prescription_changes(previous, session) if previous is not None else []
             )
@@ -1257,7 +1261,7 @@ class ProgressService:
                     "local_date": finished,
                     "values": values,
                     "completed_sets": session.completed_set_count,
-                    "total_reps": sum(reps_values) if reps_values else None,
+                    "total_reps": values["reps"],
                     "duration_minutes": session.duration_minutes,
                     "prescription_change": bool(change_summary),
                     "change_summary": change_summary,
@@ -1292,6 +1296,9 @@ class ProgressService:
             "workouts": workouts,
             "workout": workout,
             "attempts": attempts,
+            "scope_records": await self._scope_records(
+                user_id, zone_name, [attempt["id"] for attempt in attempts]
+            ),
             "recorded_totals": _recorded_totals(attempts, metric_options),
             "metric": metric,
             "metric_label": WORKOUT_METRIC_LABELS[metric],
@@ -1352,6 +1359,45 @@ def _exercise_chart_segments(
         for segment in segments
     ]
     return segments, areas
+
+
+def _attempt_values(session: WorkoutSession) -> dict:
+    sets = [row for row in session.sets if row.completed]
+    reps_values = [row.reps_completed for row in sets if row.reps_completed is not None]
+    volume_values = [
+        row.weight_kg * row.reps_completed
+        for row in sets
+        if row.weight_kg is not None and row.reps_completed is not None
+    ]
+    return {
+        "volume": sum(volume_values) if volume_values else None,
+        "sets": session.completed_set_count,
+        **({"hold_time": session.hold_seconds} if session.hold_seconds else {}),
+        "reps": sum(reps_values) if reps_values else None,
+        "duration": session.duration_minutes,
+        **_plan_cardio_values([session]),
+    }
+
+
+def compare_attempts(previous: WorkoutSession, current: WorkoutSession) -> dict:
+    before = _attempt_values(previous)
+    after = _attempt_values(current)
+    changes = {}
+    for key, label in WORKOUT_METRIC_LABELS.items():
+        if before.get(key) is None or after.get(key) is None:
+            continue
+        if key == "sets" and not (previous.sets and current.sets):
+            continue
+        delta = round(after[key] - before[key], 10)
+        sign = "+" if delta > 0 else "−"
+        changes[label] = (
+            sign + _workout_metric_display(key, abs(delta)) if delta else "No change"
+        )
+    return {
+        "previous": previous,
+        "changes": changes,
+        "prescription": _prescription_changes(previous, current),
+    }
 
 
 def _plan_cardio_values(sessions: list[WorkoutSession]) -> dict[str, int | float]:

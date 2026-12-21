@@ -3,7 +3,7 @@ import re
 from contextlib import asynccontextmanager
 
 import pytest
-from browser_helpers import signed_in_page, start_workout
+from browser_helpers import jump_to, signed_in_page, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -14,9 +14,15 @@ from app.db.models import Exercise, User
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
+async def add_alternative(page):
+    position = page.locator("[data-workout-position]").last
+    await position.locator("summary").first.click()
+    await position.get_by_role("link", name="Add alternative").click()
+
+
 async def prescribe(page, name, *, alternative=False, sets=1, reps=5, duration=None):
     if alternative:
-        await page.get_by_role("link", name="Add alternative").last.click()
+        await add_alternative(page)
     await page.locator("#exercise-search").fill(name)
     await page.locator("#exercise-results").get_by_text(name, exact=True).click()
     if duration:
@@ -66,6 +72,7 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await prescribe(page, "Dumbbell Bench Press", alternative=True, sets=2, reps=8)
     await prescribe(page, "Goblet Squat", reps=6)
     rows = page.locator("[data-workout-exercise-id]")
+    await rows.first.locator("summary").click()
     await page.get_by_role("button", name="Move down").click()
     await expect(rows.first).to_contain_text("Goblet Squat")
     await expect(rows.nth(1)).to_contain_text("Barbell Bench Press")
@@ -130,11 +137,24 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(positions.first).to_contain_text("Unrack and lower the bar")
     await expect(positions.first.locator("[data-workout-exercise-id]")).to_have_count(2)
     await expect(positions.first.get_by_text("or", exact=True)).to_have_count(1)
+    await expect(positions.first.locator(".workout-anatomy-map")).to_have_count(2)
+    await expect(
+        positions.first.locator('[data-strength-target="reps"]').first
+    ).to_be_visible()
+    await expect(
+        positions.first.get_by_role("link", name="Add alternative")
+    ).to_be_hidden()
     await expect(positions.last.get_by_text("or", exact=True)).to_have_count(2)
     anatomy = await page.locator(".workout-muscle-map").bounding_box()
     start = await page.get_by_role("button", name="Start").bounding_box()
     first = await positions.first.bounding_box()
-    assert anatomy["y"] + anatomy["height"] <= start["y"]
+    assert start["y"] + start["height"] <= anatomy["y"]
+    if width == 390:
+        last = await positions.last.bounding_box()
+        assert last["y"] + last["height"] <= anatomy["y"]
+    else:
+        assert first["x"] + first["width"] < anatomy["x"]
+        assert anatomy["y"] <= first["y"]
     assert start["y"] + start["height"] <= first["y"]
     assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     workout = page.url
@@ -146,8 +166,11 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     cards = page.locator("[data-exercise-card]")
     squat = cards.filter(has_text="Goblet Squat")
     notes = squat.get_by_label("Notes / RPE for set 1")
+    await jump_to(squat)
+    await squat.get_by_text("Notes & discomfort").click()
     await notes.fill("Warm up")
     await squat.get_by_label("kg").fill("15")
+    await jump_to(cards.first)
     await pending.get_by_role("button", name="Dumbbell Bench Press").press("Enter")
     await expect(cards.first.locator("[data-set-url]")).to_have_count(2)
     await expect(cards.first.get_by_label("kg").first).to_be_focused()
@@ -155,6 +178,7 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(squat.get_by_label("kg")).to_have_value("15")
     session = page.url
     await page.goto(workout)
+    await page.get_by_label("Details for Cycling").click()
     await page.get_by_role("button", name="Remove Cycling").click()
     await expect(page.get_by_role("button", name="Remove Cycling")).to_have_count(0)
     await prescribe(page, "Cycling", alternative=True, duration="00:15:00")
@@ -164,19 +188,24 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(pending).to_have_count(1)
 
     async def focus_squat_during_choice(route):
+        await jump_to(squat)
+        await squat.get_by_text("Notes & discomfort").click()
         await notes.focus()
         await route.continue_()
 
     await page.route("**/choose", focus_squat_during_choice, times=1)
+    await jump_to(cards.last)
     await pending.get_by_role("button", name="Cycling").click()
     await expect(pending).to_have_count(0)
     await expect(notes).to_be_focused()
     await expect(cards.last).to_contain_text("20:00")
     await expect(cards.last).to_contain_text("Cycling")
+    await jump_to(cards.last)
     await expect(cards.last.get_by_role("button", name="Start timer")).to_be_visible()
     await cards.last.get_by_role("button", name="Start timer").click()
     pause = cards.last.get_by_role("button", name="Pause timer")
     await expect(pause).to_be_visible()
+    await cards.last.locator(".switch-choice summary").filter(visible=True).click()
     walk = cards.last.get_by_role("button", name="Outdoor Walking")
     await cancel_switch(walk)
     await expect(pause).to_be_visible()
@@ -199,17 +228,28 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(page.get_by_label("Duration")).to_be_editable()
     await expect(pause).to_be_enabled()
     await walk.click()
+    await expect(
+        cards.last.get_by_role("link", name="Outdoor Walking", exact=True)
+    ).to_be_visible()
+    await cards.last.locator(".switch-choice summary").filter(visible=True).click()
     await cards.last.get_by_role("button", name="Cycling").click()
+    await expect(
+        cards.last.get_by_role("link", name="Cycling", exact=True)
+    ).to_be_visible()
     await expect(cards.last.get_by_role("button", name="Start timer")).to_be_visible()
+    await jump_to(cards.first)
     first_set = cards.first.locator("[data-set-url]").first
     weight = "25" if width == 390 else "30"
     await first_set.get_by_label("kg").fill(weight)
-    await first_set.get_by_label("reps", exact=True).fill("8")
-    await first_set.get_by_role("button", name="Complete set 1").click()
+    await first_set.get_by_label("Reps", exact=True).fill("8")
+    await page.get_by_role("button", name="Log set 1").click()
     await expect(first_set).to_have_attribute("data-completed", "")
     await expect(cards.first.locator("[data-switch-choice]")).to_have_count(0)
+    await jump_to(cards.last)
     await page.get_by_label("Duration").fill("00:20:00")
-    await page.get_by_role("button", name="Complete cardio").click()
+    await page.get_by_role("button", name="Log cardio").click()
+    await expect(cards.last).to_have_attribute("data-completed", "")
+    await jump_to(cards.last)
     await expect(page.get_by_role("button", name="Edit result")).to_be_visible()
     await page.get_by_role("button", name="Finish Workout").last.click()
     totals = page.get_by_role("group", name="Cardio totals")
@@ -223,6 +263,7 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     weight_input = cards.first.get_by_label("kg").first
     await expect(weight_input).to_have_attribute("data-suggestion", re.compile(weight))
     await weight_input.fill("37")
+    await cards.first.locator(".switch-choice summary").filter(visible=True).click()
     switch = cards.first.get_by_role("button", name="Barbell Bench Press")
     await cancel_switch(switch)
     await expect(weight_input).to_have_value("37")
@@ -231,12 +272,15 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(weight_input).not_to_have_attribute(
         "data-suggestion", re.compile(weight)
     )
+    await jump_to(cards.last)
     await pending.get_by_role("button", name="Outdoor Walking").click()
     await expect(pending).to_have_count(0)
     await expect(cards.first).to_contain_text("Barbell Bench Press")
     await expect(cards.last).to_contain_text("Outdoor Walking")
     await page.get_by_label("Duration").fill("00:10:00")
-    await page.get_by_role("button", name="Complete cardio").click()
+    await page.get_by_role("button", name="Log cardio").click()
+    await expect(cards.last).to_have_attribute("data-completed", "")
+    await jump_to(cards.last)
     await expect(page.get_by_role("button", name="Edit result")).to_be_visible()
     await page.get_by_role("button", name="Finish Workout").last.click()
     await expect(totals).to_contain_text("10:00")
@@ -268,6 +312,7 @@ async def test_retry_swimming_alternative_after_invalid_distance(browser, browse
     await prescribe(page, "Barbell Bench Press", alternative=True, sets=4)
     rows = page.locator("[data-workout-exercise-id]")
     edit = rows.last.get_by_role("link", name="Edit", exact=True)
+    await rows.last.locator("summary").click()
     await edit.click()
     sets = page.get_by_label("Sets", exact=True)
     await expect(sets).to_have_value("4")
@@ -306,6 +351,7 @@ async def test_retry_swimming_alternative_after_invalid_distance(browser, browse
     await page.reload()
     await expect(rows).to_have_count(2)
     await expect(rows.first).to_contain_text("Goblet Squat")
+    await rows.last.locator("summary").click()
     await edit.click()
     await expect_swimming()
     await expect(distance).to_have_value("500.5")
@@ -355,12 +401,22 @@ async def test_late_timer_snapshot_preserves_new_selection_duration(
         await expect(first.get_by_role("button", name="Start timer")).to_be_visible()
         requests = asyncio.Queue()
         await page.route("**/timer", requests.put_nowait)
+        await jump_to(second)
         await second.get_by_role("button", name="Start timer").click()
         route = await asyncio.wait_for(requests.get(), 5)
         response = await route.fetch()
         assert response.status == 200
+        await jump_to(first)
+        await first.locator(".switch-choice summary").filter(visible=True).click()
         await first.get_by_role("button", name="Outdoor Walking").click()
+        await expect(
+            first.get_by_role("link", name="Outdoor Walking", exact=True)
+        ).to_be_visible()
+        await first.locator(".switch-choice summary").filter(visible=True).click()
         await first.get_by_role("button", name="Cycling").click()
+        await expect(
+            first.get_by_role("link", name="Cycling", exact=True)
+        ).to_be_visible()
         duration = first.get_by_label("Duration")
         await duration.fill("00:05:15")
         await route.fulfill(response=response)
@@ -379,17 +435,30 @@ async def test_stale_timer_controls_and_finish_review_after_reselection(
         other = await page.context.new_page()
         other.on("dialog", lambda dialog: dialog.accept())
         await other.goto(page.url)
+        await other.locator(".switch-choice summary").filter(visible=True).click()
         await other.get_by_role("button", name="Outdoor Walking").click()
+        await expect(
+            other.get_by_role("link", name="Outdoor Walking", exact=True)
+        ).to_be_visible()
+        await other.locator(".switch-choice summary").filter(visible=True).click()
         await other.get_by_role("button", name="Cycling").click()
-        await expect(other.get_by_role("button", name="Start timer")).to_have_count(2)
+        await expect(
+            other.get_by_role("link", name="Cycling", exact=True)
+        ).to_be_visible()
+        await expect(
+            other.get_by_role("button", name="Start timer", include_hidden=True)
+        ).to_have_count(2)
         unrelated = other.locator("[data-exercise-card]").last
+        await jump_to(unrelated)
         await unrelated.get_by_role("button", name="Start timer").click()
         await unrelated.get_by_role("button", name="Stop timer").click()
         await expect(
             unrelated.get_by_role("button", name="Start timer")
         ).to_be_visible()
+        await jump_to(second)
         duration = second.get_by_label("Duration")
         await duration.fill("00:05:15")
+        await jump_to(first)
         await first.get_by_role("button", name="Pause timer").click()
         await expect(first.get_by_role("button", name="Start timer")).to_be_visible()
         await expect(first).to_contain_text("The selection changed")
@@ -397,6 +466,7 @@ async def test_stale_timer_controls_and_finish_review_after_reselection(
         await expect(second).to_contain_text("Stopped ·")
         await expect(duration).to_have_value("00:05:15")
 
+        await jump_to(other.locator("[data-exercise-card]").first)
         await (
             other.locator("[data-exercise-card]")
             .first.get_by_role("button", name="Start timer")
@@ -418,13 +488,20 @@ async def test_finish_refresh_after_another_tab_times_a_different_option(
         _,
         second,
     ):
+        await jump_to(second)
         duration = second.get_by_label("Duration")
         await duration.fill("00:05:15")
         other = await page.context.new_page()
         other.on("dialog", lambda dialog: dialog.accept())
         await other.goto(page.url)
+        await other.locator(".switch-choice summary").filter(visible=True).click()
         await other.get_by_role("button", name="Outdoor Walking").click()
-        await expect(other.get_by_role("button", name="Start timer")).to_have_count(2)
+        await expect(
+            other.get_by_role("link", name="Outdoor Walking", exact=True)
+        ).to_be_visible()
+        await expect(
+            other.get_by_role("button", name="Start timer", include_hidden=True)
+        ).to_have_count(2)
         await other.get_by_role("button", name="Start timer").first.click()
         await expect(other.get_by_role("button", name="Pause timer")).to_be_visible()
 
@@ -493,7 +570,7 @@ async def test_inline_private_alternative(browser, browser_app):
         program,
     ):
         await prescribe(page, "Barbell Bench Press")
-        await page.get_by_role("link", name="Add alternative").last.click()
+        await add_alternative(page)
         await create_private_walk(page, "Quiet walking")
         await expect(page.get_by_text("Private", exact=True)).to_be_visible()
         await expect(page.locator("#selected-exercise-name")).to_have_text(
@@ -501,9 +578,7 @@ async def test_inline_private_alternative(browser, browser_app):
         )
         await page.locator("#target-duration").fill("10:00")
         await page.get_by_role("button", name="Add to Workout").click()
-        await expect(
-            page.get_by_role("button", name="Remove Quiet walking")
-        ).to_be_visible()
+        await expect_prescription(page, "Quiet walking")
         await page.goto(f"{base}/programs/{program}/publish")
         await page.get_by_role("link", name="Replace Quiet walking").click()
         await page.locator("#exercise-search").fill("Walking")
@@ -514,9 +589,7 @@ async def test_inline_private_alternative(browser, browser_app):
         )
         await page.locator("#target-duration").fill("10:00")
         await page.get_by_role("button", name="Save changes").click()
-        await expect(
-            page.get_by_role("button", name="Remove Outdoor Walking", exact=True)
-        ).to_be_visible()
+        await expect_prescription(page, "Outdoor Walking")
         assert (await page.goto(f"{base}/programs/{program}/publish")).status == 200
         await expect(page.get_by_text("Quiet walking")).to_have_count(0)
 
@@ -525,7 +598,7 @@ async def test_switch_between_same_name_walks(browser, browser_app):
     name = "Outdoor Walking"
     async with private_workout(browser, browser_app, "Walk options") as (page, _):
         await prescribe(page, name, duration="10:00")
-        await page.get_by_role("link", name="Add alternative").last.click()
+        await add_alternative(page)
         await create_private_walk(page, name)
         await page.locator("#target-duration").fill("10:00")
         await page.get_by_role("button", name="Add to Workout").click()
@@ -542,10 +615,12 @@ async def test_switch_between_same_name_walks(browser, browser_app):
         await expect(private).to_be_visible()
         await shared.click()
         await expect(walks).to_have_attribute("href", shared_url)
+        await page.locator(".switch-choice summary").filter(visible=True).click()
         await private.click()
         await expect(walks).to_have_attribute("href", private_url)
         await page.reload()
         await expect(walks).to_have_attribute("href", private_url)
+        await page.locator(".switch-choice summary").filter(visible=True).click()
         await shared.click()
         await expect(walks).to_have_attribute("href", shared_url)
 
@@ -578,14 +653,16 @@ async def test_matching_private_and_shared_walks(browser, browser_app):
         await expect(marker).to_be_visible()
         await start_workout(page.get_by_role("button", name="Start"))
         cards = page.locator("[data-exercise-card]")
+        await jump_to(cards.last)
         await expect(cards.last.get_by_text("Private", exact=True)).to_be_visible()
         for count, duration in enumerate(["00:10:00", "00:20:00"], 1):
             card = cards.first
+            await jump_to(card)
             await card.get_by_label("Duration").fill(duration)
-            await card.get_by_role("button", name="Complete cardio").click()
-            await expect(page.get_by_role("button", name="Edit result")).to_have_count(
-                count
-            )
+            await page.get_by_role("button", name="Log cardio").click()
+            await expect(
+                page.locator("[data-cardio-url][data-completed]")
+            ).to_have_count(count)
         await page.get_by_role("button", name="Finish Workout").last.click()
         await expect(page.get_by_role("group", name="Cardio totals")).to_be_visible()
 
@@ -596,7 +673,7 @@ async def test_matching_private_and_shared_walks(browser, browser_app):
         await expect(page.get_by_role("link", name=name, exact=True)).to_be_visible()
         await page.get_by_role("link", name="Outdoor Walking Private").click()
         await expect(page.get_by_role("heading", name=name)).to_be_visible()
-        await expect(page.get_by_text("Private", exact=True)).to_be_visible()
+        await expect(marker).to_be_visible()
 
 
 async def test_reuse_workout_and_review_library_changes(browser, browser_app):
@@ -704,14 +781,15 @@ async def test_separate_plank_correction(browser, browser_app, width):
         await page.get_by_role("button", name="Add to Workout").click()
         await start_workout(page.get_by_role("button", name="Start"))
         left = page.locator("[data-set-url]").filter(has_text="Left")
-        duration = left.get_by_label("seconds", exact=True)
+        duration = left.get_by_label("Seconds", exact=True)
         await duration.fill("28")
-        await left.get_by_role("button", name="Complete set 1").click()
-        await expect(left).to_contain_text("Partial")
-        await left.get_by_role("button", name="Edit set 1").click()
+        await page.get_by_role("button", name="Log set 1").click()
+        await page.get_by_role("button", name="Go to set 1 Left, completed").click()
+        await expect(left.get_by_text("Partial")).to_be_visible()
+        await page.get_by_role("button", name="Edit set 1").click()
         await duration.fill("32")
-        await left.get_by_role("button", name="Save set 1").click()
-        await expect(left.get_by_role("button", name="Edit set 1")).to_be_visible()
+        await page.get_by_role("button", name="Save set 1").click()
+        await expect(page.get_by_role("button", name="Edit set 1")).to_be_visible()
         await page.reload()
         await expect(duration).to_have_value("32")
         await page.get_by_role("button", name="Finish Workout").last.click()
@@ -930,9 +1008,7 @@ async def test_private_editor_keeps_parent_targets(browser, browser_app, width):
         await expect(page.locator("#target-duration")).to_have_value("12:00")
         await expect(page.locator("#target-notes")).to_have_value("Steady")
         await page.get_by_role("button", name="Add to Workout").click()
-        await expect(
-            page.get_by_role("button", name="Remove Indoor walk")
-        ).to_be_visible()
+        await expect_prescription(page, "Indoor walk")
         workout = page.url
         await page.goto(browser_app["base_url"] + "/exercises")
         await expect(page.get_by_text("Discard this")).to_have_count(0)
@@ -946,11 +1022,56 @@ async def test_private_editor_keeps_parent_targets(browser, browser_app, width):
         await expect(restore).to_be_visible()
         archived = page.url
         await page.goto(workout)
-        await expect(
-            page.get_by_role("button", name="Remove Indoor walk")
-        ).to_be_visible()
+        await expect_prescription(page, "Indoor walk")
         await page.goto(archived)
         await restore.click()
         await expect(
             page.get_by_role("button", name="Archive Exercise")
         ).to_be_visible()
+
+
+async def test_decide_later_follows_current_order(browser, browser_app):
+    base = browser_app["base_url"]
+    program, workout, cookie = prepare_workout(
+        browser_app["database_url"],
+        "Deferred choices",
+        personal=True,
+        positions=(
+            {"Barbell Bench Press": {}, "Dumbbell Bench Press": {}},
+            {"Goblet Squat": {}, "Barbell Bench Press": {}},
+            {"Dumbbell Bench Press": {}, "Goblet Squat": {}},
+            {"Goblet Squat": {"sets": 1}},
+        ),
+    )
+    page = await browser.new_page(viewport={"width": 390, "height": 844})
+    page.set_default_timeout(4000)
+    await page.context.add_cookies([{"name": "session", "value": cookie, "url": base}])
+    await page.goto(f"{base}/programs/{program}/workouts/{workout}")
+    await start_workout(page.get_by_role("button", name="Start"))
+    cards = page.locator("[data-exercise-card]")
+    a, b, c, squat = [
+        page.locator("#" + await card.get_attribute("id")) for card in await cards.all()
+    ]
+    await jump_to(squat)
+    await squat.get_by_label("kg").fill("15")
+    later = page.get_by_role("button", name="Decide later")
+    for second, third in ((b, c), (c, b)):
+        await jump_to(a)
+        for card in (second, third, squat):
+            await later.click()
+            await expect(card).to_be_visible()
+        await expect(squat.get_by_label("kg")).to_have_value("15")
+        await page.locator("#up-next").click()
+        await expect(a).to_be_visible()
+        if second == b:
+            await page.get_by_role("button", name="Order", exact=True).click()
+            await page.locator("#reorder").click()
+            await (
+                page.locator("#session-order li")
+                .nth(1)
+                .locator("[data-move=down]")
+                .click()
+            )
+            await page.locator("#reorder").click()
+    await jump_to(a)
+    await expect(a.get_by_role("button", name="Barbell Bench Press")).to_be_visible()

@@ -1,3 +1,4 @@
+{% import "progress/_controls.html" as controls with context %}
 {% from "exercises/_source.html" import exercise_label %}
 {% import "progress/_frequency_chart.html" as chart %}
 <div id="progress-view" class="progress-overview">
@@ -66,11 +67,6 @@
                 /></label>
             {% endif %}
         </div>
-        <p class="tag text-muted wrap-anywhere">
-            {{ total_sessions }} qualifying
-            {{ 'session' if total_sessions == 1 else 'sessions' }} ·
-            {{ timezone_name }}
-        </p>
     </form>
 
     <section class="overview-totals" aria-label="Overview statistics">
@@ -117,7 +113,6 @@
         <section class="panel" aria-labelledby="frequency-title">
             <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
                 <div>
-                    <p class="tag text-muted mb-1">Training frequency</p>
                     <h2
                         id="frequency-title"
                         class="display text-2xl sm:text-3xl font-bold"
@@ -125,13 +120,13 @@
                         {{ 'Weekly' if bucket == 'weekly' else 'Monthly' }}
                         sessions
                     </h2>
+                    <small class="text-muted"
+                        >{{ start_date.strftime('%b %-d') }} –
+                        {{ end_date.strftime('%b %-d, %Y') }}</small
+                    >
                 </div>
-                <p class="text-sm text-faint">
-                    Finished Sessions with at least one completed set or cardio
-                    result
-                </p>
+                {{ controls.switches("bucket",[("weekly","Weekly"),("monthly","Monthly")],bucket,"Frequency interval") }}
             </div>
-
             {% if has_history %}
                 {% if not has_matches %}
                     <p class="text-muted p-3 text-center">
@@ -154,12 +149,12 @@
                         <svg
                             id="frequency-chart"
                             class="frequency-chart w-full"
-                            style="min-width: {{ span + 52 }}px"
+                            style="--plot-span: {{ span + 52 }}px; --mobile-span: {{ buckets|length * 20 if buckets|length <= 16 else span + 52 }}px"
                             tabindex="-1"
                             viewBox="0 0 {{ span + 52 }} 240"
                             role="group"
                             aria-labelledby="frequency-chart-title frequency-chart-description"
-                            preserveAspectRatio="xMidYMid meet"
+                            preserveAspectRatio="none"
                         >
                             <title id="frequency-chart-title">
                                 {{- 'Weekly training frequency' if bucket == 'weekly' else 'Monthly training frequency' -}}
@@ -198,6 +193,15 @@
                             {% endfor %}
                         </svg>
                     </div>
+                    <p class="text-sm text-faint mt-2">
+                        Finished Sessions with at least one completed set or
+                        cardio result
+                    </p>
+                    <p class="text-xs text-muted wrap-anywhere">
+                        {{ total_sessions }} qualifying
+                        {{ 'session' if total_sessions == 1 else 'sessions' }} ·
+                        {{ timezone_name }}
+                    </p>
                 </div>
                 <div
                     class="mt-5 overflow-x-auto"
@@ -232,7 +236,7 @@
                                         <td>
                                             <a
                                                 class="progress-link"
-                                                href="{{ progress_nav.period_url(item.start, item.end) }}"
+                                                href="{{ progress_nav.period_url(item.start, item.end) }}#frequency-table"
                                                 >View sessions</a
                                             >
                                         </td>
@@ -552,4 +556,5 @@
                 : container.scrollWidth;
         }
     </script>
+    {% include "progress/_controls_script.html" %}
 </div>

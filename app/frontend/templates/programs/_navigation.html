@@ -1,12 +1,13 @@
 {% from "components/collections.html" import tabs, creation_action %}
 {% set collection = (content_type or "Programs") if destination in ("Saved", "Published") else destination %}
-<div class="tab-heading library-heading">
+<div class="tab-heading collection-heading library-heading">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
         / <a href="/programs">Library</a> /
         <span class="breadcrumb-active" aria-current="page"
             >{{ collection }}</span
         >
     </nav>
+    <h1 class="display progress-heading">Library</h1>
     {% if destination == "Current" %}
         <details class="relative z-10">
             <summary class="btn-primary cursor-pointer">Create</summary>
@@ -20,6 +21,7 @@
         {{ creation_action(collection, query_suffix) }}
     {% endif %}
 </div>
+
 {{ tabs("Library destinations", [('Current', '/programs'), ('Programs', '/programs/mine'), ('Workouts','/workouts'), ('Exercises', '/exercises')], collection) }}
 {% if collection != "Current" %}
     {% set base = "/" ~ collection|lower %}

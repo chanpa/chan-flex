@@ -6,6 +6,7 @@ For #384, `make test-ui-screenshots` passed on Linux with updates disabled.
 `test_ui_screenshots_training` adds 16 reviewed Chromium images across
 two widths and two palettes. They cover Resume, expanded anatomy with
 names, draft cover selection and logging with suggested weight and reps.
+The #386 preview images show the compact Exercise choices and Back after Follow Program.
 `test_ui_screenshots` retained all eight Program and record comparisons.
 `test_large_text_navigation` caught clipping at 150% text on Progress and
 now checks document width and all five links from 320 to 1280 px at 150% and 200%.

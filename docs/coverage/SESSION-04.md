@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_correct_selected_set` selects the second set, logs it, returns through its completed button and checks the correction to 13 reps after reload.
+
 `test_rendered_set_row_saves_retries_and_shows_finish_winner` verifies failed corrections keep typed weight, reps and notes through retry. When Finish wins, the last saved values replace the stale correction and editing ends.
 
 `test_mobile_hold_and_cardio` corrects a saved side from 8 to 9 seconds and reloads with the original rest countdown still in progress.

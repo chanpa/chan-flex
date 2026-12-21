@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_featured_workout_and_current_schedule` checks the featured workload, estimated time, Preview destination and placement above management. From Current on a phone it saves Monday in a dialog, stays on Current, opens that day with Monday focused and clears the assignment. `test_dashboard_trains_across_two_programs` checks the scheduled and next suggestions and opens other trainable Workouts at 390 and 1280 px.
+
 `test_empty_program_recovery` corrects decimal duration and rest days separately at 390 px, then checks one saved Program with the selected cover, equipment, progression, duration and rest. `test_back_after_saving_populated_draft` returns to Library after saving and reopens the scheduled Monday Workout on Forward.
 
 The populated Program test also submits fractional rest days with recovery collapsed. It checks that the section reopens with the field’s error, Monday stays selected, and Forward restores the saved placement and its private Exercise after correction. The empty Program and template tests check Back and Forward after saving, too.
@@ -37,3 +39,8 @@ On the Night Shift Program detail (#373), `test_past_programs` opens Previous Ru
 The phone and desktop checks in `test_official_program_discovery_from_programs` visit Workouts and verify the active Library tab after reload. `test_library_workout_is_private_and_restores_with_edits` rejects blank and overlong names, creates a Workout without a Program and verifies it stays out of Current and another account’s Library.
 
 `test_manual_supplementary_start_keeps_captured_role` shows Ready to start after Sunday’s optional finish and after Wednesday’s abandoned Regular start. Local checks use SQLite. Live PostgreSQL remains unverified.
+
+For #386, Chromium’s `test_program_template_and_library_copy` selects a published Workout then a Library Workout, confirms the two-Workout count and order and saves the Monday placement as an independent copy.
+The same test removes and restores a scheduled copy and verifies Monday remains checked. `test_empty_program_recovery` previews two full rest days and retains setup and progression through validation.
+
+For #386, Chromium’s `test_personal_template_undo[Program]` creates a Monday placement with two Bench Press positions at 13 and 8 reps, searches Library templates, returns from an Exercise, replaces the draft and undoes it to recover the name and Cover 6. Applying again and saving under a new name preserves Monday and both targets in order at a different URL. The original retains its name. `test_personal_template_revision[programs]` rejects stale saves and denies another account access to the template. The chooser includes unarchived personal Programs and excludes followed catalog copies.

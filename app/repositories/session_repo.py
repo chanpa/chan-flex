@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from itertools import groupby
 
-from sqlalchemy import JSON, case, func, select, true, type_coerce
+from sqlalchemy import JSON, and_, case, func, or_, select, true, type_coerce
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -16,6 +16,17 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
+
+
+def qualifying_finish(user_id: str):
+    return and_(
+        WorkoutSession.user_id == user_id,
+        WorkoutSession.finished_at.is_not(None),
+        or_(
+            WorkoutSession.sets.any(SessionSet.completed.is_(True)),
+            WorkoutSession.cardio_results.any(),
+        ),
+    )
 
 
 @dataclass(frozen=True)
@@ -42,6 +53,7 @@ class SessionRepository:
             self._base_query()
             .execution_options(populate_existing=True)
             .options(
+                selectinload(WorkoutSession.workout).joinedload(Workout.program),
                 selectinload(WorkoutSession.cardio_results),
             )
             .where(
@@ -266,6 +278,7 @@ class SessionRepository:
     ) -> list[WorkoutSession]:
         result = await self.session.execute(
             self._base_query()
+            .options(selectinload(WorkoutSession.cardio_results))
             .where(WorkoutSession.user_id == user_id)
             .order_by(WorkoutSession.started_at.desc())
             .limit(limit)
@@ -343,6 +356,7 @@ class SessionRepository:
         query = select(WorkoutSession).options(selectinload(WorkoutSession.workout))
         if with_progress:
             query = query.options(
+                selectinload(WorkoutSession.workout).joinedload(Workout.program),
                 selectinload(WorkoutSession.sets),
                 selectinload(WorkoutSession.cardio_results),
             )
@@ -361,18 +375,18 @@ class SessionRepository:
         exclude_session_id: str,
         before_finished_at: datetime | None = None,
     ) -> WorkoutSession | None:
-        """Return the latest finished session, optionally before a given finish time."""
+        """Return the latest qualifying finish, optionally before a given finish time."""
         query = (
             select(WorkoutSession)
             .options(
+                selectinload(WorkoutSession.cardio_results),
                 selectinload(WorkoutSession.sets).selectinload(
                     SessionSet.workout_exercise
-                )
+                ),
             )
             .where(
                 WorkoutSession.workout_id == workout_id,
-                WorkoutSession.user_id == user_id,
-                WorkoutSession.finished_at.is_not(None),
+                qualifying_finish(user_id),
                 WorkoutSession.id != exclude_session_id,
             )
         )
@@ -380,6 +394,8 @@ class SessionRepository:
             query = query.where(WorkoutSession.finished_at < before_finished_at)
 
         result = await self.session.execute(
-            query.order_by(WorkoutSession.finished_at.desc()).limit(1)
+            query.order_by(
+                WorkoutSession.finished_at.desc(), WorkoutSession.id.desc()
+            ).limit(1)
         )
         return result.scalar_one_or_none()

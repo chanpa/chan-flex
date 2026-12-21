@@ -908,3 +908,28 @@ async def test_history_keeps_older_attempts_searchable(
     response = await client.get("/sessions")
     assert f"/sessions/{first.id}" in response.text
     assert "Opening attempt" in response.text
+
+
+async def test_report_skips_empty_finishes(db_session, user, workout_with_exercise):
+    workout = workout_with_exercise["workout"]
+    row = workout_with_exercise["workout_exercise"].id
+    attempts = []
+    for day, weight in enumerate((None, 50, None, 60), 1):
+        attempts.append(
+            await record_session(
+                db_session,
+                workout,
+                user,
+                start=day,
+                finish=day,
+                sets=[(row, weight is not None, weight, 10 if weight else None)],
+            )
+        )
+    await db_session.commit()
+    history = WorkoutHistory(db_session)
+    first = await history.session_detail(attempts[1].id, user.id)
+    assert first["report"]["comparison"] is None
+    latest = await history.session_detail(attempts[3].id, user.id)
+    comparison = latest["report"]["comparison"]
+    assert comparison["previous"].id == attempts[1].id
+    assert comparison["changes"]["Training volume"] == "+100 kg"

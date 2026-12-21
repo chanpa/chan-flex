@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+For #386, `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` checks that the primary follow action is more than twice as wide as the bookmark, then restores and opens an existing copy. Compared the preview at 390 and 1280 px in both themes. The site keeps the bookmark beside the primary action and preserves breadcrumbs.
+
 For #367, `test_nested_program_return` checks revision and weekly frequency, expands Beginner 5×5 A, shows the primary muscle names and opens Goblet Squat. Browser Back preserves names, expansion, scroll and keyboard focus at 320, 390 and 1280 px. Back restores the filtered Official result. Reload checks the goal, progression and filtered breadcrumb. `test_library_layout_and_saved_search` repeats the nested return with Escape from Saved.
 
 Compared collapsed and expanded previews at 390×844 and 1280×900 in both themes. Production keeps breadcrumbs, explicit position counts and adjacent Save and Follow buttons. The wider desktop dialog fits two prescriptions and the shared anatomy legend.
@@ -31,6 +33,8 @@ For #364, `test_discover_source_bookmark_and_position` checks source switches an
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+`test_withdrawn_report_submission_returns_discover_link` checks the themed HTTP 409, recovery link and absence of a stored report.
 
 `test_set_totals_count_each_position_once` checks the published Workout header counts equal alternatives once and hides the total when their set counts differ.
 

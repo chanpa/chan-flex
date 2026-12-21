@@ -170,8 +170,10 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
         row = page.locator(".set-row").first
         await row.locator('[name="weight_kg"]').fill("20")
         await row.locator('[name="reps_completed"]').fill("5")
-        await row.get_by_role("button", name="Complete set 1").click()
-        await expect(row.get_by_role("status")).to_have_text("Saved.")
+        await page.get_by_role("button", name="Log set 1").click()
+        await expect(row.get_by_role("status", include_hidden=True)).to_have_text(
+            "Saved."
+        )
         await finish_workout(page)
 
     await page.goto(base + "/discover/workouts")
@@ -187,12 +189,14 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
     assert await result.evaluate(
         "a => getComputedStyle(a.closest('#catalog')).gridTemplateColumns.split(' ').length"
     ) == (1 if width == 390 else 3)
+    if day == 2:
+        await page.get_by_role("button", name="Show more").click()
     await page.locator(f'a[href^="{listing}?"]').click()
     dialog = page.get_by_role("dialog")
     await expect(dialog.get_by_text("Fits Dumbbell setup")).to_be_visible()
     preview = page.url
     crumb = dialog.get_by_role("navigation", name="Breadcrumb")
-    workout_name = (await page.get_by_role("heading", level=1).text_content()).strip()
+    workout_name = (await dialog.get_by_role("heading", level=1).text_content()).strip()
     await expect(crumb).to_have_text(f"/ Discover / Workouts / {workout_name}")
     await expect(crumb.get_by_role("link", name="Discover")).to_have_attribute(
         "href", "/discover"
@@ -225,10 +229,16 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
                     return box.top >= prev.bottom + 12 || box.left >= prev.right + 12;
                 })"""
     )
+    await dialog.get_by_role("link", name="+ Add to program").click()
+    await expect(dialog.get_by_label("Destination Program")).to_be_focused()
     await start_workout(button("Start workout"))
+    await expect(page.get_by_text("Progression", exact=True)).to_have_count(0)
     await expect(page.locator("#finish-form")).to_be_visible()
     assert (await post(page.url + "/abandon")).ok
     await page.goto(preview)
+    await expect(
+        page.locator("main header").get_by_role("link", name="Progress", exact=True)
+    ).to_have_attribute("href", re.compile(r"/progress/workouts\?workout_id=.+"))
     await button("Save for later").click()
     await expect(button("Remove bookmark")).to_be_visible()
     await page.get_by_role("link", name="Back to results").click()
@@ -269,7 +279,12 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
             assert options["x"] >= 0
             assert options["x"] + options["width"] <= width
             await page.get_by_role("link", name="Add from Discover").click()
-            await page.locator(f'a[href^="{listing}?"]').click()
+            # A prior publication can shift either listing onto the next page.
+            target = page.locator(f'a[href^="{listing}?"]')
+            await expect(target).to_have_count(1)
+            if not await target.is_visible():
+                await page.get_by_role("button", name="Show more").click()
+            await target.click()
             await expect(page.get_by_label("Destination Program")).to_have_value(
                 plan.split("/")[-1]
             )

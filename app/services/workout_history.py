@@ -1,6 +1,8 @@
 from collections import defaultdict
 from typing import TypedDict
 
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -10,7 +12,11 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
-from app.repositories.session_repo import SessionRepository, WorkoutExerciseAppearance
+from app.repositories.session_repo import (
+    SessionRepository,
+    WorkoutExerciseAppearance,
+    qualifying_finish,
+)
 from app.services.activity_types import (
     MEASUREMENT_ORDER,
     Measurement,
@@ -29,10 +35,11 @@ from app.services.cardio_targets import (
 from app.services.cardio_timers import timer_snapshot
 from app.services.cardio_totals import cardio_totals
 from app.services.exercise_revisions import prescribed_exercise
-from app.services.progress import ProgressService
+from app.services.progress import ProgressService, compare_attempts
 from app.services.session_order import completion_positions
 from app.services.strength_progress import resistance_reviews
 from app.services.timezones import local_datetime
+from app.services.workout_views import muscle_map
 from app.services.workout_prescriptions import (
     Occurrence,
     cardio_occurrences,
@@ -56,6 +63,7 @@ class FinishedSessionSetRow(TypedDict):
 class ActiveSessionSetRow(TypedDict):
     set: SessionSet
     previous: str | None
+    last: SessionSet | None
     suggested_weight: float | None
     suggested_reps: int | None
 
@@ -77,7 +85,7 @@ class SessionCard(TypedDict):
     workout_exercise: WorkoutExercise | None
     prescribed_name: str | None
     instructions: str | None
-    primary_muscles: list[str]
+    anatomy: dict
     target: Occurrence | None
     choices: list[Occurrence]
     selection_id: str | None
@@ -91,6 +99,7 @@ class SessionCard(TypedDict):
 
 
 class SessionDetail(TypedDict):
+    report: dict | None
     ws: WorkoutSession
     cards: list[SessionCard]
     totals: FinishedSessionTotals | None
@@ -100,16 +109,40 @@ class SessionDetail(TypedDict):
 
 class WorkoutHistory:
     def __init__(self, db: AsyncSession):
+        self.db = db
         self.sessions = SessionRepository(db)
         self.progress = ProgressService(db)
 
+    async def latest_result(self, workout_id, user_id, timezone_name):
+        latest = await self.db.scalar(
+            select(WorkoutSession)
+            .where(WorkoutSession.workout_id == workout_id, qualifying_finish(user_id))
+            .options(
+                selectinload(WorkoutSession.sets),
+                selectinload(WorkoutSession.cardio_results),
+            )
+            .order_by(WorkoutSession.finished_at.desc(), WorkoutSession.id.desc())
+            .limit(1)
+        )
+        if latest:
+            return dict(
+                id=latest.id,
+                name=latest.workout_name,
+                date=local_datetime(latest.finished_at, timezone_name).date(),
+                **_finished_session_totals(latest),
+            )
+
     async def months(self, user_id: str, timezone_name: str) -> dict[str, list[dict]]:
         months = defaultdict(list)
+        records = await self.progress.get_personal_records(
+            user_id, timezone_name=timezone_name
+        )
         for ws in await self.sessions.history(user_id):
             date = local_datetime(ws.finished_at or ws.started_at, timezone_name).date()
             months[date.strftime("%B %Y")].append(
                 {
                     "session": ws,
+                    "record_count": len(records["by_session"].get(ws.id, [])),
                     "date": date,
                     "search": _search_text(ws),
                     "totals": _finished_session_totals(ws) if ws.is_finished else None,
@@ -174,6 +207,7 @@ class WorkoutHistory:
         if session is None:
             return None
 
+        previous = None
         if session.is_finished:
             previous = await self.sessions.get_last_completed_for_workout(
                 workout_id=session.workout_id,
@@ -194,6 +228,9 @@ class WorkoutHistory:
         cards = await self._session_cards(session, prior_sets, timezone_name)
         return {
             "ws": session,
+            "report": _report(session, previous, cards)
+            if session.is_finished
+            else None,
             "cards": cards,
             "totals": _finished_session_totals(session)
             if session.is_finished
@@ -268,13 +305,12 @@ class WorkoutHistory:
                     "workout_exercise_id": key,
                     "completion_index": positions.get(key),
                     "workout_exercise": exercise,
-                    "primary_muscles": [
-                        m.muscle.value
-                        for m in prescribed_exercise(exercise).muscles
-                        if m.role.value == "primary"
-                    ]
-                    if exercise and not session.is_finished
-                    else [],
+                    "anatomy": muscle_map(
+                        (target.muscle, target.role)
+                        for target in prescribed_exercise(exercise).muscles
+                    )
+                    if exercise and not session.is_finished and not effort
+                    else {},
                     "prescribed_name": target.get("name") if target else None,
                     "instructions": (target.get("exercise") or {}).get("instructions")
                     if target
@@ -309,6 +345,40 @@ class WorkoutHistory:
                 }
             )
         return cards
+
+
+def _report(session, previous, cards):
+    logged = performed(session)
+    incomplete = any(not row.completed for row in session.sets) or len(logged) < len(
+        cards
+    )
+    if not logged:
+        status = "No results logged"
+    elif incomplete:
+        status = "Finished early"
+    else:
+        status = "Workout complete"
+    sets = _sets_by_occurrence(session)
+    targets = prescribed_occurrences(session)
+    met = sum(
+        _target_status(targets.get(key), _completed_sets(rows)) == "Target met"
+        for key, rows in sets.items()
+    )
+    # A strength record may be shared by multiple occurrences of an Exercise.
+    awards = {
+        (record["exercise_id"], record["metric"]): (card, record)
+        for card in cards
+        for record in card["records"]
+    }
+    return {
+        "status": status,
+        "logged": len(logged),
+        "met": met,
+        "awards": list(awards.values()),
+        "comparison": compare_attempts(previous, session)
+        if previous and logged
+        else None,
+    }
 
 
 def _search_text(session: WorkoutSession) -> str:
@@ -563,6 +633,7 @@ def _active_rows(
         suggestions.append(
             {
                 "set": row,
+                "last": old if old and old.completed else None,
                 "previous": _previous_result(old) if old and old.completed else None,
                 "suggested_weight": old.weight_kg
                 if old

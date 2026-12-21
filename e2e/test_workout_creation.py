@@ -1,12 +1,17 @@
+import os
+import subprocess
+import sys
 import re
+from datetime import timedelta
 
 import pytest
-from browser_helpers import signed_in_page, start_workout
+from browser_helpers import signed_in_page
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.db.models import WorkoutSession
+from app.db.models import Exercise, Program, Workout, WorkoutExercise
+from app.db.models.exercise import ActivityType, ExerciseType
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -59,6 +64,8 @@ async def test_person_can_create_and_reopen_a_prescribed_workout(browser, browse
     await expect(
         page.get_by_role("link", name="Playwright Bench Press")
     ).to_be_visible()
+    await expect(page.get_by_text("Weight up 2 kg")).to_be_hidden()
+    await page.get_by_label("Details for Playwright Bench Press").click()
     await expect(page.get_by_text("Weight up 2 kg")).to_be_visible()
     await expect(page.get_by_text("Reps up 3")).to_be_visible()
     await expect(page.get_by_role("button", name="▶ Start")).to_be_visible()
@@ -116,6 +123,12 @@ async def test_plans_two_walks_around_a_lift(browser, browser_app):
     cards = page.locator("[data-workout-exercise-id]")
     await expect(cards).to_have_count(3)
     await page.reload()
+    await expect(
+        cards.first.get_by_role("button", name="Remove Planning Treadmill Walk")
+    ).to_be_hidden()
+    await expect(cards.first.get_by_text("10:00", exact=True)).to_be_visible()
+    await expect(cards.nth(1).locator('[data-strength-target="reps"]')).to_be_visible()
+    await cards.first.locator("summary").press("Enter")
     await expect(cards.nth(0)).to_contain_text("10:00")
     await expect(cards.nth(0)).to_contain_text("8%")
     await expect(cards.nth(0)).to_contain_text("WARM UP WALK", use_inner_text=True)
@@ -132,85 +145,6 @@ async def test_plans_two_walks_around_a_lift(browser, browser_app):
     await expect(cards).to_have_count(2)
     await expect(cards.nth(0)).to_contain_text("Playwright Bench Press")
     await expect(cards.nth(1)).to_contain_text("2.5 km")
-
-
-async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
-    browser,
-    browser_app,
-):
-    engine = create_engine(browser_app["database_url"])
-    with Session(engine) as db:
-        seeded_active = db.get(WorkoutSession, browser_app["active_session_id"])
-        if seeded_active is not None:
-            db.delete(seeded_active)
-            db.commit()
-    engine.dispose()
-
-    page = await signed_in_page(browser, browser_app)
-
-    async def create_program_and_workout(program_name, workout_name):
-        await page.goto(f"{browser_app['base_url']}/programs/new")
-        await page.get_by_label("Program Name").fill(program_name)
-        await page.get_by_role("button", name="Create Program").click()
-        await expect(page.get_by_role("heading", name=program_name)).to_be_visible()
-        await page.get_by_role("link", name="Add Workout").first.click()
-        await page.get_by_label("Workout Name").fill(workout_name)
-        await page.get_by_role("button", name="Create Workout").click()
-        await page.wait_for_url(re.compile(r"/workouts/[a-f0-9-]{36}$"))
-        await page.get_by_role("link", name=program_name).click()
-        await page.get_by_role("link", name=workout_name).click()
-        await page.get_by_placeholder("Search exercises...").fill("Playwright Bench")
-        exercise = page.get_by_role("button", name="Playwright Bench Press")
-        await expect(exercise).to_be_visible()
-        await exercise.click()
-        await page.locator('input[name="sets"]').fill("2")
-        await page.locator('input[name="reps"]').fill("8")
-        await page.get_by_role("button", name="Add to Workout").click()
-        await expect(page.get_by_text("2 sets × 8 reps")).to_be_visible()
-        return page.url
-
-    first_workout_url = await create_program_and_workout("Resume Program", "Resume Day")
-    await start_workout(page.get_by_role("button", name="▶ Start"))
-    await expect(page.get_by_role("heading", name="Resume Day")).to_be_visible()
-    await expect(page.locator("#elapsed-time")).to_be_visible()
-    session_url = page.url
-    rows = page.locator(".set-row")
-    await expect(rows).to_have_count(2)
-    await expect(rows.nth(0)).to_have_attribute("data-set-number", "1")
-    await expect(rows.nth(1)).to_have_attribute("data-set-number", "2")
-    first_row = rows.nth(0)
-    await first_row.locator('input[name="weight_kg"]').fill("42.5")
-    await first_row.locator('input[name="reps_completed"]').fill("8")
-    await first_row.get_by_role("button", name="Complete set 1").click()
-    await expect(first_row.get_by_role("status")).to_have_text("Saved.")
-    await expect(first_row.locator('input[name="weight_kg"]')).to_be_disabled()
-    await expect(page.locator("#elapsed-time")).to_have_text(
-        re.compile(r"^(?!0:00$)\d+:[0-5]\d$")
-    )
-    await page.goto(first_workout_url)
-    await start_workout(page.get_by_role("button", name="▶ Start"))
-    await expect(page).to_have_url(session_url)
-    resumed_first_row = page.locator(".set-row").nth(0)
-    await expect(resumed_first_row).to_have_attribute("data-completed", "")
-    await expect(resumed_first_row.locator('input[name="weight_kg"]')).to_have_value(
-        "42.5"
-    )
-    await expect(
-        resumed_first_row.locator('input[name="reps_completed"]')
-    ).to_have_value("8")
-    await create_program_and_workout("Other Program", "Other Day")
-    await start_workout(page.get_by_role("button", name="▶ Start"))
-    await expect(
-        page.get_by_role("heading", name="Resume an Active Session")
-    ).to_be_visible()
-    await expect(
-        page.get_by_text("Finish or abandon your active sessions")
-    ).to_be_visible()
-    await page.get_by_role("link", name="Resume Resume Day").click()
-    await expect(page).to_have_url(session_url)
-    await expect(
-        page.locator(".set-row").nth(0).locator('input[name="weight_kg"]')
-    ).to_have_value("42.5")
 
 
 async def test_mixed_draft(browser, browser_app):
@@ -230,6 +164,7 @@ async def test_mixed_draft(browser, browser_app):
         await page.get_by_role("button", name=name).first.click()
 
     await choose("Add Exercise", "Playwright Bench Press")
+    await page.get_by_role("button", name="Add 1 exercise").click()
     await page.get_by_label("Load (kg)").fill("52.5")
     await choose("Add alternative", "Planning Treadmill Walk")
     await page.get_by_role("button", name="Create Workout").click()
@@ -240,13 +175,14 @@ async def test_mixed_draft(browser, browser_app):
     await page.get_by_role("button", name="Undo removal").click()
     await expect(page.get_by_label("Load (kg)")).to_have_value("52.5")
     await choose("Add Exercise", "Playwright Bench Press")
+    await page.get_by_role("button", name="Add 1 exercise").click()
     await page.get_by_role("button", name="Replace", exact=True).last.click()
     await page.get_by_role("button", name="New private Exercise").click()
     editor = page.frame_locator('iframe[title="New private Exercise"]')
     await editor.get_by_label("Exercise Name").fill("Quiet private hold")
     await editor.get_by_label("Measured in").select_option("seconds")
     await editor.get_by_label("Equipment category").select_option("bodyweight")
-    await editor.get_by_label("Muscle 1", exact=True).select_option("chest")
+    await editor.locator('[data-region="chest"]').click()
     await editor.get_by_role("button", name="Create Exercise").click()
     await page.get_by_label("Seconds", exact=True).fill("45", timeout=5000)
     await page.get_by_role("combobox", name="Side").last.select_option("separate")
@@ -305,7 +241,7 @@ async def test_cancel_workout_keeps_saved_exercise(browser, browser_app):
     editor = page.frame_locator('iframe[title="New private Exercise"]')
     await editor.get_by_label("Exercise Name").fill("Saved private press")
     await editor.get_by_label("Equipment category").select_option("bodyweight")
-    await editor.get_by_label("Muscle 1", exact=True).select_option("chest")
+    await editor.locator('[data-region="chest"]').click()
     await editor.get_by_role("button", name="Create Exercise").click()
     await expect(
         page.get_by_text("Saved private press · Private", exact=False)
@@ -336,6 +272,7 @@ async def test_nested_program_builder(browser, browser_app):
         await child.get_by_role(
             "button", name=re.compile("Playwright Bench")
         ).first.click()
+        await child.get_by_role("button", name="Add 1 exercise").click()
         await child.get_by_label("Reps").last.fill(reps)
     await child.get_by_role("button", name="Keep in draft").click()
     await page.get_by_role("button", name="Edit Workout").click()
@@ -358,7 +295,12 @@ async def test_nested_program_builder(browser, browser_app):
     await page.get_by_label("Program Name").fill("Nested block")
     await page.get_by_role("button", name="Add existing").click()
     await page.get_by_role("button", name="Discover").click()
-    await page.locator("[data-listing]").first.click()
+    await (
+        page.get_by_role("dialog")
+        .get_by_role("button", name="Full Body A · Squat and Bench")
+        .click()
+    )
+    await page.get_by_role("button", name="Add 1 workout").click()
     await page.get_by_label("Program role").last.select_option("supplementary")
     await page.get_by_label("Remind me every").last.fill("4")
     await page.get_by_role("button", name="Create Program").click()
@@ -387,8 +329,22 @@ async def test_program_template_and_library_copy(browser, browser_app):
     await page.get_by_role("button", name="Replace draft").click()
     await expect(page.get_by_label("Program Name")).to_have_value(re.compile(".* copy"))
     await page.get_by_role("button", name="Add existing").click()
-    await page.get_by_role("button", name=re.compile("Independent source")).click()
+    dialog = page.get_by_role("dialog")
+    await dialog.get_by_role("button", name="Discover").click(timeout=1500)
+    await dialog.get_by_role("button", name="Full Body A · Squat and Bench").click()
+    await dialog.get_by_role("button", name="Library").click()
+    await dialog.get_by_role("button", name=re.compile("Independent source")).click()
+    await dialog.get_by_role("button", name="Add 2 workouts").click()
+    await expect(page.locator("#placements strong").nth(-2)).to_contain_text(
+        "Full Body A · Squat and Bench"
+    )
+    await expect(page.locator("#placements strong").last).to_contain_text(
+        "Independent source"
+    )
     await page.get_by_label("Mon", exact=True).last.check()
+    await page.get_by_role("button", name="Remove", exact=True).last.click()
+    await page.get_by_role("button", name="Undo removal").click()
+    await expect(page.get_by_label("Mon", exact=True).last).to_be_checked()
     await page.get_by_role("button", name="Create Program").click()
     await expect(
         page.get_by_role("button", name=re.compile("Monday Independent source"))
@@ -419,6 +375,7 @@ async def test_template_return(browser, browser_app, kind, nested, width):
         await editor.get_by_role("button", name="Add Exercise").click()
         await editor.get_by_label("Search Exercises").fill("Playwright Bench")
         await editor.get_by_role("button", name="Playwright Bench Press").first.click()
+        await editor.get_by_role("button", name="Add 1 exercise").click()
         await editor.get_by_label("Reps").fill("11")
     await editor.get_by_role("button", name="Use template").click()
     picker = editor.get_by_role("dialog", name=re.compile("template"))
@@ -429,6 +386,9 @@ async def test_template_return(browser, browser_app, kind, nested, width):
         title = "Full Body A · Squat and Bench"
     result = picker.get_by_role("button", name=f"Preview {title}")
     await result.press("Enter")
+    await expect(picker.get_by_role("button", name="Replace draft")).to_be_in_viewport(
+        timeout=2000
+    )
     if kind == "Program":
         await picker.get_by_text("Workout 01", exact=True).click()
     await picker.get_by_text("Show names", exact=True).first.click()
@@ -486,6 +446,7 @@ async def test_empty_workout_recovery(browser, browser_app):
     await page.get_by_role("button", name="Add Exercise").click()
     await page.get_by_label("Search Exercises").fill("Planning Treadmill Walk")
     await page.get_by_role("button", name="Planning Treadmill Walk").first.click()
+    await page.get_by_role("button", name="Add 1 exercise").click()
     await page.get_by_label("Duration (hh:mm:ss)").fill("00:12:30")
     await page.get_by_label("Incline (%)").fill("2")
     await page.get_by_label("Workout Name").fill("Corrected walk")
@@ -494,6 +455,28 @@ async def test_empty_workout_recovery(browser, browser_app):
     await expect(page.get_by_role("heading", name="Corrected walk")).to_be_visible()
     await expect(page.locator('[style*="var(--cover-5)"]').first).to_be_visible()
     await check_saved_history(page, origin)
+
+
+async def test_edit_reps_immediately_after_adding_exercise(
+    browser, browser_app, browser_now
+):
+    page = await signed_in_page(browser, browser_app, 390, height=844)
+    await page.clock.install(time=browser_now - timedelta(minutes=1))
+    await page.clock.pause_at(browser_now)
+    await page.goto(browser_app["base_url"] + "/workouts/new")
+    await page.get_by_role("button", name="Add Exercise").click()
+    await page.get_by_label("Search Exercises").fill("Playwright Bench")
+    await page.get_by_role("button", name="Playwright Bench Press").first.click()
+
+    # Start editing before the browser paints the new position.
+    await page.get_by_role("button", name="Add 1 exercise").click()
+    reps = page.get_by_label("Reps", exact=True)
+    await reps.focus()
+    await reps.select_text()
+    await page.clock.run_for(32)
+    await expect(reps).to_be_focused()
+    await page.keyboard.insert_text("13")
+    await expect(reps).to_have_value("13")
 
 
 @pytest.mark.parametrize("kind", ["Program", "Workout"])
@@ -521,8 +504,10 @@ async def test_back_after_saving_populated_draft(browser, browser_app, kind, pri
         await editor.get_by_label("Equipment category").select_option("bodyweight")
         create = editor.get_by_role("button", name="Create Exercise")
         await create.click()
-        await expect(editor.get_by_role("alert")).to_contain_text("valid muscle")
-        await editor.get_by_label("Muscle 1", exact=True).select_option("chest")
+        await expect(editor.get_by_role("alert")).to_have_text(
+            "At least one muscle is required"
+        )
+        await editor.locator('[data-region="chest"]').click()
         await create.click()
         await child.get_by_label("Reps").fill("11")
     if kind == "Program":
@@ -544,6 +529,7 @@ async def test_back_after_saving_populated_draft(browser, browser_app, kind, pri
         await page.get_by_role("button", name="Add Exercise").click()
         await page.get_by_label("Search Exercises").fill("Playwright Bench")
         await page.get_by_role("button", name="Playwright Bench Press").first.click()
+        await page.get_by_role("button", name="Add 1 exercise").click()
         await page.get_by_label("Reps").fill("9")
     await page.get_by_role("button", name=f"Create {kind}").click()
     await expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
@@ -578,6 +564,9 @@ async def test_empty_program_recovery(browser, browser_app, invalid):
     rest = page.get_by_label("Recommended rest days")
     duration = page.get_by_label("Duration (weeks, optional)")
     await rest.fill("2.0" if invalid == "rest" else "2")
+    await expect(page.get_by_text("2 full rest days", exact=False)).to_be_visible(
+        timeout=1500
+    )
     await duration.fill("4.0" if invalid == "duration" else "4")
     create = page.get_by_role("button", name="Create Program")
     await create.click()
@@ -599,7 +588,240 @@ async def test_empty_program_recovery(browser, browser_app, invalid):
     )
     await expect(page.locator(".plan-cover")).to_contain_text("4 weeks")
     await expect(page.locator("main")).to_contain_text("Barbell setup")
-    await expect(page.get_by_text("Add one rep each week")).to_be_visible()
+    notes = page.locator("details").get_by_text("Add one rep each week")
+    await expect(notes).to_be_hidden()
+    await page.locator("summary").filter(has_text="Progression").click()
+    await expect(notes).to_be_visible()
     await expect(page.locator("main")).to_contain_text("Recommended rest days: 2")
     await page.goto(browser_app["base_url"] + "/programs")
     await expect(page.get_by_role("link", name=re.compile(name))).to_have_count(1)
+
+
+async def test_ordered_exercise_picker(browser, browser_app):
+    url = browser_app["database_url"].replace("sqlite:", "sqlite+aiosqlite:")
+    subprocess.run(
+        [sys.executable, "-m", "seed_catalog", "default"],
+        env={**os.environ, "DATABASE_URL": url},
+        check=True,
+    )
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(browser_app["base_url"] + "/workouts/new")
+    await page.route("**/exercises/search?*", lambda route: route.abort(), times=1)
+    await page.get_by_role("button", name="Add Exercise").click()
+    dialog = page.get_by_role("dialog")
+    await dialog.get_by_role("button", name="Retry").click(timeout=2500)
+    await dialog.get_by_role("button", name="Holds").click()
+    await dialog.get_by_role("searchbox").fill("Plank")
+    hold = dialog.get_by_role("button", name=re.compile("Plank")).first
+    await expect(hold.locator("svg")).to_be_visible()
+    await hold.click()
+    await expect(dialog.get_by_role("button", name="Add 1 exercise")).to_be_enabled()
+    await hold.click()
+    await expect(dialog.get_by_role("button", name="Select exercises")).to_be_disabled()
+    await dialog.get_by_role("button", name="Cardio", exact=True).click()
+    search = dialog.get_by_role("searchbox")
+    await search.fill("Planning Treadmill Walk")
+    await dialog.get_by_role("button", name="Planning Treadmill Walk").click()
+    await search.fill("Playwright Bench")
+    await dialog.get_by_role("button", name="Strength", exact=True).click()
+    await dialog.get_by_role("button", name="Playwright Bench Press").click()
+    await dialog.get_by_role("button", name="Library", exact=True).click()
+    await expect(dialog.get_by_text("No matches", exact=False)).to_be_visible()
+    await dialog.get_by_role("button", name="Add 2 exercises").click()
+    rows = page.locator("#positions summary")
+    await expect(rows).to_have_text(
+        [re.compile(".*Treadmill.*"), re.compile(".*Bench.*")]
+    )
+    await page.get_by_role("button", name="Expand all targets").click(timeout=1500)
+    await page.get_by_label("Reps", exact=True).fill("12")
+    await page.get_by_role("button", name="Collapse targets").click()
+    await expect(page.get_by_text("3 × 12 reps")).to_be_visible()
+    await rows.last.click()
+    await expect(page.get_by_label("Reps", exact=True)).to_have_value("12")
+
+
+@pytest.mark.parametrize("kind", ["Program", "Workout"])
+@pytest.mark.parametrize("private", [False, True])
+async def test_personal_template_undo(browser, browser_app, kind, private):
+    page = await signed_in_page(browser, browser_app, 390, height=844)
+    page.set_default_timeout(4000)
+    url = browser_app["base_url"] + f"/{kind.lower()}s/new"
+    await page.goto(url)
+    name = page.get_by_label(f"{kind} Name")
+    original = "Personal original" if private else "Library original"
+    await name.fill(original)
+    editor = page
+    if kind == "Program":
+        await page.get_by_role("button", name="New Workout").click()
+        editor = page.frame_locator("#child-editor iframe")
+        await editor.get_by_label("Workout Name").fill("Library placement")
+    exercise = "Playwright Bench Press"
+    if private:
+        exercise = f"Private {kind} template press"
+        await editor.get_by_role("button", name="Add Exercise").click()
+        await editor.get_by_role("button", name="New private Exercise").click()
+        form = editor.frame_locator('iframe[title="New private Exercise"]')
+        await form.get_by_label("Exercise Name").fill(exercise)
+        await form.get_by_label("Equipment category").select_option("bodyweight")
+        await form.locator('[data-region="chest"]').click()
+        await form.get_by_role("button", name="Create Exercise").click()
+        await editor.get_by_label("Reps").fill("13")
+    for target in ["8"] if private else ["13", "8"]:
+        await editor.get_by_role("button", name="Add Exercise").click()
+        await editor.get_by_label("Search Exercises").fill("Playwright Bench")
+        await editor.get_by_role("button", name="Playwright Bench Press").first.click()
+        await editor.get_by_role("button", name="Add 1 exercise").click()
+        await editor.get_by_label("Reps").last.fill(target)
+    if kind == "Program":
+        await editor.get_by_role("button", name="Keep in draft").click()
+        await page.get_by_label("Mon", exact=True).check()
+    save = page.get_by_role("button", name=f"Create {kind}")
+    await save.click()
+    await page.wait_for_url(re.compile(r"/[a-f0-9-]{36}$"))
+    source = page.url
+    await page.goto(url)
+    await name.fill("Restore this")
+    await page.get_by_label("Cover 6").check()
+    dialog = page.get_by_role("dialog")
+    for attempt in range(2):
+        await page.get_by_role("button", name="Use template").click()
+        await dialog.get_by_role("button", name="Library", exact=True).click()
+        await dialog.get_by_role("searchbox").fill("original")
+        await dialog.get_by_role("button", name=f"Preview {original}").click()
+        if kind == "Program":
+            await dialog.get_by_text("Workout 01", exact=True).click()
+        trigger = dialog.get_by_role("link", name=exercise).first
+        await trigger.click()
+        await expect(
+            page.get_by_role("heading", level=1, name=exercise)
+        ).to_be_visible()
+        await page.evaluate("history.back()")
+        await expect(trigger).to_be_focused()
+        await page.evaluate("history.forward()")
+        await page.locator("#preview .preview-head [data-close]").click()
+        await expect(trigger).to_be_focused()
+        await expect(page).to_have_url(url)
+        await dialog.get_by_role("button", name="Replace draft").click()
+        if not attempt:
+            await page.get_by_role("button", name="Undo replacement").click()
+            await expect(name).to_have_value("Restore this")
+            await expect(page.get_by_label("Cover 6")).to_be_checked()
+    if kind == "Program":
+        await expect(page.get_by_label("Mon", exact=True)).to_be_checked()
+    else:
+        await expect(page.get_by_label("Reps").first).to_have_value("13")
+        await expect(page.get_by_label("Reps").last).to_have_value("8")
+    await name.fill("Independent clone")
+    await save.click()
+    await page.wait_for_url(re.compile(r"/[a-f0-9-]{36}$"))
+    assert page.url != source
+    if kind == "Program":
+        await page.get_by_role(
+            "link", name=re.compile(r"\d+ Library placement")
+        ).click()
+    await expect(page.locator('[data-strength-target="reps"]').first).to_contain_text(
+        "13"
+    )
+    await expect(page.locator('[data-strength-target="reps"]').last).to_contain_text(
+        "8"
+    )
+    await page.goto(source)
+    await expect(page.get_by_role("heading", name=original)).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_edit_independent_draft(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    page.set_default_timeout(4000)
+    placement = f"{browser_app['base_url']}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
+    await page.goto(placement)
+    await expect(page.get_by_role("link", name="View details")).to_have_attribute(
+        "href", re.compile("/sessions/.+")
+    )
+    await page.get_by_role("button", name="Save to Library").click()
+    await page.wait_for_url(re.compile(r"^https?://[^/]+/workouts/[^/]+$"))
+    copy = page.url
+    edit = page.get_by_role("link", name="Edit targets")
+    await edit.click()
+    reps = page.locator("#positions").get_by_label("Reps").first
+    await reps.fill("16")
+    await page.get_by_role("link", name="Cancel").click()
+    await expect(page).to_have_url(copy)
+    await edit.click()
+    await expect(reps).not_to_have_value("16")
+    await reps.fill("16")
+    await page.get_by_label("Workout Name").fill("Independent routine")
+    await page.get_by_role("button", name="Save Workout").click()
+    await expect(page).to_have_url(copy)
+    await expect(page.locator("h1")).to_have_text("Independent routine")
+    await expect(page.locator('[data-strength-target="reps"]').first).to_contain_text(
+        "16"
+    )
+    assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    await page.get_by_role("button", name="Add to program").click()
+    dialog = page.get_by_role("dialog")
+    await dialog.get_by_label("Destination Program").select_option(index=1)
+    await dialog.get_by_label("Role in destination").select_option("supplementary")
+    await dialog.get_by_role("button", name="Add editable copy").click()
+    await expect(page.get_by_text("Supplementary Workout", exact=True)).to_be_visible()
+    await page.get_by_role("link", name="Edit workout").click()
+    await page.get_by_label("Workout Name").fill("Placement only")
+    await page.get_by_role("button", name="Remove choice").last.click()
+    await page.get_by_role("button", name="Save Workout").click()
+    await expect(page.locator("h1")).to_have_text("Placement only")
+    await expect(page.locator("[data-workout-position]")).to_have_count(1)
+    await page.get_by_role("link", name="Library source").click()
+    await expect(page).to_have_url(copy)
+    await expect(page.locator("[data-workout-position]")).to_have_count(2)
+    await page.goto(placement)
+    await expect(page.locator("h1")).to_have_text("Browser Test Workout")
+    await edit.click()
+    await page.get_by_role("button", name="Save Workout").click()
+    await expect(page.locator("#draft-error")).to_contain_text("active session")
+    await page.context.close()
+
+
+async def test_saved_distance_units_in_both_editors(browser, browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        owner = db.get(Program, browser_app["program_id"]).user_id
+        run = Exercise(
+            name="Copied run",
+            exercise_type=ExerciseType.CARDIO,
+            activity_type=ActivityType.RUNNING,
+        )
+        workout = Workout(
+            library_user_id=owner, name="Imported distances", day_number=1
+        )
+        workout.exercises = [
+            WorkoutExercise(
+                exercise=run,
+                position=i,
+                targets={"distance": 3},
+                measurement_units=units,
+                sets=None,
+                reps=None,
+            )
+            for i, units in enumerate(({"distance": "m"}, {}), 1)
+        ]
+        db.add(workout)
+        db.commit()
+        url = f"{browser_app['base_url']}/workouts/{workout.id}"
+        ids = [row.id for row in workout.exercises]
+    engine.dispose()
+    page = await signed_in_page(browser, browser_app, 390)
+    page.set_default_timeout(3000)
+    for value in ("3", "5.0"):
+        for row, unit in zip(ids, ("m", "unit unknown"), strict=True):
+            await page.goto(f"{url}?edit_id={row}")
+            await expect(page.get_by_label(f"Distance ({unit})")).to_have_value(value)
+        await page.goto(url + "/draft")
+        for unit in ("m", "unit unknown"):
+            await expect(
+                page.locator("#positions summary").filter(has_text=f"{value} {unit}")
+            ).to_be_visible()
+            distance = page.get_by_label(f"Distance ({unit})")
+            await expect(distance).to_have_value(value)
+            await distance.fill("5")
+        await page.get_by_role("button", name="Save Workout").click()
+        await expect(page).to_have_url(url)

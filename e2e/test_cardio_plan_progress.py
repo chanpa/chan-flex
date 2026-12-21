@@ -119,7 +119,10 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         scope = page.url
         await point.click()
         await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
-        await expect(page.get_by_text("1.25 km", exact=True).last).to_be_visible()
+        await page.get_by_role("button", name="Show all", exact=True).click()
+        await expect(
+            page.locator("details").get_by_text("1.25 km", exact=True)
+        ).to_be_visible()
         await page.go_back()
         await expect(page).to_have_url(f"{scope}#attempt-{session_id}")
         await expect(page.locator("tr:target")).to_contain_text("17:00")
@@ -132,6 +135,8 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         await expect(runs).to_have_value("")
         labels = await runs.locator("option").all_text_contents()
         assert len(set(labels)) == 3
+        if width == 390:
+            await page.get_by_role("button", name="Filter", exact=True).tap()
         await runs.select_option(earlier_id)
         await expect(
             page.get_by_text("No qualifying Finished Sessions", exact=False)

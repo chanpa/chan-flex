@@ -24,13 +24,15 @@
                 <p>{{ exercise.description }}</p>
             {% endif %}
         {% endcall %}
-    {% else %}
-        <div class="panel">
-            <p>No exercises found</p>
-            <a href="/exercises/new{{ query_suffix }}" class="btn-primary"
-                >+ Add Exercise</a
-            >
-        </div>
     {% endfor %}
 {% endblock %}
 {% block footer %}{% include "exercises/_pagination.html" %}{% endblock %}
+
+{% block empty %}
+    <div>
+        <p>No exercises found</p>
+        <a href="/exercises/new{{ query_suffix }}" class="accent-text"
+            >+ Add Exercise</a
+        >
+    </div>
+{% endblock %}

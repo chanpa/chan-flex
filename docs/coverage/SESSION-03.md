@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_late_log_preserves_focus` delays a set save while focus moves to Finish Workout at 1280 px or another Exercise link in Order at 390 px.
+
+`test_focused_training` checks collapsed notes and one visible editor. `test_retry_after_rejected_log` rejects a log, retries from the primary button and reaches the next Exercise. `test_phone_keeps_next_set_reachable` checks focus and tap area after advancing.
+
 `test_adjust_strength_and_rest` saves the increment in Workout options, reloads at 390 px, logs and sees the next Exercise in the dock. Extending the minute of rest by 30 seconds and skipping it each survive reload in the same tab. Chromium comparison with the pinned study at 390 and 1280 px in both themes showed the step controls, set strip and dock. Production retains per-set notes and corrections inline and account navigation above training.
 
 `test_mobile_hold_and_cardio` reviews stopped seconds before any rest appears, enters 8 seconds and 12 kg, double-clicks Complete and sees rest, saved values and partial completion after reload.

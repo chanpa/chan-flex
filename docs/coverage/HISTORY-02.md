@@ -6,7 +6,7 @@
 
 `test_active_session_completions_move_to_bottom_and_preserve_order` checks saved order with incomplete and fully completed sessions. `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks strength-only, mixed and cardio-only summaries, recorded zero calories, and omitted unrecorded totals. `test_contextual_progress_shortcuts_and_return_navigation` opens Exercise Progress from a Finished Session and returns. The PROGRESS-11 journey checks that only the winning occurrence has a personal-record indicator when two efforts share one Exercise.
 
-`e2e/test_application_journeys.py::test_filter_session_history_and_return` checks 682 kg from 62 kg × 11, a visible set note at 390 px, collapsing results and reopening with Enter. Chromium comparisons at 390 and 1280 px in both themes show the cover, grouped totals and disclosures. Results start expanded and records stay with the earning Exercise to distinguish repeated occurrences.
+`e2e/test_application_journeys.py::test_filter_session_history_and_return` checks 682 kg from 62 kg × 11, a visible set note at 390 px, collapsing results and reopening with Enter. Chromium comparisons at 390 and 1280 px in both themes show the cover, grouped totals and disclosures. The same browser test checks Show all after collapse, the +202 kg previous-attempt delta, Next time and the Workout progress link. Records also stay with the earning Exercise. `test_session_history_links_summaries_deletion_and_empty_state` checks Workout complete and Done immediately after Finish and verifies Done disappears on reopening.
 
 ## Other evidence and remaining checks
 
@@ -41,3 +41,5 @@ After Finish, `test_separate_hold_prescription` returns to Sessions and checks z
 `test_finished_session_keeps_name_and_progress_after_rename` checks the Finished Session still displays the original name while Progress for the same ID shows the corrected name and 42 kg. This HTTP case uses SQLite.
 
 `test_retirement_keeps_training_but_blocks_distribution` finds the recorded 137 kg on the Finished Session after retirement. Restoration of the original ID is tested separately from session detail. Retirement-specific checks use service and HTTP tests only.
+
+`test_report_skips_empty_finishes` checks that an empty earlier finish yields no comparison alone and that a qualifying attempt before an empty finish supplies the report link and +100 kg volume comparison.

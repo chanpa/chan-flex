@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 
 import pytest
+from browser_helpers import review_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -50,6 +51,13 @@ async def test_dashboard_visit(browser, browser_app):
             assert (
                 await post(path + "/reminder", form={"mode": "days", "every": 3})
             ).ok
+        await page.goto(copies[0])
+        await expect(page.get_by_role("button", name="Pair workouts")).to_have_count(0)
+        await page.goto(f"{base}/{regular}")
+        await page.get_by_role("button", name="Pair workouts").click()
+        planner = page.get_by_role("dialog", name="Plan this visit")
+        await expect(planner.get_by_role("group")).to_have_count(2)
+        await page.keyboard.press("Escape")
         reminders = page.get_by_role("region", name="Supplementary reminders")
         visit = page.get_by_role("region", name="This visit")
         dashboard_breadcrumb = page.locator(
@@ -70,8 +78,10 @@ async def test_dashboard_visit(browser, browser_app):
             row = page.locator(".set-row").first
             await row.locator('[name="weight_kg"]').fill("20")
             await row.locator('[name="reps_completed"]').fill("5")
-            await row.get_by_role("button", name="Complete set 1").click()
-            await expect(row.get_by_role("status")).to_have_text("Saved.")
+            await page.get_by_role("button", name="Log set 1").click()
+            await expect(row.get_by_role("status", include_hidden=True)).to_have_text(
+                "Saved."
+            )
             await finish_workout(page)
             return urlsplit(page.url).path
 
@@ -97,17 +107,33 @@ async def test_dashboard_visit(browser, browser_app):
             reminders.get_by_role("article").filter(has_text="Due ")
         ).to_have_count(2)
         await expect(reminders.get_by_text("Upcoming")).to_have_count(0)
+        fallback = await browser.new_context(java_script_enabled=False)
+        await fallback.add_cookies(await page.context.cookies())
+        plain = await fallback.new_page()
+        await plain.goto(url)
+        await plain.get_by_text("Pair workouts with Lift", exact=True).click()
+        plain_visit = plain.locator(
+            f'form[action="/programs/{plan}/workouts/{regular}/visit"]'
+        )
+        await expect(plain_visit.get_by_role("combobox")).to_have_count(2)
+        await expect(
+            plain_visit.get_by_role("button", name="Start visit")
+        ).to_be_visible()
+        await fallback.close()
         await button("Start next workout: Lift").click()
         await expect(
             page.get_by_role("heading", name="Lift", exact=True)
         ).to_be_visible()
         page.once("dialog", lambda dialog: dialog.accept())
+        await review_workout(page)
         await button("Abandon").click()
         await expect(page).to_have_url(url + "/sessions")
         group = await arrange("Lift")
+        await expect(group.get_by_text("Visit order · ~9 min")).to_be_visible()
         await expect(choice(group, 3, "After")).to_be_checked()
         await choice(group, 3, "Omit").check()
         await choice(group, 4, "Before").check()
+        await expect(group.get_by_text("Visit order · ~6 min")).to_be_visible()
         await expect(group.get_by_role("status")).to_have_text(
             "Practice · Placement 4 → Lift"
         )
@@ -122,6 +148,7 @@ async def test_dashboard_visit(browser, browser_app):
         await active.get_by_role("link", name="Resume").click()
         await expect(page).to_have_url(original)
         page.once("dialog", lambda dialog: dialog.accept())
+        await review_workout(page)
         await button("Abandon").click()
         await check_visit(dashboard_breadcrumb, "Placement 4")
         await button("Retry Workout").click()
@@ -143,13 +170,29 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(reminders.get_by_text("Upcoming (1)")).to_be_visible()
         await reminders.get_by_text("Upcoming (1)").click()
         await expect(practice).to_have_count(2)
-        await button("Start next session").click()
+        await post(
+            f"{url}/programs/{plan}/schedule",
+            form={
+                day: regular
+                for day in (
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                    "Sunday",
+                )
+            },
+        )
+        await button("Continue").click()
         await expect(
             page.get_by_role("heading", name="Lift", exact=True)
         ).to_be_visible()
         second = await qualify()
         await expect(visit).to_have_count(0)
         await page.goto(url + "/progress?range=4w")
+        await page.get_by_role("link", name="Show frequency table").click()
         week = (
             page.get_by_role("table", name="Training sessions by week")
             .get_by_role("row")
@@ -163,6 +206,14 @@ async def test_dashboard_visit(browser, browser_app):
             ).to_have_count(1)
         await page.goto(url)
         await expect(button("Start next workout: Pull")).to_be_visible()
+        await expect(
+            page.get_by_role("link", name="Completed today")
+        ).to_have_attribute("href", second)
+        await expect(
+            page.get_by_role("article", name="Rotation").get_by_role(
+                "link", name="Preview"
+            )
+        ).to_be_visible()
         group = await arrange("Pull")
         await choice(group, 3, "After").check()
         await expect(group.get_by_role("status")).to_have_text(
@@ -185,7 +236,7 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(choice(group, 3, "After")).to_be_checked()
         await group.get_by_role("button", name="Start visit").click()
         await finish_workout(page)
-        await button("Start next session").click()
+        await button("Continue").click()
         await qualify()
         await page.goto(url)
         await expect(button("Start next workout: Lift")).to_be_visible()
@@ -195,5 +246,40 @@ async def test_dashboard_visit(browser, browser_app):
             await expect(page.get_by_label("Preferred placement")).to_have_value(
                 placement
             )
+
+        names = [
+            "Sports rehabilitation and long term tendon maintenance for " + area
+            for area in ("Shoulders", "Ankles")
+        ]
+        for name in names:
+            with Session(engine) as db:
+                extra_plan = seed_program(
+                    db, owner, browser_app["exercise_id"], name, ("Rehab",)
+                )
+            path = (
+                await post(
+                    f"{url}/programs/{extra_plan}/workouts/copy",
+                    form={"source_id": source},
+                )
+            ).url
+            assert (
+                await post(
+                    path + "/edit", form={"name": "Practice", "role": "supplementary"}
+                )
+            ).ok
+            assert (
+                await post(path + "/reminder", form={"mode": "days", "every": 3})
+            ).ok
+        await page.set_viewport_size({"width": 390, "height": 844})
+        group = await arrange("Lift")
+        for name, order in zip(names, ("Before", "After"), strict=True):
+            option = group.get_by_role("group").filter(has_text=name)
+            label = option.locator("p")
+            await expect(label).to_be_visible()
+            assert await label.evaluate("el => el.scrollWidth <= el.clientWidth")
+            await option.get_by_role("radio", name=order).check()
+        await expect(group.get_by_role("status")).to_have_text(
+            f"Practice · Placement 2 · {names[0]} → Lift → Practice · Placement 2 · {names[1]}"
+        )
     finally:
         engine.dispose()

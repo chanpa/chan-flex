@@ -2,7 +2,11 @@
 {% from "sessions/_cardio.html" import measurements %}
 {% block title %}Next targets — {{ workout.name }}{% endblock %}
 {% block content %}
-    <form method="post" class="next-targets panel mx-auto max-w-xl space-y-4">
+    <form
+        method="post"
+        action="{{ path }}/targets"
+        class="next-targets panel mx-auto max-w-xl space-y-4"
+    >
         <h1 class="display text-4xl uppercase">
             {{ "Apply next targets?" if review.confirmation else "Next targets" }}
         </h1>
@@ -43,7 +47,7 @@
                     <section class="border-t pt-4">
                         <b>{{ row.position }} · {{ row.prescribed_name }}</b>
                         <p class="text-muted">{{ entry.current }}</p>
-                        <p class="text-accent">→ {{ entry.proposed }}</p>
+                        <p class="target-proposal">→ {{ entry.proposed }}</p>
                     </section>
                 {% endif %}
             {% else %}
@@ -68,7 +72,11 @@
                                 <p>
                                     {{ last.target.sets }} ×
                                     {{ target_label(last.target) }} ·
-                                    <b>{{ last.status }}</b>
+                                    <b
+                                        class="target-status"
+                                        data-status="{{ last.status }}"
+                                        >{{ last.status }}</b
+                                    >
                                 </p>
                             {% endif %}
                             <p>{{ last.summary }}</p>
@@ -141,41 +149,9 @@
                 <button name="back" class="btn-ghost">Back</button>
                 <button class="btn-primary">Apply changes</button>
             {% else %}
-                <a href="{{ path }}" class="btn-ghost">Cancel</a>
+                <a data-cancel href="{{ path }}" class="btn-ghost">Cancel</a>
                 <button class="btn-primary" data-review>Review changes</button>
             {% endif %}
         </div>
     </form>
-    <script>
-        const reviewButton = document.querySelector("[data-review]");
-        function updateReview() {
-            const changed = [
-                ...reviewButton.form.querySelectorAll("details input"),
-            ].some((field) => field.value !== field.dataset.current);
-            reviewButton.disabled = !changed;
-        }
-        if (reviewButton) {
-            reviewButton.form.addEventListener("input", updateReview);
-            updateReview();
-        }
-        document.querySelectorAll("[data-nudge]").forEach((button) => {
-            button.addEventListener("click", () => {
-                const input = button
-                    .closest("details")
-                    .querySelector('input[name$=".load_kg"]');
-                if (!input.validity.badInput) {
-                    input.value = Math.max(
-                        0,
-                        Number(
-                            (
-                                Number(input.value) +
-                                Number(button.dataset.nudge) / 1000
-                            ).toFixed(10),
-                        ),
-                    );
-                    updateReview();
-                }
-            });
-        });
-    </script>
 {% endblock %}

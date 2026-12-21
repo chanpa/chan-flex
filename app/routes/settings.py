@@ -1,7 +1,7 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User
@@ -57,6 +57,14 @@ async def update_timezone(
     return RedirectResponse("/settings", status_code=303)
 
 
+def _listed(value, choices):
+    return value in {str(choice) for choice in choices}
+
+
+def _valid_cues(value):
+    return value in (None, "on")
+
+
 @router.post("/settings/weight-step")
 async def update_weight_step(
     request: Request,
@@ -64,7 +72,7 @@ async def update_weight_step(
     current_user: User = Depends(require_current_user),
 ):
     grams = (await request.form()).get("grams")
-    if grams not in {str(step) for step in current_user.weight_steps}:
+    if not _listed(grams, current_user.weight_steps):
         return _render_settings(
             request,
             current_user,
@@ -84,7 +92,7 @@ async def update_weekly_goal(
     current_user: User = Depends(require_current_user),
 ):
     goal = (await request.form()).get("goal")
-    if goal not in {str(value) for value in current_user.weekly_goals}:
+    if not _listed(goal, current_user.weekly_goals):
         return _render_settings(
             request,
             current_user,
@@ -104,8 +112,8 @@ async def update_hold_preferences(
     form = await request.form()
     seconds = form.get("seconds")
     cues = form.get("cues")
-    valid_seconds = seconds in {str(value) for value in current_user.hold_preparations}
-    if not valid_seconds or cues not in (None, "on"):
+    valid_seconds = _listed(seconds, current_user.hold_preparations)
+    if not valid_seconds or not _valid_cues(cues):
         return _render_settings(
             request,
             current_user,
@@ -113,7 +121,7 @@ async def update_hold_preferences(
             hold_seconds=int(seconds)
             if valid_seconds
             else current_user.hold_preparation,
-            hold_cues=cues == "on" if cues in (None, "on") else current_user.timer_cues,
+            hold_cues=cues == "on" if _valid_cues(cues) else current_user.timer_cues,
         )
     current_user.hold_preparation = int(seconds)
     current_user.timer_cues = cues == "on"
@@ -124,3 +132,29 @@ async def update_hold_preferences(
             "cues": current_user.timer_cues,
         }
     return RedirectResponse("/settings", status_code=303)
+
+
+@router.post("/settings/preferences")
+async def update_training_preferences(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    choices = (
+        ("goal", current_user.weekly_goals, "Choose a weekly goal of 1–7 sessions."),
+        ("grams", current_user.weight_steps, "Choose a listed weight increment."),
+        ("seconds", current_user.hold_preparations, "Choose a listed hold countdown."),
+    )
+    for field, values, message in choices:
+        if not _listed(form.get(field), values):
+            return JSONResponse({"detail": message}, status_code=422)
+    if not _valid_cues(form.get("cues")):
+        return JSONResponse({"detail": "Choose a valid cue setting."}, status_code=422)
+
+    current_user.weekly_goal = int(form["goal"])
+    current_user.weight_step_grams = int(form["grams"])
+    current_user.hold_preparation = int(form["seconds"])
+    current_user.timer_cues = form.get("cues") == "on"
+    await db.commit()
+    return {"detail": "Preferences updated"}

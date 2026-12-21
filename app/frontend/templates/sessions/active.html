@@ -5,14 +5,6 @@
 
 {% block content %}
     <div class="session-shell">
-        <nav class="breadcrumbs mb-3">
-            /
-            <a href="/sessions">Sessions</a>
-            /
-            <span class="breadcrumb-active"
-                >{{ local_datetime(ws.started_at, current_user.timezone).strftime('%A, %B %d %Y') }}</span
-            >
-        </nav>
         <div class="session-bar">
             <a
                 class="btn-ghost"
@@ -30,18 +22,30 @@
                 >
                     <path d="m6 9 6 6 6-6" /></svg
             ></a>
-            <div class="min-w-0">
+            <div class="session-title">
                 <h1 class="font-bold wrap-anywhere">
                     {{ ws.display_workout_name }}
                 </h1>
                 {% if ws.workout_role == "supplementary" %}
                     <p class="text-muted">Supplementary Workout</p>
                 {% endif %}
-                <span
-                    class="accent-text"
-                    id="elapsed-time"
-                    data-started-at="{{ ws.started_at.isoformat() }}Z"
-                    >0:00</span
+                <span class="session-clock"
+                    ><svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="var(--accent)"
+                        stroke-width="2"
+                        aria-hidden="true"
+                    >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 6v6l4 3" /></svg
+                    ><span
+                        id="elapsed-time"
+                        data-started-at="{{ ws.started_at.isoformat() }}Z"
+                        >00:00</span
+                    ></span
                 >
             </div>
             <form
@@ -88,18 +92,12 @@
                 <button type="button" class="btn-ghost" onclick="toggleTheme()">
                     <span data-theme-label>Switch to light mode</span>
                 </button>
-                <a
-                    class="btn-ghost"
-                    href="#session-notes"
-                    onclick="this.closest('dialog').close()"
-                    >Session notes</a
-                >
-                <a
-                    class="btn-ghost"
-                    href="#session-end"
-                    onclick="this.closest('dialog').close()"
-                    >Review or discard workout</a
-                >
+                <button class="btn-ghost" type="button" data-review>
+                    Session notes
+                </button>
+                <button class="btn-ghost" type="button" data-review>
+                    Review or discard workout
+                </button>
                 {% include "_weight_step.html" %}
                 {% include "_hold_preferences.html" %}
                 <form method="dialog">
@@ -109,6 +107,19 @@
         </dialog>
         <div class="session-layout">
             <div class="min-w-0">
+                <section id="all-logged" hidden class="panel mb-3">
+                    <h2 class="text-xl font-bold">All exercises logged</h2>
+                    <p>Review any set before you finish.</p>
+                    <button type="button" class="btn-primary mt-2" data-review>
+                        Review and finish
+                    </button>
+                </section>
+                <button
+                    id="running-effort"
+                    class="btn-ghost mb-2"
+                    type="button"
+                    hidden
+                ></button>
                 <p
                     id="exercise-order-status"
                     class="text-sm"
@@ -116,7 +127,6 @@
                 ></p>
                 <div
                     id="exercise-list"
-                    class="space-y-4 sm:space-y-6"
                     data-order-url="/sessions/{{ ws.id }}/order"
                 >
                     {% macro choice_form(choices,previous=none) %}
@@ -166,7 +176,7 @@
                         {% set target = card.target %}
                         {% set cardio = card.cardio %}
                         <div
-                            class="border border-theme"
+                            class="live-exercise"
                             id="exercise-{{ card.workout_exercise_id }}"
                             data-exercise-card
                             data-name="{{ 'Choose an exercise' if choices else card.prescribed_name or we.prescribed_name if we else 'Removed exercise' }}"
@@ -174,65 +184,90 @@
                             data-exercise-id="{{ card.workout_exercise_id }}"
                             {% if card.completion_index is not none %}data-completion-index="{{ card.completion_index }}"{% endif %}
                         >
-                            <div
-                                class="flex items-center justify-between p-4 sm:p-5 card-header {% if choices %}
-                                    rounded-[inherit]
-                                {% else %}
-                                    border-b border-subtle
-                                {% endif %}"
-                            >
-                                {% if we or choices %}
-                                    <div
-                                        class="drag-handle cursor-grab text-faint hover:[color:var(--accent)] transition-colors shrink-0 px-1"
-                                        title="Drag to reorder"
-                                    >
-                                        <i
-                                            class="fa-solid fa-grip-vertical"
-                                        ></i>
-                                    </div>
-                                {% endif %}
-                                {% if choices %}
-                                    {{ choice_form(choices) }}
-                                {% else %}
-                                    <div>
-                                        {% if we %}
-                                            {{ session_exercise_link(card, "text-xl sm:text-2xl") }}
-                                            <div
-                                                class="flex gap-2 mt-1 flex-wrap"
-                                            >
-                                                {% for muscle in card.primary_muscles %}
-                                                    <span
-                                                        class="tag accent-text text-xs"
-                                                        >{{ muscle | replace("_", " ") }}</span
+                            <div class="live-move">
+                                <div class="min-w-0 flex-1">
+                                    <p class="exercise-count"></p>
+                                    {% if choices %}
+                                        {{ choice_form(choices) }}
+                                    {% elif we %}
+                                        <h2>
+                                            {{ session_exercise_link(card, "live-name") }}
+                                        </h2>
+                                        <div class="move-actions">
+                                            <details>
+                                                <summary>
+                                                    <svg
+                                                        aria-hidden="true"
+                                                        width="18"
+                                                        height="18"
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="1.7"
                                                     >
-                                                {% endfor %}
-                                            </div>
-                                        {% else %}
-                                            <span
-                                                class="display font-bold text-xl sm:text-2xl uppercase text-muted"
-                                                >Removed exercise</span
-                                            >
-                                        {% endif %}
-                                    </div>
-                                {% endif %}
-                                {% if we and target %}
-                                    <div class="text-right min-w-0">
-                                        <p
-                                            class="display font-bold text-xl text-muted"
-                                        >
-                                            {{ target.sets }}
-                                            <span class="text-faint">×</span>
-                                            {% from "_strength.html" import target_label %}{{ target_label(target) }}
-                                        </p>
-                                        <p class="tag text-faint text-xs">
-                                            prescribed{{ " · " ~ target.rest_seconds ~ "s rest" if target.rest_seconds is defined and target.rest_seconds is not none else "" }}
-                                        </p>
+                                                        <path
+                                                            d="M12 5Q7 2 2 4v15q5-2 10 1 5-3 10-1V4Q17 2 12 5v15"
+                                                        /></svg
+                                                    >How to
+                                                </summary>
+                                                <p>
+                                                    {{ card.instructions or (target.exercise.description if target and target.exercise else none) or "No instructions available." }}
+                                                </p>
+                                                {% if card.anatomy %}{% for role, muscles in card.anatomy.role_names.items() %}{% if muscles %}
+                                                    <p>
+                                                        <strong
+                                                            >{{ role|title }}</strong
+                                                        >
+                                                        {{ muscles|join(", ")|replace("_", " ")|title }}
+                                                    </p>
+                                                {% endif %}{% endfor %}{% endif %}
+                                            </details>
+                                            {% if card.switches %}
+                                                <details class="switch-choice">
+                                                    <summary>
+                                                        <span aria-hidden="true"
+                                                            >⇄</span
+                                                        >
+                                                        <span>Switch</span>
+                                                    </summary>
+                                                    {{ choice_form(card.switches, card.workout_exercise_id) }}
+                                                </details>
+                                            {% endif %}
+                                        </div>
+                                    {% else %}
+                                        Removed exercise
+                                    {% endif %}
+                                </div>
+                                {% if card.anatomy and card.anatomy.muscle_colors %}
+                                    <div class="live-anatomy">
+                                        {% with muscle_colors=card.anatomy.muscle_colors, thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
                                     </div>
                                 {% endif %}
                             </div>
-
-                            {% if card.switches %}
-                                {{ choice_form(card.switches, card.workout_exercise_id) }}
+                            {% if target and card.sets %}
+                                <div class="target-line">
+                                    <b
+                                        ><span aria-hidden="true">◎</span>
+                                        {{ target.sets }} ×
+                                        {{ target.seconds or target.reps }}
+                                        {{ "seconds" if target.seconds else ("rep" if target.reps == 1 else "reps") }}{% if target.load_kg is defined and target.load_kg is not none %}
+                                            {{ " · " }}
+                                            {{ target.load_kg }}
+                                            kg
+                                        {% endif %}{% if target.side and target.side != "together" %}
+                                            {{ " · " }}
+                                            {{ target.side | title }}
+                                        {% endif %}</b
+                                    >
+                                    {% if target.rest_seconds %}
+                                        <span
+                                            ><span aria-hidden="true">◴</span>
+                                            {% set rest=target.rest_seconds %}
+                                            {{ rest ~ 's' if rest < 60 else (rest//60) ~ ' min' if rest%60 == 0 else "%02d:%02d"|format(rest//60,rest%60) }}
+                                            rest</span
+                                        >
+                                    {% endif %}
+                                </div>
                             {% endif %}
                             {% if card.review_resistance %}
                                 <details class="mb-3" data-resistance>
@@ -270,15 +305,8 @@
                                     </form>
                                 </details>
                             {% endif %}
-                            {% if card.instructions %}
-                                <p class="text-sm break-words mb-3">
-                                    {{ card.instructions }}
-                                </p>
-                            {% endif %}
                             {% if target and target.notes %}
-                                <p class="text-sm break-words mb-3">
-                                    {{ target.notes }}
-                                </p>
+                                <p class="movement-note">{{ target.notes }}</p>
                             {% endif %}
                             {% if cardio and cardio.editable %}
                                 {{ cardio_ui.active(cardio, ws.id, card.workout_exercise_id) }}
@@ -301,9 +329,7 @@
                                         </button>
                                     {% endfor %}
                                 </div>
-                                <div
-                                    class="divide-y divide-[var(--border-subtle)]"
-                                >
+                                <div class="set-editors">
                                     {% for row in card.sets %}
                                         {% set s = row.set %}
                                         {% set suggested_weight = row.suggested_weight %}
@@ -311,19 +337,35 @@
                                         {% set timed = target and target.seconds %}
                                         {% set actual = s.duration_seconds if timed else s.reps_completed %}
                                         <div
-                                            class="set-row flex flex-col gap-2 p-3 sm:p-4 transition-colors {% if s.completed %}
-                                                bg-elevated
-                                            {% endif %}"
+                                            class="set-row"
                                             id="set-{{ s.id }}"
                                             data-set-url="/sessions/{{ ws.id }}/sets/{{ s.id }}"
                                             data-set-number="{{ s.set_number }}"
                                             data-side="{{ s.side if s.side != 'together' else '' }}"
                                             {% if s.completed %}data-completed{% endif %}
                                         >
-                                            <p class="set-position tag">
-                                                Set {{ s.set_number }} of
-                                                {{ target.sets if target else card.sets|length }}
-                                            </p>
+                                            <div class="set-position">
+                                                <p>
+                                                    <strong
+                                                        >Set
+                                                        {{ s.set_number }}</strong
+                                                    >
+                                                    of
+                                                    {{ target.sets if target else card.sets|length }}
+                                                </p>
+                                                {% if row.last and (row.last.weight_kg is not none or row.last.reps_completed is not none or row.last.duration_seconds is not none) %}
+                                                    <button
+                                                        type="button"
+                                                        data-last-weight="{{ row.last.weight_kg if row.last.weight_kg is not none else '' }}"
+                                                        data-last-count="{{ row.last.duration_seconds or '' if timed else row.last.reps_completed if row.last.reps_completed is not none else '' }}"
+                                                    >
+                                                        <span aria-hidden="true"
+                                                            >⟳</span
+                                                        >
+                                                        Use last
+                                                    </button>
+                                                {% endif %}
+                                            </div>
                                             {% if s.side != "together" %}
                                                 <p class="tag text-muted">
                                                     {{ s.side | title }}
@@ -391,24 +433,22 @@
                                                 ></p>
                                             {% endif %}
                                             {% if row.previous %}
-                                                <p class="text-muted">
-                                                    Previous ·
-                                                    {{ row.previous }}
+                                                <p class="prior">
+                                                    <span
+                                                        >Last{% if row.last.completed_at %}
+                                                            {{ " · " }}
+                                                            {{ local_datetime(row.last.completed_at, current_user.timezone).strftime("%d %b") }}
+                                                        {% endif %}</span
+                                                    >
+                                                    <b>{{ row.previous }}</b>
                                                 </p>
                                             {% endif %}
-                                            <!-- Top row: set number + kg + reps + complete button -->
                                             <div class="set-fields">
-                                                <div class="shrink-0 pb-2">
-                                                    <span
-                                                        class="display font-extrabold text-lg text-faint"
-                                                        >{{ s.set_number }}</span
-                                                    >
-                                                </div>
                                                 <div class="flex-1">
                                                     <label
                                                         for="weight-{{ s.id }}"
-                                                        class="tag text-faint text-xs block mb-1"
-                                                        >kg</label
+                                                        class="block mb-1"
+                                                        >Weight · kg</label
                                                     >
                                                     <div class="step-controls">
                                                         <button
@@ -444,8 +484,8 @@
                                                 <div class="flex-1">
                                                     <label
                                                         for="reps-{{ s.id }}"
-                                                        class="tag text-faint text-xs block mb-1"
-                                                        >{{ "seconds" if timed else "reps" }}</label
+                                                        class="block mb-1"
+                                                        >{{ "Seconds" if timed else "Reps" }}</label
                                                     >
                                                     <div class="step-controls">
                                                         <button
@@ -489,8 +529,10 @@
                                                 </button>
                                             </div>
 
-                                            <!-- Notes row: full width on all screen sizes -->
-                                            <div class="sm:pl-5">
+                                            <details class="effort-notes">
+                                                <summary>
+                                                    Notes &amp; discomfort
+                                                </summary>
                                                 <input
                                                     type="text"
                                                     placeholder="Notes / RPE..."
@@ -501,11 +543,11 @@
                                                     name="notes"
                                                     {{ 'disabled' if s.completed else '' }}
                                                 />
-                                                <p
-                                                    class="text-sm"
-                                                    role="status"
-                                                ></p>
-                                            </div>
+                                            </details>
+                                            <p
+                                                class="text-sm"
+                                                role="status"
+                                            ></p>
                                         </div>
                                     {% endfor %}
                                 </div>
@@ -551,7 +593,14 @@
                     {% endfor %}
                 </div>
 
-                <div class="panel my-6" id="session-end">
+                <dialog
+                    class="panel m-auto w-[min(90%,28rem)]"
+                    id="session-end"
+                    aria-label="Review workout"
+                >
+                    <form method="dialog">
+                        <button class="btn-ghost">Keep training</button>
+                    </form>
                     <label for="session-notes" class="tag text-muted"
                         >Session notes</label
                     >
@@ -588,15 +637,21 @@
                             </button>
                         </form>
                     </div>
-                </div>
+                </dialog>
+                <button id="up-next" hidden type="button"></button>
                 <div class="session-dock mobile-actions" hidden>
                     <div id="rest-actions" hidden>
                         <span></span>
                         <button type="button" data-extend>+30s</button>
                         <button type="button" data-skip>Skip rest</button>
                     </div>
-                    <a class="order-link" href="#session-lineup">Order</a>
-                    <a class="truncate" id="current-exercise"></a>
+                    <button
+                        class="order-link"
+                        type="button"
+                        aria-haspopup="dialog"
+                    >
+                        <span aria-hidden="true">☷</span> Order
+                    </button>
                     <button
                         class="btn-primary"
                         id="log-effort"
@@ -604,14 +659,31 @@
                     ></button>
                 </div>
             </div>
-            <aside
-                class="panel session-lineup"
-                id="session-lineup"
-                tabindex="-1"
-            >
-                <h2 class="display text-2xl">Workout</h2>
-                <ol id="session-order"></ol>
+            <aside class="queue-home">
+                <section
+                    id="session-lineup"
+                    class="session-lineup"
+                    tabindex="-1"
+                >
+                    <div class="queue-heading">
+                        <h2>Workout <span></span></h2>
+                        <button type="button" id="reorder" aria-pressed="false">
+                            Reorder
+                        </button>
+                        <button type="button" id="close-order">Close</button>
+                    </div>
+                    <ol id="session-order"></ol>
+                    {% if ws.workout.program and ws.workout.program.progression %}
+                        <details class="progress-guide">
+                            <summary>Progression</summary>
+                            <p class="whitespace-pre-line">
+                                {{ ws.workout.program.progression }}
+                            </p>
+                        </details>
+                    {% endif %}
+                </section>
             </aside>
+            <dialog id="order-dialog" aria-label="Workout order"></dialog>
         </div>
     </div>
     {% if use_timers %}

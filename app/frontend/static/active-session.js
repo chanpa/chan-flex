@@ -5,7 +5,7 @@ function updateTimer() {
   const elapsed = Math.floor((Date.now() - startedAt) / 1000);
   const minutes = Math.floor(elapsed / 60);
   const seconds = elapsed % 60;
-  timer.textContent = `${minutes}:${String(seconds).padStart(2, "0")}`;
+  timer.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 updateTimer();
@@ -31,6 +31,15 @@ function initializeSetRow(row) {
     button.textContent = label;
     button.setAttribute("aria-label", `${label} set ${row.dataset.setNumber}`);
   }
+
+  const last = row.querySelector("[data-last-weight]");
+  last?.addEventListener("click", () => {
+    if (pending || action === "edit" || action === "finished") return;
+    for (const field of row.querySelectorAll("input[type=number][name]")) {
+      const value = field.name === "weight_kg" ? last.dataset.lastWeight : last.dataset.lastCount;
+      if (value !== "" && !field.disabled && !field.readOnly) field.value = Number(value);
+    }
+  });
 
   button.addEventListener("click", async () => {
     if (pending || action === "finished") return;
@@ -112,6 +121,7 @@ function initializeSetRow(row) {
     row.classList.toggle("bg-elevated", saved.completed);
     if (finished) {
       action = "finished";
+      button.removeAttribute("aria-disabled");
       button.hidden = true;
       status.textContent = "Session finished. Showing saved values.";
       return;
@@ -134,8 +144,7 @@ function savedCompletionIndex(response) {
 
 function moveCompletedExercise(record, completionIndex) {
   const exercise = record.closest("[data-exercise-card]");
-  exercise.querySelector("[data-switch-choice]")?.remove();
-  const focused = document.activeElement;
+  exercise.querySelector(".switch-choice")?.remove();
   if (!Number.isInteger(completionIndex) || exercise.hasAttribute("data-completed"))
     return;
   exercise.dataset.completionIndex = completionIndex;
@@ -147,18 +156,7 @@ function moveCompletedExercise(record, completionIndex) {
       card.hasAttribute("data-completed") &&
       Number(card.dataset.completionIndex) > Number(exercise.dataset.completionIndex),
   );
-  const wasFirst = exercise === exerciseList.firstElementChild;
   exerciseList.insertBefore(exercise, following ?? null);
-  if (!exercise.contains(focused)) return;
-
-  const next = exerciseList.querySelector("[data-exercise-card]:not([data-completed])");
-  if (record.matches(setRowSelector) && wasFirst && next) {
-    next.tabIndex = -1;
-    next.focus({ preventScroll: true });
-    if (next.getBoundingClientRect().top < 0) next.scrollIntoView();
-  } else {
-    focused.focus({ preventScroll: true });
-  }
 }
 
 function showCardioResult(form, saved) {
@@ -204,7 +202,7 @@ function initializeCardioForm(form) {
     if (selection) body.set("selection_id", selection);
     pending = true;
     button.setAttribute("aria-disabled", "true");
-    if (fields.contains(document.activeElement)) button.focus();
+    if (fields.contains(document.activeElement)) (document.getElementById("log-effort") || button).focus();
     fields.inert = true;
     status.textContent = "Saving…";
 
@@ -251,12 +249,6 @@ function initializeCardioForm(form) {
 
 function markCompletedExercise(exercise) {
   exercise.setAttribute("data-completed", "");
-  const handle = exercise.querySelector(".drag-handle");
-  if (handle) {
-    handle.classList.remove("drag-handle", "cursor-grab");
-    handle.style.opacity = "0.3";
-    handle.title = "Completed exercise";
-  }
 }
 
 async function chooseExercise(event) {
@@ -307,7 +299,7 @@ async function chooseExercise(event) {
       card.dataset.completionIndex = chosen.dataset.completionIndex;
     card.replaceChildren(...chosen.childNodes);
     initializeExercise(card);
-    if (keepFocus) card.querySelector("input:enabled:not([type=hidden])")?.focus();
+    if (keepFocus) card.querySelector("input:enabled:not([type=hidden])")?.focus({preventScroll:true});
   } catch {
     for (const action of actions) action.disabled = false;
     for (const input of inputs) input.readOnly = false;
@@ -350,6 +342,8 @@ function initializeExercise(card) {
 const exerciseCards = () =>
   Array.from(exerciseList.querySelectorAll("[data-exercise-card]"));
 exerciseCards().forEach(initializeExercise);
+
+const queueCards = new WeakMap();
 
 function initializeExerciseOrder() {
   const status = document.getElementById("exercise-order-status");
@@ -406,26 +400,36 @@ function initializeExerciseOrder() {
     }
   }
 
-  document.getElementById("session-order")?.addEventListener("click", event => {
-    const move = event.target.closest("[data-move-up]");
+  const queue = document.getElementById("session-order");
+  if (!queue) return;
+  queue.addEventListener("click", event => {
+    const move = event.target.closest("[data-move]");
     if (!move || dragging) return;
-    const card = document.getElementById(move.dataset.moveUp);
-    const previous = card?.previousElementSibling;
-    if (!previous || completed(card)) return;
-    exerciseList.insertBefore(card, previous);
+    const card = queueCards.get(move.closest("li"));
+    const down = move.dataset.move === "down";
+    const sibling = down ? card.nextElementSibling : card.previousElementSibling;
+    if (!sibling || completed(card) || completed(sibling)) return;
+    if (down) exerciseList.insertBefore(sibling, card);
+    else exerciseList.insertBefore(card, sibling);
     finishDrag();
-    document.getElementById("session-lineup").focus();
+    document.getElementById("session-lineup").focus({preventScroll:true});
   });
 
-  window.Sortable?.create(exerciseList, {
-    draggable: "[data-exercise-card]:not([data-completed])",
+  window.Sortable?.create(queue, {
+    draggable: "li:has(.drag-handle)",
     handle: ".drag-handle",
     animation: 150,
     ghostClass: "opacity-40",
     onStart() {
       dragging = true;
+      queue.dataset.dragging = "";
     },
-    onEnd: finishDrag,
+    onEnd() {
+      delete queue.dataset.dragging;
+      showOrder(Array.from(queue.children, item => queueCards.get(item)));
+      finishDrag();
+      queue.dispatchEvent(new Event("reordered"));
+    },
   });
 }
 
@@ -459,7 +463,7 @@ function initializeRating(form) {
 
 function initializeTraining() {
   const dock = document.querySelector(".session-dock");
-  const current = document.getElementById("current-exercise");
+  const next = document.getElementById("up-next");
   const log = document.getElementById("log-effort");
   const order = document.getElementById("session-order");
   const progress = document.getElementById("session-progress");
@@ -488,107 +492,240 @@ function initializeTraining() {
     }
   }, true);
 
-  function update() {
-    const efforts = Array.from(exerciseList.querySelectorAll(effortSelector));
-    const remaining = efforts.filter(row => !row.hasAttribute("data-completed"));
-    progress.max = efforts.length || 1;
-    progress.value = efforts.length - remaining.length;
-    if (!remaining.includes(selected)) selected = remaining[0];
-    const active = selected?.closest("[data-exercise-card]");
-    order.replaceChildren(...exerciseCards().map(card => {
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      link.href = "#" + card.id;
-      if (active === card) link.setAttribute("aria-current", "step");
-      link.setAttribute("aria-label", "Jump to " + card.dataset.name);
-      link.addEventListener("click", event => {
-        event.preventDefault();
-        card.scrollIntoView();
-        selected = remaining.find(row => card.contains(row));
-        card.tabIndex = -1;
-        card.focus({preventScroll: true});
-        update();
-      });
-      link.textContent = (card.hasAttribute("data-completed") ? "✓ " : "") + card.dataset.name;
-      item.append(link);
-      if (!card.hasAttribute("data-completed") && card.previousElementSibling) {
+  let active;
+  const dialog = document.getElementById("order-dialog");
+  const lineup = document.getElementById("session-lineup");
+  const reorder = document.getElementById("reorder");
+  const review = document.getElementById("session-end");
+  for (const button of document.querySelectorAll("[data-review]")) {
+    button.addEventListener("click", () => {
+      button.closest("dialog")?.close();
+      review.showModal();
+      document.getElementById("session-notes").focus();
+    });
+  }
+  review.querySelector('[type=button]').addEventListener("click", () => review.close());
+  dock.querySelector(".order-link").addEventListener("click", () => {
+    dialog.append(lineup);
+    dialog.showModal();
+  });
+  document.getElementById("close-order").onclick = () => dialog.close();
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    document.querySelector(".queue-home").append(lineup);
+    setReordering(false);
+  });
+  function setReordering(enabled) {
+    reorder.setAttribute("aria-pressed", String(enabled));
+    reorder.textContent = enabled ? "Done" : "Reorder";
+    reorder.setAttribute("aria-label", reorder.textContent);
+  }
+  setReordering(false);
+  reorder.onclick = () => setReordering(reorder.getAttribute("aria-pressed") !== "true");
+  const completed = row => row.hasAttribute("data-completed");
+  const unfinished = row => !completed(row);
+  const number = value => String(value).padStart(2, "0");
+
+  function jump(card, effort = null) {
+    dialog.close();
+    active = card;
+    selected = effort;
+    update();
+    card.tabIndex = -1;
+    card.focus({preventScroll: true});
+    window.scrollTo(0, 0);
+  }
+
+  function queueItem(card, index, cards) {
+    const item = document.createElement("li");
+    queueCards.set(item, card);
+    const sets = new Map();
+    for (const row of card.querySelectorAll(setRowSelector)) {
+      const key = row.dataset.setNumber;
+      sets.set(key, (sets.get(key) ?? true) && completed(row));
+    }
+    const link = document.createElement("a");
+    link.href = "#" + card.id;
+    if (active === card) link.setAttribute("aria-current", "step");
+    link.setAttribute("aria-label", "Jump to " + card.dataset.name);
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      jump(card);
+    });
+    const badge = document.createElement("span");
+    badge.textContent = completed(card) ? "✓" : number(index + 1);
+    const title = document.createElement("b");
+    title.textContent = card.dataset.name;
+    const subtitle = document.createElement("small");
+    subtitle.textContent = sets.size
+      ? [...sets.values()].filter(Boolean).length + " / " + sets.size + " sets"
+      : completed(card) ? "Completed" : card.querySelector(cardioFormSelector) ? "Cardio" : "Choose";
+    title.append(subtitle);
+    link.append(badge, title);
+    item.append(link);
+    if (!completed(card)) {
+      const handle = document.createElement("span");
+      handle.className = "drag-handle";
+      handle.title = "Drag to reorder";
+      handle.textContent = "⠿";
+      item.append(handle);
+      for (const direction of ["up", "down"]) {
+        const neighbor = cards[index + (direction === "up" ? -1 : 1)];
+        if (!neighbor || completed(neighbor)) continue;
         const move = document.createElement("button");
         move.type = "button";
-        move.dataset.moveUp = card.id;
-        move.setAttribute("aria-label", "Move " + card.dataset.name + " up");
-        move.textContent = "↑";
+        move.dataset.move = direction;
+        move.setAttribute("aria-label", "Move " + card.dataset.name + " " + direction);
+        move.textContent = direction === "up" ? "↑" : "↓";
         item.append(move);
       }
-      return item;
-    }));
+    }
+    return item;
+  }
+
+  function renderQueue(cards) {
+    if (order.hasAttribute("data-dragging")) return;
+    const focused = document.activeElement;
+    const card = queueCards.get(focused.closest("li"));
+    const items = cards.map(queueItem);
+    order.replaceChildren(...items);
+    if (!card) return;
+    const item = items[cards.indexOf(card)];
+    const direction = focused.dataset.move;
+    const move = direction && item.querySelector(`[data-move="${direction}"]`);
+    (move || item.querySelector("a")).focus({preventScroll: true});
+  }
+
+  function update() {
+    const cards = exerciseCards();
+    const efforts = Array.from(exerciseList.querySelectorAll(effortSelector));
+    const remaining = efforts.filter(unfinished);
+    progress.max = efforts.length || 1;
+    progress.value = efforts.length - remaining.length;
+    document.getElementById("all-logged").hidden = !cards.length || cards.some(unfinished);
+    active ??= cards.find(unfinished) || cards[0];
+    if (!active?.contains(selected)) {
+      const rows = efforts.filter(row => active?.contains(row));
+      selected = rows.find(unfinished) || rows[0];
+    }
+    // Number completed exercises first, even though the queue locks them at the end.
+    const done = cards.filter(completed);
+    [...done, ...cards.filter(unfinished)].forEach((card, index) => {
+      card.hidden = card !== active;
+      card.querySelector(".exercise-count").textContent =
+        "Exercise " + number(index + 1) + " / " + number(cards.length);
+    });
+    for (const row of efforts) row.hidden = row !== selected;
+    renderQueue(cards);
+    lineup.querySelector("h2 span").textContent = done.length + "/" + cards.length;
     for (const link of exerciseList.querySelectorAll(".set-strip button")) {
       const row = document.getElementById(link.getAttribute("aria-controls"));
       if (row === selected) link.setAttribute("aria-current", "step");
       else link.removeAttribute("aria-current");
-      link.toggleAttribute("data-done", row.hasAttribute("data-completed"));
+      link.toggleAttribute("data-done", completed(row));
       link.setAttribute("aria-label", "Go to set " + link.textContent.trim() +
-        (row.hasAttribute("data-completed") ? ", completed" : ""));
+        (completed(row) ? ", completed" : ""));
     }
-    current.textContent = active?.dataset.name || "All done";
-    current.setAttribute("aria-label", "Show " + current.textContent);
-    current.href = active ? "#" + active.id : "#session-end";
-    const holdAction = selected?.querySelector("[data-hold-timer]:not([hidden]) [data-timer-action]:not([hidden])");
-    const timing = holdAction && holdAction.dataset.timerAction !== "start";
-    log.textContent = timing ? "Show hold" : !selected ? "Review" :
-      selected.matches(setRowSelector) ? "Log set " + selected.dataset.setNumber + (selected.dataset.side ? " · " + selected.dataset.side : "") :
-      selected.matches(cardioFormSelector) ? "Log cardio" : "Choose";
+    const index = cards.indexOf(active);
+    const upcoming = cards.slice(index + 1).find(unfinished) || cards.slice(0, index).find(unfinished);
+    next.hidden = !upcoming;
+    if (upcoming) {
+      const name = document.createElement("b");
+      name.textContent = upcoming.dataset.name;
+      const label = document.createElement("span");
+      label.append("Up next", name);
+      next.replaceChildren(label);
+      const anatomy = upcoming.querySelector(".live-anatomy");
+      if (anatomy) next.prepend(anatomy.cloneNode(true));
+      next.onclick = () => jump(upcoming);
+    }
+    const resume = document.getElementById("running-effort");
+    const running = exerciseList.querySelector('[data-state=running]:not([hidden])');
+    const timedCard = running?.closest("[data-exercise-card]");
+    const timedRow = running?.closest(setRowSelector) || timedCard?.querySelector(cardioFormSelector);
+    resume.hidden = !running || timedRow === selected;
+    if (!resume.hidden) {
+      resume.textContent = "Timer running · " + timedCard.dataset.name;
+      resume.onclick = () => jump(timedCard, timedRow);
+    }
+    updateAction();
     dock.hidden = false;
+  }
+
+  function updateAction() {
+    const action = selected?.querySelector("[data-set-action], [data-cardio-action]");
+    const side = selected?.dataset.side;
+    log.textContent = !selected ? "Review" :
+      !action ? (next.hidden ? "Choose" : "Decide later") :
+      action.hidden ? "Review" :
+      action.disabled ? (selected.querySelector("[data-state=running]") ? "Stop & review" : "Show hold") :
+      completed(selected) || action.textContent === "Retry" ? (action.getAttribute("aria-label") || action.textContent.trim()) :
+      selected.matches(setRowSelector) ? "Log set " + selected.dataset.setNumber :
+      "Log cardio";
+    if (side) log.textContent += " · " + side;
+    log.setAttribute("aria-label", log.textContent);
+    if (action?.getAttribute("aria-disabled") === "true") log.setAttribute("aria-disabled", "true");
+    else log.removeAttribute("aria-disabled");
   }
 
   exerciseList.addEventListener("click", event => {
     const link = event.target.closest(".set-strip button");
     if (!link) return;
-    event.preventDefault();
-    const row = document.getElementById(link.getAttribute("aria-controls"));
-    row.scrollIntoView({block: "center"});
-    row.querySelector("[data-set-action]").focus({preventScroll: true});
+    selected = document.getElementById(link.getAttribute("aria-controls"));
+    update();
   });
   exerciseList.addEventListener("hold-state", event => {
     if (event.detail === "running" || (event.detail === "paused" && !selected?.querySelector("[data-timer-action=pause]:not([hidden])"))) {
+      active = event.target.closest("[data-exercise-card]");
       selected = event.target;
     }
     update();
   });
   exerciseList.addEventListener("cardio-running", event => {
-    selected = event.target.querySelector(cardioFormSelector);
+    active = event.target;
+    selected = active.querySelector(cardioFormSelector);
     update();
   });
-  exerciseList.addEventListener("focusin", event => {
-    const row = event.target.closest(effortSelector);
-    if (row && !row.hasAttribute("data-completed")) {
-      selected = row;
-      update();
-    }
-  });
-  log.addEventListener("click", () => {
+  log.addEventListener("click", event => {
+    if (event.detail > 1) return;
     const button = selected?.querySelector("[data-set-action], [data-cardio-action]");
-    if (!button) return current.click();
+    if (log.hasAttribute("aria-disabled")) return;
+    if (!selected || button?.hidden) return review.showModal();
+    if (!button && !next.hidden) return next.click();
+    if (!button) return selected.querySelector("button")?.focus();
     if (button.disabled) {
-      const control = selected.querySelector("[data-hold-timer]:not([hidden]) [data-timer-action]:not([hidden])");
-      if (control) {
-        control.scrollIntoView({block: "center"});
-        control.focus({preventScroll: true});
+      const stop = selected.querySelector("[data-state=running] [data-timer-action=stop]");
+      if (stop) {
+        stop.focus();
+        stop.click();
+      } else {
+        selected.querySelector("[data-timer-action]:not([hidden])")?.focus();
       }
       return;
     }
-    const bounds = button.getBoundingClientRect();
-    if (bounds.bottom <= 0 || bounds.top >= dock.getBoundingClientRect().top) {
-      selected.scrollIntoView({block: "center"});
-      return;
-    }
     button.click();
+    updateAction();
   });
-  new MutationObserver(() => {
-    if (!exerciseList.contains(document.activeElement)) selected = null;
+  order.addEventListener("reordered", update);
+  new MutationObserver(update).observe(exerciseList, {childList: true});
+  new MutationObserver(records => {
+    if (records.some(record => record.target === selected &&
+        record.attributeName === "data-completed" && record.oldValue === null)) {
+      const focused = document.activeElement;
+      const follow = focused === log || focused === document.body || active.contains(focused);
+      if (completed(active)) {
+        active = exerciseCards().find(unfinished) || active;
+        active.tabIndex = -1;
+        active.hidden = false;
+        if (follow) active.focus({preventScroll:true});
+      }
+      selected = null;
+      if (follow) window.scrollTo(0, 0);
+    }
     update();
-  }).observe(exerciseList, {childList: true});
-  new MutationObserver(update).observe(exerciseList, {
-    subtree: true, attributeFilter: ["data-completed", "data-exercise-id"],
+  }).observe(exerciseList, {
+    subtree: true, attributeOldValue: true,
+    attributeFilter: ["data-completed", "data-exercise-id", "aria-disabled", "data-state"],
   });
   update();
 }

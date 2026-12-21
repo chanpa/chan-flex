@@ -2,12 +2,11 @@
   const byId = (id) => document.getElementById(id);
   const form = byId("program-draft"),
     fields = form.elements;
-  const picker = byId("picker"),
-    search = picker.querySelector("input"),
-    preview = byId("template-preview");
   const dialog = byId("child-editor"),
     frame = dialog.querySelector("iframe");
-  let rows = [],
+  const undo = byId("undo");
+  const folded = new WeakSet();
+  let rows = JSON.parse(byId("existing-placements")?.dataset.rows || "[]"),
     editing = null;
 
   function summary() {
@@ -19,12 +18,19 @@
       .querySelector("header")
       .style.setProperty("--art", "var(--cover-" + fields.cover.value + ")");
     byId("count").textContent = n;
+    const rest = Number(fields.rest_days.value);
+    byId("recovery-preview").textContent = !fields.rest_days.validity.valid
+      ? ""
+      : rest
+        ? "After a Regular Workout, allow " +
+          rest +
+          (rest === 1 ? " full rest day." : " full rest days.")
+        : "No delay between sessions.";
+    const duration = weeks
+      ? weeks + (weeks === "1" ? " week" : " weeks")
+      : "Open-ended";
     byId("summary").textContent =
-      n +
-      " workout" +
-      (n === 1 ? "" : "s") +
-      " · " +
-      (weeks ? weeks + " weeks" : "Open-ended");
+      duration + " · " + n + (n === 1 ? " workout" : " workouts");
   }
   form.oninput = summary;
   function showRows() {
@@ -35,18 +41,31 @@
     rows.forEach((row, i) => {
       const el = byId("placement").content.firstElementChild.cloneNode(true);
       const get = (selector) => el.querySelector(selector);
+      el.style.setProperty("--art", "var(--cover-" + (row.cover || 0) + ")");
+      el.open = !folded.has(row);
+      el.ontoggle = () => {
+        if (el.isConnected) el.open ? folded.delete(row) : folded.add(row);
+      };
       get("strong").textContent = i + 1 + " · " + row.name;
       function move(to) {
         rows.splice(i, 1);
         rows.splice(to, 0, row);
         showRows();
-        list.children[to].querySelector("select").focus();
+        list.children[to].querySelector("summary").focus();
       }
       get("[data-up]").disabled = i === 0;
       get("[data-down]").disabled = i === rows.length - 1;
       get("[data-up]").onclick = () => move(i - 1);
       get("[data-down]").onclick = () => move(i + 1);
       get("[data-remove]").onclick = () => {
+        undo.hidden = false;
+        undo.onclick = () => {
+          rows.splice(i, 0, row);
+          undo.hidden = true;
+          showRows();
+          list.children[i].querySelector("summary").focus();
+        };
+        undo.focus();
         rows.splice(i, 1);
         showRows();
       };
@@ -58,7 +77,8 @@
       role.onchange = () => {
         row.role = role.value;
         get("fieldset").hidden = row.role !== "regular";
-        get("[data-reminder]").hidden = every.disabled = row.role === "regular";
+        get("[data-reminder]").hidden = every.disabled =
+          !!row.existing || row.role === "regular";
       };
       role.onchange();
       every.value = row.every || "";
@@ -105,75 +125,86 @@
     showRows();
   });
 
-  function source(library) {
-    byId("library").hidden = !library;
-    byId("discover").hidden = library;
-    byId("library-tab").setAttribute("aria-pressed", library);
-    byId("discover-tab").setAttribute("aria-pressed", !library);
+  function workouts(source, scope, query) {
+    const selector = source === "Library" ? "[data-library]" : "[data-listing]";
+    const options = byId("workout-options").content.querySelectorAll(selector);
+    const items = [];
+    for (const option of options) {
+      const { library, listing, name, revision, role } = option.dataset;
+      const detail = option.textContent.trim();
+      if (!(name + " " + detail).toLowerCase().includes(query.toLowerCase()))
+        continue;
+      const image = document.createElement("span");
+      image.style.backgroundImage = option.style.backgroundImage;
+      items.push({
+        key: source + (library || listing),
+        name,
+        detail,
+        image,
+        item: {
+          name,
+          cover: option.dataset.cover,
+          revision,
+          role: role || "regular",
+          ...(library ? { library_id: library } : { listing_id: listing }),
+        },
+      });
+    }
+    return { items, total: items.length };
   }
-  byId("library-tab").onclick = () => source(true);
-  byId("discover-tab").onclick = () => source(false);
-  search.oninput = () => {
-    for (const result of picker.querySelectorAll(".draft-result"))
-      result.hidden = !result.textContent
-        .toLowerCase()
-        .includes(search.value.trim().toLowerCase());
-  };
-  function choose(program) {
-    search.hidden = false;
-    search.value = "";
-    search.oninput();
-    byId("program-list").hidden = !program;
-    byId("workout-list").hidden = program;
-    preview.replaceChildren();
-    source(true);
-    picker.showModal();
-    search.focus();
-  }
-  byId("add").onclick = () => choose(false);
-  byId("templates").onclick = () => choose(true);
-  byId("workout-list").onclick = (event) => {
-    const { library, listing, name, revision } = event.target.dataset;
-    if (!library && !listing) return;
-    rows.push({
-      name,
-      revision,
-      role: "regular",
-      ...(library ? { library_id: library } : { listing_id: listing }),
+  byId("add").onclick = () =>
+    draftPicker("workout", workouts, (items) => {
+      const first = rows.length;
+      rows.push(...items);
+      showRows();
+      byId("placements").children[first].querySelector("select").focus();
     });
-    picker.close();
-    showRows();
-  };
-  byId("program-list").onclick = (event) => {
-    const id = event.target.dataset.program;
-    if (!id) return;
-    openDraftTemplate(event.target, "/programs/templates/", id, () => {
-      const data = preview.querySelector("[data-snapshot]").dataset;
+  if (byId("templates"))
+    templatePicker("/programs/templates/", (id, data) => {
+      const previous = Object.fromEntries(new FormData(form));
+      const placements = rows;
       const snapshot = JSON.parse(data.snapshot);
-      byId("replace").onclick = () => {
-        form.reset();
-        fields.program_template.value = id;
-        fields.program_revision.value = data.revision;
-        for (const key of [
-          "description",
-          "duration_weeks",
-          "progression",
-          "rest_days",
-        ])
-          fields[key].value = snapshot[key] ?? "";
-        fields.name.value = (snapshot.name + " copy").slice(0, 100);
-        fields.cover.value = snapshot.cover || "0";
-        rows = snapshot.workouts.map((item, index) => ({
-          index: String(index),
-          name: item.name,
-          role: item.role || "regular",
-        }));
-        picker.close();
+      form.reset();
+      undo.hidden = true;
+      fields.program_template.value = id;
+      fields.program_revision.value = data.revision;
+      for (const key of [
+        "description",
+        "duration_weeks",
+        "progression",
+        "rest_days",
+        "setup",
+      ])
+        fields[key].value = snapshot[key] ?? "";
+      fields.name.value = (snapshot.name + " copy").slice(0, 100);
+      fields.cover.value = snapshot.cover || "0";
+      rows = snapshot.workouts.map((item, index) => ({
+        index: String(index),
+        name: item.name,
+        cover: String(item.cover || 0),
+        role: item.role || "regular",
+        days: item.days || [],
+        every: item.every || "",
+      }));
+      showRows();
+      fields.name.focus();
+      return () => {
+        for (const [key, value] of Object.entries(previous))
+          fields[key].value = value;
+        rows = placements;
+        undo.hidden = true;
         showRows();
         fields.name.focus();
       };
     });
-  };
+  form.addEventListener(
+    "invalid",
+    (event) => {
+      const section = event.target.closest("details");
+      if (section) section.open = true;
+    },
+    true,
+  );
   form.onsubmit = async (event) => {
     event.preventDefault();
     const save = form.querySelector("button[type=submit]");

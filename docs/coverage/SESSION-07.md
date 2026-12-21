@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_choice_during_drag_keeps_order_editable` receives a choice before drop, checks the chosen ID in the order request, moves it by keyboard and verifies the saved order on reload. `test_queue_counts_both_sides_as_one_set` checks 0/1 after one side and 1/1 after both, including reload. `test_active_workout_logs_set_and_finishes_session` checks Exercise 02 after advancing and 01 when correcting the first Exercise.
+
+`test_focused_training` jumps to another Exercise using Order at both widths. `test_active_session_saves_rapid_moves_in_order` drags queue entries and checks saved order or rollback with draft and focus retained.
+
 `test_move_unfinished_by_keyboard` opens Order at 390 px and moves Back Squat ahead of Bench Press with Enter. Reload shows Back Squat as the current Exercise.
 
 For #348, the [hosted drag failure](https://github.com/chanpa/chan-flex/actions/runs/50647206802/job/156280480415)

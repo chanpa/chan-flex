@@ -12,7 +12,9 @@
 
 {% macro card(item,name,source,author,suffix,art=none,cover=none) %}
     <article class="catalog-tile">
-        <a href="{{ request.url.path }}/{{ item.id }}{{ suffix }}">
+        <a
+            href="{{ "/discover/programs" if request.url.path == "/discover" else request.url.path }}/{{ item.id }}{{ suffix }}"
+        >
             <div
                 class="catalog-art {% if art %}is-exercise{% endif %}"
                 style="--art:var(--cover-{{ cover if cover is not none else item.id.encode()|sum % 6 }})"

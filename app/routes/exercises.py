@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.db.models import User, CommunityReport, Exercise
 from app.db.models.exercise import (
+    ExerciseCopy,
     ExerciseMuscle,
     SavedExercise,
     ActivityType,
@@ -43,22 +44,14 @@ from app.services.equipment import (
     describe_requirements,
     parse_requirements,
 )
+from app.services.exercise_revisions import reviewed_exercise
 from app.services.exercise_publication import publication, Release
 from app.services.user_writes import lock_user_writes
-from app.services.muscles import MUSCLE_ROLE_COLORS
+from app.services.muscles import MUSCLE_ROLE_COLORS, muscle_palette
 from app.services.workout_views import workout_exercise_selection
 
 router = APIRouter(prefix="/exercises", tags=["exercises"])
 catalog_router = APIRouter(prefix="/discover", tags=["discover"])
-
-
-def _muscle_palette(exercise):
-    muscle_colors = {muscle.value: "#ffffff" for muscle in MuscleGroup}
-    for exercise_muscle in exercise.muscles:
-        muscle_colors[exercise_muscle.muscle.value] = MUSCLE_ROLE_COLORS[
-            exercise_muscle.role
-        ]
-    return muscle_colors
 
 
 def _equipment_context(selected):
@@ -118,7 +111,7 @@ async def list_exercises(
     filters: ExerciseFilters = Depends(),
     archived: bool = Query(False, include_in_schema=False),
     offset: int = Query(0, ge=0),
-    limit: int = Query(9, ge=1, le=100),
+    limit: int = Query(12, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
@@ -138,6 +131,8 @@ async def list_exercises(
         offset=offset,
         limit=limit,
     )
+    if not personal and request.query_params.get("count_only") == "true":
+        return JSONResponse({"count": total})
     return render(
         request=request,
         template="exercises/list.html" if personal else "exercises/discover.html",
@@ -151,7 +146,7 @@ async def list_exercises(
                     )
                 )
             ),
-            "muscle_palette": _muscle_palette,
+            "muscle_palette": muscle_palette,
             "personal": personal,
             "archived": personal and archived,
             "exercises": exercises,
@@ -180,13 +175,36 @@ async def list_exercises(
 
 @router.get("/search", response_class=JSONResponse)
 async def search_exercises(
+    collection: Literal["Library", "Discover"] | None = None,
+    holds: bool = False,
+    offset: int = Query(0, ge=0),
     q: str = Query(default="", min_length=0),
     exercise_type: ExerciseType | None = Query(None, alias="type"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     filters = ExerciseFilters(search=q, type=exercise_type)
-    exercises = await ExerciseRepository(db).quick_matches(filters, current_user.id)
+    repo = ExerciseRepository(db)
+    if collection:
+        filters.timed = holds
+        matches, total = await repo.get_all(
+            filters,
+            owner_id=current_user.id if collection == "Library" else None,
+            offset=offset,
+        )
+        return {
+            "total": total,
+            "items": [
+                {
+                    **_picker_option(ex),
+                    "colors": {
+                        m.muscle.value: MUSCLE_ROLE_COLORS[m.role] for m in ex.muscles
+                    },
+                }
+                for ex in matches
+            ],
+        }
+    exercises = await repo.quick_matches(filters, current_user.id)
     return [_picker_option(e) for e in exercises]
 
 
@@ -243,7 +261,7 @@ async def exercise_collection(
         {
             "destination": "Saved" if saved else "Published",
             "content_type": "Exercises",
-            "muscle_palette": _muscle_palette,
+            "muscle_palette": muscle_palette,
             "movements": [
                 item
                 for item in await db.scalars(query)
@@ -272,6 +290,87 @@ async def get_exercise(
     return _detail(
         request, current_user, exercise, listing=await publication(db, exercise.id)
     )
+
+
+async def _existing_copy(db, user_id, listing_id):
+    return await db.scalar(
+        select(Exercise)
+        .join(ExerciseCopy, ExerciseCopy.exercise_id == Exercise.id)
+        .where(
+            ExerciseCopy.user_id == user_id,
+            ExerciseCopy.listing_id == listing_id,
+            Exercise.created_by == user_id,
+            ~Exercise.is_shared,
+        )
+    )
+
+
+@catalog_router.post("/exercises/{exercise_id}/copy")
+async def copy_exercise(
+    request: Request,
+    exercise_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    await lock_user_writes(db, current_user.id)
+    source = await db.scalar(
+        select(Exercise)
+        .options(selectinload(Exercise.muscles))
+        .where(Exercise.id == exercise_id, Exercise.is_shared, ~Exercise.is_archived)
+        .with_for_update()
+    )
+    if not source:
+        raise HTTPException(404, "Exercise not found")
+    if source.created_by == current_user.id and source.source_id:
+        return RedirectResponse(f"/exercises/{source.source_id}", 303)
+    if existing := await _existing_copy(db, current_user.id, exercise_id):
+        return RedirectResponse(f"/exercises/{existing.id}", 303)
+    revision = reviewed_exercise(source)["revision"]
+    if form.get("revision") != revision:
+        raise HTTPException(
+            409, "Exercise changed. Review the current Exercise before copying."
+        )
+    # A simultaneous manual creation may reserve the same name. The repository
+    # claims it atomically, including names still held by archived Exercises.
+    repo = ExerciseRepository(db)
+    name = source.name
+    number = 1
+    while True:
+        private_id = await repo.create(
+            {
+                "name": name,
+                "description": source.description,
+                "instructions": source.instructions,
+                "video_url": source.video_url,
+                "exercise_type": source.exercise_type,
+                "strength_unit": source.strength_unit,
+                "category": source.category,
+                "activity_type": source.activity_type,
+                "supported_measurements": source.supported_measurements,
+                "equipment": source.equipment,
+                "requirements": source.requirements,
+                "muscles": [
+                    {"muscle": m.muscle, "role": m.role} for m in source.muscles
+                ],
+            },
+            user_id=current_user.id,
+        )
+        if private_id:
+            break
+        suffix = " (copy)" if number == 1 else f" (copy {number})"
+        name = source.name[: 100 - len(suffix)] + suffix
+        number += 1
+    db.add(
+        ExerciseCopy(
+            user_id=current_user.id,
+            listing_id=source.id,
+            exercise_id=private_id,
+            revision=revision,
+        )
+    )
+    await db.commit()
+    return RedirectResponse(f"/exercises/{private_id}", 303)
 
 
 @catalog_router.get("/exercises/{exercise_id}", response_class=HTMLResponse)
@@ -304,6 +403,7 @@ async def preview_exercise(
         request,
         current_user,
         exercise,
+        private_copy=await _existing_copy(db, *key),
         saved=await db.get(SavedExercise, key),
         reported=exercise.revisions
         and await has_report(db, *key, exercise.revision_number),
@@ -324,6 +424,7 @@ def _detail(
     draft=None,
     edit_error=None,
     uninstalled=False,
+    private_copy=None,
 ):
     from_published = (
         request.query_params.get("from_published") == "true"
@@ -335,7 +436,7 @@ def _detail(
         selected = (
             [NONE] if exercise.requirements == [] else exercise.requirements or []
         )
-    muscle_colors = _muscle_palette(exercise)
+    muscle_colors = muscle_palette(exercise)
     supported_measurements = [
         measurement_display(measurement, exercise.activity_type)
         for measurement in exercise_supported_measurements(
@@ -350,6 +451,10 @@ def _detail(
         context={
             "exercise": exercise,
             "uninstalled": uninstalled,
+            "private_copy": private_copy,
+            "copy_revision": reviewed_exercise(exercise)["revision"]
+            if exercise.is_shared and not uninstalled
+            else None,
             "listing": listing,
             "from_published": from_published,
             "saved": saved,

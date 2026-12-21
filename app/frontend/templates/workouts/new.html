@@ -1,16 +1,20 @@
 {% extends "base.html" %}
 {% from "components/collections.html" import plan_breadcrumb %}
-{% block title %}New Workout — {{ program.name if program else "Workouts" }}{% endblock %}
+{% block title %}
+    {{ "Edit Workout" if editing else "New Workout" }}
+    — {{ program.name if program else "Workouts" }}
+{% endblock %}
 
 {% block content %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
-    {% set cover=form.cover|default(0)|int %}
+    {% if editing %}{% set parent = collection ~ "/" ~ editing.id %}{% endif %}
+    {% set cover=form.cover|default(1)|int %}
     <div class="workout-builder {% if nested %}nested-builder{% endif %}">
         <div class="flex justify-between gap-3 items-center mb-5">
             {% if nested %}
                 <span>Program / Workout</span>
             {% else %}
-                {{ plan_breadcrumb(program,"New Workout",parent) }}
+                {{ plan_breadcrumb(program,"Edit Workout" if editing else "New Workout", "/programs/" ~ program.id if program else "/workouts") }}
             {% endif %}
             <button
                 type="button"
@@ -23,10 +27,22 @@
         <form
             id="workout-draft"
             method="post"
-            action="{{ collection }}"
+            action="{{ parent ~ '/draft' if editing else collection }}"
             data-measurements="{{ measurements|default({})|tojson|forceescape }}"
         >
             <input type="hidden" name="draft_id" value="{{ draft_id }}" />
+            {% if editing %}
+                <input
+                    type="hidden"
+                    name="edit_revision"
+                    value="{{ edit_revision }}"
+                />
+                <input
+                    type="hidden"
+                    id="existing-choices"
+                    value="{{ choices|tojson|forceescape }}"
+                />
+            {% endif %}
             <header class="draft-hero">
                 <p class="tag">
                     {{ "Program workout" if program or nested else "Standalone workout" }}
@@ -66,6 +82,27 @@
                         <span class="text-muted" id="exercise-count">0</span>
                     </h2>
                     <button
+                        id="toggle-targets"
+                        type="button"
+                        hidden
+                        class="accent-text"
+                        aria-label="Collapse targets"
+                    >
+                        <svg
+                            width="20"
+                            height="20"
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12"
+                            />
+                        </svg>
+                    </button>
+                    <button
                         class="btn-primary"
                         type="button"
                         id="add-choice"
@@ -75,7 +112,20 @@
                     </button>
                 </div>
                 <div class="draft-empty">
-                    <span aria-hidden="true">＋</span
+                    <svg
+                        aria-hidden="true"
+                        width="28"
+                        height="28"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path
+                            d="M3 14l7 7M4 11l9 9M11 4l9 9M14 3l7 7M9 15l6-6M3 21l2-2M19 5l2-2"
+                        /></svg
                     ><strong>Choose your first exercise</strong>
                     <p class="text-muted">
                         Mix strength, timed holds and cardio in training order.
@@ -84,7 +134,7 @@
                 <div id="positions"></div>
             </section>
         </form>
-        {% if program %}
+        {% if program and not editing %}
             <aside
                 class="lg:col-span-2 min-w-0 border border-theme p-5 sm:p-6 space-y-6"
             >
@@ -173,53 +223,27 @@
                 <a class="btn-ghost" href="{{ parent }}">Cancel</a>
             {% endif %}
             <button class="btn-primary" type="submit" form="workout-draft">
-                {{ "Keep in draft" if nested else "Create Workout" }}
+                {{ "Keep in draft" if nested else "Save Workout" if editing else "Create Workout" }}
             </button>
         </footer>
     </div>
-    <dialog
-        class="draft-picker"
-        id="choose-template"
-        aria-label="Workout templates"
-    >
-        <button class="btn-ghost" onclick="this.closest('dialog').close()">
-            Cancel
-        </button>
-        <div id="template-list">
-            <h2 class="display text-2xl my-4">Use a template</h2>
-            {% for item in templates %}
-                <button
-                    type="button"
-                    class="draft-result"
-                    data-template="{{ item.id }}"
-                >
-                    Preview {{ item.snapshot.workouts[0].name }} ·
-                    {{ item.snapshot.display_name }}
-                </button>
-            {% else %}
-                No templates available.
-            {% endfor %}
-        </div>
-        <div id="template-preview"></div>
-    </dialog>
-    <dialog class="draft-picker" id="choose-exercise" aria-label="Exercises">
-        <div class="flex gap-2 items-center justify-between mb-4">
-            <button class="btn-ghost" onclick="this.closest('dialog').close()">
-                Cancel
-            </button>
-            <button type="button" id="private-choice" class="accent-text">
-                New private Exercise
-            </button>
-        </div>
-        <input
-            class="input-field"
-            aria-label="Search Exercises"
-            placeholder="Search Exercises"
-            type="search"
-            autofocus
-        />
-        <div id="draft-results"></div>
-    </dialog>
+    {% with plans=false %}{% include "components/template_picker.html" %}{% endwith %}
+    {% set kind="Exercises" %}
+    {% include "components/draft_picker.html" %}
+    <template id="muscle-thumbnail">
+        {% with thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
+    </template>
+    <template id="cardio-thumbnail">
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+        >
+            <path d="M1 12h5l4-9 4 18 4-9h5" />
+        </svg>
+    </template>
     {% include "exercises/_picker.html" %}
     {% include "components/preview.html" %}
     <script src="/static/workout-draft.js?v={{ asset_versions['workout-draft.js'] }}"></script>

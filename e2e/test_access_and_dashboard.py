@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+from browser_helpers import signed_in_page
 from playwright.async_api import expect
 
 from app.services.timezones import local_today
@@ -71,6 +72,7 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
     await expect(page.locator("html")).to_have_class("light")
     await page.set_viewport_size({"width": 390, "height": 844})
     await (await open_account_theme_switch(page)).click()
+    await page.keyboard.press("Escape")
     mobile_menu = page.get_by_role("navigation", name="Main")
     for link in await mobile_menu.get_by_role("link").all():
         bounds = await link.bounding_box()
@@ -132,7 +134,16 @@ async def test_dashboard_shortcuts_and_empty_state(browser, browser_app, width):
     await expect(stats).to_contain_text("Workout")
     await expect(stats).to_contain_text("Exercises")
     await expect(stats.locator("b").nth(0)).to_have_text("1")
-    await expect(stats.locator("b").nth(1)).to_have_text("1")
+    # The seeded placement and shared exercises are not Library items.
+    await expect(stats.locator("b")).to_have_text(["1", "0", "0"])
+    for index, path in enumerate(("/programs/mine", "/workouts", "/exercises")):
+        await expect(stats.get_by_role("link").nth(index)).to_have_attribute(
+            "href", path
+        )
+    await expect(active).to_contain_text("Browser Test Program")
+    clock = active.locator("time")
+    await expect(clock).to_be_visible()
+    await expect(clock).not_to_have_text(await clock.inner_text())
     await expect(page.get_by_role("link", name="Browser Test Program")).to_be_visible()
     await expect(
         page.get_by_role("link", name="Browser Test Workout", exact=True)
@@ -312,9 +323,11 @@ async def test_theme_and_account_keyboard_navigation(browser, browser_app, width
     await page.get_by_role("button", name="Switch to light mode").click()
     await expect(zone).to_have_value("Asia/Tokyo")
     await trigger.press("Enter")
-    await expect(page.get_by_role("button", name="Switch to dark mode")).to_have_count(
-        2
-    )
+    await expect(
+        page.get_by_role("dialog").get_by_role("button", name="Switch to dark mode")
+    ).to_be_visible()
+    await page.keyboard.press("Escape")
+    await expect(page.get_by_role("button", name="Switch to dark mode")).to_be_visible()
     await page.reload()
     await expect(page.locator("body")).to_have_css(
         "background-color", "rgb(241, 244, 241)"
@@ -326,4 +339,56 @@ async def test_theme_and_account_keyboard_navigation(browser, browser_app, width
     await expect(page.locator("body")).to_have_css(
         "background-color", "rgb(241, 244, 241)"
     )
+    await page.context.close()
+
+
+async def test_featured_workout_and_current_schedule(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.request.post(
+        f"{base}/sessions/{browser_app['active_session_id']}/abandon"
+    )
+    await page.goto(base)
+    card = page.get_by_role("article", name="Browser Test Program")
+    preview = card.get_by_role("link", name="Preview")
+    await expect(preview).to_have_attribute(
+        "href",
+        f"/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}",
+    )
+    await expect(card).to_contain_text("3 sets")
+    await expect(card).to_contain_text("~3 min")
+    assert (await preview.bounding_box())["y"] < (
+        await card.locator("header").bounding_box()
+    )["y"]
+    await page.goto(base + "/programs")
+    await card.get_by_role("link", name="Schedule", exact=True).click()
+    sheet = page.get_by_role("dialog", name="Weekly schedule")
+    await expect(sheet).to_be_visible()
+    await sheet.get_by_label("Monday").select_option(label="Browser Test Workout")
+    await sheet.get_by_role("button", name="Save schedule").click()
+    await expect(page).to_have_url(base + "/programs")
+    await card.get_by_label("Monday, Browser Test Workout").click()
+    await expect(sheet.get_by_label("Monday")).to_be_focused()
+    await sheet.get_by_role("button", name="Clear schedule").click()
+    await expect(card.get_by_label("Monday, Browser Test Workout")).to_have_count(0)
+
+
+async def test_account_links_without_javascript(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await browser.new_page(
+        java_script_enabled=False, viewport={"width": 320, "height": 568}
+    )
+    await page.goto(base)
+    await page.get_by_role("link", name="Sign in with Google").click()
+    await page.get_by_title("Change weekly goal").click()
+    await expect(page).to_have_url(base + "/settings#weekly-goal")
+    await page.get_by_label("Weekly goal", exact=True).select_option("5")
+    await page.get_by_role("button", name="Save weekly goal").click()
+    await expect(page.get_by_title("Change weekly goal")).to_have_accessible_name(
+        "0 of 5 sessions. Change weekly goal"
+    )
+    await page.goto(base + "/unavailable")
+    await page.locator("summary.account-menu-trigger").click()
+    await page.get_by_role("link", name="Settings", exact=True).click()
+    await expect(page.get_by_label("Time zone")).to_be_visible()
     await page.context.close()

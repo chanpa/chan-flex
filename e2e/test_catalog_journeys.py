@@ -3,7 +3,13 @@ import json
 import re
 
 import pytest
-from browser_helpers import open_section, sign_in_locally, signed_in_page, start_workout
+from browser_helpers import (
+    jump_to,
+    open_section,
+    sign_in_locally,
+    signed_in_page,
+    start_workout,
+)
 from itsdangerous import TimestampSigner
 from playwright.async_api import expect
 from sqlalchemy import create_engine
@@ -25,6 +31,7 @@ async def assert_preview_actions_share_row(page, primary_action):
     save_box = await save.bounding_box()
     primary_box = await primary_action.bounding_box()
     assert save_box is not None and primary_box is not None
+    assert primary_box["width"] > save_box["width"] * 2
     assert save_box["x"] + save_box["width"] < primary_box["x"]
     assert (
         abs(
@@ -94,6 +101,9 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
             page.get_by_role("button", name=f"Start {workout}", exact=True)
         )
         await expect(page).to_have_url(re.compile(r"/sessions/[a-f0-9-]+$"))
+        await jump_to(
+            page.locator("[data-exercise-card]").filter(has_text="Dumbbell Bench Press")
+        )
         await page.get_by_role(
             "button", name="Dumbbell Bench Press", exact=True
         ).click()
@@ -463,7 +473,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         async def choose(label):
             await viewer_page.get_by_role("button", name=label, exact=True).click()
 
-        await viewer_page.get_by_text("Weekly schedule", exact=True).click()
+        await viewer_page.get_by_role("button", name="Assign days").click()
         monday = viewer_page.locator('select[name="Monday"]')
         selection = await monday.select_option(index=1)
         await choose("Save schedule")
@@ -671,6 +681,9 @@ async def test_discover_scopes_and_return(browser, browser_app, width):
     await page.get_by_role("button", name="Strength", exact=True).click()
     await page.get_by_role("button", name="Filters", exact=True).click()
     await page.get_by_label("Source", exact=True).select_option("community")
+    await expect(page.get_by_role("button", name="Apply filters")).to_contain_text(
+        "Show results (0)"
+    )
     await page.get_by_role("button", name="Apply filters").click()
     await expect(page.get_by_text("No exercises found")).to_be_visible()
     await page.get_by_role("button", name="Remove Source").click()
@@ -912,3 +925,22 @@ async def test_author_removes_legacy_bookmark(browser, browser_app, collection, 
     assert not alerts
     await open_saved_collection(page, base, collection)
     await expect(page.get_by_text(name, exact=True)).to_have_count(0)
+
+
+@pytest.mark.parametrize("collection", ["Programs", "Workouts", "Exercises"])
+async def test_catalog_draft_count_and_empty_reset(browser, browser_app, collection):
+    page = await signed_in_page(browser, browser_app, 390)
+    url = f"{browser_app['base_url']}/discover/{collection.lower()}"
+    await page.goto(url)
+    search = page.get_by_role("searchbox", name=f"Search {collection}")
+    await search.fill("No such item")
+    await page.get_by_role("button", name="Filters", exact=True).click()
+    apply = page.get_by_role("button", name="Apply filters")
+    await expect(apply).to_have_text("Show results (0)")
+    await expect(page).to_have_url(url)
+    await apply.click()
+    await expect(page.get_by_role("heading", name="No matches")).to_be_visible()
+    await page.get_by_role("button", name="Clear filters").click()
+    await expect(page).to_have_url(url)
+    await expect(search).to_have_value("")
+    await expect(page.get_by_role("article").first).to_be_visible()

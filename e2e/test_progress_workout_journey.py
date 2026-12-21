@@ -34,12 +34,16 @@ async def test_progress_chart_and_table_keep_the_return_path(
     await expect(page).to_have_url(re.compile(r"[?&]range=4w\b"))
     filtered = page.url
     destinations = []
-    for link in [
-        page.locator(".frequency-chart a").last,
-        page.get_by_role("table", name="Training sessions by week")
-        .get_by_role("link")
-        .last,
-    ]:
+    for index, link in enumerate(
+        [
+            page.locator(".frequency-chart a").last,
+            page.get_by_role("table", name="Training sessions by week")
+            .get_by_role("link")
+            .last,
+        ]
+    ):
+        if index:
+            await page.get_by_role("link", name="Show frequency table").click()
         await link.click()
         address = urlsplit(page.url)
         destinations.append((address.path, parse_qs(address.query)))
@@ -78,7 +82,7 @@ async def test_workout_progress_switches_metric_and_links_finished_attempts(
     await expect(
         page.get_by_role("heading", name="Browser Test Workout")
     ).to_be_visible()
-    await expect(page.get_by_text("682 kg", exact=True)).to_be_visible()
+    await expect(page.get_by_role("cell", name="682 kg", exact=True)).to_be_visible()
     await expect(
         page.locator(f'td a[href="/sessions/{browser_app["current_session_id"]}"]')
     ).to_be_visible()
@@ -136,14 +140,23 @@ async def test_review_next_targets(browser, browser_app, width):
         [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
     )
     await page.goto(f"{base}/sessions/{browser_app['current_session_id']}")
-    await page.get_by_role("link", name="Next targets").click()
+    report_url = page.url
+    opener = page.get_by_role("link", name="Next targets")
+    await opener.click()
+    dialog = page.get_by_role("dialog", name="Next targets")
+    await expect(dialog).to_be_visible()
+    await expect(page).to_have_url(report_url)
+    await expect(dialog.get_by_role("button", name="Review changes")).to_be_disabled()
     await expect(page.locator("main")).to_contain_text("11 @ 62 kg")
     await page.get_by_label("Reps").first.fill("9")
     await page.get_by_role("button", name="Review changes").click()
+    await expect(page.get_by_role("dialog", name="Apply next targets?")).to_be_visible()
     await expect(page.locator("main")).to_contain_text("1 × 9 reps")
     await page.get_by_role("button", name="Back", exact=True).click()
     await expect(page.get_by_label("Reps").first).to_have_value("9")
     await page.get_by_role("link", name="Cancel").click()
+    await expect(opener).to_be_focused()
+    await expect(page).to_have_url(report_url)
     await page.get_by_role("link", name="Next targets").click()
     await expect(page.get_by_label("Reps").first).to_have_value("8")
     await page.get_by_label("Weight · kg").first.fill("1.125")
@@ -155,4 +168,17 @@ async def test_review_next_targets(browser, browser_app, width):
     await page.get_by_label("Weight · kg").first.fill("")
     await page.get_by_role("button", name="Review changes").click()
     await page.get_by_role("button", name="Apply changes").click()
+    await expect(opener).to_be_visible()
+    await expect(page).to_have_url(report_url)
+    await (
+        page.get_by_role("heading", name="Browser Test Workout")
+        .get_by_role("link")
+        .click()
+    )
+    workout_url = page.url
+    await opener.click()
+    await expect(dialog).to_be_visible()
+    await expect(page).to_have_url(workout_url)
+    await page.keyboard.press("Escape")
+    await expect(opener).to_be_focused()
     await page.close()

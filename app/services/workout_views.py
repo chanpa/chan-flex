@@ -54,7 +54,7 @@ def personal_choices(
         for row in workout.exercises
         if row.id == preferred.get(groups[row.id], groups[row.id])
     }
-    muscles = _muscle_map(
+    muscles = muscle_map(
         (target.muscle, target.role)
         for row in selected.values()
         if not is_cardio_prescription(row)
@@ -64,7 +64,7 @@ def personal_choices(
 
 
 def published_muscles(workout: PublishedWorkout) -> dict:
-    return _muscle_map(
+    return muscle_map(
         (MuscleGroup(muscle), MuscleRole(role))
         for choices in workout.positions
         for option in choices
@@ -73,7 +73,7 @@ def published_muscles(workout: PublishedWorkout) -> dict:
     )
 
 
-def _muscle_map(targets: Iterable[tuple[MuscleGroup, MuscleRole]]) -> dict:
+def muscle_map(targets: Iterable[tuple[MuscleGroup, MuscleRole]]) -> dict:
     roles: dict[MuscleGroup, MuscleRole] = {}
     for muscle, role in targets:
         if (
@@ -115,6 +115,11 @@ def build_prescription_rows(
                 "exercise": exercise,
                 "plank": _legacy_plank(workout_exercise),
                 "requirements": requirements,
+                "anatomy": {}
+                if cardio
+                else muscle_map(
+                    (target.muscle, target.role) for target in exercise.muscles
+                ),
                 "is_cardio": cardio,
                 "activity_label": (
                     activity_type_label(exercise.activity_type)
@@ -151,6 +156,14 @@ def workout_exercise_selection(exercise: Exercise) -> dict:
         "target_measurements": [m.value for m in target_measurements(exercise)],
         "distance_unit": distance_unit(exercise) if exercise.activity_type else None,
     }
+
+
+def prescribed_selection(row: WorkoutExercise) -> dict:
+    selection = workout_exercise_selection(prescribed_exercise(row))
+    units = row.measurement_units
+    if units is not None and ("distance" in units or "distance" in (row.targets or {})):
+        selection["distance_unit"] = units.get("distance")
+    return selection
 
 
 def _legacy_plank(row: WorkoutExercise) -> str | None:
@@ -197,13 +210,8 @@ def build_add_exercise_form(
     selection = None
     if isinstance(selected_exercise, WorkoutExercise):
         row = selected_exercise
-        selection = workout_exercise_selection(prescribed_exercise(row))
+        selection = prescribed_selection(row)
         selection["private"] = row.exercise.is_shared is False
-        units = row.measurement_units
-        if units is not None and (
-            "distance" in units or "distance" in (row.targets or {})
-        ):
-            selection["distance_unit"] = units.get("distance")
     elif selected_exercise is not None:
         selection = workout_exercise_selection(selected_exercise)
     values = {

@@ -2,23 +2,23 @@
 
 ## Current browser evidence
 
-`test_dashboard_shortcuts_and_empty_state` checks the local date, effort totals, counts, recent attempt links, Create menu and Progress trend at 390 and 1280 px. Training precedes recent attempts and the trend moves alongside them on desktop.
+`test_dashboard_shortcuts_and_empty_state` checks the local date, effort totals, Program label, ticking elapsed time, personal counts and destinations, recent attempt links, Create menu and Progress trend at 390 and 1280 px. Training precedes recent attempts and the trend moves alongside them on desktop.
 
 `test_tendon_health` checks the same Next Workout and rest advice before following and after a Wall Sit finish. It expands Upcoming to check the three-day return and the other routine’s unchanged first date.
 
-`test_dashboard_visit` starts Lift directly with two reminders due, then expands the visit controls to put Day 4 first and omit Day 3.
+`test_dashboard_visit` checks the link to today’s qualifying finish and the next rotation preview. It starts Lift directly with two reminders due, then expands the visit controls to put Day 4 first and omit Day 3.
 
 `test_dashboard_shortcuts_and_empty_state` checks the dashboard links to New Program, Browse Exercises and Go to Library (/programs) for an empty account.
 
 `test_dashboard_trains_across_two_programs` checks the compact Program header, return calendar and early start guidance, matching reasons share one button and different suggestions stay available. `test_pause_resume_current_programs` checks the dashed paused card border and rounded lower corners and that dashboard suggestions disappear and the same suggestion returns at both widths. `test_dashboard_trains_across_two_programs` checks the Active Session above all Followed Programs, quick starts, independent Next Workout suggestions, manual skip-ahead, wrapping, abandonment, recency after training and after adding a Workout, and Discover at 390px and 1280px. `test_dashboard_shortcuts_and_empty_state` checks counts, planning links, resume, and recent history. `test_contextual_progress_shortcuts_and_return_navigation` and `test_cardio_only_finish_updates_dashboard_and_overview` check calendar navigation and counts.
 
-`e2e/test_weekly_goal.py::test_weekly_goal_and_day_links` saves one session in Settings, checks today’s completion check and schedule, opens the matching Session and restores the dialog and keyboard focus with Back. It checks populated and empty trend links in Chromium at 390 and 1280 px in both themes. Compared the week, day and Settings with Night Shift at both sizes in both themes. The website keeps its dedicated Settings page with separate saves for time zone, goal and weight step. The day dialog shows the local completion time and uses a labeled Close button. A dot marks scheduled dates and an outline marks selection.
+`e2e/test_weekly_goal.py::test_weekly_goal_and_day_links` saves a one-session goal, weight increment, countdown and cues together from the Dashboard ring, checks feedback, focus return and today’s completion check and schedule, opens the matching Session and restores the dialog and keyboard focus with Back. It checks populated and empty trend links in Chromium at 390 and 1280 px in both themes. Compared the week, day and Settings with Night Shift at both sizes in both themes. `test_account_links_without_javascript` follows the ring to the full Settings page and saves a goal there. The page keeps individual saves for time zone, goal, weight step and timer settings. The day dialog shows the local completion time and uses a labeled Close button. A dot marks scheduled dates and an outline marks selection.
 
 ## Other evidence and remaining checks
 
 `test_calendar_reads_only_qualifying_finishes_in_the_local_year` checks eight Monday-based trend counts, including empty weeks and two finishes in one week. `test_dashboard_orders_by_session_activity_and_finish_order` confirms unchanged order and Next Workout on Dashboard and Current after a Standalone start and finish. `test_optional_run_activity_and_access` checks both pages omit a regular suggestion for a Supplementary-only Program.
 
-Compared Dashboard (Resume, next Workout and new account) and Current with Night Shift at 390 × 844 and 1280 × 900 in both themes. Kept the production breadcrumb, explicit Program status header, other trainable placements and annual calendar. Counts retain production scope. The photo uses the default cover until personal cover selection is available.
+Compared Dashboard (Resume, next Workout and new account) and Current with Night Shift at 390 × 844 and 1280 × 900 in both themes. The featured Workout uses its cover or the Program fallback, with workload, estimated minutes and Preview before plan management. Other Workouts remain available through a disclosure. The annual calendar shares the Activity panel. Recent rows keep status alongside the thumbnail and results. The four Linux Dashboard baselines use a frozen Session clock.
 
 `test_rest_counts_full_local_days_in_this_run` checks a late Sunday UTC finish counts as Monday in Helsinki, Wednesday advice expires Thursday and a restored Run starts fresh. `test_schedule_recurs_on_local_weekdays_without_catch_up` covers Helsinki Monday and Thursday with no Tuesday carryover.
 

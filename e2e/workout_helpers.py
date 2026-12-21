@@ -73,6 +73,11 @@ def prepare_workout(database_url, name, *, personal=False, positions=()):
 
 
 async def expect_prescription(page, name):
+    toggle = page.locator("[data-workout-exercise-id]").get_by_label(
+        f"Details for {name}", exact=True
+    )
+    await toggle.click()
     await expect(
         page.get_by_role("button", name=f"Remove {name}", exact=True)
     ).to_be_visible()
+    await toggle.click()

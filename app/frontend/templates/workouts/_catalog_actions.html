@@ -83,7 +83,12 @@
         </div>
     {% endif %}
     {% for copy in copies %}
-        <div class="workout-action" role="group" aria-label="{{ copy.name }}">
+        <div
+            {% if loop.first %}id="copy-progress" tabindex="-1"{% endif %}
+            class="workout-action"
+            role="group"
+            aria-label="{{ copy.name }}"
+        >
             <h2>{{ copy.name }}</h2>
             <div class="flex flex-wrap gap-3">
                 <a class="btn-ghost" href="/workouts/{{ copy.id }}"

@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.models import User
 from app.db.models.program import WEEKDAYS
+from app.db.models.exercise import MuscleGroup
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.exercise_repo import ExerciseRepository
@@ -19,8 +20,14 @@ from app.repositories.workout_repo import WorkoutRepository
 from app.routes.archives import archive_redirect
 from app.routes.library import matches_search
 from app.schemas.workout import WorkoutSubmission
+from app.services import visits
+from app.services.dashboard import DashboardService, workout_facts, rest_advice
+from app.services.timezones import local_today
+from app.services.program_status import ProgramStatus
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
+from app.services.equipment import SETUP_LABELS
+from app.services.workout_prescriptions import setup_coverage
 from app.services.next_targets import TargetReview
 from app.services.plan_mutations import (
     InvalidWorkout,
@@ -28,12 +35,12 @@ from app.services.plan_mutations import (
     PlanMutations,
 )
 from app.services.plan_writes import PlanHasActiveSession, PlanNotFound, PlanUnavailable
-from app.services.published_workouts import published_workouts
+from app.services.published_workouts import published_workouts, snapshot_workout
 from app.services.reminders import default_scope, update_reminder
 from app.services.strength_progress import resistance_reviews
 from app.services.user_writes import lock_user_writes
 from app.services.workout_copies import WorkoutCopies, revision
-from app.services.workout_drafts import build_draft, template_fields
+from app.services.workout_drafts import build_draft, edit_revision, template_fields
 from app.services.workout_editing import check_selection
 from app.services.workout_history import WorkoutHistory
 from app.services.workout_publication import WorkoutPublications
@@ -133,6 +140,7 @@ async def library_workouts(
     )
 
 
+@router.post("/{workout_id}/draft")
 @router.post("/{workout_id}/edit")
 async def edit_workout(
     request: Request,
@@ -143,14 +151,19 @@ async def edit_workout(
 ):
     try:
         await PlanMutations(db).edit_workout(
-            current_user.id, program_id, workout_id, await _read_submission(request)
+            current_user.id,
+            program_id,
+            workout_id,
+            await _read_submission(request),
+            draft=request.url.path.endswith("/draft"),
         )
     except PlanNotFound as exc:
         raise HTTPException(404, str(exc)) from exc
-    except PlanUnavailable as exc:
-        raise HTTPException(409, str(exc)) from exc
-    except InvalidWorkout as exc:
-        raise HTTPException(422, str(exc)) from exc
+    except (PlanUnavailable, InvalidWorkout) as exc:
+        status = 409 if isinstance(exc, PlanUnavailable) else 422
+        if request.headers.get("accept") == "application/json":
+            return JSONResponse({"detail": str(exc)}, status)
+        raise HTTPException(status, str(exc)) from exc
     return RedirectResponse(f"{_collection(program_id)}/{workout_id}", 303)
 
 
@@ -201,6 +214,35 @@ async def _render_workout_detail(
                 and w.reminder["rule"]["mode"] != "manual"
                 and w.exercises
             ]
+    setup = program.equipment_setup if program else None
+    unmatched = (
+        workout.position_count - setup_coverage([workout])[setup]
+        if setup in SETUP_LABELS
+        else 0
+    )
+    due = []
+    suggested_return = None
+    if (
+        program
+        and workout.role == "regular"
+        and ProgramStatus(program, current_user.timezone).can_start(workout)
+    ):
+        sessions = SessionRepository(db)
+        if program.rest_days:
+            recent = await sessions.get_current_run_last_workouts(current_user.id)
+            if program.id in recent:
+                suggested_return = rest_advice(
+                    program,
+                    recent[program.id][1],
+                    local_today(current_user.timezone),
+                    current_user.timezone,
+                )
+        if not await sessions.get_active_for_user(
+            current_user.id
+        ) and not await visits.read(db, current_user.id):
+            due = await DashboardService(db).pairing_options(
+                current_user.id, current_user.timezone
+            )
     performed = []
     if workout.position_count < len(workout.exercises):
         performed = await SessionRepository(db).performed_options(
@@ -220,6 +262,14 @@ async def _render_workout_detail(
             "workout": workout,
             "available": workout.is_available_in(program),
             "program_choices": choices,
+            "due": due,
+            "unmatched": unmatched,
+            "setup_label": SETUP_LABELS.get(setup),
+            "suggested_return": suggested_return,
+            "workout_facts": workout_facts,
+            "latest": await history.latest_result(
+                workout.id, current_user.id, current_user.timezone
+            ),
             "default_scope": scope,
             "weekdays": WEEKDAYS,
             "placements": placements,
@@ -275,7 +325,7 @@ async def copy_workout(
             program_id,
             source_id,
             to_library=False,
-            role=form.get("role"),
+            role=form.get("destination_role", form.get("role")),
         )
     return RedirectResponse(f"{_collection(program_id)}/{copy}", 303)
 
@@ -338,18 +388,33 @@ async def workout_template(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    publications = WorkoutPublications(db, current_user.id)
+    personal = listing_id.startswith("library-")
     with _copy_errors():
-        listing = await publications.public(listing_id)
-        copy = await publications.template_copy(listing, str(listing.revision))
-    [workout] = published_workouts(listing.snapshot)
+        if personal:
+            source = await WorkoutCopies(db).source(
+                current_user.id, listing_id.removeprefix("library-")
+            )
+            copy = WorkoutCopies.independent(source)
+            snapshot = {
+                "workouts": [snapshot_workout(source, {})],
+                "origin": source.catalog_origin,
+            }
+            token = revision(source)
+        else:
+            publications = WorkoutPublications(db, current_user.id)
+            listing = await publications.public(listing_id)
+            token = str(listing.revision)
+            copy = await publications.template_copy(listing, token)
+            snapshot = listing.snapshot
+    [workout] = published_workouts(snapshot)
     return render(
         request,
         "workouts/_template.html",
         {
             "workout": workout,
-            "snapshot": listing.snapshot,
-            "listing": listing,
+            "snapshot": snapshot,
+            "revision": token,
+            "personal": personal,
             "choices": template_fields(copy),
             **published_muscles(workout),
         },
@@ -391,8 +456,39 @@ async def new_workout_form(
     return await _render_new_workout(request, db, current_user, program)
 
 
+@router.get("/{workout_id}/draft", response_class=HTMLResponse)
+async def workout_draft(
+    request: Request,
+    program_id: ProgramId,
+    workout_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    program = await _owned_program(db, program_id, current_user.id)
+    workout = await WorkoutRepository(db).get_by_id(
+        workout_id, program_id, user_id=current_user.id, fresh=True
+    )
+    if not workout:
+        raise HTTPException(404, "Workout not found")
+    if not workout.is_available_in(program):
+        raise HTTPException(409, "Restore the plan before editing it.")
+    return await _render_new_workout(
+        request,
+        db,
+        current_user,
+        program,
+        dict(
+            name=workout.name,
+            notes=workout.notes or "",
+            role=workout.role,
+            cover=workout.cover or 0,
+        ),
+        editing=workout,
+    )
+
+
 async def _render_new_workout(
-    request, db, current_user, program, form=None, error=None
+    request, db, current_user, program, form=None, error=None, *, editing=None
 ):
     form = form or {}
     return render(
@@ -402,8 +498,17 @@ async def _render_new_workout(
             "draft_id": form.get("draft_id") or str(uuid4()),
             "form": form,
             "errors": {"name": error} if error else {},
-            "nested": request.query_params.get("nested") == "1" and not program,
+            "editing": editing,
+            "edit_revision": edit_revision(editing) if editing else None,
+            "choices": template_fields(editing) if editing else [],
+            "nested": not editing
+            and request.query_params.get("nested") == "1"
+            and not program,
+            "personal_templates": await WorkoutRepository(db).library(
+                current_user.id, with_counts=True
+            ),
             "templates": await WorkoutPublications(db, current_user.id).available(),
+            "muscle_colors": {m.value: f"var(--{m.value}, white)" for m in MuscleGroup},
             "measurements": {
                 m.value: measurement_display(m) for m in TARGET_MEASUREMENTS
             },

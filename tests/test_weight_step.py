@@ -13,7 +13,12 @@ async def test_private_weight_step(client, anonymous_client, login_as, db_sessio
 
     async def selected(account, grams):
         page = await account.get("/settings")
-        assert f'value="{grams}" selected' in compact_html(page.text)
+        saved_form = (
+            compact_html(page.text)
+            .split('action="/settings/weight-step"', 1)[1]
+            .split("</form>", 1)[0]
+        )
+        assert f'value="{grams}" selected' in saved_form
 
     await selected(client, 2500)
     saved = await client.post("/settings/weight-step", data={"grams": "1250"})

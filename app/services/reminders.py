@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.db.models import Program, ProgramRun, WorkoutSession
 from app.db.models.program import WEEKDAYS
 from app.services.plan_writes import PlanNotFound, PlanUnavailable, lock_owned_program
-from app.services.progress import qualifying_finish
+from app.repositories.session_repo import qualifying_finish
 from app.services.timezones import local_datetime, local_today
 
 
