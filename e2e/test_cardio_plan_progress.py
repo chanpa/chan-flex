@@ -46,7 +46,9 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
             program_id=program_id, started_on=attempt.started_at, is_closed=True
         )
         latest = ProgramRun(
-            program_id=program_id, started_on=attempt.started_at, is_closed=True
+            program_id=program_id,
+            started_on=attempt.started_at,
+            paused_on=attempt.finished_at.date(),
         )
         db.add_all([other, earlier, latest])
         db.flush()
@@ -110,9 +112,18 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         ).to_be_visible()
         point = page.locator("svg a").filter(has_text="17:00")
         await expect(point).to_have_count(1)
+        totals = page.get_by_role("region", name="Recorded totals")
+        await expect(totals).to_contain_text("17:00")
+        await expect(totals).to_contain_text("0 kcal")
+        await expect(point).to_be_in_viewport()
+        scope = page.url
         await point.click()
         await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
         await expect(page.get_by_text("1.25 km", exact=True).last).to_be_visible()
+        await page.go_back()
+        await expect(page).to_have_url(f"{scope}#attempt-{session_id}")
+        await expect(page.locator("tr:target")).to_contain_text("17:00")
+        await expect(page.get_by_text("First attempt", exact=True)).to_be_visible()
         bounds = f"start={day.date()}&end={day.date()}"
         await page.goto(
             f"{base_url}/progress/programs?program_id={program_id}&range=custom&{bounds}"
@@ -136,6 +147,7 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         await expect(
             page.get_by_role("cell", name="1.25 km", exact=True)
         ).to_be_visible()
+        await expect(totals).to_contain_text("1.25 km")
         await expect(page.get_by_role("row")).to_have_count(2)
         await expect(
             page.get_by_role("link", name="View sessions", exact=True)
@@ -150,6 +162,22 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         await page.get_by_role("link", name="Browser Test Workout").click()
         await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
         await page.go_back()
+        await expect(runs).to_have_value(latest_id)
+        await expect(runs.locator("option:checked")).to_contain_text("Paused")
+        await expect(page.locator("tr[aria-current]")).to_contain_text("1.25 km")
+        await expect(page.locator("svg a[aria-current]")).to_have_count(1)
+        await page.get_by_label("Date range").select_option("4w")
+        await expect(page).to_have_url(re.compile("range=4w"))
+        empty_week = page.locator(".frequency-chart a").first
+        if width == 390:
+            await empty_week.tap()
+        else:
+            await empty_week.press("Enter")
+        await expect(page.locator("#focused-sessions")).to_contain_text(
+            "No qualifying sessions"
+        )
+        await expect(page.locator("tr[aria-current]")).to_have_count(0)
+        await expect(page.locator("svg a[aria-current]")).to_have_count(1)
         await page.locator('select[name="program_id"]').select_option(other_id)
         await expect(page).to_have_url(re.compile(f"program_id={other_id}"))
         await expect(runs).to_have_value("")

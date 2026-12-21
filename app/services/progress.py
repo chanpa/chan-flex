@@ -792,6 +792,9 @@ class ProgressService:
             "metric_options": metric_options,
             "unit": self._program_metric_unit(metric),
             "points": points,
+            "recorded_totals": _recorded_totals(
+                [point for point in points if point["session_count"]], metric_options
+            ),
             "total_sessions": len(filtered),
             "has_matches": bool(filtered),
             "focus_start": focus_start,
@@ -1285,6 +1288,7 @@ class ProgressService:
             "workouts": workouts,
             "workout": workout,
             "attempts": attempts,
+            "recorded_totals": _recorded_totals(attempts, metric_options),
             "metric": metric,
             "metric_label": WORKOUT_METRIC_LABELS[metric],
             "metric_options": metric_options,
@@ -1387,6 +1391,18 @@ def _workout_metric_display(metric: str, value: float | int | None) -> str:
     if metric == "duration":
         return f"{value} min"
     return str(value)
+
+
+def _recorded_totals(rows: list[dict], options: dict[str, str]) -> dict[str, str]:
+    totals = {}
+    for key in options:
+        values = [row["values"].get(key) for row in rows]
+        recorded = [value for value in values if value is not None]
+        if recorded:
+            totals[key] = _workout_metric_display(
+                "duration" if key == "time" else key, sum(recorded)
+            )
+    return totals
 
 
 def _session_exercise_counts(session: WorkoutSession) -> list[tuple[str, int]]:

@@ -5329,6 +5329,98 @@ html:has(#child-editor[open]) {
   opacity: .55;
   cursor: default;
 }
+.plan-progress tr:is(:target, [aria-current]) {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.plan-progress .frequency-bar {
+  fill: var(--chart);
+  rx: 5px;
+}
+.plan-progress .field-label {
+  min-width: 0;
+  flex: 1 1 9rem;
+}
+.plan-progress .field-label:first-child {
+  flex-basis: 18rem;
+}
+.plan-progress .field-label > * {
+  min-width: 0;
+}
+.plan-progress h2 {
+  overflow-wrap: anywhere;
+}
+.plan-report {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.plan-progress .overview-totals {
+  margin-bottom: 1rem;
+}
+.plan-progress .overview-totals article {
+  padding: .9rem;
+  background: var(--card);
+  border-color: var(--line);
+}
+.plan-progress .overview-totals article[aria-current] {
+  background: var(--tint);
+  border-color: var(--accent-border);
+}
+.plan-chart {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.plan-chart svg {
+  min-width: 32rem;
+  max-height: 340px;
+}
+.plan-chart a:is(:hover, :focus-visible) circle {
+  stroke: var(--ink);
+}
+@media (max-width: 780px) {
+  .plan-progress .overview-totals {
+    order: 1;
+    margin: 1rem 0 0;
+  }
+  .plan-progress .plan-report > .summary {
+    order: 2;
+  }
+}
+.plan-chart a[aria-current] circle {
+  stroke: var(--ink);
+}
+.plan-chart output {
+  position: sticky;
+  left: 0;
+}
+@media (max-width: 780px) {
+  .plan-progress .plan-report > .summary {
+    padding: .5rem;
+  }
+  .plan-progress:has(#workout-progress-filters) thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .plan-progress:has(#workout-progress-filters) :is(tbody, tr, td, th) {
+    display: block;
+  }
+  .plan-progress:has(#workout-progress-filters) :is(th, td) {
+    border: 0;
+    padding-block: .35rem;
+  }
+  .plan-progress td[data-label]::before {
+    content: attr(data-label) " " / "";
+    color: var(--muted);
+    font-weight: 700;
+  }
+}
+@media (min-width: 781px) {
+  .plan-row-label {
+    display: none;
+  }
+}
 @property --tw-rotate-x {
   syntax: "*";
   inherits: false;
