@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Program, Workout
+from app.db.models import Program, Workout, WorkoutSession
 from app.db.models.program import WEEKDAYS
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
@@ -62,13 +62,28 @@ def _followed_program(
         ),
         None,
     )
+    scheduled_id = (program.schedule or {}).get(WEEKDAYS[today.weekday()])
+    trainable.sort(
+        key=lambda pair: (
+            pair[1].role != "regular",
+            pair[1].id != scheduled_id,
+            pair[1].id != next_id,
+        )
+    )
     return FollowedProgram(
         status,
         trainable,
         next_id,
-        (program.schedule or {}).get(WEEKDAYS[today.weekday()]),
+        scheduled_id,
         suggested_return,
     )
+
+
+def _efforts(session: WorkoutSession) -> tuple[int, int]:
+    """Count each side separately. Pending alternatives have no efforts yet."""
+    saved = sum(row.completed for row in session.sets) + len(session.cardio_results)
+    cardio = sum(item.get("targets") is not None for item in session.prescription or ())
+    return saved, len(session.sets) + max(cardio, len(session.cardio_results))
 
 
 class DashboardService:
@@ -79,7 +94,9 @@ class DashboardService:
         self.exercises = ExerciseRepository(session)
         self.sessions = SessionRepository(session)
 
-    async def get_data(self, user_id: str, timezone_name: str | None = None) -> dict:
+    async def training_choices(
+        self, user_id: str, timezone_name: str | None = None
+    ) -> dict:
         programs = await self.programs.get_all_for_user(user_id)
         activity = await self.sessions.get_followed_program_activity(user_id)
         last_workouts = await self.sessions.get_current_run_last_workouts(user_id)
@@ -99,19 +116,23 @@ class DashboardService:
         due, upcoming = await suggestions(
             self.db, user_id, timezone_name, followed_programs, today
         )
-        active_sessions = await self.sessions.get_active_for_user(user_id)
-        workout_count = await self.workouts.get_workout_count(user_id)
-        exercise_count = await self.exercises.get_exercise_count()
-        recent_sessions = await self.sessions.get_all_for_user(user_id, limit=3)
-
+        active_sessions = await self.sessions.get_active_for_user(
+            user_id, with_progress=True
+        )
         return {
             "scheduled_extras": {w.id for _, _, w in due + upcoming},
             "due": due,
             "upcoming": upcoming,
             "program_count": len(programs),
-            "workout_count": workout_count,
-            "exercise_count": exercise_count,
             "followed_programs": followed_programs,
             "active_sessions": active_sessions,
-            "recent_sessions": recent_sessions,
+            "efforts": {session.id: _efforts(session) for session in active_sessions},
+        }
+
+    async def get_data(self, user_id: str, timezone_name: str | None = None) -> dict:
+        return {
+            **await self.training_choices(user_id, timezone_name),
+            "workout_count": await self.workouts.get_workout_count(user_id),
+            "exercise_count": await self.exercises.get_exercise_count(),
+            "recent_sessions": await self.sessions.get_all_for_user(user_id, limit=3),
         }

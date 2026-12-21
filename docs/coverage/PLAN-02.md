@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_dashboard_trains_across_two_programs` checks that matching Today and Next suggestions in Current share one button, then follows Schedule to the open weekday editor at both widths.
+
 `test_supplementary_workout_settings` changes the Program role to Supplementary at 390px and 1280px. It saves My schedule and Suggested schedule separately, reopens the settings and checks that saving either leaves the other row’s summary intact.
 
 `test_catalog_workout_actions` checks the Library and Discover panel sits below creation at 390px and to its right at 1280px, fits the screen and carries the destination Program into Discover. At both widths it selects

@@ -181,6 +181,7 @@ async def test_calendar_reads_only_qualifying_finishes_in_the_local_year(
         return result()
 
     calendar = await service.get_activity_calendar(user.id, **options)
+    assert [count for _, count in calendar["weekly_trend"]] == [0, 0, 0, 0, 1, 2, 0, 1]
     assert sorted(rows) == [
         (first,),
         (datetime(2026, 3, 8, 20),),

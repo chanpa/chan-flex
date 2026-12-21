@@ -145,6 +145,8 @@ async def test_ui_screenshots(ui_page, visual_history, theme, width, tmp_path):
     await expect(grid.locator("article")).to_have_count(3)
     for label in ("In progress", "Ready to start", "Paused"):
         await expect(grid.get_by_text(label, exact=False).first).to_be_visible()
+    # Capture the entire grid without the fixed phone bar obscuring rows.
+    await page.add_style_tag(content=".main-nav { visibility: hidden }")
     await compare_image(grid, tmp_path / f"programs-{width}-{theme}.png")
     await page.goto(
         f"/progress/exercises?exercise_id={visual_history['exercise_id']}&metric=weight&range=custom&start=2024-01-01&end=2024-12-03"
