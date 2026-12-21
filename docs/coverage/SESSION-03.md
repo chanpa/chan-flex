@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_adjust_strength_and_rest` saves the increment in Workout options, reloads at 390 px, logs and sees the next Exercise in the dock. Extending the minute of rest by 30 seconds and skipping it each survive reload in the same tab. Chromium comparison with the pinned study at 390 and 1280 px in both themes showed the step controls, set strip and dock. Production retains per-set notes and corrections inline and account navigation above training.
+
 `test_mobile_hold_and_cardio` reviews stopped seconds before any rest appears, enters 8 seconds and 12 kg, double-clicks Complete and sees rest, saved values and partial completion after reload.
 
 `test_choice_and_completion_while_drag_and_first_set_replies_wait` runs in desktop Chromium. The final set locks the Exercise immediately while the first set reply waits. Both Edit actions are available after delivery.
@@ -13,6 +15,8 @@ In two tabs, `test_mobile_hold_and_cardio` sees refresh guidance for a stale Com
 `e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds` checks the review at 390 and 1280 px. Logging a hold and saving a zero rating displays 0/10 on finish.
 
 ## Other evidence and remaining checks
+
+`test_private_weight_step` checks the 2.5 kg default, invalid input, persistence and account isolation. `test_weight_step_upgrade_preserves_old_writes` checks pre-existing SQLite users, an edit and an insert omitting the new field. Live PostgreSQL remains unverified.
 
 —
 

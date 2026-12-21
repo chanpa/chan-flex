@@ -1,0 +1,20 @@
+<form
+    method="post"
+    action="/settings/weight-step"
+    class="grid gap-3"
+    id="weight-step"
+>
+    <label for="grams" class="font-semibold">Weight increment</label>
+    <select id="grams" name="grams" class="input-field" required>
+        {% for step in current_user.weight_steps %}
+            <option
+                value="{{ step }}"
+                {% if step == current_user.weight_step_grams %}selected{% endif %}
+            >
+                {{ "%g"|format(step / 1000) }} kg
+            </option>
+        {% endfor %}
+    </select>
+    <p class="text-sm" role="status">{{ weight_error|default("") }}</p>
+    <div><button type="submit" class="btn-primary">Save increment</button></div>
+</form>

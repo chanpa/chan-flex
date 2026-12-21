@@ -3,8 +3,10 @@ import json
 import os
 import shutil
 import socket
+import sqlite3
 import sys
 import time
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -71,19 +73,13 @@ def build_database(database_path, *, fresh):
         database_path, "head" if fresh else "20261216_program_runs", timeout=30
     )
 
-    db_engine = create_engine(f"sqlite:///{database_path}")
-    with Session(db_engine) as db:
-        user = User(
-            google_id="playwright-user",
-            email="playwright@example.test",
-            email_verified=True,
-            name="Playwright User",
-            timezone="Europe/Helsinki",
+    # Use only fields present before the upgrade, as an older writer would.
+    with sqlite3.connect(database_path) as db:
+        db.execute(
+            "INSERT INTO users (id, google_id, email, email_verified, name) "
+            "VALUES (?, 'playwright-user', 'playwright@example.test', 1, 'Playwright User')",
+            (str(uuid.uuid4()),),
         )
-        db.add(user)
-        db.commit()
-
-    db_engine.dispose()
     if not fresh:
         sqlite_migrations.upgrade(database_path, "head", timeout=30)
 
@@ -177,7 +173,7 @@ def browser_app(tmp_path_factory, worker_id, request):
                     "position": row.position,
                     "sets": row.sets,
                     "reps": row.reps,
-                    "rest_seconds": row.rest_seconds,
+                    "rest_seconds": 60 if row.position == 1 else row.rest_seconds,
                 }
                 for row in (workout_exercise, other_workout_exercise)
             ],

@@ -77,18 +77,6 @@ function holdClock(elapsed, state, target) {
 }
 
 function updateClocks() {
-  for (const rest of document.querySelectorAll(
-    "[data-rest][data-saved]:not([data-saved=''])",
-  )) {
-    const remaining =
-      Date.parse(rest.dataset.saved) +
-      Number(rest.dataset.rest) * 1000 -
-      Date.now();
-    rest.hidden = !(remaining > 0);
-    if (!rest.hidden)
-      rest.textContent =
-        "Rest · " + formatDuration(Math.ceil(remaining / 1000) * 1000);
-  }
   const sinceSample = Math.max(0, Date.now() - sampledAt);
   for (const [id, entry] of timerCards) {
     const { controls } = entry;
@@ -237,8 +225,6 @@ function initializeTimer(event) {
   form.addEventListener(
     controls.dataset.holdTimer ? "hold-completed" : "cardio-completed",
     (event) => {
-      const rest = form.querySelector("[data-rest]");
-      if (rest && event.detail) rest.dataset.saved = event.detail + "Z";
       controls.hidden = true;
       timerCards.delete(id);
       delete timers[id];
