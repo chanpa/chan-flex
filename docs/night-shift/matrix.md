@@ -2,6 +2,8 @@
 
 Numbers follow [#358](https://github.com/chanpa/chan-flex/issues/358). Each row summarizes selected test assertions. See [PR checks](https://github.com/chanpa/chan-flex/pull/385/checks) for run results by commit and [story evidence](../coverage/) for additional service, migration and manual checks. The eight acceptance journeys span multiple fixtures and tests.
 
+See the [page parity audit](parity-audit.md) for remaining differences and production-only flows after the port.
+
 ## Screen comparisons
 
 Each sheet pairs the local site with the pinned study at 390 × 844 and 1280 × 900 in dark and light Chromium. These are first-viewport samples from individual issues. See the [baseline](README.md) for the original site and reference revision. Compare hierarchy and available actions across different fixture data. The shell sample predates the Dashboard redesign. Reporting, publication review, visit scheduling and confirmation use nearby study screens for context where there is no equivalent.
