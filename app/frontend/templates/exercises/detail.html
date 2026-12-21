@@ -4,17 +4,42 @@
 {% block content %}
     {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
     {% set cardio = exercise.exercise_type.value == "cardio" %}
+    {% if not exercise.is_shared %}
+        <div
+            class="exercise-sheet personal-movement flex items-start justify-between gap-3"
+        >
+            {{ breadcrumb(exercise.name) }}
+            <a
+                href="#edit-exercise"
+                class="accent-text font-bold shrink-0"
+                onclick="document.getElementById('edit-exercise').open = true"
+                >Edit Exercise</a
+            >
+        </div>
+    {% endif %}
     <article
         data-preview
         {% if exercise.created_by == current_user.id and not saved %}data-bookmark-disabled{% endif %}
-        class="exercise-sheet"
+        class="exercise-sheet {% if not exercise.is_shared %}personal-movement{% endif %}"
     >
-        <div class="preview-head">
-            <h1 class="font-bold" id="preview-title">{{ exercise.name }}</h1>
-            <button type="button" aria-label="Close" data-close>×</button>
-        </div>
+        {% if exercise.is_shared %}
+            <div class="preview-head">
+                <h1 class="font-bold" id="preview-title">
+                    {{ exercise.name }}
+                </h1>
+                <button type="button" aria-label="Close" data-close>×</button>
+            </div>
+        {% endif %}
         <div class="preview-body wrap-anywhere">
-            {{ breadcrumb(exercise.name) }}
+            {% if exercise.is_shared %}
+                {{ breadcrumb(exercise.name) }}
+            {% else %}
+                <p class="tag accent-text">
+                    {{ exercise.exercise_type.value | title }} ·
+                    <span>Private</span>
+                </p>
+                <h1 id="preview-title">{{ exercise.name }}</h1>
+            {% endif %}
             {% if cardio %}
                 <div class="border border-theme bg-elevated p-4 sm:p-6">
                     <h2
@@ -44,52 +69,57 @@
                     {% include "components/anatomy_card.html" %}
                 {% endwith %}
             {% endif %}
-            <div class="flex items-center justify-between flex-wrap gap-3 my-4">
-                <div>
-                    <span class="font-bold"
-                        >{{ 'Official' if not exercise.created_by else 'Community' if exercise.is_shared else 'Private' }}</span
-                    >
-                    {% if exercise.public_author %}
-                        <p class="text-muted">
-                            By {{ exercise.public_author }} · Revision
-                            {{ exercise.revisions|length }}
-                        </p>
+            {% if exercise.is_shared %}
+                <div
+                    class="flex items-center justify-between flex-wrap gap-3 my-4"
+                >
+                    <div>
+                        <span class="font-bold"
+                            >{{ 'Official' if not exercise.created_by else 'Community' }}</span
+                        >
+                        {% if exercise.official_key %}· Chan Flex{% endif %}
+                        {% if exercise.public_author %}
+                            <p class="text-muted">
+                                By {{ exercise.public_author }} · Revision
+                                {{ exercise.revisions|length }}
+                            </p>
+                        {% endif %}
+                    </div>
+                    {% if not uninstalled %}
+                        {% if exercise.created_by == current_user.id and exercise.source_id %}
+                            <a
+                                class="btn-ghost inline-flex mb-4"
+                                href="/exercises/{{ exercise.source_id }}{{ '?from_published=true' if from_published else '' }}"
+                                >Open your Exercise</a
+                            >
+                        {% endif %}
+                        {% if exercise.created_by != current_user.id or saved %}
+                            <form
+                                action="/discover/exercises/{{ exercise.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
+                                method="post"
+                                data-bookmark
+                            >
+                                <button
+                                    class="preview-bookmark"
+                                    aria-pressed="{{ 'true' if saved else 'false' }}"
+                                >
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M5 3h14v18l-7-5-7 5z" />
+                                    </svg>
+                                    <span class="sr-only">
+                                        {{ 'Remove from Saved' if saved else 'Save Exercise' }}</span
+                                    >
+                                </button>
+                            </form>
+                        {% endif %}
+                        {% if exercise.public_author and exercise.created_by != current_user.id %}
+                            {% from "components/publication.html" import report %}
+                            {{ report("Exercise", "/discover/exercises/" ~ exercise.id ~ "/report" ~ query_suffix, exercise.revision_number, reported) }}
+                        {% endif %}
                     {% endif %}
                 </div>
-                {% if exercise.is_shared and not uninstalled %}
-                    {% if exercise.created_by == current_user.id and exercise.source_id %}
-                        <a
-                            class="btn-ghost inline-flex mb-4"
-                            href="/exercises/{{ exercise.source_id }}{{ '?from_published=true' if from_published else '' }}"
-                            >Open your Exercise</a
-                        >
-                    {% endif %}
-                    {% if exercise.created_by != current_user.id or saved %}
-                        <form
-                            action="/discover/exercises/{{ exercise.id }}/{{ 'unsave' if saved else 'save' }}{{ query_suffix }}"
-                            method="post"
-                            data-bookmark
-                        >
-                            <button
-                                class="preview-bookmark"
-                                aria-pressed="{{ 'true' if saved else 'false' }}"
-                            >
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M5 3h14v18l-7-5-7 5z" />
-                                </svg>
-                                <span class="sr-only">
-                                    {{ 'Remove from Saved' if saved else 'Save Exercise' }}</span
-                                >
-                            </button>
-                        </form>
-                    {% endif %}
-                    {% if exercise.public_author and exercise.created_by != current_user.id %}
-                        {% from "components/publication.html" import report %}
-                        {{ report("Exercise", "/discover/exercises/" ~ exercise.id ~ "/report" ~ query_suffix, exercise.revision_number, reported) }}
-                    {% endif %}
-                {% endif %}
-            </div>
-            <p class="flex flex-wrap gap-2 font-bold mb-3 accent-text">
+            {% endif %}
+            <p class="flex flex-wrap gap-2 font-bold my-2 accent-text">
                 {% if cardio %}
                     <span class="capitalize">cardio</span> ·
                     <span class="text-muted">Activity type</span>
@@ -107,25 +137,26 @@
                     >{{ exercise.equipment.value|replace("_"," ")|title if exercise.equipment else "No equipment" }}</span
                 >
             </p>
-            <p class="mb-6 text-muted">
+            {% if exercise.is_shared and not uninstalled %}
+                <a
+                    class="inline-flex accent-text font-bold mb-3"
+                    href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fdiscover%2Fexercises%2F{{ exercise.id }}"
+                    >Track personal progress</a
+                >
+            {% endif %}
+            <p class="mb-3 text-muted">
                 <strong>Required equipment</strong> · {{ requirements_label }}
             </p>
             {% if exercise.description %}
-                <p
-                    class="text-muted text-base sm:text-lg leading-relaxed mb-6 sm:mb-8 border-l-2 accent-border pl-4 sm:pl-5"
-                >
+                <p class="text-muted leading-relaxed mb-3">
                     {{ exercise.description }}
                 </p>
             {% endif %}
 
             {% if exercise.instructions %}
-                <div class="mb-6 sm:mb-8">
-                    <h2
-                        class="display font-bold text-xl sm:text-2xl uppercase mb-3 sm:mb-4 text-muted"
-                    >
-                        Instructions
-                    </h2>
-                    <div class="space-y-3">
+                <div class="mb-3">
+                    <h2 class="font-bold mb-2">Instructions</h2>
+                    <div class="space-y-1">
                         {% for line in exercise.instructions.split('\n') %}{% if line.strip() %}
                             <p class="text-muted leading-relaxed flex gap-3">
                                 <span class="tag accent-text mt-0.5 shrink-0"
@@ -151,14 +182,54 @@
             {% endif %}
         </div>
         <div class="preview-actions">
-            {% if not uninstalled %}
+            {% if not exercise.is_shared %}
                 <a
-                    class="btn-ghost inline-flex"
-                    href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to={{ '%2Fdiscover' if exercise.is_shared else '' }}%2Fexercises%2F{{ exercise.id }}"
-                    >Track personal progress</a
+                    class="btn-primary"
+                    aria-label="Track personal progress"
+                    href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fexercises%2F{{ exercise.id }}"
+                    >View progress</a
                 >
+                <form
+                    method="post"
+                    action="/exercises/{{ exercise.id }}/{{ 'restore' if exercise.is_archived else 'archive' }}{{ query_suffix }}"
+                >
+                    <button class="btn-ghost rounded-full" type="submit">
+                        {{ "Restore" if exercise.is_archived else "Archive" }}
+                        Exercise
+                    </button>
+                </form>
             {% endif %}
-            <button type="button" data-close>Back</button>
+            {% if exercise.is_shared and not uninstalled and not (exercise.created_by == current_user.id and exercise.source_id) %}
+                {% if private_copy and private_copy.is_archived %}
+                    <form
+                        method="post"
+                        action="/exercises/{{ private_copy.id }}/restore"
+                    >
+                        <button class="btn-primary">Restore copy</button>
+                    </form>
+                {% elif private_copy %}
+                    <a
+                        class="btn-primary"
+                        href="/exercises/{{ private_copy.id }}"
+                        >Open copy</a
+                    >
+                {% else %}
+                    <form
+                        method="post"
+                        action="/discover/exercises/{{ exercise.id }}/copy"
+                    >
+                        <input
+                            type="hidden"
+                            name="revision"
+                            value="{{ copy_revision }}"
+                        />
+                        <button class="btn-primary">Copy to Library</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+            {% if exercise.is_shared %}
+                <button type="button" data-close>Back</button>
+            {% endif %}
         </div>
     </article>
 {% endblock %}

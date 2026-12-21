@@ -259,7 +259,7 @@ async def test_mixed_draft(browser, browser_app):
     await editor.get_by_label("Exercise Name").fill("Quiet private hold")
     await editor.get_by_label("Measured in").select_option("seconds")
     await editor.get_by_label("Equipment category").select_option("bodyweight")
-    await editor.get_by_label("Muscle 1", exact=True).select_option("chest")
+    await editor.locator('[data-region="chest"]').click()
     await editor.get_by_role("button", name="Create Exercise").click()
     await page.get_by_label("Seconds", exact=True).fill("45", timeout=5000)
     await page.get_by_role("combobox", name="Side").last.select_option("separate")
@@ -318,7 +318,7 @@ async def test_cancel_workout_keeps_saved_exercise(browser, browser_app):
     editor = page.frame_locator('iframe[title="New private Exercise"]')
     await editor.get_by_label("Exercise Name").fill("Saved private press")
     await editor.get_by_label("Equipment category").select_option("bodyweight")
-    await editor.get_by_label("Muscle 1", exact=True).select_option("chest")
+    await editor.locator('[data-region="chest"]').click()
     await editor.get_by_role("button", name="Create Exercise").click()
     await expect(
         page.get_by_text("Saved private press · Private", exact=False)
@@ -559,8 +559,10 @@ async def test_back_after_saving_populated_draft(browser, browser_app, kind, pri
         await editor.get_by_label("Equipment category").select_option("bodyweight")
         create = editor.get_by_role("button", name="Create Exercise")
         await create.click()
-        await expect(editor.get_by_role("alert")).to_contain_text("valid muscle")
-        await editor.get_by_label("Muscle 1", exact=True).select_option("chest")
+        await expect(editor.get_by_role("alert")).to_have_text(
+            "At least one muscle is required"
+        )
+        await editor.locator('[data-region="chest"]').click()
         await create.click()
         await child.get_by_label("Reps").fill("11")
     if kind == "Program":

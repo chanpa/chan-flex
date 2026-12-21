@@ -1254,23 +1254,7 @@ class ProgressService:
                 continue
             if finished > end:
                 break
-            sets = [row for row in session.sets if row.completed]
-            reps_values = [
-                row.reps_completed for row in sets if row.reps_completed is not None
-            ]
-            volume_values = [
-                row.weight_kg * row.reps_completed
-                for row in sets
-                if row.weight_kg is not None and row.reps_completed is not None
-            ]
-            values = {
-                "volume": sum(volume_values) if volume_values else None,
-                "sets": session.completed_set_count,
-                **({"hold_time": session.hold_seconds} if session.hold_seconds else {}),
-                "reps": sum(reps_values) if reps_values else None,
-                "duration": session.duration_minutes,
-                **_plan_cardio_values([session]),
-            }
+            values = _attempt_values(session)
             change_summary = (
                 _prescription_changes(previous, session) if previous is not None else []
             )
@@ -1287,7 +1271,7 @@ class ProgressService:
                     "local_date": finished,
                     "values": values,
                     "completed_sets": session.completed_set_count,
-                    "total_reps": sum(reps_values) if reps_values else None,
+                    "total_reps": values["reps"],
                     "duration_minutes": session.duration_minutes,
                     "prescription_change": bool(change_summary),
                     "change_summary": change_summary,
@@ -1385,6 +1369,45 @@ def _exercise_chart_segments(
         for segment in segments
     ]
     return segments, areas
+
+
+def _attempt_values(session: WorkoutSession) -> dict:
+    sets = [row for row in session.sets if row.completed]
+    reps_values = [row.reps_completed for row in sets if row.reps_completed is not None]
+    volume_values = [
+        row.weight_kg * row.reps_completed
+        for row in sets
+        if row.weight_kg is not None and row.reps_completed is not None
+    ]
+    return {
+        "volume": sum(volume_values) if volume_values else None,
+        "sets": session.completed_set_count,
+        **({"hold_time": session.hold_seconds} if session.hold_seconds else {}),
+        "reps": sum(reps_values) if reps_values else None,
+        "duration": session.duration_minutes,
+        **_plan_cardio_values([session]),
+    }
+
+
+def compare_attempts(previous: WorkoutSession, current: WorkoutSession) -> dict:
+    before = _attempt_values(previous)
+    after = _attempt_values(current)
+    changes = {}
+    for key, label in WORKOUT_METRIC_LABELS.items():
+        if before.get(key) is None or after.get(key) is None:
+            continue
+        if key == "sets" and not (previous.sets and current.sets):
+            continue
+        delta = round(after[key] - before[key], 10)
+        sign = "+" if delta > 0 else "−"
+        changes[label] = (
+            sign + _workout_metric_display(key, abs(delta)) if delta else "No change"
+        )
+    return {
+        "previous": previous,
+        "changes": changes,
+        "prescription": _prescription_changes(previous, current),
+    }
 
 
 def _plan_cardio_values(sessions: list[WorkoutSession]) -> dict[str, int | float]:

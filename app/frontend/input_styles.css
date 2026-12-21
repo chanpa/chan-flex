@@ -1517,10 +1517,10 @@ html:has(#rest-actions:not([hidden])) { scroll-padding-bottom:calc(160px + env(s
 /* Session history */
 .history-search {
     width: 100%;
-    padding: 14px 18px;
+    padding: 12px 14px 12px 46px;
     background: var(--field);
     border: 1px solid var(--muted);
-    border-radius: 14px;
+    border-radius: 12px;
 }
 .history-status {
     display: flex;
@@ -2151,6 +2151,50 @@ html:has(#child-editor[open]) { overflow:hidden; }
 [data-exercise-card]:has(.set-row):not(:has(.set-row:not([hidden]) details.effort-notes[open])) [data-discomfort],
 .set-row:has([name=weight_kg]:disabled) [data-last-weight] { display: none; }
 
+/* Private Exercise role assignment */
+.region-editor { display:grid; grid-template-columns:200px 1fr; gap:14px; align-items:start; }
+.region-editor .workout-muscle-map-content { position:sticky; top:12px; }
+.region-editor .workout-anatomy-map { width:100%; height:auto; margin:0; }
+.role-options, .region-options { display:flex; flex-wrap:wrap; gap:6px; }
+.role-options { margin-block:14px; }
+.role-options button, .region-options button {
+    display:inline-flex; align-items:center; gap:6px; min-height:40px;
+    padding:6px 12px; border:1px solid var(--line); border-radius:10px; font-size:15px;
+}
+.role-options button { background:var(--surface); color:var(--muted); font-weight:700; }
+.role-options i { width:10px; height:10px; border-radius:50%; }
+.role-options [aria-pressed=true] { color:var(--ink); background:var(--soft); border-color:var(--muted); }
+.region-options [aria-pressed=true] {
+    background:color-mix(in srgb,var(--tone) 12%,transparent);
+    border-color:color-mix(in srgb,var(--tone) 55%,transparent);
+    font-weight:700;
+}
+.region-options small:empty { display:none; }
+@media (max-width:680px) {
+    .region-editor { display:block; }
+    .region-editor .workout-muscle-map-content { position:static; width:145px; margin:0 auto 12px; }
+    .role-options button, .region-options button { padding:6px 8px; font-size:14px; min-height:44px; }
+    .role-options button { flex:1; justify-content:center; }
+}
+
+/* Exercise reading and Library actions */
+.personal-movement { max-width:780px; }
+article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24px); border-radius:18px; border:1px solid var(--line); }
+.personal-movement .top-container { min-width:0; overflow-wrap:anywhere; }
+.personal-movement #edit-exercise { scroll-margin-block:80px; }
+.personal-movement h1 { font:400 clamp(32px,4vw,50px)/1.12 Anton,Impact,sans-serif; text-transform:uppercase; letter-spacing:-.02em; margin:12px 0; }
+.exercise-sheet .workout-muscle-map { border-radius:14px; background:var(--surface); }
+.personal-movement .preview-body { background:none; padding:0; }
+.personal-movement .preview-actions { justify-content:flex-start; flex-wrap:wrap; margin-top:16px; border-top:1px solid var(--line); }
+.personal-movement .preview-actions :is(a,form button) { min-height:44px; display:inline-flex; align-items:center; }
+#preview .exercise-sheet .preview-actions { padding-block:12px; }
+@media (max-width:480px) {
+    .personal-movement .preview-actions { gap:8px; }
+    .personal-movement .preview-actions :is(a,form button) { font-size:14px; padding:8px 12px; }
+}
+#preview .exercise-sheet .preview-actions :is(form,a) { flex:1; }
+#preview .exercise-sheet .preview-actions .btn-primary { display:flex; justify-content:center; width:100%; }
+
 /* Template picker */
 .template-picker[open] { width:min(94vw,600px); }
 .template-picker[open]:has(#template-list[hidden]) { width:min(94%,680px); }
@@ -2435,3 +2479,127 @@ html:has(#child-editor[open]) { overflow:hidden; }
 }
 .plan-placement .placement-cover [data-workout-number] { color: white; }
 #setup-coverage progress { accent-color: var(--accent); }
+/* Session record badges */
+.session-history .breadcrumbs { text-transform:none; letter-spacing:normal; font-weight:500; }
+.session-history .history-empty { padding-block:46px; }
+.session-history .progress-link,.session-report .progress-link { text-decoration:none; }
+.session-history .history-attempt h3 { font-size:17px; }
+.session-history .history-status [aria-pressed="true"] { background:light-dark(var(--accent),var(--soft)); color:light-dark(white,var(--ink)); }
+@media(max-width:600px) {
+    .session-history h1 { font-size:40px; }
+    .session-history .history-attempt h3 { font-size:16px; }
+    .session-history .history-status { margin-block:14px; }
+}
+.history-star {
+    display:inline-flex;
+    color:var(--gold);
+    background:var(--gold-soft);
+    padding:3px 6px;
+    margin-left:4px;
+    font-size:13px;
+    border-radius:6px;
+    vertical-align:middle;
+}
+.history-status { flex-wrap:wrap; gap:2px; }
+.history-photo { flex:none; }
+@media(max-width:600px) {
+    .history-status button { padding:8px; font-size:14px; }
+    .history-photo { width:52px; height:44px; }
+    .history-attempt:not([hidden]) { gap:10px; }
+}
+
+/* Finished Session summary and comparisons */
+.report-cover {
+    background-image:linear-gradient(95deg,#090b0cf5,#080a0bc2 55%,#080a0b88),var(--report-photo);
+}
+.report-status { margin-bottom:10px; font-size:14px; font-weight:700; color:#c6fa92; }
+.report-actions { display:flex; gap:10px; margin-top:22px; flex-wrap:wrap; }
+.report-actions .btn-ghost { background:#15191cb0; border-color:#fff6; color:white; }
+.report-cover [aria-label="Session totals"] { border-top:1px solid #fff3; padding-top:14px; }
+.report-cover [aria-label="Session totals"] > div:not([role]),.report-cover [role="group"] > div { display:flex; flex-direction:column-reverse; }
+.report-name { padding:14px 0 0 28px; }
+.report-cover .display:not(h1) { font-family:inherit; font-size:26px; }
+.report-grid, .report-grid aside { display:grid; gap:18px; align-items:start; grid-template-columns:100%; }
+.report-grid h2 { font-size:21px; font-weight:700; }
+.report-records {
+    background:linear-gradient(140deg,light-dark(#fff6dc,#382f1e88),transparent 90%),var(--card);
+    box-shadow:inset 0 0 0 1px light-dark(#b07a1450,#ffcc7229);
+}
+.report-records h2,.report-records small { color:var(--gold); display:block; }
+.report-records a { display:flex; align-items:center; gap:12px; justify-content:space-between; padding-block:14px; }
+.report-records a + a { border-top:1px solid var(--line); }
+.report-records a:hover b { color:var(--accent); }
+.report-records strong { flex:none; }
+.report-exercise summary { display:flex; gap:12px; align-items:center; list-style:none; color:var(--ink); padding:0 0 14px; }
+.report-exercise summary::after { content:"⌄"; margin-left:auto; }
+.report-exercise details[open] summary::after { transform:rotate(180deg); }
+.report-exercise .display { font-family:inherit; text-transform:none; }
+.report-completion { color:var(--accent); font-size:20px; }
+.session-report form[action$="/delete"] { justify-content:center; }
+@media(min-width:781px) {
+    .report-grid:has(aside) { grid-template-columns:minmax(0,1.58fr) minmax(0,1fr); }
+    .report-grid aside { grid-column:2; grid-row:1; }
+}
+@media(max-width:780px) {
+    .report-cover .display:not(h1) { font-size:21px; }
+    .report-actions .btn-ghost { padding-inline:12px; font-size:15px; }
+}
+.report-completion::before { content:"✓"; }
+.report-completion[data-state="skipped"]::before { color:var(--muted); content:"−"; }
+.report-completion[data-state="partial"]::before { color:var(--gold); content:"◷"; }
+.report-completion[data-state="partial"] + div small::after { content:" · Partial"; }
+
+/* Target review and Session start dialogs */
+html:has(.session-sheet[open]) { overflow:hidden; }
+.session-sheet {
+    margin:auto;
+    width:min(560px,96vw);
+    max-width:none;
+    max-height:88dvh;
+    overflow:auto;
+    overscroll-behavior:contain;
+    color:var(--ink);
+    background:var(--card);
+    border-radius:20px;
+}
+.session-sheet::backdrop { background:light-dark(#0f1c1759,#08091399); backdrop-filter:blur(5px); }
+.sheet-close {
+    position:absolute;
+    top:10px;
+    right:10px;
+    border-radius:50%;
+    z-index:1;
+    background:var(--soft);
+    font-size:26px;
+    width:40px;
+    height:40px;
+}
+.session-sheet .panel { padding:24px; border:none; }
+.session-sheet h1 { font:700 26px/1.2 Barlow,sans-serif; text-transform:none; margin-right:40px; outline:none; }
+.session-sheet .next-targets { padding-bottom:0; }
+.next-targets summary { list-style:none; }
+.next-targets summary span { margin-left:0; font-size:14px; }
+.next-targets summary::before { content:"⌄"; float:right; }
+.next-targets details[open] > summary::before { transform:rotate(180deg); }
+.next-targets .input-field { font-size:20px; font-weight:700; }
+.next-targets .mobile-actions { border-top:1px solid var(--line); gap:8px; flex-wrap:wrap; }
+.next-targets .target-status { padding:3px 8px; background:var(--gold-soft); color:var(--gold); border-radius:8px; font-size:14px; }
+.next-targets .target-status[data-status="Target met"] { color:var(--accent); background:var(--tint); }
+.target-proposal { color:var(--accent); font-weight:700; margin-top:6px; }
+@media(max-width:600px) {
+    .session-sheet .panel { padding-inline:18px; }
+}
+.session-sheet .next-targets :is(details,section) { border-color:var(--line); }
+.session-sheet .next-targets .mobile-actions { justify-content:flex-end; }
+.session-sheet .next-targets details > div:first-of-type { background:var(--soft); }
+@media(max-width:600px) {
+    .session-sheet { width:94%; border-radius:18px; }
+    .session-sheet .mobile-actions .btn-primary { flex:1; padding-inline:8px; }
+}
+
+/* Session start recovery */
+.session-report .breadcrumbs { text-transform:none; letter-spacing:normal; }
+.session-report .top-container { margin-bottom:18px; }
+.session-sheet [data-start-conflict] > a { display:none; }
+[data-start-conflict] .btn-primary { display:block; text-align:center; overflow-wrap:anywhere; }
+.session-sheet [role="status"],.session-sheet [role="alert"].panel { padding:24px 58px 24px 22px; }

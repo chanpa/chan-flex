@@ -1,166 +1,223 @@
 {% extends "base.html" %}
 {% block title %}Session History — ChanFlex{% endblock %}
+{% from "workouts/_icons.html" import icon %}
 {% block content %}
-    <div class="mx-auto max-w-[920px]">
+    <div class="session-history mx-auto max-w-[920px]">
         <nav class="breadcrumbs">
             / <span class="breadcrumb-active">Sessions</span>
         </nav>
         <div class="flex items-center justify-between my-5">
             <h1 class="display text-5xl sm:text-6xl">Sessions</h1>
-            <a href="/progress" class="progress-link">Progress →</a>
+            <a
+                href="/progress"
+                class="progress-link inline-flex items-center gap-2"
+                >{{ icon("progress") }} Progress</a
+            >
         </div>
-        {% if months %}
+
+        <label class="relative block"
+            ><svg
+                aria-hidden="true"
+                class="absolute left-4 top-4 text-muted"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                width="20"
+                height="20"
+            >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+            </svg>
             <input
                 type="search"
                 aria-label="Search session history"
                 placeholder="Workout, exercise, date or note…"
                 class="history-search"
             />
-            <div
-                class="history-status"
-                role="group"
-                aria-label="Filter sessions"
-            >
-                {% for label in ["All", "Active", "Finished", "Programs", "Standalone", "Cardio"] %}
-                    <button
-                        type="button"
-                        aria-pressed="{{ 'true' if loop.first else 'false' }}"
-                    >
-                        {{ label }}
-                    </button>
-                {% endfor %}
-            </div>
-            <p hidden role="status" id="no-matches">No matching sessions</p>
-            {% for month, rows in months.items() %}
-                <section class="history-month">
-                    <div class="flex items-center justify-between mb-3">
-                        <h2 class="font-bold text-xl">{{ month }}</h2>
-                        <small class="text-muted"
-                            >{{ rows|length }} sessions</small
-                        >
-                    </div>
-                    <div class="panel">
-                        {% for row in rows %}
-                            {% set ws = row.session %}
-                            <a
-                                href="/sessions/{{ ws.id }}"
-                                class="history-attempt"
-                                data-search="{{ row.search }} {{ row.date }} {{ row.date.strftime('%A %B %d, %Y') }}"
-                                data-tags="{{ 'Finished' if ws.is_finished else 'Active' }} {{ 'Programs' if ws.program_run_id or ws.workout.program_id else 'Standalone' }} {{ 'Cardio' if ws.cardio_results }}"
-                            >
-                                <span class="history-photo"></span>
-                                <div class="flex-1 min-w-0">
-                                    <h3 class="font-bold text-lg">
-                                        {{ ws.display_workout_name }}
-                                    </h3>
-                                    <p class="text-muted text-sm">
-                                        {{ row.date.strftime('%a %b %d, %Y') }}
-                                        {% if ws.duration_minutes is not none %}
-                                            · {{ ws.duration_minutes }} min
-                                        {% endif %}
-                                        {% set completed = ws.completed_set_count %}
-                                        · {{ completed }}
-                                        set{{ "s" if completed != 1 }} completed
-                                        {% if row.totals and row.totals.volume_display is not none %}
-                                            · {{ row.totals.volume_display }} kg
-                                        {% endif %}
-                                        {% if row.totals and row.totals.cardio_duration_display %}
-                                            ·
-                                            {{ row.totals.cardio_duration_display }}
-                                            cardio
-                                        {% endif %}
-                                    </p>
-                                    <span class="text-sm accent-text"
-                                        >{{ 'Done' if ws.is_finished else 'In Progress' }}</span
-                                    >
-                                    <span class="text-muted text-sm">
-                                        ·
-                                        {{ ws.workout_role|title if ws.workout_role else 'Program' if ws.workout.program_id else 'Standalone' }}</span
-                                    >
-                                </div>
-                                <span aria-hidden="true">›</span>
-                            </a>
-                        {% endfor %}
-                    </div>
-                </section>
+        </label>
+        <div class="history-status" role="group" aria-label="Filter sessions">
+            {% for label in ["All", "Active", "Finished", "Programs", "Standalone", "Cardio", "Records"] %}
+                <button
+                    type="button"
+                    aria-pressed="{{ 'true' if loop.first else 'false' }}"
+                >
+                    {{ label }}
+                </button>
             {% endfor %}
-            <script>
-                const search = document.querySelector(".history-search");
-                const filters = document.querySelectorAll(
-                    ".history-status button",
+        </div>
+        {% if months %}
+            <div hidden id="no-matches" class="panel text-center">
+                <h2 class="headline text-2xl mb-4" role="status">
+                    No matching sessions
+                </h2>
+                <button class="btn-primary" id="clear-history">
+                    Clear filters
+                </button>
+            </div>
+        {% endif %}
+        {% for month, rows in months.items() %}
+            <section class="history-month">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-bold text-xl">{{ month }}</h2>
+                    <small class="text-muted"
+                        >{{ rows|length }}
+                        session{{ "s" if rows|length != 1 }}</small
+                    >
+                </div>
+                <div class="panel">
+                    {% for row in rows %}
+                        {% set ws = row.session %}
+                        <a
+                            href="/sessions/{{ ws.id }}"
+                            class="history-attempt"
+                            data-search="{{ row.search }} {{ row.date }} {{ row.date.strftime('%A %B %d, %Y') }}"
+                            data-tags="{{ 'Finished' if ws.is_finished else 'Active' }} {{ 'Programs' if ws.program_run_id or ws.workout.program_id else 'Standalone' }} {{ 'Cardio' if ws.cardio_results }} {{ 'Records' if row.record_count }}"
+                        >
+                            <span
+                                class="history-photo"
+                                style="background-image:var(--cover-{{ ws.workout.cover or 0 }})"
+                            ></span>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-bold text-lg">
+                                    {{ ws.display_workout_name }}
+                                    {% if row.record_count %}
+                                        <span class="history-star"
+                                            >★ {{ row.record_count }}<span
+                                                class="sr-only"
+                                            >
+                                                personal records</span
+                                            ></span
+                                        >
+                                    {% endif %}
+                                </h3>
+                                <p class="text-muted text-sm">
+                                    {{ row.date.strftime('%a %b %d, %Y') }}
+                                    {% if ws.duration_minutes is not none %}
+                                        · {{ ws.duration_minutes }} min
+                                    {% endif %}
+                                    {% set completed = ws.completed_set_count %}
+                                    · {{ completed }}
+                                    set{{ "s" if completed != 1 }} completed
+                                    {% if row.totals and row.totals.volume_display is not none %}
+                                        · {{ row.totals.volume_display }} kg
+                                    {% endif %}
+                                    {% if row.totals and row.totals.cardio_duration_display %}
+                                        ·
+                                        {{ row.totals.cardio_duration_display }}
+                                        cardio
+                                    {% endif %}
+                                </p>
+                                <span class="text-sm accent-text"
+                                    >{{ 'Done' if ws.is_finished else 'In Progress' }}</span
+                                >
+                                <span class="text-muted text-sm">
+                                    ·
+                                    {{ ws.workout_role|title if ws.workout_role else 'Program' if ws.workout.program_id else 'Standalone' }}</span
+                                >
+                            </div>
+                            <span aria-hidden="true">›</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+        <script>
+            const search = document.querySelector(".history-search");
+            const filters = document.querySelectorAll(".history-status button");
+            const months = document.querySelectorAll(".history-month");
+            const account = "{{ current_user.id }}";
+            const saved =
+                history.state?.sessions?.account === account
+                    ? history.state.sessions
+                    : null;
+            let filter = saved?.filter || "All";
+            search.value = saved?.query || "";
+            function refreshSessions() {
+                const query = search.value.trim().toLowerCase();
+                filters.forEach((button) =>
+                    button.setAttribute(
+                        "aria-pressed",
+                        button.textContent.trim() === filter,
+                    ),
                 );
-                const months = document.querySelectorAll(".history-month");
-                const account = "{{ current_user.id }}";
-                const saved =
-                    history.state?.sessions?.account === account
-                        ? history.state.sessions
-                        : null;
-                let filter = saved?.filter || "All";
-                search.value = saved?.query || "";
-                function refreshSessions() {
-                    const query = search.value.trim().toLowerCase();
-                    filters.forEach((button) =>
-                        button.setAttribute(
-                            "aria-pressed",
-                            button.textContent.trim() === filter,
-                        ),
-                    );
-                    let total = 0;
-                    months.forEach((month) => {
-                        let count = 0;
-                        month.querySelectorAll("a").forEach((row) => {
-                            row.hidden =
-                                !(
-                                    filter === "All" ||
-                                    row.dataset.tags.includes(filter)
-                                ) ||
-                                !row.dataset.search
-                                    .toLowerCase()
-                                    .includes(query);
-                            if (!row.hidden) count++;
-                        });
-                        month.hidden = !count;
-                        month.querySelector("small").textContent =
-                            count + (count === 1 ? " session" : " sessions");
-                        total += count;
+                let total = 0;
+                months.forEach((month) => {
+                    let count = 0;
+                    month.querySelectorAll("a").forEach((row) => {
+                        row.hidden =
+                            !(
+                                filter === "All" ||
+                                row.dataset.tags.includes(filter)
+                            ) ||
+                            !row.dataset.search.toLowerCase().includes(query);
+                        if (!row.hidden) count++;
                     });
-                    document.querySelector("#no-matches").hidden = total > 0;
-                }
-                filters.forEach(
-                    (button) =>
-                        (button.onclick = () => {
-                            filter = button.textContent.trim();
-                            refreshSessions();
-                        }),
-                );
-                search.addEventListener("input", refreshSessions);
-                document.querySelectorAll(".history-attempt").forEach((row) => {
-                    row.addEventListener("click", () =>
-                        history.replaceState(
-                            {
-                                ...history.state,
-                                sessions: {
-                                    account,
-                                    filter,
-                                    query: search.value,
-                                    href: row.pathname,
-                                },
-                            },
-                            "",
-                        ),
-                    );
-                    if (saved?.href === row.pathname)
-                        row.focus({ preventScroll: true });
+                    month.hidden = !count;
+                    month.querySelector("small").textContent =
+                        count + (count === 1 ? " session" : " sessions");
+                    total += count;
                 });
-                refreshSessions();
-            </script>
-        {% else %}
-            <div class="panel text-center">
-                <h2 class="headline text-3xl mb-3">No sessions yet</h2>
+                if (months.length)
+                    document.querySelector("#no-matches").hidden = total > 0;
+            }
+            document
+                .querySelector("#clear-history")
+                ?.addEventListener("click", () => {
+                    filter = "All";
+                    search.value = "";
+                    refreshSessions();
+                    search.focus();
+                });
+            filters.forEach(
+                (button) =>
+                    (button.onclick = () => {
+                        filter = button.textContent.trim();
+                        refreshSessions();
+                    }),
+            );
+            search.addEventListener("input", refreshSessions);
+            document.querySelectorAll(".history-attempt").forEach((row) => {
+                row.addEventListener("click", () =>
+                    history.replaceState(
+                        {
+                            ...history.state,
+                            sessions: {
+                                account,
+                                filter,
+                                query: search.value,
+                                href: row.pathname,
+                            },
+                        },
+                        "",
+                    ),
+                );
+                if (saved?.href === row.pathname)
+                    row.focus({ preventScroll: true });
+            });
+            refreshSessions();
+        </script>
+        {% if not months %}
+            <div class="panel history-empty text-center">
+                <svg
+                    aria-hidden="true"
+                    class="mx-auto mb-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    width="32"
+                    height="32"
+                >
+                    <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2" />
+                </svg>
+                <h2 class="font-bold text-2xl mb-3">No sessions yet</h2>
                 <p class="text-muted mb-6">
-                    Start a workout from any program to begin tracking.
+                    Start a workout to build your training history.
                 </p>
-                <a href="/programs" class="btn-primary">Go to Library</a>
+                <a href="/programs" class="btn-ghost inline-flex"
+                    >Go to Library</a
+                >
             </div>
         {% endif %}
     </div>

@@ -368,9 +368,10 @@ class SessionRepository:
         query = (
             select(WorkoutSession)
             .options(
+                selectinload(WorkoutSession.cardio_results),
                 selectinload(WorkoutSession.sets).selectinload(
                     SessionSet.workout_exercise
-                )
+                ),
             )
             .where(
                 WorkoutSession.workout_id == workout_id,
@@ -383,6 +384,8 @@ class SessionRepository:
             query = query.where(WorkoutSession.finished_at < before_finished_at)
 
         result = await self.session.execute(
-            query.order_by(WorkoutSession.finished_at.desc()).limit(1)
+            query.order_by(
+                WorkoutSession.finished_at.desc(), WorkoutSession.id.desc()
+            ).limit(1)
         )
         return result.scalar_one_or_none()
