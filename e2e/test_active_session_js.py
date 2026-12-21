@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from browser_helpers import signed_in_page
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -13,7 +14,6 @@ async def test_rendered_set_row_saves_retries_and_shows_finish_winner(browser):
     await page.set_content(
         """
                 <p id="elapsed-time" data-started-at="2026-03-08T10:00:00Z"></p>
-                <textarea id="mobile-session-notes"></textarea>
                 <textarea id="session-notes"></textarea>
                 <div id="exercise-list">
                   <section data-exercise-card>
@@ -86,7 +86,6 @@ async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending(br
     await page.set_content(
         """
                 <p id="elapsed-time" data-started-at="2026-03-08T10:00:00Z"></p>
-                <textarea id="mobile-session-notes"></textarea>
                 <textarea id="session-notes"></textarea>
                 <div id="exercise-list">
                   <section data-exercise-card>
@@ -127,3 +126,55 @@ async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending(br
     await expect(status).to_have_text("Saving…")
     await page.evaluate("window.resolveSave()")
     await expect(status).to_have_text("Saved.")
+
+
+@pytest.mark.parametrize(
+    ("width", "browser_app"),
+    [(390, "fresh"), (1280, "upgraded")],
+    indirect=["browser_app"],
+)
+async def test_training_options_and_resume(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    url = f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
+    await page.goto(url)
+    if width == 390:
+        await expect(page.get_by_role("navigation", name="Main")).to_be_hidden()
+    await expect(page.get_by_text("Previous · 62 kg · 11 reps")).to_be_visible()
+    notes = page.get_by_label("Notes / RPE for set 1").first
+    await notes.fill("Warmup")
+    await page.get_by_role("button", name="Workout options").click()
+    await (
+        page.get_by_role("dialog")
+        .get_by_role("button", name="Switch to light mode")
+        .click()
+    )
+    await page.keyboard.press("Escape")
+    await expect(notes).to_have_value("Warmup")
+    await page.get_by_role("button", name="Log set 1", exact=True).click()
+    await expect(notes).to_be_disabled()
+    await page.get_by_role("link", name="Minimize workout").click()
+    await page.get_by_role("link", name="Resume").first.click()
+    await page.reload()
+    await expect(page).to_have_url(url)
+    await expect(page.locator("html")).to_have_class("light")
+    await expect(page.locator('input[value="Warmup"]')).to_be_disabled()
+    await page.close()
+
+
+async def test_review_unfinished_exercises_before_finishing(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(
+        f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
+    )
+    messages = []
+
+    async def cancel(dialog):
+        messages.append(dialog.message)
+        await dialog.dismiss()
+
+    page.once("dialog", cancel)
+    await page.get_by_role("button", name="Finish Workout").click()
+    assert messages and "Playwright Back Squat (2)" in messages[0]
+    assert "logged results" in messages[0]
+    await expect(page.get_by_role("button", name="Workout options")).to_be_visible()
+    await page.close()

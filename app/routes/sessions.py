@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import CardioResult, SessionSet, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
-from app.repositories.session_repo import SessionRepository
 from app.schemas.session import CardioTimerChange, SessionExerciseOrder, SessionSetLog
 from app.services.cardio_results import CardioOccurrence, cardio_result_rows
 from app.services.cardio_timers import CardioTimerConflict
@@ -426,13 +425,12 @@ async def list_sessions(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
-    session_repo = SessionRepository(db)
-    sessions = await session_repo.get_all_for_user(current_user.id)
+    months = await WorkoutHistory(db).months(current_user.id, current_user.timezone)
     return render(
         request,
         "sessions/list.html",
         {
-            "sessions": sessions,
+            "months": months,
         },
         current_user=current_user,
         active_page="sessions",

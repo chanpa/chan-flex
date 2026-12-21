@@ -328,7 +328,7 @@ finishForm.addEventListener("submit", (event) => {
   if (pending) return;
   const running = visibleRunningTimer();
   if (running) askAboutTimer(running);
-  else if (window.confirm("Finish this workout?")) void finishWorkout();
+  else if (window.confirm(finishForm.dataset.review)) void finishWorkout();
 });
 for (const button of finishDialog.querySelectorAll("[data-finish-timer]")) {
   button.addEventListener("click", () =>

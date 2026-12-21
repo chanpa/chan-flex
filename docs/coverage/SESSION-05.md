@@ -23,3 +23,5 @@
 `test_remember_partial_hold_across_target_edits` counts a right-only result once on finish. Skipping the next remembered option omits it from history and keeps it for the next start. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
 `test_private_standalone_resume_and_archived_workout_history` finishes with one skipped set and keeps the original private notes through a second Finish.
+
+Night Shift #374. `test_review_unfinished_exercises_before_finishing` checks that the confirmation names two remaining Back Squat efforts, explains retention and allows cancellation. `test_active_workout_logs_set_and_finishes_session` checks the note on the result page. `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks timer review, returning to training, discard and record branches.

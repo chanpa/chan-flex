@@ -235,6 +235,24 @@ class SessionRepository:
             )
         return appearances
 
+    async def history(self, user_id: str) -> list[WorkoutSession]:
+        when = func.coalesce(WorkoutSession.finished_at, WorkoutSession.started_at)
+        result = await self.session.scalars(
+            select(WorkoutSession)
+            .where(WorkoutSession.user_id == user_id)
+            .options(
+                selectinload(WorkoutSession.workout),
+                selectinload(WorkoutSession.sets)
+                .selectinload(SessionSet.workout_exercise)
+                .selectinload(WorkoutExercise.exercise),
+                selectinload(WorkoutSession.cardio_results)
+                .selectinload(CardioResult.workout_exercise)
+                .selectinload(WorkoutExercise.exercise),
+            )
+            .order_by(when.desc(), WorkoutSession.id)
+        )
+        return list(result)
+
     async def get_all_for_user(
         self, user_id: str, limit: int = 20
     ) -> list[WorkoutSession]:

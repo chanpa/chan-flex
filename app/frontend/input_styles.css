@@ -1260,3 +1260,135 @@ html:has(#preview[open]) { overflow: hidden; }
 .preview-bookmark[aria-pressed=true] svg { color: var(--accent); fill: currentColor; }
 #preview .preview-head button:focus { outline: 2px solid var(--accent); }
 #preview .workout-muscle-map { background: var(--surface); }
+
+/* Active Session */
+.session-shell { max-width: 1040px; margin-inline: auto; overflow-wrap: anywhere; }
+.session-bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.session-bar .btn-ghost { width: 44px; height: 44px; padding: 0; }
+.session-bar a.btn-ghost { font-size: 24px; }
+.session-bar progress {
+    grid-column: 1 / -1;
+    appearance: none;
+    width: 100%; height: 5px;
+    border-radius: 6px; overflow: hidden;
+    background: var(--line); color: var(--accent);
+}
+.session-bar progress::-webkit-progress-bar { background: var(--line); }
+.session-bar progress::-webkit-progress-value { background: var(--accent); }
+.session-bar progress::-moz-progress-bar { background: var(--accent); }
+.session-layout { display: grid; grid-template-columns: minmax(0, 1fr) 32%; gap: 24px; align-items: start; }
+.session-lineup { position: sticky; top: 16px; max-height: 90dvh; overflow-y: auto; }
+.session-lineup a { display: block; font-weight: 700; padding-block: 16px; border-bottom: 1px solid var(--line); }
+.session-lineup a:hover { color: var(--accent); }
+.session-shell [data-exercise-card] { background: var(--card); border-radius: 18px; }
+.session-shell [data-exercise-card] > :is(form, details, p) { margin: 12px 16px; }
+.session-shell .card-header { gap: 8px; }
+.session-shell .card-header > div { min-width: 0; }
+.session-shell .set-row input { min-width: 0; }
+.session-dock:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    bottom: 0;
+    background: var(--dock);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--line);
+    padding: 12px 4% calc(12px + env(safe-area-inset-bottom));
+    z-index: 20;
+}
+.session-dock a { font-weight: bold; flex: 1; }
+.session-dock button { min-width: 48%; }
+html:has(.session-shell) { scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+@media (width <= 780px) {
+    .session-layout { display: block; }
+    .session-bar { gap: 6px; }
+    .session-dock:not([hidden]) { position: fixed; inset-inline: 0; }
+    .session-lineup { display: none; }
+}
+.session-lineup [aria-current] { color: var(--accent); background: var(--accent-dim); border-radius: 12px; padding-inline: 8px; }
+.session-shell dialog::backdrop, #finish-timer-dialog::backdrop {
+    background: rgb(5 10 14 / 42%);
+    backdrop-filter: blur(5px);
+}
+
+/* Session history */
+.history-search {
+    width: 100%;
+    padding: 14px 18px;
+    background: var(--field);
+    border: 1px solid var(--muted);
+    border-radius: 14px;
+}
+.history-status {
+    display: flex;
+    gap: 6px;
+    background: var(--soft);
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px;
+    border-radius: 12px;
+    margin-block: 18px 26px;
+    overflow-x: auto;
+}
+.history-status button {
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-weight: 700;
+    min-height: 44px;
+}
+.history-status [aria-pressed="true"] { background: var(--accent); color: var(--bg); }
+.history-month { margin-block: 26px; }
+.history-month .panel { padding-block: 6px; }
+.history-attempt:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-block: 14px;
+    overflow-wrap: anywhere;
+}
+.history-attempt:not([hidden]) ~ .history-attempt { border-top: 1px solid var(--line); }
+.history-attempt:hover h3 { color: var(--accent); }
+.history-photo {
+    width: clamp(52px, 12vw, 72px);
+    height: 53px;
+    background: #171a1c var(--cover-0) center/cover;
+    border-radius: 10px;
+}
+.session-report { overflow-wrap: anywhere; }
+.report-cover {
+    padding: clamp(20px, 4vw, 36px);
+    border-radius: 20px;
+    color: white;
+    background: linear-gradient(95deg, #090b0cf5, #080a0bc2 55%, #080a0b88), #141618 var(--cover-0) center 40%/cover;
+    margin-bottom: 20px;
+}
+.report-cover .text-muted { color: #e5e9e9; }
+.report-cover h1 { font-size: clamp(38px, 4vw, 55px); }
+.report-exercise { border-top: 1px solid var(--line); }
+.report-exercise summary {
+    color: var(--muted);
+    padding-block: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.session-report form[action$="/delete"] {
+    display: flex;
+    justify-content: end;
+    margin-top: 20px;
+}
+.session-report form[action$="/delete"] button { color: var(--red); min-height: 44px; }
+.report-cover .tag { font-size: 13px; letter-spacing: normal; text-transform: none; }
+.report-cover [role="group"] { display: contents; }
+.report-awards {
+    background: var(--gold-soft);
+    padding: 14px;
+    border-radius: 12px;
+}
+.report-awards li + li { margin-top: 6px; }

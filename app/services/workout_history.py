@@ -55,6 +55,7 @@ class FinishedSessionSetRow(TypedDict):
 
 class ActiveSessionSetRow(TypedDict):
     set: SessionSet
+    previous: str | None
     suggested_weight: float | None
     suggested_reps: int | None
 
@@ -101,6 +102,20 @@ class WorkoutHistory:
     def __init__(self, db: AsyncSession):
         self.sessions = SessionRepository(db)
         self.progress = ProgressService(db)
+
+    async def months(self, user_id: str, timezone_name: str) -> dict[str, list[dict]]:
+        months = defaultdict(list)
+        for ws in await self.sessions.history(user_id):
+            date = local_datetime(ws.finished_at or ws.started_at, timezone_name).date()
+            months[date.strftime("%B %Y")].append(
+                {
+                    "session": ws,
+                    "date": date,
+                    "search": _search_text(ws),
+                    "totals": _finished_session_totals(ws) if ws.is_finished else None,
+                }
+            )
+        return dict(months)
 
     async def workout_progress(self, workout: Workout, user_id: str) -> dict[str, dict]:
         appearances = await self.sessions.get_recent_workout_exercise_appearances(
@@ -272,6 +287,20 @@ class WorkoutHistory:
                 }
             )
         return cards
+
+
+def _search_text(session: WorkoutSession) -> str:
+    fields = {session.display_workout_name, session.notes}
+    targets = prescribed_occurrences(session)
+    for target in targets.values():
+        fields.update((target.get("name"), target.get("notes")))
+    for result in (*session.sets, *session.cardio_results):
+        if result.workout_exercise and not targets.get(
+            result.workout_exercise_id, {}
+        ).get("name"):
+            fields.add(result.workout_exercise.prescribed_name)
+        fields.add(result.notes)
+    return " ".join(sorted(filter(None, fields)))
 
 
 def _historical_cardio_rows(result: CardioResult) -> list[dict[str, str]]:
@@ -479,6 +508,17 @@ def _finished_rows(rows: list[SessionSet]) -> list[FinishedSessionSetRow]:
     ]
 
 
+def _previous_result(row: SessionSet) -> str:
+    values = []
+    if row.weight_kg is not None:
+        values.append(f"{row.weight_kg:g} kg")
+    if row.duration_seconds is not None:
+        values.append(f"{row.duration_seconds}s")
+    elif row.reps_completed is not None:
+        values.append(f"{row.reps_completed} reps")
+    return " · ".join(values) or "Logged"
+
+
 def _active_rows(
     rows: list[SessionSet], prior: list[SessionSet], target: Occurrence | None
 ) -> list[ActiveSessionSetRow]:
@@ -491,6 +531,7 @@ def _active_rows(
         suggestions.append(
             {
                 "set": row,
+                "previous": _previous_result(old) if old and old.completed else None,
                 "suggested_weight": old.weight_kg
                 if old
                 else (target or {}).get("load_kg"),
