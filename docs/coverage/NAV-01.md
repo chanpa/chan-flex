@@ -49,3 +49,5 @@ Independent Workouts and additional bookmark and publication types await their r
 In Chromium at 390 and 1280 pixels, `test_catalog_workout_actions` checks the Discover and Saved Workout breadcrumb links and at least 20px between the Back button and listing information. It returns to the same search, source and setup URL after saving, and opens the listing from Saved Workouts. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_reports_and_copies_across_workout_revisions` submits the rendered Workout report form over HTTP and follows the confirmation redirect. Revision 1 retains the search, Community source, dumbbell setup and selected destination Program. Revision 2 links back to Saved Workouts.
+
+[Before Night Shift](../night-shift/README.md) records the passing access and Dashboard journeys and both themes at 390 and 1280 px. The comparison checklist tracks pending redesign checks by issue.

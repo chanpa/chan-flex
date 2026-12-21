@@ -29,3 +29,5 @@
 `test_catalog_session_survives_withdrawal` finds the active independent attempt on the dashboard after the author withdraws the listing. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
 
 Local Tendon Health checks use SQLite. Browser checks use Chromium at 390 and 1280 pixels. PostgreSQL remains unverified locally.
+
+[Before Night Shift](../night-shift/README.md) records the passing access and Dashboard journeys and both themes at 390 and 1280 px. The comparison checklist tracks pending redesign checks by issue.

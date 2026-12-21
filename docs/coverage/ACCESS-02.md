@@ -15,3 +15,5 @@ Manual verification pending: open the username menu, confirm Settings, theme swi
 `test_personal_exercises_are_isolated_by_owner` creates matching names under distinct accounts. Another person cannot find the private Exercise in Library, picker or progress, open its detail, prescribe it by ID, edit, archive or restore it. Forged writes have HTTP coverage only.
 
 `test_workout_publication_is_independent_and_private` checks that another account can read the original notes but cannot open the publication form, withdraw, see the management link or read later edits. Signing out blocks the listing. `test_public_workout_excludes_placement_and_preserves_history` excludes the private Program, schedule, placement, session link and recorded weight from preview and listing. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
+
+[Before Night Shift](../night-shift/README.md) records the passing access and Dashboard journeys and both themes at 390 and 1280 px. The comparison checklist tracks pending redesign checks by issue.

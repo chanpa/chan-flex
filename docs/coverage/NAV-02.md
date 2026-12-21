@@ -7,3 +7,5 @@ Pending deployment check: revisit Progress with the old stylesheet cached and co
 ## Other evidence and remaining checks
 
 —
+
+[Before Night Shift](../night-shift/README.md) records the passing access and Dashboard journeys and both themes at 390 and 1280 px. The comparison checklist tracks pending redesign checks by issue.
