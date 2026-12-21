@@ -680,6 +680,9 @@ async def test_discover_scopes_and_return(browser, browser_app, width):
     await page.get_by_role("button", name="Strength", exact=True).click()
     await page.get_by_role("button", name="Filters", exact=True).click()
     await page.get_by_label("Source", exact=True).select_option("community")
+    await expect(page.get_by_role("button", name="Apply filters")).to_contain_text(
+        "Show results (0)"
+    )
     await page.get_by_role("button", name="Apply filters").click()
     await expect(page.get_by_text("No exercises found")).to_be_visible()
     await page.get_by_role("button", name="Remove Source").click()
@@ -921,3 +924,22 @@ async def test_author_removes_legacy_bookmark(browser, browser_app, collection, 
     assert not alerts
     await open_saved_collection(page, base, collection)
     await expect(page.get_by_text(name, exact=True)).to_have_count(0)
+
+
+@pytest.mark.parametrize("collection", ["Programs", "Workouts", "Exercises"])
+async def test_catalog_draft_count_and_empty_reset(browser, browser_app, collection):
+    page = await signed_in_page(browser, browser_app, 390)
+    url = f"{browser_app['base_url']}/discover/{collection.lower()}"
+    await page.goto(url)
+    search = page.get_by_role("searchbox", name=f"Search {collection}")
+    await search.fill("No such item")
+    await page.get_by_role("button", name="Filters", exact=True).click()
+    apply = page.get_by_role("button", name="Apply filters")
+    await expect(apply).to_have_text("Show results (0)")
+    await expect(page).to_have_url(url)
+    await apply.click()
+    await expect(page.get_by_role("heading", name="No matches")).to_be_visible()
+    await page.get_by_role("button", name="Clear filters").click()
+    await expect(page).to_have_url(url)
+    await expect(search).to_have_value("")
+    await expect(page.get_by_role("article").first).to_be_visible()

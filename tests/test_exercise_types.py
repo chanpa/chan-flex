@@ -583,6 +583,7 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     strength_page = await client.get(
         "/discover/exercises",
         params={
+            "limit": 9,
             "search": "Filter Match",
             "type": "strength",
             "muscle": "chest",

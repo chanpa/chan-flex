@@ -55,10 +55,8 @@
                                     {{ program.description }}
                                 </p>
                             {% endif %}
-                            <div
-                                class="flex gap-4 sm:gap-6 mt-auto pt-4 border-t border-subtle"
-                            >
-                                {% for label, count in [('Workouts', workouts|length), ('Exercises', total_exercises.count), ('Week' if program.duration_weeks == 1 else 'Weeks', program.duration_weeks)] if count is not none %}
+                            <div class="collection-totals">
+                                {% for label, count in [('Workout' if workouts|length == 1 else 'Workouts', workouts|length), ('Exercise' if total_exercises.count == 1 else 'Exercises', total_exercises.count), ('Week' if program.duration_weeks == 1 else 'Weeks', program.duration_weeks)] if count is not none %}
                                     <div>
                                         <p
                                             class="display font-bold text-xl sm:text-2xl"

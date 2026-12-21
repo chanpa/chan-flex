@@ -60,7 +60,9 @@
                 </p>
             {% endif %}
         {% endcall %}
-    {% else %}
-        <p class="panel">No Programs match your filters.</p>
     {% endfor %}
+{% endblock %}
+
+{% block empty %}
+    <p>No Programs match your filters.</p>
 {% endblock %}

@@ -164,6 +164,9 @@ async def test_official_program_discovery_from_programs(
     for label in ("Workouts", "Exercises", "Programs"):
         await breadcrumb.get_by_role("link", name="Discover").click()
         await expect(page).to_have_url(f"{base_url}/discover")
+        await expect(
+            page.get_by_role("searchbox", name="Search Programs")
+        ).to_be_visible()
         await expect(catalogs.get_by_role("link")).to_have_count(3)
         assert await page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"
@@ -224,6 +227,9 @@ async def test_official_program_discovery_from_programs(
     await search.fill("  cHaN fLeX  ")
     await page.get_by_role("button", name="Filters", exact=True).click()
     await weekly_frequency.select_option("4")
+    await expect(page.get_by_role("button", name="Apply filters")).to_contain_text(
+        "Show results (2)"
+    )
     await page.get_by_role("button", name="Apply filters").click()
     await expect(
         page.get_by_role("link").get_by_text("Official", exact=True)
@@ -329,6 +335,12 @@ async def test_all_library_views_keep_search_and_fit(browser, browser_app):
         for state, address in addresses.items():
             delimiter = "&" if "?" in address else "?"
             await page.goto(f"{base}{address}{delimiter}search=nonexistent")
+            await expect(
+                page.get_by_role("heading", name="Library", exact=True)
+            ).to_be_visible()
+            await expect(
+                page.get_by_role("button", name="Clear search")
+            ).to_be_visible()
             if state == "Archived":
                 await expect(page).to_have_url(
                     f"{base}{path}/archived?search=nonexistent"
@@ -422,3 +434,29 @@ async def test_remove_from_filtered_saved_exercises(browser, browser_app):
     await page.get_by_role("button", name="Remove from Saved").click()
     await expect(page).to_have_url(results, timeout=1500)
     await expect(page.get_by_role("status")).to_have_text("0 exercises")
+
+
+async def test_library_reveals_twelve_at_a_time_and_restores_result(
+    browser, browser_app
+):
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    for index in range(13):
+        response = await page.request.post(
+            base + "/programs", form={"name": f"Group {index:02}"}
+        )
+        assert response.ok
+    await page.goto(base + "/programs/mine?search=Group")
+    results = page.get_by_role("link", name="Group")
+    await expect(results).to_have_count(12)
+    await page.get_by_role("button", name="Show more · 1 remaining").click()
+    await expect(results).to_have_count(13)
+    await page.get_by_role("button", name="List view").click()
+    await results.last.click()
+    await (
+        page.get_by_role("navigation", name="Breadcrumb")
+        .get_by_role("link", name="Programs")
+        .click()
+    )
+    await expect(results).to_have_count(13)
+    await expect(results.last).to_be_focused()

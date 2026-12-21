@@ -65,15 +65,17 @@
 {% set catalogs = [('Programs', '/discover/programs'), ('Workouts','/discover/workouts'),('Exercises', '/discover/exercises')] %}
 
 {% macro discover(destination, query_suffix="") %}
-    <div class="tab-heading">
+    <div class="tab-heading collection-heading">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             / <a href="/discover">Discover</a> /
             <span class="breadcrumb-active" aria-current="page"
                 >{{ destination }}</span
             >
         </nav>
+        <h1 class="display progress-heading">Discover</h1>
         {{ creation_action(destination, query_suffix) }}
     </div>
+
     {{ tabs("Discover destinations", catalogs, destination) }}
 {% endmacro %}
 
@@ -81,7 +83,10 @@
     <div class="library-empty">
         {% if term %}
             <h2>No matches</h2>
-            <p>Try another search or clear the search field.</p>
+            <p>Try another exercise, workout or program.</p>
+            <form class="mt-4">
+                <button class="btn-primary">Clear search</button>
+            </form>
         {% else %}
             <p class="text-muted">No {{ view|lower }} {{ collection }} yet.</p>
         {% endif %}
@@ -93,6 +98,10 @@
 
 {% macro library_search(request, collection, count) %}
     {% set term = request.query_params.get("search", "") %}
+    <script
+        defer
+        src="/static/results.js?v={{ asset_versions['results.js'] }}"
+    ></script>
     <form class="library-search" role="search">
         {% for name, value in request.query_params.items() if name in ("type","muscle","activity_type","equipment","category","limit") %}
             <input type="hidden" name="{{ name }}" value="{{ value }}" />

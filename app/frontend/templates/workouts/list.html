@@ -10,6 +10,7 @@
             {% for workout in workouts %}
                 <a
                     class="library-card group library-photo"
+                    style="--art:var(--cover-{{ workout.cover or 0 }})"
                     id="item-{{ workout.id }}"
                     href="/workouts/{{ workout.id }}{{ library_suffix }}"
                 >
@@ -28,9 +29,7 @@
                             {{ workout.notes }}
                         </p>
                     {% endif %}
-                    <div
-                        class="flex gap-4 sm:gap-6 mt-auto pt-4 border-t border-subtle"
-                    >
+                    <div class="collection-totals">
                         {% set count = workout.position_count %}
                         {% set sets = workout_set_total(workout) %}
                         {% for label, value in [('Exercise' if count == 1 else 'Exercises', count), ('Set' if sets == 1 else 'Sets', sets or none)] if value is not none %}

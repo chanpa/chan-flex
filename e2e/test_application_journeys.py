@@ -576,7 +576,24 @@ async def test_exercise_filters_persist_across_catalog_pages(browser, browser_ap
         ]
     )
     page = await context.new_page()
-    await page.goto(f"{browser_app['base_url']}/discover/exercises")
+    catalog = f"{browser_app['base_url']}/discover/exercises"
+    await page.goto(catalog + "?search=Pagination+Match")
+    await expect(page.get_by_role("article")).to_have_count(12)
+    await page.get_by_role("button", name="Show more · 3 remaining").click()
+    await expect(page.get_by_role("article")).to_have_count(15)
+    await expect(page).to_have_url(catalog + "?search=Pagination+Match")
+    await page.get_by_role("button", name="List view").click()
+    await expect(page.get_by_role("link", name="Pagination Match 00")).to_be_visible()
+    last = page.get_by_role("article").last
+    await last.get_by_role("button", name="Bookmark").click()
+    await expect(last.get_by_role("button", name="Bookmark")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    await last.get_by_role("link").click()
+    await page.keyboard.press("Escape")
+    await expect(last.get_by_role("link")).to_be_focused()
+
+    await page.goto(catalog + "?limit=9")
     await page.locator('input[name="search"]').fill("Pagination Match")
     await page.get_by_role("button", name="Filters", exact=True).click()
     await page.locator('select[name="type"]').select_option("strength")

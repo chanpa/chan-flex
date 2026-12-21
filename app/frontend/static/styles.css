@@ -562,9 +562,6 @@
   .gap-5 {
     gap: calc(var(--spacing) * 5);
   }
-  .gap-px {
-    gap: 1px;
-  }
   .space-y-1 {
     :where(& > :not(:last-child)) {
       --tw-space-y-reverse: 0;
@@ -704,9 +701,6 @@
   }
   .bg-\[var\(--bg\)\] {
     background-color: var(--bg);
-  }
-  .bg-\[var\(--border\)\] {
-    background-color: var(--border);
   }
   .bg-\[var\(--card\)\] {
     background-color: var(--card);
@@ -1265,11 +1259,6 @@
       padding: calc(var(--spacing) * 6);
     }
   }
-  .sm\:p-8 {
-    @media (width >= 40rem) {
-      padding: calc(var(--spacing) * 8);
-    }
-  }
   .sm\:p-14 {
     @media (width >= 40rem) {
       padding: calc(var(--spacing) * 14);
@@ -1382,11 +1371,6 @@
   .md\:grid-cols-2 {
     @media (width >= 48rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .md\:grid-cols-3 {
-    @media (width >= 48rem) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
   .last\:md\:col-span-2 {
@@ -7024,6 +7008,114 @@ article.personal-movement {
   .training-week a {
     padding-block: 12px;
   }
+}
+#catalog .library-empty {
+  grid-column: 1 / -1;
+}
+.catalog-apply {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+}
+#catalog-filters[open] {
+  display: flex;
+  flex-direction: column;
+}
+#catalog-filters::backdrop {
+  backdrop-filter: blur(5px);
+}
+#catalog-filters .catalog-fields {
+  overflow-y: auto;
+  gap: 12px;
+  padding: 3px;
+}
+#catalog-filters .catalog-fields select {
+  min-width: 0;
+  padding-inline: 8px;
+}
+#catalog-filters .catalog-fields .tag {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+}
+@media (width >= 360px) {
+  #catalog-filters .catalog-fields, #catalog-filters .catalog-fields > .grid:first-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.tab-heading.collection-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.collection-heading .breadcrumbs {
+  grid-column: 1 / -1;
+}
+.collection-heading > :is(.btn-primary, details) {
+  margin-top: 0;
+}
+.collection-heading .progress-heading {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.collection-heading + .progress-tabs .progress-tab {
+  font-weight: 700;
+}
+@media (width <= 400px) {
+  .collection-heading > .btn-primary {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .collection-heading .progress-heading {
+    font-size: clamp(29px, 9.85vw, 38px);
+  }
+}
+.library-grid .library-card {
+  gap: 5px;
+  padding-bottom: 15px;
+}
+.library-grid .library-card > :is(h2,p) {
+  margin-block: 0;
+}
+.library-grid .library-actions {
+  gap: 10px;
+  padding-top: 8px;
+  border: 0;
+}
+.library-actions .btn-ghost {
+  padding-inline: 11px;
+  font-size: 14px;
+}
+.library-grid .run-status {
+  padding: 10px 16px;
+}
+.collection-totals {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: auto;
+  color: var(--muted);
+  gap: 2px 6px;
+}
+.collection-totals > div {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.collection-totals > div + div::before {
+  content: "·";
+}
+.collection-totals p {
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: lowercase;
+  font-size: 15px;
+}
+.collection-more:not([hidden]) {
+  display: flex;
+  margin: 24px auto;
 }
 @property --tw-rotate-x {
   syntax: "*";

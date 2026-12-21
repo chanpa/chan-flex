@@ -229,6 +229,9 @@ async def discover_programs(
 ):
     catalog = await ProgramCatalog(db).discover()
     filters = CatalogFilters.from_query(request.query_params)
+    listings = [item for item in catalog if filters.matches(item)]
+    if request.query_params.get("count_only") == "true":
+        return JSONResponse({"count": len(listings)})
     sources = {"official": "Official", "community": "Community"}
     durations = sorted(
         {item.duration_weeks for item in catalog if item.duration_weeks is not None}
@@ -254,7 +257,7 @@ async def discover_programs(
             "saved_ids": set(
                 await SavedProgramRepository(db).listing_ids(current_user.id)
             ),
-            "listings": [item for item in catalog if filters.matches(item)],
+            "listings": listings,
             "query_suffix": catalog_query_suffix(request),
             "filters": filters,
             "filter_choices": filter_choices,
