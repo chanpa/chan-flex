@@ -2,7 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import pytest
-from browser_helpers import start_workout
+from browser_helpers import jump_to, reorder_workout, start_workout
 from playwright.async_api import expect
 from workout_helpers import expect_prescription, prepare_workout
 
@@ -37,7 +37,8 @@ async def session_to_reorder(browser, browser_app, name, *, row_sets=1):
         await expect_prescription(page, exercise)
     await start_workout(page.get_by_role("button", name="Start"))
     cards = page.locator("[data-exercise-card]")
-    await cards.last.get_by_role("button", name="Complete set 1").click()
+    await jump_to(cards.last)
+    await page.get_by_role("button", name="Log set 1").click()
     await expect(cards.last).to_have_attribute("data-completed", "")
     orders = asyncio.Queue()
     await page.route("**/order", orders.put_nowait)
@@ -45,11 +46,14 @@ async def session_to_reorder(browser, browser_app, name, *, row_sets=1):
 
 
 async def drag_first_past_third(cards, *, drop=True):
-    await expect(cards.first).to_have_css("transform", "none")
-    await cards.first.get_by_title("Drag to reorder").hover()
+    if not await cards.page.get_by_role("dialog").is_visible():
+        await reorder_workout(cards.page)
+    queue = cards.page.locator("#session-order li")
+    await expect(queue.first).to_have_css("transform", "none")
+    await queue.first.get_by_title("Drag to reorder").hover()
     # The previous source can still be sliding into third place. A stale
     # bounding box would send this drag back onto the first card.
-    third = cards.nth(2)
+    third = queue.nth(2)
     await expect(third).to_have_css("transform", "none")
     target = await third.bounding_box()
     mouse = cards.page.mouse
@@ -84,7 +88,10 @@ async def test_active_session_saves_rapid_moves_in_order(
         orders,
         plan,
     ):
-        notes = cards.filter(has_text=SQUAT).get_by_label("Notes / RPE for set 1")
+        squat = cards.filter(has_text=SQUAT)
+        await jump_to(squat)
+        await squat.get_by_text("Notes & discomfort").click()
+        notes = squat.get_by_label("Notes / RPE for set 1")
         await notes.fill("Warm up")
         await drag_first_past_third(cards)
         first = await asyncio.wait_for(orders.get(), 5)
@@ -97,6 +104,7 @@ async def test_active_session_saves_rapid_moves_in_order(
                 await first.fulfill(response=response)
 
         async def choose_press():
+            await page.get_by_role("link", name="Jump to Choose an exercise").click()
             await page.get_by_role("button", name=CHOICE).click()
             await expect(cards.get_by_role("link", name=CHOICE)).to_have_count(1)
 
@@ -112,6 +120,7 @@ async def test_active_session_saves_rapid_moves_in_order(
             await accept_first()
 
         second = await asyncio.wait_for(orders.get(), 5)
+        await jump_to(squat)
         await notes.focus()
         await resolve_order(page, second, second_status)
         if second_status == 200:
@@ -131,13 +140,21 @@ async def test_active_session_saves_rapid_moves_in_order(
             await expect(saved).to_have_count(4)
             await expect(saved).to_contain_text(final)
             await expect(saved.last).to_have_attribute("data-completed", "")
-            await expect(saved.last.get_by_title("Drag to reorder")).to_have_count(0)
+            await expect(
+                view.locator("#session-order li").last.get_by_title("Drag to reorder")
+            ).to_have_count(0)
             if choice_timing is not None:
-                await expect(saved.get_by_role("link", name=CHOICE)).to_have_count(1)
+                await expect(
+                    saved.get_by_role("link", include_hidden=True, name=CHOICE)
+                ).to_have_count(1)
                 await expect(saved.locator("[data-pending-choice]")).to_have_count(0)
             else:
-                await expect(saved.get_by_role("button", name=PRESS)).to_have_count(1)
-                await expect(saved.get_by_role("button", name=CHOICE)).to_have_count(1)
+                await expect(
+                    saved.get_by_role("button", include_hidden=True, name=PRESS)
+                ).to_have_count(1)
+                await expect(
+                    saved.get_by_role("button", include_hidden=True, name=CHOICE)
+                ).to_have_count(1)
         await page.reload()
         await expect(cards).to_contain_text(final)
         await fresh.goto(plan)
@@ -168,18 +185,19 @@ async def test_rejection_during_drag_keeps_preview_until_drop(
         await expect(cards).to_contain_text([ROW, PRESS, SQUAT, DONE])
 
         await drag_first_past_third(cards, drop=False)
-        preview = [PRESS, SQUAT, ROW, DONE]
-        await expect(cards).to_contain_text(preview)
+        queue = page.locator("#session-order li")
+        preview = ["Choose an exercise", SQUAT, ROW, DONE]
+        await expect(queue).to_contain_text(preview)
         await resolve_order(page, second, 409)
-        await expect(cards.first).to_have_css("transform", "none")
-        await expect(cards).to_contain_text(preview)
+        await expect(queue.first).to_have_css("transform", "none")
+        await expect(queue).to_contain_text(preview)
         await page.mouse.up()
 
         latest = await asyncio.wait_for(orders.get(), 5)
-        await expect(cards).to_contain_text(preview)
+        await expect(queue).to_contain_text(preview)
         await resolve_order(page, latest, final_status)
         if final_status == 200:
-            final = preview
+            final = [PRESS, SQUAT, ROW, DONE]
         else:
             await expect(page.locator("#exercise-order-status")).to_contain_text(
                 "restored"
@@ -202,26 +220,35 @@ async def test_choice_and_completion_while_drag_and_first_set_replies_wait(
         orders,
         plan,
     ):
-        notes = cards.filter(has_text=SQUAT).get_by_label("Notes / RPE for set 1")
+        squat = cards.filter(has_text=SQUAT)
+        await jump_to(squat)
+        await squat.get_by_text("Notes & discomfort").click()
+        notes = squat.get_by_label("Notes / RPE for set 1")
         await notes.fill("Warm up")
         await drag_first_past_third(cards)
         drag = await asyncio.wait_for(orders.get(), 5)
         if not stale:
             accepted = await drag.fetch()
             assert accepted.status == 200
+        await page.get_by_role("link", name="Jump to Choose an exercise").click()
         await page.get_by_role("button", name=CHOICE).click()
         await expect(cards.get_by_role("link", name=CHOICE)).to_have_count(1)
         row = cards.filter(has_text=ROW)
         logs = asyncio.Queue()
         await page.route("**/sets/*/log", logs.put_nowait, times=1)
-        await row.get_by_role("button", name="Complete set 1").click()
+        await jump_to(row)
+        await page.get_by_role("button", name="Log set 1").click()
         first = await asyncio.wait_for(logs.get(), 5)
         saved = await first.fetch()
         assert saved.status == 200
-        await row.get_by_role("button", name="Complete set 2").click()
-        await expect(row.get_by_role("button", name="Edit set 2")).to_be_visible()
+        await page.get_by_role("button", name="Go to set 2").click()
+        await page.get_by_role("button", name="Log set 2").click()
+        await expect(row.get_by_label("Go to set 2, completed")).to_have_count(1)
         await expect(cards).to_contain_text([SQUAT, CHOICE, DONE, ROW])
-        await expect(row.get_by_title("Drag to reorder")).to_have_count(0)
+        await expect(
+            page.locator("#session-order li").last.get_by_title("Drag to reorder")
+        ).to_have_count(0)
+        await jump_to(squat)
         await notes.focus()
         if stale:
             await resolve_order(page, drag, 422)
@@ -229,7 +256,7 @@ async def test_choice_and_completion_while_drag_and_first_set_replies_wait(
             async with page.expect_response("**/order"):
                 await drag.fulfill(response=accepted)
         await first.fulfill(response=saved)
-        await expect(row.get_by_role("button", name="Edit set 1")).to_be_visible()
+        await expect(row.get_by_label("Go to set 1, completed")).to_have_count(1)
         final = [CHOICE, SQUAT, DONE, ROW] if stale else [SQUAT, CHOICE, DONE, ROW]
         await expect(cards).to_have_count(4)
         await expect(cards).to_contain_text(final)

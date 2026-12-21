@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-from browser_helpers import signed_in_page, start_workout
+from browser_helpers import review_workout, signed_in_page, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -79,6 +79,7 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     if await active.count():
         await active.get_by_role("link", name="Resume").click()
         page.once("dialog", lambda dialog: dialog.accept())
+        await review_workout(page)
         await page.get_by_role("button", name="Abandon").click()
         await expect(page).to_have_url(f"{base_url}/sessions")
         await dashboard()
@@ -160,6 +161,7 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await start_workout(other.get_by_role("button", name="Start Other B"))
     await expect(page.get_by_role("heading", name="Other B")).to_be_visible()
     page.once("dialog", lambda dialog: dialog.accept())
+    await review_workout(page)
     await page.get_by_role("button", name="Abandon").click()
     await expect(page).to_have_url(f"{base_url}/sessions")
     await dashboard()
@@ -276,6 +278,7 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     ).to_be_visible()
     await page.get_by_role("link", name="Resume Day A").click()
     page.once("dialog", lambda dialog: dialog.accept())
+    await review_workout(page)
     await page.get_by_role("button", name="Abandon").click()
     await expect(page).to_have_url(f"{base_url}/sessions")
     await dashboard()
@@ -327,6 +330,7 @@ async def test_pause_resume_current_programs(browser, browser_app, width):
     if await active.count():
         await active.get_by_role("link", name="Resume").click()
         page.once("dialog", lambda dialog: dialog.accept())
+        await review_workout(page)
         await page.get_by_role("button", name="Abandon").click()
         await expect(page).to_have_url(f"{base}/sessions")
     await page.goto(base + "/discover/programs")

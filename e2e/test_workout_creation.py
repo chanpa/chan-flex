@@ -181,8 +181,10 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
     first_row = rows.nth(0)
     await first_row.locator('input[name="weight_kg"]').fill("42.5")
     await first_row.locator('input[name="reps_completed"]').fill("8")
-    await first_row.get_by_role("button", name="Complete set 1").click()
-    await expect(first_row.get_by_role("status")).to_have_text("Saved.")
+    await page.get_by_role("button", name="Log set 1").click()
+    await expect(first_row.get_by_role("status", include_hidden=True)).to_have_text(
+        "Saved."
+    )
     await expect(first_row.locator('input[name="weight_kg"]')).to_be_disabled()
     await expect(page.locator("#elapsed-time")).to_have_text(
         re.compile(r"^(?!0:00$)\d+:[0-5]\d$")

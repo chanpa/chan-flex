@@ -3,7 +3,13 @@ import json
 import re
 
 import pytest
-from browser_helpers import open_section, sign_in_locally, signed_in_page, start_workout
+from browser_helpers import (
+    jump_to,
+    open_section,
+    sign_in_locally,
+    signed_in_page,
+    start_workout,
+)
 from itsdangerous import TimestampSigner
 from playwright.async_api import expect
 from sqlalchemy import create_engine
@@ -94,6 +100,9 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
             page.get_by_role("button", name=f"Start {workout}", exact=True)
         )
         await expect(page).to_have_url(re.compile(r"/sessions/[a-f0-9-]+$"))
+        await jump_to(
+            page.locator("[data-exercise-card]").filter(has_text="Dumbbell Bench Press")
+        )
         await page.get_by_role(
             "button", name="Dumbbell Bench Press", exact=True
         ).click()

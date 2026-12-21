@@ -1,5 +1,5 @@
 import pytest
-from browser_helpers import sign_in_locally, start_workout
+from browser_helpers import jump_to, sign_in_locally, start_workout
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -56,12 +56,15 @@ async def test_discover_and_train_with_setup(browser, browser_app, width, setup,
             "link", name=key.capitalize() + " Bench Press", exact=True
         )
 
-    await expect(bench(setup)).to_be_visible()
     cards = page.locator("[data-exercise-card]")
+    press = cards.filter(has_text="Bench Press")
+    await jump_to(press)
+    await expect(bench(setup)).to_be_visible()
     before = await cards.evaluate_all("cards => cards.map(card => card.id)")
     assert await page.evaluate(
         "document.documentElement.scrollWidth <= window.innerWidth"
     )
+    await press.locator(".switch-choice summary").filter(visible=True).click()
     await page.get_by_role(
         "button", name=other.capitalize() + " Bench Press", exact=True
     ).click()
@@ -69,14 +72,11 @@ async def test_discover_and_train_with_setup(browser, browser_app, width, setup,
     after = await cards.evaluate_all("cards => cards.map(card => card.id)")
     assert sum(a != b for a, b in zip(before, after, strict=True)) == 1
     await page.reload()
+    await jump_to(press)
     assert await cards.evaluate_all("cards => cards.map(card => card.id)") == after
     await expect(bench(other)).to_be_visible()
     page.once("dialog", lambda dialog: dialog.accept())
-    finish = page.locator(
-        "button[form='finish-form']"
-        if width < 640
-        else "#finish-form button[type='submit']"
-    )
+    finish = page.get_by_role("button", name="Finish Workout")
     await finish.click()
     await expect(finish).to_have_count(0)
     await page.goto(copy)

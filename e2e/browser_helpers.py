@@ -32,3 +32,21 @@ async def start_workout(button):
     # The form is visible before the module handling its submit event runs.
     # An early click can navigate to the JSON response instead of updating it.
     await button.page.wait_for_load_state("domcontentloaded")
+
+
+async def review_workout(page):
+    await page.get_by_role("button", name="Workout options").click()
+    await page.get_by_role("button", name="Session notes", exact=True).click()
+
+
+async def jump_to(card):
+    page = card.page
+    key = await card.get_attribute("id")
+    if not await page.get_by_role("dialog", name="Workout order").is_visible():
+        await page.get_by_role("button", name="Order", exact=True).click()
+    await page.locator(f'#session-order a[href="#{key}"]').click()
+
+
+async def reorder_workout(page):
+    await page.get_by_role("button", name="Order", exact=True).click()
+    await page.get_by_role("button", name="Reorder").click()

@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 
 import pytest
+from browser_helpers import review_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -70,8 +71,10 @@ async def test_dashboard_visit(browser, browser_app):
             row = page.locator(".set-row").first
             await row.locator('[name="weight_kg"]').fill("20")
             await row.locator('[name="reps_completed"]').fill("5")
-            await row.get_by_role("button", name="Complete set 1").click()
-            await expect(row.get_by_role("status")).to_have_text("Saved.")
+            await page.get_by_role("button", name="Log set 1").click()
+            await expect(row.get_by_role("status", include_hidden=True)).to_have_text(
+                "Saved."
+            )
             await finish_workout(page)
             return urlsplit(page.url).path
 
@@ -102,6 +105,7 @@ async def test_dashboard_visit(browser, browser_app):
             page.get_by_role("heading", name="Lift", exact=True)
         ).to_be_visible()
         page.once("dialog", lambda dialog: dialog.accept())
+        await review_workout(page)
         await button("Abandon").click()
         await expect(page).to_have_url(url + "/sessions")
         group = await arrange("Lift")
@@ -122,6 +126,7 @@ async def test_dashboard_visit(browser, browser_app):
         await active.get_by_role("link", name="Resume").click()
         await expect(page).to_have_url(original)
         page.once("dialog", lambda dialog: dialog.accept())
+        await review_workout(page)
         await button("Abandon").click()
         await check_visit(dashboard_breadcrumb, "Placement 4")
         await button("Retry Workout").click()

@@ -1,5 +1,5 @@
 import pytest
-from browser_helpers import start_workout
+from browser_helpers import jump_to, review_workout, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -53,6 +53,7 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
     )
     await page.goto(f"{base}/sessions/{browser_app['active_session_id']}")
     page.on("dialog", lambda dialog: dialog.accept())
+    await review_workout(page)
     await page.get_by_role("button", name="Abandon").click()
     await expect(page).to_have_url(f"{base}/sessions")
     card = page.locator("[data-exercise-card]").filter(has_text="Press Hold")
@@ -61,13 +62,17 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
             f"{base}/programs/{browser_app['program_id']}/workouts/{workout}"
         )
         await start_workout(page.get_by_role("button", name="Start"))
+        await jump_to(card)
         await expect(card).to_be_visible()
         if attempt == 3:
             break
         await expect(card.get_by_text("Review resistance")).to_have_count(0)
         await card.locator("[name=duration_seconds]").fill("22")
-        await card.locator("[data-set-action]").click()
+        await page.locator("#log-effort").click()
+        await expect(card).to_have_attribute("data-completed", "")
+        await jump_to(card)
         await expect(card.get_by_text("Saved.")).to_be_visible()
+        await card.get_by_text("Notes & discomfort").click()
         await card.get_by_label("Private discomfort").select_option("0")
         await card.get_by_text("Save rating").click()
         await expect(card.get_by_text("Rating saved")).to_be_visible()
@@ -97,6 +102,7 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
         "Your current targets are unchanged."
     )
     await page.goto(active)
+    await jump_to(card)
     await card.get_by_text("Review resistance").click()
     weight = card.locator("[name=weight_kg]")
     await expect(weight).to_have_attribute("placeholder", "4.0")

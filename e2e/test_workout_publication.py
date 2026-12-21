@@ -170,8 +170,10 @@ async def test_catalog_workout_actions(browser, browser_app, width, day):
         row = page.locator(".set-row").first
         await row.locator('[name="weight_kg"]').fill("20")
         await row.locator('[name="reps_completed"]').fill("5")
-        await row.get_by_role("button", name="Complete set 1").click()
-        await expect(row.get_by_role("status")).to_have_text("Saved.")
+        await page.get_by_role("button", name="Log set 1").click()
+        await expect(row.get_by_role("status", include_hidden=True)).to_have_text(
+            "Saved."
+        )
         await finish_workout(page)
 
     await page.goto(base + "/discover/workouts")

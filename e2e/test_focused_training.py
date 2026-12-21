@@ -39,6 +39,7 @@ async def test_correct_selected_set(browser, browser_app):
     await page.get_by_role("button", name="Edit set 2").click()
     await page.get_by_role("spinbutton", name="Reps").fill("13")
     await page.get_by_role("button", name="Save set 2").click()
+    await expect(page.get_by_role("button", name="Edit set 2")).to_be_visible()
     await expect(page.get_by_role("spinbutton", name="Reps")).to_be_disabled()
     await page.reload()
     await page.get_by_role("button", name="Order", exact=True).click()
