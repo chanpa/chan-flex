@@ -1,7 +1,7 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import User
@@ -124,3 +124,29 @@ async def update_hold_preferences(
             "cues": current_user.timer_cues,
         }
     return RedirectResponse("/settings", status_code=303)
+
+
+@router.post("/settings/preferences")
+async def update_training_preferences(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    form = await request.form()
+    choices = (
+        ("goal", current_user.weekly_goals, "Choose a weekly goal of 1–7 sessions."),
+        ("grams", current_user.weight_steps, "Choose a listed weight increment."),
+        ("seconds", current_user.hold_preparations, "Choose a listed hold countdown."),
+    )
+    for field, values, message in choices:
+        if form.get(field) not in {str(value) for value in values}:
+            return JSONResponse({"detail": message}, status_code=422)
+    if form.get("cues") not in (None, "on"):
+        return JSONResponse({"detail": "Choose a valid cue setting."}, status_code=422)
+
+    current_user.weekly_goal = int(form["goal"])
+    current_user.weight_step_grams = int(form["grams"])
+    current_user.hold_preparation = int(form["seconds"])
+    current_user.timer_cues = form.get("cues") == "on"
+    await db.commit()
+    return {"detail": "Preferences updated"}

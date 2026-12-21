@@ -44,3 +44,21 @@ def test_weekly_goal_upgrade_preserves_old_writes(tmp_path):
             (1,),
             (4,),
         ]
+
+
+async def test_training_preferences_are_atomic(client):
+    await client.post("/settings/timezone", data={"timezone": "Asia/Tokyo"})
+    valid = {"goal": "6", "grams": "1250", "seconds": "10", "cues": "on"}
+    saved = await client.post("/settings/preferences", data=valid)
+    assert saved.status_code == 200
+    for field in valid:
+        invalid = dict.fromkeys(valid, "5")
+        invalid.update(grams="500", cues="on")
+        invalid[field] = "invalid"
+        response = await client.post("/settings/preferences", data=invalid)
+        assert response.status_code == 422
+        assert response.json()["detail"]
+        html = compact_html((await client.get("/settings")).text)
+        for value in ("Asia/Tokyo", 6, 1250, 10):
+            assert f'value="{value}" selected' in html
+        assert 'name="cues" checked' in html
