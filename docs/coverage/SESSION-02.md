@@ -6,11 +6,11 @@
 
 `test_set_suggestions_validation_finish_and_abandon_paths` verifies that a 55 kg historical suggestion takes priority over the first set’s 65 kg, while the third set without history suggests the second set’s saved 50 kg.
 
-`test_focused_training` selects Use last and checks 62 kg and 11 reps in the current editor at 390 and 1280 px.
+`test_focused_training` compares 62 kg and 11 reps last time with an eight-rep target at 390 and 1280 px. It checks the optional weight increase prompt and that Use last still copies 62 kg and 11 reps.
 
 `test_adjust_strength_and_rest` adjusts the previous 62 kg by 1.25 kg, then changes a typed 22.1 kg to 23.35 kg and decreases 11 suggested reps to 10.
 
-`test_set_suggestions_validation_finish_and_abandon_paths` checks prior weight and rep suggestions, overrides them on an unlogged set, and applies a prior zero suggestion.
+`test_set_suggestions_validation_finish_and_abandon_paths` compares six previous reps at 60 kg with a target of ten. It checks the prompt to aim for seven at 60 kg and that Use last copies six. It overrides the suggested values and applies a prior zero suggestion.
 
 `e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds` checks the review at 390 and 1280 px. The next active hold retains the 4 kg suggestion after three successes. Confirming 5 kg fills an empty field only after the comfort check. Reloading restores the unchanged suggestion.
 

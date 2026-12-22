@@ -1,0 +1,41 @@
+{% set last = row.last %}
+{% set load = target.load_kg|default(none) %}
+<div class="set-comparison" id="comparison-{{ s.id }}">
+    <dl>
+        <div>
+            <dt>
+                Last
+                time{% if last.completed_at %}
+                    {{ " · " }}
+                    {{ local_datetime(last.completed_at, current_user.timezone).strftime("%d %b") }}
+                {% endif %}
+            </dt>
+            <dd>{{ row.previous }}</dd>
+        </div>
+        <div>
+            <dt>Target</dt>
+            <dd>
+                {% if load is not none %}{{ load|compact_number }} kg ·{% endif %}
+                {{ target.reps }}
+                {{ "rep" if target.reps == 1 else "reps" }}
+            </dd>
+        </div>
+    </dl>
+    {% if last.reps_completed is not none and (load is none or load == last.weight_kg) %}
+        {% if last.reps_completed < target.reps %}
+            {% set next_reps = last.reps_completed + 1 %}
+            <p>
+                {{ icon("Progress",16) }} Aim for {{ next_reps }}
+                {{ "rep" if next_reps == 1 else "reps" }}{% if last.weight_kg %}
+                    {{ " at " }}
+                    {{ last.weight_kg|compact_number }}
+                    kg
+                {% endif %}
+            </p>
+        {% elif last.weight_kg %}
+            <p>{{ icon("check",16) }} Consider a small weight increase.</p>
+        {% else %}
+            <p>{{ icon("check",16) }} Rep target met last time.</p>
+        {% endif %}
+    {% endif %}
+</div>

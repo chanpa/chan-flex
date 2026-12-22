@@ -4001,6 +4001,40 @@ html:has(.session-shell) {
   color: var(--muted);
   margin-right: 6px;
 }
+.set-comparison {
+  margin-top: -4px;
+}
+.set-comparison dl {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+}
+.set-comparison dt {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.set-comparison dd {
+  font-size: 15px;
+  font-weight: 600;
+}
+.set-comparison dl > div + div dd {
+  color: var(--accent);
+}
+.set-comparison p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.set-comparison svg {
+  flex: none;
+}
+.set-row[data-completed] .set-comparison p {
+  display: none;
+}
 .set-fields {
   display: grid;
   align-items: end;
@@ -4478,7 +4512,7 @@ html:has(#rest-actions:not([hidden])) {
   .prior {
     margin-top: -4px;
   }
-  .set-fields {
+  .set-fields, .set-comparison dl {
     gap: 10px;
   }
   .set-fields label {

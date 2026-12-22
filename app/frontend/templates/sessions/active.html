@@ -312,7 +312,10 @@
                                                         data-saved="{{ s.completed_at.isoformat() ~ 'Z' if s.completed_at else '' }}"
                                                     ></p>
                                                 {% endif %}
-                                                {% if row.previous %}
+                                                {% set compare_reps = row.previous and target and target.reps and not timed %}
+                                                {% if compare_reps %}
+                                                    {% include "sessions/_set_comparison.html" %}
+                                                {% elif row.previous %}
                                                     <p class="prior">
                                                         <span
                                                             >Last{% if row.last.completed_at %}
@@ -418,6 +421,7 @@
                                                                 value="{{ s.weight_kg|compact_number if s.weight_kg is not none else '' }}"
                                                                 class="input-field text-center text-sm"
                                                                 id="weight-{{ s.id }}"
+                                                                {% if compare_reps %}aria-describedby="comparison-{{ s.id }}"{% endif %}
                                                                 name="weight_kg"
                                                                 {{ 'disabled' if s.completed else '' }}
                                                             />
@@ -456,6 +460,7 @@
                                                                 value="{{ actual if actual is not none else '' }}"
                                                                 class="input-field text-center text-sm"
                                                                 id="reps-{{ s.id }}"
+                                                                {% if compare_reps %}aria-describedby="comparison-{{ s.id }}"{% endif %}
                                                                 name="{{ 'duration_seconds' if timed else 'reps_completed' }}"
                                                                 {{ 'disabled' if s.completed else '' }}
                                                             />

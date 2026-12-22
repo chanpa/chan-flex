@@ -1816,7 +1816,7 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
                     completed=True,
                     completed_at=datetime(2026, 12, 1, 10, 15),
                     weight_kg=60,
-                    reps_completed=8,
+                    reps_completed=6,
                 ),
                 SessionSet(
                     session_id=prior.id,
@@ -1855,7 +1855,14 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
     bench_weight = bench.locator('input[name="weight_kg"]')
     bench_reps = bench.locator('input[name="reps_completed"]')
     await expect(bench_weight.nth(0)).to_have_attribute("placeholder", "60")
-    await expect(bench_reps.nth(0)).to_have_attribute("placeholder", "8")
+    await expect(bench_reps.nth(0)).to_have_attribute("placeholder", "6")
+    comparison = bench.locator(".set-comparison:visible")
+    await expect(comparison).to_contain_text("Last time")
+    await expect(comparison).to_contain_text("60 kg · 6 reps")
+    await expect(comparison).to_contain_text("Target 10 reps")
+    await expect(comparison).to_contain_text("Aim for 7 reps at 60 kg")
+    await page.get_by_role("button", name="Use last").click()
+    await expect(bench_reps.nth(0)).to_have_value("6")
     await bench_weight.nth(0).fill("65")
     await bench_reps.nth(0).fill("9")
     await page.get_by_role("button", name="Log set 1").click()
