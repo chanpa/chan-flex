@@ -1,7 +1,7 @@
 from datetime import date
 
 import pytest
-from browser_helpers import signed_in_page
+from browser_helpers import sign_in_locally, signed_in_page
 from playwright.async_api import expect
 
 from app.services.timezones import local_today
@@ -19,6 +19,20 @@ async def open_account_menu(page):
 async def open_account_theme_switch(page):
     await open_account_menu(page)
     return page.locator("#theme-toggle")
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_main_breadcrumb_alignment(browser, browser_app, width):
+    base = browser_app["base_url"]
+    page = await browser.new_page(viewport={"width": width, "height": 844})
+    await sign_in_locally(page, base)
+    for path in ("/", "/programs", "/progress", "/sessions", "/discover/programs"):
+        await page.goto(base + path)
+        await page.evaluate("document.fonts.ready")
+        header = await page.locator("body > header").bounding_box()
+        crumb = await page.get_by_role("navigation", name="Breadcrumb").bounding_box()
+        assert crumb["x"] == header["x"], path
+        assert crumb["y"] == header["y"] + header["height"] + 16, path
 
 
 async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app):

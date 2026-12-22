@@ -19,16 +19,20 @@ async def test_progress_header_matches_library_and_discover(
 ):
     page = await signed_in_page(browser, browser_app, width)
 
-    async def positions(path):
+    async def title_metrics(path):
         await page.goto(browser_app["base_url"] + path)
         await page.evaluate("document.fonts.ready")
-        title = await page.get_by_role("heading", level=1).bounding_box()
+        title = page.get_by_role("heading", level=1)
+        box = await title.bounding_box()
+        size = await title.evaluate("el => getComputedStyle(el).fontSize")
+        return box["x"], box["y"], box["height"], size
+
+    async def positions(path):
+        title = await title_metrics(path)
         tabs = await page.locator(".progress-tabs").bounding_box()
         first = page.locator(".progress-tab").first
         return (
-            title["x"],
-            title["y"],
-            title["height"],
+            title,
             tabs,
             await first.evaluate("link => getComputedStyle(link).fontSize"),
         )
@@ -40,11 +44,11 @@ async def test_progress_header_matches_library_and_discover(
     await expect(period).to_be_in_viewport(ratio=1)
     await expect(period.get_by_role("button", name="Custom")).to_be_in_viewport(ratio=1)
 
-    await page.goto(browser_app["base_url"] + "/sessions")
+    title, tabs, _ = library
+    assert await title_metrics("/sessions") == title
     search = await page.get_by_role(
         "searchbox", name="Search session history"
     ).bounding_box()
-    _, _, _, tabs, _ = library
     assert search["x"] == tabs["x"]
     assert search["width"] == tabs["width"]
 

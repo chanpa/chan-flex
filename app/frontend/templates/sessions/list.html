@@ -3,14 +3,14 @@
 {% from "components/icon.html" import icon %}
 {% block content %}
     <div class="session-history">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <span class="breadcrumb-active">Sessions</span>
-        </nav>
-        <div class="flex items-center justify-between my-5">
-            <h1 class="display text-5xl sm:text-6xl">Sessions</h1>
+        <div class="tab-heading collection-heading">
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                / <span class="breadcrumb-active">Sessions</span>
+            </nav>
+            <h1 class="display progress-heading">Sessions</h1>
             <a
                 href="/progress"
-                class="progress-link inline-flex items-center gap-2"
+                class="progress-link inline-flex self-center items-center gap-2"
                 >{{ icon("Progress") }} Progress</a
             >
         </div>

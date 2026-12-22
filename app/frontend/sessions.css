@@ -359,7 +359,6 @@ html:has(#rest-actions:not([hidden])) { scroll-padding-bottom:calc(160px + env(s
 .history-attempt h3 { letter-spacing:-.02em; font-size:17px; line-height:1.35; }
 .session-report .progress-link,.session-history .progress-link { font-size:14px; font-weight:700; }
 @media(max-width:600px) {
-    .session-history h1 { font-size:40px; }
     .history-attempt h3 { font-size:16px; }
     .session-history .history-status { margin-block:14px; }
 }
