@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_progress_header_matches_library_and_discover` compares the title position and height, tab bar bounds and tab font size across Library, Discover and Progress at 320, 390, 780, 781, 1280 and 1934 px. It checks that the full period selector and Custom button remain in view. Chromium measurements also matched on all four Progress tabs at those widths and at 590, 640 and 980 px.
+
 `test_theme_and_account_keyboard_navigation` verifies that the account menu pairs a 46 px leading icon tile with a plain 16 px trailing arrow at 320, 390, 781 and 1280 px.
 
 `test_active_program_offers_resume_before_changing_availability` checks Dashboard, Current and both detail pages at 320, 390 and 1280 px. Pause, Archive, Stop following, Complete run and Remove from Program keep the current page and offer the existing session without submitting. Escape restores the initiating control.

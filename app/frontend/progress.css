@@ -1,15 +1,18 @@
 /* Shared controls and chart layout for the four Progress tabs. */
-.progress-head { position: relative; }
-.progress-head .progress-tabs { gap: 30px; }
-.progress-head .progress-tab {
-    color: var(--muted);
-    padding: 12px 2px 14px;
-    font-size: 19px;
-    border-bottom-width: 3px;
+/* Keep the period beside the heading on desktop and after the tabs on phones. */
+@media (width > 780px) {
+    .progress-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "back back" "heading period" "tabs tabs";
+        column-gap: 6px;
+    }
+    .progress-head .progress-back { grid-area: back; justify-self: start; }
+    .progress-head .collection-heading { grid-area: heading; }
+    .progress-head .progress-tabs { grid-area: tabs; }
+    .progress-head [data-switch=range] { grid-area: period; align-self: end; margin-bottom: 16px; }
 }
 .progress-head .progress-back { display:inline-flex; align-items:center; gap:6px; margin-bottom:12px; color:var(--muted); }
-.progress-head .progress-tab:is(:hover, .is-active) { color: var(--accent); }
-.progress-head .progress-switch[data-switch=range] { position: absolute; right: 0; bottom: 73px; }
 .progress-switch:not([hidden]) {
     display: flex;
     gap: 3px;
@@ -414,9 +417,7 @@
 }
 @media (max-width: 780px) {
     #progress-view { --progress-gap: 14px; }
-    .progress-head .progress-tabs { gap: 16px; justify-content: space-between; }
-    .progress-head .progress-tabs .progress-tab { font-size: 15px; padding: 9px 0; }
-    .progress-head .progress-switch[data-switch=range] { position: static; width: 100%; }
+    .progress-head .progress-switch[data-switch=range] { margin-top: 16px; width: 100%; }
     .progress-head .progress-switch button { font-size: 13px; padding: 9px 5px; }
     .progress-head .progress-switch button svg { width: 15px; }
     #progress-view .progress-choice h2 { font-size: 20px; }
@@ -498,7 +499,6 @@
     #progress-view .progress-choice :is(.progress-photo, .catalog-anatomy, .catalog-anatomy svg) { width: 38px; height: 40px; }
 }
 @media (max-width: 370px) {
-    .progress-head .progress-tabs { gap: 10px; }
     #progress-view .trend-panel { padding: 13px; }
     .progress-switch[data-switch=metric] button { padding-inline: 8px; }
     .progress-head .progress-switch button { padding-inline: 3px; }

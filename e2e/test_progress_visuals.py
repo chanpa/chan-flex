@@ -13,6 +13,34 @@ from app.db.models import Program, SessionSet, Workout, WorkoutSession
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
+@pytest.mark.parametrize("width", [320, 390, 780, 781, 1280, 1934])
+async def test_progress_header_matches_library_and_discover(
+    browser, browser_app, width
+):
+    page = await signed_in_page(browser, browser_app, width)
+
+    async def positions(path):
+        await page.goto(browser_app["base_url"] + path)
+        await page.evaluate("document.fonts.ready")
+        title = await page.get_by_role("heading", level=1).bounding_box()
+        tabs = await page.locator(".progress-tabs").bounding_box()
+        first = page.locator(".progress-tab").first
+        return (
+            title["x"],
+            title["y"],
+            title["height"],
+            tabs,
+            await first.evaluate("link => getComputedStyle(link).fontSize"),
+        )
+
+    library = await positions("/programs")
+    assert await positions("/discover/programs") == library
+    assert await positions("/progress") == library
+    period = page.get_by_role("group", name="Period", exact=True)
+    await expect(period).to_be_in_viewport(ratio=1)
+    await expect(period.get_by_role("button", name="Custom")).to_be_in_viewport(ratio=1)
+
+
 async def assert_svg_tooltips(page):
     titles = await page.locator("svg title").all_text_contents()
     assert titles, page.url
@@ -66,7 +94,7 @@ async def test_progress_visuals(browser, browser_app, width, theme, tmp_path):
             animations="disabled",
             style="""
                     body.training, .progress-tabs { background: var(--bg-elevated); }
-                    .progress-head .progress-tab.is-active {
+                    .progress-head .progress-tabs .progress-tab.is-active {
                         color: var(--muted); border-color: transparent;
                     }
                     """,

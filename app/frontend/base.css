@@ -830,9 +830,6 @@ main:has(> .hero) {
     }
 }
 
-.progress-heading { font-size: clamp(2.4rem, 5vw, 3.75rem); line-height: 1.1; }
-.progress-heading + .progress-tabs .progress-tab { font-weight: 700; }
-
 /* Account and training preferences */
 html:has(.account-sheet[open]) { overflow:hidden; }
 .account-sheet {

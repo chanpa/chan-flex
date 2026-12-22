@@ -2497,13 +2497,6 @@ main:has(> .hero) {
     scroll-behavior: auto !important;
   }
 }
-.progress-heading {
-  font-size: clamp(2.4rem, 5vw, 3.75rem);
-  line-height: 1.1;
-}
-.progress-heading + .progress-tabs .progress-tab {
-  font-weight: 700;
-}
 html:has(.account-sheet[open]) {
   overflow: hidden;
 }
@@ -7415,17 +7408,28 @@ body > main:has(#program-draft) {
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
 }
-.progress-head {
-  position: relative;
-}
-.progress-head .progress-tabs {
-  gap: 30px;
-}
-.progress-head .progress-tab {
-  color: var(--muted);
-  padding: 12px 2px 14px;
-  font-size: 19px;
-  border-bottom-width: 3px;
+@media (width > 780px) {
+  .progress-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "back back" "heading period" "tabs tabs";
+    column-gap: 6px;
+  }
+  .progress-head .progress-back {
+    grid-area: back;
+    justify-self: start;
+  }
+  .progress-head .collection-heading {
+    grid-area: heading;
+  }
+  .progress-head .progress-tabs {
+    grid-area: tabs;
+  }
+  .progress-head [data-switch=range] {
+    grid-area: period;
+    align-self: end;
+    margin-bottom: 16px;
+  }
 }
 .progress-head .progress-back {
   display: inline-flex;
@@ -7433,14 +7437,6 @@ body > main:has(#program-draft) {
   gap: 6px;
   margin-bottom: 12px;
   color: var(--muted);
-}
-.progress-head .progress-tab:is(:hover, .is-active) {
-  color: var(--accent);
-}
-.progress-head .progress-switch[data-switch=range] {
-  position: absolute;
-  right: 0;
-  bottom: 73px;
 }
 .progress-switch:not([hidden]) {
   display: flex;
@@ -8243,16 +8239,8 @@ body > main:has(#program-draft) {
   #progress-view {
     --progress-gap: 14px;
   }
-  .progress-head .progress-tabs {
-    gap: 16px;
-    justify-content: space-between;
-  }
-  .progress-head .progress-tabs .progress-tab {
-    font-size: 15px;
-    padding: 9px 0;
-  }
   .progress-head .progress-switch[data-switch=range] {
-    position: static;
+    margin-top: 16px;
     width: 100%;
   }
   .progress-head .progress-switch button {
@@ -8486,9 +8474,6 @@ body > main:has(#program-draft) {
   }
 }
 @media (max-width: 370px) {
-  .progress-head .progress-tabs {
-    gap: 10px;
-  }
   #progress-view .trend-panel {
     padding: 13px;
   }
