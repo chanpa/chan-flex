@@ -50,7 +50,7 @@ async def drag_first_past_third(cards, *, drop=True):
         await reorder_workout(cards.page)
     queue = cards.page.locator("#session-order li")
     await expect(queue.first).to_have_css("transform", "none")
-    await queue.first.get_by_title("Drag to reorder").hover()
+    await queue.first.get_by_role("link").hover()
     # The previous source can still be sliding into third place. A stale
     # bounding box would send this drag back onto the first card.
     third = queue.nth(2)
@@ -72,6 +72,41 @@ async def resolve_order(page, route, status):
         else:
             await route.fulfill(status=status)
     assert (await response.value).status == status
+
+
+async def test_drag_unfinished_exercise_shows_drop_position(browser, browser_app):
+    async with session_to_reorder(browser, browser_app, "Drag by name") as (
+        page,
+        cards,
+        orders,
+        _,
+    ):
+        await page.get_by_role("button", name="Order", exact=True).click()
+        rows = page.locator("#session-order li")
+        link = rows.get_by_role("link", name=f"Jump to {ROW}")
+        await expect(link).not_to_have_css("cursor", "grab")
+        await link.drag_to(rows.first)
+        await page.get_by_role("button", name="Reorder").click()
+        await expect(link).to_have_css("cursor", "grab")
+        await rows.last.get_by_role("link").drag_to(rows.first)
+        await expect(rows).to_contain_text(["Choose an exercise", SQUAT, ROW, DONE])
+        assert orders.empty()
+        accent = await page.locator("#reorder").evaluate(
+            "el => getComputedStyle(el).color"
+        )
+        await rows.get_by_text(ROW).hover()
+        await page.mouse.down()
+        await rows.nth(1).hover()
+        await expect(rows.nth(1)).to_have_css(
+            "box-shadow", f"{accent} 0px 2px 0px 0px inset"
+        )
+        assert orders.empty()
+        await page.mouse.up()
+        await resolve_order(page, await asyncio.wait_for(orders.get(), 5), 200)
+        await expect(rows.nth(1)).to_have_css("box-shadow", "none")
+        await expect(rows).to_contain_text(["Choose an exercise", ROW, SQUAT, DONE])
+        await page.reload()
+        await expect(cards).to_contain_text([PRESS, ROW, SQUAT, DONE])
 
 
 @pytest.mark.parametrize(
@@ -140,6 +175,7 @@ async def test_active_session_saves_rapid_moves_in_order(
             await expect(saved).to_have_count(4)
             await expect(saved).to_contain_text(final)
             await expect(saved.last).to_have_attribute("data-completed", "")
+            await reorder_workout(view)
             await expect(
                 view.locator("#session-order li").last.get_by_title("Drag to reorder")
             ).to_have_count(0)
@@ -163,7 +199,7 @@ async def test_active_session_saves_rapid_moves_in_order(
         )
 
 
-@pytest.mark.parametrize("final_status", [200, 409])
+@pytest.mark.parametrize("final_status", [200, 409, pytest.param(None, id="cancel")])
 async def test_rejection_during_drag_keeps_preview_until_drop(
     browser, browser_app, final_status
 ):
@@ -191,11 +227,18 @@ async def test_rejection_during_drag_keeps_preview_until_drop(
         await resolve_order(page, second, 409)
         await expect(queue.first).to_have_css("transform", "none")
         await expect(queue).to_contain_text(preview)
-        await page.mouse.up()
-
-        latest = await asyncio.wait_for(orders.get(), 5)
-        await expect(queue).to_contain_text(preview)
-        await resolve_order(page, latest, final_status)
+        if final_status is None:
+            await page.keyboard.press("Escape")
+            await page.mouse.up()
+            await expect(queue).to_contain_text(
+                [SQUAT, ROW, "Choose an exercise", DONE]
+            )
+            assert orders.empty()
+        else:
+            await page.mouse.up()
+            latest = await asyncio.wait_for(orders.get(), 5)
+            await expect(queue).to_contain_text(preview)
+            await resolve_order(page, latest, final_status)
         if final_status == 200:
             final = [PRESS, SQUAT, ROW, DONE]
         else:
@@ -245,6 +288,7 @@ async def test_choice_and_completion_while_drag_and_first_set_replies_wait(
         await page.get_by_role("button", name="Log set 2").click()
         await expect(row.get_by_label("Go to set 2, completed")).to_have_count(1)
         await expect(cards).to_contain_text([SQUAT, CHOICE, DONE, ROW])
+        await reorder_workout(page)
         await expect(
             page.locator("#session-order li").last.get_by_title("Drag to reorder")
         ).to_have_count(0)

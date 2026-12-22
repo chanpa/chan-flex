@@ -838,9 +838,6 @@
   .opacity-0 {
     opacity: 0%;
   }
-  .opacity-40 {
-    opacity: 40%;
-  }
   .outline {
     outline-style: var(--tw-outline-style);
     outline-width: 1px;
@@ -3776,7 +3773,7 @@ details[open] > .reminder-toggle svg {
 :is(.training-card,.reminder-row,.training-row) .training-title:not(.headline):is(:hover,:focus-visible), .reminder-toggle:is(:hover,:focus-visible) {
   color: var(--accent);
 }
-.session-shell [data-set-action], .session-shell [data-cardio-action], .queue-home #order-help, .session-lineup:not(:has([aria-pressed=true])) :is([data-move], .drag-handle) {
+.session-shell [data-set-action], .session-shell [data-cardio-action], .queue-home #order-help {
   display: none;
 }
 body:has(.session-shell) .site-header {
@@ -4258,6 +4255,21 @@ html:has(#rest-actions:not([hidden])) {
   box-shadow: inset 0 0 0 1px var(--accent-border);
   color: var(--accent);
 }
+.session-lineup li.queue-drop {
+  box-shadow: inset 0 2px var(--accent);
+}
+.session-lineup li.queue-drop > * {
+  opacity: .42;
+}
+.session-lineup li.queue-float {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 4px 16px #0003;
+  scale: .94;
+}
+.session-lineup .queue-float [data-move], .session-lineup:has(.queue-float) .queue-drop > * {
+  visibility: hidden;
+}
 .session-lineup li:hover {
   background-color: var(--soft);
 }
@@ -4293,17 +4305,25 @@ html:has(#rest-actions:not([hidden])) {
 .session-lineup [aria-current] > svg {
   color: var(--accent);
 }
-.session-lineup li button {
-  width: 40px;
-  height: 44px;
-  background: var(--soft);
-  border-radius: 12px;
-}
-.session-lineup .drag-handle {
+.session-lineup .queue-movable {
+  padding-right: 8px;
+  gap: 6px;
+  user-select: none;
   cursor: grab;
-  font-size: 24px;
-  padding: 6px;
-  touch-action: none;
+}
+.session-lineup .queue-movable a {
+  cursor: inherit;
+}
+.session-lineup [data-move] {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 50%;
 }
 .progress-guide {
   margin: 16px 4px;
@@ -4424,12 +4444,13 @@ html:has(#rest-actions:not([hidden])) {
     min-height: 60px;
     padding-block: 8px;
   }
-  .session-lineup:has([aria-pressed=true]) a {
+  .session-lineup .queue-movable a {
     gap: 6px;
     padding: 6px;
   }
-  .session-lineup:has([aria-pressed=true]) a > svg {
-    display: none;
+  .session-lineup [data-move] {
+    width: 44px;
+    height: 44px;
   }
   .live-exercise {
     padding: 15px;

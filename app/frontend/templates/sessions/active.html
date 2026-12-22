@@ -74,7 +74,7 @@
         </div>
         <p id="finish-status" aria-live="polite"></p>
         {% include "sessions/_options.html" %}
-        {% for name in ["check","checkCircle","swap","grip","down","play","next","stop","arrow","pen","timer"] %}
+        {% for name in ["check","checkCircle","swap","down","play","next","stop","arrow","pen","timer"] %}
             <template id="session-icon-{{ name }}"
                 >{{ icon(name,18) }}</template
             >
