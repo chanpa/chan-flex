@@ -203,6 +203,14 @@ async def test_short_sessions_keep_elapsed_time_and_fractional_loads_until_displ
         assert 'aria-label="Training time · 2 min"' in summary
         assert 'aria-label="Volume · 0.25 kg"' in summary
 
+        one_day = await anonymous_client.get(
+            f"{path}?range=custom&start=2026-03-18&end=2026-03-18&metric=volume"
+        )
+        volume = compact_html(one_day.text)
+        assert 'aria-label="Volume · 0.125 kg"' in volume
+        assert ": 0.125 kg</title>" in volume
+        assert "<td>0.125 kg</td>" in volume
+
 
 @pytest.mark.parametrize(
     ("seconds", "weight", "elapsed_delta", "volume_delta"),

@@ -14,6 +14,7 @@ TAB_PATHS = {
 RESERVED_PATHS = {
     "/programs/archived",
     "/workouts/archived",
+    "/workouts/discover",
     "/workouts/published",
     "/workouts/saved",
     "/exercises/archived",

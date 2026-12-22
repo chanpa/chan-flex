@@ -482,6 +482,23 @@ async def test_progress_controls_and_scoped_records(browser, browser_app, width)
     await page.close()
 
 
+async def test_retry_chart_measure_after_failed_response(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(browser_app["base_url"] + "/progress")
+    cards = page.get_by_role("region", name="Overview statistics")
+    volume = cards.get_by_role("button", name=re.compile("^Volume"))
+    await page.route("**/progress?*", lambda route: route.fulfill(status=503), times=1)
+    async with page.expect_response("**/progress?*") as request:
+        await volume.click()
+    assert (await request.value).status == 503
+    await expect(page.locator(".htmx-request")).to_have_count(0)
+    await expect(volume).to_have_attribute("aria-pressed", "false")
+    await volume.click()
+    await expect(volume).to_have_attribute("aria-pressed", "true")
+    await expect(page.get_by_role("heading", name="Volume per week")).to_be_visible()
+    await page.close()
+
+
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_overview_metric_cards_and_custom_dates(browser, browser_app, width):
     base = browser_app["base_url"]

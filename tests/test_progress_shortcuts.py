@@ -266,6 +266,7 @@ async def test_shared_exercise_progress_shows_only_current_users_history(
         "/exercises/published",
         "/workouts/saved",
         "/workouts/published",
+        "/workouts/discover",
         "/programs/new",
         "/programs/mine",
         "/programs/saved",

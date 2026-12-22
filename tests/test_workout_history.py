@@ -169,7 +169,7 @@ async def test_workout_detail_loads_only_selected_workout_prescriptions(
         user,
         start=7,
         finish=7,
-        sets=[(selected_exercise.id, True, 45, 8)],
+        sets=[(selected_exercise.id, True, 100.0625, 8)],
     )
     await db_session.commit()
 
@@ -201,7 +201,7 @@ async def test_workout_detail_loads_only_selected_workout_prescriptions(
     assert response.status_code == 200
     assert selected.name in response.text
     assert "Regression Exercise" in response.text
-    assert "1 × 8 @ 45 kg" in response.text
+    assert "1 × 8 @ 100.0625 kg" in response.text
     assert "Sibling Workout" not in response.text
     assert "Sibling-only prescription" not in response.text
     assert prescription_reads

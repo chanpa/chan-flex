@@ -668,7 +668,11 @@ def _summarize_sets(sets: list[SessionSet]) -> str:
                 if row.duration_seconds
                 else f"{row.reps_completed} reps"
             )
-            load = f" @ {row.weight_kg:g} kg" if row.weight_kg is not None else ""
+            load = (
+                f" @ {compact_number(row.weight_kg)} kg"
+                if row.weight_kg is not None
+                else ""
+            )
             efforts.append(f"{side}{actual}{load}")
         return " · ".join(efforts)
     if all(
@@ -677,12 +681,12 @@ def _summarize_sets(sets: list[SessionSet]) -> str:
         for session_set in sets
     ):
         if first.weight_kg is not None:
-            return f"{len(sets)} × {first.reps_completed} @ {first.weight_kg:g} kg"
+            return f"{len(sets)} × {first.reps_completed} @ {compact_number(first.weight_kg)} kg"
         return f"{len(sets)} × {first.reps_completed} reps"
 
     summaries = [
         (
-            f"{session_set.weight_kg:g} kg × {session_set.reps_completed}"
+            f"{compact_number(session_set.weight_kg)} kg × {session_set.reps_completed}"
             if session_set.weight_kg is not None
             else f"{session_set.reps_completed} reps"
         )

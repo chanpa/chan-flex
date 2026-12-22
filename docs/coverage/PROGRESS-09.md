@@ -16,7 +16,7 @@
 
 ## Other evidence and remaining checks
 
-`test_progress_ignores_return_urls_outside_detail_pages` also checks the saved and published Workout and Exercise collections and the older private Exercise list address.
+`test_progress_ignores_return_urls_outside_detail_pages` also checks the saved and published Workout and Exercise collections and the older addresses for private Exercises and Discover Workouts.
 
 `test_program_progress_rejects_another_persons_program` rejects foreign and mismatched Runs.
 

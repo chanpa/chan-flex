@@ -10,7 +10,7 @@
     {% elif point.value is none %}
         Unknown
     {% elif metric == 'volume' %}
-        {{ '%.2f'|format(point.value) }}
+        {{ point.value|format_metric(metric) }}
         {{ unit }}
     {% elif metric == 'sessions' %}
         {{ point.value|int }}

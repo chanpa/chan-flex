@@ -83,7 +83,14 @@
             });
             function choose(name, value) {
                 const field = form.elements[name];
-                if (name === "metric" && field.value === value) return;
+                // After a failed request the select holds the requested value.
+                // Only skip a measure that the current chart already displays.
+                if (
+                    name === "metric" &&
+                    field.value === value &&
+                    field.selectedOptions[0]?.defaultSelected
+                )
+                    return;
                 if (name === "exercise_id") {
                     for (const key of ["q", "program_id", "workout_id"])
                         form.elements[key].value = "";

@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_retry_chart_measure_after_failed_response` interrupts the first Volume request with HTTP 503. A second click selects the measure and loads the weekly chart.
+
 `test_progress_steps_through_filtered_attempts` checks that the keyboard tooltip stays above the focused chart column. Enter moves focus to the results and highlights the selected point and its date.
 
 `test_progress_back_restores_selection_and_keeps_account_controls` changes the measure to reps and navigates Back to a selected volume point on both Exercises and Workouts. It opens Training preferences, goes Back through the account dialog and checks the selection, focus and absence of an HTMX page snapshot in local storage. After Back, the next four-week request must still send the Volume selection. Firefox, WebKit and Chromium passed at phone widths.
@@ -23,6 +25,8 @@
 `test_progress_visuals` checks Enter selects the strength row and Back from the session restores that row in view. `test_cardio_exercise_chart_selection_and_drilldown` repeats the return for a swim, preserving the pace filter.
 
 ## Other evidence and remaining checks
+
+`test_short_sessions_keep_elapsed_time_and_fractional_loads_until_display` selects a day with 0.125 kg and checks that the summary, chart tooltip and data table agree in Overview, Workouts and Programs.
 
 `test_overview_month_navigation_uses_calendar_months` checks moving across leap February within a custom range that starts and ends partway through a month.
 

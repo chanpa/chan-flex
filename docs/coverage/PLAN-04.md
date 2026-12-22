@@ -28,6 +28,8 @@ For #373, `test_discover_and_train_with_setup` checks that the preferred Bench P
 
 ## Other evidence and remaining checks
 
+`test_workout_detail_loads_only_selected_workout_prescriptions` checks that the previous set on the Workout page retains the full 100.0625 kg for eight reps.
+
 `test_last_session_distinguishes_hold_and_cardio_times` reads a 29:00 mixed session in Workout detail. It checks 2 sets, 1:06 hold, 24:03 cardio, 5 km and 331 kcal beside the date.
 
 `test_next_targets_labels_alternatives_and_compacts_loads` checks names and option labels as well as whole and fractional weights. `test_next_targets_compare_saved_cardio_per_occurrence` checks repeated positions against saved targets despite a later edit, both status labels and the omission of a verdict when units or extra targets make a comparison ambiguous. `test_review_future_hold_against_original_prescription` checks the saved hold prescription.
