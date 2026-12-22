@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -10,6 +11,8 @@ from app.frontend import render
 from app.routes.progress_navigation import ProgressNavigation, resolve_tab
 from app.services.muscles import muscle_palette
 from app.services.progress import ProgressService
+from app.services.timezones import local_datetime, local_today
+from app.services.workout_history import finished_session_totals
 
 router = APIRouter(prefix="/progress", tags=["progress"])
 
@@ -27,7 +30,8 @@ async def overview(
     bucket: str = "weekly",
     focus_start: date | None = None,
     focus_end: date | None = None,
-    q: str = "",
+    calendar: bool = False,
+    q: str | None = None,
     exercise_id: str | None = None,
     program_id: str | None = None,
     run_id: str | None = None,
@@ -89,6 +93,7 @@ async def overview(
             start_date=start,
             end_date=end,
             bucket=bucket,
+            metric=metric or "sessions",
             timezone_name=current_user.timezone,
             focus_start=focus_start,
             focus_end=focus_end,
@@ -98,6 +103,36 @@ async def overview(
     data["muscle_palette"] = muscle_palette
     data["tab"] = tab
     data["progress_nav"] = ProgressNavigation(tab, data, return_to)
+    if tab in {"overview", "programs"}:
+        data["selection"] = data["progress_nav"].selected_period(data, calendar)
+    if data.get("history_sessions") or data.get("focus_sessions"):
+        data["today"] = local_today(current_user.timezone)
+        if tab == "overview":
+            # The calendar can select a day outside the chart's record scope.
+            counts = data["focus_record_counts"]
+        elif tab == "exercises":
+            counts = {
+                point["session_id"]: len(point["records"]) for point in data["points"]
+            }
+        else:
+            counts = Counter(record["session_id"] for record in data["scope_records"])
+
+        def row(session):
+            return {
+                "session": session,
+                "date": local_datetime(
+                    session.finished_at, current_user.timezone
+                ).date(),
+                "totals": finished_session_totals(session),
+                "record_count": counts[session.id],
+            }
+
+        data["session_rows"] = [
+            row(session) for session in data.get("history_sessions", ())
+        ]
+        data["focus_rows"] = [
+            row(session) for session in data.get("focus_sessions", ())
+        ]
     response = render(
         request,
         template,

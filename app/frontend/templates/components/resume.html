@@ -1,0 +1,86 @@
+{% from "components/icon.html" import icon %}
+{% macro elapsed(session) %}
+    {% set started = local_datetime(session.started_at, current_user.timezone) %}
+    <time
+        data-started="{{ started.isoformat() }}"
+        title="Started {{ started.strftime('%H:%M') }}"
+        >Started {{ started.strftime('%H:%M') }}</time
+    >
+{% endmacro %}
+
+{% macro links(sessions) %}
+    <section class="site-frame resume-links" aria-label="Active Session">
+        {% for session in sessions %}
+            <a class="resume" href="/sessions/{{ session.id }}">
+                {{ icon("play",16) }}
+                <span>Resume {{ session.display_workout_name }}</span>
+                {{ elapsed(session) }}
+                {{ icon("arrow") }}
+            </a>
+        {% endfor %}
+        {# Replace the wider start time before the content below can render. #}
+        {{ timer() }}
+    </section>
+{% endmacro %}
+{% from "components/choice_sheet.html" import sheet_heading %}
+{% macro availability(sessions) %}
+    {% for session in sessions %}
+        {% set program_id = session.workout.program_id if session.workout is defined else session.program_id %}
+        {% set title = "active-title-" ~ session.id %}
+        <dialog
+            class="choice-sheet run-dialog"
+            aria-labelledby="{{ title }}"
+            data-active-workout="{{ session.workout_id }}"
+            data-active-program="{{ program_id or '' }}"
+            closedby="any"
+        >
+            <div>
+                {{ sheet_heading(title, "Session in progress") }}
+                <p>
+                    Finish or discard {{ session.display_workout_name }} before
+                    changing its availability.
+                </p>
+                <a
+                    class="btn-primary flex w-full items-center justify-center gap-2"
+                    href="/sessions/{{ session.id }}"
+                    >{{ icon("play",17) }} Resume workout</a
+                >
+            </div>
+        </dialog>
+    {% endfor %}
+{% endmacro %}
+
+{% macro timer() %}
+    <script>
+        (() => {
+            const clocks = Array.from(
+                document.querySelectorAll("time[data-started]"),
+                (clock) => ({
+                    clock,
+                    start: Date.parse(clock.dataset.started),
+                }),
+            );
+            function tick() {
+                const now = Date.now();
+                for (const { clock, start } of clocks) {
+                    const seconds = Math.max(
+                        0,
+                        Math.floor((now - start) / 1000),
+                    );
+                    clock.textContent = [
+                        ...(seconds >= 3600
+                            ? [Math.floor(seconds / 3600)]
+                            : []),
+                        Math.floor(seconds / 60) % 60,
+                        seconds % 60,
+                    ]
+                        .map((value) => String(value).padStart(2, "0"))
+                        .join(":");
+                }
+            }
+            tick();
+            setInterval(tick, 1000);
+            window.addEventListener("pageshow", tick);
+        })();
+    </script>
+{% endmacro %}

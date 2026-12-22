@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_follow_choose_resume_and_switch_options` checks that the preferred option is labeled and muscle previews stay 68 px high on phones.
+
+For #388, `test_review_next_targets` checks the compact review sheet, target changes and confirmation at both widths. `test_confirm_resistance_after_three_holds` follows a specific hold from Progress to review its resistance.
+
 For #386, `test_plans_two_walks_around_a_lift` checks that cardio duration and strength targets are visible before expanding a row with Enter to remove a walk. `test_follow_choose_resume_and_switch_options` checks both alternative thumbnails, hidden editing actions and focus after a move at 390 and 1280 px. `test_person_can_create_and_reopen_a_prescribed_workout` reveals recent comparisons. `test_removing_prescribed_exercise_keeps_order_and_session_history` follows a row fragment and uses the revealed controls.
 
 For #386, `test_edit_independent_draft` checks the Last session link and follows Save to Library and Edit targets at 390 and 1280 px. It verifies Cancel discards target changes and Save reopens the same independent Workout with the revised prescription. It adds a Supplementary copy to a Program, removes a position in the placement draft, reopens the unchanged Library source and checks that the original Active Session prevents a draft save.
@@ -16,13 +20,19 @@ Compared the Shoulder Press and Raises preview with the pinned Workout preview i
 
 `test_reuse_workout_and_review_library_changes` requires at least 10 px between Save to Library, the source link, Review source changes and Edit Workout at 390px and 1280px. It checks the source link uses just the Library source label and the review shows the copied revision.
 
-`test_supplementary_workout_settings` checks Start is fully in view above settings and follows + Add Exercise to the search field at both widths. A local Chromium check with a four-Exercise, five-set Supplementary Workout verified the role and totals together in both themes and no horizontal scrolling from 320px to 1280px.
+`test_supplementary_workout_settings` checks Start workout is fully in view above settings and follows Add Exercise to the search field at both widths. A local Chromium check with a four-Exercise, five-set Supplementary Workout verified the role and totals together in both themes and no horizontal scrolling from 320px to 1280px.
 
 `test_plans_two_walks_around_a_lift` reloads the mixed Workout and verifies ordered targets, units, notes and the strength prescription. `test_contextual_progress_shortcuts_and_return_navigation` opens the selected Workout's Progress view and returns to its detail. The mixed-session journey reopens the Workout and checks the last cardio results.
 
 For #373, `test_discover_and_train_with_setup` checks that the preferred Bench Press named on the placement matches the option selected on start for both setups. `test_placement_return_and_week` follows both breadcrumbs back to the filtered Program card. The placement keeps inline editing and per-Exercise results. The seeded comparison has no muscle assignments, so its summary omits the figure.
 
 ## Other evidence and remaining checks
+
+`test_workout_detail_loads_only_selected_workout_prescriptions` checks that the previous set on the Workout page retains the full 100.0625 kg for eight reps.
+
+`test_last_session_distinguishes_hold_and_cardio_times` reads a 29:00 mixed session in Workout detail. It checks 2 sets, 1:06 hold, 24:03 cardio, 5 km and 331 kcal beside the date.
+
+`test_next_targets_labels_alternatives_and_compacts_loads` checks names and option labels as well as whole and fractional weights. `test_next_targets_compare_saved_cardio_per_occurrence` checks repeated positions against saved targets despite a later edit, both status labels and the omission of a verdict when units or extra targets make a comparison ambiguous. `test_review_future_hold_against_original_prescription` checks the saved hold prescription.
 
 `test_edit_prescription_draft` and `test_active_session_blocks_draft_save` check HTTP conflicts, duplicate choices, retained occurrence identity and inserting a new position.
 

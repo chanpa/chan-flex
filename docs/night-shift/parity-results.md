@@ -1,5 +1,7 @@
 # Night Shift comparison after the page audit
 
+See the [updated side-by-side comparisons for #388](verified.md) with the same training history on both sides.
+
 [Issue #386](https://github.com/chanpa/chan-flex/issues/386) extends the focused Active Session work to the [remaining pages at 9d9c191](parity-audit.md). Each row below follows that audit. See [SESSION-02](../coverage/SESSION-02.md) for recording in the focused Active Session.
 
 Open a sheet to compare the site on the left of each pair with the [pinned study](https://github.com/chanpa/chan-flex/tree/c093222dcd657e37d526258b707b393af899f9d3/app/frontend/prototype) on the right. Chromium viewports are 390 × 844 and 1280 × 900, dark above light. Images are scaled. Some show a whole page or a scrolled section. These are implementation samples taken during #386. Shared navigation, catalog backgrounds and controls can vary across captures as changes were integrated.

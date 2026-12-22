@@ -39,10 +39,14 @@ async def test_standalone_progress_across_local_weeks(
                 cardio + "/log", data={"duration": duration, "distance": 1}
             )
         ).is_success
-        for path in ("/", "/programs"):
-            page = compact_html((await client.get(path)).text)
-            assert "2 of 3 efforts saved" in page
-            assert f'href="{url}">Resume</a>' in page
+        dashboard = compact_html((await client.get("/")).text)
+        assert "2 efforts saved" in dashboard and 'value="2" max="3"' in dashboard
+        assert re.search(
+            rf'href="{url}"><svg[^>]*>.*?</svg>Resume workout</a>', dashboard
+        )
+        current = compact_html((await client.get("/programs")).text)
+        assert f'class="resume" href="{url}"' in current
+        assert f"Resume {workout.name}" in current and "data-started=" in current
         assert (await client.post(url + "/finish")).status_code == 303
         return url
 
@@ -67,7 +71,8 @@ async def test_standalone_progress_across_local_weeks(
         assert "4 qualifying sessions" in overview
         assert "Monday, March 9, 2026: 2 sessions" in overview
         dashboard = (await client.get("/")).text
-        assert "Sunday, March 8, 2026: 2 sessions" in dashboard
+        assert 'href="/progress?range=1y"' in dashboard
+        assert "Sunday, March 8, 2026: 2 sessions" in overview
         assert "Wednesday, 11 Mar 2026" in dashboard
         program = await client.get(
             f"/progress/programs?program_id={workout.program_id}"

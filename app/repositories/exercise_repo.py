@@ -27,7 +27,7 @@ class ExerciseFilters:
     category: ExerciseCategory | None = None
     activity_type: ActivityType | None = None
     timed: bool = False
-    isometric: bool = False
+    isometric: bool | None = None
     body_area: str | None = None
     tendon: str | None = None
     source: str | None = None
@@ -37,12 +37,18 @@ class ExerciseFilters:
             self.activity_type = None
         elif self.type is ExerciseType.CARDIO:
             self.muscle = self.category = None
-            self.isometric = False
+            self.isometric = None
             self.body_area = self.tendon = None
 
 
 def visible_to(user_id: str):
     return Exercise.is_shared | (Exercise.created_by == user_id)
+
+
+def _official_exercises(keys: list[str]):
+    return Exercise.official_key.in_(keys) | Exercise.id.in_(
+        [official_id(key) for key in keys]
+    )
 
 
 class ExerciseRepository:
@@ -51,19 +57,22 @@ class ExerciseRepository:
 
     def _matching(self, filters: ExerciseFilters, scope):
         query = select(Exercise).where(scope)
-        if filters.isometric or filters.body_area or filters.tendon:
+        if filters.isometric is not None:
+            isometric = _official_exercises(
+                [hold.key for hold in HOLDS] + ["Plank", "Side Plank"]
+            )
+            # IS NOT TRUE also includes Community Exercises with a NULL official key.
+            query = query.where(
+                isometric if filters.isometric else isometric.is_not(True)
+            )
+        if filters.body_area or filters.tendon:
             keys = [
                 hold.key
                 for hold in HOLDS
                 if (not filters.body_area or filters.body_area == hold.focus.area)
                 and (not filters.tendon or filters.tendon == hold.focus.tendon)
             ]
-            if not filters.body_area and not filters.tendon:
-                keys.extend(("Plank", "Side Plank"))
-            query = query.where(
-                Exercise.official_key.in_(keys)
-                | Exercise.id.in_([official_id(key) for key in keys])
-            )
+            query = query.where(_official_exercises(keys))
         if filters.timed:
             query = query.where(Exercise.strength_unit == "seconds")
         if filters.muscle:
@@ -126,6 +135,17 @@ class ExerciseRepository:
             query.options(selectinload(Exercise.muscles)).offset(offset).limit(limit)
         )
         return results.scalars().all(), total
+
+    async def published_source_ids(
+        self, user_id: str, exercise_ids: list[str]
+    ) -> set[str]:
+        query = select(Exercise.source_id).where(
+            Exercise.created_by == user_id,
+            Exercise.is_shared,
+            ~Exercise.is_archived,
+            Exercise.source_id.in_(exercise_ids),
+        )
+        return set(await self.session.scalars(query))
 
     async def get_exercise_count(self) -> int:
         return await self.session.scalar(

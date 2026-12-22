@@ -6,6 +6,7 @@ import json
 from app.db.base import new_uuid
 from app.db.models.program import WEEKDAYS, Program, Workout
 from app.repositories.program_repo import ProgramRepository
+from app.services.catalog_covers import template_snapshot
 from app.services.community_publication import snapshot_program
 from app.services.equipment import SETUP_LABELS
 from app.services.personal_programs import validate_publication
@@ -64,7 +65,7 @@ async def template_workouts(db, program, form):
     if str(listing.revision) != form.get("program_revision"):
         raise ValueError("The Program changed. Review its template again.")
     program.template_origin = {"source": listing.source, "id": listing.id}
-    return published_workouts(listing.snapshot)
+    return published_workouts(template_snapshot(listing))
 
 
 async def placement(db, program, templates, row):
@@ -141,6 +142,7 @@ def editor_fields(program):
                 "name": w.name,
                 "role": w.role,
                 "cover": str(w.cover or 0),
+                "position_count": w.position_count,
                 "days": [
                     day
                     for day, target in (program.schedule or {}).items()

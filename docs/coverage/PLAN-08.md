@@ -2,21 +2,27 @@
 
 ## Current browser evidence
 
-For #386, `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` checks that the primary follow action is more than twice as wide as the bookmark, then restores and opens an existing copy. Compared the preview at 390 and 1280 px in both themes. The site keeps the bookmark beside the primary action and preserves breadcrumbs.
+`test_direct_preview_keyboard_focus` opens saved Program, Workout and Exercise URLs directly at 320 × 568 and 390 × 844. It checks Back to results, the bookmark and both workout disclosures when applicable. Focus clears the pinned actions and navigation.
+
+`test_program_filters_keep_multiple_goals_and_equipment` opens the two-column choices with a keyboard at 390 and 1280 px. Two goals and multiple pieces of equipment persist together. It checks live counts, removing one chip, Escape and Clear all.
+
+`test_workout_preview_alternatives` checks that the compact target and coaching note remain visible above the foldout at both widths. Opening the target with Enter reveals the equipment, numbered instructions and demo. `test_program_preview_alternatives` checks the same equipment disclosure inside a Program.
+
+`test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` checks that the Save Program icon sits above Follow, both actions fit in the viewport and Follow is more than twice as wide. After stopping, the test restores and reopens the existing copy.
 
 For #367, `test_nested_program_return` checks revision and weekly frequency, expands Beginner 5×5 A, shows the primary muscle names and opens Goblet Squat. Browser Back preserves names, expansion, scroll and keyboard focus at 320, 390 and 1280 px. Back restores the filtered Official result. Reload checks the goal, progression and filtered breadcrumb. `test_library_layout_and_saved_search` repeats the nested return with Escape from Saved.
 
-Compared collapsed and expanded previews at 390×844 and 1280×900 in both themes. Production keeps breadcrumbs, explicit position counts and adjacent Save and Follow buttons. The wider desktop dialog fits two prescriptions and the shared anatomy legend.
+`test_ui_screenshots_training` opens Beginner 5×5 with Enter, expands Workout 01, reveals Quads and compares the preview at 390 and 1280 px in both themes.
 
 For #364, `test_discover_source_bookmark_and_position` checks source switches and persistent bookmark controls in both catalogs at 390 and 1280 px. Compared Programs, Workouts and the Program filters in light and dark at both widths. The production dialog scrolls to accommodate multiple goals, equipment choices and the setup inventory. Search submits with Enter or the search button and counts reflect the submitted query.
 
-`test_workout_preview_alternatives` opens Beginner 5×5 A and verifies the uppercase Library heading sizes, three Exercise positions and 15 sets counting each position once, author, revision and notes. It checks that the anatomy card shows primary quadriceps below the heading on a phone and beside it on desktop, without horizontal overflow.
+`test_workout_preview_alternatives` checks the uppercase title at 36 px on a phone and 60 px on desktop, three Exercises, 15 sets, author, revision and notes. The quadriceps diagram sits below the title on a phone and beside it on desktop.
 
-`test_program_preview_alternatives` checks that Classic Body-Part Split starts collapsed and Enter opens and closes Chest. It checks that Beginner 5×5 has two independently expandable numbered Workout cards with names and counts, each containing three inset Exercise cards with a distinct background. It checks that the preview restarts Exercise numbering for each Workout, compares squat options side by side at 1280px and stacked at 390px, and expands the instructions without horizontal overflow.
+`test_program_preview_alternatives` opens and closes Chest with Enter, then expands both numbered Beginner 5×5 Workouts. Each contains three Exercise positions and restarts numbering at 01. The test reveals and hides muscle names, checks vertically stacked squat options separated by “or” at 390 and 1280 px and expands the instructions without horizontal overflow.
 
-`test_workout_preview_alternatives` compares the two shoulder presses side by side at 1280px and stacked at 390px. It checks the targets, distinct rest periods, equipment, coaching note and demo links, expands four numbered steps and checks the list uses the full option width without horizontal overflow.
+`test_workout_preview_alternatives` checks the same vertical separation for the shoulder presses, their targets, distinct rest periods, equipment, coaching note and demo links. It expands four numbered steps and checks the list uses the full option width without horizontal overflow.
 
-`test_catalog_workout_actions` checks the Discover Workout grid has one column at 390px and three at 1280px, retains Chan Flex credit and opens a filtered preview. It checks all five controls fit the viewport with at least 12px between consecutive controls, then starts independently, bookmarks, copies and adds the Workout to a Program.
+`test_catalog_workout_actions` checks one Discover column at 390 px and three at 1280 px, Chan Flex credit and a filtered preview. It checks at least 12 px between the three Workout action controls, a visible Add to Program icon and both Create personal copy and Start workout in the viewport. It then starts independently, bookmarks the Workout, copies it and adds it to a Program.
 
 `test_official_program_discovery_from_programs` opens the Supplementary list with new and existing accounts at both widths.
 
@@ -34,9 +40,11 @@ For #364, `test_discover_source_bookmark_and_position` checks source switches an
 
 ## Other evidence and remaining checks
 
+`test_official_guidance_from_discovery_to_follow` checks that the preview says No rest delay when the Official Program has no required wait between workouts.
+
 `test_withdrawn_report_submission_returns_discover_link` checks the themed HTTP 409, recovery link and absence of a stored report.
 
-`test_set_totals_count_each_position_once` checks the published Workout header counts equal alternatives once and hides the total when their set counts differ.
+`test_set_totals_count_each_position_once` checks the published Workout header counts equal alternatives once and shows Varies by choice in place of a set total when they differ.
 
 `test_private_workout_alternative_requires_current_consent` verifies a published alternative's primary chest role takes precedence over the first option's secondary role. `test_workout_publication_is_independent_and_private` verifies no anatomy card appears without muscle data.
 
@@ -60,9 +68,9 @@ In `test_preview_offers_only_my_copies` the Official preview excludes another ac
 
 `test_official_timed_plank_and_two_sides` checks a fixture Official preview shows 20 seconds, 3 kg and Separate. This case has local SQLite coverage. Live PostgreSQL remains unverified.
 
-`test_supplementary_only_publication_and_private_copy` excludes an optional plan from frequency results and separates optional Workouts from Regular frequency in a mixed preview. Official examples remain Regular. Local checks use SQLite. Live PostgreSQL remains unverified.
+`test_supplementary_only_publication_and_private_copy` excludes an optional plan from frequency results and separates optional Workouts from Regular frequency in a mixed preview. Local checks use SQLite. Live PostgreSQL remains unverified.
 
-`test_restore_one_recommendation` opens a fixture Official preview on a phone and finds both three-day recommendations before a Regular Workout. The production Official catalog has no optional plans. These checks use SQLite. PostgreSQL remains unverified locally.
+`test_restore_one_recommendation` opens a fixture Official preview on a phone and finds both three-day recommendations before a Regular Workout. These checks use SQLite. PostgreSQL remains unverified locally.
 
 `test_official_workout_can_be_copied_independently` opens Full Body A · Squat and Bench after a fresh migration and checks Official and Chan Flex credit, alternative separators and dumbbell requirements. Local Workout publication checks use SQLite. PostgreSQL remains unverified locally.
 

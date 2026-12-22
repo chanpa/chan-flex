@@ -18,6 +18,7 @@ from app.services.activity_types import (
     MEASUREMENT_UNITS,
     exercise_supported_measurements,
 )
+from app.services.catalog_covers import listing_cover, uses_default_cover
 from app.services.exercise_revisions import compatible, official_id, reviewed_exercise
 from app.services.plan_writes import PlanUnavailable
 from app.services.program_catalog import CatalogListing
@@ -43,7 +44,8 @@ async def apply_listing(
     previous: dict[str, Workout] | None = None,
 ) -> list[Workout]:
     snapshot = listing.snapshot
-    program.cover = snapshot.get("cover") or 0
+    if previous is None or not uses_default_cover(listing):
+        program.cover = listing_cover(listing)
     program.name = snapshot["name"]
     program.description = snapshot["description"]
     program.duration_weeks = snapshot["duration_weeks"]
@@ -51,8 +53,12 @@ async def apply_listing(
     program.rest_days = snapshot.get("rest_days")
     db.add(program)
     await db.flush()
+    workouts = published_workouts(
+        snapshot,
+        official_program_id=listing.id if listing.source == "official" else None,
+    )
     return await _install_workouts(
-        db, [(program.id, published_workouts(snapshot))], listing.source, previous
+        db, [(program.id, workouts)], listing.source, previous
     )
 
 

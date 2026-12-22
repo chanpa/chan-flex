@@ -1,7 +1,7 @@
 <div>
     <label for="filter-source">Source</label
     ><select id="filter-source" class="select-field" name="source">
-        <option value="">All sources</option>
+        <option value="">All</option>
         {% for value in ["official","community"] %}
             <option
                 value="{{ value }}"
@@ -13,9 +13,9 @@
     </select>
 </div>
 <div>
-    <label for="filter-type" class="tag text-muted block mb-1.5">Type</label>
+    <label for="filter-type">Type</label>
     <select id="filter-type" name="type" class="select-field">
-        <option value="">All types</option>
+        <option value="">All</option>
         {% for t in exercise_types %}
             <option
                 value="{{ t.value }}"
@@ -26,105 +26,126 @@
         {% endfor %}
     </select>
 </div>
-{% if not filters.type or filters.type.value != "cardio" %}
-    <div>
-        <label for="filter-muscle" class="tag text-muted block mb-1.5"
-            >Muscle</label
-        >
-        <select id="filter-muscle" name="muscle" class="select-field">
-            <option value="">All muscles</option>
-            {% for m in muscle_groups %}
-                <option
-                    value="{{ m.value }}"
-                    {% if filters.muscle == m %}selected{% endif %}
-                >
-                    {{ m.value | replace("_", " ") | title }}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-    <div>
-        <label for="filter-category" class="tag text-muted block mb-1.5"
-            >Category</label
-        >
-        <select id="filter-category" name="category" class="select-field">
-            <option value="">All categories</option>
-            {% for c in categories %}
-                <option
-                    value="{{ c.value }}"
-                    {% if filters.category == c %}selected{% endif %}
-                >
-                    {{ c.value | title }}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-    {% if not personal %}
-        {% for key, label, options, selected in [("body_area", "Body area", body_areas, filters.body_area), ("tendon", "Tendon target", tendons, filters.tendon)] %}
-            <div>
-                <label
-                    for="filter-{{ key }}"
-                    class="tag text-muted block mb-1.5"
-                    >{{ label }}</label
-                >
-                <select
-                    id="filter-{{ key }}"
-                    name="{{ key }}"
-                    class="select-field"
-                >
-                    <option value="">All</option>
-                    {% for option in options %}
-                        <option
-                            value="{{ option }}"
-                            {% if selected == option %}selected{% endif %}
-                        >
-                            {{ option }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-        {% endfor %}
-        <label class="tag text-muted flex items-center gap-2">
-            <input
-                type="checkbox"
-                name="isometric"
-                value="true"
-                {% if filters.isometric %}checked{% endif %}
-            />
-            Isometric
-        </label>
-    {% endif %}
-{% endif %}
-{% if not filters.type or filters.type.value != "strength" %}
-    <div>
-        <label for="filter-activity" class="tag text-muted block mb-1.5"
-            >Activity</label
-        >
-        <select id="filter-activity" name="activity_type" class="select-field">
-            <option value="">All activities</option>
-            {% for a in activity_types %}
-                <option
-                    value="{{ a.value }}"
-                    {% if filters.activity_type == a %}selected{% endif %}
-                >
-                    {{ activity_labels[a.value] }}
-                </option>
-            {% endfor %}
-        </select>
-    </div>
-{% endif %}
 <div>
-    <label for="filter-equipment" class="tag text-muted block mb-1.5"
-        >Equipment</label
-    >
+    <label for="filter-equipment">Equipment</label>
     <select id="filter-equipment" name="equipment" class="select-field">
-        <option value="">All equipment</option>
+        <option value="">All</option>
         {% for e in equipment_list %}
             <option
                 value="{{ e.value }}"
                 {% if filters.equipment == e %}selected{% endif %}
             >
                 {{ e.value | replace("_", " ") | title }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
+{% set cardio = filters.type and filters.type.value == "cardio" %}
+{% set strength = filters.type and filters.type.value == "strength" %}
+<div {% if cardio %}hidden{% endif %}>
+    <label for="filter-muscle">Muscle</label>
+    <select
+        id="filter-muscle"
+        name="muscle"
+        class="select-field"
+        data-exercise-type="strength"
+        {% if cardio %}disabled{% endif %}
+    >
+        <option value="">All</option>
+        {% for m in muscle_groups %}
+            <option
+                value="{{ m.value }}"
+                {% if filters.muscle == m %}selected{% endif %}
+            >
+                {{ m.value | replace("_", " ") | title }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
+<div {% if cardio %}hidden{% endif %}>
+    <label for="filter-category">Category</label>
+    <select
+        id="filter-category"
+        name="category"
+        class="select-field"
+        data-exercise-type="strength"
+        {% if cardio %}disabled{% endif %}
+    >
+        <option value="">All</option>
+        {% for c in categories %}
+            <option
+                value="{{ c.value }}"
+                {% if filters.category == c %}selected{% endif %}
+            >
+                {{ c.value | title }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
+{% if not personal %}
+    {% for key, label, options, selected in [("body_area", "Body area", body_areas, filters.body_area), ("tendon", "Tendon target", tendons, filters.tendon)] %}
+        <div {% if cardio %}hidden{% endif %}>
+            <label for="filter-{{ key }}">{{ label }}</label>
+            <select
+                id="filter-{{ key }}"
+                name="{{ key }}"
+                class="select-field"
+                data-exercise-type="strength"
+                {% if cardio %}disabled{% endif %}
+            >
+                <option value="">All</option>
+                {% for option in options %}
+                    <option
+                        value="{{ option }}"
+                        {% if selected == option %}selected{% endif %}
+                    >
+                        {{ option }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endfor %}
+    <div {% if cardio %}hidden{% endif %}>
+        <label for="filter-isometric">Isometric</label>
+        <select
+            id="filter-isometric"
+            name="isometric"
+            class="select-field"
+            data-exercise-type="strength"
+            {% if cardio %}disabled{% endif %}
+        >
+            <option value="">All</option>
+            <option
+                value="true"
+                {% if filters.isometric is true %}selected{% endif %}
+            >
+                Yes
+            </option>
+            <option
+                value="false"
+                {% if filters.isometric is false %}selected{% endif %}
+            >
+                No
+            </option>
+        </select>
+    </div>
+{% endif %}
+<div {% if strength %}hidden{% endif %}>
+    <label for="filter-activity">Activity</label>
+    <select
+        id="filter-activity"
+        name="activity_type"
+        class="select-field"
+        data-exercise-type="cardio"
+        {% if strength %}disabled{% endif %}
+    >
+        <option value="">All</option>
+        {% for a in activity_types %}
+            <option
+                value="{{ a.value }}"
+                {% if filters.activity_type == a %}selected{% endif %}
+            >
+                {{ activity_labels[a.value] }}
             </option>
         {% endfor %}
     </select>

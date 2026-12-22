@@ -14,6 +14,7 @@ A Workout is a reusable plan, and a Workout Session records a person's attempt t
 
 - Retrying an accepted Log or Finish submission returns its saved result without reapplying it. A delayed Log retry leaves any subsequent correction in place. Retrying Finish preserves the original notes and finish timestamp.
 - An explicit edit can correct a logged set during an active session. Preserve the set's original completion time.
+- Undo applies only to the most recently logged result in an active session. Store its identifier on the session. A later log replaces it, and an edit, Undo or Finish clears it. Give the reopened set or Cardio occurrence a new result identifier so a delayed retry cannot restore the removed result. Remove a private discomfort rating when the Exercise no longer has a recorded effort.
 - If an edit saves before Finish, include it in the finished session. If Finish saves first, reject the edit and show the saved result. Finished sessions are read-only and can still be explicitly deleted from history.
 
 ## Archiving and restoring plans

@@ -1,3 +1,4 @@
+{% from "components/create.html" import create_menu %}
 {% from "components/collections.html" import tabs, creation_action %}
 {% set collection = (content_type or "Programs") if destination in ("Saved", "Published") else destination %}
 <div class="tab-heading collection-heading library-heading">
@@ -9,14 +10,7 @@
     </nav>
     <h1 class="display progress-heading">Library</h1>
     {% if destination == "Current" %}
-        <details class="relative z-10">
-            <summary class="btn-primary cursor-pointer">Create</summary>
-            <div class="menu-panel">
-                <a class="menu-item" href="/programs/new">New Program</a>
-                <a class="menu-item" href="/workouts/new">New Workout</a>
-                <a class="menu-item" href="/exercises/new">New Exercise</a>
-            </div>
-        </details>
+        {{ create_menu(primary=true) }}
     {% else %}
         {{ creation_action(collection, query_suffix) }}
     {% endif %}

@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon as glyph %}
 {% if status.followed and (not paused_only or status.paused) %}
     {% set week = status.week %}
     <div
@@ -7,15 +8,15 @@
             <p
                 class="tag {{ 'paused-run' if status.paused else 'ready-run' if not week else 'accent-text' }}"
             >
+                {% if program_detail %}{{ glyph("book",16) }}{% endif %}
                 {% if not week %}
                     Ready to start
                 {% else %}
-                    {{ 'Paused' if status.paused else 'In progress' }}
-                    · Week
+                    {{ "Paused · " if status.paused else "" if compact_header or program_detail else "In progress · " }}Week
                     {{ week }}{{ ' of ' ~ program.duration_weeks if program.duration_weeks else '' }}{{ ' (provisional)' if status.provisional else '' }}
                 {% endif %}
             </p>
-            {% if week and (not compact_header or status.provisional) %}
+            {% if week and (not (compact_header or program_detail) or status.provisional) %}
                 <p class="text-muted text-sm">
                     {{ 'Pausing keeps your place.' if status.established else 'Finish or abandon your session before pausing.' }}
                 </p>
@@ -38,18 +39,11 @@
                     type="submit"
                     aria-label="Start {{ first_workout.name }}"
                 >
-                    Start
+                    {{ glyph("play",17) }} Start
                 </button>
             </form>
-        {% elif status.run_action %}
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/run/{{ status.run_action }}?return_to={{ request.url.path }}"
-            >
-                <button class="btn-ghost" type="submit">
-                    {{ status.run_action|capitalize }}
-                </button>
-            </form>
+        {% elif status.run_action and not program_detail %}
+            {% include "programs/_pause.html" %}
         {% endif %}
     </div>
 {% endif %}

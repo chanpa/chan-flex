@@ -1,0 +1,96 @@
+{% from "_strength.html" import target_label %}
+<p class="text-muted mb-4">
+    Preselect a compatible exercise in each alternative group. You can still
+    switch while training.
+</p>
+<form
+    id="setup-form"
+    method="post"
+    action="/programs/{{ program.id }}/setup"
+    class="space-y-4"
+>
+    {% include "programs/_setup.html" %}
+    <div id="setup-coverage">
+        <p data-setup="" class="text-muted">
+            Choose as you train. Finished sessions can remember the option you
+            used last.
+        </p>
+        {% for key, preview in setup_previews.items() %}
+            <div data-setup="{{ key }}" hidden>
+                {% if preview.total %}
+                    <div class="equipment-meter" role="status">
+                        <b
+                            >{{ preview.covered }} of {{ preview.total }}
+                            positions covered</b
+                        >
+                        <progress
+                            aria-label="Positions covered"
+                            value="{{ preview.covered }}"
+                            max="{{ preview.total }}"
+                        ></progress>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-3">
+                        Add exercises to see how this setup fits your program.
+                    </p>
+                {% endif %}
+                {% if preview.missing %}
+                    <details
+                        {% if preview.missing|length <= 3 %}open{% endif %}
+                    >
+                        <summary>
+                            Needs other equipment · {{ preview.missing|length }}
+                            {{ icon("down",16) }}
+                        </summary>
+                        {% for workout, exercise, needs in preview.missing %}
+                            <div class="equipment-row">
+                                <b>{{ exercise }}</b><span>{{ needs }}</span
+                                ><small>{{ workout }}</small>
+                            </div>
+                        {% endfor %}
+                    </details>
+                {% endif %}
+                {% if preview.automatic %}
+                    <details>
+                        <summary>
+                            Preselected exercises ·
+                            {{ preview.automatic|length }} {{ icon("down",16) }}
+                        </summary>
+                        {% for workout, choice, targets in preview.automatic %}
+                            <div class="equipment-row">
+                                <b>{{ choice.prescribed_name }}</b>
+                                <span>
+                                    {% if choice.sets %}
+                                        {{ choice.sets }}
+                                        × {{ target_label(choice,true) }}
+                                    {% else %}
+                                        {{ targets|map(attribute="display")|join(" · ") or "No targets" }}
+                                    {% endif %}
+                                </span>
+                                <small>{{ workout }}</small>
+                            </div>
+                        {% endfor %}
+                    </details>
+                {% endif %}
+                {% if preview.equipment %}
+                    <details>
+                        <summary>
+                            Included equipment · {{ preview.equipment|length }}
+                            {{ icon("down",16) }}
+                        </summary>
+                        <div class="equipment-list">
+                            {% for item in preview.equipment %}
+                                <span>{{ item }}</span>
+                            {% endfor %}
+                        </div>
+                    </details>
+                {% else %}
+                    <p class="text-muted">No dedicated equipment.</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    <button type="submit" class="btn-primary w-full">
+        {{ icon("check",17) }} Save setup
+    </button>
+</form>

@@ -1,5 +1,7 @@
 # Night Shift baseline
 
+See the [updated side-by-side comparisons for #388](verified.md) with the same training history on both sides.
+
 [Port #358](https://github.com/chanpa/chan-flex/issues/358) · [Baseline #359](https://github.com/chanpa/chan-flex/issues/359) · [Product outcomes](../product-spec.md)
 
 [See the verification map](matrix.md) for all 54 outcomes and the post-port comparisons. The [rollback rehearsal](rollback.md) describes the schema constraint on application recovery.

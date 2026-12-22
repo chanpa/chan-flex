@@ -1,49 +1,61 @@
-<dialog id="visit-plan" class="panel" aria-labelledby="visit-title">
-    <form method="dialog" class="flex items-center justify-between">
-        <h2 class="font-bold text-2xl" id="visit-title">Plan this visit</h2>
-        <button class="btn-ghost" aria-label="Close">×</button>
-    </form>
-    <p class="text-muted my-3">
-        Pair <strong></strong> with supplementary work. Each session counts
-        separately. Before and After are saved for next time.
-    </p>
-    <form method="post" class="grid gap-4">
-        {% for day,plan,extra in due %}
-            {% set title = extra.name ~ " · Placement " ~ extra.day_number %}
-            {% set workload, estimate = workout_facts(extra) %}
-            <fieldset
-                data-title="{{ title }}"
-                data-program="{{ plan.name }}"
-                data-minutes="{{ estimate or 0 }}"
-            >
-                <legend class="font-bold">{{ title }}</legend>
-                <p class="text-faint text-sm">
-                    {{ "~" ~ estimate ~ " min" if estimate else workload }} ·
-                    {{ plan.name }}
-                </p>
-                <div class="flex gap-2 mt-2">
-                    {% for order in ["before","after","omit"] %}
-                        <label>
-                            <input
-                                type="radio"
-                                name="{{ extra.id }}"
-                                value="{{ order }}"
-                                {% if ('before' if extra.reminder.rule.placement == 'before' else 'after') == order %}checked{% endif %}
-                            />
-                            {{ order|capitalize }}
-                        </label>
-                    {% endfor %}
-                </div>
-            </fieldset>
-        {% endfor %}
-        <div class="rounded-xl bg-[var(--soft)] p-3">
-            <p class="text-faint text-sm">
-                Visit order<span data-total></span>
-            </p>
-            <output class="font-bold text-lg"></output>
-        </div>
-        <button class="btn-primary">Start visit</button>
-    </form>
+{% from "components/icon.html" import icon as glyph %}
+{% from "components/choice_sheet.html" import sheet_heading %}
+<dialog
+    id="visit-plan"
+    class="choice-sheet visit-sheet"
+    aria-labelledby="visit-title"
+    closedby="any"
+>
+    <div>
+        {{ sheet_heading("visit-title", "Plan this visit") }}
+        <label hidden class="visit-picker"
+            >Regular workout<select
+                class="select-field"
+                id="visit-workout"
+            ></select
+        ></label>
+        <p class="schedule-description">
+            Pair <strong></strong> with supplementary work. Each session counts
+            separately. Before and After are saved for next time.
+        </p>
+        <form method="post">
+            {% for day,plan,extra in due %}
+                {% set title = extra.name ~ " · Placement " ~ extra.day_number %}
+                {% set workload, estimate = workout_facts(extra) %}
+                <fieldset
+                    data-title="{{ title }}"
+                    data-program="{{ plan.name }}"
+                    data-minutes="{{ estimate or 0 }}"
+                >
+                    <legend class="font-bold">{{ title }}</legend>
+                    <p>
+                        {{ plan.name }} ·
+                        {{ "~" ~ estimate ~ " min" if estimate else workload }}
+                    </p>
+                    <div>
+                        {% for order in ["before","after","omit"] %}
+                            <label>
+                                <input
+                                    type="radio"
+                                    name="{{ extra.id }}"
+                                    value="{{ order }}"
+                                    {% if ('before' if extra.reminder.rule.placement == 'before' else 'after') == order %}checked{% endif %}
+                                />
+                                {{ order|capitalize }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+            {% endfor %}
+            <div class="visit-preview">
+                <small>Visit order<span data-total></span></small>
+                <output></output>
+            </div>
+            <button class="btn-primary">
+                Start visit {{ glyph("play",16) }}
+            </button>
+        </form>
+    </div>
 </dialog>
 <script type="module">
     const dialog = document.querySelector("#visit-plan");
@@ -80,15 +92,37 @@
         ].join(" → ");
     }
     form.addEventListener("change", preview);
-    for (const button of document.querySelectorAll("[data-pair]")) {
-        button.hidden = false;
-        button.addEventListener("click", () => {
-            form.reset();
-            form.action = button.dataset.visit;
-            regular.textContent = button.dataset.pair;
-            regular.dataset.minutes = button.dataset.minutes;
-            preview();
-            dialog.showModal();
-        });
+    const actions = [...document.querySelectorAll("[data-pair]")];
+    const trigger = document.getElementById("pair-workouts");
+    const picker = document.getElementById("visit-workout");
+    function choose(action) {
+        form.action = action.dataset.visit;
+        regular.textContent = action.dataset.pair;
+        regular.dataset.minutes = action.dataset.minutes;
+        preview();
+    }
+    function openVisit(action) {
+        form.reset();
+        choose(action);
+        dialog.showModal();
+        dialog.scrollTop = 0;
+    }
+    if (trigger && actions.length) {
+        for (const action of actions) {
+            const program = action
+                .closest("article")
+                .querySelector("header h2")
+                .textContent.trim();
+            picker.add(new Option(action.dataset.pair + " · " + program));
+        }
+        picker.parentElement.hidden = actions.length < 2;
+        picker.onchange = () => choose(actions[picker.selectedIndex]);
+        trigger.hidden = false;
+        trigger.onclick = () => openVisit(actions[picker.selectedIndex]);
+    } else {
+        for (const action of actions) {
+            action.hidden = false;
+            action.onclick = () => openVisit(action);
+        }
     }
 </script>

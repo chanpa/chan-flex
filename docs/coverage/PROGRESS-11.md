@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+From the Finished Session, `test_cardio_milestone_across_exercise_overview_and_finished_session` opens Fastest 100 m. Duration is selected and the original gold marker is visible on both phone and desktop.
+
 `e2e/test_cardio_exercise_progress.py::test_cardio_milestone_across_exercise_overview_and_finished_session` checks a gold Duration marker with the aggregate and the winning 100 m effort’s separate value, then follows it by touch or keyboard to the effort and Finished Session. Overview shows the same time, improvement and previous best and links to the same session.
 
 `test_cardio_milestone_across_exercise_overview_and_finished_session` was rerun on the new chart at 390 and 1280 px. The winning 100 m swim remains distinct from the aggregate eight minutes.

@@ -1,0 +1,99 @@
+/* Active cardio and the correction dialog share the measurement editor. */
+.cardio-target { margin-top: 0; }
+.cardio-target b { display: flex; align-items: center; gap: 8px; }
+.cardio-target [aria-hidden] { margin-right: 0; }
+.cardio-entry {
+    --cardio-gap: 16px;
+    margin-top: 16px;
+    line-height: 1.2;
+}
+.cardio-entry:not([hidden]), [data-cardio-fields]:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cardio-gap);
+}
+.cardio-entry .set-position h3 {
+    font-weight: bold;
+    font-size: 25px;
+    letter-spacing: -.035em;
+    color: var(--ink);
+}
+.cardio-entry [data-last-cardio] { min-height: 36px; }
+.cardio-entry .prior { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: -10px; }
+.cardio-entry .prior span { margin-right: 0; }
+.cardio-entry .prior p { flex-basis: 100%; color: var(--muted); }
+.cardio-entry [data-cardio-timer] {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 16px;
+}
+.cardio-entry .cardio-clock p { line-height: 1.2; }
+.cardio-entry [data-timer-clock] span { line-height: 1.3; }
+.cardio-entry .cardio-clock :is([data-timer-action=start], [data-timer-action=stop]) {
+    background: var(--tint);
+    color: var(--accent);
+}
+.cardio-entry progress { height: 4px; }
+.cardio-entry dd { font-size: 16px; font-weight: bold; }
+.cardio-entry [role=status]:empty, [data-cardio-rate]:empty,
+.cardio-entry:has([data-cardio-fields][hidden]) .set-position,
+.cardio-entry:has([data-cardio-fields]:not([hidden]) details:not([open])) + [data-discomfort] {
+    display: none;
+}
+.cardio-entry [role=status]:not(:empty) { margin-top: 10px; }
+.cardio-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--cardio-gap);
+}
+.cardio-entry label, .duration-field legend { display: block; min-width: 0; font-size: 15px; font-weight: bold; }
+.cardio-entry .input-field {
+    display: block;
+    min-width: 0;
+    min-height: 46px;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 7px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+.cardio-entry .input-field::placeholder { color: var(--placeholder); }
+.duration-field { display: flex; min-width: 0; align-items: center; gap: 5px; }
+.duration-field label { display: flex; flex: 1; align-items: baseline; gap: 3px; color: var(--muted); }
+.duration-field .input-field { padding-inline: 0; text-align: center; font-weight: bold; font-size: 20px; }
+[data-cardio-rate] { color: var(--mint); font-size: 15px; }
+.cardio-entry .effort-notes { padding-top: 5px; margin-bottom: -9px; }
+.cardio-entry .effort-notes[open] { margin-bottom: 0; }
+.cardio-entry .effort-notes summary { min-height: 40px; padding: 0; list-style: none; }
+.cardio-entry .effort-notes summary::-webkit-details-marker { display: none; }
+.cardio-entry .effort-notes .cardio-inputs { margin-block: 10px 14px; }
+#result-review .cardio-entry .effort-notes { margin-top: 0; }
+
+@media (width <= 780px) {
+    .cardio-target { margin-top: 7px; padding: 11px 12px; font-size: 14px; }
+    .cardio-target b { gap: 5px; }
+    .cardio-target svg { width: 15px; }
+    .cardio-entry { --cardio-gap: 12px; margin-top: 12px; }
+    .cardio-entry .set-position h3 { font-size: 22px; }
+    .cardio-entry [data-last-cardio] { min-height: 44px; }
+    .cardio-entry .prior { margin-top: -8px; font-size: 14px; }
+    .cardio-entry [data-cardio-timer] { padding: 13px; }
+    .cardio-entry label, .duration-field legend { font-size: 14px; }
+    .cardio-entry .effort-notes summary { min-height: 44px; }
+}
+@media (width <= 480px) {
+    .duration-field { gap: 3px; }
+    .duration-field label { gap: 2px; }
+    .duration-field label span { font-size: 12px; }
+}
+@media (width <= 365px) {
+    .live-exercise:has(> .cardio-entry) { padding: 13px; }
+    .cardio-target { font-size: 13px; margin-top: 5px; }
+    .cardio-inputs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (height <= 780px) {
+    .cardio-entry { --cardio-gap: 10px; margin-top: 9px; }
+    .cardio-entry [data-cardio-timer] { padding: 10px 12px; }
+    .cardio-entry [data-last-cardio] { min-height: 33px; }
+}

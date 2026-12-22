@@ -55,17 +55,16 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
             "Progress", exact=True
         )
     ).to_be_visible()
-    await expect(page.get_by_role("heading", name="Weekly sessions")).to_be_visible()
-    await expect(
-        page.get_by_role("heading", name="Daily activity · past year")
-    ).to_be_visible()
+    await expect(page.get_by_role("heading", name="Sessions per week")).to_be_visible()
+    await expect(page.get_by_role("heading", name="Training calendar")).to_be_visible()
     await expect(
         page.get_by_label("Activity intensity scale: 0, 1, 2, 3 or more sessions")
     ).to_be_visible()
-    await page.get_by_text("Daily activity table", exact=True).click()
+    await page.get_by_role("button", name="Activity by day").click()
     await expect(
         page.get_by_role("table", name="Daily qualifying sessions during the past year")
     ).to_be_visible()
+    await page.keyboard.press("Escape")
     await (await open_account_theme_switch(page)).click()
     await expect(page.locator("html")).to_have_class("light")
     await page.reload()
@@ -118,7 +117,8 @@ async def test_dashboard_shortcuts_and_empty_state(browser, browser_app, width):
     await expect(page.get_by_role("heading", name="Playwright")).to_be_visible()
     await page.set_viewport_size({"width": width, "height": 844})
     active = page.get_by_role("region", name="Active Session")
-    await expect(active).to_contain_text("0 of 3 efforts saved")
+    await expect(active).to_contain_text("0 efforts saved")
+    await expect(active.get_by_role("progressbar")).to_have_attribute("max", "3")
     today = local_today("Europe/Helsinki")
     await expect(page.get_by_text(today.strftime("%A, %-d %B"))).to_be_visible()
     trend = page.get_by_role("link", name="See trends")
@@ -148,23 +148,29 @@ async def test_dashboard_shortcuts_and_empty_state(browser, browser_app, width):
     await expect(
         page.get_by_role("link", name="Browser Test Workout", exact=True)
     ).to_be_visible()
-    await page.get_by_text("Create", exact=True).click()
-    await expect(page.get_by_role("link", name="New Program")).to_have_attribute(
-        "href", "/programs/new"
-    )
+    create = stats.locator("summary", has_text="Create")
+    await create.press("Enter")
+    dialog = page.get_by_role("dialog", name="Create")
+    close = dialog.get_by_role("button", name="Close")
+    await expect(close).to_be_focused()
+    await page.keyboard.press("Tab")
+    first = dialog.get_by_role("link", name="New Program", exact=True)
+    await expect(first).to_be_focused()
+    await expect(first).to_have_attribute("href", "/programs/new")
+    await page.keyboard.press("Escape")
+    await expect(dialog).to_be_hidden()
+    await expect(create).to_be_focused()
     await expect(page.get_by_role("link", name="Browse Exercises")).to_have_attribute(
         "href", "/discover/exercises"
     )
-    await expect(page.get_by_text("In Progress")).to_be_visible()
+    await expect(active).to_contain_text("In progress")
     await expect(page.get_by_text("Done")).to_have_count(2)
-    await page.get_by_role(
-        "button", name="Start next workout: Browser Test Workout"
-    ).click()
+    await page.get_by_role("link", name="Resume session").click()
     await expect(page).to_have_url(
         f"{base_url}/sessions/{browser_app['active_session_id']}"
     )
     await page.goto(base_url)
-    await page.get_by_text("In Progress").locator("xpath=ancestor::a").click()
+    await active.get_by_role("link", name="Resume workout").click()
     await expect(page).to_have_url(
         f"{base_url}/sessions/{browser_app['active_session_id']}"
     )
@@ -195,8 +201,10 @@ async def test_dashboard_shortcuts_and_empty_state(browser, browser_app, width):
     await page.goto(base_url)
     await page.get_by_role("link", name="Sign in with Google").click()
     await expect(page.get_by_role("heading", name="Local")).to_be_visible()
-    await page.get_by_text("Create", exact=True).click()
-    await expect(page.get_by_role("link", name="New Program")).to_be_visible()
+    await create.click()
+    await expect(first).to_be_visible()
+    await close.click()
+    await expect(create).to_be_focused()
     await expect(page.get_by_text("No sessions yet")).to_be_visible()
     await expect(page.get_by_role("link", name="Go to Library")).to_have_attribute(
         "href", "/programs"
@@ -219,8 +227,9 @@ async def test_contextual_progress_shortcuts_and_return_navigation(
     )
     page = await context.new_page()
     await page.goto(base_url)
-    chart = page.get_by_role("img", name="Daily training activity during the past year")
-    await expect(chart).to_be_visible()
+    trend = page.get_by_role("region", name="Weekly activity")
+    await expect(trend.get_by_text("Current streak")).to_be_visible()
+    await expect(trend.get_by_role("listitem")).to_have_count(8)
     await expect(
         page.get_by_role("link", name="View Progress activity")
     ).to_have_attribute("href", "/progress?range=1y")
@@ -247,7 +256,9 @@ async def test_contextual_progress_shortcuts_and_return_navigation(
     await expect(page).to_have_url(
         f"{base_url}/progress/workouts?workout_id={browser_app['workout_id']}&return_to=%2Fprograms%2F{browser_app['program_id']}%2Fworkouts%2F{browser_app['workout_id']}"
     )
-    await page.get_by_role("link", name="Back to Workout").click()
+    back = page.get_by_role("link", name="Back to Workout")
+    await expect(back.locator("svg")).to_be_visible()
+    await back.click()
     await expect(page).to_have_url(
         f"{base_url}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
     )
@@ -310,6 +321,9 @@ async def test_theme_and_account_keyboard_navigation(browser, browser_app, width
     await page.get_by_role("link", name="Sign in with Google").click()
     trigger = page.get_by_label("Account menu for Local")
     await trigger.press("Enter")
+    saved = page.get_by_role("dialog").get_by_role("link", name="Saved Programs")
+    await expect(saved.locator("svg").first).to_have_css("width", "46px")
+    await expect(saved.locator("svg").last).to_have_css("width", "16px")
     settings = page.get_by_role("link", name="Settings", exact=True)
     await page.keyboard.press("Tab")
     await expect(settings).to_be_focused()
@@ -357,6 +371,8 @@ async def test_featured_workout_and_current_schedule(browser, browser_app):
     )
     await expect(card).to_contain_text("3 sets")
     await expect(card).to_contain_text("~3 min")
+    await expect(card.locator("header")).to_be_hidden()
+    await card.locator(".feature-controls > summary").click()
     assert (await preview.bounding_box())["y"] < (
         await card.locator("header").bounding_box()
     )["y"]
@@ -364,13 +380,40 @@ async def test_featured_workout_and_current_schedule(browser, browser_app):
     await card.get_by_role("link", name="Schedule", exact=True).click()
     sheet = page.get_by_role("dialog", name="Weekly schedule")
     await expect(sheet).to_be_visible()
-    await sheet.get_by_label("Monday").select_option(label="Browser Test Workout")
+    await expect(sheet.get_by_role("combobox")).to_have_count(7)
+    monday = sheet.get_by_label("Monday")
+    flexible = await monday.evaluate("field => getComputedStyle(field).backgroundColor")
+    await monday.select_option(label="Browser Test Workout")
+    await expect(monday).not_to_have_css("background-color", flexible)
+    await sheet.get_by_role("button", name="Clear week").click()
+    await expect(monday).to_have_value("")
+    await expect(monday).to_have_css("background-color", flexible)
+    await monday.select_option(label="Browser Test Workout")
     await sheet.get_by_role("button", name="Save schedule").click()
     await expect(page).to_have_url(base + "/programs")
     await card.get_by_label("Monday, Browser Test Workout").click()
-    await expect(sheet.get_by_label("Monday")).to_be_focused()
+    await expect(monday).to_be_focused()
+    await expect(monday).not_to_have_css("background-color", flexible)
     await sheet.get_by_role("button", name="Clear schedule").click()
     await expect(card.get_by_label("Monday, Browser Test Workout")).to_have_count(0)
+
+
+async def test_create_links_without_javascript(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await browser.new_page(
+        java_script_enabled=False, viewport={"width": 320, "height": 568}
+    )
+    await page.goto(base)
+    await page.get_by_role("link", name="Sign in with Google").click()
+    for path in ("/", "/programs"):
+        await page.goto(base + path)
+        await page.get_by_text("Create", exact=True).click()
+        for item in ("Program", "Workout", "Exercise"):
+            link = page.get_by_role("link", name=f"New {item}", exact=True)
+            await expect(link).to_be_in_viewport(ratio=1)
+            await expect(link).to_have_attribute("href", f"/{item.lower()}s/new")
+        await page.get_by_role("link", name="New Exercise", exact=True).click()
+        await expect(page).to_have_url(base + "/exercises/new")
 
 
 async def test_account_links_without_javascript(browser, browser_app):

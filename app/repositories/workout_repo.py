@@ -9,6 +9,7 @@ from app.db.models import (
     SessionSet,
     Workout,
     WorkoutExercise,
+    WorkoutListing,
     WorkoutSession,
 )
 from app.services.workout_prescriptions import references_occurrence
@@ -72,10 +73,26 @@ class WorkoutRepository:
         if with_counts:
             query = query.options(
                 selectinload(Workout.exercises).load_only(
-                    WorkoutExercise.position, WorkoutExercise.sets
+                    WorkoutExercise.position,
+                    WorkoutExercise.sets,
+                    WorkoutExercise.reps,
+                    WorkoutExercise.seconds,
+                    WorkoutExercise.side,
+                    WorkoutExercise.rest_seconds,
+                    WorkoutExercise.targets,
                 )
             )
         return (await self.session.scalars(query)).all()
+
+    async def published_source_ids(
+        self, user_id: str, workout_ids: list[str]
+    ) -> set[str]:
+        query = select(WorkoutListing.source_workout_id).where(
+            WorkoutListing.author_id == user_id,
+            ~WorkoutListing.withdrawn,
+            WorkoutListing.source_workout_id.in_(workout_ids),
+        )
+        return set(await self.session.scalars(query))
 
     async def get_by_id(
         self,

@@ -1,15 +1,16 @@
+{% from "components/icon.html" import icon %}
+{% import "progress/_metrics.html" as metric_ui with context %}
 {% import "progress/_controls.html" as controls with context %}
 {% import "progress/_frequency_chart.html" as chart %}
 {% macro point_text(point, metric, unit) -%}
     {% if point.cardio_display %}
         {{ point.cardio_display }}
     {% elif metric == 'time' %}
-        {{ '%.1f'|format(point.value) if point.value is not none else 'Unknown' }}
-        {{ unit }}
+        {{ metric_ui.value_text("duration", point.value) }}
     {% elif point.value is none %}
         Unknown
     {% elif metric == 'volume' %}
-        {{ '%.2f'|format(point.value) }}
+        {{ point.value|format_metric(metric) }}
         {{ unit }}
     {% elif metric == 'sessions' %}
         {{ point.value|int }}
@@ -30,12 +31,14 @@
                 class="progress-controls"
                 method="get"
                 action="{{ progress_nav.path }}"
+                autocomplete="off"
                 hx-get="{{ progress_nav.path }}"
                 hx-target="#progress-view"
-                hx-swap="outerHTML"
-                hx-push-url="true"
+                hx-swap="outerHTML settle:0ms"
+                hx-sync="this:replace"
                 hx-trigger="change"
                 onchange="if (!window.htmx) this.requestSubmit()"
+                onformdata="if (event.formData.get('run_id') === '') event.formData.delete('run_id')"
                 hx-on::config-request="if (!event.detail.parameters.run_id) delete event.detail.parameters.run_id"
             >
                 {% include "progress/_return_to.html" %}
@@ -65,9 +68,9 @@
                         {{ controls.filter_button(run_id) }}
                         <div id="progress-scope">
                             <label class="field-label">
-                                <span>Run</span>
+                                <span>Program run</span>
                                 <select class="select-field" name="run_id">
-                                    <option value="">All Runs</option>
+                                    <option value="">All runs</option>
                                     {% for run in runs %}
                                         <option
                                             value="{{ run.id }}"
@@ -94,19 +97,7 @@
                             </label>
                         </div>
                     {% endif %}
-                    <label class="field-label">
-                        <span>Date range</span>
-                        <select class="select-field" name="range">
-                            {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
-                                <option
-                                    value="{{ value }}"
-                                    {% if range_key == value %}selected{% endif %}
-                                >
-                                    {{ label }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
+                    {{ controls.range_fields() }}
                     <label class="field-label">
                         <span>Measure</span>
                         <select class="select-field" name="metric">
@@ -120,29 +111,10 @@
                             {% endfor %}
                         </select>
                     </label>
-                    {% if range_key == 'custom' %}
-                        <label class="field-label"
-                            ><span>From</span
-                            ><input
-                                class="input-field"
-                                type="date"
-                                name="start"
-                                value="{{ start_date.isoformat() }}"
-                                required
-                        /></label>
-                        <label class="field-label"
-                            ><span>To</span
-                            ><input
-                                class="input-field"
-                                type="date"
-                                name="end"
-                                value="{{ end_date.isoformat() }}"
-                                required
-                        /></label>
-                    {% endif %}
+                    {{ controls.custom_dates() }}
                 </div>
                 {% if program %}
-                    <p class="tag text-muted scope-caption">
+                    <p class="sr-only">
                         {{ total_sessions }} qualifying
                         {{ 'session' if total_sessions == 1 else 'sessions' }} ·
                         {{ 'Archived Program' if program.is_archived else 'Paused Program' if runs|selectattr('paused_on')|list else 'Active Program' }}
@@ -151,40 +123,30 @@
             </form>
 
             {% if not programs %}
-                <p class="text-muted p-5 text-center">
+                {% call controls.empty_results(true) %}
                     Create a Program to review its weekly training history.
-                </p>
+                {% endcall %}
             {% elif not program %}
                 <p class="text-muted p-5 text-center">
                     Choose a Program to see its weekly workload. Archived
                     Programs remain available.
                 </p>
             {% elif not has_matches %}
-                <p class="text-muted p-5 text-center">
+                {% call controls.empty_results() %}
                     No qualifying Finished Sessions for this Program in the
                     selected dates.
-                </p>
+                {% endcall %}
             {% else %}
-                {% set span = [points|length * 32, 500]|max %}
-                {% set counts = metric in ['sessions', 'sets', 'hold_time'] %}
-                {% set max_value = namespace(value=3 if counts else 0) %}
-                {% for point in points %}{% if point.value is not none and point.value > max_value.value %}{% set max_value.value = point.value %}{% endif %}{% endfor %}
+                {% set span = [points|length * 24, 640]|max %}
                 {% include "progress/_plan_totals.html" %}
                 <div class="progress-analysis">
-                    <div class="panel">
-                        <div
-                            class="flex justify-between gap-2 items-center mb-3"
-                        >
-                            <h3 class="font-bold text-xl">
-                                Weekly
-                                {{ {'sessions': 'qualifying sessions', 'volume': 'training volume'}.get(metric, metric_label|lower) }}
-                                · local Monday weeks
-                            </h3>
-                            <a class="progress-link" href="#plan-table"
-                                >Show table</a
-                            >
-                        </div>
-                        {{ controls.measures(metric_options,metric) }}
+                    <div
+                        class="panel trend-panel"
+                        id="chart-view"
+                        tabindex="-1"
+                    >
+                        {% set latest = points|selectattr("session_count")|list|last %}
+                        {{ controls.trend_heading(metric_label ~ " per week",point_text(latest,metric,unit)|trim) }}
                         <div
                             class="overflow-x-auto plan-chart"
                             role="group"
@@ -192,7 +154,7 @@
                         >
                             <svg
                                 class="frequency-chart w-full"
-                                style="--plot-span: {{ span + 52 }}px; --mobile-span: {{ points|length * 20 if points|length <= 16 else span + 52 }}px"
+                                style="--plot-span: {{ "100%" if points|length <= 16 else (span + 52) ~ "px" }}"
                                 viewBox="0 0 {{ span + 52 }} 240"
                                 role="group"
                                 aria-labelledby="program-chart-title program-chart-description"
@@ -207,9 +169,15 @@
                                     without a value appear as gaps. Select a
                                     week to inspect its Finished Sessions.
                                 </desc>
-                                {{ chart.guides(max_value.value, fractional=not counts, span=span) }}
+                                <text
+                                    class="chart-axis chart-unit"
+                                    x="0"
+                                    y="20"
+                                >
+                                    {{ unit }}
+                                </text>
+                                {{ chart.guides(chart_ticks, span) }}
                                 {% for point in points %}
-                                    {% set bar_height = 2 if point.value == 0 and point.session_count else ((point.value / max_value.value * 152) if point.value is not none and max_value.value else 0) %}
                                     <a
                                         href="{{ progress_nav.period_url(point.start, point.end) }}"
                                         {% if point.start == focus_start and point.end == focus_end %}aria-current="true"{% endif %}
@@ -224,36 +192,27 @@
                                         <title>
                                             {{- tooltip.split()|join(" ") -}}
                                         </title>
-                                        <rect
-                                            class="period-target"
-                                            fill="transparent"
-                                            x="{{ 42 + loop.index0 * span / points|length }}"
-                                            y="36"
-                                            width="{{ span / points|length }}"
-                                            height="164"
-                                        />
-                                        {{ chart.bar(loop.index0, points|length, bar_height if point.value is not none else none, point.start, span=span) }}
+                                        {{ chart.bar(loop.index0, points|length, point.value, chart_top, point.session_count, span) }}
                                     </a>
+                                    {{ chart.date_label(loop.index0, points|length, point.start, span) }}
                                 {% endfor %}
                             </svg>
-                            {% include "progress/_plan_chart.html" %}
                         </div>
+                        {% include "progress/_plan_chart.html" %}
                     </div>
                     {% include "progress/_highlights.html" %}
                 </div>
-                {% if metric.startswith('cardio_') %}
-                    <p class="text-sm text-faint mt-3">
-                        Weeks without this measurement appear as gaps. Zero is
-                        retained when it was recorded.
-                    </p>
-                {% else %}
-                    <p class="text-sm text-faint mt-3">
-                        {{ 'Volume is unknown when no completed set has both weight and reps recorded. Zero is retained when it was recorded.' if metric == 'volume' else 'Inactive weeks remain visible as zero.' }}
-                    </p>
-                {% endif %}
-
-                <div class="summary mt-5 overflow-x-auto">
-                    <table id="plan-table" class="progress-table w-full">
+                {% include "progress/_history.html" %}
+                <div class="panel plan-history history-details overflow-x-auto">
+                    <div class="chart-heading">
+                        <h2>Training weeks</h2>
+                        {{ controls.table_link("chart-view","Show chart","Progress") }}
+                    </div>
+                    <table
+                        id="plan-table"
+                        tabindex="-1"
+                        class="progress-table w-full"
+                    >
                         <caption class="sr-only">
                             Weekly {{ metric_label|lower }} for
                             {{ program.name }}
@@ -295,50 +254,7 @@
             {% endif %}
         </div>
 
-        {% if focus_start and focus_end and program %}
-            <div
-                id="focused-sessions"
-                class="summary p-4 sm:p-6 scroll-mt-24"
-                aria-live="polite"
-            >
-                <h2 class="display text-xl font-bold mb-3">
-                    Sessions ·
-                    {{ focus_start.strftime('%b %-d') }}–{{ focus_end.strftime('%b %-d, %Y') }}
-                </h2>
-                {% if focus_sessions %}
-                    <ul class="divide-y divide-[var(--border-subtle)]">
-                        {% for session in focus_sessions %}
-                            <li
-                                class="py-3 flex items-center justify-between gap-4"
-                            >
-                                <a
-                                    class="progress-link"
-                                    href="/sessions/{{ session.id }}"
-                                    >{{ session.display_workout_name }}</a
-                                ><time class="text-faint text-sm"
-                                    >{{ focus_session_dates[session.id].strftime('%b %-d, %Y') }}</time
-                                >
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="text-muted">
-                        No qualifying sessions in this week.
-                    </p>
-                {% endif %}
-            </div>
-            <script>
-                window.addEventListener(
-                    "load",
-                    () => {
-                        document
-                            .getElementById("focused-sessions")
-                            ?.scrollIntoView({ block: "start" });
-                    },
-                    { once: true },
-                );
-            </script>
-        {% endif %}
+        {% if program %}{% include "progress/_focused.html" %}{% endif %}
     </section>
     {% include "progress/_controls_script.html" %}
 </div>

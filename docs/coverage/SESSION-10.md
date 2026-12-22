@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_mobile_hold_and_cardio` checks the compact two-second target and the idle 00:00 readout, opens preparation from the keyboard and verifies that a negative entry keeps focus for correction.
+
 `test_mobile_hold_and_cardio` checks silent overtime with zero preparation, then opts into cues and saves a five-second default while preserving a one-second override. It verifies two tone starts and two vibration requests across a theme change. Reload restores light mode and the paused left hold. Show hold focuses Resume. The session clock counts two more seconds while the result stays at three seconds. A second tab cannot resume a stale timer. With audio and vibration APIs removed, the right side still shows its five-second preparation across reload and reaches overtime.
 
 After a second tab replaces a stopped hold, `test_mobile_hold_and_cardio` resumes cardio and sees both the clock and the automatic entry change to one second. A manual seven-second entry survives a cardio update. When another hold replaces it, Complete asks before saving the draft. After double-clicking to log eight seconds at 12 kg and correcting the time, the Finished Session shows one nine-second result on the left at 12 kg.

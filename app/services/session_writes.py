@@ -1,9 +1,11 @@
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.base import new_uuid
 from app.db.models import (
     CardioResult,
     SessionSet,
@@ -12,7 +14,7 @@ from app.db.models import (
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
-from app.schemas.session import CardioTimerChange, SessionSetLog
+from app.schemas.session import CardioTimerChange, SessionSetLog, UndoResult
 from app.services import program_runs, session_order, visits
 from app.services.cardio_results import (
     CardioOccurrence,
@@ -76,6 +78,40 @@ class WorkoutHasNoExercises(Exception):
 class ActiveSessionsExist(Exception):
     def __init__(self, sessions: list[WorkoutSession]):
         self.sessions = sessions
+
+
+@dataclass(frozen=True)
+class ResultState:
+    revision: int
+    undo_result_id: str | None
+    completion_index: int | None = None
+
+
+def _result_state(session: WorkoutSession, index: int | None = None) -> ResultState:
+    return ResultState(session.result_revision, session.undo_result_id, index)
+
+
+def _result_changed(session: WorkoutSession, undo_id: str | None = None) -> None:
+    # Called under the same lock as the write. Concurrent requests and replies
+    # can each arrive in a different order. A replay leaves the revision alone.
+    session.result_revision += 1
+    session.undo_result_id = undo_id
+
+
+def _undo_target(
+    session: WorkoutSession, expected: UndoResult
+) -> SessionSet | CardioResult:
+    # Corrections preserve completion time and may restore the original values.
+    # Only a fresh log makes a result eligible for Undo.
+    if not session.is_finished and session.undo_result_id == expected.result_id:
+        for row in session.sets:
+            if row.id == expected.result_id and row.completed:
+                return row
+        for result in session.cardio_results:
+            if result.workout_exercise_id == expected.result_id:
+                _check_selection(session, expected.result_id, expected.selection_id)
+                return result
+    raise SessionStateConflict("The last result changed. Refresh the session.")
 
 
 class SessionWrites:
@@ -168,7 +204,7 @@ class SessionWrites:
         capture_prescription(session, exercises)
         if session.pending_choices:
             history = await SessionRepository(self.db).performed_options(
-                user_id, workout_id
+                user_id, [workout_id]
             )
             preselect_choices(
                 session,
@@ -252,18 +288,70 @@ class SessionWrites:
         await self.db.commit()
 
     async def rate_discomfort(
-        self, user_id: str, session_id: str, occurrence_id: str, rating: int | None
+        self,
+        user_id: str,
+        session_id: str,
+        occurrence_id: str,
+        rating: int | None,
+        *,
+        effort_ids: list[str] | None = None,
     ) -> None:
         await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
-        if session.is_finished or occurrence_id not in performed(session):
+        saved = {
+            row.id
+            for row in session.sets
+            if row.workout_exercise_id == occurrence_id and row.completed
+        }
+        if any(r.workout_exercise_id == occurrence_id for r in session.cardio_results):
+            saved.add(current_selection_id(session, occurrence_id) or occurrence_id)
+        if session.is_finished or not saved:
             raise SessionStateConflict("Log the exercise in an active session first.")
+        # Ratings belong to the exercise. Undo can remove one side or set
+        # without invalidating a rating for another effort still on the card.
+        if effort_ids is not None and saved.isdisjoint(effort_ids):
+            raise SessionStateConflict("The result changed. Review it before rating.")
+        self._apply_discomfort(session, occurrence_id, rating)
+        await self.db.commit()
+
+    @staticmethod
+    def _apply_discomfort(
+        session: WorkoutSession, occurrence_id: str, rating: int | None
+    ) -> None:
         ratings = dict(session.discomfort or {})
         if rating is None:
             ratings.pop(occurrence_id, None)
         else:
             ratings[occurrence_id] = rating
         session.discomfort = ratings or None
+
+    async def undo_result(
+        self, user_id: str, session_id: str, expected: UndoResult
+    ) -> None:
+        await lock_user_writes(self.db, user_id)
+        session = await self._owned_session(user_id, session_id)
+        latest = _undo_target(session, expected)
+        _result_changed(session)
+        key = latest.workout_exercise_id
+        session_order.reopen(session, key, expected.previous_index)
+        # Invalidate the original write address so a delayed retry cannot log
+        # the undone effort again. Cardio writes use the selection as their key.
+        if isinstance(latest, CardioResult):
+            session.cardio_results.remove(latest)
+            session.prescription = [
+                {**entry, "selection_id": new_uuid()}
+                if entry["workout_exercise_id"] == key
+                else entry
+                for entry in session.prescription or []
+            ]
+        else:
+            latest.id = new_uuid()
+            latest.completed_at = None
+            latest.completed = False
+            latest.weight_kg = latest.duration_seconds = latest.reps_completed = None
+            latest.notes = None
+        if key not in performed(session):
+            self._apply_discomfort(session, key, None)
         await self.db.commit()
 
     async def reorder_exercises(
@@ -288,7 +376,7 @@ class SessionWrites:
         read_form: Callable[[], Awaitable[Mapping]],
         *,
         edit: bool,
-    ) -> tuple[CardioResult, CardioOccurrence, int | None]:
+    ) -> tuple[CardioResult, CardioOccurrence, ResultState]:
         await lock_user_writes(self.db, user_id)
         session = await self._owned_session(user_id, session_id)
         occurrence = cardio_occurrences(session).get(occurrence_id)
@@ -308,7 +396,10 @@ class SessionWrites:
             return (
                 saved,
                 occurrence,
-                session_order.completion_positions(session).get(occurrence_id),
+                _result_state(
+                    session,
+                    session_order.completion_positions(session).get(occurrence_id),
+                ),
             )
         if saved is None and (edit or session.is_finished):
             raise SessionWriteNotFound()
@@ -329,18 +420,19 @@ class SessionWrites:
         saved.duration_seconds = actuals.pop("duration")
         saved.measurements = actuals
         saved.notes = notes.strip() or None
+        _result_changed(session, None if edit else occurrence_id)
         await self.db.commit()
-        return saved, occurrence, completion_index
+        return saved, occurrence, _result_state(session, completion_index)
 
+    @staticmethod
     def _complete_cardio(
-        self, session: WorkoutSession, occurrence_id: str
+        session: WorkoutSession, occurrence_id: str
     ) -> tuple[CardioResult, int | None]:
         saved = CardioResult(
-            session_id=session.id,
             workout_exercise_id=occurrence_id,
             completed_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
-        self.db.add(saved)
+        session.cardio_results.append(saved)
         return saved, session_order.place_after_log(session, occurrence_id)
 
     async def change_cardio_timer(
@@ -385,13 +477,13 @@ class SessionWrites:
         session_id: str,
         set_id: str,
         read_log: Callable[[], Awaitable[SessionSetLog]],
-    ) -> tuple[SessionSet, int | None]:
+    ) -> tuple[SessionSet, ResultState]:
         session, session_set = await self._locked_set(user_id, session_id, set_id)
         exercise_id = session_set.workout_exercise_id
 
         if session_set.completed:
-            return session_set, session_order.completion_positions(session).get(
-                exercise_id
+            return session_set, _result_state(
+                session, session_order.completion_positions(session).get(exercise_id)
             )
         if session.is_finished:
             raise SessionWriteNotFound()
@@ -410,9 +502,10 @@ class SessionWrites:
             discard_timer(session, key)
         session_set.completed = True
         session_set.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        _result_changed(session, set_id)
         completion_index = session_order.place_after_log(session, exercise_id)
         await self.db.commit()
-        return session_set, completion_index
+        return session_set, _result_state(session, completion_index)
 
     async def edit_set(
         self,
@@ -420,7 +513,7 @@ class SessionWrites:
         session_id: str,
         set_id: str,
         read_edit: Callable[[], Awaitable[SessionSetLog]],
-    ) -> SessionSet:
+    ) -> tuple[SessionSet, ResultState]:
         session, session_set = await self._locked_set(user_id, session_id, set_id)
         if session.is_finished:
             raise SessionSetEditConflict(session_set)
@@ -428,8 +521,9 @@ class SessionWrites:
             raise SessionWriteNotFound()
 
         self._apply_set_values(session, session_set, await read_edit())
+        _result_changed(session)
         await self.db.commit()
-        return session_set
+        return session_set, _result_state(session)
 
     async def _locked_set(
         self, user_id: str, session_id: str, set_id: str
@@ -481,6 +575,7 @@ class SessionWrites:
             saved.measurements = {}
 
         discard_pending_choices(session, recorded[0] if recorded else None)
+        _result_changed(session)
         session.notes = form.get("notes") or None
         session.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await program_runs.finish_session(self.db, session)

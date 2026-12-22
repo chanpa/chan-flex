@@ -17,6 +17,7 @@ CARDIO = "e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selec
 def journeys(path):
     if path in {
         "app/frontend/static/active-session.js",
+        "app/frontend/static/session-review.js",
         "app/frontend/templates/sessions/active.html",
         "app/routes/sessions.py",
         "app/services/session_writes.py",

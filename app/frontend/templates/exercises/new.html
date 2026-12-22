@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% from "components/draft_actions.html" import draft_actions %}
+{% from "components/icon.html" import icon %}
 {% block title %}New Exercise — ChanFlex{% endblock %}
 
 {% block content %}
@@ -11,18 +13,18 @@
 
     {% set picker = request.query_params.get("picker") == "1" %}
     <div class="exercise-builder {% if picker %}nested-exercise{% endif %}">
-        <div class="flex items-center justify-between mb-4">
+        <div class="exercise-builder-head">
             {% if picker %}
                 <button type="button" onclick="cancelExercise()">
-                    ← Workout draft
+                    {{ icon("back",16) }} Workout draft
                 </button>
             {% else %}
                 <nav aria-label="Breadcrumb">
-                    <a href="/programs">← Library</a> /
+                    <a href="/programs">{{ icon("back",16) }} Library</a> /
                     <a href="/exercises{{ collection_suffix }}">Exercises</a>
                 </nav>
             {% endif %}
-            <span class="text-muted">Private to you</span>
+            <span title="Private to you">{{ icon("eye",15) }} Private</span>
         </div>
         {% macro preview() %}
             {% with thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
@@ -30,17 +32,22 @@
         <section class="panel exercise-identity">
             <div>
                 <p class="tag accent-text">New Exercise</p>
-                <h1 id="move-name">My exercise</h1>
-                <p id="move-meta" class="text-muted"></p>
+                <h1 id="move-name">
+                    {{ (form and form.name) or "My exercise" }}
+                </h1>
+                <p id="move-meta"></p>
             </div>
-            <div data-strength-only>{{ preview() }}</div>
-            <svg data-cardio-only hidden viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                    d="M1 12h5l4-9 4 18 4-9h5"
-                    stroke="var(--mint)"
-                    fill="none"
-                />
-            </svg>
+            <div class="exercise-preview-art">
+                <div
+                    data-strength-only
+                    {% if not is_strength %}hidden{% endif %}
+                >
+                    {{ preview() }}
+                </div>
+                <div data-cardio-only {% if not is_cardio %}hidden{% endif %}>
+                    {{ icon("pulse",54) }}
+                </div>
+            </div>
         </section>
         {% if errors %}
             {% for field, message in errors.items() if field not in ['name', 'muscles', 'activity_type', 'measurements', 'exercise_type', 'equipment', 'category', 'requirements'] %}
@@ -55,18 +62,16 @@
             action="/exercises{{ query_suffix }}"
             id="exercise-builder"
         >
-            <div class="panel space-y-3">
+            <div class="panel exercise-fields">
                 <div>
-                    <label class="tag text-muted block mb-2" for="name"
-                        >Exercise Name</label
-                    >
+                    <label class="tag" for="name">Exercise name</label>
                     <input
                         type="text"
                         id="name"
                         name="name"
                         maxlength="100"
-                        class="input-field text-lg"
-                        placeholder="e.g. Barbell Bench Press"
+                        class="input-field"
+                        placeholder="e.g. Close-grip floor press"
                         value="{{ form.name if form else '' }}"
                     />
                     {% if errors and errors['name'] %}
@@ -103,9 +108,61 @@
                     {% endif %}
                 </fieldset>
                 <div class="exercise-classification">
+                    <div
+                        data-strength-only
+                        {% if not is_strength %}hidden{% endif %}
+                    >
+                        <label for="strength_unit" class="tag"
+                            >Set target</label
+                        >
+                        <select
+                            id="strength_unit"
+                            class="select-field"
+                            name="strength_unit"
+                        >
+                            <option value="reps">Reps</option>
+                            <option
+                                value="seconds"
+                                {% if form and form.strength_unit == "seconds" %}selected{% endif %}
+                            >
+                                Seconds · hold
+                            </option>
+                        </select>
+                    </div>
+                    <div
+                        data-cardio-only
+                        {% if not is_cardio %}hidden{% endif %}
+                    >
+                        <label class="tag" for="activity_type">Activity</label>
+                        <select
+                            id="activity_type"
+                            name="activity_type"
+                            class="select-field"
+                        >
+                            <option value="">Select an activity type</option>
+                            {% for activity in activity_types %}
+                                <option
+                                    value="{{ activity.value }}"
+                                    {% if selected_activity == activity.value %}selected{% endif %}
+                                >
+                                    {{ activity_labels[activity.value] }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        {% if errors and errors['activity_type'] %}
+                            <p role="alert" class="tag mt-1.5">
+                                {{ errors['activity_type'] }}
+                            </p>
+                        {% endif %}
+                    </div>
                     <div>
-                        <label class="tag text-muted block mb-2" for="equipment"
-                            >Equipment category</label
+                        <label class="tag" for="equipment"
+                            >Equipment
+                            <span
+                                data-cardio-only
+                                {% if not is_cardio %}hidden{% endif %}
+                                >· optional</span
+                            ></label
                         >
                         <select
                             id="equipment"
@@ -118,13 +175,10 @@
                                     value="{{ e.value }}"
                                     {% if form and form.equipment == e.value %}selected{% endif %}
                                 >
-                                    {{ e.value | replace("_", " ") | title }}
+                                    {{ e.value | replace("_", " ") | capitalize }}
                                 </option>
                             {% endfor %}
                         </select>
-                        <p class="text-sm text-muted mt-2" data-cardio-only>
-                            Optional for cardio.
-                        </p>
                         {% if errors and errors['equipment'] %}
                             <p
                                 role="alert"
@@ -138,33 +192,7 @@
                         data-strength-only
                         {% if not is_strength %}hidden{% endif %}
                     >
-                        <label
-                            for="strength_unit"
-                            class="tag text-muted block mb-2"
-                            >Measured in</label
-                        >
-                        <select
-                            id="strength_unit"
-                            class="select-field"
-                            name="strength_unit"
-                        >
-                            <option value="reps">Reps</option>
-                            <option
-                                value="seconds"
-                                {% if form and form.strength_unit == "seconds" %}selected{% endif %}
-                            >
-                                Seconds
-                            </option>
-                        </select>
-                    </div>
-
-                    <div
-                        data-strength-only
-                        {% if not is_strength %}hidden{% endif %}
-                    >
-                        <label class="tag text-muted block mb-2" for="category"
-                            >Category</label
-                        >
+                        <label class="tag" for="category">Category</label>
                         <select
                             id="category"
                             name="category"
@@ -189,86 +217,43 @@
                         {% endif %}
                     </div>
                 </div>
-                <div
-                    data-cardio-only
-                    class="border border-theme p-4 sm:p-5 space-y-4"
-                    {% if not is_cardio %}hidden{% endif %}
-                >
-                    <div>
-                        <label
-                            class="tag text-muted block mb-2"
-                            for="activity_type"
-                            >Activity Type</label
-                        >
-                        <select
-                            id="activity_type"
-                            name="activity_type"
-                            class="select-field"
-                        >
-                            <option value="">Select an activity type</option>
-                            {% for activity in activity_types %}
-                                <option
-                                    value="{{ activity.value }}"
-                                    {% if selected_activity == activity.value %}selected{% endif %}
-                                >
-                                    {{ activity_labels[activity.value] }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        {% if errors and errors['activity_type'] %}
-                            <p
-                                role="alert"
-                                class="tag text-[var(--color-red-400)] mt-1.5"
+                <div data-other-only {% if not is_other %}hidden{% endif %}>
+                    <p class="tag text-muted mb-1">Supported measurements</p>
+                    <p class="text-faint text-sm mb-3">
+                        Duration is always supported. Choose the other
+                        measurements this activity can record.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {% for option in measurement_options %}
+                            <label
+                                class="flex items-center gap-2 text-muted text-sm"
                             >
-                                {{ errors['activity_type'] }}
-                            </p>
-                        {% endif %}
+                                <input
+                                    type="checkbox"
+                                    name="measurements"
+                                    value="{{ option.value }}"
+                                    class="accent-[var(--accent)]"
+                                    {% if option.value in selected_measurements %}checked{% endif %}
+                                    {% if not is_other %}disabled{% endif %}
+                                />
+                                {{ option.label }}
+                            </label>
+                        {% endfor %}
                     </div>
-
-                    <div data-other-only {% if not is_other %}hidden{% endif %}>
-                        <p class="tag text-muted mb-1">
-                            Supported measurements
-                        </p>
-                        <p class="tag text-faint normal-case font-normal mb-3">
-                            Duration is always supported. Choose the other
-                            measurements this activity can record.
-                        </p>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {% for option in measurement_options %}
-                                <label
-                                    class="flex items-center gap-2 text-muted text-sm"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        name="measurements"
-                                        value="{{ option.value }}"
-                                        class="accent-[var(--accent)]"
-                                        {% if option.value in selected_measurements %}checked{% endif %}
-                                        {% if not is_other %}disabled{% endif %}
-                                    />
-                                    {{ option.label }}
-                                </label>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% if errors and errors['measurements'] %}
-                        <p role="alert" class="tag text-[var(--color-red-400)]">
-                            {{ errors['measurements'] }}
-                        </p>
-                    {% endif %}
                 </div>
+                {% if errors and errors['measurements'] %}
+                    <p role="alert" class="tag" data-cardio-only>
+                        {{ errors['measurements'] }}
+                    </p>
+                {% endif %}
 
                 <details
                     id="required-equipment"
-                    class="border-y border-theme py-4"
                     {% if errors and errors['requirements'] %}open{% endif %}
                 >
-                    <summary class="cursor-pointer">
-                        <span class="tag text-muted">Required equipment</span>
-                        <span
-                            class="text-sm text-muted ml-2"
-                            aria-live="polite"
-                        ></span>
+                    <summary>
+                        {{ icon("lift",17) }}<span>Required equipment</span>
+                        <span aria-live="polite"></span>{{ icon("down",16) }}
                     </summary>
                     <div class="mt-4">
                         {% if errors and errors['requirements'] %}
@@ -289,7 +274,10 @@
                     class="exercise-muscles"
                     {% if not is_strength %}hidden{% endif %}
                 >
-                    <h2 class="font-bold">Muscle groups</h2>
+                    <div class="exercise-muscle-heading">
+                        <h2 class="font-bold">Muscle groups</h2>
+                        <small>Primary required</small>
+                    </div>
                     {% if errors and errors['muscles'] %}
                         <p
                             role="alert"
@@ -325,7 +313,7 @@
                                     data-region="{{ muscle.value }}"
                                     aria-pressed="false"
                                 >
-                                    {{ muscle.name|replace("_", " ")|title }}<small
+                                    {{ muscle.name|replace("_", " ")|capitalize }}<small
                                     ></small>
                                 </button>
                             {% endfor %}
@@ -345,69 +333,51 @@
                             />
                         {% endfor %}
                     </div>
-                    <p class="text-muted mt-4 text-sm">
-                        At least one Primary muscle required
-                    </p>
-                </div>
-
-                <div
-                    data-strength-only
-                    class="space-y-2"
-                    {% if not is_strength %}hidden{% endif %}
-                >
-                    <p class="tag text-muted mb-3">Role guide</p>
-                    <dl
-                        class="grid grid-cols-[max-content_1fr] items-center gap-x-4 gap-y-2"
-                    >
-                        <dt class="tag">Primary</dt>
-                        <dd class="text-muted text-xs">Main target muscle</dd>
-                        <dt class="tag text-muted">Secondary</dt>
-                        <dd class="text-muted text-xs">
-                            Significantly involved
-                        </dd>
-                        <dt class="tag text-faint">Tertiary</dt>
-                        <dd class="text-faint text-xs">Stabiliser / minor</dd>
-                    </dl>
+                    <div class="exercise-role-guide">
+                        <h3 class="font-bold">Role guide</h3>
+                        <dl>
+                            <dt>Primary</dt>
+                            <dd>Main target muscle</dd>
+                            <dt>Secondary</dt>
+                            <dd>Significantly involved</dd>
+                            <dt>Tertiary</dt>
+                            <dd>Stabiliser / minor</dd>
+                        </dl>
+                    </div>
                 </div>
 
                 <div>
-                    <label class="tag text-muted block mb-2" for="description"
-                        >Description</label
+                    <label class="tag" for="description"
+                        >Description <span>· optional</span></label
                     >
                     <textarea
                         id="description"
                         name="description"
-                        rows="3"
+                        rows="2"
                         class="input-field"
-                        placeholder="Brief description of the movement..."
+                        placeholder="What makes this movement different?"
                     >
 {{ form.description if form else '' }}</textarea
                     >
                 </div>
 
                 <div>
-                    <label class="tag text-muted block mb-2" for="instructions"
-                        >Instructions
-                        <span class="text-faint normal-case font-normal ml-1"
-                            >(one step per line)</span
-                        ></label
+                    <label class="tag" for="instructions"
+                        >Instructions <span>· one step per line</span></label
                     >
                     <textarea
                         id="instructions"
                         name="instructions"
                         rows="3"
                         class="input-field"
-                        placeholder="Lie flat on the bench&#10;Grip the bar shoulder-width apart&#10;Lower the bar to your chest&#10;Press back to full extension"
+                        placeholder="Leave yourself a cue for the next session."
                     >
 {{ form.instructions if form else '' }}</textarea
                     >
                 </div>
                 <div>
-                    <label class="tag text-muted block mb-2" for="video_url"
-                        >Video URL
-                        <span class="text-faint normal-case font-normal ml-1"
-                            >(optional)</span
-                        ></label
+                    <label class="tag" for="video_url"
+                        >Video URL <span>· optional</span></label
                     >
                     <input
                         type="url"
@@ -420,7 +390,7 @@
                     />
                 </div>
             </div>
-            <div class="exercise-actions mobile-actions">
+            {% call draft_actions() %}
                 {% if picker %}
                     <button
                         class="btn-ghost"
@@ -442,9 +412,9 @@
                     </p>
                 {% endif %}
                 <button class="btn-primary" type="submit">
-                    Create Exercise
+                    Create exercise {{ icon("check") }}
                 </button>
-            </div>
+            {% endcall %}
         </form>
     </div>
     <script data-colors="{{ role_colors | tojson | forceescape }}">
@@ -490,21 +460,15 @@
                 builder.elements.namedItem("name").value.trim() ||
                 "My exercise";
             const equipment = builder.elements.equipment;
-            const meta = strength
-                ? [
-                      builder.elements.strength_unit.value === "seconds"
-                          ? "Timed strength"
-                          : "Strength",
-                      equipment.value && equipment.selectedOptions[0].text,
-                  ]
-                : [
-                      "Cardio",
-                      activityTypeSelect.value &&
-                          activityTypeSelect.selectedOptions[0].text,
-                  ];
-            document.getElementById("move-meta").textContent = meta
-                .filter(Boolean)
-                .join(" · ");
+            const strengthType =
+                builder.elements.strength_unit.value === "seconds"
+                    ? "Timed strength"
+                    : "Strength";
+            const meta = [strength ? strengthType : "Cardio"];
+            if (!strength && activityTypeSelect.value)
+                meta.push(activityTypeSelect.selectedOptions[0].text);
+            if (equipment.value) meta.push(equipment.selectedOptions[0].text);
+            document.getElementById("move-meta").textContent = meta.join(" · ");
         }
         const assigned = new Map();
         for (let i = 0; i < rows.children.length; i += 2) {

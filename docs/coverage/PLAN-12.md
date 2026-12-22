@@ -2,19 +2,25 @@
 
 ## Current browser evidence
 
-`test_supplementary_workout_settings` verifies that manual starts keep placement but hide interval, date and count controls. It selects a Program for counting finishes, saves a separate weekday recommendation using the keyboard and pointer, and switches to fixed weekdays with an invalid interval hidden and disabled. At 390px and 1280px, it confirms a reset keeps the saved weekday and clears the first due date and preferred placement.
+`test_dashboard_visit` checks that the reminder count and Pair workouts action fit on one row at 320 px on Dashboard and Current. The compact Current card uses a 50 px cover.
 
-`test_manage_supplementary_reminder` saves a three-day rule, opens Reminder options, defers until tomorrow, expands Upcoming and disables the reminder. Compared reminders at 390×844 and 1280×900 in light and dark Chromium (#378). Dashboard rows include estimated minutes when the prescription permits, a labeled play button and an options menu. On demand has a separate disclosure. Pair workouts stays beside each eligible Regular Workout.
+`test_supplementary_workout_settings` opens My schedule and verifies that manual starts keep placement but hide interval, date and count controls. It selects a Program for counting finishes, saves a separate weekday recommendation using the keyboard and pointer, and switches to fixed weekdays with an invalid interval hidden and disabled. At 390 and 1280 px it checks the reset warning, cancels and verifies focus and the saved date. Confirming the reset keeps the saved weekday and clears the first due date and preferred placement.
+
+`test_manage_supplementary_reminder` saves a three-day rule at 390 and 1280 px. It opens Reminder options by keyboard, checks the icons, skip explanation and date field, and verifies that Escape restores focus. Edit reminder opens the saved three-day interval. The test defers until tomorrow, expands Upcoming and disables the reminder.
+
+`test_dashboard_visit` opens Pair workouts by keyboard and verifies focus on opening and after Escape. The test checks that Plan this visit fits horizontally and Start visit stays visible at 320, 390 and 1280 px. It places Practice before Lift, omits the other placement and checks that the estimate drops from nine to six minutes. Without JavaScript it opens Reminder options, follows Edit reminder to the saved interval and checks the schedule and visit controls.
+
+`test_tendon_health` starts Knee Tendon Conditioning by its Workout and Program names and verifies that only its due date advances. The other reminder and strength return date stay unchanged.
 
 ## Other evidence and remaining checks
+
+`test_same_name_reminders_credit_selected_day` checks the Program and Workout names on reminder links and Start actions. Finishing the second copy moves only that placement to Upcoming. The pulse icon and the placement of the Program name below the Workout are visual checks.
 
 `test_private_and_recommended_schedule_summaries` checks each successful HTTP response for the private and public summaries separately. Every day appears under My schedule and Every week under Suggested schedule. Count summaries show the number of regular workouts. The public form omits private scope and dates. After disabling reminders, the private summary shows Manual only even when the publication recommends a placement.
 
 `test_interval_across_midnight_and_clock_change` checks late and early finishes, empty logs, local midnight, the spring clock change and deletion. `test_fixed_dates_actions_and_restart` checks a two-week interval, fixed weekdays, first date, skip, snooze, pause, resume, restart and reset. `test_count_sources_partial_and_standalone` checks two placements, each source scope, partial sides, a Library start and finish, an empty finish, deletion and the Library placement chooser. `test_oldest_first_manual_archive_and_no_invented_history` checks one start per placement and no fabricated history. `test_review_supplementary_defaults` checks private links and dates, changed rules, and both adoption choices.
 
 `test_dashboard_visit` starts independently in Chromium and verifies both interval reminders stay due. PostgreSQL remains unverified locally.
-
-`test_same_name_reminders_credit_selected_day` verifies that finishing the second same-name copy moves only that reminder to Upcoming. This case uses HTTP.
 
 `test_catalog_credits_only_chosen_schedule` checks both due dates after independent training and a three-day advance for only the chosen Program. `test_catalog_workout_actions` repeats this choice at 390 and 1280 pixels and verifies one Upcoming and one Due. Local catalog checks use SQLite. PostgreSQL remains unverified locally.
 

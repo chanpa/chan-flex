@@ -1,0 +1,94 @@
+{% from "components/icon.html" import icon %}
+{% macro awards(records) %}
+    {% if records %}
+        <ul
+            class="progress-awards"
+            aria-label="Personal records for this effort"
+            {% if not is_cardio %}data-detail{% endif %}
+        >
+            {% for record in records %}
+                {% set value = record.value|format_metric(record.metric) ~ " " ~ record.unit %}
+                <li aria-label="{{ record.label }} record: {{ value }}">
+                    <span class="record-gold">{{ icon("star",20) }}</span>
+                    <span>
+                        <b>{{ record.label }}</b>
+                        <small>
+                            Previous
+                            {{ record.previous_best|format_metric(record.metric) }}
+                            {{ record.unit }}
+                            {% if record.context %}· {{ record.context }}{% endif %}
+                        </small>
+                    </span>
+                    <span class="award-value">
+                        <b>{{ value }}</b>
+                        <small
+                            >+{{ record.improvement|format_metric(record.metric) }}
+                            {{ record.unit }}</small
+                        >
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endmacro %}
+
+{% macro annotations(effort, show_rating=true) %}
+    {% if effort.notes %}
+        <span class="block text-faint attempt-note">{{ effort.notes }}</span>
+    {% endif %}
+    {% if show_rating and effort.rating is not none %}
+        <span class="block text-faint">Discomfort {{ effort.rating }}/10</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro cardio(point) %}
+    <ol class="attempt-lines space-y-1" data-detail>
+        {% for effort in point.efforts %}
+            <li>
+                <strong>Effort {{ loop.index }}</strong>
+                <div>
+                    {% for row in effort.rows %}
+                        <span class="block"
+                            >{{ row.label }}: {{ row.display }}</span
+                        >
+                    {% endfor %}
+                    {{ annotations(effort) }}
+                </div>
+                {{ awards(point.records|selectattr("workout_exercise_id", "equalto", effort.workout_exercise_id)|list) }}
+            </li>
+        {% endfor %}
+    </ol>
+{% endmacro %}
+
+{% macro strength(sets) %}
+    {% set repeated = sets[0].position != sets[-1].position %}
+    <ul class="attempt-lines space-y-1" data-detail>
+        {% for set in sets %}
+            {% if repeated and loop.changed(set.position) %}
+                <li class="attempt-position">Position {{ set.position }}</li>
+            {% endif %}
+            <li>
+                <span
+                    >Set
+                    {{ set.set_number }}{{ " · " ~ set.side|title if set.side != "together" }}</span
+                >
+                <div>
+                    <b>
+                        {% if set.weight_kg is not none %}
+                            {{ set.weight_kg|compact_number }}
+                            kg ·
+                        {% elif not (exercise.equipment and exercise.equipment.value == "bodyweight") %}
+                            Weight not recorded ·
+                        {% endif %}
+                        {% if set.duration_seconds %}
+                            {{ metric_ui.count(set.duration_seconds, "seconds") }}
+                        {% else %}
+                            {{ metric_ui.count(set.reps, "reps") if set.reps is not none else "Reps not recorded" }}
+                        {% endif %}
+                    </b>
+                    {{ annotations(set, loop.last or set.workout_exercise_id != loop.nextitem.workout_exercise_id) }}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}

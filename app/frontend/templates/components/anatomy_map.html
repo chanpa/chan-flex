@@ -1,13 +1,17 @@
 <div class="workout-muscle-map-content flex-1 flex flex-col justify-center">
     {% if not thumbnail %}
         <ul class="workout-muscle-map-legend">
-            {% for role,color in [("primary","#ef4444"),("secondary","#facc15"),("tertiary","#22c55e")] %}
+            {% for role,color in [("primary","#ef4444"),("secondary","#facc15"),("tertiary","#22c55e")] if not guide_roles or guide_roles[role] %}
                 <li>
                     <p>
                         <span style="background:{{ color }}"></span
                         >{{ role|title }}
                     </p>
-                    {% if named_muscles %}
+                    {% if guide_roles %}
+                        <span class="text-muted"
+                            >{{ guide_roles[role]|join(", ")|replace("_"," ")|replace("hipflexors","hip flexors")|title }}</span
+                        >
+                    {% elif named_muscles %}
                         {% set group=named_muscles|selectattr("role.value","equalto",role)|list %}
                         <span class="text-muted"
                             >{{ group|map(attribute="muscle.value")|join(", ")|replace("_"," ")|title or "—" }}</span

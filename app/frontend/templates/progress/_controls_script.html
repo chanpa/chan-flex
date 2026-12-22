@@ -1,7 +1,67 @@
+{% from "components/icon.html" import icon %}
+<dialog class="progress-dialog" id="custom-range" aria-label="Custom dates">
+    {{ controls.dialog_heading("Custom dates") }}
+    <form method="dialog" class="grid gap-4">
+        <label class="field-label"
+            >From<input
+                class="input-field"
+                type="date"
+                name="start"
+                required
+                value="{{ start_date.isoformat() if start_date else '' }}"
+        /></label>
+        <label class="field-label"
+            >Through<input
+                class="input-field"
+                type="date"
+                name="end"
+                required
+                value="{{ end_date.isoformat() if end_date else '' }}"
+        /></label>
+        <button class="btn-primary">Apply range</button>
+    </form>
+</dialog>
+<div class="progress-tip" hidden aria-hidden="true"></div>
+{% if has_matches and tab in ["exercises","workouts"] %}
+    {% include "progress/_attempt_script.html" %}
+{% endif %}
 <script>
     {
         const view = document.currentScript.closest("#progress-view");
-        const form = view.querySelector("form");
+        const sessionHistory = view.querySelector("#session-history");
+        if (sessionHistory) {
+            const opener = view.querySelector(
+                '[aria-controls="session-history"]',
+            );
+            opener.onclick = () => {
+                history.pushState(
+                    { progressHistory: true },
+                    "",
+                    "#session-history",
+                );
+                syncProgressHistory();
+            };
+            sessionHistory.onclose = () => {
+                const restore = () =>
+                    document
+                        .querySelector('[aria-controls="session-history"]')
+                        ?.focus();
+                if (history.state?.progressHistory) {
+                    addEventListener("popstate", restore, { once: true });
+                    history.back();
+                } else restore();
+            };
+            sessionHistory.onclick = (event) => {
+                const link = event.target.closest("a");
+                if (link) {
+                    history.replaceState(
+                        { ...history.state, progressSession: link.pathname },
+                        "",
+                    );
+                }
+            };
+        }
+        const form = view.querySelector("form[hx-get]");
         const ranges = document.querySelector('[data-switch="range"]');
         ranges.hidden = !form;
         if (form) {
@@ -14,31 +74,97 @@
                 if (field.closest("label").offsetWidth === 1)
                     field.tabIndex = -1;
             }
+            // Keep the trend visible when a metric is changed from a card
+            // below the chart on phones or above it on shorter desktops.
+            form.elements.metric?.addEventListener("change", () => {
+                view.querySelector(".trend-panel")?.scrollIntoView({
+                    block: "nearest",
+                });
+            });
             function choose(name, value) {
                 const field = form.elements[name];
-                if (name === "exercise_id") form.elements.q.value = "";
+                // After a failed request the select holds the requested value.
+                // Only skip a measure that the current chart already displays.
+                if (
+                    name === "metric" &&
+                    field.value === value &&
+                    field.selectedOptions[0]?.defaultSelected
+                )
+                    return;
+                if (name === "exercise_id") {
+                    for (const key of ["q", "program_id", "workout_id"])
+                        form.elements[key].value = "";
+                    if (form.elements.metric)
+                        form.elements.metric.disabled = true;
+                }
+                if (name === "range") {
+                    for (const key of ["start", "end"])
+                        form.elements[key].disabled = value !== "custom";
+                }
                 field.value = value;
                 field.dispatchEvent(new Event("change", { bubbles: true }));
             }
+            const custom = view.querySelector("#custom-range");
+            const dates = custom.querySelector("form");
+            dates.elements.start.oninput = () => {
+                dates.elements.end.min = dates.elements.start.value;
+            };
+            dates.onsubmit = (event) => {
+                event.preventDefault();
+                for (const key of ["start", "end"])
+                    form.elements[key].value = dates.elements[key].value;
+                custom.close();
+                choose("range", "custom");
+            };
             for (const group of [
                 ranges,
                 ...view.querySelectorAll("[data-switch]"),
             ]) {
                 const current = group.querySelector("[aria-pressed=true]");
-                if (current && group.scrollWidth > group.clientWidth)
-                    group.scrollLeft =
-                        current.getBoundingClientRect().left -
-                        group.getBoundingClientRect().left -
-                        (group.clientWidth - current.offsetWidth) / 2;
+                if (current && group.scrollWidth > group.clientWidth) {
+                    const bar = group.getBoundingClientRect();
+                    const item = current.getBoundingClientRect();
+                    if (item.left < bar.left || item.right > bar.right)
+                        group.scrollLeft +=
+                            item.left - bar.left - (bar.width - item.width) / 2;
+                }
                 group.onclick = (event) => {
                     const button = event.target.closest("button");
-                    if (button) choose(group.dataset.switch, button.value);
+                    if (!button) return;
+                    if (button.value === "custom") {
+                        dates.reset();
+                        dates.elements.start.oninput();
+                        custom.showModal();
+                    } else choose(group.dataset.switch, button.value);
+                };
+            }
+            for (const card of view.querySelectorAll("[data-measure]")) {
+                card.onclick = () => {
+                    card.closest("dialog")?.close();
+                    choose("metric", card.dataset.measure);
+                };
+            }
+            for (const card of view.querySelectorAll("[data-jump]")) {
+                card.onclick = () => {
+                    const target = document.getElementById(card.dataset.jump);
+                    if (target.closest(".history-details"))
+                        location.hash = target.id;
+                    else {
+                        target.scrollIntoView({ block: "start" });
+                        target.focus({ preventScroll: true });
+                    }
                 };
             }
             const picker = view.querySelector("#progress-picker");
             if (picker) {
                 const searchBox = picker.querySelector("input");
                 searchBox.onkeydown = (event) => {
+                    if (event.key === "Enter") {
+                        event.preventDefault();
+                        picker
+                            .querySelector("[data-field]:not([hidden])")
+                            ?.click();
+                    }
                     if (event.key === "Escape") {
                         event.preventDefault();
                         picker.close();
@@ -60,6 +186,158 @@
                     choose(option.dataset.field, option.value);
                 };
             }
+        }
+        const tip = view.querySelector(".progress-tip");
+        // A responsive SVG scales the data. Keep text and markers at their
+        // physical size and reserve room for the last date on narrow screens.
+        function sizeLabels(plot, box) {
+            if (!box.width || !box.height) return;
+            // Each measurement starts at the original SVG scale, including
+            // after a font swap or a return to a previous window size.
+            for (const text of plot.querySelectorAll(".chart-axis"))
+                text.removeAttribute("transform");
+            const bounds = plot.viewBox.baseVal;
+            const width = bounds.width + bounds.x;
+            const ticks = Array.from(
+                plot.querySelectorAll(".chart-axis[text-anchor=end]"),
+            );
+            const gutter =
+                Math.max(
+                    0,
+                    ...ticks.map((tick) => tick.getComputedTextLength()),
+                ) + 4;
+            // Add only the left margin needed by the widest y-axis value.
+            const left = ticks.length ? +ticks[0].getAttribute("x") : 0;
+            const extra = Math.max(
+                0,
+                (gutter * width - left * box.width) /
+                    Math.max(1, box.width - gutter),
+            );
+            bounds.x = -extra;
+            bounds.width = width + extra;
+            const scaleY = bounds.height / box.height;
+            const scaleX = bounds.width / box.width;
+            plot.style.setProperty("--sx", scaleX);
+            plot.style.setProperty("--sy", scaleY);
+            // WebKit can scale SVG text around the plot instead of the
+            // glyphs with CSS fill-box. Keep each label on its grid line.
+            function scaleLabel(label, shift = 0) {
+                const x = +label.getAttribute("x");
+                const box = label.getBBox();
+                const y = box.y + box.height / 2;
+                label.setAttribute(
+                    "transform",
+                    `translate(${x + shift} ${y}) scale(${scaleX} ${scaleY}) translate(${-x} ${-y})`,
+                );
+            }
+            for (const label of plot.querySelectorAll(
+                ".chart-axis:not(.chart-date)",
+            ))
+                scaleLabel(label);
+            const labels = Array.from(
+                plot.querySelectorAll(".chart-date"),
+            ).sort((a, b) => +b.getAttribute("x") - a.getAttribute("x"));
+            let edge = box.width;
+            for (const label of labels) {
+                const half = label.getComputedTextLength() / 2;
+                const position = +label.getAttribute("x") + extra;
+                const x = Math.max(
+                    half + 2,
+                    Math.min(position / scaleX, box.width - half - 2),
+                );
+                scaleLabel(label, x * scaleX - position);
+                label.style.visibility = x + half > edge ? "hidden" : "visible";
+                if (x + half <= edge) edge = x - half - 18;
+            }
+        }
+        const resize = new ResizeObserver((entries) => {
+            for (const { target: plot, contentRect } of entries) {
+                if (plot.isConnected) sizeLabels(plot, contentRect);
+                else resize.unobserve(plot);
+            }
+        });
+        for (const plot of view.querySelectorAll("svg[role=group]")) {
+            const links = Array.from(plot.querySelectorAll("a"));
+            if (!links.length) continue;
+            const calendar = plot.classList.contains("activity-calendar");
+            if (!calendar) {
+                resize.observe(plot);
+                // Loading Barlow changes text widths without resizing the SVG.
+                // Measure again even when this view arrived through a filter.
+                document.fonts.ready.then(() => {
+                    if (plot.isConnected)
+                        sizeLabels(plot, plot.getBoundingClientRect());
+                });
+            }
+            const selected =
+                plot.querySelector("a[data-selected],a[aria-current=true]") ||
+                links.at(-1);
+            const frame = plot.parentElement;
+            frame.scrollLeft =
+                selected.getBoundingClientRect().left -
+                plot.getBoundingClientRect().left -
+                frame.clientWidth / 2;
+            for (const link of links)
+                link.tabIndex = link === selected ? 0 : -1;
+            plot.onkeydown = (event) => {
+                const step = calendar
+                    ? {
+                          ArrowLeft: -7,
+                          ArrowRight: 7,
+                          ArrowUp: -1,
+                          ArrowDown: 1,
+                      }
+                    : { ArrowLeft: -1, ArrowRight: 1 };
+                const delta = step[event.key];
+                if (!delta) return;
+                event.preventDefault();
+                const index = links.indexOf(event.target.closest("a"));
+                const next = index + delta;
+                if (next >= 0 && next < links.length) {
+                    links[index].tabIndex = -1;
+                    links[next].tabIndex = 0;
+                    links[next].focus();
+                }
+            };
+            const show = (event) => {
+                const link = event.target.closest("a");
+                if (!link || event.pointerType === "touch") return;
+                // Keep the entire column outline visible when using the keyboard.
+                const shape =
+                    !calendar && link.matches(":focus-visible")
+                        ? link
+                        : link.querySelector(
+                              ".frequency-bar,.activity-day,circle",
+                          ) || link;
+                const rect = shape.getBoundingClientRect();
+                const bounds = view.getBoundingClientRect();
+                tip.textContent = link.querySelector("title").textContent;
+                tip.hidden = false;
+                tip.style.top =
+                    rect.top - bounds.top - tip.offsetHeight - 9 + "px";
+                tip.style.left =
+                    Math.max(
+                        8,
+                        Math.min(
+                            innerWidth - tip.offsetWidth - 8,
+                            rect.left + (rect.width - tip.offsetWidth) / 2,
+                        ),
+                    ) -
+                    bounds.left +
+                    "px";
+            };
+            const hide = () => {
+                tip.hidden = true;
+            };
+            plot.onpointerover = show;
+            plot.addEventListener("focusin", show);
+            plot.onpointerout = plot.onclick = hide;
+            frame.onscroll = () => {
+                const link = plot.querySelector("a:focus-visible");
+                if (link) show({ target: link });
+                else hide();
+            };
+            plot.addEventListener("focusout", hide);
         }
     }
 </script>

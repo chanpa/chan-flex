@@ -1,6 +1,7 @@
 from datetime import datetime
 
 import pytest
+from browser_helpers import confirm_program_action
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -73,14 +74,24 @@ async def test_past_programs(browser, browser_app, width):
             }
         ]
     )
-    for path, action in zip(
-        paths, ["Archive Program", "Stop Following", "Complete Run"]
+    for path, action, explainer in zip(
+        paths,
+        ["Archive program", "Stop following", "Complete run"],
+        ["Archiving stops training", "Your copy moves to Archived", "This ends Run 1"],
     ):
         await page.goto(path)
-        await expect(
-            page.get_by_text("Archiving stops training", exact=False)
-        ).to_be_visible()
-        await page.get_by_role("button", name=action, exact=True).click()
+        if action == "Complete run":
+            await page.get_by_role("button", name="Run 1", exact=True).click()
+        trigger = page.get_by_role("button", name=action, exact=True)
+        await trigger.click()
+        confirm = page.get_by_role("dialog").filter(has_text=explainer)
+        await expect(confirm).to_be_visible()
+        await expect(confirm).to_contain_text("history")
+        await confirm.get_by_role("button", name="Cancel").click()
+        await expect(confirm).to_be_hidden()
+        await expect(trigger).to_be_focused()
+        await trigger.click()
+        await confirm.get_by_role("button", name=action, exact=True).click()
     await page.get_by_role("link", name="Done", exact=True).click()
     await page.get_by_role("link", name="Programs", exact=True).click()
     await page.get_by_role("link", name="Archived", exact=True).click()
@@ -99,13 +110,16 @@ async def test_past_programs(browser, browser_app, width):
     await page.get_by_role("button", name="Restore Program").click()
     await expect(page.get_by_text("Published changes since revision 1")).to_be_visible()
     await page.get_by_role("button", name="Keep my plan").click()
-    await expect(page.get_by_role("button", name="Stop Following")).to_be_visible()
-    previous = page.get_by_role("link", name="Previous Run")
-    await expect(previous).to_be_visible()
+    await page.get_by_role("button", name="Run 2", exact=True).click()
+    runs = page.get_by_role("dialog", name="Program runs")
+    await expect(runs.get_by_role("button", name="Stop following")).to_be_visible()
+    await expect(runs.get_by_role("link").first).to_contain_text("Run 2 · Current")
+    previous = runs.get_by_role("link", name="Run 1 · Stopped")
+    await expect(previous).to_contain_text("1 Jan 2026 · 0 sessions")
     await previous.click()
-    await expect(page.get_by_role("combobox", name="Run", exact=True)).to_have_value(
-        prior_run_id
-    )
+    await expect(
+        page.get_by_role("combobox", name="Program run", exact=True)
+    ).to_have_value(prior_run_id)
     await page.goto(f"{url}/programs")
     await expect(page.get_by_text(f"Edited copy {width}", exact=True)).to_be_visible()
     await page.goto(session_url)
@@ -128,7 +142,9 @@ async def test_past_programs(browser, browser_app, width):
     await expect(
         page.get_by_role("heading", name=published_name, exact=True)
     ).to_be_visible()
-    await expect(page.get_by_role("button", name="Complete Run")).to_be_visible()
+    await page.get_by_role("button", name="Run 2", exact=True).click()
+    await expect(runs.get_by_role("link", name="Run 1 · Completed")).to_be_visible()
+    await expect(runs.get_by_role("button", name="Complete run")).to_be_visible()
 
 
 async def test_restore_one_recommendation(browser, browser_app):
@@ -196,7 +212,7 @@ async def test_restore_one_recommendation(browser, browser_app):
                 },
             ]
             db.commit()
-        await page.get_by_role("button", name="Stop Following", exact=True).click()
+        await confirm_program_action(page, "Stop following")
         await page.goto(copy)
         await page.get_by_role("button", name="Restore Program").click()
         first = page.get_by_label("Workout 1 · Practice · Restore Every 3 days")
@@ -229,7 +245,7 @@ async def test_placement_return_and_week(browser, browser_app, width):
     library = f"{url}/programs/mine?search=Browser"
     await page.goto(library)
     await page.get_by_role("link", name="Browser Test Program").click()
-    await page.get_by_role("link", name="Browser Test Workout").click()
+    await page.locator("main").get_by_role("link", name="Browser Test Workout").click()
     trail = page.get_by_role("navigation", name="Breadcrumb")
     await trail.get_by_role("link", name="Browser Test Program").click()
     await trail.get_by_role("link", name="Programs", exact=True).click()

@@ -21,7 +21,7 @@ from app.db.models.exercise import (
 )
 from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
-from tests.html_helpers import compact_html, publication_changes
+from tests.html_helpers import compact_html, exercise_text, publication_changes
 
 
 @pytest.fixture
@@ -245,7 +245,8 @@ async def test_preview_starts_fresh_once_and_keeps_archives_and_history(
     follow = follow_url(catalog_listing)
     fresh = (await client.post(follow)).headers["location"]
     assert (await client.post(follow)).headers["location"] == fresh
-    assert (await client.get("/programs")).text.count("Mixed Plan") == 1
+    content = (await client.get("/programs")).text
+    assert len(findall(r"<h2[^>]*>\s*Mixed Plan\s*<", content)) == 1
     detail = (await client.get(fresh)).text
     assert "New edition" in detail
     assert "Clear schedule" not in detail and "Private day" not in detail
@@ -417,7 +418,9 @@ async def test_failed_adoption_preserves_plan_and_allows_exact_retry(
     schedule = {"Monday": old, "Friday": added}
     assert (await client.post(f"{copy}/schedule", data=schedule)).status_code == 303
     assert (await client.post(f"{copy}/archive")).status_code == 303
-    ended = await ProgramRepository(db_session).last_ended_run(program_id)
+    runs = select(ProgramRun).where(ProgramRun.program_id == program_id)
+    [ended] = await db_session.scalars(runs)
+    assert ended.is_closed and ended.ended_at is not None
     ended_id, ended_at = ended.id, ended.ended_at
     original_exercise = workout_with_exercise["exercise"].id
     community_listing.revision = 2
@@ -451,8 +454,6 @@ async def test_failed_adoption_preserves_plan_and_allows_exact_retry(
     rejected = await client.post(action, data=adopt)
     assert rejected.status_code == 409
     assert "Missing Exercise" in rejected.text
-
-    runs = select(ProgramRun).where(ProgramRun.program_id == program_id)
 
     async def assert_original_plan():
         async with request_database() as reader:
@@ -782,7 +783,8 @@ async def test_concurrent_follow_opens_one_copy(client, listing, race_posts):
     first, second = await race_posts(follow_url(listing), follow_url(listing))
     assert first.status_code == second.status_code == 303
     assert first.headers["location"] == second.headers["location"]
-    assert (await client.get("/programs")).text.count("Mixed Plan") == 1
+    content = (await client.get("/programs")).text
+    assert len(findall(r"<h2[^>]*>\s*Mixed Plan\s*<", content)) == 1
 
 
 @pytest.mark.parametrize("restore_first", [False, True])
@@ -804,7 +806,8 @@ async def test_follow_restore_race_keeps_archive(
         assert followed.headers["location"] != copy
         assert restored.status_code == 409
         assert "Mixed Plan" in (await client.get("/programs/archived")).text
-    assert (await client.get("/programs")).text.count("Mixed Plan") == 1
+    content = (await client.get("/programs")).text
+    assert len(findall(r"<h2[^>]*>\s*Mixed Plan\s*<", content)) == 1
 
 
 async def test_followed_workout_and_runs_keep_prescription_and_history(
@@ -815,7 +818,8 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
     detail = await client.get(copy)
     assert "6 weeks" in detail.text
     assert "Increase effort when ready." in detail.text
-    assert detail.text.index("Intervals") < detail.text.index("Recovery")
+    workouts = compact_html(detail.text).split('id="program-workouts"', 1)[1]
+    assert findall(r"<h3>(.*?)</h3>", workouts) == ["Intervals", "Recovery"]
     workout, recovery = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)
     plan = await client.get(workout)
     for value in (
@@ -839,8 +843,8 @@ async def test_followed_workout_and_runs_keep_prescription_and_history(
     assert (await client.post(f"{copy}/archive")).status_code == 303
     assert (await client.get(history)).status_code == 200
     assert (await client.post(f"{copy}/restore")).status_code == 303
-    assert "Recovery" not in (await client.get(copy)).text
-    assert "Recovery" in (await client.get(f"{copy}/workouts/archived")).text
+    assert recovery not in (await client.get(copy)).text
+    assert recovery in (await client.get(f"{copy}/workouts/archived")).text
 
     program_id = copy.rsplit("/", 1)[-1]
     runs = list(
@@ -915,7 +919,7 @@ async def test_discover_matches_each_position_and_follow_keeps_options(
     assert listing.name in (await client.get(discover + "&equipment=machine")).text
     preview = await client.get(f"/discover/programs/{listing.id}")
     assert "Slow press" in preview.text
-    assert "3 sets × 8 reps" in " ".join(preview.text.split())
+    assert "3 × 8 reps" in " ".join(preview.text.split())
     copy = (await client.post(follow_url(listing))).headers["location"]
     detail = await client.get(copy)
     workout_url = findall(f'href="({copy}/workouts/[a-f0-9-]+)"', detail.text)[0]
@@ -1167,11 +1171,15 @@ async def test_legacy_optional_fields_and_mixed_equipment(
     assert listing.name in (await client.get(discover + "machine")).text
     assert listing.name not in (await client.get(discover + "barbell")).text
     preview = await client.get(f"/discover/programs/{listing.id}")
-    assert "2 sets × 8 reps" in " ".join(preview.text.split())
+    assert "2 × 8 reps" in " ".join(preview.text.split())
     assert "s rest" not in preview.text
-    html = compact_html(preview.text)
-    assert "Workout 01" in html
-    assert "None" not in html.split("Workout 01", 1)[1].split("</ol>", 1)[0]
+    workout = exercise_text(
+        compact_html(preview.text)
+        .split('aria-label="Workout sequence">', 1)[1]
+        .split("</ol>", 1)[0]
+    )
+    assert workout.startswith("Workout 01")
+    assert "None" not in workout
 
 
 async def test_verified_requirements_per_option(client, db_session, catalog_listing):

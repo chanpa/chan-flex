@@ -816,6 +816,8 @@ async def test_exercise_release_consent(client, anonymous_client, login_as, db_s
     for author, name in [(client, "Coach A"), (anonymous_client, "Coach B")]:
         await author.post("/exercises", data=exercise_form())
         [mine] = [e for e in await find_exercises(author, "Incline") if e["private"]]
+        library = await author.get("/exercises?search=Incline")
+        assert re.findall(r'class="tile-credit">\s*(\w+)', library.text) == ["Personal"]
         path = "/exercises/" + mine["id"]
         url = path + "/publish"
         data = {"display_name": name}
@@ -855,6 +857,26 @@ async def publish_exercise(client, path, name="Coach"):
         await client.post(path + "/publish/preview", data=form)
     )
     return (await client.post(path + "/publish", data=form)).headers["location"]
+
+
+async def test_library_exercise_publication_badge(client):
+    for name in ("Press A", "Press B"):
+        await client.post("/exercises", data={**exercise_form(), "name": name})
+    [draft] = await find_exercises(client, "Press B")
+    path = "/exercises/" + draft["id"]
+
+    async def badges(collection="/exercises"):
+        page = await client.get(collection, params={"search": "Press"})
+        return re.findall(r'class="tile-credit">\s*(\w+)', page.text)
+
+    await publish_exercise(client, path)
+    assert await badges() == ["Personal", "Published"]
+    await client.post(path + "/archive")
+    assert await badges("/exercises/archived") == ["Archived"]
+    await client.post(path + "/restore")
+    assert await badges() == ["Personal", "Published"]
+    await client.post(path + "/withdraw", data={"revision": 1})
+    assert await badges() == ["Personal", "Personal"]
 
 
 async def repeat_reviewed_exercise(client, workout, form, targets):
@@ -957,7 +979,9 @@ async def test_same_name_session_choices(
     by_author = {
         author: option_id
         for option_id, author in re.findall(
-            r'name="option_id"\s+value="([^"]+)"\s*>\s*Incline Dumbbell Press · By (Coach [AB])',
+            r'name="option_id"\s+value="([^"]+)"[^>]*>'
+            r'(?:(?!</button>)[\s\S])*?id="option-name-\1"\s*>\s*<b\s*>'
+            r"Incline Dumbbell Press · By (Coach [AB])",
             choices,
         )
     }
@@ -973,7 +997,7 @@ async def test_same_name_session_choices(
     assert (await client.post(session + "/finish")).status_code == 303
     finished = (await client.get(session)).text
     for page in (active, finished):
-        assert "Incline Dumbbell Press · By Coach B</a" in page
+        assert "Incline Dumbbell Press · By Coach B" in page
         assert "New name" not in page
     assert "42" in finished and "Coach A" not in finished
     progress = await client.get(f"/progress/exercises?exercise_id={option['id']}")
@@ -987,7 +1011,7 @@ async def test_same_name_session_choices(
     await client.post(set_url + "/log", data={"reps_completed": "8", "weight_kg": "45"})
     await client.post(next_session + "/finish")
     overview = await client.get("/progress")
-    assert "Incline Dumbbell Press · By Coach B</a" in overview.text
+    assert "Incline Dumbbell Press · By Coach B" in overview.text
     await anonymous_client.post(path + "/withdraw", data={"revision": 2})
     blocked = await client.get(f"/programs/{workout.program_id}/publish")
     assert "Replace Incline Dumbbell Press · By Coach B" in blocked.text
@@ -1147,6 +1171,33 @@ async def test_private_hold_has_distinct_measurement(client):
     item = (await find_exercises(client, "Curl Hold"))[0]
     detail = await client.get("/exercises/" + item["id"])
     assert "Measured in seconds" in detail.text
+
+
+async def test_isometric_no_excludes_only_recognized_holds(client, db_session, user):
+    from app.services.exercise_revisions import official_id
+
+    db_session.add_all(
+        [
+            Exercise(name="Renamed hold", official_key="Wall Sit"),
+            Exercise(name="Legacy hold", id=official_id("Plank")),
+            Exercise(name="Barbell Squat", official_key="Barbell Squat"),
+            Exercise(name="Community move", created_by=user.id),
+        ]
+    )
+    await db_session.commit()
+    url = "/discover/exercises"
+    page = await client.get(url, params={"isometric": False})
+    assert page.status_code == 200
+    assert "Community move" in page.text and "Barbell Squat" in page.text
+    assert "Renamed hold" not in page.text and "Legacy hold" not in page.text
+    count = await client.get(
+        url, params={"isometric": False, "source": "community", "count_only": True}
+    )
+    assert count.json() == {"count": 1}
+    no_knee_holds = await client.get(
+        url, params={"isometric": False, "body_area": "Knee", "count_only": True}
+    )
+    assert no_knee_holds.json() == {"count": 0}
 
 
 async def test_discover_and_prescribe_official_hold(

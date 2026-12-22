@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 {% macro exercise_label(name, author) -%}
     {{ name ~ " · By " ~ author if author else name }}
 {%- endmacro %}
@@ -22,13 +23,13 @@
                 target="_blank"
                 rel="noopener"
                 class="btn-ghost inline-flex items-center gap-2 my-3"
-                >▶ Watch Demo</a
+                >{{ icon("play",17) }} Watch Demo</a
             >
         {% endif %}
     {% endif %}
 {% endmacro %}
 
-{% macro exercise_link(exercise, name, size) %}
+{% macro exercise_link(exercise, name, size, launch=false) %}
     {% if exercise.is_shared and exercise.is_archived %}
         <strong>{{ name }} · Unavailable</strong>
     {% else %}
@@ -37,6 +38,7 @@
             class="display font-bold {{ size }} uppercase hover:[color:var(--accent)] transition-colors"
             >{{ name }}</a
         >
+        {% if launch %}{{ icon("up",15) }}{% endif %}
     {% endif %}
     {{ private_label(exercise) }}
 {% endmacro %}

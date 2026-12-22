@@ -1,46 +1,17 @@
+{% from "components/icon.html" import icon as glyph %}
 <section class="panel home-recent" aria-label="Recent Sessions">
     <div class="flex items-center justify-between mb-3">
-        <h2 class="font-bold text-xl">Recent Sessions</h2>
-        <a href="/sessions" class="progress-link">View all →</a>
-    </div>
-    {% for ws in recent_sessions %}
-        <a
-            href="/sessions/{{ ws.id }}"
-            class="flex items-center py-3 gap-3 hover:bg-elevated border-t border-subtle"
+        <h2 class="font-bold text-xl">Recent sessions</h2>
+        <a href="/sessions" class="progress-link"
+            >View all {{ glyph("arrow",16) }}</a
         >
-            <span
-                class="recent-art"
-                style="background-image:var(--cover-{{ ws.workout.cover or 0 }})"
-            ></span>
-            <div class="min-w-0 flex-1">
-                <h3 class="font-bold text-lg break-words">
-                    {{ ws.display_workout_name }}
-                </h3>
-                <p class="text-faint text-sm">
-                    {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%a %-d %b') }}
-                    {% if ws.completed_set_count %}
-                        · {{ ws.completed_set_count }} sets
-                    {% endif %}
-                    {% if ws.duration_minutes %}· {{ ws.duration_minutes }} min{% endif %}
-                    {% set cardio = ws.cardio_results|sum(attribute="duration_seconds") %}
-                    {% if cardio %}· {{ cardio|format_duration }} cardio{% endif %}
-                    {% if ws.hold_seconds %}
-                        · {{ ws.hold_seconds|format_duration }} hold
-                    {% endif %}
-                    {% set volume = namespace(kg=0) %}
-                    {% for row in ws.sets if row.completed and row.weight_kg and row.reps_completed %}
-                        {% set volume.kg = volume.kg + row.weight_kg * row.reps_completed %}
-                    {% endfor %}
-                    {% if volume.kg %}· {{ "%.0f"|format(volume.kg) }}kg{% endif %}
-                </p>
-            </div>
-            <span
-                class="text-xs shrink-0 {{ 'accent-text' if ws.is_finished else 'text-muted' }}"
-                >{{ "Done" if ws.is_finished else "In Progress" }}</span
-            >
-        </a>
+    </div>
+    {% for row in recent_sessions %}
+        {% with compact=true %}{% include "sessions/_row.html" %}{% endwith %}
     {% else %}
         <p class="text-faint mb-4">No sessions yet</p>
-        <a href="/programs" class="btn-ghost">Go to Library</a>
+        <a href="/programs" class="btn-ghost"
+            >{{ glyph("Library",17) }} Go to Library</a
+        >
     {% endfor %}
 </section>

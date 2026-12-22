@@ -2,11 +2,17 @@
 
 ## Current browser evidence
 
-`e2e/test_cardio_plan_progress.py` opens a selected archived Run’s contributing session on phone and desktop. `test_session_history_links_summaries_deletion_and_empty_state` opens an Active Session and a Finished Session from history and follows the empty-history link as a user with no Sessions.
+`test_session_filters_and_later_record` checks the Programs, Independent, Cardio and Active filters against a mixed history. It checks that 1 hour, 11 minutes and 50 seconds appears as 1h 12m on the matching row.
 
-`e2e/test_application_journeys.py::test_filter_session_history_and_return` checks Records filtering and the single matching month count, Finished filtering, case-insensitive Exercise, set note, Workout, local date, no matches and Back restoring search, results and focus on a phone. Chromium comparisons at 390 and 1280 px in both themes show the monthly list and compact cover rows. Status filters include Active and Finished for real unfinished attempts. The study has only finished data. Very large account performance remains unmeasured.
+`test_session_history_shows_more_with_program_search` filters by Program name and Finished at 390 px. The first 16 rows include a month with 18 matches. Show more reports four remaining sessions, reveals all 20 matches and focuses the first new row. Back restores the search, expanded results and focus on the last attempt. Changing the search resets the limit.
+
+`test_session_history_links_summaries_deletion_and_empty_state` opens an In Progress row to resume training, checks a Done row opens the summary and follows the empty-history link. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` opens a selected archived Run’s contributing session on phone and desktop.
+
+`e2e/test_application_journeys.py::test_filter_session_history_and_return` checks Records filtering and the single matching month count, Finished filtering, case-insensitive Exercise, set note, Workout, local date, no matches and Back restoring search, results and focus on a phone.
 
 ## Other evidence and remaining checks
+
+Very large account performance remains unmeasured.
 
 `test_adoption_retries_preserve_finished_session_and_old_workout` checks the same Program retains two Runs, one earlier session, the original prescription and 320 kg volume after duplicate confirmation.
 

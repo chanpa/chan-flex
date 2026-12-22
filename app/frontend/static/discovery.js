@@ -6,7 +6,6 @@
     form.elements.namedItem("type") || form.elements.namedItem("source");
   const chips = document.querySelector(".catalog-chips");
   const clear = chips.querySelector("a");
-  const catalog = document.getElementById("catalog");
 
   function criteria(skip) {
     const params = new URLSearchParams();
@@ -25,21 +24,29 @@
   }
   function compatibleFields() {
     if (scope.name !== "type") return;
-    for (const field of dialog.querySelectorAll("input, select")) {
+    for (const field of dialog.querySelectorAll("[data-exercise-type]")) {
       const incompatible =
-        scope.value === "cardio"
-          ? ["muscle", "category", "body_area", "tendon", "isometric"].includes(
-              field.name,
-            )
-          : scope.value === "strength" && field.name === "activity_type";
+        scope.value !== "" && field.dataset.exerciseType !== scope.value;
       field.disabled = incompatible;
       field.parentElement.hidden = incompatible;
+      if (incompatible) field.value = "";
     }
   }
+  compatibleFields();
   scope.addEventListener("change", compatibleFields);
   const draft = document.getElementById("draft-results");
+  function summarizeSelections() {
+    for (const group of dialog.querySelectorAll(".catalog-selection")) {
+      const checked = group.querySelectorAll("input:checked");
+      group.querySelector("[data-selection]").textContent =
+        checked.length > 1
+          ? `${checked.length} selected`
+          : checked[0]?.labels[0].textContent.trim() || "All";
+    }
+  }
   let pending;
   async function updateCount() {
+    summarizeSelections();
     pending?.abort();
     pending = new AbortController();
     const { signal } = pending;
@@ -65,20 +72,29 @@
   dialog.addEventListener("change", updateCount);
   dialog.addEventListener("close", () => {
     pending?.abort();
+    for (const group of dialog.querySelectorAll("details[open]")) group.open = false;
     const query = search.value;
     form.reset();
     search.value = query;
     compatibleFields();
   });
+  function applyFilters() {
+    const url = criteria();
+    // Let Back restore the filters for the current results.
+    dialog.close();
+    form.reset();
+    compatibleFields();
+    location.assign(url);
+  }
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    location.assign(criteria());
+    applyFilters();
   });
   for (const button of document.querySelectorAll(".catalog-scopes button")) {
     button.onclick = () => {
       scope.value = button.value;
       compatibleFields();
-      location.assign(criteria());
+      applyFilters();
     };
   }
   let count = 0;
@@ -86,11 +102,12 @@
     if (
       !field.name ||
       field.type === "hidden" ||
+      field.disabled ||
       !field.value ||
       (field.type === "checkbox" && !field.checked)
     )
       continue;
-    clear.hidden = false;
+    if (clear) clear.hidden = false;
     if (field !== search) count++;
     if (field === scope) continue;
     const chip = document.createElement("button");
@@ -106,29 +123,9 @@
           (field.selectedOptions?.[0].textContent.trim() || field.value);
     const without = criteria(field);
     chip.onclick = () => location.assign(without);
-    chip.textContent = text + " ×";
+    chip.append(text, document.getElementById("remove-filter-icon").content.cloneNode(true));
     chip.setAttribute("aria-label", "Remove " + text);
     chips.insertBefore(chip, clear);
   }
   document.getElementById("filter-count").textContent = count || "";
-
-  const modes = document.querySelectorAll(".catalog-results button");
-  const key = "view:" + location.pathname;
-  function setView(list) {
-    catalog.classList.toggle("catalog-list", list);
-    modes[0].setAttribute("aria-pressed", !list);
-    modes[1].setAttribute("aria-pressed", list);
-  }
-  modes.forEach(
-    (mode, index) =>
-      (mode.onclick = () => {
-        setView(index === 1);
-        try {
-          localStorage.setItem(key, index === 1 ? "list" : "grid");
-        } catch {}
-      }),
-  );
-  try {
-    setView(localStorage.getItem(key) === "list");
-  } catch {}
 }

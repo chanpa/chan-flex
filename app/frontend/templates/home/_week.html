@@ -1,9 +1,13 @@
+{% from "components/icon.html" import icon as glyph %}
+{% from "components/choice_sheet.html" import sheet_heading %}
 <section id="weekly-goal" class="panel home-week" aria-label="Weekly goal">
     {% set total = weekly_trend[-1][1] %}
     {% set goal = current_user.weekly_goal %}
     <div class="flex items-center justify-between">
         <h2 class="font-bold text-xl">Weekly goal</h2>
-        <a class="progress-link" href="/progress">Progress →</a>
+        <a class="progress-link" href="/progress"
+            >Progress {{ glyph("arrow",16) }}</a
+        >
     </div>
     <a
         class="goal-ring"
@@ -34,8 +38,8 @@
                     {% set _ = scheduled.append((entry.status.program, workout)) %}
                 {% endif %}
             {% endfor %}
-            {% set today = day == activity_end %}
-            {% set label = ("Today, " if today else "") ~ day.strftime("%A, %B %-d, %Y") ~ ": " ~ sessions|length ~ (" session" if sessions|length == 1 else " sessions") ~ (", scheduled" if scheduled else "") %}
+            {% set is_today = day == activity_end %}
+            {% set label = ("Today, " if is_today else "") ~ day.strftime("%A, %B %-d, %Y") ~ ": " ~ sessions|length ~ (" session" if sessions|length == 1 else " sessions") ~ (", scheduled" if scheduled else "") %}
             <button
                 type="button"
                 aria-label="{{ label }}"
@@ -43,56 +47,63 @@
                 aria-haspopup="dialog"
                 data-day="{{ day }}"
                 aria-pressed="false"
-                {% if today %}aria-current="date"{% endif %}
+                {% if is_today %}aria-current="date"{% endif %}
             >
                 <small>{{ day.strftime("%a") }}</small>
                 <b>{{ day.day }}</b>
-                {% if sessions %}<span aria-hidden="true">✓</span>{% endif %}
+                {% if sessions %}
+                    <span aria-hidden="true">{{ glyph("check",12) }}</span>
+                {% endif %}
                 {% if scheduled %}<i aria-hidden="true"></i>{% endif %}
             </button>
-            <dialog class="panel" aria-labelledby="date-{{ day }}">
-                <form
-                    method="dialog"
-                    class="flex items-center justify-between gap-2"
-                >
-                    <h3 class="font-bold text-xl" id="date-{{ day }}">
-                        {{ day.strftime('%A, %B %-d') }}
-                    </h3>
-                    <button class="btn-ghost">Close</button>
-                </form>
-                {% for session in sessions %}
-                    <a
-                        class="block py-3 border-b border-subtle"
-                        href="/sessions/{{ session.id }}"
-                    >
-                        <b>{{ session.display_workout_name }}</b>
-                        <p class="text-faint">
-                            Completed ·
-                            {{ local_datetime(session.finished_at, timezone_name).strftime('%H:%M') }}
-                        </p>
-                    </a>
-                {% else %}
-                    <p class="py-3">No completed sessions.</p>
-                {% endfor %}
-                {% if scheduled %}
-                    <h4 class="font-bold mt-4">Weekly schedule</h4>
-                    {% for program, workout in scheduled %}
-                        <a
-                            class="block py-3"
-                            href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
-                        >
-                            <b>{{ workout.name }}</b>
-                            <p class="text-faint">{{ program.name }}</p>
-                        </a>
+            <dialog
+                class="choice-sheet training-day"
+                aria-labelledby="date-{{ day }}"
+            >
+                <div>
+                    {{ sheet_heading("date-" ~ day, day.strftime("%a, %-d %b %Y")) }}
+                    <p class="schedule-description">
+                        {% if sessions %}
+                            {{ sessions|length }}
+                            completed session{{ "s" if sessions|length != 1 }}
+                        {% else %}
+                            No completed sessions.
+                        {% endif %}
+                    </p>
+                    {% for session in sessions %}
+                        {% set recent = recent_sessions|selectattr("session.id", "equalto", session.id)|first %}
+                        {% with row=recent or dict(session=session, date=day, totals=none, record_count=0), compact=true, finished_local=local_datetime(session.finished_at, timezone_name) %}
+                            {% include "sessions/_row.html" %}
+                        {% endwith %}
                     {% endfor %}
-                {% endif %}
+                    {% if scheduled %}
+                        <h3 class="scheduled-title">Weekly schedule</h3>
+                        {% for program, workout in scheduled %}
+                            <a
+                                class="choice-entry"
+                                href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                            >
+                                <span>{{ glyph("cal") }}</span>
+                                <span
+                                    ><strong>{{ workout.name }}</strong
+                                    ><small>{{ program.name }}</small></span
+                                >
+                                {{ glyph("next",17) }}
+                            </a>
+                        {% endfor %}
+                    {% endif %}
+                </div>
             </dialog>
         {% endfor %}
     </div>
     <div class="week-totals">
-        <span>{{ week.minutes }} min</span>
         <span
-            >{{ "{:,.0f}".format(week.volume) if week.volume != none else "—" }}
+            >{{ glyph("clock",16) }}
+            {{ week.elapsed_seconds|format_elapsed }}</span
+        >
+        <span
+            >{{ glyph("lift",16) }}
+            {{ week.volume|format_metric("volume") if week.volume is not none else "—" }}
             kg</span
         >
     </div>
@@ -123,6 +134,9 @@
         });
         // Restore focus after the browser finishes navigating to the original fragment.
         day.nextElementSibling.addEventListener("close", () => day.focus());
+        day.nextElementSibling.addEventListener("click", (event) => {
+            if (event.target === event.currentTarget) history.back();
+        });
         for (const action of ["cancel", "submit"]) {
             day.nextElementSibling.addEventListener(action, (event) => {
                 event.preventDefault();

@@ -1,0 +1,94 @@
+{% from "components/icon.html" import icon %}
+{% set ws = row.session %}
+{% set totals = row.totals %}
+{% set day = row.date %}
+{% set age = (today - day).days %}
+{% set program = ws.workout.program if not compact else none %}
+<a
+    href="/sessions/{{ ws.id }}"
+    class="history-attempt"
+    {% if focused %}
+        aria-label="{{ ws.display_workout_name }}"
+        aria-describedby="selected-date-{{ ws.id }}"
+    {% endif %}
+    {% if not compact %}
+        data-search="{{ row.search }} {{ day }}
+        {{ day.strftime('%A %B %d, %Y') }}
+        {{ day.strftime('%a %-d %b %Y') }}"
+        data-tags="{{ 'Finished' if ws.is_finished else 'Active' }}
+        {{ 'Programs' if ws.program_run_id or program else 'Independent' }}
+        {{ 'Cardio' if ws.cardio_results }}
+        {{ 'Records' if row.record_count }}"
+    {% endif %}
+>
+    <span
+        class="history-photo"
+        style="background-image:var(--cover-{{ ws.workout.cover or 0 }})"
+    ></span>
+    <div class="flex-1 min-w-0">
+        <h3 class="font-bold">
+            {{ ws.display_workout_name }}
+            {% if row.record_count %}
+                <span class="history-star">
+                    {{ icon("star",14) }} {{ row.record_count }}
+                    <span class="sr-only"
+                        >personal
+                        {{ 'record' if row.record_count == 1 else 'records' }}</span
+                    >
+                </span>
+            {% endif %}
+        </h3>
+        <p
+            class="text-muted text-sm"
+            {% if focused %}id="selected-date-{{ ws.id }}"{% endif %}
+        >
+            {% if finished_local %}
+                <time datetime="{{ finished_local.isoformat() }}"
+                    >{{ finished_local.strftime("%H:%M") }}</time
+                >
+            {% else %}
+                <time
+                    datetime="{{ day }}"
+                    title="{{ day.strftime('%A, %-d %B %Y') }}"
+                    >{{ "Today" if age==0 else "Yesterday" if age==1 else day.strftime('%a %-d %b') }}</time
+                >
+            {% endif %}
+            {% if ws.elapsed_seconds is not none %}
+                · {{ ws.elapsed_seconds|format_elapsed }}
+            {% endif %}
+            {% if ws.completed_set_count %}
+                · {{ ws.completed_set_count }}
+                {{ "set" if ws.completed_set_count==1 else "sets" }}
+            {% elif ws.sets %}
+                · 0 sets completed
+            {% endif %}
+            {% if totals and totals.volume_display %}
+                · {{ totals.volume_display }} kg
+            {% endif %}
+            {% if ws.hold_seconds %}
+                · {{ ws.hold_seconds | format_duration }} hold
+            {% endif %}
+            {% if totals and totals.cardio_distance_display %}
+                · {{ totals.cardio_distance_display }}
+            {% elif totals and totals.cardio_duration_display %}
+                · {{ totals.cardio_duration_display }} cardio
+            {% endif %}
+        </p>
+        {% if not compact %}
+            <p class="text-muted text-sm">
+                {% if not ws.is_finished %}
+                    <span class="accent-text">In Progress</span> ·
+                {% endif %}
+                {{ program.name if program else "Discover" if ws.workout.session_listing else "Independent" }}
+                {% if ws.workout_role == "supplementary" %}· Supplementary{% endif %}
+            </p>
+        {% endif %}
+    </div>
+    {% if ws.is_finished %}
+        {% if not finished_local %}
+            <span class="sr-only">Done</span>
+        {% endif %}{{ icon("next",16) }}
+    {% else %}
+        <span class="btn-ghost-accent">{{ icon("play",16) }} Resume</span>
+    {% endif %}
+</a>

@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+`test_ordered_exercise_picker` selects an Exercise, interrupts the second page and retries. All 40 results are distinct and the first selection remains marked.
+
+`test_mixed_draft` checks both standalone and nested editors. A validation message remains while another choice is edited, clears after the invalid position changes and clears again after entering the requested duration.
+
+`test_mixed_draft` checks a new private Exercise’s muscle colors before saving and after reopening, the position count and target, keyboard reordering, undo for a position or an alternative, equipment and notes. `test_edit_independent_draft` checks collapsed positions, Enter and Space, validation focus and which role controls appear at 390 and 1280 px. `test_remove_supplementary_workout` starts with Regular selected and verifies that choosing Supplementary persists.
+
 `test_back_after_saving_populated_draft` uses Back after saving a Workout with an Exercise, checks the Library opens, then verifies Forward returns to the same Workout with its nine-rep target.
 
 The same test retries a private Exercise after a missing muscle and verifies its eleven-rep target on Forward, both standalone and inside a Program. The template and corrected empty Workout tests also check Back and Forward. `test_template_return` checks that Forward reopens both template and Exercise previews. Back restores the focused result, and Escape returns to the eleven-rep draft in both Workout editors.

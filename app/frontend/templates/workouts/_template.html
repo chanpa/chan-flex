@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 <div class="template-scroll">
     {% from "workouts/_summary.html" import summary with context %}
     <header
@@ -30,5 +31,7 @@
     <button type="button" class="btn-ghost" onclick="history.back()">
         Back
     </button>
-    <button class="btn-primary" id="replace-draft">Replace draft</button>
+    <button class="btn-primary" id="replace-draft">
+        {{ icon("swap",17) }} Replace draft
+    </button>
 </div>

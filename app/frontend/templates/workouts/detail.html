@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% set guard_availability = true %}
+{% from "components/choice_sheet.html" import confirm_action %}
+{% from "components/icon.html" import icon %}
 {% from "components/collections.html" import plan_breadcrumb %}
 {% from "exercises/_source.html" import exercise_label, exercise_link, reviewed_details %}
 {% from "sessions/_cardio.html" import measurements %}
@@ -12,18 +15,15 @@
     {% if workout.is_archived %}
         {% set parent = collection ~ '/archived' %}
     {% endif %}
-    <div class="top-container gap-3">
+    <div class="top-container detail-top">
         {{ plan_breadcrumb(program, workout.name, parent ~ library_suffix if program else parent ~ library_return(workout.id), suffix=library_return(program.id) if program else "") }}
         {% if available %}
-            <a
-                class="shrink-0 accent-text font-bold"
-                href="{{ collection }}/{{ workout.id }}/draft"
-                >Edit workout</a
+            <a class="plan-link" href="{{ collection }}/{{ workout.id }}/draft"
+                >{{ icon("pen",16) }} Edit workout</a
             >
         {% endif %}
     </div>
 
-    {% from "workouts/_icons.html" import icon %}
     {% set path = collection ~ "/" ~ workout.id %}
     {% set workload, estimate = workout_facts(workout) %}
     {% set status = program_status(program, current_user.timezone) if program else none %}
@@ -32,27 +32,22 @@
         style="--art:var(--cover-{{ workout.cover or 0 }})"
     >
         <p class="tag">
+            {{ icon("lift") }}
             {{ "Supplementary Workout" if workout.role == "supplementary" else program.name if program else "Library workout" }}
         </p>
         <div class="plan-counts">
             {% if workout.role == "regular" and workout.day_number %}
-                <span>Day {{ workout.day_number }}</span>
+                <span class="sr-only">Day {{ workout.day_number }}</span>
             {% endif %}
             <span
-                >{{ icon("repeat") }} {{ workout.position_count }}
-                {{ "Exercise" if workout.position_count == 1 else "Exercises" }}</span
+                >{{ icon("sets") }} {{ workout.position_count }}
+                {{ "exercise" if workout.position_count == 1 else "exercises" }}</span
             >
-            {% set sets = workout_set_total(workout) %}
-            {% if sets %}
-                <span>{{ sets }} {{ "Set" if sets == 1 else "Sets" }}</span>
-            {% elif prescription_rows %}
-                <span>{{ workload }}</span>
+            {% if prescription_rows %}
+                <span>{{ icon("target") }} {{ workload }}</span>
             {% endif %}
             {% if estimate %}
-                <span
-                    ><i class="fa-regular fa-clock" aria-hidden="true"></i>
-                    ~{{ estimate }} min</span
-                >
+                <span>{{ icon("clock") }} ~{{ estimate }} min</span>
             {% endif %}
         </div>
         <h1 class="headline">{{ workout.name }}</h1>
@@ -62,7 +57,9 @@
                 method="post"
                 action="{{ collection }}/{{ workout.id }}/restore"
             >
-                <button class="btn-primary">Restore Workout</button>
+                <button class="btn-primary">
+                    {{ icon("repeat") }} Restore Workout
+                </button>
             </form>
         {% elif program and program.is_archived %}
             <span class="tag text-muted">Program archived</span>
@@ -73,7 +70,9 @@
                 method="post"
                 action="/programs/{{ program.id }}/following/start"
             >
-                <button class="btn-primary">Follow Program</button>
+                <button class="btn-primary">
+                    {{ icon("plus") }} Follow Program
+                </button>
             </form>
         {% elif (program and status.can_start(workout)) or (not program and prescription_rows) %}
             <form
@@ -81,7 +80,8 @@
                 action="{{ collection }}/{{ workout.id }}/start"
             >
                 <button class="btn-primary min-h-11 w-full sm:px-8">
-                    {{ "▶ Start" if program else "Start independently" }}
+                    {{ icon("play") }}
+                    {{ "Start independently" if placements else "Start workout" }}
                 </button>
             </form>
         {% endif %}
@@ -95,7 +95,7 @@
                 data-minutes="{{ estimate or 0 }}"
                 data-visit="{{ path }}/visit"
             >
-                Pair workouts
+                {{ icon("chain") }} Pair workouts
             </button>
         {% endif %}
         <a
@@ -103,22 +103,22 @@
             aria-label="View Workout Progress"
             href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to={% if program %}%2Fprograms%2F{{ program.id }}{% endif %}%2Fworkouts%2F{{ workout.id }}"
         >
-            {{ icon("progress") }} Progress
+            {{ icon("Progress") }} Progress
         </a>
         {% if available and program %}
             <form method="post" action="{{ path }}/save">
                 <button class="btn-ghost">
-                    {{ icon("save") }} Save to Library
+                    {{ icon("plus") }} Save to Library
                 </button>
             </form>
             {% if workout.source_workout_id %}
                 <a
                     class="btn-ghost"
                     href="/workouts/{{ workout.source_workout_id }}"
-                    >{{ icon("source") }} Library source</a
+                    >{{ icon("Library") }} Library source</a
                 >
                 <a class="btn-ghost" href="{{ path }}/review"
-                    >{{ icon("review") }} Review source changes</a
+                    >{{ icon("swap") }} Review source changes</a
                 >
             {% endif %}
         {% elif available %}
@@ -127,16 +127,14 @@
                 class="btn-ghost"
                 onclick="document.getElementById('assign-workout').showModal()"
             >
-                + Add to program
+                {{ icon("plus") }} Add to program
             </button>
         {% endif %}
     </header>
     {% if due %}{% include "home/_arrange.html" %}{% endif %}
     {% if suggested_return %}{% with item={"suggested_return":suggested_return} %}{% include "home/_rest.html" %}{% endwith %}{% endif %}
     {% if workout.notes %}
-        <p class="text-muted whitespace-pre-line wrap-anywhere mb-5">
-            {{ workout.notes }}
-        </p>
+        <p class="plan-story">{{ workout.notes }}</p>
     {% endif %}
     {% if available and not program %}
         <dialog class="panel" id="assign-workout" aria-label="Add to program">
@@ -145,7 +143,9 @@
                 class="flex items-center justify-between gap-4 mb-4"
             >
                 <h2 class="display text-2xl">Add to program</h2>
-                <button class="btn-ghost">Cancel</button>
+                <button class="plan-close" aria-label="Cancel">
+                    {{ icon("close",18) }}
+                </button>
             </form>
             {% if program_choices %}
                 <form
@@ -183,24 +183,29 @@
                             <option value="supplementary">Supplementary</option>
                         </select></label
                     >
-                    <button class="btn-primary">Add editable copy</button>
+                    <button class="btn-primary">
+                        {{ icon("plus",17) }} Add editable copy
+                    </button>
                 </form>
             {% else %}
-                <a href="/programs/new" class="btn-primary">Create a Program</a>
+                <a href="/programs/new" class="btn-primary"
+                    >{{ icon("plus",17) }} Create a Program</a
+                >
             {% endif %}
         </dialog>
     {% endif %}
     {% if latest %}
-        <section class="panel mb-5">
+        <section class="panel routine-latest">
             <div class="flex justify-between gap-2 items-center">
                 <h2 class="display text-2xl">Last session</h2>
-                <a
-                    href="/sessions/{{ latest.id }}"
-                    class="accent-text font-bold"
-                    >View details</a
+                <a href="/sessions/{{ latest.id }}" class="plan-link"
+                    >View details {{ icon("arrow",16) }}</a
                 >
             </div>
-            <div class="flex gap-3 items-center mt-4">
+            <a
+                class="flex gap-3 items-center mt-4"
+                href="/sessions/{{ latest.id }}"
+            >
                 <span
                     class="routine-thumb"
                     style="--art:var(--cover-{{ workout.cover or 0 }})"
@@ -209,7 +214,7 @@
                     <strong>{{ latest.name or workout.name }}</strong>
                     <p class="text-muted text-sm">
                         {{ latest.date.strftime("%d %b %Y") }} ·
-                        {{ latest.duration_minutes }} min
+                        {{ latest.duration_display }}
                         {% if latest.completed_set_count %}
                             · {{ latest.completed_set_count }}
                             {{ "set" if latest.completed_set_count == 1 else "sets" }}
@@ -218,12 +223,19 @@
                         {% if latest.volume_display %}
                             · {{ latest.volume_display }} kg
                         {% endif %}
-                        {% for value in [latest.cardio_duration_display,latest.cardio_distance_display,latest.cardio_calories_display] if value %}
+                        {% if latest.hold_seconds %}
+                            · {{ latest.hold_seconds | format_duration }} hold
+                        {% endif %}
+                        {% if latest.cardio_duration_display %}
+                            · {{ latest.cardio_duration_display }} cardio
+                        {% endif %}
+                        {% for value in [latest.cardio_distance_display,latest.cardio_calories_display] if value %}
                             · {{ value }}
                         {% endfor %}
                     </p>
                 </div>
-            </div>
+                {{ icon("next",16) }}
+            </a>
         </section>
     {% endif %}
     {% if available and placements %}
@@ -236,8 +248,8 @@
                         action="/programs/{{ plan.id }}/workouts/{{ copy.id }}/start"
                     >
                         <button class="btn-ghost">
-                            Start {{ plan.name }} · {{ copy.name }} · Day
-                            {{ copy.day_number }}
+                            {{ icon("play",17) }} Start {{ plan.name }} ·
+                            {{ copy.name }} · Day {{ copy.day_number }}
                         </button>
                     </form>
                 {% endfor %}
@@ -246,8 +258,8 @@
     {% endif %}
     {% if available and workout.role == "supplementary" %}{% include "workouts/_settings.html" %}{% endif %}
     {% if unmatched %}
-        <p class="rounded-xl bg-elevated p-4 mb-4">
-            {{ unmatched }}
+        <p class="plan-advice">
+            {{ icon("lift") }} {{ unmatched }}
             {{ "position has" if unmatched == 1 else "positions have" }}
             no confirmed fit for the {{ setup_label|lower }}. You can still
             train or add alternatives.
@@ -258,19 +270,19 @@
             <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
                 <h2 class="display text-2xl">Exercise order</h2>
                 {% if available %}
-                    <a class="accent-text font-bold" href="{{ path }}/draft"
-                        >Edit targets</a
+                    <a class="plan-link" href="{{ path }}/draft"
+                        >Edit targets {{ icon("arrow",16) }}</a
                     >
                 {% endif %}
             </div>
             {% if available and prescription_rows %}
-                <div class="flex gap-4 flex-wrap items-center mb-2">
-                    <a class="accent-text font-bold" href="{{ path }}/targets"
-                        >Next targets</a
+                <div class="flex gap-4 flex-wrap items-center my-4">
+                    <a class="plan-add" href="{{ path }}/targets"
+                        >{{ icon("target",17) }} Review next targets</a
                     >
                     {% if not add_form %}
-                        <a class="accent-text font-bold" href="#exercise-editor"
-                            >+ Add Exercise</a
+                        <a class="plan-link" href="#exercise-editor"
+                            >{{ icon("plus",17) }} Add Exercise</a
                         >
                     {% endif %}
                 </div>
@@ -279,23 +291,15 @@
             <div class="routine-positions">
                 {% for position, options in prescription_rows | groupby("workout_exercise.position") %}
                     <section
-                        class="border-t border-theme min-w-0"
+                        class="border-t border-subtle min-w-0"
                         data-workout-position="{{ position }}"
                     >
-                        <p class="tag text-faint text-xs pt-2">
+                        <p class="tag position-label">
                             Position
                             {{ "%02d"|format(position) }}{% if options|length > 1 %}
                                 · {{ options|length }} choices
                             {% endif %}
                         </p>
-                        {% if options|length > 1 %}
-                            <p
-                                class="accent-text font-bold text-xs pt-1 wrap-anywhere"
-                            >
-                                Preferred choice ·
-                                {{ selected_options[position].prescribed_name }}
-                            </p>
-                        {% endif %}
                         {% for row in options %}
                             {% set we = row.workout_exercise %}
                             {% set first_choice = loop.first %}
@@ -315,18 +319,7 @@
                                 {% set label = exercise_label(we.prescribed_name, row.exercise.public_author) %}
                                 <div class="routine-dose">
                                     {% if row.is_cardio %}
-                                        <svg
-                                            aria-hidden="true"
-                                            width="36"
-                                            height="36"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="1.75"
-                                            class="accent-text"
-                                        >
-                                            <path d="M1 12h5l4-9 4 18 4-9h5" />
-                                        </svg>
+                                        {{ icon("pulse",36) }}
                                     {% else %}
                                         {% with muscle_colors=row.anatomy.muscle_colors or {}, thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
                                     {% endif %}
@@ -334,7 +327,19 @@
                                         <span class="sr-only"
                                             >{{ we.position }}</span
                                         >
-                                        {{ exercise_link(we.exercise, label, "routine-name") }}
+                                        {{ exercise_link(we.exercise, label, "routine-name", launch=true) }}
+                                        {% if options|length > 1 and selected_options[position].id == we.id %}
+                                            <span class="plan-flag"
+                                                >Preferred</span
+                                            >
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <details>
+                                    <summary
+                                        aria-label="Details for {{ label }}"
+                                        title="Details for {{ label }}"
+                                    >
                                         <div class="routine-targets">
                                             {% if row.is_cardio %}
                                                 {% for target in row.targets %}
@@ -356,7 +361,7 @@
                                                     data-strength-target="sets"
                                                 >
                                                     <p>{{ we.sets }}</p>
-                                                    <p>
+                                                    <p class="sr-only">
                                                         {{ "set" if we.sets == 1 else "sets" }}
                                                     </p>
                                                 </div>
@@ -368,13 +373,25 @@
                                                         {{ we.seconds or we.reps }}
                                                     </p>
                                                     <p>
-                                                        {{ "seconds" if we.seconds else "reps" }}
+                                                        {{ "seconds" if we.seconds else "rep" if we.reps == 1 else "reps" }}
                                                     </p>
                                                 </div>
-                                                <p>
-                                                    ·
-                                                    {{ we.side | title }}{{ " · " ~ we.load_kg ~ " kg" if we.load_kg is not none else "" }}
-                                                </p>
+                                                {% if we.side == "separate" %}
+                                                    <span>· Separate</span>
+                                                {% elif we.side in ("left","right") %}
+                                                    <span
+                                                        >·
+                                                        {{ we.side|capitalize }}
+                                                        only</span
+                                                    >
+                                                {% endif %}
+                                                {% if we.load_kg is not none %}
+                                                    <span
+                                                        >·
+                                                        {{ we.load_kg|compact_number }}
+                                                        kg</span
+                                                    >
+                                                {% endif %}
                                                 {% if we.rest_seconds is not none %}
                                                     <div
                                                         data-strength-target="rest"
@@ -387,22 +404,13 @@
                                                     </div>
                                                 {% endif %}
                                             {% endif %}
+                                            {{ icon("down",14) }}
                                         </div>
                                         {% if we.notes %}
-                                            <p
-                                                class="tag text-faint text-xs mt-2"
-                                            >
+                                            <p class="routine-note">
                                                 {{ we.notes }}
                                             </p>
                                         {% endif %}
-                                    </div>
-                                </div>
-                                <details>
-                                    <summary
-                                        aria-label="Details for {{ label }}"
-                                        title="Details for {{ label }}"
-                                    >
-                                        <span aria-hidden="true">⌄</span>
                                     </summary>
                                     <div
                                         class="flex items-start justify-between gap-2 mb-2"
@@ -419,14 +427,16 @@
                                                             <a
                                                                 class="btn-ghost-accent text-xs px-3 py-2"
                                                                 href="?alternative_to={{ we.id }}#exercise-editor"
-                                                                >Add
+                                                                >{{ icon("plus",15) }}
+                                                                Add
                                                                 alternative</a
                                                             >
                                                         {% endif %}
                                                         <a
                                                             class="btn-ghost text-xs px-3 py-2"
                                                             href="?edit_id={{ we.id }}#exercise-editor"
-                                                            >{% if row.plank %}
+                                                            >{{ icon("pen",15) }}
+                                                            {% if row.plank %}
                                                                 Review
                                                                 {{ row.plank }}
                                                                 target
@@ -503,7 +513,7 @@
                                                     aria-label="Remove {{ label }}"
                                                     class="text-faint hover:text-[var(--color-red-400)] transition-colors text-xl size-9 -mr-2 bg-transparent border-0 cursor-pointer"
                                                 >
-                                                    ×
+                                                    {{ icon("trash",17) }}
                                                 </button>
                                             </form>
                                         {% endif %}
@@ -522,10 +532,12 @@
                                             <a
                                                 class="btn-ghost"
                                                 href="/discover/exercises/{{ we.exercise.id }}"
-                                                >Review current Exercise</a
+                                                >{{ icon("eye",17) }} Review
+                                                current Exercise</a
                                             >
                                             <button class="btn-primary">
-                                                Adopt revision
+                                                {{ icon("check",17) }} Adopt
+                                                revision
                                                 {{ we.exercise.revisions|length }}
                                             </button>
                                         </form>
@@ -629,9 +641,12 @@
     </div>
     <script>
         function revealWorkoutOption() {
-            const details = document.querySelector(
-                ".routine-option:target details",
-            );
+            const target = document.getElementById(location.hash.slice(1));
+            const details =
+                target?.id === "workout-reminder"
+                    ? target
+                    : target?.matches(".routine-option") &&
+                      target.querySelector("details");
             if (details) details.open = true;
         }
         revealWorkoutOption();
@@ -640,7 +655,7 @@
     {% if available and workout.role != "supplementary" %}{% include "workouts/_settings.html" %}{% endif %}
     {% if available and not program %}
         <a class="btn-ghost mb-5 inline-flex" href="{{ path }}/publish"
-            >Publish Workout</a
+            >{{ icon("up",17) }} Publish Workout</a
         >
     {% endif %}
     {% if available %}
@@ -652,7 +667,7 @@
             <div
                 class="flex flex-wrap items-center justify-between gap-4 mb-4 sm:mb-5"
             >
-                <h2 class="display font-bold text-xl sm:text-2xl uppercase">
+                <h2 class="display font-bold text-xl sm:text-2xl">
                     {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
                 </h2>
                 <form
@@ -686,7 +701,7 @@
                         />
                     {% endif %}
                     <button class="btn-ghost text-sm" type="submit">
-                        New private Exercise
+                        {{ icon("plus",16) }} New private Exercise
                     </button>
                 </form>
                 {% include "exercises/_picker.html" %}
@@ -707,7 +722,7 @@
                         data-plank="{{ add_form.timed_plank | tojson | forceescape }}"
                         onclick="selectExercise(JSON.parse(this.dataset.plank),true);document.getElementById('target-seconds').focus()"
                     >
-                        Use seconds
+                        {{ icon("timer",17) }} Use seconds
                     </button>
                 {% endif %}
                 Search by Exercise name or public author.
@@ -780,9 +795,10 @@
                     <button
                         type="button"
                         onclick="clearSelection()"
+                        aria-label="Clear selected exercise"
                         class="tag text-faint hover:text-[var(--color-red-400)] transition-colors ml-auto bg-transparent border-0 cursor-pointer shrink-0"
                     >
-                        ✕
+                        {{ icon("close",18) }}
                     </button>
                 </div>
                 <div
@@ -937,6 +953,7 @@
                     type="submit"
                     class="btn-primary w-full sm:w-auto py-3 px-8"
                 >
+                    {{ icon("check" if add_form and add_form.edit_id else "plus",17) }}
                     {{ "Save changes" if add_form and add_form.edit_id else "Add to Workout" }}
                 </button>
             </form>
@@ -1143,25 +1160,43 @@
         </script>
     {% endif %}
     {% if not workout.is_archived %}
-        <div
-            class="mt-8 border-t border-subtle pt-6 flex flex-wrap items-center gap-3"
-        >
+        <div class="plan-management mt-5">
             {% if program and available %}
-                <form
-                    method="post"
-                    action="{{ collection }}/{{ workout.id }}/remove"
-                    onsubmit="return confirm('Remove this workout from the program? It will stay in Library with its history. Its schedule and reminders will be cleared.')"
+                <button
+                    class="btn-ghost"
+                    type="button"
+                    aria-haspopup="dialog"
+                    data-guard-workout="{{ workout.id }}"
+                    onclick="document.getElementById('remove-workout').showModal()"
                 >
-                    <button class="btn-ghost">Remove from Program</button>
-                </form>
+                    {{ icon("minus",16) }} Remove from Program
+                </button>
             {% endif %}
-            <form
-                method="post"
-                action="{{ collection }}/{{ workout.id }}/archive"
+            <button
+                class="btn-ghost"
+                type="button"
+                aria-haspopup="dialog"
+                data-guard-workout="{{ workout.id }}"
+                onclick="document.getElementById('archive-workout').showModal()"
             >
-                <button class="btn-ghost">Archive Workout</button>
-            </form>
+                {{ icon("Library",16) }} Archive Workout
+            </button>
         </div>
+        {% if program and available %}
+            {% call confirm_action("remove-workout","Remove from program?",collection ~ "/" ~ workout.id ~ "/remove","Remove from program") %}
+                {{ workout.name }}
+                will move to Library as a standalone workout. Its weekly
+                schedule and reminders will clear. Past sessions stay in
+                {{ program.name }}.
+            {% endcall %}
+        {% endif %}
+        {% call confirm_action("archive-workout","Archive workout?",collection ~ "/" ~ workout.id ~ "/archive","Archive") %}
+            You won’t be able to start {{ workout.name }} until you restore it
+            in Library. Your edits and past sessions stay available.
+            {% if workout.publication_key %}
+                If published, its public listing stays available.
+            {% endif %}
+        {% endcall %}
     {% endif %}
     {% include "components/preview.html" %}
 {% endblock %}

@@ -34,6 +34,12 @@ class SessionSetLog(BaseModel):
             raise ValueError("Invalid set values") from exc
 
 
+class UndoResult(BaseModel):
+    result_id: str
+    previous_index: int = Field(ge=0)
+    selection_id: str | None = None
+
+
 class SessionExerciseOrder(BaseModel):
     exercise_ids: list[str]
 

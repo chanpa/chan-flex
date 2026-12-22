@@ -1,4 +1,14 @@
 (() => {
+  for (const button of document.querySelectorAll("[data-run-dialog]")) {
+    const dialog = document.getElementById(button.dataset.runDialog);
+    button.disabled = false;
+    button.addEventListener("click", () => dialog.showModal());
+  }
+  for (const dialog of document.querySelectorAll(".run-dialog")) {
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
   const preview = document.querySelector("#rest-preview");
   function recovery() {
     const field = document.querySelector("#rest input");
@@ -12,12 +22,17 @@
         ...options,
       });
     const strip = document.createElement("div");
+    const icons = document.querySelector("#rest-icons").content.children;
     for (let i = 0; i < Math.min(7, count + 3); i++) {
       const day = document.createElement("span");
       day.textContent = label(i, { weekday: "short" });
-      const state = document.createElement("b");
-      state.textContent = i === 0 ? "✓" : i <= count ? "Rest" : "Train";
-      day.append(state);
+      const state = i === 0 ? 0 : i <= count ? 1 : 2;
+      const meaning = ["Session", "Rest", "Train"][state];
+      day.dataset.state = meaning;
+      const labelText = document.createElement("b");
+      labelText.className = "sr-only";
+      labelText.textContent = meaning;
+      day.append(icons[state].cloneNode(true), labelText);
       strip.append(day);
     }
     const date = (i) =>

@@ -1,38 +1,22 @@
 {% extends "components/discovery.html" %}
-{% from "components/catalog_card.html" import card,exercise_art with context %}
+{% from "components/catalog_card.html" import card, exercise_art, exercise_focus, exercise_facts with context %}
 {% from "exercises/_navigation.html" import query_suffix with context %}
 {% set catalog="Exercises" %}
 {% set count=total %}
 {% block fields %}{% include "exercises/_filters.html" %}{% endblock %}
 {% block cards %}
     {% for exercise in exercises %}
-        {% call card(exercise,exercise.name,"Community" if exercise.created_by else "Official",exercise.public_author,query_suffix,exercise_art(exercise,muscle_palette)) %}
-            <p>
-                {% if exercise.exercise_type.value=="cardio" %}
-                    Cardio ·
-                    {{ activity_labels[exercise.activity_type.value] if exercise.activity_type else "Activity not set" }}
-                {% else %}
-                    {{ exercise.category.value|title if exercise.category else "Strength" }}{% for muscle in exercise.muscles if muscle.role.value=="primary" %}
-                        · {{ muscle.muscle.value|replace("_"," ")|title }}
-                    {% endfor %}
-                {% endif %}
-                {% if exercise.equipment %}
-                    · {{ exercise.equipment.value|replace("_"," ")|title }}
-                {% endif %}
-            </p>
-            {% if exercise.description %}
-                <p>{{ exercise.description }}</p>
-            {% endif %}
-        {% endcall %}
+        {{ card(exercise,exercise.name,"Community" if exercise.created_by else "Official",exercise.public_author,query_suffix,exercise_focus(exercise),exercise_facts(exercise),art=exercise_art(exercise,muscle_palette)) }}
     {% endfor %}
 {% endblock %}
 {% block footer %}{% include "exercises/_pagination.html" %}{% endblock %}
 
 {% block empty %}
+    {% from "components/icon.html" import icon %}
     <div>
         <p>No exercises found</p>
         <a href="/exercises/new{{ query_suffix }}" class="accent-text"
-            >+ Add Exercise</a
+            >{{ icon("plus",16) }} Add Exercise</a
         >
     </div>
 {% endblock %}

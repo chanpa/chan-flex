@@ -29,7 +29,7 @@ async def test_open_ended_completion_survives_closing_and_retries(
     for _ in range(2):
         assert (await client.post(f"{path}/restore")).status_code == 303
     assert (await client.post(complete)).status_code == 409
-    assert "Complete Run" in (await client.get(path)).text
+    assert "Complete run" in (await client.get(path)).text
 
 
 async def test_stop_after_completion_shows_latest_outcome(
@@ -127,7 +127,7 @@ async def test_unavailable_adoption_leaves_personal_restart_eligible(
         runs = await reader.scalars(select(ProgramRun))
         assert sorted(run.is_closed for run in runs) == [False, True]
     assert (await client.post(restart, data={"choice": "keep"})).status_code == 303
-    assert "Complete Run" in (await client.get(path)).text
+    assert "Complete run" in (await client.get(path)).text
 
 
 async def test_restart_preserves_a_closed_run_without_an_end_date(
@@ -203,7 +203,11 @@ async def test_old_stop_cannot_end_next_run(
         assert (await client.post(f"{path}/{restart}")).status_code == 303
         assert link in (await client.get("/programs")).text
         assert link not in (await client.get("/programs/archived")).text
-        assert (link in (await client.get("/programs/mine")).text) == (not copy)
+        library = (await client.get("/programs/mine")).text
+        assert link in library
+        assert ("Catalog copy" in library) == copy
+        assert "Following" in library
+        assert "/run/pause" not in library
         detail = (await client.get(path)).text
         current = re.search(rf'action="({path}/complete/[^"]+)"', detail)[1]
         assert current != f"{path}/complete/new"

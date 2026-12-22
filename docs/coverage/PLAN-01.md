@@ -2,7 +2,15 @@
 
 ## Current browser evidence
 
-`test_featured_workout_and_current_schedule` checks the featured workload, estimated time, Preview destination and placement above management. From Current on a phone it saves Monday in a dialog, stays on Current, opens that day with Monday focused and clears the assignment. `test_dashboard_trains_across_two_programs` checks the scheduled and next suggestions and opens other trainable Workouts at 390 and 1280 px.
+`test_published_card_opens_listing_or_management` opens live Programs, Workouts and Exercises from grid and list by keyboard and pointer. At 390 and 1280 px, closing the preview restores the selected card, search and view. Withdrawn cards take the user to management. Back restores the exact link even when two links share that address.
+
+`test_program_rotation_and_schedule` shows the placement counts, regular numbers and Supplementary marker in the draft. It reorders same-named Workouts with the keyboard and checks focus and the saved result at 390 and 1280 px.
+
+`test_pause_resume_current_programs` checks matching card headings and counts, official experience and weekly frequency, and a 10-week private Program at 390 and 1280 px. `test_apply_workout_template` and `test_program_template_and_library_copy` check that cover choices survive template selection, preview, replacement, placement and save.
+
+For #388, `test_publish_workout_variation_on_phone` checks that the author’s republished Workout shows Published in both Library grid and list views at 390 px. A separate Chromium check verified that the badge stays visible within the viewport and the page has no horizontal overflow in both layouts and themes at 390 and 1280 px.
+
+`test_featured_workout_and_current_schedule` checks that the Program controls start hidden and appear below Preview when opened. On Current it saves a Monday assignment without leaving the page, reopens that day with Monday focused and clears the assignment. `test_dashboard_trains_across_two_programs` checks a single start action for matching scheduled and next Workouts on both pages, the Monday link on Current and the Program schedule dialog at 390 and 1280 px.
 
 `test_empty_program_recovery` corrects decimal duration and rest days separately at 390 px, then checks one saved Program with the selected cover, equipment, progression, duration and rest. `test_back_after_saving_populated_draft` returns to Library after saving and reopens the scheduled Monday Workout on Forward.
 
@@ -10,7 +18,7 @@ The populated Program test also submits fractional rest days with recovery colla
 
 For #372, `test_nested_program_builder` cancels a preview and a nested edit, corrects a missing name, saves a mixed Program and reopens Current. The editor matches the reference cover and action layout at 390 and 1280 in light and dark. Production adds an expandable settings group and retains account and breadcrumb controls.
 
-`test_pause_resume_current_programs` starts the same suggested placement from Current as on Dashboard, then pauses and resumes a personal Program and a catalog copy. `test_ui_screenshots` captures the Current grid in both themes at both widths with the fixed navigation outside the captured component.
+`test_pause_resume_current_programs` compares the Dashboard and Current start destinations for both a personal Program and an Official copy. It checks one row of duration and workload counts, distinct Ready and Week 1 colors, aligned desktop headings and totals, and paused cards moving last on Current. Resuming restores the same Dashboard suggestion. `test_ui_screenshots` compares the three Run states at 390 and 1280 px in both themes.
 
 `test_reuse_workout_and_review_library_changes` checks a Library Workout card shows one Exercise and one Set, uses three columns at 1280px, two at 768px and one at 390px, and opens the saved Workout.
 
@@ -18,15 +26,21 @@ For #372, `test_nested_program_builder` cancels a preview and a nested edit, cor
 
 `test_official_program_discovery_from_programs` opens Library on Current, follows Create to /programs/new and checks Programs has a direct New Program action at 390px and 1280px.
 
-`test_ui_screenshots` compares all three states in both themes and widths. `test_pause_resume_current_programs` verifies Start matches the dashboard suggestion, distinct ready and active colors, planned weeks beside the counts, aligned desktop headings and dividers and dashed paused cards at both widths. `test_pause_resume_current_programs` checks Ready to start, Week 1, paused-last order and Resume on a personal Program and Official copy at 390px and 1280px. `test_person_can_create_and_reopen_a_prescribed_workout` creates a Program from Programs, enters description and duration, and sees its detail page. `test_contextual_progress_shortcuts_and_return_navigation` opens its filtered Program Progress tab and returns.
+`test_person_can_create_and_reopen_a_prescribed_workout` enters a Program description and duration, creates two Workouts and reopens the first. `test_contextual_progress_shortcuts_and_return_navigation` opens filtered Program Progress and returns.
 
-On the Night Shift Program detail (#373), `test_past_programs` opens Previous Run after restoring a catalog copy and verifies that Progress selects the ended Run. `test_pause_resume_current_programs` checks both paused and resumed states in Current.
+`test_past_programs` opens Program runs after restoring a catalog copy. Run 2 appears first and the earlier Run shows its stop status, start date and zero qualifying sessions for an empty attempt. Opening that row selects the earlier Run in Progress. `test_pause_resume_current_programs` checks both paused and resumed states in Current.
 
 ## Other evidence and remaining checks
 
+`test_workout_publication_is_independent_and_private` searches personal Workouts by note with a different case and finds the matching note inside the card.
+
+`test_published_links_to_archived_source_only_for_author` checks that filtered Library Workouts show Published for a live listing and Personal after withdrawal. Archiving the source shows Archived in both cases. `test_workout_publication_is_independent_and_private` checks that a reader’s copy remains Personal.
+
+`test_program_week_marks_only_logged_scheduled_workouts` checks that a qualifying Monday finish marks only the assigned Workout on the Program page. An empty attempt leaves the day unmarked. Changing the assignment or deleting the finish removes the mark.
+
 `test_back_restored_draft_accepts_changes_once` submits a changed name with the original Program or Workout token and verifies both copies and the stable retry URL.
 
-`test_set_totals_count_each_position_once` checks Library cards and Workout details show five sets for a choice of two three-set options followed by two sets, and hide totals when one option changes to four.
+`test_set_totals_count_each_position_once` checks Library cards and Workout details show five sets for a choice of two three-set options followed by two sets, and show Varies by choice when one option changes to four.
 
 `test_local_program_weeks_exclude_multiple_pauses_across_dst` checks local Friday boundaries, same-day and multiple pauses including an eight-day break.
 
@@ -34,7 +48,7 @@ On the Night Shift Program detail (#373), `test_past_programs` opens Previous Ru
 
 `test_created_program_can_stop_following_without_archiving` checks the Active Session guard, visibility in Programs, editing while stopped, retained history, and a fresh Run when following resumes.
 
-`test_old_stop_cannot_end_next_run` reloads Current, Programs and the Programs archive after stopping and restarting. A stopped original stays in Programs only. Following it again returns it to Current with a new completion URL. This comparison with a catalog copy has HTTP coverage only.
+`test_old_stop_cannot_end_next_run` reloads Current, Programs and the Programs archive after stopping and restarting. A stopped original stays in Programs only. Following it again returns it to Current with a new completion URL. A restored catalog copy returns to Current and Programs.
 
 The phone and desktop checks in `test_official_program_discovery_from_programs` visit Workouts and verify the active Library tab after reload. `test_library_workout_is_private_and_restores_with_edits` rejects blank and overlong names, creates a Workout without a Program and verifies it stays out of Current and another account’s Library.
 

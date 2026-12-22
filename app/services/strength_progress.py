@@ -199,8 +199,11 @@ def _chronological_sets(user_id):
     )
 
 
-async def strength_records(db, user_id, timezone_name):
-    rows = await db.execute(_chronological_sets(user_id))
+async def strength_records(db, user_id, timezone_name, *, exercise_ids=None):
+    statement = _chronological_sets(user_id)
+    if exercise_ids is not None:
+        statement = statement.where(Exercise.id.in_(exercise_ids))
+    rows = await db.execute(statement)
     return [
         record
         for point, _ in _performances(rows, timezone_name)

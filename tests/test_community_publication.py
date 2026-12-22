@@ -320,9 +320,8 @@ async def test_publish_followed_variation(
 
     detail = await client.get(copy_url)
     assert detail.status_code == 200
-    [url] = findall(
-        r'<a [^>]*href="([^"]+)"[^>]*>Publish</a>', compact_html(detail.text)
-    )
+    links = findall(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', compact_html(detail.text))
+    [url] = [href for href, content in links if exercise_text(content) == "Publish"]
     assert url == f"{copy_url}/publish"
     preview = await client.get(url)
     assert preview.status_code == 200
@@ -576,8 +575,8 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
 
     created = await client.get("/programs/mine")
     assert program.name in created.text
-    assert ">Published</p>" in compact_html(created.text)
-    assert ">Unpublished</p>" not in compact_html(created.text)
+    assert "Personal program · Published" in compact_html(created.text)
+    assert "Personal program · Unpublished" not in compact_html(created.text)
 
     viewer = User(google_id="viewer", email="viewer@example.test", name="Private Name")
     db_session.add(viewer)
@@ -595,9 +594,9 @@ async def test_publication_preview_is_snapshot_and_published_is_owner_only(
     assert "Recommended rest days: 3" in public.text
     followed = await anonymous_client.post(f"/discover/programs/{listing.id}/follow")
     copy_url = followed.headers["location"]
-    assert "Recommended rest days: 3" in (await anonymous_client.get(copy_url)).text
+    assert "3 rest days" in (await anonymous_client.get(copy_url)).text
     await anonymous_client.post(copy_url + "/rest", data={"rest_days": "1"})
-    assert "Recommended rest days: 1" in (await anonymous_client.get(copy_url)).text
+    assert "1 rest day" in (await anonymous_client.get(copy_url)).text
     assert (
         "Recommended rest days: 3"
         in (await anonymous_client.get(f"/discover/programs/{listing.id}")).text
@@ -867,7 +866,7 @@ async def test_community_follow_creates_one_independent_copy(
     assert first.status_code == second.status_code == 303
     detail = await client.get(first.headers["location"])
     assert detail.status_code == 200
-    assert "Stop Following" in compact_html(detail.text)
+    assert "Stop following" in compact_html(detail.text)
     copies = await db_session.scalars(
         select(Program).where(Program.source_community_id == listing_id)
     )
@@ -1464,7 +1463,6 @@ async def test_cardio_choices_match_across_previews_and_follow(
 
     def check_options(html):
         assert swim_target in compact_html(html)
-        # Discover cards show equipment between the targets and coaching note.
         rendered = exercise_text(html)
         assert (
             "Treadmill Walking Duration 1:02:03 Distance 5 km Incline 4% Steady effort"
@@ -1543,8 +1541,13 @@ async def test_cardio_choices_match_across_previews_and_follow(
         f"{session}/choose", data={"option_id": rows[1].id}, follow_redirects=True
     )
     expected = f"<dd>{swim_target.removeprefix('Distance ')}</dd>"
-    assert expected in training.text
-    assert "Distance (m)" in training.text
+    target = (
+        "500 m"
+        if swim_units and "distance" in swim_units
+        else "Distance 500 (unit unknown)"
+    )
+    assert f">{target}</b>" in compact_html(training.text)
+    assert "Distance · m" in training.text
     assert (await anonymous_client.post(f"{session}/finish")).status_code == 303
     assert expected in (await anonymous_client.get(session)).text
 
@@ -1612,7 +1615,7 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
         )[0]
 
     old = await current_workout()
-    assert "Recommended rest days: 1" in (await client.get(copy)).text
+    assert "1 rest day" in (await client.get(copy)).text
     old_id = old.rsplit("/", 1)[1]
     scheduled = await client.post(f"{copy}/schedule", data={"Monday": old_id})
     assert scheduled.status_code == 303
@@ -1662,7 +1665,7 @@ async def test_adoption_retries_preserve_finished_session_and_old_workout(
         assert result.headers["location"] == copy
     assert "Clear schedule" not in (await client.get(copy)).text
     assert "Next plan" in (await client.get(copy)).text
-    assert "Recommended rest days: 3" in (await client.get(copy)).text
+    assert "3 rest days" in (await client.get(copy)).text
     assert "Update available" not in (await client.get(url)).text
     assert "New prescription" in (await client.get(await current_workout())).text
     assert "Old prescription" in (await client.get(old)).text
@@ -1946,7 +1949,7 @@ async def test_timed_choice_publication_and_review(
     login_as(anonymous_client, follower.id)
     url = f"/discover/programs/{listing.id}"
     preview = compact_html((await anonymous_client.get(url)).text)
-    assert "35 seconds" in preview and "10.0 kg" in preview and "Separate" in preview
+    assert "35 seconds" in preview and "10 kg" in preview and "Separate" in preview
     copy = (await anonymous_client.post(url + "/follow")).headers["location"]
     workout = findall(
         f'href="({copy}/workouts/[a-f0-9-]+)"', (await anonymous_client.get(copy)).text
@@ -1960,7 +1963,7 @@ async def test_timed_choice_publication_and_review(
     review = compact_html((await anonymous_client.get(url)).text)
     assert "48 seconds" in review and "Right" in review and "35 seconds" in review
     active = compact_html((await anonymous_client.get(session)).text)
-    assert "35 seconds" in active and "Separate" in active and "10.0 kg" in active
+    assert "35 seconds" in active and "Separate" in active and "10 kg" in active
 
 
 async def test_supplementary_only_publication_and_private_copy(

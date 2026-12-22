@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+`test_dashboard_trains_across_two_programs` previews Barbell equipment, dismisses the sheet by clicking outside and checks that focus returns to Equipment. Reopening shows the previously saved setup.
+
+`test_program_rotation_and_schedule` reassigns a weekday after removal, undoes a conflicting assignment, changes roles and reopens the saved rotation.
+
+`test_discover_and_train_with_setup` expands Preselected exercises, checks the Bench Press and dosage for the chosen setup and reviews missing items for both alternatives under Bodyweight. Closing and reopening without saving restores the original setup.
+
 For #386, `test_edit_program` at 390 and 1280 px cancels a rename, saves a draft with a removal and progression, edits progression again, previews recovery and expands archived Workouts without leaving the Program. Compared the cover and recovery sheet in both palettes at both widths. Existing Supplementary reminders remain editable from the Workout. The browser test does not simulate simultaneous edits.
 
 `test_program_template_and_library_copy` replaces a draft from a preview and assigns a Library copy to Monday. `test_nested_program_builder` gives a Discover placement a separate Supplementary reminder.
@@ -18,13 +24,17 @@ saved role before creating reminders.
 a phone and checks that its Program shows the Supplementary heading
 without a Workout number.
 
-`test_dashboard_trains_across_two_programs` checks the Run action on the cover, description and collapsed progression before the schedule. It opens the equipment sheet, previews position coverage, saves a Barbell setup and verifies the saved value remains visible after the sheet closes. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
+`test_dashboard_trains_across_two_programs` checks the numbered Run action on the cover, description and collapsed progression before the schedule and the Recovery, Equipment and Progression rows below it. It opens the equipment sheet, previews position coverage, saves a Barbell setup and verifies the saved value remains visible after the sheet closes. `test_publish_preview_journey_on_phone_and_desktop` saves zero and checks the author preview shows it at both widths. `test_dashboard_trains_across_two_programs` sets and clears repeated weekdays on phone and desktop. `test_person_can_create_and_reopen_a_prescribed_workout` creates two Workouts with notes, verifies day 1 and day 2, and navigates back to the Program.
 
 `test_reuse_workout_and_review_library_changes` selects Supplementary on a phone, finds no role control on the Library source and checks that adopting source edits preserves the role.
 
 For #373, `test_placement_return_and_week` opens Monday from the local week at 320 and 1280 px, checks focus, saves a Workout, reloads and verifies Monday and flexible Tuesday without horizontal overflow. `test_dashboard_trains_across_two_programs` covers the saved setup, rest advice and rotation. Compared Program detail and placement with the pinned prototype at 390 and 1280 px in both themes. The selected weekday now receives focus in the schedule sheet.
 
 ## Other evidence and remaining checks
+
+`test_edit_program_preserves_placement_and_rejects_stale_draft` posts two different Workouts on Friday and verifies rejection without a partial save.
+
+`test_setup_defaults_resume_switch_and_remember_only_compatible_work` checks that the preview and Session start agree before and after a performed switch to Curl.
 
 `test_edit_program_preserves_placement_and_rejects_stale_draft` exercises the HTTP boundary for retained identity, addition, archive, invalid edits and stale replay. `test_edit_program_blocks_active_and_foreign_drafts` checks both edit paths reject active and foreign writes.
 

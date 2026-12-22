@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 <form
     method="post"
     action="/settings/hold"
@@ -31,6 +32,8 @@
     </p>
     <p class="text-sm" role="status">{{ hold_error|default("") }}</p>
     <div>
-        <button type="submit" class="btn-primary">Save timer settings</button>
+        <button type="submit" class="btn-primary">
+            {{ icon("check",17) }} Save timer settings
+        </button>
     </div>
 </form>

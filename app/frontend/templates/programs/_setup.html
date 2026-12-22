@@ -1,5 +1,9 @@
 <label class="grid gap-2">
-    <span class="text-sm text-muted">Private setup for this Program</span>
+    {% if setup_previews is defined %}
+        <span class="font-bold">My setup</span>
+    {% else %}
+        <span class="text-sm text-muted">Private setup for this Program</span>
+    {% endif %}
     <select name="setup" class="select-field" form="setup-form">
         <option value="" {% if not setup %}selected{% endif %}>
             No preference
@@ -11,7 +15,9 @@
         {% endfor %}
     </select>
 </label>
-<p class="text-sm text-muted mb-2">
-    Preselect compatible choices in new sessions. You can still switch.
-</p>
-{% include "programs/_setup_inventories.html" %}
+{% if setup_previews is not defined %}
+    <p class="text-sm text-muted mb-2">
+        Preselect compatible choices in new sessions. You can still switch.
+    </p>
+    {% include "programs/_setup_inventories.html" %}
+{% endif %}

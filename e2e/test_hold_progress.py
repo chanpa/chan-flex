@@ -1,5 +1,5 @@
 import pytest
-from browser_helpers import jump_to, review_workout, start_workout
+from browser_helpers import confirm_finish, discard_workout, jump_to, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -52,9 +52,7 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
         [dict(name="session", value=browser_app["session_cookie"], url=base)]
     )
     await page.goto(f"{base}/sessions/{browser_app['active_session_id']}")
-    page.on("dialog", lambda dialog: dialog.accept())
-    await review_workout(page)
-    await page.get_by_role("button", name="Abandon").click()
+    await discard_workout(page)
     await expect(page).to_have_url(f"{base}/sessions")
     card = page.locator("[data-exercise-card]").filter(has_text="Press Hold")
     for attempt in range(4):
@@ -76,11 +74,13 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
         await card.get_by_label("Private discomfort").select_option("0")
         await card.get_by_text("Save rating").click()
         await expect(card.get_by_text("Rating saved")).to_be_visible()
-        await page.get_by_role("button", name="Finish Workout").last.click()
+        await confirm_finish(page)
+        await page.get_by_role("button", name="Show all", exact=True).click()
         await expect(page.get_by_text("Discomfort 0/10")).to_be_visible()
     active = page.url
     await page.goto(f"{base}/progress/exercises")
-    await page.get_by_role("link", name="Press Hold").click()
+    await page.get_by_role("button", name="Choose exercise").click()
+    await page.get_by_role("dialog").get_by_role("button", name="Press Hold").click()
     await expect(
         page.get_by_label("Exercise chart metric").locator("option")
     ).to_have_text(
@@ -92,20 +92,30 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
             "Highest weight at target",
         ]
     )
-    await page.get_by_text("Review load", exact=True).click()
+    review = page.get_by_text("Review load", exact=True)
+    await expect(review.locator("svg")).to_be_visible()
+    await review.click()
     placement = f"/programs/{browser_app['program_id']}/workouts/{workout}"
     await page.locator(f'a[href="{placement}/targets"]').click()
-    await expect(page.get_by_text("Press Hold", exact=False).first).to_be_visible()
+    dialog = page.get_by_role("dialog", name="Next targets")
+    await expect(dialog.get_by_label("Press Hold Weight · kg")).to_have_value("4")
+    await expect(dialog.get_by_label("Press Hold Seconds")).to_be_in_viewport()
+    await expect(dialog.locator("details[open] summary")).to_contain_text("Press Hold")
     await page.go_back()
     await page.get_by_role("button", name="Keep load").click()
-    await expect(page.get_by_role("status")).to_have_text(
+    await expect(page.locator("#load-status")).to_have_text(
         "Your current targets are unchanged."
     )
     await page.goto(active)
     await jump_to(card)
-    await card.get_by_text("Review resistance").click()
+    review = card.get_by_label("Review resistance", exact=True)
+    await expect(review).to_have_text("Review resistance")
+    await expect(review.locator(".resistance-label")).to_have_css(
+        "display", "none" if page.viewport_size["width"] == 390 else "inline"
+    )
+    await review.click()
     weight = card.locator("[name=weight_kg]")
-    await expect(weight).to_have_attribute("placeholder", "4.0")
+    await expect(weight).to_have_attribute("placeholder", "4")
     await card.get_by_label("Weight for empty sets").fill("5")
     await card.get_by_text("Confirm weight").click()
     await expect(weight).to_have_value("")
@@ -114,4 +124,4 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
     await expect(weight).to_have_value("5")
     await page.reload()
     await expect(weight).to_have_value("")
-    await expect(weight).to_have_attribute("placeholder", "4.0")
+    await expect(weight).to_have_attribute("placeholder", "4")

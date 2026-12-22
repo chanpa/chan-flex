@@ -1,5 +1,10 @@
+{% from "components/icon.html" import icon %}
+{% import "progress/_metrics.html" as metric_ui with context %}
+{% import "progress/_frequency_chart.html" as plot %}
 {% from "components/catalog_card.html" import exercise_art %}
 {% from "exercises/_source.html" import exercise_label, private_label %}
+{% set short_labels = {"Heaviest weight":"Max weight", "Most reps":"Max reps", "Estimated 1RM":"Est. 1RM", "Training volume":"Volume"} %}
+{% if tab=="workouts" %}{% set short_labels = dict(short_labels, Duration="Training time") %}{% endif %}
 {% macro switches(name, items, selected, title, labels=none) %}
     <div
         class="progress-switch"
@@ -11,10 +16,12 @@
             {% set value, label = (item,labels[item]) if labels else item %}
             <button
                 type="button"
+                id="progress-{{ name }}-{{ value }}"
                 value="{{ value }}"
+                {% if name=="metric" %}aria-label="{{ label }}"{% endif %}
                 aria-pressed="{{ 'true' if selected == value else 'false' }}"
             >
-                {{ label }}
+                {% if value=="custom" %}{{ icon("calendarRange",16) }}{% endif %}{{ short_labels.get(label,label) if name=="metric" else label }}
             </button>
         {% endfor %}
     </div>
@@ -37,7 +44,7 @@
 
 {% macro description(item, kind) %}
     {% if kind == "exercise" %}
-        {{ item.equipment.value|replace('_',' ')|title if item.equipment else "No equipment" }}
+        {% if item.activity_type %}{{ item.activity_type.value|replace('_',' ')|title }}{% elif item.strength_unit == "seconds" %}Hold{% else %}{{ item.equipment.value|replace('_',' ')|title if item.equipment else "No equipment" }}{% endif %}
         {{ private_label(item) }}
     {% elif kind == "workout" %}
         {{ item.program.name if item.program else "Catalog revision " ~ item.catalog_origin.revision if item.session_listing else "Library" }}
@@ -46,7 +53,14 @@
             · Archived
         {% endif %}
     {% else %}
-        {{ "Archived Program" if item and item.is_archived else "Program" }}
+        {% if item and item.is_archived %}
+            Archived Program
+        {% elif item and item == program and program_week %}
+            Week
+            {{ program_week }}{{ ' of ' ~ item.duration_weeks if item.duration_weeks else '' }}
+        {% else %}
+            Program
+        {% endif %}
     {% endif %}
 {% endmacro %}
 
@@ -65,30 +79,25 @@
             aria-haspopup="dialog"
             onclick="document.getElementById('progress-picker').showModal()"
         >
-            ⌄
+            {{ icon("down") }}
         </button>
     </div>
-    <dialog id="progress-picker" aria-labelledby="picker-heading">
-        <div class="flex items-center justify-between mb-3">
-            <h2 id="picker-heading" class="display text-2xl">
-                Choose {{ 'an' if kind == 'exercise' else 'a' }} {{ kind }}
-            </h2>
-            <button
-                type="button"
-                class="btn-ghost"
-                onclick="this.closest('dialog').close()"
-            >
-                Close
-            </button>
+    <dialog
+        class="progress-dialog"
+        id="progress-picker"
+        aria-labelledby="picker-heading"
+    >
+        {{ dialog_heading("Choose " ~ ('an' if kind == 'exercise' else 'a') ~ " " ~ kind, "picker-heading") }}
+        <div class="picker-search">
+            {{ icon("search") }}<input
+                class="input-field w-full"
+                type="search"
+                aria-label="Search {{ kind }}s"
+                placeholder="Search {{ kind }}s…"
+                autofocus
+                onchange="event.stopPropagation()"
+            />
         </div>
-        <input
-            class="input-field w-full"
-            type="search"
-            aria-label="Search {{ kind }}s"
-            placeholder="Search {{ kind }}s…"
-            autofocus
-            onchange="event.stopPropagation()"
-        />
         <div class="progress-options">
             {% for item in choices %}
                 <button
@@ -101,6 +110,7 @@
                         ><small>{{ description(item,kind) }}</small
                         >{{ exercise_label(item.name, item.public_author) if kind == "exercise" else item.name }}</span
                     >
+                    {{ icon("checkCircle" if selected and selected.id == item.id else "next",17) }}
                 </button>
             {% endfor %}
             <p class="text-muted py-4">No matching {{ kind }}s.</p>
@@ -113,20 +123,174 @@
         type="button"
         aria-expanded="{{ 'true' if active else 'false' }}"
         class="scope-toggle"
+        aria-label="Filter"
         aria-controls="progress-scope"
         onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')"
     >
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            width="21"
-            aria-hidden="true"
-        >
-            <path d="M3 7h6m4 0h8M3 17h10m4 0h4" />
-            <circle cx="11" cy="7" r="2" />
-            <circle cx="15" cy="17" r="2" /></svg
-        >Filter
+        {{ icon("filter",22) }} <span>Filter</span>
     </button>
+{% endmacro %}
+
+{# The picker is already inside the GET form. Closing must never submit it. #}
+{% macro dialog_heading(title, id=none) %}
+    <div class="choice-heading">
+        <h2 {% if id %}id="{{ id }}"{% endif %}>{{ title }}</h2>
+        <button
+            type="button"
+            aria-label="Close"
+            onclick="this.closest('dialog').close()"
+        >
+            {{ icon("close") }}
+        </button>
+    </div>
+{% endmacro %}
+
+{% macro range_fields() %}
+    <label class="field-label"
+        ><span>Date range</span>
+        <select class="select-field" name="range">
+            {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
+                <option
+                    value="{{ value }}"
+                    {% if range_key == value %}selected{% endif %}
+                >
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+{% endmacro %}
+
+{% macro custom_dates() %}
+    <div class="custom-dates">
+        {% for name,label,value in [("start","From",start_date),("end","Through",end_date)] %}
+            <label class="field-label"
+                >{{ label }}
+                <input
+                    type="date"
+                    name="{{ name }}"
+                    class="input-field"
+                    value="{{ value.isoformat() if value else '' }}"
+                    {% if range_key != 'custom' %}disabled{% endif %}
+                />
+            </label>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro title_picker(title, choices, id='chart-heading') %}
+    <h2 id="{{ id }}">
+        <button
+            type="button"
+            class="measure-picker"
+            title="Change chart measure"
+            aria-haspopup="dialog"
+            onclick="document.getElementById('measure-dialog').showModal()"
+        >
+            {{ short_labels.get(title,title) }}{{ icon('down',17) }}
+        </button>
+    </h2>
+    <dialog
+        class="progress-dialog"
+        id="measure-dialog"
+        aria-label="Chart measure"
+    >
+        {{ dialog_heading("Chart measure") }}
+        {% for key,label in choices.items() %}
+            <button
+                type="button"
+                class="measure-option"
+                data-measure="{{ key }}"
+                aria-pressed="{{ 'true' if key==metric else 'false' }}"
+            >
+                {{ metric_ui.glyph(key) }}{{ label }}{{ icon('check' if key==metric else 'next',17) }}
+            </button>
+        {% endfor %}
+    </dialog>
+{% endmacro %}
+
+{% macro table_link(id, label='Show table', glyph='table') %}
+    <a
+        class="chart-action"
+        href="#{{ id }}"
+        aria-label="{{ label }}"
+        title="{{ label }}"
+        >{{ icon(glyph) }}</a
+    >
+{% endmacro %}
+
+{% macro trend_heading(title, latest, target="plan-table") %}
+    <div class="chart-heading">
+        <div>
+            {{ title_picker(title, metric_options) }}
+            {% if latest %}
+                <small
+                    >Latest{{ ' week' if tab=='programs' else '' }} ·
+                    <b>{{ latest }}</b></small
+                >
+            {% endif %}
+        </div>
+        {{ table_link(target) }}
+    </div>
+    {{ measures(metric_options,metric) }}
+{% endmacro %}
+{% macro gradient() %}
+    <defs
+        ><linearGradient id="chart-fade" x1="0%" y1="0%" x2="0%" y2="100%"
+            ><stop
+                offset="0%"
+                stop-color="var(--chart)"
+                stop-opacity=".24" /><stop
+                offset="100%"
+                stop-color="var(--chart)"
+                stop-opacity="0" /></linearGradient
+    ></defs>
+{% endmacro %}
+
+{% macro attempt_target(point, count) %}
+    {{ plot.target(point.chart_x, 646 / count) }}
+{% endmacro %}
+
+{% macro series(unit) %}
+    <text x="0" y="18" class="chart-axis chart-unit">{{ unit }}</text>
+    {{ gradient() }}
+    {{ plot.guides(chart_ticks, 646, 58) }}
+    {% for segment in chart_segments if segment|length>1 %}
+        {% set coords %}{% for point in segment %}{{ point.x ~ "," ~ point.y ~ " " }}{% endfor %}{% endset %}
+        <polygon
+            points="{{ coords }} {{ segment[-1].x }},202 {{ segment[0].x }},202"
+            fill="url(#chart-fade)"
+        />
+        <polyline
+            points="{{ coords }}"
+            fill="none"
+            stroke="var(--chart)"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+        />
+    {% endfor %}
+{% endmacro %}
+
+{% macro empty_results(first=false, heading_id=none) %}
+    <section class="progress-empty">
+        {{ icon("Progress" if first else "bars",32) }}
+        <h2 {% if heading_id %}id="{{ heading_id }}"{% endif %}>
+            {{ "No training history" if first else "No results in this range" }}
+        </h2>
+        <p>{{ caller() }}</p>
+        {% if first %}
+            <a class="btn-primary" href="/workouts"
+                >{{ icon("arrow",17) }} Choose a workout</a
+            >
+        {% elif range_key != "all" %}
+            <a class="btn-ghost" href="{{ progress_nav.all_history_url }}"
+                >{{ icon("Sessions",17) }} All history</a
+            >
+        {% else %}
+            <a class="btn-ghost" href="/"
+                >{{ icon("Dashboard",17) }} Go to dashboard</a
+            >
+        {% endif %}
+    </section>
 {% endmacro %}

@@ -1,32 +1,17 @@
-{# Work backwards so the latest label always fits in the 720-unit viewBox. #}
-{% macro exercise_dates(points, start_date, end_date) %}
-    {% set span = [(end_date - start_date).days, 1]|max %}
-    {% set axis = namespace(right=720, month=none) %}
-    {% for point in points|reverse %}
-        {% set month = point.date.strftime('%b %Y') %}
-        {% set x = [58 + (point.date - start_date).days / span * 646, 688]|min %}
-        {% if month != axis.month and x + 32 <= axis.right %}
-            <text x="{{ x }}" y="228" text-anchor="middle" class="chart-axis"
-                >{{ month }}</text
-            >
-            {% set axis.right = x - 32 %}
-            {% set axis.month = month %}
-        {% endif %}
-    {% endfor %}
-{% endmacro %}
-
-{% macro workout_dates(attempts) %}
+{# Reserve space on the right so the most recent session always has a label. #}
+{% macro session_dates(rows, date_field) %}
     {% set axis = namespace(right=720) %}
-    {% for attempt in attempts|reverse %}
-        {% if attempt.x + 40 <= axis.right %}
+    {% for row in rows|reverse %}
+        {% set x = [row.chart_x,693]|min %}
+        {% if x + 27 <= axis.right %}
             <text
-                x="{{ attempt.x }}"
-                y="216"
+                x="{{ x }}"
+                y="228"
                 text-anchor="middle"
-                class="chart-axis"
-                >{{ attempt.local_date.strftime('%b %-d') }}</text
+                class="chart-axis chart-date"
+                >{{ row[date_field].strftime('%-d %b') }}</text
             >
-            {% set axis.right = attempt.x - 40 %}
+            {% set axis.right = x - 27 %}
         {% endif %}
     {% endfor %}
 {% endmacro %}

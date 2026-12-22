@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% from "components/draft_actions.html" import draft_actions %}
+{% from "components/icon.html" import icon %}
 {% from "components/collections.html" import plan_breadcrumb %}
 {% block title %}
     {{ "Edit Workout" if editing else "New Workout" }}
@@ -9,19 +11,17 @@
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
     {% if editing %}{% set parent = collection ~ "/" ~ editing.id %}{% endif %}
     {% set cover=form.cover|default(1)|int %}
-    <div class="workout-builder {% if nested %}nested-builder{% endif %}">
-        <div class="flex justify-between gap-3 items-center mb-5">
+    <div
+        class="workout-builder workout-editor {% if nested %}nested-builder{% endif %}"
+    >
+        <div class="flex justify-between gap-3 items-center mb-4">
             {% if nested %}
                 <span>Program / Workout</span>
             {% else %}
                 {{ plan_breadcrumb(program,"Edit Workout" if editing else "New Workout", "/programs/" ~ program.id if program else "/workouts") }}
             {% endif %}
-            <button
-                type="button"
-                class="accent-text font-bold shrink-0"
-                id="templates"
-            >
-                Use template
+            <button type="button" class="plan-link" id="templates">
+                {{ icon("sets",17) }} Use template
             </button>
         </div>
         <form
@@ -45,15 +45,18 @@
             {% endif %}
             <header class="draft-hero">
                 <p class="tag">
-                    {{ "Program workout" if program or nested else "Standalone workout" }}
+                    {{ icon("lift") }}
+                    <span id="draft-kind"
+                        >{{ "Edit Workout" if editing else "Program workout" if program or nested else "Standalone workout" }}</span
+                    >
                 </p>
-                <h1 class="display">New Workout</h1>
+                <h1 class="display">{{ form.name or "New Workout" }}</h1>
                 <p id="draft-count">0 exercises</p>
                 {% include "workouts/_covers.html" %}
             </header>
             <section class="panel grid gap-4">
                 <label
-                    >Workout Name<input
+                    >Workout name<input
                         class="input-field"
                         required
                         maxlength="100"
@@ -63,7 +66,8 @@
                         placeholder="e.g. Push day A"
                 /></label>
                 <label
-                    >Notes (optional)<textarea
+                    >Notes <span class="text-faint font-normal">· optional</span
+                    ><textarea
                         class="input-field"
                         rows="2"
                         name="notes"
@@ -73,10 +77,26 @@
 {{ form['notes'] if form else '' }}</textarea
                     >
                 </label>
-                {% if program or nested %}{% with role=form.role if form else "regular" %}{% include "workouts/_role.html" %}{% endwith %}{% endif %}
+                {% if program or nested %}
+                    <fieldset class="draft-role">
+                        <legend>Program role</legend>
+                        {% for role, hint in [("regular", "In the rotation"), ("supplementary", "Optional, outside the rotation")] %}
+                            <label>
+                                <input
+                                    type="radio"
+                                    name="role"
+                                    value="{{ role }}"
+                                    {% if (form.role or "regular") == role %}checked{% endif %}
+                                />
+                                {{ role|capitalize }}
+                                <small>{{ hint }}</small>
+                            </label>
+                        {% endfor %}
+                    </fieldset>
+                {% endif %}
             </section>
             <section class="panel">
-                <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="exercise-order-heading">
                     <h2 class="display text-2xl">
                         Exercises
                         <span class="text-muted" id="exercise-count">0</span>
@@ -88,19 +108,7 @@
                         class="accent-text"
                         aria-label="Collapse targets"
                     >
-                        <svg
-                            width="20"
-                            height="20"
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                        >
-                            <path
-                                d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12"
-                            />
-                        </svg>
+                        {{ icon("list",20) }}
                     </button>
                     <button
                         class="btn-primary"
@@ -108,25 +116,13 @@
                         id="add-choice"
                         disabled
                     >
-                        + Add Exercise
+                        {{ icon("plus",17) }} Add exercises
                     </button>
                 </div>
                 <div class="draft-empty">
-                    <svg
-                        aria-hidden="true"
-                        width="28"
-                        height="28"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
+                    {{ icon("lift",28) }}<strong
+                        >Choose your first exercise</strong
                     >
-                        <path
-                            d="M3 14l7 7M4 11l9 9M11 4l9 9M14 3l7 7M9 15l6-6M3 21l2-2M19 5l2-2"
-                        /></svg
-                    ><strong>Choose your first exercise</strong>
                     <p class="text-muted">
                         Mix strength, timed holds and cardio in training order.
                     </p>
@@ -168,7 +164,9 @@
                                 </select>
                             </div>
                             {% include "workouts/_role.html" %}
-                            <button class="btn-ghost">Add editable copy</button>
+                            <button class="btn-ghost">
+                                {{ icon("plus",17) }} Add editable copy
+                            </button>
                         </form>
                         <details class="mt-4">
                             <summary class="cursor-pointer text-muted">
@@ -187,7 +185,7 @@
                             You have no reusable Workouts yet.
                         </p>
                         <a class="btn-ghost" href="/workouts/new"
-                            >Create a Library Workout</a
+                            >{{ icon("plus",17) }} Create a Library Workout</a
                         >
                     {% endif %}
                 </section>
@@ -202,20 +200,21 @@
                     <a
                         class="btn-ghost"
                         href="/discover/workouts?program_id={{ program.id }}"
-                        >Add from Discover</a
+                        >{{ icon("Discover",17) }} Add from Discover</a
                     >
                 </section>
             </aside>
         {% endif %}
 
-        <footer class="draft-actions mobile-actions">
+        {% call draft_actions() %}
             <p role="alert" id="draft-error">
                 {{ errors.name if errors else '' }}
             </p>
             <button type="button" id="undo" class="accent-text" hidden>
-                Undo removal
+                {{ icon("repeat",17) }} Undo removal
             </button>
             {% if nested %}
+                <small>Save the program to keep changes</small>
                 <button id="cancel-draft" type="button" class="btn-ghost">
                     Cancel
                 </button>
@@ -223,9 +222,12 @@
                 <a class="btn-ghost" href="{{ parent }}">Cancel</a>
             {% endif %}
             <button class="btn-primary" type="submit" form="workout-draft">
-                {{ "Keep in draft" if nested else "Save Workout" if editing else "Create Workout" }}
+                <span id="draft-submit"
+                    >{{ "Add to program" if nested else "Save changes" if editing else "Create workout" }}</span
+                >
+                {{ icon("check") }}
             </button>
-        </footer>
+        {% endcall %}
     </div>
     {% with plans=false %}{% include "components/template_picker.html" %}{% endwith %}
     {% set kind="Exercises" %}
@@ -233,17 +235,10 @@
     <template id="muscle-thumbnail">
         {% with thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
     </template>
-    <template id="cardio-thumbnail">
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-        >
-            <path d="M1 12h5l4-9 4 18 4-9h5" />
-        </svg>
-    </template>
+    <template id="cardio-thumbnail">{{ icon("pulse",36) }}</template>
+    {% for symbol in ["down", "close", "swap", "plus", "sets", "list", "pen"] %}
+        <template id="draft-{{ symbol }}">{{ icon(symbol,17) }}</template>
+    {% endfor %}
     {% include "exercises/_picker.html" %}
     {% include "components/preview.html" %}
     <script src="/static/workout-draft.js?v={{ asset_versions['workout-draft.js'] }}"></script>

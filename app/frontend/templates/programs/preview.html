@@ -3,18 +3,19 @@
 {% block title %}{{ listing.name }} — ChanFlex{% endblock %}
 
 {% block content %}
+    {% from "components/icon.html" import icon %}
+    {% set catalog_preview=true %}
     <div data-preview class="workout-sheet program-sheet">
         <div class="preview-head">
             <strong role="heading" aria-level="1" id="program-title"
                 >{{ listing.name }}</strong
             >
-            <button data-close type="button" aria-label="Close">×</button>
+            <button data-close type="button" aria-label="Close">
+                {{ icon("close",18) }}
+            </button>
         </div>
         <div class="preview-body wrap-anywhere">
-            <nav
-                class="breadcrumbs mb-6 sm:mb-8 wrap-anywhere"
-                aria-label="Breadcrumb"
-            >
+            <nav class="breadcrumbs mb-4 wrap-anywhere" aria-label="Breadcrumb">
                 {% if from_published %}
                     / <a href="/programs">Library</a> /
                     <a
@@ -94,7 +95,8 @@
                                     value="{{ listing.id }}"
                                 />
                                 <button class="btn-ghost" type="submit">
-                                    Restore copy {{ loop.revindex }}
+                                    {{ icon("plus",16) }} Restore copy
+                                    {{ loop.revindex }}
                                 </button>
                             </form>
                         </li>
@@ -103,9 +105,9 @@
             {% endif %}
             {% include "programs/_preview_workouts.html" %}
             {% if snapshot.progression %}
-                <section class="mt-6">
-                    <h2 class="display font-bold text-xl mb-2">Progression</h2>
-                    <p class="text-muted whitespace-pre-line max-w-xl">
+                <section class="preview-progression">
+                    <h2>Progression</h2>
+                    <p class="whitespace-pre-line">
                         {{- snapshot.progression -}}
                     </p>
                 </section>

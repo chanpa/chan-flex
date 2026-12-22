@@ -1,5 +1,11 @@
 import pytest
-from browser_helpers import jump_to, sign_in_locally, start_workout
+from browser_helpers import (
+    confirm_program_action,
+    confirm_finish,
+    jump_to,
+    sign_in_locally,
+    start_workout,
+)
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -36,10 +42,37 @@ async def test_discover_and_train_with_setup(browser, browser_app, width, setup,
     )
     copy = page.url
     await expect(selector).to_have_value(setup)
+    open_settings = page.get_by_role("button", name="Equipment")
+    await open_settings.click()
+    settings = page.get_by_role("dialog", name="Equipment setup")
+    preview = settings.locator("[data-setup]:visible")
+    await preview.get_by_text("Preselected exercises").click()
+    choice = preview.locator(".equipment-row").filter(
+        has_text=f"{setup.capitalize()} Bench Press"
+    )
+    await expect(choice).to_contain_text("Full Body A · Squat and Bench")
+    await expect(choice).to_contain_text("reps")
+    await selector.select_option("bodyweight")
+    await expect(preview).to_contain_text("No dedicated equipment.")
+    missing = preview.get_by_text("Needs other equipment")
+    if not await missing.evaluate("summary => summary.parentElement.open"):
+        await missing.click()
+    bench_row = preview.locator(".equipment-row").filter(has_text="Bench Press")
+    await expect(bench_row).to_contain_text("Barbell")
+    await expect(bench_row).to_contain_text("Dumbbells")
+    assert await settings.evaluate("sheet => sheet.scrollWidth <= sheet.clientWidth")
+    await settings.get_by_role("button", name="Close").click()
+    await open_settings.click()
+    await expect(selector).to_have_value(setup)
+    await expect(preview).to_have_attribute("data-setup", setup)
+    await page.keyboard.press("Escape")
     await page.get_by_role("link", name="Full Body A · Squat and Bench").click()
-    await expect(
-        page.get_by_text(f"Preferred choice · {setup.capitalize()} Bench Press")
-    ).to_be_visible()
+    preferred = page.locator("[data-workout-exercise-id]").filter(
+        has=page.get_by_role(
+            "link", name=f"{setup.capitalize()} Bench Press", exact=True
+        )
+    )
+    await expect(preferred.get_by_text("Preferred", exact=True)).to_be_visible()
     await (
         page.get_by_role("navigation", name="Breadcrumb")
         .get_by_role("link", name="Full Body A/B")
@@ -64,10 +97,14 @@ async def test_discover_and_train_with_setup(browser, browser_app, width, setup,
     assert await page.evaluate(
         "document.documentElement.scrollWidth <= window.innerWidth"
     )
-    await press.locator(".switch-choice summary").filter(visible=True).click()
-    await page.get_by_role(
+    await press.get_by_role("button", name="Switch", exact=True).click()
+    picker = page.get_by_role("dialog", name="Switch exercise")
+    await expect(picker.locator("[aria-current=true]")).to_contain_text("In your setup")
+    alternative = picker.get_by_role(
         "button", name=other.capitalize() + " Bench Press", exact=True
-    ).click()
+    )
+    await expect(alternative).not_to_contain_text("In your setup")
+    await alternative.click()
     await expect(bench(other)).to_be_visible()
     after = await cards.evaluate_all("cards => cards.map(card => card.id)")
     assert sum(a != b for a, b in zip(before, after, strict=True)) == 1
@@ -77,10 +114,10 @@ async def test_discover_and_train_with_setup(browser, browser_app, width, setup,
     await expect(bench(other)).to_be_visible()
     page.once("dialog", lambda dialog: dialog.accept())
     finish = page.get_by_role("button", name="Finish Workout")
-    await finish.click()
+    await confirm_finish(page)
     await expect(finish).to_have_count(0)
     await page.goto(copy)
-    await page.get_by_role("button", name="Stop Following", exact=True).click()
+    await confirm_program_action(page, "Stop following")
 
 
 @pytest.mark.parametrize("width", [390, 1280])

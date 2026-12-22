@@ -13,6 +13,7 @@ from app.db.models import (
 )
 from app.db.models.exercise import Equipment, ExerciseCategory
 from app.services.progress import ProgressService
+from tests.html_helpers import compact_html
 
 
 async def _session(db_session, user, workout, finished_at, rows):
@@ -606,3 +607,45 @@ async def test_exercise_progress_search_filters_archived_program_and_date_range(
     assert "Heaviest weight" in page.text
     assert "/sessions/" in page.text
     assert "Recorded sets" in page.text
+
+
+@pytest.mark.parametrize("load", [12.25, 12.125, 12.0625])
+async def test_fractional_load_in_exercise_chart_and_record(
+    client, db_session, user, workout_with_exercise, load
+):
+    movement = workout_with_exercise["workout_exercise"]
+    for day, weight in enumerate((12, load), 1):
+        latest = await _session(
+            db_session,
+            user,
+            workout_with_exercise["workout"],
+            datetime(2026, 3, day, 10),
+            [(movement, True, weight, 5)],
+        )
+    await db_session.commit()
+    path = f"/progress/exercises?range=all&exercise_id={movement.exercise_id}"
+    chart = (await client.get(path + "&metric=weight")).text
+    assert f"{load} kg · Personal record" in chart
+    assert f"{load} kg. Personal record" in chart
+    assert f"improved by {load - 12} kg" in chart
+    volume = load * 5
+    chart = (await client.get(path + "&metric=volume")).text
+    assert f"{volume} kg · Personal record" in chart
+    assert f"{volume} kg. Personal record" in chart
+
+    overview = (await client.get("/progress?range=all")).text
+    report = (await client.get(f"/sessions/{latest.id}")).text
+    for html, section in [
+        (chart, 'id="progress-awards"'),
+        (overview, 'id="progress-awards"'),
+        (report, 'class="panel report-records"'),
+    ]:
+        awards = compact_html(html.split(section)[1].split("</section>")[0])
+        assert f"{load} kg" in awards
+        assert f"+{load - 12} kg" in awards
+        assert f"{volume} kg" in awards
+        assert f"+{volume - 60} kg" in awards
+    assert f"{volume} kg" in compact_html(
+        report.split('class="panel report-records"')[0]
+    )
+    assert f"{volume + 60} kg" in compact_html(overview)

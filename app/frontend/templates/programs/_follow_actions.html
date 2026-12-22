@@ -1,17 +1,15 @@
 <div class="preview-actions">
-    <button type="button" data-close>Back</button>
-    {% include "programs/_save_action.html" %}
     {% if actions.is_author %}
         {% if listing.community.original_program_id %}
             <a
                 class="btn-primary"
                 href="/programs/{{ listing.community.original_program_id }}"
-                >Open your Program</a
+                >{{ icon("Library") }} Open your Program</a
             >
         {% endif %}
     {% elif actions.followed_copy %}
         <a class="btn-primary" href="/programs/{{ actions.followed_copy.id }}"
-            >Already following · Open your Program</a
+            >{{ icon("Library") }} Already following · Open your Program</a
         >
     {% elif not retired %}
         <form
@@ -20,8 +18,10 @@
             action="/discover/programs/{{ listing.id }}/follow"
         >
             <button type="submit" class="btn-primary">
+                {{ icon("plus") }}
                 {{ "Start fresh" if actions.archived_copies else "Follow Program" }}
             </button>
         </form>
     {% endif %}
+    <button type="button" data-close>Back</button>
 </div>

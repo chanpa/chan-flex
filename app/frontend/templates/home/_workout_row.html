@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon as glyph %}
 {% set workload, estimate = workout_facts(workout) %}
 {% set path = "/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
 {% set is_next = workout.id == item.next_workout_id %}
@@ -9,53 +10,78 @@
     <div class="min-w-0">
         {% if scheduled or is_next %}
             <p class="tag accent-text text-xs mb-1">
-                {% if scheduled %}Scheduled today{{ " · " if is_next else "" }}{% endif %}
-                {% if is_next %}
+                {% if featured %}
+                    {{ "Next in rotation" if done else "Today’s workout" if scheduled else "Up next" }}
+                {% elif scheduled and is_next %}
+                    Today &amp; next
+                {% elif scheduled %}
+                    Scheduled today
+                {% else %}
                     Next
-                    Workout{{ " in rotation" if item.scheduled_workout_id and not scheduled else "" }}
+                    workout{{ " in rotation" if item.scheduled_workout_id and not scheduled else "" }}
                 {% endif %}
             </p>
         {% else %}
             <span class="text-faint mr-3">{{ number }}</span>
         {% endif %}
         <a
-            class="{{ 'headline' if featured else 'font-bold' }} break-words hover:underline"
+            class="{{ 'headline' if featured else 'font-bold' }} break-words training-title"
             href="{{ path }}"
             >{{ workout.name }}</a
         >
         {% if featured %}
             <p>
-                {{ program.name }}{{ " / Week " ~ status.week if status.week else "" }}
+                <a
+                    href="/programs/{{ program.id }}"
+                    id="dashboard-program-{{ program.id }}"
+                    >{{ program.name }} {{ glyph("up",14) }}</a
+                >
+                {% if status.week %}
+                    &nbsp; / &nbsp; Week
+                    {{ status.week }}{{ " of " ~ program.duration_weeks if program.duration_weeks else "" }}
+                {% endif %}
             </p>
             <p class="training-facts">
                 <span
-                    ><i class="fa-solid fa-dumbbell" aria-hidden="true"></i>
+                    >{{ glyph("lift",17) }}
                     {{ workout.position_count }}
                     {{ "exercise" if workout.position_count == 1 else "exercises" }}</span
                 >
                 <span
-                    ><i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                    >{{ glyph("sets",17) }}
                     {{ workload }}</span
                 >
                 {% if estimate %}
-                    <span
-                        ><i class="fa-regular fa-clock" aria-hidden="true"></i>
-                        ~{{ estimate }} min</span
-                    >
+                    <span>{{ glyph("clock",17) }} ~{{ estimate }} min</span>
                 {% endif %}
             </p>
             {% if item.suggested_return %}{% include "home/_rest.html" %}{% endif %}
         {% endif %}
     </div>
-    <form method="post" action="{{ path }}/start" class="shrink-0">
-        <button
-            type="submit"
-            class="{{ 'btn-primary' if is_next or scheduled else 'btn-ghost' }} text-xs"
-            aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
+    {% set attempt=active_sessions|selectattr("workout_id","equalto",workout.id)|first %}
+    {% if not attempt and active_sessions|length == 1 and (scheduled or is_next) %}
+        {% set attempt = active_sessions[0] %}
+    {% endif %}
+    {% if attempt %}
+        <a
+            class="btn-ghost-accent"
+            href="/sessions/{{ attempt.id }}"
+            title="Resume {{ attempt.display_workout_name }}"
+            {% if workout.id != attempt.workout_id %}aria-label="{{ 'Resume session · ' ~ attempt.display_workout_name }}"{% endif %}
+            >{{ glyph("play",16) }} Resume session</a
         >
-            {{ "Start early" if item.suggested_return else "Start" }}
-        </button>
-    </form>
+    {% else %}
+        <form method="post" action="{{ path }}/start" class="shrink-0">
+            <button
+                type="submit"
+                class="{{ 'btn-primary' if is_next or scheduled else 'btn-ghost' }}{{ ' text-xs' if not featured }}"
+                aria-label="Start {{ 'next workout: ' if is_next }}{{ workout.name }}"
+            >
+                {{ glyph("play",16) }}
+                {{ "Start early" if item.suggested_return else "Start workout" if featured else "Start" }}
+            </button>
+        </form>
+    {% endif %}
     {% if featured %}
         <a class="training-preview" href="{{ path }}">Preview</a>
     {% endif %}
@@ -70,7 +96,7 @@
             data-minutes="{{ estimate or 0 }}"
             data-visit="{{ path }}/visit"
         >
-            Pair workouts
+            {{ glyph("chain",16) }} Pair workouts
         </button>
         <noscript
             ><details>
@@ -92,7 +118,9 @@
                             </select>
                         </label>
                     {% endfor %}
-                    <button class="btn-primary">Start visit</button>
+                    <button class="btn-primary">
+                        Start visit {{ glyph("play",17) }}
+                    </button>
                 </form>
             </details></noscript
         >

@@ -310,7 +310,7 @@ async def test_legacy_cardio_plan_keeps_sets_without_inventing_targets(
     history = await client.get(session_url)
     assert "Legacy Cardio" in history.text
     assert "Legacy effort" in history.text
-    assert "30s rest" in history.text
+    assert "30s rest" in exercise_text(history.text)
     assert "Recorded result" not in history.text
     assert await db_session.scalar(select(CardioResult)) is None
 

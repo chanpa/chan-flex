@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_confirm_resistance_after_three_holds` checks the compact Review control at 390 px and its full label at 1280 px. Both expose the same accessible name and confirmation fields.
+
+`test_confirm_resistance_after_three_holds` checks the pencil beside Review load and follows it to the relevant Workout placement with the matching exercise open in Next targets.
+
 `e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds` checks the review at 390 and 1280 px. The next active hold retains the 4 kg suggestion after three successes. Confirming 5 kg fills an empty field only after the comfort check. Reloading restores the unchanged suggestion.
 
 `test_confirm_resistance_after_three_holds` also opens the correct placement’s next-target review from Exercise Progress, returns and chooses Keep load. The active effort still suggests 4 kg.

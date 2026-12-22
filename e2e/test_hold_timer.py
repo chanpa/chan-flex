@@ -3,7 +3,13 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
-from browser_helpers import jump_to, review_workout, start_workout
+from browser_helpers import (
+    confirm_finish,
+    discard_workout,
+    jump_to,
+    signed_in_page,
+    start_workout,
+)
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -22,7 +28,8 @@ async def repeat_left_hold(page, advance):
     hold = bench_hold(page)
     await jump_to(hold)
     left = hold.locator("[data-set-url]").first
-    await left.get_by_label("Preparation").fill("0")
+    await left.get_by_role("button", name="Adjust hold preparation").click()
+    await left.get_by_label("Preparation (seconds)", exact=True).fill("0")
     await left.get_by_text("Start hold").click()
     await expect(left.get_by_text("Pause hold")).to_be_visible()
     await advance(1)
@@ -31,8 +38,7 @@ async def repeat_left_hold(page, advance):
     await expect(left.get_by_text("Stopped · 0:01")).to_be_visible()
 
 
-async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
-    base = browser_app["base_url"]
+def add_timed_exercises(browser_app, *, cardio_first):
     workout = browser_app["workout_id"]
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
@@ -55,7 +61,7 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
                 WorkoutExercise(
                     workout_id=workout,
                     exercise_id=hold.id,
-                    position=3,
+                    position=4 if cardio_first else 3,
                     sets=1,
                     reps=None,
                     seconds=2,
@@ -65,7 +71,7 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
                 WorkoutExercise(
                     workout_id=workout,
                     exercise_id=walk.id,
-                    position=4,
+                    position=3 if cardio_first else 4,
                     sets=None,
                     reps=None,
                     targets={"distance": 2},
@@ -74,6 +80,42 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
         )
         db.commit()
     engine.dispose()
+
+
+@pytest.mark.parametrize("browser_app", ["cardio-first"], indirect=True)
+async def test_running_timer_keeps_focus_when_later_hold_pauses(browser, browser_app):
+    add_timed_exercises(browser_app, cardio_first=True)
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    await page.goto(f"{base}/sessions/{browser_app['active_session_id']}")
+    await discard_workout(page)
+    await expect(page).to_have_url(f"{base}/sessions")
+    await page.goto(
+        f"{base}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
+    )
+    await start_workout(page.get_by_role("button", name="Start"))
+    hold = bench_hold(page)
+    walk = page.locator('[data-exercise-card][data-name="Planning Outdoor Walk"]')
+    await jump_to(hold)
+    await hold.get_by_role("button", name="Start hold").press("Enter")
+    await expect(hold.get_by_role("button", name="Pause hold")).to_be_focused()
+    await jump_to(walk)
+    await walk.get_by_role("button", name="Start timer").press("Enter")
+    await expect(walk.get_by_role("button", name="Pause timer")).to_be_focused()
+    await page.reload()
+    await expect(walk.get_by_role("button", name="Pause timer")).to_be_visible()
+    await jump_to(hold)
+    await hold.get_by_role("button", name="Resume hold").press("Enter")
+    await expect(hold.get_by_role("button", name="Pause hold")).to_be_focused()
+    await page.reload()
+    await expect(hold.get_by_role("button", name="Pause hold")).to_be_visible()
+    await page.close()
+
+
+async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
+    base = browser_app["base_url"]
+    workout = browser_app["workout_id"]
+    add_timed_exercises(browser_app, cardio_first=False)
     context = await browser.new_context(
         viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True
     )
@@ -95,9 +137,7 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
         [dict(name="session", value=browser_app["session_cookie"], url=base)]
     )
     await page.goto(f"{base}/sessions/{browser_app['active_session_id']}")
-    page.once("dialog", lambda dialog: dialog.accept())
-    await review_workout(page)
-    await page.get_by_role("button", name="Abandon").click()
+    await discard_workout(page)
     await expect(page).to_have_url(f"{base}/sessions")
     await page.goto(f"{base}/programs/{browser_app['program_id']}/workouts/{workout}")
     # The session's own start timestamp must match the paused browser clock.
@@ -112,8 +152,17 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     go_left = hold.get_by_role("button", name="Go to set 1 Left")
     go_right = hold.get_by_role("button", name="Go to set 1 Right")
     await jump_to(hold)
-    prep = left.get_by_label("Preparation")
+    prep = left.get_by_label("Preparation (seconds)", exact=True)
+    await expect(prep).to_be_hidden()
+    await expect(left.locator("[data-timer-clock] strong")).to_have_text("00:00")
+    await expect(hold.locator(".target-line")).to_contain_text("1 × 2s")
+    adjust = left.get_by_role("button", name="Adjust hold preparation")
+    await adjust.press("Enter")
+    await expect(prep).to_be_focused()
     await expect(prep).to_have_value("3")
+    await prep.fill("-1")
+    await adjust.click()
+    await expect(prep).to_be_focused()
     await page.evaluate("""() => {
               window.cues = [];
               navigator.vibrate = () => window.cues.push("vibrate");
@@ -136,15 +185,18 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await prep.fill("1")
     options = page.get_by_role("button", name="Workout options")
     await options.click()
+    await page.get_by_role("button", name="Training preferences").click()
     cues = page.get_by_label("Sound and vibration cues")
     await expect(cues).not_to_be_checked(timeout=1500)
     await cues.check()
     await page.get_by_label("Default hold preparation").select_option("5")
     await page.get_by_text("Save timer settings").click()
     await expect(page.get_by_text("Timer settings saved")).to_be_visible()
-    await page.get_by_role("dialog").get_by_text("Keep training").click()
+    await page.get_by_role("dialog").get_by_role("button", name="Close").click()
     await expect(prep).to_have_value("1")
-    await expect(right.get_by_label("Preparation")).to_have_value("5")
+    await expect(right.get_by_label("Preparation (seconds)", exact=True)).to_have_value(
+        "5"
+    )
     await expect(elapsed).to_have_text("00:03")
     await left.get_by_text("Start hold").click()
     await expect(left.get_by_text("Preparing · 0:01")).to_be_visible()
@@ -153,7 +205,7 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await expect(left.get_by_text("Hold · 0:02")).to_be_visible()
     await options.click()
     await page.get_by_text("Switch to light mode").last.click()
-    await page.get_by_role("dialog").get_by_text("Keep training").click()
+    await page.get_by_role("dialog").get_by_role("button", name="Close").click()
     await advance(3)
     await expect(left.get_by_text("Overtime · +0:01")).to_be_visible()
     assert sorted(await page.evaluate("window.cues")) == [
@@ -165,6 +217,11 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await left.get_by_text("Pause hold").click()
     clock = left.locator("[data-timer-clock]")
     await expect(clock).to_contain_text("Paused")
+    await page.locator("#finish-form button").click()
+    await expect(page.locator("#session-end [data-unsaved]")).to_contain_text(
+        "paused timers"
+    )
+    await page.get_by_role("button", name="Keep training").click()
     frozen = await clock.text_content()
     await page.add_init_script(
         "window.AudioContext = undefined; navigator.vibrate = undefined"
@@ -173,7 +230,9 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await expect(clock).to_have_text(frozen)
     await expect(page.locator("html")).to_have_class(re.compile("light"))
     await expect(elapsed).to_have_text("00:07")
-    await expect(right.get_by_label("Preparation")).to_have_value("5")
+    await expect(right.get_by_label("Preparation (seconds)", exact=True)).to_have_value(
+        "5"
+    )
     await page.get_by_role("button", name="Show hold").click()
     await expect(left.get_by_text("Resume hold")).to_be_focused()
     await advance(2)
@@ -202,20 +261,22 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await expect(right.get_by_text("Preparing · 0:05")).to_be_visible()
     await advance(8)
     await expect(right.get_by_text("Overtime · +0:01")).to_be_visible()
-    await page.get_by_role("button", name="Finish Workout").last.click()
+    await confirm_finish(page)
     dialog = page.get_by_role("dialog")
     await expect(dialog).to_contain_text("Right")
     await expect(dialog.get_by_text("Record duration and finish")).to_be_hidden()
     await dialog.get_by_role("button", name="Keep training").click()
     await go_left.click()
-    await page.get_by_role("button", name="Timer running · Bench hold").click()
+    resume = page.get_by_role("button", name="Timer running · Bench hold")
+    await expect(resume.locator("svg")).to_be_visible()
+    await resume.click()
     await expect(right.get_by_text("Overtime · +0:01")).to_be_visible()
     await go_left.click()
     await left.get_by_text("Stop hold").click()
     seconds = left.locator("[name=duration_seconds]")
     await expect(seconds).to_have_value(re.compile("[1-9]\\d*"))
     assert int(await seconds.input_value()) == 3
-    await expect(left.get_by_text("Rest ·", exact=False)).to_be_hidden()
+    await expect(page.locator("#rest-actions b")).to_be_hidden()
     await repeat_left_hold(stale, advance)
     await jump_to(walk_card)
     await page.get_by_text("Resume timer").click()
@@ -259,12 +320,13 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await expect(page.locator("#rest-actions")).to_be_visible()
     await jump_to(hold)
     await go_left.click()
-    await expect(left.get_by_text("Rest ·", exact=False)).to_be_visible()
+    await expect(page.locator("#rest-actions b")).to_be_visible()
     await expect(seconds).to_have_value("8")
-    await expect(left.locator("[name=weight_kg]")).to_have_value("12.0")
+    await expect(left.locator("[name=weight_kg]")).to_have_value("12")
     await expect(left.get_by_text("Partial")).to_be_visible()
-    rest = left.locator("[data-rest]")
-    await expect(rest).not_to_have_text("Rest · 0:30")
+    rest = page.locator("#rest-actions b")
+    await expect(rest).to_have_css("font-size", "20px")
+    await expect(rest).not_to_have_text("00:30")
     await page.locator("#log-effort").click()
     await seconds.fill("9")
     await page.locator("#log-effort").click()
@@ -273,13 +335,16 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await jump_to(hold)
     await go_left.click()
     await expect(rest).to_be_visible()
-    await expect(rest).not_to_have_text("Rest · 0:30")
+    await expect(rest).not_to_have_text("00:30")
     await expect(seconds).to_have_value("9")
-    await page.get_by_role("button", name="Finish Workout").last.click()
+    await page.locator("#finish-form button").click()
+    await expect(page.locator("#session-end [data-holds]")).to_have_text("00:09")
+    await page.get_by_role("button", name="Keep training").click()
+    await confirm_finish(page)
     await dialog.get_by_text("Discard timer and finish").click()
     await expect(
-        page.locator(".card-stack").get_by_text("9 seconds", exact=False)
+        page.locator(".result-list").get_by_text("9 seconds", exact=False)
     ).to_have_count(1)
-    await expect(page.locator(".card-stack")).to_contain_text(
-        re.compile(r"Left\s+12(?:\.0)?\s*kg\s*×\s*9\s+seconds")
+    await expect(page.locator(".result-list")).to_contain_text(
+        re.compile(r"Left\s+12(?:\.0)?\s*kg\s*·\s*9\s+seconds")
     )

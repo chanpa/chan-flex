@@ -4,7 +4,7 @@
 {% block content %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% from "exercises/_navigation.html" import query_suffix with context %}
-    {% from "components/catalog_card.html" import exercise_art %}
+    {% from "components/catalog_card.html" import tile, exercise_art, exercise_focus, exercise_facts %}
     {% set destination = "Exercises" %}
     {% with query_suffix="" if archived else query_suffix %}
         {% include "programs/_navigation.html" %}
@@ -20,66 +20,14 @@
     {% if exercises %}
         <div class="library-grid">
             {% for exercise in exercises %}
+                {% set badge = "Archived" if archived else "Published" if exercise.id in published_ids else "Personal" %}
                 <a
+                    class="tile-link"
                     id="item-{{ exercise.id }}"
                     href="/exercises/{{ exercise.id }}{{ query_suffix }}"
-                    class="library-card group"
+                    {% if exercise.description %}title="{{ exercise.description }}"{% endif %}
                 >
-                    <div class="library-art">
-                        {{ exercise_art(exercise,muscle_palette) }}
-                    </div>
-                    <div class="flex gap-2 flex-wrap">
-                        {% if exercise.is_archived %}
-                            <span class="tag text-muted">Archived</span>
-                        {% endif %}
-                        {% if exercise.exercise_type.value == "cardio" %}
-                            <span
-                                class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
-                                >cardio</span
-                            >
-                            <span
-                                class="tag text-muted border border-theme px-2 py-0.5"
-                                >{{ activity_labels[exercise.activity_type.value] if exercise.activity_type else "Activity not set" }}</span
-                            >
-                        {% else %}
-                            <span
-                                class="tag accent-text border accent-border bg-[var(--accent-dim)] px-2 py-0.5"
-                                >{{ exercise.category.value if exercise.category else "strength" }}</span
-                            >
-                        {% endif %}
-                        {% if exercise.equipment %}
-                            <span
-                                class="tag text-muted border border-theme px-2 py-0.5"
-                                >{{ exercise.equipment.value | replace("_", " ") }}</span
-                            >
-                        {% endif %}
-                    </div>
-                    <h2
-                        class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2 sm:mb-3"
-                    >
-                        {{ exercise.name }}{% if exercise.public_author %}
-                            · By {{ exercise.public_author }}
-                        {% endif %}
-                    </h2>
-                    {% if exercise.description %}
-                        <p
-                            class="text-muted text-sm leading-relaxed mb-3 sm:mb-4 line-clamp-2"
-                        >
-                            {{ exercise.description }}
-                        </p>
-                    {% endif %}
-                    <div class="flex flex-wrap gap-1.5 mt-auto">
-                        {% for m in exercise.muscles %}{% if m.role.value == "primary" %}
-                            <span class="tag bg-elevated px-2 py-0.5"
-                                >{{ m.muscle.value | replace("_", " ") }}</span
-                            >
-                        {% endif %}{% endfor %}
-                        {% for m in exercise.muscles %}{% if m.role.value == "secondary" %}
-                            <span class="tag text-muted px-2 py-0.5"
-                                >{{ m.muscle.value | replace("_", " ") }}</span
-                            >
-                        {% endif %}{% endfor %}
-                    </div>
+                    {{ tile(exercise.name,badge,exercise_focus(exercise),exercise_facts(exercise),art=exercise_art(exercise,muscle_palette)) }}
                 </a>
             {% endfor %}
         </div>

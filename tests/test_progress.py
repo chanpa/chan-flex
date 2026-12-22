@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
@@ -94,20 +95,329 @@ async def cardio_training(db_session, user, workout_with_exercise):
     return sessions
 
 
+def test_progress_scales_keep_intervals_even_and_labels_readable():
+    from app.services.progress_charts import bar_scale
+
+    for peak, ticks in [
+        (4, ["0", "1", "2", "3", "4"]),
+        (5, ["0", "2", "4", "6"]),
+        (11, ["0", "3", "6", "9", "12"]),
+    ]:
+        chart = bar_scale([None, 0, peak], "sessions")
+        assert chart["chart_ticks"] == ticks
+        assert chart["chart_top"] == int(ticks[-1])
+    assert bar_scale([0.125], "cardio_distance")["chart_ticks"] == [
+        "0",
+        "0.04",
+        "0.08",
+        "0.12",
+        "0.16",
+    ]
+    assert bar_scale([100_600.5], "volume")["chart_ticks"] == [
+        "0",
+        "30k",
+        "60k",
+        "90k",
+        "120k",
+    ]
+
+
+async def test_large_fractional_volume_and_compact_cardio_totals(
+    anonymous_client, login_as, db_session, user, workout_with_exercise, cardio_training
+):
+    """Large loads must keep their fractions across Overview and plan totals."""
+    login_as(anonymous_client, user.id)
+    db_session.add(
+        SessionSet(
+            session_id=cardio_training[2].id,
+            workout_exercise_id=workout_with_exercise["workout_exercise"].id,
+            set_number=2,
+            completed=True,
+            weight_kg=200.5,
+            reps_completed=501,
+        )
+    )
+    await db_session.refresh(cardio_training[2], ["cardio_results"])
+    cardio = cardio_training[2].cardio_results[0]
+    cardio.duration_seconds = 4317
+    cardio.measurements = {"distance": 2, "calories": 1289}
+    await db_session.commit()
+    for path in ("/progress", "/progress/workouts", "/progress/programs"):
+        page = await anonymous_client.get(path + "?range=all")
+        assert page.status_code == 200
+        html = compact_html(page.text)
+        assert "100,600.5 kg" in html
+        assert "1,339 kcal" in html
+        if path == "/progress":
+            assert "1h 37m" in html
+
+
+@freeze_time("2026-03-19 10:00", real_asyncio=True)
+async def test_short_sessions_keep_elapsed_time_and_fractional_loads_until_display(
+    anonymous_client, login_as, db_session, user, workout_with_exercise
+):
+    login_as(anonymous_client, user.id)
+    occurrence = workout_with_exercise["workout_exercise"]
+    for day in (17, 18):
+        start = datetime(2026, 3, day, 9)
+        db_session.add(
+            WorkoutSession(
+                user_id=user.id,
+                workout_id=occurrence.workout_id,
+                started_at=start,
+                finished_at=start + timedelta(seconds=45),
+                sets=[
+                    SessionSet(
+                        workout_exercise_id=occurrence.id,
+                        set_number=1,
+                        completed=True,
+                        reps_completed=1,
+                        weight_kg=0.125,
+                    )
+                ],
+            )
+        )
+    await db_session.commit()
+
+    dashboard = compact_html((await anonymous_client.get("/")).text)
+    week = dashboard.split('class="week-totals"')[1].split("</div>")[0]
+    assert "2 min" in week
+    assert "0.25 kg" in week
+    for path, measure in (
+        ("/progress", "duration"),
+        ("/progress/workouts", "duration"),
+        ("/progress/programs", "time"),
+    ):
+        day = await anonymous_client.get(
+            f"{path}?range=custom&start=2026-03-18&end=2026-03-18&metric={measure}"
+        )
+        html = compact_html(day.text)
+        assert 'aria-label="Training time · 45s"' in html
+        for label in ("Training time", "Volume"):
+            card = html.split(f'aria-label="{label} · ')[1].split("</article>")[0]
+            assert "No change" in card
+        assert ": 0:45</title>" in html
+        assert "<td>0:45</td>" in html
+        total = await anonymous_client.get(f"{path}?range=all&metric={measure}")
+        summary = compact_html(total.text)
+        assert 'aria-label="Training time · 2 min"' in summary
+        assert 'aria-label="Volume · 0.25 kg"' in summary
+
+        one_day = await anonymous_client.get(
+            f"{path}?range=custom&start=2026-03-18&end=2026-03-18&metric=volume"
+        )
+        volume = compact_html(one_day.text)
+        assert 'aria-label="Volume · 0.125 kg"' in volume
+        assert ": 0.125 kg</title>" in volume
+        assert "<td>0.125 kg</td>" in volume
+
+
+@pytest.mark.parametrize(
+    ("seconds", "weight", "elapsed_delta", "volume_delta"),
+    [(51, 15, "+6.3%", "−6.3%"), (96, 176, "+100%", "+1,000%")],
+)
+async def test_progress_percentages_use_one_decimal_and_trim_trailing_zero(
+    client,
+    db_session,
+    user,
+    workout_with_exercise,
+    seconds,
+    weight,
+    elapsed_delta,
+    volume_delta,
+):
+    occurrence = workout_with_exercise["workout_exercise"]
+    for day, duration, load in [(17, 48, 16), (18, seconds, weight)]:
+        start = datetime(2026, 3, day, 9)
+        db_session.add(
+            WorkoutSession(
+                user_id=user.id,
+                workout_id=occurrence.workout_id,
+                started_at=start,
+                finished_at=start + timedelta(seconds=duration),
+                sets=[
+                    SessionSet(
+                        workout_exercise_id=occurrence.id,
+                        set_number=1,
+                        completed=True,
+                        reps_completed=1,
+                        weight_kg=load,
+                    )
+                ],
+            )
+        )
+    await db_session.commit()
+    for path in ("/progress", "/progress/workouts", "/progress/programs"):
+        page = await client.get(f"{path}?range=custom&start=2026-03-18&end=2026-03-18")
+        html = compact_html(page.text)
+        for label, change in (
+            ("Training time", elapsed_delta),
+            ("Volume", volume_delta),
+        ):
+            card = html.split(f'aria-label="{label} · ')[1].split("</article>")[0]
+            assert change in card
+
+
+async def test_overview_announces_a_cardio_duration_decrease_once(
+    client, db_session, cardio_training
+):
+    await db_session.refresh(cardio_training[0], ["cardio_results"])
+    cardio_training[0].cardio_results[0].duration_seconds = 1230
+    await db_session.commit()
+
+    response = await client.get(
+        "/progress?range=custom&start=2026-03-09&end=2026-03-09"
+    )
+    assert "20:00 · −0:30 vs. 20:30" in compact_html(response.text)
+
+
+async def test_plan_progress_opens_on_my_latest_qualifying_session(
+    anonymous_client, login_as, db_session, user, workout_with_exercise, cardio_training
+):
+    earlier = WorkoutExercise(
+        exercise=workout_with_exercise["exercise"],
+        position=1,
+        workout=Workout(name="Lifts", program=Program(name="Base", user=user)),
+    )
+    unused = Workout(name="Intervals", program=Program(name="Aerobic", user=user))
+    other = User(google_id="another", email="another@example.test")
+    # Put the Active Session on the older Workout.
+    await db_session.delete(cardio_training[-1])
+    db_session.add_all([earlier, unused, other])
+    await db_session.flush()
+    for owner, day, completed in (
+        (user, 7, True),
+        (user, 10, False),
+        (other, 11, True),
+        (user, None, True),
+    ):
+        db_session.add(
+            WorkoutSession(
+                user_id=owner.id,
+                workout_id=earlier.workout_id,
+                started_at=datetime(2026, 3, day or 12, 9),
+                finished_at=datetime(2026, 3, day, 10) if day else None,
+                sets=[
+                    SessionSet(
+                        workout_exercise_id=earlier.id,
+                        set_number=1,
+                        completed=completed,
+                        reps_completed=5,
+                        weight_kg=10,
+                    )
+                ],
+            )
+        )
+    await db_session.commit()
+
+    with freeze_time("2026-03-12 12:00", real_asyncio=True):
+        login_as(anonymous_client, user.id)
+        for kind, older, remaining, count in (
+            ("workout", earlier.workout, unused, "3 qualifying attempts"),
+            (
+                "program",
+                earlier.workout.program,
+                unused.program,
+                "3 qualifying sessions",
+            ),
+        ):
+            current = workout_with_exercise[kind]
+            path = f"/progress/{kind}s"
+            response = await anonymous_client.get(path)
+            assert response.status_code == 200
+            page = compact_html(response.text)
+            assert f'<h2 id="{kind}-progress-title">{current.name}</h2>' in page
+            assert count in page
+            assert 'id="chart-view"' in page
+            picker = page.split('class="progress-options"')[1].split("</dialog>")[0]
+            assert (
+                picker.index(current.id)
+                < picker.index(older.id)
+                < picker.index(remaining.id)
+            )
+            explicit = await anonymous_client.get(
+                path, params={f"{kind}_id": remaining.id}
+            )
+            assert (
+                f'<h2 id="{kind}-progress-title">{remaining.name}</h2>'
+                in compact_html(explicit.text)
+            )
+            assert "No qualifying Finished Sessions" in explicit.text
+
+
+async def test_plan_progress_without_history(client, db_session, user):
+    for kind in ("Workout", "Program"):
+        page = await client.get(f"/progress/{kind.lower()}s")
+        assert f"Create a {kind}" in page.text
+
+    for name in ("Zumba", "Aerobics"):
+        db_session.add(Workout(name=name, program=Program(name=name, user=user)))
+    await db_session.commit()
+    for kind in ("workout", "program"):
+        page = await client.get(f"/progress/{kind}s")
+        assert f'<h2 id="{kind}-progress-title">Aerobics</h2>' in compact_html(
+            page.text
+        )
+        assert "No qualifying Finished Sessions" in page.text
+
+
+@freeze_time("2026-03-19 10:00:00", real_asyncio=True)
+async def test_progress_picker_shows_active_program_week(
+    anonymous_client, login_as, db_session, user
+):
+    login_as(anonymous_client, user.id)
+    plan = Program(user=user, name="Strength", duration_weeks=12)
+    db_session.add(
+        ProgramRun(program=plan, started_on=datetime(2026, 3, 1), paused_days=7)
+    )
+    await db_session.commit()
+    page = await anonymous_client.get("/progress/programs")
+    assert page.status_code == 200
+    assert "Week 2 of 12" in " ".join(page.text.split())
+
+
+@pytest.mark.parametrize("status", ["paused", "unfollowed", "archived"])
+async def test_program_progress_prefers_a_followed_unpaused_program(
+    db_session, user, workout_with_exercise, cardio_training, status
+):
+    recent = workout_with_exercise["program"]
+    recent.is_archived = status == "archived"
+    recent.following_paused = status == "unfollowed"
+    if status == "paused":
+        db_session.add(ProgramRun(program=recent, paused_on=date(2026, 3, 10)))
+    current = Program(user=user, name="Strength")
+    db_session.add(current)
+    await db_session.commit()
+
+    progress = await ProgressService(db_session).get_program_progress(user.id)
+    assert progress["program"] == current
+    assert progress["programs"] == [current, recent]
+
+
 async def test_dashboard_leaves_old_sets_and_cardio_results_unloaded(
     anonymous_client, login_as, db_session, user, cardio_training
 ):
     old_mixed = cardio_training[2]
-    # Keep the old mixed session off the recent sessions card.
-    for day in (1, 2, 3):
-        db_session.add(
-            WorkoutSession(
-                user_id=user.id,
-                workout_id=old_mixed.workout_id,
-                started_at=datetime(2028, 1, day, 9),
-                finished_at=datetime(2028, 1, day, 10),
-            )
+    # A new swim needs the earlier swim as a baseline, but not the old run.
+    swim = cardio_training[1].prescription
+    for day in (1, 2, 3, 4):
+        recent = WorkoutSession(
+            user_id=user.id,
+            workout_id=old_mixed.workout_id,
+            started_at=datetime(2028, 1, day, 9),
+            finished_at=datetime(2028, 1, day, 10),
         )
+        if day == 1:
+            recent.prescription = swim
+            recent.cardio_results = [
+                CardioResult(
+                    workout_exercise_id=swim[0]["workout_exercise_id"],
+                    duration_seconds=1000,
+                    measurements={},
+                    completed_at=recent.finished_at,
+                )
+            ]
+        db_session.add(recent)
     await db_session.commit()
     db_session.expunge_all()
     loaded = []
@@ -120,12 +430,41 @@ async def test_dashboard_leaves_old_sets_and_cardio_results_unloaded(
         ):
             loaded.append(type(row).__name__)
 
-    with freeze_time("2028-01-04", real_asyncio=True):
+    with freeze_time("2028-01-04 15:00:00", real_asyncio=True):
         login_as(anonymous_client, user.id)
         dashboard = await anonymous_client.get("/")
     assert dashboard.status_code == 200
     assert "Tuesday, January 4, 2028: 0 sessions" in dashboard.text
+    assert dashboard.text.count('class="history-star"') == 1
     assert loaded == []
+
+
+async def test_dashboard_counts_records_from_a_single_completed_side(
+    client, db_session, workout_with_exercise
+):
+    option = workout_with_exercise["workout_exercise"]
+    option.side = "separate"
+    option.sets = 1
+    await db_session.commit()
+    workout = workout_with_exercise["workout"]
+    start = f"/programs/{workout.program_id}/workouts/{workout.id}/start"
+    for reps in (4, 6):
+        url = (await client.post(start)).headers["location"]
+        session = (await client.get(url)).text
+        left, _ = re.findall(r'data-set-url="([^"]+)"', session)
+        assert (
+            await client.post(left + "/log", data={"reps_completed": reps})
+        ).is_success
+        assert (await client.post(url + "/finish")).status_code == 303
+
+    for path in ("/sessions", "/"):
+        page = (await client.get(path)).text
+        if path == "/":
+            page = page.split('aria-label="Recent Sessions"')[1].split("</section>")[0]
+        assert page.count('class="history-star"') == 1
+        latest = page.split(f'href="{url}"', 1)[1].split("</a>", 1)[0]
+        assert 'class="history-star"' in latest
+        assert "0 sets completed" in latest
 
 
 async def test_calendar_reads_only_qualifying_finishes_in_the_local_year(
@@ -352,9 +691,37 @@ async def test_overview_counts_only_owned_finished_sessions_with_a_completed_set
     )
 
     assert overview["total_sessions"] == 1
-    assert overview["buckets"] == [
-        {"start": date(2026, 3, 2), "end": date(2026, 3, 8), "count": 1}
-    ]
+    (period,) = overview["buckets"]
+    assert period["start"] == date(2026, 3, 2)
+    assert period["end"] == date(2026, 3, 8)
+    assert period["count"] == period["values"]["sessions"] == 1
+    assert period["values"]["duration"] == 60
+    assert period["values"]["sets"] == 1
+    assert period["values"]["volume"] is None
+
+
+async def test_daily_overview_measures_preserve_recorded_zeros_and_gaps(
+    db_session, user, cardio_training
+):
+    overview = await ProgressService(db_session).get_overview(
+        user.id,
+        range_key="custom",
+        start_date=date(2026, 3, 8),
+        end_date=date(2026, 3, 10),
+        bucket="daily",
+        metric="cardio_calories",
+        timezone_name="Europe/Helsinki",
+    )
+    assert overview["metric"] == "cardio_calories"
+    days = overview["buckets"]
+    assert all(day["start"] == day["end"] for day in days)
+    values = [day["values"] for day in days]
+    assert [row["sessions"] for row in values] == [1, 2, 0]
+    assert [row["cardio_calories"] for row in values] == [0, 50, None]
+    assert [row["volume"] for row in values] == [None, 150, 0]
+    assert [row["cardio_distance"] for row in values] == [1, 2.75, None]
+    assert overview["sparklines"]["sessions"] == [(0, 12), (34, 0), (68, 24)]
+    assert overview["sparklines"]["volume"] == [None, (34, 0), (68, 24)]
 
 
 @pytest.mark.asyncio
@@ -447,7 +814,7 @@ async def test_progress_page_is_signed_in_and_keeps_filter_selection(client, app
     assert "Finish a session with at least one logged set" in compact_html(
         response.text
     )
-    assert 'hx-push-url="true"' in compact_html(response.text)
+    assert 'hx-push-url="true"' not in compact_html(response.text)
     assert 'hx-target="#progress-view"' in compact_html(response.text)
 
     partial = await client.get(

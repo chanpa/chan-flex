@@ -122,9 +122,10 @@ async def list_exercises(
     if personal:
         filters.search = filters.search.strip() if filters.search else None
         filters.source = None
-        filters.isometric = False
+        filters.isometric = None
         filters.body_area = filters.tendon = None
-    exercises, total = await ExerciseRepository(db).get_all(
+    repo = ExerciseRepository(db)
+    exercises, total = await repo.get_all(
         filters,
         owner_id=current_user.id if personal else None,
         archived=personal and archived,
@@ -133,10 +134,16 @@ async def list_exercises(
     )
     if not personal and request.query_params.get("count_only") == "true":
         return JSONResponse({"count": total})
+    published_ids = set()
+    if personal and not archived and exercises:
+        published_ids = await repo.published_source_ids(
+            current_user.id, [exercise.id for exercise in exercises]
+        )
     return render(
         request=request,
         template="exercises/list.html" if personal else "exercises/discover.html",
         context={
+            "published_ids": published_ids,
             "saved_ids": set()
             if personal
             else set(
@@ -194,29 +201,10 @@ async def search_exercises(
         )
         return {
             "total": total,
-            "items": [
-                {
-                    **_picker_option(ex),
-                    "colors": {
-                        m.muscle.value: MUSCLE_ROLE_COLORS[m.role] for m in ex.muscles
-                    },
-                }
-                for ex in matches
-            ],
+            "items": [workout_exercise_selection(ex, thumbnail=True) for ex in matches],
         }
     exercises = await repo.quick_matches(filters, current_user.id)
-    return [_picker_option(e) for e in exercises]
-
-
-def _picker_option(exercise: Exercise) -> dict:
-    return {
-        **workout_exercise_selection(exercise),
-        "equipment": exercise.equipment.value if exercise.equipment else None,
-        "category": exercise.category.value if exercise.category else None,
-        "activity_type": exercise.activity_type.value
-        if exercise.activity_type
-        else None,
-    }
+    return [workout_exercise_selection(ex) for ex in exercises]
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -533,7 +521,7 @@ async def create_exercise(
         return render(
             request=request,
             template="exercises/_selected.html",
-            context={"selection": _picker_option(exercise)},
+            context={"selection": workout_exercise_selection(exercise, thumbnail=True)},
             current_user=current_user,
         )
     if workout_id:

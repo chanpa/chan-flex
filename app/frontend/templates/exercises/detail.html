@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% from "components/choice_sheet.html" import confirm_action %}
+{% from "components/icon.html" import icon %}
 {% block title %}{{ exercise.name }} — ChanFlex{% endblock %}
 
 {% block content %}
@@ -11,9 +13,9 @@
             {{ breadcrumb(exercise.name) }}
             <a
                 href="#edit-exercise"
-                class="accent-text font-bold shrink-0"
+                class="plan-link"
                 onclick="document.getElementById('edit-exercise').open = true"
-                >Edit Exercise</a
+                >{{ icon("pen",16) }} Edit Exercise</a
             >
         </div>
     {% endif %}
@@ -29,33 +31,30 @@
                 </h1>
             {% else %}
                 <div>
-                    <p class="tag accent-text">
-                        {{ exercise.exercise_type.value | title }} ·
+                    <p class="tag accent-text flex gap-2 items-center">
+                        {{ icon("pulse" if cardio else "lift",16) }}
+                        {{ exercise.exercise_type.value | title }}
+                        ·
                         <span>Private</span>
                     </p>
                     <h1 id="preview-title">{{ exercise.name }}</h1>
                 </div>
             {% endif %}
-            <button type="button" aria-label="Close" data-close>×</button>
+            <button type="button" aria-label="Close" data-close>
+                {{ icon("close",18) }}
+            </button>
         </div>
         <div class="preview-body wrap-anywhere">
             {% if exercise.is_shared %}
                 {{ breadcrumb(exercise.name) }}
             {% endif %}
             {% if cardio %}
-                <div class="border border-theme bg-elevated p-4 sm:p-6">
-                    <h2
-                        class="display font-bold text-lg sm:text-xl uppercase mb-4 text-muted border-b border-subtle pb-3"
-                    >
-                        Supported measurements
-                    </h2>
+                <div class="exercise-measurements">
+                    <h2>{{ icon("pulse") }} Supported measurements</h2>
                     {% if supported_measurements %}
                         <div class="flex flex-wrap gap-1.5">
                             {% for measurement in supported_measurements %}
-                                <span
-                                    class="tag border border-theme bg-elevated px-2.5 py-1"
-                                    >{{ measurement }}</span
-                                >
+                                <span>{{ measurement }}</span>
                             {% endfor %}
                         </div>
                     {% else %}
@@ -72,27 +71,28 @@
                 {% endwith %}
             {% endif %}
             {% if exercise.is_shared %}
-                <div
-                    class="flex items-center justify-between flex-wrap gap-3 my-4"
-                >
-                    <div>
-                        <span class="font-bold"
-                            >{{ 'Official' if not exercise.created_by else 'Community' }}</span
-                        >
-                        {% if exercise.official_key %}· Chan Flex{% endif %}
-                        {% if exercise.public_author %}
-                            <p class="text-muted">
-                                By {{ exercise.public_author }} · Revision
-                                {{ exercise.revisions|length }}
-                            </p>
-                        {% endif %}
+                <div class="preview-author flex-wrap">
+                    <div class="preview-credit">
+                        {{ icon("pulse" if exercise.created_by else "medal",16) }}
+                        <div>
+                            <span
+                                >{{ 'Official' if not exercise.created_by else 'Community' }}</span
+                            >
+                            {% if exercise.official_key %}· Chan Flex{% endif %}
+                            {% if exercise.public_author %}
+                                <p class="text-muted">
+                                    By {{ exercise.public_author }} · Revision
+                                    {{ exercise.revisions|length }}
+                                </p>
+                            {% endif %}
+                        </div>
                     </div>
                     {% if not uninstalled %}
                         {% if exercise.created_by == current_user.id and exercise.source_id %}
                             <a
                                 class="btn-ghost inline-flex mb-4"
                                 href="/exercises/{{ exercise.source_id }}{{ '?from_published=true' if from_published else '' }}"
-                                >Open your Exercise</a
+                                >{{ icon("Library",16) }} Open your Exercise</a
                             >
                         {% endif %}
                         {% if exercise.created_by != current_user.id or saved %}
@@ -105,9 +105,7 @@
                                     class="preview-bookmark"
                                     aria-pressed="{{ 'true' if saved else 'false' }}"
                                 >
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M5 3h14v18l-7-5-7 5z" />
-                                    </svg>
+                                    {{ icon("save") }}
                                     <span class="sr-only">
                                         {{ 'Remove from Saved' if saved else 'Save Exercise' }}</span
                                     >
@@ -121,7 +119,7 @@
                     {% endif %}
                 </div>
             {% endif %}
-            <p class="flex flex-wrap gap-2 font-bold my-2 accent-text">
+            <p class="flex flex-wrap gap-x-1 mb-3 accent-text">
                 {% if cardio %}
                     <span class="capitalize">cardio</span> ·
                     <span class="text-muted">Activity type</span>
@@ -139,22 +137,21 @@
                     >{{ exercise.equipment.value|replace("_"," ")|title if exercise.equipment else "No equipment" }}</span
                 >
             </p>
-            {% if exercise.is_shared and not uninstalled %}
-                <a
-                    class="inline-flex accent-text font-bold mb-3"
-                    href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fdiscover%2Fexercises%2F{{ exercise.id }}"
-                    >Track personal progress</a
-                >
-            {% endif %}
-            <p class="mb-3 text-muted">
-                <strong>Required equipment</strong> · {{ requirements_label }}
-            </p>
             {% if exercise.description %}
                 <p class="text-muted leading-relaxed mb-3">
                     {{ exercise.description }}
                 </p>
             {% endif %}
-
+            {% if exercise.is_shared and not uninstalled %}
+                <a
+                    class="plan-link mb-3"
+                    href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fdiscover%2Fexercises%2F{{ exercise.id }}"
+                    >{{ icon("Progress",17) }} Track personal progress</a
+                >
+            {% endif %}
+            <p class="mb-3 text-muted">
+                <strong>Required equipment</strong> · {{ requirements_label }}
+            </p>
             {% if exercise.instructions %}
                 <div class="mb-3">
                     <h2 class="font-bold mb-2">Instructions</h2>
@@ -176,7 +173,7 @@
                     target="_blank"
                     rel="noopener"
                     class="btn-ghost inline-flex items-center gap-2"
-                    >▶ Watch Demo</a
+                    >{{ icon("play",17) }} Watch Demo</a
                 >
             {% endif %}
             {% if not exercise.is_shared %}
@@ -189,17 +186,33 @@
                     class="btn-primary"
                     aria-label="Track personal progress"
                     href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fexercises%2F{{ exercise.id }}"
-                    >View progress</a
+                    >{{ icon("Progress",17) }} View progress</a
                 >
-                <form
-                    method="post"
-                    action="/exercises/{{ exercise.id }}/{{ 'restore' if exercise.is_archived else 'archive' }}{{ query_suffix }}"
-                >
-                    <button class="btn-ghost rounded-full" type="submit">
-                        {{ "Restore" if exercise.is_archived else "Archive" }}
-                        Exercise
+                {% if exercise.is_archived %}
+                    <form
+                        method="post"
+                        action="/exercises/{{ exercise.id }}/restore{{ query_suffix }}"
+                    >
+                        <button class="btn-ghost rounded-full" type="submit">
+                            {{ icon("repeat",16) }} Restore Exercise
+                        </button>
+                    </form>
+                {% else %}
+                    <button
+                        class="btn-ghost rounded-full"
+                        type="button"
+                        aria-haspopup="dialog"
+                        onclick="this.closest('.preview-actions').querySelector('dialog').showModal()"
+                    >
+                        {{ icon("Library",16) }} Archive Exercise
                     </button>
-                </form>
+                    {% call confirm_action("archive-exercise","Archive exercise?", "/exercises/" ~ exercise.id ~ "/archive" ~ query_suffix,"Archive") %}
+                        {{ exercise.name }}
+                        will no longer appear in the picker. Existing workouts
+                        and results stay as they are. You can restore it in
+                        Library.
+                    {% endcall %}
+                {% endif %}
             {% endif %}
             {% if exercise.is_shared and not uninstalled and not (exercise.created_by == current_user.id and exercise.source_id) %}
                 {% if private_copy and private_copy.is_archived %}
@@ -207,13 +220,15 @@
                         method="post"
                         action="/exercises/{{ private_copy.id }}/restore"
                     >
-                        <button class="btn-primary">Restore copy</button>
+                        <button class="btn-primary">
+                            {{ icon("repeat",17) }} Restore copy
+                        </button>
                     </form>
                 {% elif private_copy %}
                     <a
                         class="btn-primary"
                         href="/exercises/{{ private_copy.id }}"
-                        >Open copy</a
+                        >{{ icon("Library",17) }} Open copy</a
                     >
                 {% else %}
                     <form
@@ -225,7 +240,9 @@
                             name="revision"
                             value="{{ copy_revision }}"
                         />
-                        <button class="btn-primary">Copy to Library</button>
+                        <button class="btn-primary">
+                            {{ icon("plus",17) }} Copy to Library
+                        </button>
                     </form>
                 {% endif %}
             {% endif %}

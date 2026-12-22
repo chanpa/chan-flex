@@ -19,3 +19,21 @@ Passed on disposable SQLite and PostgreSQL 17.9 databases with archived applicat
 - **PLAN-09, SESSION-01, SESSION-03** — Preserved a followed Program at revision 1, covers, template origin, Settings and a Finished Session with 42.5 kg × 8. The earlier app changed the time zone, finished a session started by the candidate and followed the publication for a third account. Verified those writes after re-upgrade.
 
 **Manual recovery required after migration.** The unchanged earlier runtime rejected the newer schema on both engines. Keep `20261230_exercise_copies.py` in the rollback build to retain links and pass the schema check. No destructive downgrade, Docker rollout or live data was involved.
+
+## Recovery after #388
+
+The rehearsal used disposable SQLite and PostgreSQL 17.9 databases, the earlier app at `3d7e0dc`, signed local requests and the candidate with `20261231_session_undo`. Both engines passed the following sequence for SESSION-03, SESSION-04 and SESSION-05.
+
+1. Log 42.5 kg × 8 on the earlier version. Upgrade and reopen the same active Session. Undo of that pre-upgrade set returns 409. Log 40 kg × 8, undo it and log 45 kg × 8 in the replacement row.
+2. Verify that the earlier runtime rejects the expanded schema. Preserve the migration in a recovery build of the earlier app. Invalidate outstanding Undo actions as described below, then check the recovery runtime.
+3. Log 30 kg × 8 and finish with notes on the recovery build. Upgrade again and check the same three saved sets, notes, five-second preparation preference and empty Undo state. Open Dashboard, Progress, Library, Sessions and Settings.
+
+**Manual recovery after migration** requires keeping `20261231_session_undo.py` with the earlier migrations in the recovery image. Follow the [rollout guide](../rollout.md) for backups and stop all writers first. The earlier app cannot invalidate an outstanding Undo action when it changes results. Before starting that app, run this statement once on the expanded schema in a transaction and commit it.
+
+```sql
+UPDATE workout_sessions
+SET undo_result_id = NULL, result_revision = result_revision + 1
+WHERE undo_result_id IS NOT NULL;
+```
+
+This clears pending Undo actions while keeping all recorded results. The rehearsal used in-process requests and runtime commands. No live database, Docker release or destructive downgrade was involved.

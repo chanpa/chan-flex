@@ -16,7 +16,13 @@ async def assert_tab_spacing(page: Page, width: int) -> None:
     await page.evaluate("document.fonts.ready")
     header = await page.locator("body > header").bounding_box()
     crumb = await page.locator(".breadcrumbs").bounding_box()
-    assert crumb["y"] - header["height"] == (24 if width == 390 else 40)
+    padding = 24 if width == 390 else 40
+    resume = page.locator(".resume-links")
+    if await resume.count():
+        last = await resume.get_by_role("link").last.bounding_box()
+        assert crumb["y"] - (last["y"] + last["height"]) == 16
+    else:
+        assert crumb["y"] - header["height"] == padding
 
     # Isolate the actual letters so padding and line height count as whitespace.
     async def text_bounds(locator):
@@ -36,7 +42,8 @@ async def assert_tab_spacing(page: Page, width: int) -> None:
 
     top, bottom = await text_bounds(page.locator(".breadcrumbs"))
     tab_top, _ = await text_bounds(page.locator(".progress-tab").first)
-    above = top - header["height"]
+    # Resume changes only the space above the breadcrumb, never the tab row.
+    above = top - crumb["y"] + padding
     below = tab_top - bottom
     title = page.locator(".progress-heading")
     if await title.count():

@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -54,6 +55,9 @@ class WorkoutSession(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Session Set ID or Cardio result's Workout Exercise ID.
+    undo_result_id: Mapped[str | None] = mapped_column(String(36))
+    result_revision: Mapped[int] = mapped_column(Integer, server_default="0")
     discomfort: Mapped[dict[str, int] | None] = mapped_column(JSON, nullable=True)
     exercise_order: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     pending_choices: Mapped[dict[str, list[dict[str, object]]] | None] = mapped_column(
@@ -101,10 +105,23 @@ class WorkoutSession(Base):
         return sum(row.duration_seconds or 0 for row in self.sets if row.completed)
 
     @property
-    def duration_minutes(self) -> int | None:
+    def elapsed_seconds(self) -> int | None:
         if self.finished_at and self.started_at:
-            return int((self.finished_at - self.started_at).total_seconds() / 60)
+            return max(0, int((self.finished_at - self.started_at).total_seconds()))
         return None
+
+    @property
+    def duration_minutes(self) -> int | None:
+        seconds = self.elapsed_seconds
+        return seconds // 60 if seconds is not None else None
+
+
+Index(
+    "ix_active_sessions_user",
+    WorkoutSession.user_id,
+    sqlite_where=WorkoutSession.finished_at.is_(None),
+    postgresql_where=WorkoutSession.finished_at.is_(None),
+)
 
 
 class SessionSet(Base):
@@ -112,7 +129,7 @@ class SessionSet(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     session_id: Mapped[str] = mapped_column(
-        ForeignKey("workout_sessions.id"), nullable=False
+        ForeignKey("workout_sessions.id"), nullable=False, index=True
     )
     workout_exercise_id: Mapped[str] = mapped_column(
         ForeignKey("workout_exercises.id"), nullable=False

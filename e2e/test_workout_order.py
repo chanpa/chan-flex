@@ -322,7 +322,17 @@ async def test_queue_counts_both_sides_as_one_set(browser, browser_app):
                 await page.reload()
             await page.get_by_role("button", name="Order", exact=True).click()
             await expect(page.locator("#session-order")).to_contain_text(
-                f"{count} / 1 sets"
+                f"{count} / 1 sets · Each side"
+            )
+            dialog = page.get_by_role("dialog", name="Exercise order")
+            await expect(
+                dialog.get_by_text("Select an exercise to jump to it.")
+            ).to_be_visible()
+            await expect(dialog.get_by_role("heading", name="Completed")).to_have_count(
+                count
+            )
+            await expect(dialog.locator(".queue-complete a span svg")).to_have_count(
+                count
             )
             await page.get_by_role("button", name="Close", exact=True).click()
 
@@ -343,6 +353,10 @@ async def test_late_log_preserves_focus(browser, browser_app, width):
     else:
         target = page.get_by_role("button", name="Finish Workout")
     await target.focus()
+    if width == 1280:
+        await expect(target).to_be_disabled()
+        await page.keyboard.press("Enter")
+        await expect(page.locator("#session-end")).not_to_be_visible()
     await log.continue_()
     await expect(page.locator("#session-order li").last).to_contain_text("Bench Press")
     await expect(target).to_be_focused()

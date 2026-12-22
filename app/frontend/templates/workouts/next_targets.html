@@ -1,40 +1,91 @@
 {% extends "base.html" %}
+{% from "components/icon.html" import icon %}
 {% from "sessions/_cardio.html" import measurements %}
 {% block title %}Next targets — {{ workout.name }}{% endblock %}
+
+{% macro exercise_name(row, with_position) -%}
+    <b>{{ row.prescribed_name }}</b>{%- if with_position -%}
+        <span class="plan-flag">Position {{ row.position }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro last_result(last) %}
+    <div class="targets-last">
+        <div class="targets-result">
+            <small>
+                <span class="sr-only">Last result · </span>
+                <time datetime="{{ last.date }}" title="{{ last.date }}"
+                    >{{ last.date.strftime("%-d %b") }}</time
+                >
+                {% if last.target %}· {{ last.target }}{% endif %}
+            </small>
+            {% if last.status %}
+                <b class="target-status" data-status="{{ last.status }}"
+                    >{{ last.status }}</b
+                >
+            {% endif %}
+        </div>
+        {% if last.rows %}
+            <details class="targets-recording">
+                <summary>
+                    <span
+                        ><span class="sr-only">Recorded </span
+                        >{{ last.summary }}</span
+                    >
+                    {{ icon("down",15) }}
+                </summary>
+                {{ measurements(last.rows) }}
+            </details>
+        {% else %}
+            <p>{{ last.summary }}</p>
+            {% if last.rating is not none %}
+                <small>Discomfort · {{ last.rating }} / 10</small>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endmacro %}
+
 {% block content %}
     <form
         method="post"
         action="{{ path }}/targets"
-        class="next-targets panel mx-auto max-w-xl space-y-4"
+        class="next-targets panel mx-auto"
     >
-        <h1 class="display text-4xl uppercase">
+        <h1>
             {{ "Apply next targets?" if review.confirmation else "Next targets" }}
         </h1>
         <p>
-            {{ workout.name }} · Changes apply to the next start of this
-            Workout.
+            {{ workout.name }} ·
+            {% if review.confirmation %}
+                Saved results and sessions in progress keep their original
+                targets.
+            {% else %}
+                Changes apply to the next start of this workout.
+            {% endif %}
         </p>
-        {% if program and program.progression %}
-            <details>
-                <summary>{{ program.name }} · Progression</summary>
+        {% if program and program.progression and not review.confirmation %}
+            <details class="targets-progression">
+                <summary>
+                    {{ icon("Progress",17) }} {{ program.name }} · Progression
+                    {{ icon("down",15) }}
+                </summary>
                 <p class="whitespace-pre-wrap">{{ program.progression }}</p>
             </details>
         {% endif %}
         <input type="hidden" name="revision" value="{{ review.revision }}" />
         {% if review.error %}<p role="alert">{{ review.error }}</p>{% endif %}
         {% if review.confirmation %}
-            <p>
-                Saved results and sessions in progress keep their original
-                targets.
-            </p>
             <input
                 type="hidden"
                 name="confirmation"
                 value="{{ review.confirmation }}"
             />
         {% endif %}
+        {% set recent = review.entries|selectattr("option.id","in",results)|first|default(review.entries|first) %}
+        {% set expanded = review.entries|selectattr("proposal")|first|default(recent) %}
         {% for entry in review.entries %}
             {% set row = entry.option %}
+            {% set repeated = review.name_counts[row.prescribed_name] > 1 %}
             {% if review.confirmation %}
                 {% for key,value in entry.values.items() %}
                     <input
@@ -44,93 +95,80 @@
                     />
                 {% endfor %}
                 {% if entry.proposal %}
-                    <section class="border-t pt-4">
-                        <b>{{ row.position }} · {{ row.prescribed_name }}</b>
-                        <p class="text-muted">{{ entry.current }}</p>
-                        <p class="target-proposal">→ {{ entry.proposed }}</p>
+                    <section class="targets-diff">
+                        {{ exercise_name(row,repeated) }}
+                        <small>{{ entry.current }}</small>
+                        <span class="target-proposal">
+                            {{ icon("arrow",16) }} {{ entry.proposed }}
+                        </span>
                     </section>
                 {% endif %}
             {% else %}
                 <details
-                    class="border-t pt-4"
-                    {% if loop.first or entry.error %}open{% endif %}
+                    class="targets-entry"
+                    data-exercise="{{ row.exercise_id }}"
+                    {% if entry.error or entry is sameas expanded %}open{% endif %}
                 >
                     <summary>
-                        <b>{{ row.position }} · {{ row.prescribed_name }}</b
-                        ><span class="block text-muted"
-                            >{{ entry.current }}</span
-                        >
+                        <span>
+                            {{ exercise_name(row,repeated or review.choice_counts[row.position] > 1) }}
+                            <small
+                                data-prescription
+                                data-sets="{{ row.sets if 'load_kg' in entry.labels else '' }}"
+                                data-side="{{ row.side }}"
+                                >{{ entry.proposed or entry.current }}</small
+                            >
+                        </span>
+                        {{ icon("down",17) }}
                     </summary>
-                    <div class="rounded-xl my-3 p-3 bg-[var(--field)]">
-                        {% if row.id in strength %}
-                            <p class="text-muted">
-                                Last result · {{ strength[row.id].date }}
-                            </p>
-                            {% set last = strength[row.id] %}
-                            {% if last.status %}
-                                {% from "_strength.html" import target_label %}
-                                <p>
-                                    {{ last.target.sets }} ×
-                                    {{ target_label(last.target) }} ·
-                                    <b
-                                        class="target-status"
-                                        data-status="{{ last.status }}"
-                                        >{{ last.status }}</b
-                                    >
-                                </p>
-                            {% endif %}
-                            <p>{{ last.summary }}</p>
-                            {% if last.rating is not none %}
-                                <p>Discomfort · {{ last.rating }} / 10</p>
-                            {% endif %}
-                        {% elif row.id in cardio %}
-                            <p class="text-muted">
-                                Last result · {{ cardio[row.id][0].date }}
-                            </p>
-                            {% if cardio[row.id][0].targets %}
-                                <p>Target</p>
-                                {{ measurements(cardio[row.id][0].targets) }}
-                                <p>Recorded</p>
-                            {% endif %}
-                            {{ measurements(cardio[row.id][0].rows) }}
-                        {% else %}
-                            No results for this option yet.
-                        {% endif %}
-                        {% if row.exercise_id in resistance %}
-                            <p>
-                                Three successful sessions. Review resistance if
-                                the holds felt controlled and comfortable. You
-                                can keep your current load.
-                            </p>
-                        {% endif %}
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        {% for key,label in entry.labels.items() %}
-                            <label
-                                >{{ label }}
-                                <input
-                                    class="input-field"
-                                    {% if key == 'duration' %}
-                                        type="text" placeholder="hh:mm:ss"
-                                    {% else %}
-                                        type="number" step="any"
-                                    {% endif %}
-                                    name="{{ row.id }}.{{ key }}"
-                                    value="{{ entry.values[key] }}"
-                                    data-current="{{ entry.original[key] }}"
-                                />
-                            </label>
-                        {% endfor %}
-                    </div>
+                    {% if row.id in results %}
+                        {{ last_result(results[row.id]) }}
+                    {% else %}
+                        <small>No results for this option yet.</small>
+                    {% endif %}
+                    {% if row.exercise_id in resistance %}
+                        <p class="targets-advice">
+                            Three successful sessions. Review resistance if the
+                            holds felt controlled and comfortable. You can keep
+                            your current load.
+                        </p>
+                    {% endif %}
+                    {% if entry.labels %}
+                        <div class="targets-fields">
+                            {% for key,label in entry.labels.items() %}
+                                <label
+                                    >{{ label }}
+                                    <input
+                                        class="input-field"
+                                        aria-label="{{ row.prescribed_name }} {{ 'Position ' ~ row.position ~ ' ' if repeated }}{{ label }}"
+                                        {% if key in entry.units %}data-unit="{{ entry.units[key] }}"{% endif %}
+                                        {% if key == 'duration' %}
+                                            type="text" placeholder="hh:mm:ss"
+                                        {% elif key in ("reps","seconds") %}
+                                            type="number" step="1" min="1"
+                                            inputmode="numeric" required
+                                        {% else %}
+                                            type="number" step="any" min="0"
+                                            inputmode="decimal"
+                                            placeholder="Optional"
+                                        {% endif %}
+                                        name="{{ row.id }}.{{ key }}"
+                                        value="{{ entry.values[key] }}"
+                                        data-current="{{ entry.original[key] }}"
+                                    />
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                     {% if "load_kg" in entry.labels %}
-                        <div class="flex gap-2 mt-3">
+                        <div class="targets-steps">
                             {% for sign in [-1,1] %}
                                 <button
                                     type="button"
-                                    class="btn-ghost min-h-11"
+                                    class="btn-ghost"
                                     data-nudge="{{ sign * current_user.weight_step_grams }}"
                                 >
-                                    {{ "+" if sign == 1 else "−" }}{{ "%g"|format(current_user.weight_step_grams / 1000) }}
+                                    {{ "+" if sign == 1 else "−" }}{{ (current_user.weight_step_grams / 1000)|compact_number }}
                                     kg
                                 </button>
                             {% endfor %}
@@ -142,12 +180,12 @@
                 </details>
             {% endif %}
         {% endfor %}
-        <div
-            class="mobile-actions sticky bottom-0 flex justify-between bg-[var(--card)] py-3"
-        >
+        <div class="targets-footer">
             {% if review.confirmation %}
                 <button name="back" class="btn-ghost">Back</button>
-                <button class="btn-primary">Apply changes</button>
+                <button class="btn-primary">
+                    {{ icon("check",18) }} Apply changes
+                </button>
             {% else %}
                 <a data-cancel href="{{ path }}" class="btn-ghost">Cancel</a>
                 <button class="btn-primary" data-review>Review changes</button>

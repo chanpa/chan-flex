@@ -1,0 +1,25 @@
+{# Official guidance belongs to the source. Counts belong to this copy. #}
+{% macro facts(program, workouts) %}
+    {% set guidance = official_training(program.source_listing_id) %}
+    {% if guidance %}
+        {% set goals, level, frequency = guidance %}
+        <span>{{ level|replace("-", " ")|capitalize }}</span>
+        {% if frequency %}
+            {% set low, high = frequency %}
+            <span>{{ low }}{{ "–" ~ high if low != high }}× / week</span>
+        {% endif %}
+    {% elif program.duration_weeks %}
+        <span
+            >{{ program.duration_weeks }}
+            {{ "week" if program.duration_weeks==1 else "weeks" }}</span
+        >
+    {% endif %}
+    <span
+        >{{ workouts|length }}
+        {{ "workout" if workouts|length == 1 else "workouts" }}</span
+    >
+    {% if not guidance %}
+        {% set moves=workouts|sum(attribute='position_count') %}
+        <span>{{ moves }} {{ "exercise" if moves==1 else "exercises" }}</span>
+    {% endif %}
+{% endmacro %}

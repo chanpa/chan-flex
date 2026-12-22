@@ -79,7 +79,11 @@
     </p>
     <form method="post" action="{{ path }}/adopt" class="publication-actions">
         <input type="hidden" name="review" value="{{ review }}" />
-        <a href="{{ path }}" class="btn-primary">Keep my copy</a>
-        <button class="btn-ghost">Adopt source changes</button>
+        <a href="{{ path }}" class="btn-primary"
+            >{{ icon("check",17) }} Keep my copy</a
+        >
+        <button class="btn-ghost">
+            {{ icon("swap",17) }} Adopt source changes
+        </button>
     </form>
 {% endblock %}

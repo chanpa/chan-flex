@@ -1,39 +1,16 @@
+{% from "components/catalog_card.html" import tile, remove_bookmark, program_goals, program_facts, catalog_cover %}
 <div class="library-grid">
     {% for listing in listings %}
-        <a
-            data-preview-link
-            id="item-{{ listing.id }}"
-            href="/discover/programs/{{ listing.id }}{{ query_suffix }}{{ library_append }}"
-            class="library-card library-photo"
-            style="--art:var(--cover-{{ listing.snapshot.cover or 0 }})"
-        >
-            <p class="mb-3 text-sm text-muted">
-                <span class="tag accent-text border accent-border px-2 py-0.5"
-                    >{{ sources[listing.source] }}</span
-                >
-                {% if listing.author %}
-                    <span class="ml-2">{{ listing.author }}</span>
-                {% endif %}
-            </p>
-            <h2
-                class="display font-bold text-xl sm:text-2xl uppercase leading-tight mb-2"
+        <article>
+            <a
+                data-preview-link
+                id="item-{{ listing.id }}"
+                href="/discover/programs/{{ listing.id }}{{ query_suffix }}{{ library_append }}"
+                class="tile-link"
             >
-                {{ listing.name }}
-            </h2>
-            <p class="text-muted text-sm leading-relaxed">
-                {{ listing.description }}
-            </p>
-            {% if listing.frequency_label %}
-                <p class="mt-2 text-sm text-muted">
-                    {{ listing.frequency_label }}{{ ' (Regular only)' if listing.supplementary_count else '' }}
-                </p>
-            {% endif %}
-            {% if listing.supplementary_count %}
-                <p class="mt-2 text-sm text-muted">
-                    {{ listing.supplementary_count }} Supplementary
-                    {{ "Workout" if listing.supplementary_count == 1 else "Workouts" }}
-                </p>
-            {% endif %}
-        </a>
+                {{ tile(listing.name,sources[listing.source],program_goals(listing),program_facts(listing),cover=catalog_cover(listing),author=listing.author) }}
+            </a>
+            {{ remove_bookmark("programs",listing.id,listing.name,library_append) }}
+        </article>
     {% endfor %}
 </div>

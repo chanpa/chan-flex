@@ -62,8 +62,8 @@ async def test_timezone_preferences_are_private(
 @pytest.mark.parametrize(
     ("finished_at", "expected"),
     [
-        (datetime(2026, 3, 8, 7, 30), "Sat Mar 07, 2026"),
-        (datetime(2026, 3, 8, 8, 30), "Sun Mar 08, 2026"),
+        (datetime(2026, 3, 8, 7, 30), "Sat 7 Mar"),
+        (datetime(2026, 3, 8, 8, 30), "Sun 8 Mar"),
     ],
 )
 async def test_finished_session_dates_use_personal_timezone(
@@ -85,9 +85,7 @@ async def test_finished_session_dates_use_personal_timezone(
     assert history.status_code == 200
     assert expected in history.text
     assert detail.status_code == 200
-    detail_date = (
-        "Saturday, March 07 2026" if "Mar 07" in expected else "Sunday, March 08 2026"
-    )
+    detail_date = "Sat, 7 Mar 2026" if expected.startswith("Sat") else "Sun, 8 Mar 2026"
     assert detail_date in detail.text
     stored_session = await db_session.get(WorkoutSession, session.id)
     assert stored_session.finished_at == finished_at

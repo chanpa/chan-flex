@@ -137,7 +137,8 @@ async def test_review_future_hold_against_original_prescription(client, holds):
     path = url + "/targets"
     assert path in (await client.get(session)).text
     page = await page_text(client, path)
-    assert "Review resistance" in page and "Left 31 seconds @ 5 kg" in page
+    assert "Review resistance" in page and "1 × 30s · 4 kg · Each side" in page
+    assert "Left · 5 kg · 31s / Right · 4 kg · 30s" in page
     assert "Target met" in page and "Discomfort · 1 / 10" in page
     await perform((30, 4), rating=3)
     page = await page_text(client, path)

@@ -1,7 +1,13 @@
+{% from "components/icon.html" import icon %}
+
+{% macro catalog_cover(listing) -%}
+    {{ listing_cover(listing) }}
+{%- endmacro %}
+
 {% macro exercise_art(exercise,muscle_palette) %}
     <div class="catalog-anatomy" aria-hidden="true">
         {% if exercise.exercise_type.value == "cardio" %}
-            <svg viewBox="0 0 24 24"><path d="M1 12h5l4-9 4 18 4-9h5" /></svg>
+            {{ icon("pulse", 54) }}
         {% else %}
             {% set thumbnail=true %}
             {% set muscle_colors = muscle_palette(exercise) %}
@@ -10,30 +16,142 @@
     </div>
 {% endmacro %}
 
-{% macro card(item,name,source,author,suffix,art=none,cover=none) %}
+{% macro exercise_focus(exercise) %}
+    {% if exercise.exercise_type.value == "cardio" %}
+        {{ exercise.activity_type.value|replace("_"," ")|capitalize if exercise.activity_type else "Activity not set" }}
+    {% else %}
+        {% for muscle in exercise.muscles if muscle.role.value=="primary" %}
+            {{ muscle.muscle.value|replace("_"," ")|replace("hipflexors","hip flexors")|capitalize }}{{ " · " if not loop.last }}
+        {% else %}
+            Strength
+        {% endfor %}
+    {% endif %}
+{% endmacro %}
+
+{% macro exercise_facts(exercise) %}
+    {{ exercise.category.value|capitalize if exercise.category else exercise.exercise_type.value|capitalize }}
+    {% if exercise.strength_unit == "seconds" %}· Timed{% endif %}
+    ·
+    {{ exercise.equipment.value|replace("_"," ")|capitalize if exercise.equipment else "No equipment" }}
+{% endmacro %}
+
+{% macro program_goals(listing) %}
+    {% for goal in listing.goals %}{{ goal|replace("-", " ")|capitalize }}{{ " · " if not loop.last }}{% else %}Program{% endfor %}
+{% endmacro %}
+
+{% macro program_facts(listing) %}
+    {% if listing.experience %}
+        {{ listing.experience|replace("-", " ")|capitalize }}
+        ·
+    {% endif %}
+    {% if listing.weekly_frequency %}
+        {% set low = listing.weekly_frequency|first %}
+        {% set high = listing.weekly_frequency|last %}
+        <span aria-hidden="true"
+            >{{ low }}{{ "–" ~ high if high != low }}× /
+            week{{ " (Regular only)" if listing.supplementary_count }}</span
+        >
+        <span class="sr-only"
+            >{{ listing.frequency_label }}{{ " (Regular only)" if listing.supplementary_count }}</span
+        >
+        ·
+    {% elif listing.supplementary_count %}
+        Optional ·
+    {% endif %}
+    {% set count=listing.snapshot.workouts|length %}
+    {{ count }}
+    {{ "workout" if count==1 else "workouts" }}
+    {% if listing.supplementary_count %}
+        · {{ listing.supplementary_count }} Supplementary
+        {{ "Workout" if listing.supplementary_count == 1 else "Workouts" }}
+    {% endif %}
+{% endmacro %}
+
+{% macro workout_label(listing,workout) %}
+    {% if listing.id.startswith("tendon-") %}
+        Tendon health
+    {% elif workout.role=="supplementary" %}
+        Supplementary workout
+    {% else %}
+        {% set focus=published_muscles(workout).get("role_names",{}).get("primary",[]) %}
+        {% if focus %}
+            {{ focus[:3]|join(" · ")|replace("_"," ")|replace("hipflexors","hip flexors") }}{{ " +" ~ (focus|length - 3) if focus|length > 3 }}
+        {% elif workout.positions and workout.positions[0][0].targets is not none %}
+            Cardio
+        {% else %}
+            Workout
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+{% macro workout_summary(workout) %}
+    {% set count = workout.positions|length if workout.positions is defined else workout.position_count %}
+    {{ count }}
+    {{ "exercise" if count==1 else "exercises" }}
+    {% if count %}· {{ workout_facts(workout)[0] }}{% endif %}
+{% endmacro %}
+
+{% macro tile(name,source,label,facts,cover=0,art=none,author=none,launch=true,description=none,search="") %}
+    <div
+        class="tile-art {% if art %}exercise-art{% endif %}"
+        style="--art:var(--cover-{{ cover or 0 }})"
+    >
+        {{ art or '' }}
+    </div>
+    <div class="tile-copy">
+        <small>
+            <span class="tile-credit">
+                {% if source == "Official" %}
+                    {{ icon("medal",16) }}<span>Official</span>
+                    {% if author %}
+                        <span class="sr-only">By {{ author }}</span>
+                    {% endif %}
+                {% elif source == "Community" %}
+                    {{ icon("pulse",16) }}<span
+                        >{{ "By " ~ author if author else source }}</span
+                    >
+                {% else %}
+                    {{ source }}
+                {% endif %}
+            </span>
+            {{ label }}
+        </small>
+        <h2>{{ name }}</h2>
+        <p>{{ facts }}</p>
+        {% set term = search.strip().casefold() %}
+        {% if term and description and term in description.casefold() %}
+            <p class="mt-1 whitespace-pre-line">{{- description -}}</p>
+        {% endif %}
+    </div>
+    {% if launch %}
+        <span class="tile-launch">{{ icon("up",18) }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro published_tile(identity,name,label,facts,public_url,management_url,cover=0,art=none) %}
+    {% set target = public_url or management_url %}
+    {% set content = tile(name,"Published" if public_url else "Withdrawn",label,facts,cover=cover,art=art,launch=target) %}
+    {% if target %}
+        <a
+            class="tile-link mb-2"
+            id="item-{{ identity }}"
+            href="{{ target }}"
+            {% if public_url %}data-preview-link{% endif %}
+        >
+            {{ content }}
+        </a>
+    {% else %}
+        <div class="tile-link">{{ content }}</div>
+    {% endif %}
+{% endmacro %}
+
+{% macro card(item,name,source,author,suffix,label,facts,art=none) %}
     <article class="catalog-tile">
         <a
+            class="tile-link"
             href="{{ "/discover/programs" if request.url.path == "/discover" else request.url.path }}/{{ item.id }}{{ suffix }}"
         >
-            <div
-                class="catalog-art {% if art %}is-exercise{% endif %}"
-                style="--art:var(--cover-{{ cover if cover is not none else item.id.encode()|sum % 6 }})"
-            >
-                {{ art or '' }}
-                <div>
-                    <span>{{ source }}</span>{% if author %}· By {{ author }}{% endif %}
-                </div>
-            </div>
-            <div class="catalog-copy">
-                {% if item.goals %}
-                    <small
-                        >{% for goal in item.goals %}{{ goals.get(goal, goal) }}{{ " · " if not loop.last }}{% endfor %}</small
-                    >
-                {% endif %}
-                <h2>{{ name }}</h2>
-                {{ caller() }}
-            </div>
-            <span aria-hidden="true" class="catalog-open">↗</span>
+            {{ tile(name,source,label,facts,cover=catalog_cover(item) if not art else 0,art=art,author=author) }}
         </a>
         {% set saved=item.id in saved_ids %}
         {% if saved or (item.author_id != current_user.id and item.created_by != current_user.id) %}
@@ -43,10 +161,26 @@
                 aria-label="Bookmark {{ name }}"
                 aria-pressed="{{ 'true' if saved else 'false' }}"
             >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 3h14v18l-7-5-7 5z" />
-                </svg>
+                {{ icon("save") }}
             </button>
         {% endif %}
     </article>
+{% endmacro %}
+
+{% macro remove_bookmark(collection,id,name,suffix) %}
+    {% set origin="return_to=saved" if collection=="programs" else "from_saved=true" %}
+    <form
+        method="post"
+        action="/discover/{{ collection }}/{{ id }}/unsave?{{ origin }}{{ suffix }}"
+    >
+        <button
+            class="preview-bookmark"
+            aria-label="Remove bookmark for {{ name }}"
+            title="Remove bookmark"
+            aria-pressed="true"
+            type="submit"
+        >
+            {{ icon("save") }}
+        </button>
+    </form>
 {% endmacro %}

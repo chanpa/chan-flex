@@ -1,0 +1,11 @@
+{% macro draft_actions() %}
+    <footer class="draft-actions mobile-actions">{{ caller() }}</footer>
+    <script>
+        new ResizeObserver(([entry]) => {
+            document.body.style.setProperty(
+                "--draft-height",
+                entry.target.offsetHeight + "px",
+            );
+        }).observe(document.currentScript.previousElementSibling);
+    </script>
+{% endmacro %}

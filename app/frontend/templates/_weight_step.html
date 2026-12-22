@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 <form
     method="post"
     action="/settings/weight-step"
@@ -16,5 +17,9 @@
         {% endfor %}
     </select>
     <p class="text-sm" role="status">{{ weight_error|default("") }}</p>
-    <div><button type="submit" class="btn-primary">Save increment</button></div>
+    <div>
+        <button type="submit" class="btn-primary">
+            {{ icon("check",17) }} Save increment
+        </button>
+    </div>
 </form>

@@ -1,0 +1,137 @@
+/* Program draft */
+body > main:has(#program-draft) { padding-bottom: 20px; }
+.program-heading { min-height: 32px; }
+.program-heading #templates { margin-block: -5px; font-size: 14px; }
+#program-draft .draft-hero { background-position: center, center, right 30%; }
+#program-draft .draft-hero h1 { padding-bottom: 2px; }
+#program-draft .panel { padding: 25px; }
+.program-basics, .program-fields { display: grid; gap: 18px; }
+.program-fields { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
+#program-draft .panel label { display: block; min-width: 0; line-height: 1.2; }
+#program-draft .input-field {
+    margin-top: 8px;
+    padding: 12px 15px;
+    line-height: 1.35;
+    border-radius: 10px;
+}
+#program-draft .input-field::placeholder { color: var(--placeholder); }
+#program-draft .input-field:user-invalid { border-color: var(--red); }
+#program-draft .select-field { display: block; margin-top: 8px; min-height: 46px; }
+#program-draft :is(input,textarea,select,button,summary) { scroll-margin-block: 110px; }
+#program-draft .panel :is(input,textarea,select):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+}
+.program-workouts, .program-workouts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+#program-draft .program-workouts h2 { line-height: 1.15; font-size: 23px; }
+#program-draft .program-workouts h2 span { font-size: 15px; margin-left: 4px; }
+#program-draft .program-workouts :is(#new,#add) { min-height: 42px; padding: 0 16px; }
+#program-draft .draft-empty {
+    padding: 24px 16px;
+    margin-top: 18px;
+    border-color: light-dark(#88968e, #ffffff30);
+    border-radius: 12px;
+}
+#program-draft .draft-empty strong { font-size: 18px; line-height: 1.25; margin: 12px 0 5px; }
+#program-draft .draft-empty p { font-size: 15px; line-height: 1.4; }
+
+/* The order buttons remain available when the placement is closed. */
+#placements .draft-row { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; padding-top: 18px; }
+#placements .draft-row > * { grid-area: 1/1; }
+#placements summary {
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    margin-right: 128px;
+    padding: 0;
+    gap: 16px;
+    font-size: 18px;
+    line-height: 1.2;
+}
+#placements summary::-webkit-details-marker { display: none; }
+#placements summary small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+#placements details[open] summary { color: var(--accent); }
+#placements .placement-cover {
+    font: bold 17px monospace;
+    background-image: linear-gradient(#0009, #000a), var(--art);
+}
+#placements [data-number]:empty, #placements [data-number]:not(:empty) + svg { display: none; }
+#placements .draft-tools { place-self: start end; gap: 4px; margin-top: 9px; }
+#placements .draft-order { width: 36px; min-height: 36px; border-radius: 9px; }
+#placements .draft-order:disabled { color: var(--muted); cursor: default; }
+.placement-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 14px 0 6px; }
+.placement-fields label { flex: 1 1 240px; }
+
+#program-draft .draft-recovery { padding-block: 14px; }
+#program-draft .draft-recovery summary { min-height: 40px; }
+#recovery-preview, #week-help { margin: 14px 0; font-size: 15px; }
+#draft-week { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+#draft-week select { margin-top: 7px; }
+#program-draft .draft-actions { bottom: max(12px, env(safe-area-inset-bottom)); }
+#program-draft .draft-actions :is(a,button) {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0;
+    min-height: 46px;
+}
+#program-draft #undo { gap: 6px; justify-content: center; }
+#archive-note { flex: 1 1 210px; font-size: 14px; color: var(--muted); }
+
+@media (600px < width <= 780px) {
+    #program-draft .draft-hero { padding: 24px; background-size: auto, auto, auto 100%; }
+    #program-draft .draft-hero h1 { font-size: 38px; margin-block: 14px 10px; }
+    #program-draft .draft-hero h1.long { font-size: 30px; }
+    #program-draft .draft-hero .draft-covers label { max-width: 42px; height: 38px; }
+    #program-draft .draft-hero p:not(.tag) { font-size: 16px; }
+    #program-draft .panel { margin-top: 16px; }
+    #program-draft .draft-actions .btn-primary { flex: none; min-width: 195px; }
+    #placements .placement-cover { width: 74px; height: 54px; }
+}
+@media (width <= 780px) {
+    .program-heading { min-height: 0; }
+    .program-heading #templates { margin-block: -12px; }
+    #program-draft .panel { padding-inline: 16px; }
+    #program-draft section.panel { padding-block: 16px; }
+    .program-workouts { flex-wrap: wrap; gap: 14px; }
+    .program-workouts > div { gap: 7px; }
+    #program-draft .program-workouts h2 { font-size: 21px; }
+    #program-draft .program-workouts :is(#new,#add) { padding-inline: 12px; font-size: 14px; }
+    #placements summary { font-size: 16px; }
+    #placements .draft-order { min-height: 38px; }
+    #program-draft .draft-actions { bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+@media (width <= 600px) {
+    body > main:has(#program-draft) { padding-block: 10px max(12px, env(safe-area-inset-bottom)); }
+    #program-draft .draft-hero {
+        background-image: linear-gradient(90deg, #090b0bf5, #090b0b7a 65%, #090b0b22), linear-gradient(0deg,#000b,transparent 85%), var(--art);
+        background-position: center, center, center 30%;
+    }
+    #program-draft .draft-hero .draft-covers { margin-top: 12px; }
+    .program-workouts > div { width: 100%; }
+    #program-draft .program-workouts :is(#new,#add) { flex: 1; padding-inline: 8px; white-space: nowrap; }
+    .program-fields, .program-basics { gap: 12px; }
+    .program-fields { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+    #program-draft .input-field { padding: 10px 12px; margin-top: 6px; }
+    #placements .placement-cover { display: none; }
+    #placements summary { min-height: 42px; }
+    #placements .draft-tools { margin-top: 2px; }
+    #draft-week { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width <= 375px) {
+    #program-draft .panel { padding-inline: 12px; }
+    #program-draft section.panel { padding-block: 12px; }
+    #program-draft .program-workouts :is(#new,#add) { padding-inline: 4px; font-size: 13px; }
+    .program-fields { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+}

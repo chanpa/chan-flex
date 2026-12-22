@@ -1,40 +1,41 @@
-{% from "programs/_totals.html" import totals %}
-<header class="wrap-anywhere mb-4">
+{% from "components/catalog_card.html" import catalog_cover, program_facts %}
+{% from "components/icon.html" import icon %}
+<header class="program-intro wrap-anywhere">
     <div
-        class="workout-cover mb-4"
-        style="--art:var(--cover-{{ listing.snapshot.cover or 0 }})"
+        class="preview-banner"
+        style="--art:var(--cover-{{ catalog_cover(listing) }})"
     >
-        <h1 class="display text-4xl sm:text-6xl uppercase">
-            {{ listing.name }}
-        </h1>
-        <p class="font-bold mt-2">
-            {{ 'Community' if listing.community else 'Official' }} ·
-            {{ listing.author }} · Revision {{ listing.revision }}
-        </p>
+        <h1 class="display text-4xl sm:text-6xl">{{ listing.name }}</h1>
     </div>
-    <div class="flex flex-wrap gap-x-4 gap-y-1 accent-text font-bold mb-3">
-        {% for goal in listing.goals %}
-            <span>{{ goals.get(goal,goal) }}</span>
-        {% endfor %}
-        {% if listing.experience %}
-            <span
-                >{{ experience.get(listing.experience, listing.experience) }}</span
-            >
-        {% endif %}
-        {% if listing.frequency_label %}
-            <span
-                >{{ listing.frequency_label }}{{ ' (Regular only)' if listing.supplementary_count else '' }}</span
-            >
-        {% endif %}
-        {% if not listing.duration_weeks %}<span>Open-ended</span>{% endif %}
+    <div class="preview-author">
+        <span class="preview-credit">
+            {{ icon("pulse" if listing.community else "medal",16) }}
+            {{ "Community" if listing.community else "Official" }}
+            · {{ listing.author }} · Revision {{ listing.revision }}
+        </span>
+        {% if catalog_preview %}{% include "programs/_save_action.html" %}{% endif %}
     </div>
+    <p class="preview-meta">
+        {{ program_facts(listing) }}
+        <span class="sr-only"
+            >· {{ listing.positions|length }}
+            {{ "exercise" if listing.positions|length == 1 else "exercises" }}</span
+        >
+    </p>
     {% if listing.description %}
         <p class="whitespace-pre-line">{{- listing.description -}}</p>
     {% endif %}
-</header>
-{{ totals(snapshot.workouts|length, listing.positions|length, listing.duration_weeks) }}
-{% if listing.community or snapshot.rest_days %}
-    <div class="text-muted mb-4">
-        {% include "programs/_snapshot_rest_days.html" %}
+    <div class="preview-goals">
+        {% for goal in listing.goals %}
+            <span>{{ goals.get(goal,goal) }}</span>
+        {% endfor %}
+        <span
+            >{{ listing.duration_weeks ~ (" week" if listing.duration_weeks == 1 else " weeks") if listing.duration_weeks else "Open-ended" }}</span
+        >
+        {% if listing.community or snapshot.rest_days %}
+            {% include "programs/_snapshot_rest_days.html" %}
+        {% else %}
+            <span>No rest delay</span>
+        {% endif %}
     </div>
-{% endif %}
+</header>

@@ -1,7 +1,7 @@
 from urllib.parse import urlsplit
 
 import pytest
-from browser_helpers import review_workout
+from browser_helpers import discard_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -51,13 +51,43 @@ async def test_dashboard_visit(browser, browser_app):
             assert (
                 await post(path + "/reminder", form={"mode": "days", "every": 3})
             ).ok
+        await page.set_viewport_size({"width": 320, "height": 568})
+        for path in ("/", "/programs"):
+            await page.goto(url + path)
+            pair = page.get_by_role("button", name="Pair workouts")
+            await expect(pair).to_be_visible()
+            await page.evaluate("document.fonts.ready")
+            assert await pair.evaluate(
+                """button => {
+                    const title = button.parentElement.querySelector("h2").getBoundingClientRect();
+                    const action = button.getBoundingClientRect();
+                    return title.right < action.left && title.top < action.bottom && title.bottom > action.top;
+                }"""
+            )
+        await expect(
+            page.locator(".program-grid .training-title").first
+        ).to_be_visible()
+        assert await page.locator(".program-grid .training-title").first.evaluate(
+            """link => getComputedStyle(link, "::before").width === "50px" """
+        )
+        await page.set_viewport_size({"width": 390, "height": 844})
         await page.goto(copies[0])
         await expect(page.get_by_role("button", name="Pair workouts")).to_have_count(0)
         await page.goto(f"{base}/{regular}")
-        await page.get_by_role("button", name="Pair workouts").click()
+        pair = page.get_by_role("button", name="Pair workouts")
+        await pair.press("Enter")
         planner = page.get_by_role("dialog", name="Plan this visit")
+        await expect(planner.get_by_role("button", name="Close")).to_be_focused()
         await expect(planner.get_by_role("group")).to_have_count(2)
+        await expect(planner.get_by_label("Regular workout")).to_be_hidden()
+        for width in (320, 1280, 390):
+            await page.set_viewport_size({"width": width, "height": 844})
+            assert await planner.evaluate("d => d.scrollWidth === d.clientWidth")
+            await expect(
+                planner.get_by_role("button", name="Start visit")
+            ).to_be_in_viewport()
         await page.keyboard.press("Escape")
+        await expect(pair).to_be_focused()
         reminders = page.get_by_role("region", name="Supplementary reminders")
         visit = page.get_by_role("region", name="This visit")
         dashboard_breadcrumb = page.locator(
@@ -87,8 +117,18 @@ async def test_dashboard_visit(browser, browser_app):
 
         async def arrange(name):
             await page.goto(url)
-            await button("Pair workouts with " + name).click()
-            return page.get_by_role("dialog", name="Plan this visit")
+            await button("Pair workouts").click()
+            group = page.get_by_role("dialog", name="Plan this visit")
+            picker = group.get_by_label("Regular workout")
+            if await picker.is_visible():
+                labels = await picker.locator("option").all_text_contents()
+                await picker.select_option(
+                    label=next(
+                        label for label in labels if label.startswith(name + " · ")
+                    )
+                )
+            await expect(group.locator("strong")).to_have_text(name)
+            return group
 
         def choice(group, number, order):
             return group.get_by_role(
@@ -111,6 +151,19 @@ async def test_dashboard_visit(browser, browser_app):
         await fallback.add_cookies(await page.context.cookies())
         plain = await fallback.new_page()
         await plain.goto(url)
+        options = plain.get_by_label("Reminder options").first
+        await options.click()
+        await expect(
+            plain.get_by_role("button", name="Remind me tomorrow")
+        ).to_be_visible()
+        await plain.get_by_role("link", name="Edit reminder").click()
+        settings = plain.locator("#workout-reminder")
+        await settings.get_by_text("My schedule", exact=True).click()
+        await expect(settings.get_by_label("Interval size")).to_have_value("3")
+        await expect(
+            settings.get_by_role("button", name="Save schedule")
+        ).to_be_visible()
+        await plain.goto(url)
         await plain.get_by_text("Pair workouts with Lift", exact=True).click()
         plain_visit = plain.locator(
             f'form[action="/programs/{plan}/workouts/{regular}/visit"]'
@@ -124,9 +177,7 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(
             page.get_by_role("heading", name="Lift", exact=True)
         ).to_be_visible()
-        page.once("dialog", lambda dialog: dialog.accept())
-        await review_workout(page)
-        await button("Abandon").click()
+        await discard_workout(page)
         await expect(page).to_have_url(url + "/sessions")
         group = await arrange("Lift")
         await expect(group.get_by_text("Visit order · ~9 min")).to_be_visible()
@@ -147,9 +198,7 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(active.get_by_role("link", name="Resume")).to_have_count(1)
         await active.get_by_role("link", name="Resume").click()
         await expect(page).to_have_url(original)
-        page.once("dialog", lambda dialog: dialog.accept())
-        await review_workout(page)
-        await button("Abandon").click()
+        await discard_workout(page)
         await check_visit(dashboard_breadcrumb, "Placement 4")
         await button("Retry Workout").click()
         await expect(page).not_to_have_url(original)
@@ -167,7 +216,9 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(button("Start next workout: Lift")).to_be_visible()
         practice = reminders.get_by_role("link", name="Rotation · Practice", exact=True)
         await expect(practice).to_have_count(1)
-        await expect(reminders.get_by_text("Upcoming (1)")).to_be_visible()
+        await expect(
+            reminders.get_by_text("Upcoming (1)").locator("svg")
+        ).to_be_visible()
         await reminders.get_by_text("Upcoming (1)").click()
         await expect(practice).to_have_count(2)
         await post(

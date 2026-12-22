@@ -1,0 +1,80 @@
+{% from "components/icon.html" import icon %}
+{% macro set_summary(sets) -%}
+    {% for set in sets %}
+        {% if not loop.first %}{{ " / " }}{% endif %}
+        {% if set.weight_kg is not none %}{{ set.weight_kg|compact_number ~ " kg · " }}{% endif %}
+        {% if set.duration_seconds %}{{ set.duration_seconds }}s{% elif set.reps is not none %}{{ metric_ui.count(set.reps, "reps") }}{% else %}Unknown{% endif %}
+    {% endfor %}
+{%- endmacro %}
+{% macro row(point) %}
+    {% if tab=="programs" %}
+        {% set date=[point.start,start_date]|max %}
+        {% set href=progress_nav.period_url(point.start,point.end) %}
+        {% set title=metric_ui.count(point.session_count,"sessions") %}
+        {% set description=metric_ui.dates(date,[point.end,end_date]|min) %}
+        {% set value=point_text(point,metric,unit) %}
+    {% elif tab=="workouts" %}
+        {% set date=point.local_date %}
+        {% set href="#attempt-" ~ point.id %}
+        {% set title=point.session.workout_name or workout.name %}
+        {% set description="Prescription changed" if point.prescription_change else point.session.elapsed_seconds|format_elapsed ~ " · " ~ metric_ui.count(point.completed_sets,"sets") %}
+        {% set value=point.value_display %}
+    {% else %}
+        {% set date=point.date %}
+        {% set href=("#efforts-" if is_cardio else "#sets-") ~ point.session_id %}
+        {% set title=point.workout_name %}
+        {% set description=metric_ui.count(point.efforts|length,"efforts") if is_cardio else set_summary(point.sets) %}
+        {% set value=exercise_value(point) %}
+    {% endif %}
+    <a class="history-entry" href="{{ href }}">
+        <time datetime="{{ date }}" title="{{ date.strftime('%b %-d, %Y') }}"
+            >{{ date.strftime('%-d %b') }}</time
+        >
+        <span>
+            <b
+                >{{ title }}{% if point.records %}{{ icon("star",15) }}{% endif %}</b
+            >
+            <small>{{ description }}</small>
+        </span>
+        <b>{{ value }}</b>
+        {{ icon("next",16) }}
+    </a>
+{% endmacro %}
+{% set history = attempts if tab=="workouts" else points|selectattr("session_count")|list if tab=="programs" else points %}
+{% set recent = history|reverse|list %}
+<section id="recent-sessions" tabindex="-1" class="panel history-preview">
+    <div class="chart-heading">
+        <h2>
+            {{ "Training weeks" if tab=="programs" else "Session history" }}
+        </h2>
+        <button
+            class="all-records"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="session-history"
+        >
+            Sessions {{ icon("arrow",17) }}
+        </button>
+    </div>
+    <dialog
+        class="progress-dialog"
+        id="session-history"
+        aria-labelledby="session-history-title"
+    >
+        {{ controls.dialog_heading("Session history", "session-history-title") }}
+        <div class="progress-session-rows">
+            {% for row in session_rows %}
+                {% with compact=true %}{% include "sessions/_row.html" %}{% endwith %}
+            {% endfor %}
+        </div>
+    </dialog>
+    {% for point in recent[:6] %}{{ row(point) }}{% endfor %}
+    {% if recent|length>6 %}
+        <details class="other-measures">
+            <summary>
+                Show {{ recent|length-6 }} more {{ icon("down",16) }}
+            </summary>
+            {% for point in recent[6:] %}{{ row(point) }}{% endfor %}
+        </details>
+    {% endif %}
+</section>

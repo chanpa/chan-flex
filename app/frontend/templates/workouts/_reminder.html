@@ -1,20 +1,26 @@
 {% from "components/ui.html" import checkbox_option %}
+{% from "components/choice_sheet.html" import reminder_dialog, enhance_reminders, sheet_heading %}
 {% set state = workout.reminder or {} %}
+{% set reset_warning = "Your saved cadence stays the same. This clears your first due date, counts, snoozes and preferred placement." %}
 {% for public in [false, true] %}
     {% set rule = (workout.recommendation or {}) if public else state.get("rule", {}) %}
-    <details>
+    <details {% if not public %}id="workout-reminder"{% endif %}>
         <summary>
-            {{ icon("repeat" if public else "calendar") }}
+            {{ icon("repeat" if public else "bell",20) }}
             <span>{{ "Suggested schedule" if public else "My schedule" }}</span>
             <small>{{ rule|schedule_label }}</small>
         </summary>
         {% if not public and rule.mode == "manual" and not rule.placement and workout.recommendation and workout.recommendation.mode == "days" %}
             {% set rule = dict(workout.recommendation, mode="manual") %}
         {% endif %}
+        {% if not public %}
+            {{ reminder_dialog("workout-reminder-title", "Workout reminder", program.name ~ " · " ~ workout.name) }}
+        {% endif %}
         <form
             method="post"
             action="{{ collection }}/{{ workout.id }}/reminder"
             class="grid gap-4 pb-5"
+            {% if not public %}data-reminder-controls{% endif %}
             data-schedule
         >
             <div class="workout-fields">
@@ -88,7 +94,7 @@
                                     value="{{ day }}"
                                     {% if day in rule.weekdays %}checked{% endif %}
                                 />
-                                {{ day[:3] }}
+                                {{ day[:3] if public else day[0] }}
                             </label>
                         {% endfor %}
                     </div>
@@ -138,24 +144,25 @@
                     name="action"
                     value="recommend"
                 >
-                    Save suggested schedule
+                    {{ icon("check",17) }} Save suggested schedule
                 </button>
             {% else %}
                 <p class="text-muted text-sm">
                     Changing the cadence or first due date restarts your
                     schedule.
                 </p>
-                <div
-                    class="flex flex-wrap gap-3 items-center max-[375px]:flex-col max-[375px]:items-stretch"
-                >
-                    <button class="btn-primary">Save schedule</button>
+                <div class="schedule-actions">
+                    <button class="btn-primary">
+                        {{ icon("check",17) }} Save schedule
+                    </button>
                     {% if rule.mode and rule.mode != "manual" %}
+                        <noscript><p>{{ reset_warning }}</p></noscript>
                         <button
-                            class="btn-ghost"
+                            class="schedule-link"
                             name="action"
                             value="reset"
                             formnovalidate
-                            onclick="return confirm('Reset this schedule? Your saved cadence stays the same. This clears your first due date, counts, snoozes and preferred placement.')"
+                            aria-haspopup="dialog"
                         >
                             Reset schedule
                         </button>
@@ -165,6 +172,46 @@
         </form>
     </details>
 {% endfor %}
+{{ enhance_reminders() }}
+{% if state.rule and state.rule.mode != "manual" %}
+    <dialog
+        class="choice-sheet"
+        id="reset-reminder"
+        aria-labelledby="reset-reminder-title"
+        closedby="any"
+    >
+        <div>
+            {{ sheet_heading("reset-reminder-title", "Reset reminder?") }}
+            <p class="schedule-description">{{ reset_warning }}</p>
+            <div class="schedule-actions">
+                <form method="dialog">
+                    <button class="btn-ghost">Cancel</button>
+                </form>
+                <form
+                    method="post"
+                    action="{{ collection }}/{{ workout.id }}/reminder"
+                >
+                    <button class="btn-primary" name="action" value="reset">
+                        Reset reminder
+                    </button>
+                </form>
+            </div>
+        </div>
+    </dialog>
+    <script>
+        {
+            const confirmation = document.getElementById("reset-reminder");
+            document.querySelector(
+                "form[data-schedule] [value=reset]",
+            ).onclick = () => {
+                if (!confirmation.showModal)
+                    return confirm(confirmation.querySelector("p").textContent);
+                confirmation.showModal();
+                return false;
+            };
+        }
+    </script>
+{% endif %}
 <script>
     for (const form of document.querySelectorAll("form[data-schedule]")) {
         const { mode, scope, every } = form.elements;
