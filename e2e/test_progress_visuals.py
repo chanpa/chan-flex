@@ -40,6 +40,14 @@ async def test_progress_header_matches_library_and_discover(
     await expect(period).to_be_in_viewport(ratio=1)
     await expect(period.get_by_role("button", name="Custom")).to_be_in_viewport(ratio=1)
 
+    await page.goto(browser_app["base_url"] + "/sessions")
+    search = await page.get_by_role(
+        "searchbox", name="Search session history"
+    ).bounding_box()
+    _, _, _, tabs, _ = library
+    assert search["x"] == tabs["x"]
+    assert search["width"] == tabs["width"]
+
 
 async def assert_svg_tooltips(page):
     titles = await page.locator("svg title").all_text_contents()

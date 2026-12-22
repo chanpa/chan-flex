@@ -394,9 +394,6 @@
   .max-w-5xl {
     max-width: var(--container-5xl);
   }
-  .max-w-\[920px\] {
-    max-width: 920px;
-  }
   .max-w-\[1080px\] {
     max-width: 1080px;
   }
