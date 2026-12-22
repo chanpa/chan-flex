@@ -176,7 +176,7 @@
                             </h2>
                             {% for card,record in report.awards[:4] %}
                                 <a
-                                    href="/progress/exercises?exercise_id={{ record.exercise_id }}&amp;metric={{ record.metric }}&amp;return_to=%2Fsessions%2F{{ ws.id }}"
+                                    href="/progress/exercises?exercise_id={{ record.exercise_id }}&amp;metric={{ record.chart_metric|default(record.metric) }}&amp;range=all&amp;return_to=%2Fsessions%2F{{ ws.id }}"
                                 >
                                     <span
                                         ><b
@@ -184,12 +184,12 @@
                                         >
                                         <small
                                             >{{ record.label }} ·
-                                            +{{ record.improvement|format_measure }}
+                                            +{{ record.improvement|format_metric(record.metric) }}
                                             {{ record.unit }}</small
                                         ></span
                                     >
                                     <strong
-                                        >{{ record.value|format_measure }}
+                                        >{{ record.value|format_metric(record.metric) }}
                                         {{ record.unit }}</strong
                                     >
                                 </a>

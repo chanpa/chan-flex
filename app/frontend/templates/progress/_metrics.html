@@ -10,7 +10,7 @@
 
 {% macro count(value, unit) -%}
     {% set displayed_unit = unit[:-1] if value|abs == 1 and unit in ['sessions','records','minutes','sets','reps','seconds','efforts'] else unit %}
-    {{- value|format_measure(4 if unit == "km" else 2) }}
+    {{- value|format_metric("volume") if unit == "kg" else value|format_measure(4 if unit == "km" else 2) }}
     {{ displayed_unit -}}
 {%- endmacro %}
 

@@ -42,7 +42,7 @@ from app.services.exercise_revisions import reviewed_exercise
 from app.services.measurements import (
     compact_number,
     format_cardio,
-    format_measure,
+    format_metric,
     format_strength_target,
 )
 from app.services.progress import ProgressService, compare_attempts
@@ -716,7 +716,9 @@ def finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
         "duration_display": format_duration(session.elapsed_seconds).zfill(5)
         if session.elapsed_seconds is not None
         else None,
-        "volume_display": format_measure(volume_kg) if volume_kg is not None else None,
+        "volume_display": format_metric(volume_kg, "volume")
+        if volume_kg is not None
+        else None,
         "cardio_duration_display": format_duration(cardio["duration"])
         if "duration" in cardio
         else None,

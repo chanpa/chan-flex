@@ -1,7 +1,7 @@
 function setName(row) {
   const {setNumber, side} = row.dataset;
   if (!setNumber) return "Cardio";
-  return "Set " + setNumber + (side ? " · " + side : "");
+  return "Set " + setNumber + (side ? " · " + side[0].toUpperCase() + side.slice(1) : "");
 }
 
 function savedValues(row) {
@@ -14,6 +14,13 @@ function savedValues(row) {
       const value = row.querySelector('[name="' + name + '"]')?.defaultValue;
       return value ? value + " " + unit : "";
     }).filter(Boolean).join(" · ") || "Logged";
+}
+
+export function lastResultText(row, formatTime) {
+  const values = row.dataset.savedMeasurements
+    ? formatTime(JSON.parse(row.dataset.savedMeasurements).duration)
+    : savedValues(row);
+  return setName(row) + " saved · " + values;
 }
 
 // Leave the original controls in place. Cancelling must not leak a half-edited

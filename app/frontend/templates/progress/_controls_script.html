@@ -83,6 +83,7 @@
             });
             function choose(name, value) {
                 const field = form.elements[name];
+                if (name === "metric" && field.value === value) return;
                 if (name === "exercise_id") {
                     for (const key of ["q", "program_id", "workout_id"])
                         form.elements[key].value = "";
@@ -182,74 +183,85 @@
         const tip = view.querySelector(".progress-tip");
         // A responsive SVG scales the data. Keep text and markers at their
         // physical size and reserve room for the last date on narrow screens.
-        const resize = new ResizeObserver((entries) => {
-            for (const { target: plot, contentRect: box } of entries) {
-                if (!plot.isConnected) {
-                    resize.unobserve(plot);
-                    continue;
-                }
-                if (!box.width || !box.height) continue;
-                const bounds = plot.viewBox.baseVal;
-                const width = bounds.width + bounds.x;
-                const ticks = Array.from(
-                    plot.querySelectorAll(".chart-axis[text-anchor=end]"),
-                );
-                const gutter =
-                    Math.max(
-                        0,
-                        ...ticks.map((tick) => tick.getComputedTextLength()),
-                    ) + 4;
-                // Add only the left margin needed by the widest y-axis value.
-                const left = ticks.length ? +ticks[0].getAttribute("x") : 0;
-                const extra = Math.max(
+        function sizeLabels(plot, box) {
+            if (!box.width || !box.height) return;
+            // Each measurement starts at the original SVG scale, including
+            // after a font swap or a return to a previous window size.
+            for (const text of plot.querySelectorAll(".chart-axis"))
+                text.removeAttribute("transform");
+            const bounds = plot.viewBox.baseVal;
+            const width = bounds.width + bounds.x;
+            const ticks = Array.from(
+                plot.querySelectorAll(".chart-axis[text-anchor=end]"),
+            );
+            const gutter =
+                Math.max(
                     0,
-                    (gutter * width - left * box.width) /
-                        Math.max(1, box.width - gutter),
+                    ...ticks.map((tick) => tick.getComputedTextLength()),
+                ) + 4;
+            // Add only the left margin needed by the widest y-axis value.
+            const left = ticks.length ? +ticks[0].getAttribute("x") : 0;
+            const extra = Math.max(
+                0,
+                (gutter * width - left * box.width) /
+                    Math.max(1, box.width - gutter),
+            );
+            bounds.x = -extra;
+            bounds.width = width + extra;
+            const scaleY = bounds.height / box.height;
+            const scaleX = bounds.width / box.width;
+            plot.style.setProperty("--sx", scaleX);
+            plot.style.setProperty("--sy", scaleY);
+            // WebKit can scale SVG text around the plot instead of the
+            // glyphs with CSS fill-box. Keep each label on its grid line.
+            function scaleLabel(label, shift = 0) {
+                const x = +label.getAttribute("x");
+                const box = label.getBBox();
+                const y = box.y + box.height / 2;
+                label.setAttribute(
+                    "transform",
+                    `translate(${x + shift} ${y}) scale(${scaleX} ${scaleY}) translate(${-x} ${-y})`,
                 );
-                bounds.x = -extra;
-                bounds.width = width + extra;
-                const scaleY = bounds.height / box.height;
-                const scaleX = bounds.width / box.width;
-                plot.style.setProperty("--sx", scaleX);
-                plot.style.setProperty("--sy", scaleY);
-                // WebKit can scale SVG text around the plot instead of the
-                // glyphs with CSS fill-box. Keep each label on its grid line.
-                function scaleLabel(label, shift = 0) {
-                    const x = +label.getAttribute("x");
-                    const box = label.getBBox();
-                    const y = box.y + box.height / 2;
-                    label.setAttribute(
-                        "transform",
-                        `translate(${x + shift} ${y}) scale(${scaleX} ${scaleY}) translate(${-x} ${-y})`,
-                    );
-                }
-                for (const label of plot.querySelectorAll(
-                    ".chart-axis:not(.chart-date)",
-                ))
-                    scaleLabel(label);
-                const labels = Array.from(
-                    plot.querySelectorAll(".chart-date"),
-                ).sort((a, b) => +b.getAttribute("x") - a.getAttribute("x"));
-                let edge = box.width;
-                for (const label of labels) {
-                    const half = label.getComputedTextLength() / 2;
-                    const position = +label.getAttribute("x") + extra;
-                    const x = Math.max(
-                        half + 2,
-                        Math.min(position / scaleX, box.width - half - 2),
-                    );
-                    scaleLabel(label, x * scaleX - position);
-                    label.style.visibility =
-                        x + half > edge ? "hidden" : "visible";
-                    if (x + half <= edge) edge = x - half - 18;
-                }
+            }
+            for (const label of plot.querySelectorAll(
+                ".chart-axis:not(.chart-date)",
+            ))
+                scaleLabel(label);
+            const labels = Array.from(
+                plot.querySelectorAll(".chart-date"),
+            ).sort((a, b) => +b.getAttribute("x") - a.getAttribute("x"));
+            let edge = box.width;
+            for (const label of labels) {
+                const half = label.getComputedTextLength() / 2;
+                const position = +label.getAttribute("x") + extra;
+                const x = Math.max(
+                    half + 2,
+                    Math.min(position / scaleX, box.width - half - 2),
+                );
+                scaleLabel(label, x * scaleX - position);
+                label.style.visibility = x + half > edge ? "hidden" : "visible";
+                if (x + half <= edge) edge = x - half - 18;
+            }
+        }
+        const resize = new ResizeObserver((entries) => {
+            for (const { target: plot, contentRect } of entries) {
+                if (plot.isConnected) sizeLabels(plot, contentRect);
+                else resize.unobserve(plot);
             }
         });
         for (const plot of view.querySelectorAll("svg[role=group]")) {
             const links = Array.from(plot.querySelectorAll("a"));
             if (!links.length) continue;
             const calendar = plot.classList.contains("activity-calendar");
-            if (!calendar) resize.observe(plot);
+            if (!calendar) {
+                resize.observe(plot);
+                // Loading Barlow changes text widths without resizing the SVG.
+                // Measure again even when this view arrived through a filter.
+                document.fonts.ready.then(() => {
+                    if (plot.isConnected)
+                        sizeLabels(plot, plot.getBoundingClientRect());
+                });
+            }
             const selected =
                 plot.querySelector("a[data-selected],a[aria-current=true]") ||
                 links.at(-1);

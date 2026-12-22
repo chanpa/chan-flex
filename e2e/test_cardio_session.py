@@ -452,6 +452,8 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(
     await expect(
         page.get_by_role("heading", name="All exercises logged")
     ).to_be_visible()
+    await page.reload()
+    await expect(page.locator("#last-result")).to_contain_text("Cardio saved · 09:00")
     await page.get_by_role("button", name="Undo").click()
     await expect(page.get_by_label("Minutes", exact=True)).to_have_value("09")
     await page.get_by_role("button", name="Save effort").click()
@@ -469,6 +471,7 @@ async def test_mobile_mixed_session_records_repeated_cardio_and_strength(
     await expect(edit).to_be_hidden()
     await expect(page.locator("#all-logged [data-cardio-time]")).to_have_text("09:30")
     await page.reload()
+    await expect(page.locator("#saved-bar")).to_be_hidden()
     await expect(page.get_by_role("button", name="Pause timer")).to_be_hidden()
     await confirm_finish(page)
     await expect(cardio_totals.get_by_text("9:30", exact=True)).to_be_visible()

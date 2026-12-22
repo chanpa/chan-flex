@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_ordered_exercise_picker` selects an Exercise, interrupts the second page and retries. All 40 results are distinct and the first selection remains marked.
+
 `test_mixed_draft` checks both standalone and nested editors. A validation message remains while another choice is edited, clears after the invalid position changes and clears again after entering the requested duration.
 
 `test_mixed_draft` checks a new private Exercise’s muscle colors before saving and after reopening, the position count and target, keyboard reordering, undo for a position or an alternative, equipment and notes. `test_edit_independent_draft` checks collapsed positions, Enter and Space, validation focus and which role controls appear at 390 and 1280 px. `test_remove_supplementary_workout` starts with Regular selected and verifies that choosing Supplementary persists.

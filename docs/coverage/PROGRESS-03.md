@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_chart_dates_after_delayed_font_load` holds the local fonts until the phone plot has rendered. It checks that 2 December fits after font loading and the same dates appear after resizing back to 390 px.
+
 `test_repeated_hold_attempt_keeps_positions_sides_and_notes` selects a timed point and checks two separate positions, the left and right sides, fractional loads, literal note text, discomfort including zero, and disabled step controls for a single attempt. The table keeps the note.
 
 `test_progress_all_history_preserves_subject` restores the same Exercise from a range without results.
@@ -14,7 +16,7 @@ At 390 and 1280 px, `test_progress_controls_and_scoped_records` switches measure
 
 ## Other evidence and remaining checks
 
-`test_fractional_load_in_exercise_chart_and_record` checks 12.25 kg in the chart and record and 61.25 kg volume for five reps.
+`test_fractional_load_in_exercise_chart_and_record` checks chart, markers and records at 12.25, 12.125 and 12.0625 kg, including the volume for five reps.
 
 `tests/test_exercise_progress.py::test_exercise_progress_combines_repeated_occurrences_per_session` verifies one search result across repeated occurrences, one point per session, independent maxima and actual Session Set details. `test_history_search_excludes_later_additions_until_performed_and_finished` checks that adding an Exercise, leaving its sets incomplete and logging a set during an Active Session all leave it out of search until the performed session finishes. `test_exercise_progress_search_filters_archived_program_and_date_range` verifies name search, archived Program and Workout filters, range selection, and links to the Finished Session. `tests/test_progress_shortcuts.py::test_shared_exercise_progress_shows_only_current_users_history` verifies an empty personal state does not expose another account's plan, workout or performance. `tests/test_alternative_progress.py::test_progress_tracks_performed_alternatives_across_plan_edits` checks that only performed alternatives appear in search and that the press chart excludes the other strength option’s 50 kg session. `test_repeated_exercise_records_agree_with_overview_after_deleting_baseline` checks one point per metric across a 110 kg single and a separate occurrence of 90 kg for ten reps.
 

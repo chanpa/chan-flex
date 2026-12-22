@@ -318,6 +318,16 @@ async def test_overview_selection_survives_session_visit(browser, browser_app):
     await page.close()
 
 
+async def change_chart_measure(group):
+    # The initial measure differs by tab. Wait for the newly rendered choice
+    # before opening an overlay that the HTMX response would otherwise replace.
+    choice = group.get_by_role("button", pressed=False).first
+    value = await choice.get_attribute("value")
+    button = group.locator(f'button[value="{value}"]')
+    await button.click()
+    await expect(button).to_have_attribute("aria-pressed", "true")
+
+
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_progress_session_history_dialog(browser, browser_app, width):
     page = await signed_in_page(browser, browser_app, width)
@@ -334,9 +344,7 @@ async def test_progress_session_history_dialog(browser, browser_app, width):
         await page.goto(url)
         # A filter swap replaces just the view, including the dialog.
         measures = page.get_by_role("group", name="Chart measure")
-        measure = measures.get_by_role("button").nth(1)
-        await measure.click()
-        await expect(measure).to_have_attribute("aria-pressed", "true")
+        await change_chart_measure(measures)
         await expect(page).to_have_url(re.compile("metric="))
         url = page.url
         await opener.press("Enter")
@@ -448,10 +456,7 @@ async def test_progress_controls_and_scoped_records(browser, browser_app, width)
                 )
                 < 130
             )
-        await chart.get_by_role("button").nth(1).click()
-        await expect(chart.get_by_role("button").nth(1)).to_have_attribute(
-            "aria-pressed", "true"
-        )
+        await change_chart_measure(chart)
         await page.get_by_role("button", name=f"Choose {tab}").click()
         await expect(
             page.get_by_role("dialog").get_by_role("searchbox")

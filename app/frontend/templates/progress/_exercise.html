@@ -6,14 +6,14 @@
 {% import "progress/_record.html" as record_ui %}
 {% import "progress/_efforts.html" as results with context %}
 {% macro exercise_value(point) -%}
-    {{ point.metric_display if is_cardio else point[value_key]|format_measure(2 if metric == "e1rm" else 4) ~ " " ~ metric_unit if point[value_key] is not none else "—" }}
+    {{ point.metric_display if is_cardio else point[value_key]|format_metric(metric) ~ " " ~ metric_unit if point[value_key] is not none else "—" }}
 {%- endmacro %}
 {% macro hold_metrics(point,metrics,labels,units) %}
     {% for key in metrics %}
         <div class="progress-stat">
             <span class="tag text-muted">{{ labels[key] }}</span>
             <strong
-                >{% if point[key] is defined and point[key] is not none %}{{ '%g'|format(point[key]) ~ (' ' ~ units[key] if key!='hold_sets' else '') ~ (' · ' ~ point.winners[key].context if key in point.winners else '') }}{% else %}—{% endif %}</strong
+                >{% if point[key] is defined and point[key] is not none %}{{ point[key]|format_metric(key) ~ (' ' ~ units[key] if key!='hold_sets' else '') ~ (' · ' ~ point.winners[key].context if key in point.winners else '') }}{% else %}—{% endif %}</strong
             >
         </div>
     {% endfor %}
@@ -200,7 +200,6 @@
                     {% endcall %}
                 {% endif %}
             {% else %}
-                {% set digits = 2 if metric == "e1rm" else 4 %}
                 {% set display_name = exercise_label(exercise.name, exercise.public_author) %}
                 <div class="sr-only">
                     <p class="tag text-muted">
@@ -258,9 +257,9 @@
                             {{ metric_ui.card("hold_sets","Completed sets", hold_summary.hold_sets) }}
                         {% elif exercise.equipment and exercise.equipment.value == "bodyweight" %}
                             {{ metric_ui.card("reps","Max reps", best_reps if best_reps is not none else "—") }}
-                            {{ metric_ui.card("weight","Best added weight", (best_weight|format_measure(4) ~ " kg") if best_weight is not none else "—") }}
+                            {{ metric_ui.card("weight","Best added weight", (best_weight|format_metric("weight") ~ " kg") if best_weight is not none else "—") }}
                         {% else %}
-                            {{ metric_ui.card("weight","Best weight", (best_weight|format_measure(4) ~ " kg") if best_weight is not none else "—") }}
+                            {{ metric_ui.card("weight","Best weight", (best_weight|format_metric("weight") ~ " kg") if best_weight is not none else "—") }}
                             {{ metric_ui.card("e1rm","Best est. 1RM", (best_e1rm|format_measure ~ " kg") if best_e1rm is not none else "—") }}
                         {% endif %}
                         {{ metric_ui.card("sessions","Sessions",session_count,target="exercise-results") }}
@@ -342,12 +341,12 @@
                                                 {% set value = point[value_key] %}
                                                 {% set point_records = point.records|selectattr('metric', 'equalto', metric)|list %}
                                                 {% if value is not none %}
-                                                    {% set label = value|format_measure(digits) %}
+                                                    {% set label = value|format_metric(metric) %}
                                                     {% set tooltip = point.date.strftime('%b %-d, %Y') ~ ': ' ~ label ~ ' ' ~ metric_unit ~ (' · ' ~ point.winners[metric].context if hold_summary and metric in point.winners else '') ~ (' · Personal record' if point_records else '') %}
                                                     <a
                                                         href="#sets-{{ point.session_id }}"
                                                         tabindex="0"
-                                                        aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ label }} {{ metric_unit }}{% if point_records %}{{ '. Personal record: ' ~ point_records[0].label ~ ', improved by ' ~ point_records[0].improvement|format_measure(digits) ~ ' ' ~ point_records[0].unit ~ ' over the previous best ' ~ point_records[0].previous_best|format_measure(digits) ~ ' ' ~ point_records[0].unit }}{% endif %}. Inspect recorded sets"
+                                                        aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ label }} {{ metric_unit }}{% if point_records %}{{ '. Personal record: ' ~ point_records[0].label ~ ', improved by ' ~ point_records[0].improvement|format_metric(metric) ~ ' ' ~ point_records[0].unit ~ ' over the previous best ' ~ point_records[0].previous_best|format_metric(metric) ~ ' ' ~ point_records[0].unit }}{% endif %}. Inspect recorded sets"
                                                         ><title>
                                                             {{- tooltip -}}</title
                                                         >{{ marker(point, point_records) }}</a
@@ -478,7 +477,7 @@
                                                         {% endif %}
                                                         <span class="block"
                                                             >Volume:
-                                                            {{ (point.volume|format_measure(4) + ' kg') if point.volume is not none else '—' }}</span
+                                                            {{ (point.volume|format_metric("volume") + ' kg') if point.volume is not none else '—' }}</span
                                                         >
                                                     {% endif %}
                                                 {% endif %}

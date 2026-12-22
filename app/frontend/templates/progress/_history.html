@@ -2,7 +2,7 @@
 {% macro set_summary(sets) -%}
     {% for set in sets %}
         {% if not loop.first %}{{ " / " }}{% endif %}
-        {% if set.weight_kg is not none %}{{ "%g kg · "|format(set.weight_kg) }}{% endif %}
+        {% if set.weight_kg is not none %}{{ set.weight_kg|compact_number ~ " kg · " }}{% endif %}
         {% if set.duration_seconds %}{{ set.duration_seconds }}s{% elif set.reps is not none %}{{ metric_ui.count(set.reps, "reps") }}{% else %}Unknown{% endif %}
     {% endfor %}
 {%- endmacro %}

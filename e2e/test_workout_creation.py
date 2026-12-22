@@ -723,6 +723,17 @@ async def test_ordered_exercise_picker(browser, browser_app):
     await page.get_by_role("button", name="Add Exercise").click()
     dialog = page.get_by_role("dialog")
     await dialog.get_by_role("button", name="Retry").click(timeout=2500)
+    matches = dialog.locator("#draft-results [data-key]")
+    await expect(matches).to_have_count(20)
+    await matches.first.click()
+    await page.route("**/exercises/search?*", lambda route: route.abort(), times=1)
+    await dialog.get_by_role("button", name="Show more").click()
+    await dialog.get_by_role("button", name="Retry").click()
+    await expect(matches).to_have_count(40)
+    keys = await matches.evaluate_all("rows => rows.map(row => row.dataset.key)")
+    assert len(set(keys)) == 40
+    await expect(matches.first).to_have_attribute("aria-pressed", "true")
+    await matches.first.click()
     await dialog.get_by_role("button", name="Holds").click()
     await dialog.get_by_role("searchbox").fill("Plank")
     hold = dialog.get_by_role("button", name=re.compile("Plank")).first

@@ -1,7 +1,8 @@
 {% macro summary(record) -%}
     {{ record.label }}:
-    {{ record.value|format_measure }}
+    {{ record.value|format_metric(record.metric) }}
     {{ record.unit }}{{ ' · ' ~ record.context if record.context else '' }}
-    (+{{ record.improvement|format_measure }} {{ record.unit }}; previous best
-    {{ record.previous_best|format_measure }} {{ record.unit }})
+    (+{{ record.improvement|format_metric(record.metric) }} {{ record.unit }};
+    previous best {{ record.previous_best|format_metric(record.metric) }}
+    {{ record.unit }})
 {%- endmacro %}

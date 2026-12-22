@@ -639,17 +639,13 @@ function reopenResult(page, card, row) {
   return restored;
 }
 
-function initializeLastResult(undo, jump, reviewResult) {
+function initializeLastResult(undo, jump, reviewResult, lastResultText) {
   const bar = document.getElementById("saved-bar");
   const edit = document.getElementById("last-result");
   const status = document.getElementById("undo-status");
   let latest;
   let lastRevision = Number(exerciseList.dataset.resultRevision);
-  exerciseList.addEventListener("result-saved", ({target: row, detail: {revision, undoId}}) => {
-    if (revision < lastRevision) return;
-    lastRevision = revision;
-    if (!undoId || undoId !== latest?.payload.result_id) bar.hidden = true;
-    if (!undoId) return;
+  function show(row, undoId) {
     const card = row.closest("[data-exercise-card]");
     const payload = {
       selection_id: card.dataset.selectionId,
@@ -658,17 +654,25 @@ function initializeLastResult(undo, jump, reviewResult) {
     };
     if (payload.result_id !== undoId) return;
     latest = {row, card, payload};
-    const values = [["weight_kg", "kg"], ["reps_completed", "reps"], ["duration_seconds", "s"]]
-      .map(([name, unit]) => {
-        const value = row.querySelector("[name=" + name + "]")?.value;
-        return value ? (value + " " + unit).trim() : "";
-      }).filter(Boolean);
-    if (row.dataset.savedMeasurements) values.push(sessionTime(JSON.parse(row.dataset.savedMeasurements).duration));
-    const label = row.dataset.setNumber ? "Set " + row.dataset.setNumber : "Cardio";
-    edit.querySelector("span").textContent = [label + " saved", ...values].join(" · ");
+    edit.querySelector("span").textContent = lastResultText(row, sessionTime);
     edit.onclick = () => reviewResult(card, row);
     status.textContent = "";
     bar.hidden = false;
+  }
+
+  // Resume only the server's eligible result. A correction can retain the
+  // latest completion time while invalidating Undo.
+  const initial = exerciseList.dataset.undoResult;
+  if (initial) {
+    const row = document.getElementById("set-" + initial) ??
+      document.getElementById("exercise-" + initial)?.querySelector(cardioFormSelector);
+    if (row?.hasAttribute("data-completed")) show(row, initial);
+  }
+  exerciseList.addEventListener("result-saved", ({target: row, detail: {revision, undoId}}) => {
+    if (revision < lastRevision) return;
+    lastRevision = revision;
+    if (!undoId || undoId !== latest?.payload.result_id) bar.hidden = true;
+    if (undoId) show(row, undoId);
   });
   undo.onclick = async () => {
     const {card, row, payload} = latest;
@@ -699,7 +703,7 @@ function initializeLastResult(undo, jump, reviewResult) {
   };
 }
 
-export function initializeTraining(resultReview) {
+export function initializeTraining({resultReview, lastResultText}) {
   const dock = document.querySelector(".session-dock");
   const next = document.getElementById("up-next");
   const log = document.getElementById("log-effort");
@@ -723,7 +727,7 @@ export function initializeTraining(resultReview) {
     updateAction();
   });
   const undo = document.getElementById("undo-result");
-  initializeLastResult(undo, jump, reviewResult);
+  initializeLastResult(undo, jump, reviewResult, lastResultText);
   let correcting = false;
 
   // Read accepted values only. A draft correction may still be in the editor.
@@ -757,7 +761,7 @@ export function initializeTraining(resultReview) {
     function display(metric, value, unit = "") {
       for (const field of document.querySelectorAll(".session-stats [data-" + metric + "]")) {
         field.parentElement.hidden = value == null;
-        if (value != null) field.textContent = value.toLocaleString("en-US", {maximumFractionDigits: 3}) + unit;
+        if (value != null) field.textContent = value.toLocaleString("en-US", {maximumFractionDigits: metric === "volume" ? 9 : 3}) + unit;
       }
     }
     display("total-sets", sets);

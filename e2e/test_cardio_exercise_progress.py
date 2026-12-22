@@ -285,6 +285,11 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
     await expect(badges).to_contain_text(
         re.compile(r"Fastest 100 m:\s*120\s*s\s*\(\+30\s*s;\s*previous best\s*150\s*s")
     )
+    await page.locator(".report-records a").filter(has_text="Fastest 100 m").click()
+    await expect(page.get_by_label("Exercise chart metric")).to_have_value("duration")
+    await expect(marker.locator("polygon.record-gold")).to_be_visible()
+    await page.get_by_role("link", name="Back to Finished Session").click()
+    await expect(page).to_have_url(f"{base_url}/sessions/{cardio_history}")
     await page.goto(f"{base_url}/progress")
     achievement = (
         page.get_by_role("list", name="Recent personal records")

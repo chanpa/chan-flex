@@ -103,7 +103,7 @@
         >
         <span
             >{{ glyph("lift",16) }}
-            {{ week.volume|format_measure if week.volume is not none else "—" }}
+            {{ week.volume|format_metric("volume") if week.volume is not none else "—" }}
             kg</span
         >
     </div>

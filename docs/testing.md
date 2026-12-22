@@ -224,7 +224,10 @@ a run further, use pytest's built-in options, for example
 
 Run `make test-ui` for the Program, Session and Progress browser checks.
 The full `make test-e2e` suite includes them. Both targets install Chromium
-and fetch the pinned Barlow font through npm when missing.
+and fetch the pinned Barlow font through npm when missing. The screenshot
+fixture selects DejaVu Sans Mono in Chromium for system monospace labels,
+matching the hosted Linux runner. Check that the font is installed when
+regenerating reference images.
 
 Progress and Active Session load their libraries from
 `app/frontend/static/vendor`. The two JavaScript files are unmodified

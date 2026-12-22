@@ -87,9 +87,10 @@ function draftPicker(kind, load, append, single = false) {
     status.type = "button";
     status.disabled = true;
     status.textContent = "Searching…";
+    let next = offset;
     status.onclick = () => {
       status.remove();
-      refresh(offset);
+      refresh(next);
     };
     results.append(status);
     try {
@@ -105,6 +106,7 @@ function draftPicker(kind, load, append, single = false) {
       if (!total)
         status.textContent = "No matches. Try another name or filter.";
       else if (offset + items.length < total) {
+        next += items.length;
         status.disabled = false;
         status.textContent = "Show more";
       } else status.remove();

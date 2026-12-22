@@ -16,17 +16,23 @@
             {% endif %}</span
         >
         <span class="award-value">
-            <b>{{ record.value|format_measure }} {{ record.unit }}</b>
+            <b
+                >{{ record.value|format_metric(record.metric) }}
+                {{ record.unit }}</b
+            >
             <small
-                >+{{ record.improvement|format_measure }}
+                >+{{ record.improvement|format_metric(record.metric) }}
                 {{ record.unit }}</small
             >
         </span>
         <span class="sr-only"
-            >{{ record.label }} record: {{ record.value|format_measure }}
+            >{{ record.label }} record:
+            {{ record.value|format_metric(record.metric) }}
             {{ record.unit }}{{ " · " ~ record.context if record.context else "" }}
-            (+{{ record.improvement|format_measure }} {{ record.unit }};
-            previous best {{ record.previous_best|format_measure }}
+            (+{{ record.improvement|format_metric(record.metric) }}
+            {{ record.unit }};
+            previous best
+            {{ record.previous_best|format_metric(record.metric) }}
             {{ record.unit }})</span
         >
     </li>

@@ -125,6 +125,7 @@
                     <div
                         id="exercise-list"
                         data-result-revision="{{ ws.result_revision }}"
+                        {% if ws.undo_result_id %}data-undo-result="{{ ws.undo_result_id }}"{% endif %}
                         data-order-url="/sessions/{{ ws.id }}/order"
                     >
                         {% for card in cards %}
@@ -730,7 +731,7 @@
     <script type="module">
         import "/static/exercise-guide.js?v={{ asset_versions['exercise-guide.js'] }}";
         import { initializeTraining } from "/static/active-session.js?v={{ asset_versions['active-session.js'] }}";
-        import { resultReview } from "/static/session-review.js?v={{ asset_versions['session-review.js'] }}";
-        initializeTraining(resultReview);
+        import * as review from "/static/session-review.js?v={{ asset_versions['session-review.js'] }}";
+        initializeTraining(review);
     </script>
 {% endblock %}

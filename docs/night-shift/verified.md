@@ -42,6 +42,20 @@
 4. Check in Chromium at 1280 and 390 px in both themes and at 320 px in light. Most desktop captures start at 900 px high, training at 1080 px and the expanded preview at 1880 px. Phone captures start at 844 px high. The pairs include full pages and viewport captures. The desktop images are reduced for review.
 5. For repeatable regression checks with a smaller fixture, run `make test-ui-screenshots`. The [testing guide](../testing.md#ui-regression-checks) describes the fixed clock, controlled data and image thresholds. Interaction coverage includes [navigation](../coverage/NAV-01.md), [Dashboard](../coverage/HOME-01.md), [catalog](../coverage/PLAN-08.md), [recording](../coverage/SESSION-03.md), [correction](../coverage/SESSION-04.md), [finishing](../coverage/SESSION-05.md), [session results](../coverage/HISTORY-02.md) and [Progress](../coverage/PROGRESS-08.md).
 
+### Recreating the comparison history
+
+Use a fresh reference page before starting a workout. In the archived reference,
+`prototype/data.js` calls `seedHistory()`. Read `records` and
+`personal.Programs[0].runs` from that page. Start a disposable app fixture with
+the same five Strength 4× workouts and the independent Run & reset workout.
+Map the five Run keys to the corresponding Program Runs. Use each record's
+`start` (epoch milliseconds) and `seconds` for the start and elapsed time.
+Replay the records oldest first. Match each entry to its Workout position,
+recording each effort's set number, kg, reps or hold seconds. Map cardio to
+duration, distance, heart rate and calories with the workout's captured units.
+Keep independent sessions outside the Program. Check the three-month totals
+in comparison 6 and the 14-week current streak before logging Upper body A.
+
 ## Differences to expect
 
 - The app retains the existing breadcrumb, including the path back from catalog previews. It may add a line above a heading on narrow screens.

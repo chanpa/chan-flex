@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_review_all_logged` minimizes and resumes from Dashboard, checks the same saved result and Undo, then opens the correction. `test_undo_reopens_final_set_and_keeps_sibling_draft` undoes the last set after reload. `test_separate_plank_correction` checks the saved side after reload. That test and `test_mobile_mixed_session_records_repeated_cardio_and_strength` verify a correction still cancels Undo on the next visit.
+
 `test_undo_rejects_late_rating_after_logging_again` holds a rating request until after Undo and a replacement set, then verifies that a reload keeps the new result clear of the stale rating.
 
 `test_review_waits_for_prior_sets` delays a log or an edit on either side of the write. The review waits for the 1,682 kg total and offers Undo only if the last accepted write was a new log.

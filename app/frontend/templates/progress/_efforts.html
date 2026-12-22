@@ -7,15 +7,14 @@
             {% if not is_cardio %}data-detail{% endif %}
         >
             {% for record in records %}
-                {% set digits = 2 if is_cardio or record.metric == "e1rm" else 4 %}
-                {% set value = record.value|format_measure(digits) ~ " " ~ record.unit %}
+                {% set value = record.value|format_metric(record.metric) ~ " " ~ record.unit %}
                 <li aria-label="{{ record.label }} record: {{ value }}">
                     <span class="record-gold">{{ icon("star",20) }}</span>
                     <span>
                         <b>{{ record.label }}</b>
                         <small>
                             Previous
-                            {{ record.previous_best|format_measure(digits) }}
+                            {{ record.previous_best|format_metric(record.metric) }}
                             {{ record.unit }}
                             {% if record.context %}· {{ record.context }}{% endif %}
                         </small>
@@ -23,7 +22,7 @@
                     <span class="award-value">
                         <b>{{ value }}</b>
                         <small
-                            >+{{ record.improvement|format_measure(digits) }}
+                            >+{{ record.improvement|format_metric(record.metric) }}
                             {{ record.unit }}</small
                         >
                     </span>

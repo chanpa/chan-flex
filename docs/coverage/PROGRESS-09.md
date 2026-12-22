@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_cardio_milestone_across_exercise_overview_and_finished_session` follows a 100 m record to the Duration chart and returns to the originating Session.
+
 `test_progress_steps_through_filtered_attempts` checks that a point and its session link retain a custom range and original session on Exercises and Workouts. `test_progress_back_restores_selection_and_keeps_account_controls` checks Back after a measure change at 390 px.
 
 `test_overview_selection_survives_session_visit` verifies that browser Back from a Finished Session restores the selected week on both the chart and its table row.
@@ -13,6 +15,8 @@
 `test_cardio_exercise_chart_selection_and_drilldown` verifies that Back restores the Exercise URL with Program, Workout, metric and selected efforts after a session visit.
 
 ## Other evidence and remaining checks
+
+`test_progress_ignores_return_urls_outside_detail_pages` also checks the saved and published Workout and Exercise collections and the older private Exercise list address.
 
 `test_program_progress_rejects_another_persons_program` rejects foreign and mismatched Runs.
 

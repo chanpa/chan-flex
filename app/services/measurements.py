@@ -62,6 +62,16 @@ def format_measure(value: int | float, digits: int = 2) -> str:
     return f"{value:,.{digits}f}".rstrip("0").rstrip(".")
 
 
+def format_metric(value: int | float, metric: str) -> str:
+    """Keep fractional loads on every surface, including changes and totals.
+
+    The extra decimal places cover microplates and custom increments while
+    suppressing binary noise from adding sets. Estimates remain compact.
+    """
+    digits = 9 if metric in {"weight", "heaviest", "at_target", "volume"} else 2
+    return format_measure(value, digits)
+
+
 def format_elapsed(seconds: int | float) -> str:
     """Summarize elapsed time without showing zero minutes for brief workouts."""
     if seconds < 60:

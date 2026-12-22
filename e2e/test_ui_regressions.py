@@ -1,3 +1,4 @@
+import asyncio
 import os
 import re
 from datetime import datetime, timedelta
@@ -112,6 +113,12 @@ async def ui_page(browser, visual_history):
         has_touch=True,
         viewport={"width": 390, "height": 844},
     )
+    # Match the Linux runner for the small monospace labels. The app keeps
+    # the user's default monospace face outside the screenshot fixture.
+    cdp = await page.context.new_cdp_session(page)
+    await cdp.send(
+        "Page.setFontFamilies", {"fontFamilies": {"fixed": "DejaVu Sans Mono"}}
+    )
     await page.route("**/*", local_assets)
     await page.context.add_cookies(
         [
@@ -149,6 +156,39 @@ async def compare_image(locator, path):
     if changed > actual.width * actual.height * 0.001:
         diff.save(path.with_suffix(".diff.png"))
         pytest.fail(f"{changed} changed pixels. Compare {baseline} with {path}")
+
+
+async def test_chart_dates_after_delayed_font_load(ui_page, visual_history):
+    page = ui_page
+    release = asyncio.Event()
+
+    async def delay(route):
+        await release.wait()
+        await route.continue_()
+
+    await page.route("**/*.woff2*", delay)
+    try:
+        await page.goto(
+            f"/progress/exercises?exercise_id={visual_history['exercise_id']}&metric=weight&range=custom&start=2024-01-01&end=2024-12-03",
+            wait_until="domcontentloaded",
+        )
+        chart = page.locator(".exercise-chart")
+        dates = chart.locator(".chart-date")
+        await expect(dates.first).to_have_attribute("transform", re.compile("scale"))
+        assert await page.evaluate("document.fonts.status") == "loading"
+    finally:
+        release.set()
+    await page.evaluate("document.fonts.ready")
+    visible = "labels => labels.filter(label => getComputedStyle(label).visibility === 'visible').map(label => label.textContent)"
+    settled = await dates.evaluate_all(visible)
+    assert "2 Dec" in settled
+    # A resize measures the loaded font again. Returning to the original
+    # width must show exactly the same dates, even on a cold first visit.
+    for width in (415, 390):
+        previous = await dates.first.get_attribute("transform")
+        await page.set_viewport_size({"width": width, "height": 844})
+        await expect(dates.first).not_to_have_attribute("transform", previous)
+    assert await dates.evaluate_all(visible) == settled
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])

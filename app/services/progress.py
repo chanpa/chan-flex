@@ -32,7 +32,7 @@ from app.services.cardio_exercise_progress import (
 from app.services.cardio_records import cardio_records
 from app.services.cardio_targets import format_duration
 from app.services.cardio_totals import cardio_totals
-from app.services.measurements import format_elapsed, format_measure
+from app.services.measurements import format_elapsed, format_measure, format_metric
 from app.services.progress_charts import bar_scale, line_chart
 from app.services.strength_progress import (
     HOLD_LABELS,
@@ -1499,7 +1499,7 @@ def _workout_metric_display(metric: str, value: float | int | None) -> str:
     if metric == "hold_time":
         return f"{value} seconds"
     if metric == "volume":
-        return f"{format_measure(value)} kg"
+        return f"{format_metric(value, metric)} kg"
     if metric in {"duration", "time"}:
         seconds = round(value * 60)
         return format_duration(seconds) if seconds % 60 else f"{seconds // 60} min"

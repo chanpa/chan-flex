@@ -8,7 +8,12 @@ from fastapi.templating import Jinja2Templates
 from app.db.models.user import User
 from app.services.cardio_targets import format_duration
 from app.services.catalog_covers import listing_cover
-from app.services.measurements import compact_number, format_elapsed, format_measure
+from app.services.measurements import (
+    compact_number,
+    format_elapsed,
+    format_measure,
+    format_metric,
+)
 from app.services.program_catalog import OFFICIAL_TRAINING
 from app.services.program_status import ProgramStatus
 from app.services.published_workouts import published_workouts, schedule_label
@@ -27,6 +32,7 @@ templates.env.globals["published_workouts"] = published_workouts
 templates.env.globals["listing_cover"] = listing_cover
 templates.env.filters["compact_number"] = compact_number
 templates.env.filters["format_measure"] = format_measure
+templates.env.filters["format_metric"] = format_metric
 templates.env.filters["format_elapsed"] = format_elapsed
 templates.env.filters["format_duration"] = format_duration
 templates.env.filters["schedule_label"] = schedule_label
