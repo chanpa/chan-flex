@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Session History — ChanFlex{% endblock %}
-{% from "workouts/_icons.html" import icon %}
+{% from "components/icon.html" import icon %}
 {% block content %}
     <div class="session-history mx-auto max-w-[920px]">
-        <nav class="breadcrumbs">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
             / <span class="breadcrumb-active">Sessions</span>
         </nav>
         <div class="flex items-center justify-between my-5">
@@ -11,7 +11,7 @@
             <a
                 href="/progress"
                 class="progress-link inline-flex items-center gap-2"
-                >{{ icon("progress") }} Progress</a
+                >{{ icon("Progress") }} Progress</a
             >
         </div>
 
@@ -37,7 +37,7 @@
             />
         </label>
         <div class="history-status" role="group" aria-label="Filter sessions">
-            {% for label in ["All", "Active", "Finished", "Programs", "Standalone", "Cardio", "Records"] %}
+            {% for label in ["All", "Programs", "Independent", "Cardio", "Records"] + (["Active", "Finished"] if resume_sessions else []) %}
                 <button
                     type="button"
                     aria-pressed="{{ 'true' if loop.first else 'false' }}"
@@ -52,7 +52,7 @@
                     No matching sessions
                 </h2>
                 <button class="btn-primary" id="clear-history">
-                    Clear filters
+                    {{ icon("close",16) }} Clear filters
                 </button>
             </div>
         {% endif %}
@@ -67,61 +67,17 @@
                 </div>
                 <div class="panel">
                     {% for row in rows %}
-                        {% set ws = row.session %}
-                        <a
-                            href="/sessions/{{ ws.id }}"
-                            class="history-attempt"
-                            data-search="{{ row.search }} {{ row.date }} {{ row.date.strftime('%A %B %d, %Y') }}"
-                            data-tags="{{ 'Finished' if ws.is_finished else 'Active' }} {{ 'Programs' if ws.program_run_id or ws.workout.program_id else 'Standalone' }} {{ 'Cardio' if ws.cardio_results }} {{ 'Records' if row.record_count }}"
-                        >
-                            <span
-                                class="history-photo"
-                                style="background-image:var(--cover-{{ ws.workout.cover or 0 }})"
-                            ></span>
-                            <div class="flex-1 min-w-0">
-                                <h3 class="font-bold text-lg">
-                                    {{ ws.display_workout_name }}
-                                    {% if row.record_count %}
-                                        <span class="history-star"
-                                            >★ {{ row.record_count }}<span
-                                                class="sr-only"
-                                            >
-                                                personal records</span
-                                            ></span
-                                        >
-                                    {% endif %}
-                                </h3>
-                                <p class="text-muted text-sm">
-                                    {{ row.date.strftime('%a %b %d, %Y') }}
-                                    {% if ws.duration_minutes is not none %}
-                                        · {{ ws.duration_minutes }} min
-                                    {% endif %}
-                                    {% set completed = ws.completed_set_count %}
-                                    · {{ completed }}
-                                    set{{ "s" if completed != 1 }} completed
-                                    {% if row.totals and row.totals.volume_display is not none %}
-                                        · {{ row.totals.volume_display }} kg
-                                    {% endif %}
-                                    {% if row.totals and row.totals.cardio_duration_display %}
-                                        ·
-                                        {{ row.totals.cardio_duration_display }}
-                                        cardio
-                                    {% endif %}
-                                </p>
-                                <span class="text-sm accent-text"
-                                    >{{ 'Done' if ws.is_finished else 'In Progress' }}</span
-                                >
-                                <span class="text-muted text-sm">
-                                    ·
-                                    {{ ws.workout_role|title if ws.workout_role else 'Program' if ws.workout.program_id else 'Standalone' }}</span
-                                >
-                            </div>
-                            <span aria-hidden="true">›</span>
-                        </a>
+                        {% with compact=false %}{% include "sessions/_row.html" %}{% endwith %}
                     {% endfor %}
                 </div>
             </section>
         {% endfor %}
+        <button class="btn-ghost mx-auto" id="more-sessions" hidden>
+            {{ icon("down",16) }}<span
+                >Show more<span class="sr-only"> sessions</span> ·
+                <span data-left></span> left</span
+            >
+        </button>
         <script>
             const search = document.querySelector(".history-search");
             const filters = document.querySelectorAll(".history-status button");
@@ -131,7 +87,14 @@
                 history.state?.sessions?.account === account
                     ? history.state.sessions
                     : null;
-            let filter = saved?.filter || "All";
+            const more = document.querySelector("#more-sessions");
+            const pageSize = 16;
+            let limit = saved?.limit || pageSize;
+            let filter = Array.from(filters).some(
+                (button) => button.textContent.trim() === saved?.filter,
+            )
+                ? saved.filter
+                : "All";
             search.value = saved?.query || "";
             function refreshSessions() {
                 const query = search.value.trim().toLowerCase();
@@ -145,25 +108,32 @@
                 months.forEach((month) => {
                     let count = 0;
                     month.querySelectorAll("a").forEach((row) => {
-                        row.hidden =
-                            !(
-                                filter === "All" ||
-                                row.dataset.tags.includes(filter)
-                            ) ||
-                            !row.dataset.search.toLowerCase().includes(query);
-                        if (!row.hidden) count++;
+                        const matches =
+                            (filter === "All" ||
+                                row.dataset.tags.includes(filter)) &&
+                            row.dataset.search.toLowerCase().includes(query);
+                        row.hidden = !matches || total >= limit;
+                        if (matches) {
+                            total++;
+                            count++;
+                        }
                     });
-                    month.hidden = !count;
+                    month.hidden = !count || total - count >= limit;
                     month.querySelector("small").textContent =
                         count + (count === 1 ? " session" : " sessions");
-                    total += count;
                 });
+                more.hidden = limit >= total;
+                more.querySelector("[data-left]").textContent = Math.max(
+                    0,
+                    total - limit,
+                );
                 if (months.length)
                     document.querySelector("#no-matches").hidden = total > 0;
             }
             document
                 .querySelector("#clear-history")
                 ?.addEventListener("click", () => {
+                    limit = pageSize;
                     filter = "All";
                     search.value = "";
                     refreshSessions();
@@ -172,11 +142,24 @@
             filters.forEach(
                 (button) =>
                     (button.onclick = () => {
+                        limit = pageSize;
                         filter = button.textContent.trim();
                         refreshSessions();
                     }),
             );
-            search.addEventListener("input", refreshSessions);
+            search.addEventListener("input", () => {
+                limit = pageSize;
+                refreshSessions();
+            });
+            more.onclick = () => {
+                const previous = limit;
+                limit += pageSize;
+                refreshSessions();
+                document
+                    .querySelectorAll(".history-attempt:not([hidden])")
+                    [previous]?.focus();
+            };
+            refreshSessions();
             document.querySelectorAll(".history-attempt").forEach((row) => {
                 row.addEventListener("click", () =>
                     history.replaceState(
@@ -184,6 +167,7 @@
                             ...history.state,
                             sessions: {
                                 account,
+                                limit,
                                 filter,
                                 query: search.value,
                                 href: row.pathname,
@@ -195,7 +179,6 @@
                 if (saved?.href === row.pathname)
                     row.focus({ preventScroll: true });
             });
-            refreshSessions();
         </script>
         {% if not months %}
             <div class="panel history-empty text-center">
@@ -216,7 +199,7 @@
                     Start a workout to build your training history.
                 </p>
                 <a href="/programs" class="btn-ghost inline-flex"
-                    >Go to Library</a
+                    >{{ icon("Library",17) }} Go to Library</a
                 >
             </div>
         {% endif %}

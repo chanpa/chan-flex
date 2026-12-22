@@ -1,28 +1,15 @@
-{% macro icon(path) %}
-    <svg
-        aria-hidden="true"
-        width="21"
-        height="21"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-    >
-        <path d="{{ path }}" />
-    </svg>
-{% endmacro %}
+{% from "components/icon.html" import icon %}
 <div class="menu-panel">
     <div class="account-zone">
         {{ current_user.timezone }} · <a href="/settings">Settings</a>
     </div>
     <a class="menu-item" href="/programs/saved">
-        {{ icon("M6 3h12v18l-6-4-6 4z") }}
+        {{ icon("save",21) }}
         <span><b>Saved Programs</b><small>Bookmarks in Library</small></span>
+        {{ icon("next",16) }}
     </a>
     <a class="menu-item" href="/settings#weekly-goal">
-        {{ icon("M3 5H21V21H3Z M7 3V7 M17 3V7 M3 10H21 M8 15H11 M14 15H16") }}
+        {{ icon("cal",21) }}
         <span
             ><b>Training preferences</b
             ><small data-summary
@@ -32,6 +19,7 @@
                 steps</small
             ></span
         >
+        {{ icon("next",16) }}
     </a>
     <button
         type="button"
@@ -39,18 +27,14 @@
         id="theme-toggle"
         class="menu-item"
     >
-        <span class="sun"
-            >{{ icon("M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1") }}</span
-        >
-        <span class="moon"
-            >{{ icon("M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z") }}</span
-        >
+        <span class="sun">{{ icon("sun",21) }}</span>
+        <span class="moon">{{ icon("moon",21) }}</span>
         <b data-theme-label>Switch to light mode</b
         ><span class="theme-swatch" aria-hidden="true"></span>
     </button>
     <form method="post" action="/auth/logout">
         <button class="menu-item account-menu-logout">
-            {{ icon("M10 3H4v18h6 M10 12h11 M16 7l5 5-5 5") }} Log out
+            {{ icon("logout",21) }} Log out
         </button>
     </form>
 </div>
@@ -59,7 +43,9 @@
         <div>
             <div class="account-heading">
                 <h2 id="account-title">{{ account_name }}</h2>
-                <button type="button" aria-label="Close">×</button>
+                <button type="button" aria-label="Close">
+                    {{ icon("close",20) }}
+                </button>
             </div>
             <form
                 method="post"
@@ -118,7 +104,9 @@
                     supported.</small
                 >
                 <p role="alert" hidden></p>
-                <button class="btn-primary">Save preferences</button>
+                <button class="btn-primary">
+                    {{ icon("check",17) }} Save preferences
+                </button>
             </form>
         </div>
     </dialog>

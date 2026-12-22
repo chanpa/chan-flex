@@ -1,0 +1,18 @@
+{% from "components/icon.html" import icon as glyph %}
+<form
+    method="post"
+    action="/programs/{{ program.id }}/run/{{ status.run_action }}?return_to={{ request.url.path }}"
+>
+    <button
+        class="btn-ghost"
+        type="submit"
+        {% if status.run_action=="pause" %}data-guard-program="{{ program.id }}"{% endif %}
+        title="{{ status.run_action|capitalize }}"
+    >
+        {{ glyph("pause" if status.run_action=="pause" else "play",17) }}<span
+            class="{{ 'sr-only' if compact_header else '' }}"
+        >
+            {{ status.run_action|capitalize }}</span
+        >
+    </button>
+</form>

@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon as glyph %}
 {% extends "base.html" %}
 {% block title %}Dashboard — ChanFlex{% endblock %}
 {% block content %}
@@ -15,14 +16,8 @@
             </h1>
         </div>
         <nav class="home-counts" aria-label="Training counts">
-            <details class="relative">
-                <summary class="cursor-pointer">Create</summary>
-                <div class="menu-panel">
-                    <a class="menu-item" href="/programs/new">New Program</a>
-                    <a class="menu-item" href="/workouts/new">New Workout</a>
-                    <a class="menu-item" href="/exercises/new">New Exercise</a>
-                </div>
-            </details>
+            {% from "components/create.html" import create_menu %}
+            {{ create_menu() }}
             <a href="/programs/mine"><b>{{ program_count }}</b> Programs</a>
             <a href="/workouts"><b>{{ workout_count }}</b> Workouts</a>
             <a href="/exercises"><b>{{ exercise_count }}</b> Exercises</a>
@@ -37,10 +32,23 @@
             {% include "home/_week.html" %}
             <section class="panel home-trend" aria-label="Weekly activity">
                 <div class="flex items-center justify-between">
-                    <h2 class="font-bold text-xl">Activity</h2>
-                    <a class="progress-link" href="/progress">See trends</a>
+                    <h2 class="font-bold text-xl">
+                        <a
+                            href="/progress?range=1y"
+                            aria-label="View Progress activity"
+                            >Activity</a
+                        >
+                    </h2>
+                    <a class="progress-link" href="/progress"
+                        >See trends {{ glyph("arrow",16) }}</a
+                    >
                 </div>
-                <p class="text-faint mt-2">Sessions · last 8 weeks</p>
+                <div class="streak-preview">
+                    <strong
+                        >{{ glyph("flame") }} {{ current_streak }}
+                        {{ "week" if current_streak == 1 else "weeks" }}</strong
+                    ><small>Current streak</small>
+                </div>
                 {% set peak = weekly_trend|map(attribute=1)|max or 1 %}
                 <ol class="home-bars">
                     {% for start, count in weekly_trend %}
@@ -52,24 +60,37 @@
                                 <span class="sr-only"
                                     >{{ start.strftime('Week of %b %-d') }}</span
                                 >
-                                <b>{{ count }}</b>
+                                <span class="sr-only"
+                                    >{{ count }} sessions</span
+                                >
                                 <div
-                                    style="height:{{ count * 68 / peak }}px"
+                                    style="height:{{ count * 96 / peak }}px"
                                 ></div>
-                            </a>
+                                <small
+                                    >{{ start.strftime("%-d %b") if loop.index in (2,4,6,8) else "" }}</small
+                                ></a
+                            >
                         </li>
                     {% endfor %}
                 </ol>
-                {% include "home/_activity.html" %}
             </section>
             <section class="panel home-links">
-                <h2 class="font-bold text-xl mb-2">Discover</h2>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-bold text-xl">Discover</h2>
+                    <a href="/discover" class="progress-link"
+                        >Browse all {{ glyph("arrow",16) }}</a
+                    >
+                </div>
                 {% for name, count in discover_counts.items() %}
-                    <a href="/discover/{{ name|lower }}"
-                        >Browse {{ name }}
-                        <span class="text-faint"
-                            >{{ count }} available →</span
-                        ></a
+                    <a
+                        href="/discover/{{ name|lower }}"
+                        aria-label="Browse {{ name }}"
+                    >
+                        {{ glyph({"Programs":"book","Workouts":"lift","Exercises":"pulse"}[name]) }}<span
+                            >{{ name }}<small
+                                >{{ count }} available</small
+                            ></span
+                        >{{ glyph("next",15) }}</a
                     >
                 {% endfor %}
             </section>

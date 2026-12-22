@@ -2,13 +2,17 @@
 
 ## Current browser evidence
 
-`test_review_all_logged` completes both Exercises and opens the session notes from Review and finish. The current Exercise stays available for corrections.
+`test_review_waits_for_prior_sets` delays both saves and responses for new results and corrections. Finish stays disabled while writes are pending. `test_undo_reopens_final_set_and_keeps_sibling_draft` checks the same guard during Undo.
+
+`test_finish_warns_about_draft_correction` checks the unsaved value warning and that Keep training preserves 100 kg in the editor. `test_review_all_logged` checks the same saved volume in the review and confirmation, three saved results, optional Session notes and no warning. At 320 × 620 it checks the Finish workout label fits on one line and Keep training sits above Finish workout in the dialog.
+
+`test_review_unfinished_exercises_before_finishing` opens Finish early, checks the weekly goal warning on an empty session, expands the remaining exercises from the keyboard, sees the two remaining Back Squat efforts and returns to training. After a correction and reload, `test_correct_selected_set` checks the single saved result and the warning about skipped work. `test_active_workout_logs_set_and_finishes_session` checks the saved note on the result page.
 
 `test_dashboard_visit` finishes Practice and sees Lift offered with no Active Session until explicitly starting it. Ending a later visit leaves no Active Session.
 
-`test_mobile_hold_and_cardio` identifies the running right side at Finish, hides direct recording, returns to training and later discards the timer with one corrected left result.
+`test_mobile_hold_and_cardio` checks the paused timer warning and keeps the frozen duration after returning to training and reloading. The running-timer review identifies the right side and hides direct recording. Before discarding that timer, the confirmation shows nine seconds for the corrected left hold.
 
-`test_set_suggestions_validation_finish_and_abandon_paths` finishes with one skipped set. `test_mobile_mixed_session_records_repeated_cardio_and_strength` chooses Keep training and reloads to a running timer with blank duration and no result. Discard shows Skipped and excludes that walk from totals. A separate attempt records the running duration.
+`test_set_suggestions_validation_finish_and_abandon_paths` finishes with one skipped set. `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks one set, 297.5 kg, 16 minutes of Cardio, 1.5 km and 0 kcal in the confirmation. Keep training preserves a running timer across reload with no recorded duration. Discarding it marks that walk Skipped. A separate attempt records the running duration.
 
 ## Other evidence and remaining checks
 
@@ -26,4 +30,4 @@
 
 `test_private_standalone_resume_and_archived_workout_history` finishes with one skipped set and keeps the original private notes through a second Finish.
 
-Night Shift #374. `test_review_unfinished_exercises_before_finishing` checks that the confirmation names two remaining Back Squat efforts, explains retention and allows cancellation. `test_active_workout_logs_set_and_finishes_session` checks the note on the result page. `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks timer review, returning to training, discard and record branches.
+`test_finish_retry_keeps_the_original_notes_and_finish_time` checks a second Finish preserves the first notes and timestamp.

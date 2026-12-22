@@ -1,63 +1,54 @@
 {% extends "base.html" %}
 {% block title %}{{ destination }} Exercises — ChanFlex{% endblock %}
 {% block content %}
-    {% from "components/catalog_card.html" import exercise_art %}
+    {% from "components/catalog_card.html" import tile, published_tile, remove_bookmark, exercise_art, exercise_focus, exercise_facts %}
+    {% from "components/icon.html" import icon %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% include 'programs/_navigation.html' %}
     {{ library_search(request, "Exercises", movements|length) }}
     {% if movements %}
         <ul class="library-grid">
             {% for movement in movements %}
-                <li class="library-card">
-                    <div class="library-art">
-                        {{ exercise_art(movement,muscle_palette) }}
-                    </div>
-                    <h2 class="display">{{ movement.name }}</h2>
-                    <p class="text-sm text-muted">
-                        By
-                        {{ movement.public_author or ('Community' if movement.created_by else 'Official') }}
-                        {% if destination == 'Published' %}
-                            · Revision {{ movement.revisions|length }}
-                        {% endif %}
-                    </p>
+                <li>
+                    {% set art=exercise_art(movement,muscle_palette) %}
+                    {% set source="Community" if movement.created_by else "Official" %}
                     {% if destination == 'Published' %}
-                        <p class="tag text-muted">
-                            {{ 'Withdrawn' if movement.is_archived else 'Published' }}
-                        </p>
-                    {% elif movement.is_archived %}
-                        <p>Unavailable</p>
-                    {% endif %}
-                    <div class="library-actions">
-                        {% if destination == 'Published' %}
+                        {% set label="By " ~ (movement.public_author or source) ~ " · Revision " ~ movement.revisions|length %}
+                        {% set public_url = "/discover/exercises/" ~ movement.id ~ "?from_published=true" ~ library_append if not movement.is_archived else none %}
+                        {% set management_url = "/exercises/" ~ movement.source_id ~ "?from_published=true" ~ library_append %}
+                        {{ published_tile(movement.id,movement.name,label,exercise_facts(movement),public_url,management_url,art=art) }}
+                        <div class="library-actions">
                             <a
                                 class="btn-primary"
                                 id="item-{{ movement.source_id }}"
-                                href="/exercises/{{ movement.source_id }}?from_published=true{{ library_append }}"
-                                >Manage publication</a
+                                href="{{ management_url }}"
                             >
-                        {% elif movement.is_archived %}
-                            <form
-                                action="/discover/exercises/{{ movement.id }}/unsave?from_saved=true{{ library_append }}"
-                                method="post"
-                            >
-                                <button class="btn-ghost">
-                                    Remove bookmark
-                                </button>
-                            </form>
-                        {% else %}
-                            <a
-                                class="btn-ghost"
-                                id="item-{{ movement.id }}"
-                                href="/discover/exercises/{{ movement.id }}?from_saved=true{{ library_append }}"
-                                >View Exercise</a
-                            >
-                        {% endif %}
-                    </div>
+                                {{ icon("pen",16) }} Manage publication
+                            </a>
+                        </div>
+                    {% elif movement.is_archived %}
+                        <div class="tile-link">
+                            {{ tile(movement.name,"Unavailable","By " ~ (movement.public_author or source),exercise_facts(movement),art=art,launch=false) }}
+                        </div>
+                    {% else %}
+                        <a
+                            class="tile-link"
+                            data-preview-link
+                            id="item-{{ movement.id }}"
+                            href="/discover/exercises/{{ movement.id }}?from_saved=true{{ library_append }}"
+                        >
+                            <span class="sr-only">View Exercise</span>
+                            {{ tile(movement.name,source,exercise_focus(movement),exercise_facts(movement),art=art,author=movement.public_author) }}
+                        </a>
+                    {% endif %}
+                    {% if destination == "Saved" %}
+                        {{ remove_bookmark("exercises",movement.id,movement.name,library_append) }}
+                    {% endif %}
                 </li>
             {% endfor %}
         </ul>
     {% else %}
         {{ empty_library("Exercises", destination, library_term) }}
     {% endif %}
-    {% if destination == "Saved" %}{% include "components/preview.html" %}{% endif %}
+    {% include "components/preview.html" %}
 {% endblock %}

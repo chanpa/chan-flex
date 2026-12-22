@@ -226,13 +226,25 @@ Run `make test-ui` for the Program, Session and Progress browser checks.
 The full `make test-e2e` suite includes them. Both targets install Chromium
 and fetch the pinned Barlow font through npm when missing.
 
+Progress and Active Session load their libraries from
+`app/frontend/static/vendor`. The two JavaScript files are unmodified
+`dist/htmx.min.js` from `htmx.org@2.0.4` and `Sortable.min.js` from
+`sortablejs@1.15.2`, with each npm package's LICENSE alongside it. When
+updating either dependency, use a versioned filename and update the
+template and Docker smoke check. `test_training_controls_load_without_external_scripts`
+blocks requests outside the application and checks navigation icons, HTMX and
+the drag controls.
+
 `e2e/test_ui_regressions.py` compares the Program grid and a crowded record
 chart against `e2e/screenshots/` at 390 and 1280 pixels in light and dark
 themes. The same target checks the Dashboard with a resumable Workout,
-an expanded Program preview with muscle names, a Workout draft and the
-first logging card. These four viewport captures use 11 March 2026 at
-noon UTC for the rolling sessions, local Dashboard date and browser clock. The chart uses a fixed date range spanning six consecutive workouts
-at the right edge. The phone test taps Complete and checks that the next
+the Progress overview, an expanded Program preview with muscle names, a
+Workout draft and the first logging card. The fixture fixes the date at
+11 March 2026 and starts the browser clock at noon UTC. Each viewport
+also logs all sets, reviews the results, opens the Finish dialog and
+checks the finished report in a separate database at 12:35:17 UTC. The chart
+uses a fixed date range spanning six consecutive workouts at the right edge.
+The phone test taps Complete and checks that the next
 action is visible and unobstructed before any further interaction.
 
 When the browser suite fails in CI, download the `ui-screenshots` artifact

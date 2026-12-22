@@ -157,7 +157,9 @@ async def test_missing_session_order_keeps_captured_positions_through_reorder_an
     assert reordered.status_code == 200
     resumed = await client.get(session_url)
     assert re.findall(r'data-exercise-id="([^"]+)"', resumed.text) == order
-    assert "10:00" in resumed.text
+    assert "10 min" in resumed.text
+    assert 'aria-label="Time target"' in resumed.text
+    assert 'max="600"' in resumed.text
     await db_session.refresh(session)
     assert session.prescription == original
     assert session.exercise_order == order

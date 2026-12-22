@@ -20,6 +20,7 @@ from app.routes.archives import archive_redirect
 from app.routes.library import library_search_suffix, matches_search
 from app.schemas.program import parse_program_form
 from app.services import visits
+from app.services.catalog_covers import template_snapshot
 from app.services.community_publication import (
     CommunityPublications,
     PrivateExercises,
@@ -28,7 +29,11 @@ from app.services.community_publication import (
 )
 from app.services.community_reports import has_report, submit_report
 from app.services.community_revisions import publication_changes
-from app.services.dashboard import DashboardService
+from app.services.dashboard import (
+    DashboardService,
+    completed_workouts,
+    followed_program,
+)
 from app.services.equipment import SETUP_INVENTORIES, SETUP_LABELS
 from app.services.personal_programs import retired_choice
 from app.services.plan_mutations import InvalidProgramSetting, PlanMutations
@@ -56,11 +61,12 @@ from app.services.program_lifecycle import (
     ProgramLifecycle,
 )
 from app.services.program_restart import ProgramRestart
-from app.services.timezones import local_datetime, local_today
+from app.services.progress import ProgressService
+from app.services.reminders import suggestions
+from app.services.timezones import DEFAULT_TIMEZONE, local_datetime, local_today
 from app.services.workout_copies import revision as workout_revision
-from app.services.workout_prescriptions import setup_coverage
+from app.services.program_equipment import setup_previews
 from app.services.workout_publication import WorkoutPublications
-from app.services.workout_views import published_muscles
 
 router = APIRouter(prefix="/programs", tags=["programs"])
 catalog_router = APIRouter(tags=["discover"])
@@ -111,12 +117,12 @@ async def list_programs(
 
 
 @router.get("/mine", response_class=HTMLResponse)
-async def created_programs(
+async def library_programs(
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
-    programs = await ProgramRepository(db).get_created_programs(current_user.id)
+    programs = await ProgramRepository(db).library(current_user.id)
     programs.sort(key=lambda program: program.run_paused)
     publications = await ProgramCatalog(db).publication_statuses(
         current_user.id, [program.id for program in programs]
@@ -130,7 +136,6 @@ async def created_programs(
                 for item in programs
                 if matches_search(request, item.name, item.description)
             ],
-            "created": True,
             "publications": publications,
         },
         current_user=current_user,
@@ -141,7 +146,9 @@ async def created_programs(
 async def draft_context(db, user_id):
     return {
         "draft_id": str(uuid4()),
-        "personal_templates": await ProgramRepository(db).get_created_programs(user_id),
+        "personal_templates": await ProgramRepository(db).library(
+            user_id, created_only=True
+        ),
         "templates": await ProgramCatalog(db).discover(),
         "library": await WorkoutRepository(db).library(
             user_id, with_prescriptions=True
@@ -185,7 +192,7 @@ async def preview_program_template(
         listing = None
     else:
         listing = await require_catalog_listing(db, listing_id)
-        snapshot, revision = listing.snapshot, listing.revision
+        snapshot, revision = template_snapshot(listing), listing.revision
     return render(
         request,
         "programs/_template.html",
@@ -196,7 +203,6 @@ async def preview_program_template(
             "personal": listing is None,
             "goals": GOALS,
             "experience": EXPERIENCE,
-            "published_muscles": published_muscles,
         },
         current_user=current_user,
     )
@@ -300,7 +306,6 @@ async def preview_catalog_program(
         "setup_inventories": SETUP_INVENTORIES,
         "listing": listing,
         "snapshot": listing.snapshot,
-        "published_muscles": published_muscles,
         "goals": GOALS,
         "experience": EXPERIENCE,
         "actions": actions,
@@ -356,7 +361,7 @@ async def unsave_program(
         raise HTTPException(status_code=404, detail="Program not found")
     await SavedProgramRepository(db).unsave(current_user.id, listing_id)
     await db.commit()
-    if not public:
+    if not public or request.query_params.get("return_to") == "saved":
         return RedirectResponse("/programs/saved" + library_search_suffix(request), 303)
     return catalog_preview_redirect(request, listing_id)
 
@@ -605,7 +610,6 @@ def render_publication_preview(
         "programs/publish.html",
         {
             "preview": preview,
-            "published_muscles": published_muscles,
             "publication": preview.listing,
             "goals": GOALS,
             "experience": EXPERIENCE,
@@ -674,14 +678,35 @@ async def get_program(
     else:
         workouts = program.available_workouts
 
-    previous = await repo.last_ended_run(program.id)
+    runs = await repo.run_history(program)
+    latest = next((run for run, _ in reversed(runs) if run.ended_at), None)
     today = local_today(current_user.timezone)
     monday = today - timedelta(days=today.weekday())
     last = (
         await SessionRepository(db).get_current_run_last_workouts(current_user.id)
     ).get(program.id)
     finished = local_datetime(last[1], current_user.timezone) if last else None
+    rotation = followed_program(program, last, today, current_user.timezone)
+    due, upcoming = await suggestions(
+        db, current_user.id, current_user.timezone, [rotation], today
+    )
+    completed = {}
+    if (
+        not archived_workouts
+        and rotation.status.training_open
+        and program.schedule
+        and program.current_run
+    ):
+        week = await ProgressService(db).training_week(
+            current_user.id, today, current_user.timezone or DEFAULT_TIMEZONE
+        )
+        completed = completed_workouts(week)
     regular = {w.id: w.name for w in workouts if w.role == "regular"}
+    available = program.available_workouts
+    history = await SessionRepository(db).performed_options(
+        current_user.id,
+        [w.id for w in available if w.position_count < len(w.exercises)],
+    )
     return render(
         request,
         "programs/detail.html",
@@ -690,8 +715,12 @@ async def get_program(
             "workouts": workouts,
             "archived_workouts": archived_workouts,
             "today": today,
-            "setup_coverage": setup_coverage(program.available_workouts),
+            "setup_previews": setup_previews(available, history),
             "last_regular": finished.date() if finished else None,
+            "status": rotation.status,
+            "next_workout_id": rotation.next_workout_id,
+            "reminders": {workout.id: day for day, _, workout in due + upcoming},
+            "completed": completed,
             "training_days": [
                 (
                     day,
@@ -701,10 +730,9 @@ async def get_program(
                 for index, day in enumerate(WEEKDAYS)
             ],
             "setup_labels": SETUP_LABELS,
-            "setup_inventories": SETUP_INVENTORIES,
             "setup": program.equipment_setup,
-            "previous": previous,
-            "outcome": previous if program.is_archived else None,
+            "runs": runs,
+            "outcome": latest if program.is_archived else None,
             "run": program.current_run,
             "weekdays": WEEKDAYS,
         },

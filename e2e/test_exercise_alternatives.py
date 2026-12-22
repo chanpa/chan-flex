@@ -3,7 +3,7 @@ import re
 from contextlib import asynccontextmanager
 
 import pytest
-from browser_helpers import jump_to, signed_in_page, start_workout
+from browser_helpers import confirm_finish, jump_to, signed_in_page, start_workout
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -123,7 +123,7 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     press = page.get_by_role("article").filter(
         has=page.get_by_role("heading", name="Barbell Bench Press")
     )
-    await press.get_by_text("Instructions", exact=True).click()
+    await press.get_by_title("Equipment and instructions").click()
     await expect(
         page.get_by_text("Unrack and lower the bar", exact=False)
     ).to_be_visible()
@@ -138,6 +138,9 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(positions.first.locator("[data-workout-exercise-id]")).to_have_count(2)
     await expect(positions.first.get_by_text("or", exact=True)).to_have_count(1)
     await expect(positions.first.locator(".workout-anatomy-map")).to_have_count(2)
+    for thumbnail in await positions.first.locator(".workout-anatomy-map").all():
+        await expect(thumbnail).to_have_css("height", "68px")
+    await expect(positions.first.locator(".plan-flag")).to_have_text("Preferred")
     await expect(
         positions.first.locator('[data-strength-target="reps"]').first
     ).to_be_visible()
@@ -162,6 +165,12 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await start_workout(page.get_by_role("button", name="Start"))
     pending = page.locator("[data-pending-choice]")
     await expect(pending).to_have_count(2)
+    await expect(
+        page.get_by_role("heading", name="Choose your exercise")
+    ).to_be_visible()
+    await expect(
+        pending.get_by_role("button", name="Dumbbell Bench Press")
+    ).to_have_accessible_description(re.compile("2 × 8 reps"))
     assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     cards = page.locator("[data-exercise-card]")
     squat = cards.filter(has_text="Goblet Squat")
@@ -195,18 +204,30 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
 
     await page.route("**/choose", focus_squat_during_choice, times=1)
     await jump_to(cards.last)
+    await expect(pending.get_by_role("button", name="Cycling")).to_contain_text("20:00")
     await pending.get_by_role("button", name="Cycling").click()
     await expect(pending).to_have_count(0)
     await expect(notes).to_be_focused()
-    await expect(cards.last).to_contain_text("20:00")
     await expect(cards.last).to_contain_text("Cycling")
     await jump_to(cards.last)
+    await expect(cards.last.get_by_role("group", name="Targets")).to_contain_text(
+        "20 min"
+    )
     await expect(cards.last.get_by_role("button", name="Start timer")).to_be_visible()
     await cards.last.get_by_role("button", name="Start timer").click()
     pause = cards.last.get_by_role("button", name="Pause timer")
     await expect(pause).to_be_visible()
-    await cards.last.locator(".switch-choice summary").filter(visible=True).click()
-    walk = cards.last.get_by_role("button", name="Outdoor Walking")
+    await cards.last.get_by_role("button", name="How to").click()
+    guide = page.get_by_role("dialog", name="Cycling")
+    await expect(guide).to_contain_text("Pedal smoothly")
+    await guide.get_by_role("button", name="Close").click()
+    await expect(pause).to_be_visible()
+    await cards.last.get_by_role("button", name="Switch", exact=True).click()
+    picker = page.get_by_role("dialog", name="Switch exercise")
+    await expect(picker.get_by_role("button", name="Cycling")).to_have_attribute(
+        "aria-current", "true"
+    )
+    walk = picker.get_by_role("button", name="Outdoor Walking")
     await cancel_switch(walk)
     await expect(pause).to_be_visible()
     held = asyncio.Event()
@@ -221,17 +242,19 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await walk.click()
     await asyncio.wait_for(held.wait(), timeout=5)
     try:
-        await expect(page.get_by_label("Duration")).not_to_be_editable()
+        await expect(page.get_by_label("Minutes", exact=True)).not_to_be_editable()
         await expect(pause).to_be_disabled(timeout=1000)
     finally:
         release.set()
-    await expect(page.get_by_label("Duration")).to_be_editable()
+    await expect(picker.get_by_role("status")).to_contain_text("Could not load")
+    await expect(page.get_by_label("Minutes", exact=True)).to_be_editable()
     await expect(pause).to_be_enabled()
     await walk.click()
+    await expect(picker).to_be_hidden()
     await expect(
         cards.last.get_by_role("link", name="Outdoor Walking", exact=True)
     ).to_be_visible()
-    await cards.last.locator(".switch-choice summary").filter(visible=True).click()
+    await cards.last.get_by_role("button", name="Switch", exact=True).click()
     await cards.last.get_by_role("button", name="Cycling").click()
     await expect(
         cards.last.get_by_role("link", name="Cycling", exact=True)
@@ -246,15 +269,15 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(first_set).to_have_attribute("data-completed", "")
     await expect(cards.first.locator("[data-switch-choice]")).to_have_count(0)
     await jump_to(cards.last)
-    await page.get_by_label("Duration").fill("00:20:00")
-    await page.get_by_role("button", name="Log cardio").click()
+    await page.get_by_label("Minutes", exact=True).fill("20")
+    await page.get_by_role("button", name="Save effort").click()
     await expect(cards.last).to_have_attribute("data-completed", "")
     await jump_to(cards.last)
     await expect(page.get_by_role("button", name="Edit result")).to_be_visible()
-    await page.get_by_role("button", name="Finish Workout").last.click()
+    await confirm_finish(page)
     totals = page.get_by_role("group", name="Cardio totals")
     await expect(totals).to_contain_text("20:00")
-    await expect(page.get_by_text(f"{weight}.0 kg", exact=True)).to_be_visible()
+    await expect(page.get_by_text(f"{weight} kg", exact=True)).to_be_visible()
     await expect(page.get_by_text("Outdoor Walking", exact=True)).to_have_count(0)
     await page.goto(workout)
     await start_workout(page.get_by_role("button", name="Start"))
@@ -262,9 +285,17 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(cards.first.locator("[data-set-url]")).to_have_count(2)
     weight_input = cards.first.get_by_label("kg").first
     await expect(weight_input).to_have_attribute("data-suggestion", re.compile(weight))
+    await cards.first.get_by_text("Notes & discomfort").filter(visible=True).click()
+    rating = cards.first.get_by_label("Private discomfort")
+    await rating.select_option("0")
+    await cards.first.get_by_role("button", name="Switch", exact=True).click()
+    switch = picker.get_by_role("button", name="Barbell Bench Press")
+    await cancel_switch(switch)
+    await picker.get_by_role("button", name="Close").click()
+    await expect(rating).to_have_value("0")
+    await rating.select_option("")
     await weight_input.fill("37")
-    await cards.first.locator(".switch-choice summary").filter(visible=True).click()
-    switch = cards.first.get_by_role("button", name="Barbell Bench Press")
+    await cards.first.get_by_role("button", name="Switch", exact=True).click()
     await cancel_switch(switch)
     await expect(weight_input).to_have_value("37")
     await switch.click()
@@ -277,12 +308,12 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
     await expect(pending).to_have_count(0)
     await expect(cards.first).to_contain_text("Barbell Bench Press")
     await expect(cards.last).to_contain_text("Outdoor Walking")
-    await page.get_by_label("Duration").fill("00:10:00")
-    await page.get_by_role("button", name="Log cardio").click()
+    await page.get_by_label("Minutes", exact=True).fill("10")
+    await page.get_by_role("button", name="Save effort").click()
     await expect(cards.last).to_have_attribute("data-completed", "")
     await jump_to(cards.last)
     await expect(page.get_by_role("button", name="Edit result")).to_be_visible()
-    await page.get_by_role("button", name="Finish Workout").last.click()
+    await confirm_finish(page)
     await expect(totals).to_contain_text("10:00")
     await page.goto(session)
     await expect(totals).to_contain_text("20:00")
@@ -291,7 +322,9 @@ async def test_follow_choose_resume_and_switch_options(browser, browser_app, wid
         "link", name="Open personal Progress for this Exercise"
     ).first.click()
     await expect(page.locator("body")).to_contain_text("Dumbbell Bench Press")
-    await expect(page.locator("body")).to_contain_text(f"Best weight{weight}.0 kg")
+    await expect(
+        page.get_by_role("button", name=f"Best weight · {weight} kg")
+    ).to_be_visible()
 
 
 async def test_retry_swimming_alternative_after_invalid_distance(browser, browser_app):
@@ -407,21 +440,22 @@ async def test_late_timer_snapshot_preserves_new_selection_duration(
         response = await route.fetch()
         assert response.status == 200
         await jump_to(first)
-        await first.locator(".switch-choice summary").filter(visible=True).click()
+        await first.get_by_role("button", name="Switch", exact=True).click()
         await first.get_by_role("button", name="Outdoor Walking").click()
         await expect(
             first.get_by_role("link", name="Outdoor Walking", exact=True)
         ).to_be_visible()
-        await first.locator(".switch-choice summary").filter(visible=True).click()
+        await first.get_by_role("button", name="Switch", exact=True).click()
         await first.get_by_role("button", name="Cycling").click()
         await expect(
             first.get_by_role("link", name="Cycling", exact=True)
         ).to_be_visible()
-        duration = first.get_by_label("Duration")
-        await duration.fill("00:05:15")
+        await first.get_by_label("Minutes", exact=True).fill("05")
+        await first.get_by_label("Seconds", exact=True).fill("15")
         await route.fulfill(response=response)
         await expect(second.get_by_role("button", name="Pause timer")).to_be_visible()
-        await expect(duration).to_have_value("00:05:15")
+        await expect(first.get_by_label("Minutes", exact=True)).to_have_value("05")
+        await expect(first.get_by_label("Seconds", exact=True)).to_have_value("15")
 
 
 async def test_stale_timer_controls_and_finish_review_after_reselection(
@@ -435,12 +469,12 @@ async def test_stale_timer_controls_and_finish_review_after_reselection(
         other = await page.context.new_page()
         other.on("dialog", lambda dialog: dialog.accept())
         await other.goto(page.url)
-        await other.locator(".switch-choice summary").filter(visible=True).click()
+        await other.get_by_role("button", name="Switch", exact=True).click()
         await other.get_by_role("button", name="Outdoor Walking").click()
         await expect(
             other.get_by_role("link", name="Outdoor Walking", exact=True)
         ).to_be_visible()
-        await other.locator(".switch-choice summary").filter(visible=True).click()
+        await other.get_by_role("button", name="Switch", exact=True).click()
         await other.get_by_role("button", name="Cycling").click()
         await expect(
             other.get_by_role("link", name="Cycling", exact=True)
@@ -456,15 +490,16 @@ async def test_stale_timer_controls_and_finish_review_after_reselection(
             unrelated.get_by_role("button", name="Start timer")
         ).to_be_visible()
         await jump_to(second)
-        duration = second.get_by_label("Duration")
-        await duration.fill("00:05:15")
+        await second.get_by_label("Minutes", exact=True).fill("05")
+        await second.get_by_label("Seconds", exact=True).fill("15")
         await jump_to(first)
         await first.get_by_role("button", name="Pause timer").click()
         await expect(first.get_by_role("button", name="Start timer")).to_be_visible()
         await expect(first).to_contain_text("The selection changed")
-        await expect(first).to_contain_text("Ready · 0:00")
+        await expect(first).to_contain_text("Ready · 00:00")
         await expect(second).to_contain_text("Stopped ·")
-        await expect(duration).to_have_value("00:05:15")
+        await expect(second.get_by_label("Minutes", exact=True)).to_have_value("05")
+        await expect(second.get_by_label("Seconds", exact=True)).to_have_value("15")
 
         await jump_to(other.locator("[data-exercise-card]").first)
         await (
@@ -473,7 +508,7 @@ async def test_stale_timer_controls_and_finish_review_after_reselection(
             .click()
         )
         await expect(other.get_by_role("button", name="Pause timer")).to_be_visible()
-        await page.get_by_role("button", name="Finish Workout").last.click()
+        await confirm_finish(page)
         dialog = page.get_by_role("dialog", name="Finish with a running timer?")
         await expect(dialog).to_contain_text("Cycling")
         await dialog.get_by_role("button", name="Discard timer and finish").click()
@@ -489,12 +524,12 @@ async def test_finish_refresh_after_another_tab_times_a_different_option(
         second,
     ):
         await jump_to(second)
-        duration = second.get_by_label("Duration")
-        await duration.fill("00:05:15")
+        await second.get_by_label("Minutes", exact=True).fill("05")
+        await second.get_by_label("Seconds", exact=True).fill("15")
         other = await page.context.new_page()
         other.on("dialog", lambda dialog: dialog.accept())
         await other.goto(page.url)
-        await other.locator(".switch-choice summary").filter(visible=True).click()
+        await other.get_by_role("button", name="Switch", exact=True).click()
         await other.get_by_role("button", name="Outdoor Walking").click()
         await expect(
             other.get_by_role("link", name="Outdoor Walking", exact=True)
@@ -505,10 +540,9 @@ async def test_finish_refresh_after_another_tab_times_a_different_option(
         await other.get_by_role("button", name="Start timer").first.click()
         await expect(other.get_by_role("button", name="Pause timer")).to_be_visible()
 
-        finish = page.get_by_role("button", name="Finish Workout").last
         dialog = page.get_by_role("dialog", name="Finish with a running timer?")
         discard = dialog.get_by_role("button", name="Discard timer and finish")
-        await finish.click()
+        await confirm_finish(page)
         await expect(dialog).to_contain_text("Cycling")
         await discard.click()
         refresh = page.get_by_role("button", name="Refresh session")
@@ -516,11 +550,12 @@ async def test_finish_refresh_after_another_tab_times_a_different_option(
         await expect(
             page.get_by_text("Refreshing discards unsaved entries.", exact=False)
         ).to_be_visible()
-        await expect(duration).to_have_value("00:05:15")
+        await expect(second.get_by_label("Minutes", exact=True)).to_have_value("05")
+        await expect(second.get_by_label("Seconds", exact=True)).to_have_value("15")
 
         await refresh.click()
         await expect(page.get_by_role("button", name="Pause timer")).to_be_visible()
-        await finish.click()
+        await confirm_finish(page)
         await expect(dialog).to_contain_text("Outdoor Walking")
         await discard.click()
         await expect(page.get_by_text("Skipped", exact=True).first).to_be_visible()
@@ -546,6 +581,93 @@ async def private_workout(browser, browser_app, name, *, width=390, positions=()
     yield page, program
 
 
+@pytest.mark.parametrize("width", [390, 1280])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+async def test_exercise_guide_and_picker(browser, browser_app, width, theme):
+    bench = "Barbell Bench Press"
+    alternative = "Dumbbell Bench Press"
+    async with private_workout(
+        browser,
+        browser_app,
+        f"Exercise guide {width} {theme}",
+        width=width,
+        positions=({bench: dict(sets=3, reps=8), alternative: dict(sets=2, reps=10)},),
+    ) as (page, _):
+        await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+        await start_workout(page.get_by_role("button", name="Start"))
+        await page.get_by_role("button", name=bench, exact=True).press("Enter")
+        weight = page.get_by_role("spinbutton", name="Weight")
+        await weight.fill("45")
+        how_to = page.get_by_role("button", name="How to")
+        await how_to.press("Enter")
+        guide = page.get_by_role("dialog", name=bench)
+        await expect(guide.get_by_role("button", name="Close")).to_be_focused()
+        muscles = guide.get_by_role("region", name="Muscles worked")
+        await expect(muscles.locator("svg")).to_be_in_viewport()
+        await expect(muscles).to_contain_text("Chest")
+        await expect(muscles).to_contain_text("Front Delts, Triceps")
+        await expect(guide).to_contain_text("Unrack and lower the bar")
+        await expect(
+            guide.get_by_role("link", name="View in Discover")
+        ).to_have_attribute("target", "_blank")
+        save = guide.get_by_role("button", name="Save Exercise")
+        remove = guide.get_by_role("button", name="Remove from Saved")
+        await page.route(
+            "**/discover/exercises/*/save", lambda route: route.abort(), times=1
+        )
+        await save.press("Enter")
+        await expect(guide.get_by_role("status")).to_contain_text("Try again")
+        await expect(save).to_be_focused()
+        await save.press("Enter")
+        await expect(remove).to_be_focused()
+        await expect(guide.get_by_role("status")).to_be_empty()
+        await expect(remove).to_have_attribute("aria-pressed", "true")
+        saved = await page.request.get(f"{browser_app['base_url']}/exercises/saved")
+        assert bench in await saved.text()
+        await page.keyboard.press("Escape")
+        await expect(how_to).to_be_focused()
+        await expect(weight).to_have_value("45")
+
+        image = page.get_by_role("button", name=f"View instructions for {bench}")
+        await image.click()
+        await remove.press("Space")
+        await expect(save).to_be_focused()
+        await expect(save).to_have_attribute("aria-pressed", "false")
+        saved = await page.request.get(f"{browser_app['base_url']}/exercises/saved")
+        assert bench not in await saved.text()
+        await guide.get_by_role("button", name="Back").click()
+        await expect(image).to_be_focused()
+        switch = page.get_by_role("button", name="Switch", exact=True)
+        await switch.press("Enter")
+        picker = page.get_by_role("dialog", name="Switch exercise")
+        await expect(picker.get_by_role("button", name="Close")).to_be_focused()
+        await expect(picker.locator("svg.workout-anatomy-map")).to_have_count(2)
+        await expect(picker.get_by_role("button", name=alternative)).to_contain_text(
+            "2 × 10 reps"
+        )
+        await picker.get_by_role("button", name=bench, exact=True).press("Enter")
+        await expect(switch).to_be_focused()
+        await expect(weight).to_have_value("45")
+
+        await switch.click()
+        await picker.get_by_role("button", name=alternative).press("Enter")
+        await expect(weight).to_be_focused()
+        await expect(weight).to_have_value("")
+        await how_to.click()
+        updated = page.get_by_role("dialog", name=alternative)
+        await expect(updated).to_contain_text("Keep shoulders retracted")
+        await expect(updated).not_to_contain_text("Unrack and lower the bar")
+        await page.route(
+            "**/discover/exercises/*/save",
+            lambda route: route.fulfill(status=404),
+            times=1,
+        )
+        await updated.get_by_role("button", name="Save Exercise").click()
+        await expect(updated.get_by_role("status")).to_contain_text(
+            "no longer available"
+        )
+
+
 async def make_supplementary(page):
     await page.get_by_text("Edit Workout", exact=True).click()
     await page.get_by_label("Program role").select_option("supplementary")
@@ -557,7 +679,7 @@ async def create_private_walk(page, name):
     await page.get_by_role("button", name="New private Exercise").click()
     editor = page.frame_locator('iframe[title="New private Exercise"]')
     await editor.get_by_role("radio", name="Cardio").check()
-    await editor.get_by_label("Activity Type").select_option("walking")
+    await editor.get_by_label("Activity").select_option("walking")
     await editor.get_by_label("Exercise Name").fill(name)
     await editor.get_by_role("button", name="Create Exercise").click()
     await expect(page.locator("#selected-exercise-name")).to_have_text(name)
@@ -615,12 +737,12 @@ async def test_switch_between_same_name_walks(browser, browser_app):
         await expect(private).to_be_visible()
         await shared.click()
         await expect(walks).to_have_attribute("href", shared_url)
-        await page.locator(".switch-choice summary").filter(visible=True).click()
+        await page.get_by_role("button", name="Switch", exact=True).click()
         await private.click()
         await expect(walks).to_have_attribute("href", private_url)
         await page.reload()
         await expect(walks).to_have_attribute("href", private_url)
-        await page.locator(".switch-choice summary").filter(visible=True).click()
+        await page.get_by_role("button", name="Switch", exact=True).click()
         await shared.click()
         await expect(walks).to_have_attribute("href", shared_url)
 
@@ -655,19 +777,19 @@ async def test_matching_private_and_shared_walks(browser, browser_app):
         cards = page.locator("[data-exercise-card]")
         await jump_to(cards.last)
         await expect(cards.last.get_by_text("Private", exact=True)).to_be_visible()
-        for count, duration in enumerate(["00:10:00", "00:20:00"], 1):
+        for count, minutes in enumerate(["10", "20"], 1):
             card = cards.first
             await jump_to(card)
-            await card.get_by_label("Duration").fill(duration)
-            await page.get_by_role("button", name="Log cardio").click()
+            await card.get_by_label("Minutes", exact=True).fill(minutes)
+            await page.get_by_role("button", name="Save effort").click()
             await expect(
                 page.locator("[data-cardio-url][data-completed]")
             ).to_have_count(count)
-        await page.get_by_role("button", name="Finish Workout").last.click()
+        await confirm_finish(page)
         await expect(page.get_by_role("group", name="Cardio totals")).to_be_visible()
 
         await expect(marker).to_be_visible()
-        await page.goto(f"{browser_app['base_url']}/progress/exercises?range=all")
+        await page.goto(f"{browser_app['base_url']}/progress/exercises?range=all&q=")
         await page.get_by_role("searchbox", name="Search Exercises by name").fill(name)
         await page.get_by_role("button", name="Search Progress").click()
         await expect(page.get_by_role("link", name=name, exact=True)).to_be_visible()
@@ -686,7 +808,7 @@ async def test_reuse_workout_and_review_library_changes(browser, browser_app):
         source = page.url
         await page.goto(f"{base}/workouts")
         card = page.get_by_role("link", name=re.compile("Press squat and move", re.I))
-        await expect(card).to_contain_text(re.compile(r"1\s*Exercise\s*1\s*Set", re.I))
+        await expect(card).to_contain_text("1 exercise · 1 set")
         for width, columns in ((1280, 3), (768, 2), (390, 1)):
             await page.set_viewport_size({"width": width, "height": 844})
             assert (
@@ -792,7 +914,7 @@ async def test_separate_plank_correction(browser, browser_app, width):
         await expect(page.get_by_role("button", name="Edit set 1")).to_be_visible()
         await page.reload()
         await expect(duration).to_have_value("32")
-        await page.get_by_role("button", name="Finish Workout").last.click()
+        await confirm_finish(page)
         totals = page.get_by_role("group", name="Strength totals")
         await expect(totals.get_by_text("32 seconds", exact=True)).to_be_visible()
         await expect(page.get_by_text("Right · Partial · Missing")).to_be_visible()
@@ -809,7 +931,7 @@ async def test_supplementary_workout_settings(browser, browser_app, width):
     ) as (page, _):
         await make_supplementary(page)
         settings = page.get_by_role("region", name="Workout settings")
-        start = page.get_by_role("button", name="▶ Start")
+        start = page.get_by_role("button", name="Start workout")
         await page.evaluate("document.fonts.ready")
         await expect(start).to_be_in_viewport(ratio=1)
         assert (await start.bounding_box())["y"] < (await settings.bounding_box())["y"]
@@ -822,22 +944,25 @@ async def test_supplementary_workout_settings(browser, browser_app, width):
         public = settings.locator("summary").filter(has_text="Suggested schedule")
         await expect(private).to_contain_text("Manual only")
         await private.click()
-        mode = settings.get_by_label("Reminder cadence")
-        interval = settings.get_by_label("Interval size")
-        scope = settings.get_by_label("Count Regular finishes from")
-        first = settings.get_by_label("First due date")
+        reminder = page.get_by_role("dialog", name="Workout reminder")
+        await expect(reminder).to_be_in_viewport(ratio=1)
+        await expect(reminder.get_by_role("button", name="Close")).to_be_focused()
+        mode = reminder.get_by_label("Reminder cadence")
+        interval = reminder.get_by_label("Interval size")
+        scope = reminder.get_by_label("Count Regular finishes from")
+        first = reminder.get_by_label("First due date")
         await expect(interval).to_be_hidden()
         await expect(first).to_be_hidden()
         await expect(scope).to_be_hidden()
-        await settings.get_by_label("Preferred placement").select_option("before")
+        await reminder.get_by_label("Preferred placement").select_option("before")
         await mode.select_option("count")
         await interval.fill("4")
         await first.fill("2033-01-15")
         await scope.select_option("same")
-        await expect(settings.get_by_role("checkbox")).to_have_count(0)
+        await expect(reminder.get_by_role("checkbox")).to_have_count(0)
         await scope.select_option("selected")
-        await settings.get_by_role("checkbox", name=name).check()
-        await settings.get_by_role("button", name="Save schedule").click()
+        await reminder.get_by_role("checkbox", name=name).check()
+        await reminder.get_by_role("button", name="Save schedule").click()
         await expect(private).to_contain_text(
             "Every 4 regular workouts across selected Programs"
         )
@@ -857,52 +982,85 @@ async def test_supplementary_workout_settings(browser, browser_app, width):
         await private.click()
         await expect(first).to_have_value("2033-01-15")
         await expect(scope).to_have_value("selected")
-        await expect(settings.get_by_role("checkbox", name=name)).to_be_checked()
-        await expect(settings.get_by_label("Preferred placement")).to_have_value(
+        await expect(reminder.get_by_role("checkbox", name=name)).to_be_checked()
+        await expect(reminder.get_by_label("Preferred placement")).to_have_value(
             "before"
         )
         await interval.fill("0")
         await mode.select_option("weekdays")
         await expect(interval).to_be_disabled()
         await expect(scope).to_be_hidden()
-        await settings.get_by_role("checkbox", name="Wednesday").check()
-        await settings.get_by_role("button", name="Save schedule").click()
+        await reminder.get_by_role("checkbox", name="Wednesday").check()
+        await reminder.get_by_role("button", name="Save schedule").click()
         await expect(private).to_contain_text("Wednesday")
         await expect(public).to_contain_text("Monday, Friday")
         await private.click()
-        async with page.expect_event("dialog") as confirmation:
-            await settings.get_by_role("button", name="Reset schedule").click()
-        assert "Your saved cadence stays the same" in (await confirmation.value).message
+        reset = reminder.get_by_role("button", name="Reset schedule")
+        await reset.click()
+        confirmation = page.get_by_role("dialog", name="Reset reminder?")
+        await expect(confirmation).to_contain_text("Your saved cadence stays the same")
+        await expect(confirmation).to_contain_text(
+            "first due date, counts, snoozes and preferred placement"
+        )
+        await confirmation.get_by_role("button", name="Cancel").click()
+        await expect(reset).to_be_focused()
+        await expect(first).to_have_value("2033-01-15")
+        await reset.click()
+        await confirmation.get_by_role("button", name="Reset reminder").click()
         await expect(private).to_have_text("My schedule Wednesday")
         await private.click()
         await expect(first).to_have_value("")
-        await expect(settings.get_by_label("Preferred placement")).to_have_value(
+        await expect(reminder.get_by_label("Preferred placement")).to_have_value(
             "either"
         )
-        await page.get_by_role("link", name="+ Add Exercise").click()
+        await page.keyboard.press("Escape")
+        await expect(private).to_be_focused()
+        await page.get_by_role("link", name="Add Exercise", exact=True).click()
         await expect(page.get_by_placeholder("Search exercises...")).to_be_in_viewport()
 
 
-async def test_manage_supplementary_reminder(browser, browser_app):
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_manage_supplementary_reminder(browser, browser_app, width):
     base = browser_app["base_url"]
     async with private_workout(
-        browser, browser_app, "Optional presses", positions=BENCH_PRESS
+        browser,
+        browser_app,
+        f"Optional presses {width}",
+        width=width,
+        positions=BENCH_PRESS,
     ) as (page, _):
         await make_supplementary(page)
         await page.get_by_text("My schedule", exact=True).click(timeout=3000)
         await page.get_by_label("Reminder cadence").select_option("days")
         await page.get_by_label("Interval size").fill("3")
         await page.get_by_role("button", name="Save schedule").click()
+        workout_url = page.url
         await page.goto(base)
         reminders = page.get_by_role("region", name="Supplementary reminders")
-        options = reminders.get_by_text("Reminder options")
+        options = reminders.get_by_label("Reminder options")
+        await options.press("Enter")
+        dialog = page.get_by_role("dialog", name="Press squat and move")
+        await expect(dialog).to_contain_text("Every 3 days")
+        await expect(dialog.locator(".choice-entry > span > svg")).to_have_count(4)
+        await expect(dialog.get_by_text("Keep the repeat rule")).to_be_visible()
+        await expect(dialog.get_by_label("Defer to a date")).to_be_visible()
+        await page.keyboard.press("Escape")
+        await expect(options).to_be_focused()
         await options.click()
-        await reminders.get_by_role("button", name="Tomorrow").click()
+        await dialog.get_by_role("link", name="Edit reminder").click()
+        await expect(page).to_have_url(workout_url + "#workout-reminder")
+        sheet = page.get_by_role("dialog", name="Workout reminder")
+        await expect(sheet.get_by_label("Interval size")).to_have_value("3")
+        await sheet.get_by_role("button", name="Close").click()
+        await page.goto(base)
+        await options.click()
+        await dialog.get_by_role("button", name="Remind me tomorrow").click()
         await expect(reminders.get_by_text("Upcoming (1)")).to_be_visible()
         await expect(reminders.get_by_text("Disable")).to_be_hidden()
         await reminders.get_by_text("Upcoming (1)").click()
         await options.click()
-        await reminders.get_by_role("button", name="Disable").click()
+        await expect(dialog.get_by_role("button", name="Skip once")).to_have_count(0)
+        await dialog.get_by_role("button", name="Disable").click()
         await expect(reminders).to_have_count(0)
 
 
@@ -1018,6 +1176,11 @@ async def test_private_editor_keeps_parent_targets(browser, browser_app, width):
             page.get_by_role("button", name="Archive Exercise")
         ).to_be_visible()
         await page.get_by_role("button", name="Archive Exercise").click()
+        await (
+            page.get_by_role("dialog", name="Archive exercise?")
+            .get_by_role("button", name="Archive", exact=True)
+            .click()
+        )
         restore = page.get_by_role("button", name="Restore Exercise")
         await expect(restore).to_be_visible()
         archived = page.url
@@ -1061,7 +1224,9 @@ async def test_decide_later_follows_current_order(browser, browser_app):
             await later.click()
             await expect(card).to_be_visible()
         await expect(squat.get_by_label("kg")).to_have_value("15")
-        await page.locator("#up-next").click()
+        up_next = page.get_by_role("button", name="Up next Choose an exercise")
+        await expect(up_next.locator(":scope > svg")).to_have_count(2)
+        await up_next.click()
         await expect(a).to_be_visible()
         if second == b:
             await page.get_by_role("button", name="Order", exact=True).click()

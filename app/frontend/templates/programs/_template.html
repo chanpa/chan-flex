@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 <div class="template-scroll">
     <div
         class="my-4"
@@ -39,6 +40,6 @@
         Back
     </button>
     <button type="button" class="btn-primary" id="replace">
-        Replace draft
+        {{ icon("swap",17) }} Replace draft
     </button>
 </div>

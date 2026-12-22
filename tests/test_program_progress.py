@@ -259,10 +259,29 @@ async def test_same_day_runs_share_a_local_week_until_filtered(
     links = re.findall(
         r'href="(/progress/programs\?[^"]*focus_start=[^"]*)"', page.text
     )
-    assert len(links) == 2
+    # The chart, recent weeks and full table all use the same filtered link.
+    assert len(links) == 3
     expected = dict(filters, focus_start="2026-03-09", focus_end="2026-03-15")
     for link in links:
         assert link_query(link) == {key: [value] for key, value in expected.items()}
+    dialog = page.text.split('id="session-history"')[1].split("</dialog>")[0]
+    assert re.findall(r'href="/sessions/([^"]+)"', dialog) == [sessions[0].id]
+
+    # Moving into an empty week must retain the selected Run and return path.
+    page = await client.get(
+        "/progress/programs", params=dict(expected, end="2026-03-22")
+    )
+    panel = page.text.split('id="focused-sessions"')[1].split("</section>")[0]
+    destination = re.search(
+        r'aria-label="Next date"\s+data-destination="([^"]+)"', panel
+    )
+    assert link_query(destination[1]) == {
+        key: [value]
+        for key, value in dict(
+            filters, end="2026-03-22", focus_start="2026-03-16", focus_end="2026-03-22"
+        ).items()
+    }
+    assert sessions[1].id not in panel
 
     combined = await progress()
     assert combined["points"][0]["start"] == monday

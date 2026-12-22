@@ -103,6 +103,9 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         await expect(page).to_have_url(
             re.compile(r"/progress/workouts\?.*metric=cardio_duration")
         )
+        point = page.locator("svg a").filter(has_text="17:00")
+        await expect(point).to_be_in_viewport()
+        await page.get_by_role("link", name="Show table", exact=True).click()
         await expect(page.get_by_role("cell", name="17:00", exact=True)).to_be_visible()
         await expect(
             page.get_by_role("cell", name="Unknown", exact=True)
@@ -110,14 +113,16 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         await expect(
             page.get_by_role("cell", name="60 min", exact=True).first
         ).to_be_visible()
-        point = page.locator("svg a").filter(has_text="17:00")
         await expect(point).to_have_count(1)
         totals = page.get_by_role("region", name="Recorded totals")
         await expect(totals).to_contain_text("17:00")
         await expect(totals).to_contain_text("0 kcal")
-        await expect(point).to_be_in_viewport()
-        scope = page.url
+        scope = page.url.split("#")[0]
         await point.click()
+        panel = page.locator("#attempt-details")
+        await expect(panel).to_be_in_viewport()
+        await expect(panel).to_contain_text("17:00")
+        await panel.get_by_role("link").click()
         await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
         await page.get_by_role("button", name="Show all", exact=True).click()
         await expect(
@@ -125,7 +130,13 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         ).to_be_visible()
         await page.go_back()
         await expect(page).to_have_url(f"{scope}#attempt-{session_id}")
-        await expect(page.locator("tr:target")).to_contain_text("17:00")
+        await expect(panel).to_contain_text("17:00")
+        await panel.get_by_role("button", name="Previous attempt").click()
+        await expect(panel).to_contain_text("Unknown")
+        await expect(
+            panel.get_by_role("button", name="Previous attempt")
+        ).to_be_disabled()
+        await page.get_by_role("link", name="Show table", exact=True).click()
         await expect(page.get_by_text("First attempt", exact=True)).to_be_visible()
         bounds = f"start={day.date()}&end={day.date()}"
         await page.goto(
@@ -149,6 +160,7 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         await expect(page).to_have_url(
             re.compile(r"/progress/programs\?.*range=custom.*metric=cardio_distance")
         )
+        await page.get_by_role("link", name="Show table", exact=True).click()
         await expect(
             page.get_by_role("cell", name="1.25 km", exact=True)
         ).to_be_visible()
@@ -160,19 +172,49 @@ async def test_cardio_workout_and_program_progress_filters_and_drills_into_sessi
         await page.get_by_role(
             "link", name=re.compile(r"Week of .*: 1\.25 km, 1 session")
         ).click()
-        await expect(
-            page.get_by_role("heading", name=re.compile("Sessions ·"))
-        ).to_be_in_viewport()
+        date_heading = page.locator("#focused-sessions").get_by_role("heading", level=2)
+        await expect(date_heading).to_have_text(day.strftime("%-d %b %Y"))
+        await expect(date_heading).to_be_in_viewport()
         await expect(page).to_have_url(re.compile(f"run_id={latest_id}"))
-        await page.get_by_role("link", name="Browser Test Workout").click()
+        await (
+            page.locator("#focused-sessions")
+            .get_by_role("link", name="Browser Test Workout")
+            .click()
+        )
         await expect(page).to_have_url(f"{base_url}/sessions/{session_id}")
         await page.go_back()
         await expect(runs).to_have_value(latest_id)
         await expect(runs.locator("option:checked")).to_contain_text("Paused")
+        await page.get_by_role("link", name="Show table", exact=True).click()
         await expect(page.locator("tr[aria-current]")).to_contain_text("1.25 km")
         await expect(page.locator("svg a[aria-current]")).to_have_count(1)
         await page.get_by_label("Date range").select_option("4w")
         await expect(page).to_have_url(re.compile("range=4w"))
+        await (
+            page.locator("#recent-sessions")
+            .get_by_role("button", name="Sessions")
+            .click()
+        )
+        history = page.get_by_role("dialog", name="Session history")
+        await expect(history.get_by_role("link")).to_have_attribute(
+            "href", f"/sessions/{session_id}"
+        )
+        await expect(history).to_contain_text("1.25 km")
+        await history.get_by_role("button", name="Close").click()
+        await expect(history).to_be_hidden()
+        await page.locator(".frequency-chart a").last.click()
+        panel = page.locator("#focused-sessions")
+        await expect(panel).to_contain_text("Cardio distance · 1.25 km")
+        await expect(panel.get_by_role("button", name="Next date")).to_be_disabled()
+        await panel.get_by_role("button", name="Previous date").click()
+        await expect(panel).to_contain_text("No qualifying sessions")
+        await expect(runs).to_have_value(latest_id)
+        await panel.get_by_role("button", name="Next date").click()
+        await expect(panel.get_by_role("link")).to_have_attribute(
+            "href", f"/sessions/{session_id}"
+        )
+        await expect(runs).to_have_value(latest_id)
+        await expect(panel).to_be_focused()
         empty_week = page.locator(".frequency-chart a").first
         if width == 390:
             await empty_week.tap()

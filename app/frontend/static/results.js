@@ -1,5 +1,28 @@
 {
   const catalog = document.querySelector("#catalog");
+  const modes = document.querySelector("[data-layout-key]");
+  const key = modes.dataset.layoutKey || "view:" + location.pathname;
+  const [gridView, listView] = modes.querySelectorAll("button");
+  function setView(list) {
+    (catalog || modes.parentElement).classList.toggle(
+      catalog ? "catalog-list" : "compact",
+      list,
+    );
+    gridView.setAttribute("aria-pressed", !list);
+    listView.setAttribute("aria-pressed", list);
+  }
+  for (const button of [gridView, listView]) {
+    button.onclick = () => {
+      setView(button === listView);
+      try {
+        localStorage.setItem(key, button === listView ? "list" : "grid");
+      } catch {}
+    };
+  }
+  try {
+    setView(localStorage.getItem(key) === "list");
+  } catch {}
+
   const grids = document.querySelectorAll(
     "#catalog, .library-grid, [data-unavailable]",
   );
@@ -9,12 +32,12 @@
     document.querySelector(".library-results strong, .catalog-results strong")
       .textContent,
   );
+  const query = new URLSearchParams(location.search);
   const explicitPage =
-    pagination &&
-    (new URLSearchParams(location.search).has("limit") ||
-      new URLSearchParams(location.search).has("offset"));
+    pagination && (query.has("limit") || query.has("offset"));
 
-  const address = location.pathname + location.search;
+  // Forms use + for spaces, while breadcrumb links use %20.
+  const address = location.pathname + "?" + query;
   let shown = count;
   let restore;
   if (grids.length && !explicitPage && count > pageSize) {
@@ -95,6 +118,7 @@
             address,
             shown,
             result: result.pathname,
+            triggerId: result.id,
             top: scrollY,
           }),
         );
@@ -107,12 +131,15 @@
       sessionStorage.removeItem("results-return");
       if (state?.address !== address) return;
       await restore?.(state.shown);
+      // A published tile and its separate management link can share a URL.
       const result = [
         ...document.querySelectorAll(".library-grid a, #catalog a"),
-      ].find((a) => a.pathname === state.result);
+      ].find((a) => a.pathname === state.result && a.id === state.triggerId);
       if (result) {
-        result.focus({ preventScroll: true });
+        // The last row can move when the display fonts finish loading.
+        await document.fonts.ready;
         scrollTo(0, state.top);
+        result.focus({ preventScroll: true });
       }
     } catch {}
   });

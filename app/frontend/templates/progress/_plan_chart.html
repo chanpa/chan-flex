@@ -1,33 +1,12 @@
-<output class="block text-center text-sm text-muted mb-3"
-    >Select {{ 'an attempt' if tab == 'workouts' else 'a week' }} for
-    details</output
->
-<script>
-    {
-        const plot = document.currentScript.parentElement;
-        const output = plot.querySelector("output");
-        const selected =
-            plot.querySelector("a[aria-current]") ||
-            Array.from(plot.querySelectorAll("a[data-attempt]")).find(
-                (link) => link.dataset.attempt === location.hash.slice(1),
-            );
-        function showPoint(link) {
-            output.textContent = link.querySelector("title").textContent;
-        }
-        if (selected) {
-            selected.setAttribute("aria-current", "true");
-            showPoint(selected);
-        }
-        plot.scrollLeft = selected
-            ? selected.getBoundingClientRect().left -
-              plot.getBoundingClientRect().left -
-              plot.clientWidth / 2
-            : plot.scrollWidth;
-        for (const event of ["focusin", "pointerover"]) {
-            plot.addEventListener(event, (e) => {
-                const link = e.target.closest("a");
-                if (link) showPoint(link);
-            });
-        }
-    }
-</script>
+<div class="plot-hint">
+    {% if tab=="workouts" and attempts|selectattr("prescription_change")|list %}
+        <span class="prescription-change">Prescription changed</span>
+    {% endif %}
+    {{ icon("target",14) }}
+    Select a {{ "point" if tab=="workouts" else "bar" }} for details
+</div>
+{% if metric=="volume" %}
+    <small class="measure-help"
+        >Load × completed reps. Holds and cardio are excluded.</small
+    >
+{% endif %}

@@ -25,6 +25,8 @@ async def test_workout_publication_is_independent_and_private(
             data={"name": "Short lift", "notes": "Brace first", "cover": "5"},
         )
     ).headers["location"]
+    matching = compact_html((await client.get("/workouts?search=BRACE")).text)
+    assert ">Brace first</p>" in matching
     publish = path + "/publish"
     assert publish in (await client.get(path)).text
     details = {
@@ -55,6 +57,8 @@ async def test_workout_publication_is_independent_and_private(
         "location"
     ]
     assert "var(--cover-5)" in (await client.get(copied)).text
+    library = compact_html((await client.get("/workouts?search=Short")).text)
+    assert '<span class="tile-credit">Personal</span>' in library
     assert "workout-muscle-map" not in page
     assert link not in (await client.get("/workouts/published")).text
     assert (await client.get(publish)).status_code == 404
@@ -83,7 +87,12 @@ async def test_published_links_to_archived_source_only_for_author(
 
     if withdrawn:
         await client.post(public + "/withdraw", data={"revision": "1"})
+    badge = "Personal" if withdrawn else "Published"
+    library = compact_html((await client.get("/workouts?search=Lift")).text)
+    assert f'<span class="tile-credit">{badge}</span>' in library
     await client.post(source + "/archive")
+    archived = compact_html((await client.get("/workouts/archived")).text)
+    assert '<span class="tile-credit">Archived</span>' in archived
     managed = (await client.get("/workouts/published")).text
     assert f'href="{source}"' in managed and publish not in managed
     assert "Restore Workout" in (await client.get(source)).text
@@ -179,7 +188,7 @@ async def test_private_workout_alternative_requires_current_consent(
         "Main cues",
         "New private cues",
         "Slow down",
-        "4 sets",
+        "4 × 8 reps",
         "Dumbbell",
         "Trainer",
         ">or<",
@@ -423,7 +432,7 @@ async def test_public_workout_excludes_placement_and_preserves_history(
     ).status_code == 303
     client.cookies.clear()
     login_as(client, trainer.id)
-    assert "137.0<span" in (await client.get(attempt)).text
+    assert "137 kg</b>" in compact_html((await client.get(attempt)).text)
     assert (await client.get(placement)).status_code == 200
 
 
@@ -486,7 +495,10 @@ async def test_catalog_session_survives_withdrawal(
     assert (await client.post(link + "/start", data=data)).headers[
         "location"
     ] == session
-    assert "Regression Workout" not in (await client.get("/workouts")).text
+    workouts = (await client.get("/workouts")).text
+    resume, library = workouts.split('<main id="content"')
+    assert "Resume Regression Workout" in resume
+    assert "Regression Workout" not in library
     copy = (await client.post(link + "/copy", data=data)).headers["location"]
     conflict = await client.post(copy + "/start")
     assert conflict.status_code == 409 and session in conflict.text
@@ -601,13 +613,14 @@ async def test_set_totals_count_each_position_once(
     for html in (
         library,
         (await client.get(path)).text.split("<h1")[0],
-        (await client.get(published.headers["location"])).text.split("<h1")[0],
+        (await client.get(published.headers["location"])).text.split("</header>")[-2],
     ):
         text = " ".join(re.sub("<[^>]+>", " ", html).split())
         if alternative_sets == 3:
-            assert "5 Sets" in text
+            assert "5 sets" in text.casefold()
         else:
-            assert "Sets" not in text
+            assert "Varies by choice" in text
+            assert "sets" not in text.casefold()
 
 
 async def test_retirement_keeps_training_but_blocks_distribution(
@@ -646,7 +659,7 @@ async def test_retirement_keeps_training_but_blocks_distribution(
         await reader.post(log + "/log", data={"weight_kg": 137, "reps_completed": 7})
     ).status_code == 200
     await reader.post(session + "/finish")
-    assert "137.0<span" in (await reader.get(session)).text
+    assert "137 kg</b>" in compact_html((await reader.get(session)).text)
     page = (await reader.get(link)).text
     assert "Regression Exercise is retired" in page
     assert source in (await client.get(link)).text

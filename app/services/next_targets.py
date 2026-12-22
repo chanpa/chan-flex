@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+from collections import Counter
 from dataclasses import dataclass, field
 
 from app.db.models import WorkoutExercise
@@ -10,14 +11,19 @@ from app.db.models.exercise import ExerciseType
 from app.schemas.workout import WorkoutExerciseCreate
 from app.services.activity_types import measurement_label
 from app.services.cardio_targets import (
+    TARGET_FIELDS,
     PrescriptionValues,
     build_prescription,
     format_duration,
     target_measurements,
-    target_rows,
     target_units,
 )
 from app.services.exercise_revisions import prescribed_exercise
+from app.services.measurements import (
+    compact_number,
+    format_cardio,
+    format_strength_target,
+)
 from app.services.plan_writes import PlanUnavailable
 from app.services.workout_copies import revision
 from app.services.workout_editing import edit_prescription
@@ -29,6 +35,7 @@ class Target:
     labels: dict[str, str]
     values: dict[str, str]
     current: str
+    units: dict[str, str] = field(default_factory=dict)
     original: dict[str, str] = field(init=False)
     proposal: PrescriptionValues | None = None
     proposed: str = ""
@@ -75,18 +82,15 @@ def describe(row, plan=None):
     if plan.targets:
         exercise = prescribed_exercise(row)
         units = row.measurement_units
-        if units is not None:
+        if units is None:
+            units = target_units(exercise, plan.targets.keys() & set(TARGET_FIELDS))
+        else:
             added = plan.targets.keys() - row.targets.keys()
             units = target_units(exercise, added) | units
-        measurements = target_rows(plan.targets, exercise.activity_type, units)
-        return " · ".join(f"{m['label']} {m['display']}" for m in measurements)
-    unit = "seconds" if plan.seconds else "reps"
-    text = f"{plan.sets} × {plan.seconds or plan.reps} {unit}"
-    if plan.side != "together":
-        text += " each side" if plan.side == "separate" else f" {plan.side}"
-    if plan.load_kg is not None:
-        text += f" · {plan.load_kg} kg"
-    return text
+        return format_cardio(plan.targets, units, target=True)
+    return format_strength_target(
+        plan.sets, plan.reps, plan.seconds, plan.load_kg, plan.side
+    )
 
 
 def target(row):
@@ -96,24 +100,26 @@ def target(row):
             return Target(row, {}, {}, "Legacy prescription · edit in Workout")
         labels = {}
         values = {}
+        units = {}
         for measurement in target_measurements(exercise):
             key = measurement.value
             unit = target_units(exercise, [key])[key]
             if row.measurement_units is not None and key in row.targets:
                 unit = row.measurement_units.get(key, "")
+            units[key] = unit
             labels[key] = measurement_label(measurement) + (
                 f" · {unit}" if unit else ""
             )
-            values[key] = str(row.targets.get(key, ""))
+            values[key] = compact_number(row.targets[key]) if key in row.targets else ""
         if row.targets.keys() - labels.keys():
             return Target(row, {}, {}, describe(row))
         if "duration" in row.targets:
             values["duration"] = format_duration(row.targets["duration"])
-        return Target(row, labels, values, describe(row))
+        return Target(row, labels, values, describe(row), units=units)
     unit = "seconds" if row.seconds else "reps"
     labels = {"load_kg": "Weight · kg", unit: unit.title()}
     values = {
-        "load_kg": str(row.load_kg) if row.load_kg is not None else "",
+        "load_kg": compact_number(row.load_kg) if row.load_kg is not None else "",
         unit: str(row.seconds or row.reps),
     }
     return Target(row, labels, values, describe(row))
@@ -123,6 +129,8 @@ class TargetReview:
     def __init__(self, workout):
         self.revision = revision(workout)
         self.entries = [target(row) for row in workout.exercises]
+        self.choice_counts = Counter(row.position for row in workout.exercises)
+        self.name_counts = Counter(row.prescribed_name for row in workout.exercises)
         self.error = ""
         self.confirmation = ""
 

@@ -7,7 +7,7 @@
     {% endif %}
     <details>
         <summary>
-            {{ icon("edit") }}
+            {{ icon("pen",20) }}
             <span>Edit Workout</span>
             <small
                 >{{ "Name, notes and role" if program else "Name and notes" }}</small
@@ -67,7 +67,7 @@
                 </p>
             {% endif %}
             <button class="btn-primary sm:justify-self-start">
-                Save Workout
+                {{ icon("check",17) }} Save Workout
             </button>
         </form>
     </details>

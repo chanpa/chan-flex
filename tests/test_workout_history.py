@@ -221,7 +221,7 @@ async def test_workout_detail_loads_only_selected_workout_prescriptions(
 @pytest.mark.parametrize(
     ("program_archived", "workout_archived", "expected_label", "available"),
     [
-        (False, False, "▶ Start", True),
+        (False, False, "Start workout", True),
         (False, True, "Archived Workout", False),
         (True, False, "Program archived", False),
         (True, True, "Archived Workout", False),
@@ -321,7 +321,7 @@ async def test_history_pages_use_their_own_session_chronology(
 
     active_detail = await client.get(f"/sessions/{active.id}")
     assert active_detail.status_code == 200
-    assert 'placeholder="90.0"' in active_detail.text
+    assert 'placeholder="90"' in active_detail.text
     assert 'placeholder="9"' in active_detail.text
 
 
@@ -345,6 +345,45 @@ async def test_weight_only_suggestion_stays_on_the_logged_set(
         "75.0",
         "8",
     ]
+
+
+async def test_active_guides_show_bookmarks_only_for_available_shared_exercises_by_others(
+    client, db_session, user, workout_with_exercise
+):
+    exercise = workout_with_exercise["exercise"]
+    workout = workout_with_exercise["workout"]
+    for position, shared in enumerate((True, False), start=2):
+        db_session.add(
+            WorkoutExercise(
+                workout_id=workout.id,
+                position=position,
+                sets=1,
+                reps=5,
+                exercise=Exercise(
+                    name="My publication" if shared else "My private exercise",
+                    created_by=user.id,
+                    is_shared=shared,
+                ),
+            )
+        )
+    await db_session.commit()
+    start = f"/programs/{workout.program_id}/workouts/{workout.id}/start"
+    session = (await client.post(start)).headers["location"]
+    assert (
+        await client.post(f"/discover/exercises/{exercise.id}/save")
+    ).status_code == 303
+    active = await client.get(session)
+    assert active.text.count('aria-label="Remove from Saved"') == 1
+    assert "Save Exercise" not in active.text
+    assert "My publication" in active.text and "My private exercise" in active.text
+
+    exercise.is_archived = True
+    await db_session.commit()
+    resumed = await client.get(session)
+    assert "Unavailable" in resumed.text
+    assert (
+        "Save Exercise" not in resumed.text and "Remove from Saved" not in resumed.text
+    )
 
 
 async def test_active_session_detail_assembles_suggestions_per_exercise_and_set(
@@ -512,6 +551,9 @@ async def test_resume_and_reorder_keep_recorded_cardio_without_a_prescription(
     assert "<dd>2.5</dd>" in resumed.text
     assert "8 km" not in resumed.text
     assert "data-cardio-url" not in resumed.text
+    assert "data-read-only-cardio" in resumed.text
+    assert "data-saved-measurements=" in resumed.text
+    assert "data-distance-unit=" not in resumed.text
 
     moved = await client.post(f"{url}/order", json={"exercise_ids": cards[::-1]})
     assert moved.status_code == 409
@@ -749,11 +791,11 @@ async def test_finished_session_distinguishes_recorded_zero_from_missing_values(
     assert (await client.get("/sessions")).status_code == 200
     visible_text = " ".join(re.sub(r"<[^>]*>", " ", response.text).split())
     assert (
-        "Removed exercise Weight down 5 kg Reps down 2 vs prior 1/1 sets 1 0.0 kg × 0 reps ✓"
+        "Removed exercise 1/1 sets Weight down 5 kg Reps down 2 vs prior Set 1 0 kg · 0 reps"
         in visible_text
     )
     assert (
-        "Regression Exercise 1/2 sets 1 10.0 kg × — reps ✓ 2 — kg × 3 reps Stopped early —"
+        "Regression Exercise 1/2 sets Set 1 10 kg · — reps Set 2 — kg · 3 reps Stopped early —"
         in visible_text
     )
     assert visible_text.index("Removed exercise") < visible_text.index(
@@ -764,11 +806,17 @@ async def test_finished_session_distinguishes_recorded_zero_from_missing_values(
 @pytest.mark.parametrize(
     ("weighted_sets", "completed_count", "reps", "volume_display"),
     [
-        ([], 4, 12, None),
-        ([(True, 3.5, 3)], 5, 15, 10),
-        ([(True, 0.4, 1)], 5, 13, 0),
+        ([], 2, 10, None),
+        ([(True, 0, 5), (True, 40, 0)], 4, 15, 0),
+        ([(True, 3.5, 3)], 3, 13, 10.5),
+        ([(True, 0.4, 1)], 3, 11, 0.4),
     ],
-    ids=["zero-volume-hidden", "positive-volume-rounded", "rounded-zero-visible"],
+    ids=[
+        "missing-volume-hidden",
+        "zero-volume-visible",
+        "fractional-volume",
+        "small-volume-visible",
+    ],
 )
 async def test_finished_session_summary_uses_recorded_values_on_completed_sets(
     client,
@@ -784,9 +832,7 @@ async def test_finished_session_summary_uses_recorded_values_on_completed_sets(
     workout_exercise_id = workout_with_exercise["workout_exercise"].id
     sets = [
         (False, 99, 99),
-        (True, None, 7),
-        (True, 0, 5),
-        (True, 40, 0),
+        (True, None, 10),
         (True, 50, None),
         *weighted_sets,
     ]
@@ -803,16 +849,14 @@ async def test_finished_session_summary_uses_recorded_values_on_completed_sets(
     response = await client.get(f"/sessions/{session.id}")
 
     assert response.status_code == 200
-    assert re.search(
-        rf">\s*{completed_count}\s*</p>\s*<p[^>]*>Sets done</p>", response.text
-    )
-    assert re.search(rf">\s*{reps}\s*</p>\s*<p[^>]*>Total reps</p>", response.text)
-    assert re.search(r">\s*60\s*</p>\s*<p[^>]*>Elapsed minutes</p>", response.text)
+    assert re.search(rf">\s*{completed_count}\s*</p>\s*<p[^>]*>Sets</p>", response.text)
+    assert re.search(rf">Total reps</p>\s*<p[^>]*>{reps}</p>", response.text)
+    assert re.search(r">\s*1:00:00\s*</p>\s*<p[^>]*>Duration</p>", response.text)
     if volume_display is None:
-        assert "Total kg lifted" not in response.text
+        assert ">Volume</p>" not in response.text
     else:
         assert re.search(
-            rf">\s*{volume_display}\s*</p>\s*<p[^>]*>Total kg lifted</p>", response.text
+            rf">\s*{volume_display} kg\s*</p>\s*<p[^>]*>Volume</p>", response.text
         )
 
 
@@ -879,7 +923,11 @@ async def test_mixed_session_cards_keep_each_occurrence_after_choice_and_reorder
     chosen.reps = 21
     await db_session.commit()
     history = " ".join((await client.get(url)).text.split())
-    assert re.findall(r"Target · (\d+ × \d+)", history) == ["1 × 12", "2 × 8", "1 × 5"]
+    assert re.findall(r'class="report-dose">.*?</svg>\s*(\d+ × \d+)', history) == [
+        "1 × 12",
+        "2 × 8",
+        "1 × 5",
+    ]
     assert history.index("8 km") < history.index("1 × 12")
     assert (
         history.index("1 × 5")
@@ -925,6 +973,7 @@ async def test_report_skips_empty_finishes(db_session, user, workout_with_exerci
                 sets=[(row, weight is not None, weight, 10 if weight else None)],
             )
         )
+    attempts[3].finished_at = datetime(2026, 3, 4, 10, 7, 16)
     await db_session.commit()
     history = WorkoutHistory(db_session)
     first = await history.session_detail(attempts[1].id, user.id)
@@ -933,3 +982,74 @@ async def test_report_skips_empty_finishes(db_session, user, workout_with_exerci
     comparison = latest["report"]["comparison"]
     assert comparison["previous"].id == attempts[1].id
     assert comparison["changes"]["Training volume"] == "+100 kg"
+    assert comparison["changes"]["Duration"] == "−53 min"
+
+
+async def test_last_session_distinguishes_hold_and_cardio_times(
+    client, db_session, user, workout_with_exercise
+):
+    workout = workout_with_exercise["workout"]
+    hold = workout_with_exercise["workout_exercise"]
+    run = WorkoutExercise(
+        workout_id=workout.id,
+        exercise=Exercise(
+            name="Outdoor run",
+            exercise_type=ExerciseType.CARDIO,
+            activity_type=ActivityType.RUNNING,
+        ),
+        position=2,
+        sets=None,
+        reps=None,
+        targets={"duration": 1440},
+    )
+    db_session.add(run)
+    await db_session.flush()
+    finish = datetime(2026, 3, 7, 10, 29)
+    db_session.add(
+        WorkoutSession(
+            user_id=user.id,
+            workout_id=workout.id,
+            started_at=datetime(2026, 3, 7, 10),
+            finished_at=finish,
+            prescription=[
+                {
+                    "exercise_id": hold.exercise_id,
+                    "workout_exercise_id": hold.id,
+                    "exercise_type": "strength",
+                    "sets": 2,
+                    "seconds": 30,
+                },
+                {
+                    "exercise_id": run.exercise_id,
+                    "workout_exercise_id": run.id,
+                    "exercise_type": "cardio",
+                    "targets": {"duration": 1440},
+                    "measurement_units": {"distance": "km"},
+                },
+            ],
+            sets=[
+                SessionSet(
+                    workout_exercise_id=hold.id,
+                    set_number=number,
+                    completed=True,
+                    duration_seconds=seconds,
+                )
+                for number, seconds in enumerate([30, 36], 1)
+            ],
+            cardio_results=[
+                CardioResult(
+                    workout_exercise_id=run.id,
+                    duration_seconds=1443,
+                    measurements={"distance": 5, "calories": 331},
+                    completed_at=finish,
+                )
+            ],
+        )
+    )
+    await db_session.commit()
+    detail = await client.get(f"/programs/{workout.program_id}/workouts/{workout.id}")
+    assert detail.status_code == 200
+    latest = detail.text.split("Last session")[1].split("</p>")[0].split("<p ")[-1]
+    assert "29:00 · 2 sets · 1:06 hold · 24:03 cardio · 5 km · 331 kcal" in " ".join(
+        latest.split()
+    )

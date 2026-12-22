@@ -1,0 +1,125 @@
+{% macro heading(id, title) %}
+    <div class="flex items-center justify-between">
+        <h2 id="{{ id }}">{{ title }}</h2>
+        <button type="button" class="btn-ghost" aria-label="Close" data-dismiss>
+            {{ icon("close") }}
+        </button>
+    </div>
+{% endmacro %}
+{% macro option(name, title, action) %}
+    <button type="button" data-option="{{ action }}" aria-haspopup="dialog">
+        {{ icon(name) }}
+        <span><b>{{ title }}</b><small>{{ caller() }}</small></span>
+        {{ icon("next",16) }}
+    </button>
+{% endmacro %}
+<dialog
+    id="order-dialog"
+    class="panel training-dialog"
+    aria-labelledby="order-heading"
+>
+    {{ heading("order-heading", "Exercise order") }}
+</dialog>
+{% set program=ws.workout.program %}
+<dialog
+    class="panel training-dialog"
+    id="workout-options"
+    aria-labelledby="options-heading"
+>
+    {{ heading("options-heading", "Workout options") }}
+    <p>
+        {{ ws.display_workout_name }} ·
+        {{ program.name if program else "Independent" }}
+    </p>
+    {% if program and program.progression %}
+        <h3 class="font-bold">Program progression</h3>
+        <p class="whitespace-pre-line">{{ program.progression }}</p>
+    {% endif %}
+    <div class="training-options">
+        {% call option("list", "Exercise order", "order") %}
+            Rearrange unfinished exercises
+        {% endcall %}
+        {% call option("gear", "Training preferences", "preferences") %}
+            <span data-increment
+                >{{ "%g"|format(current_user.weight_step_grams / 1000) }}</span
+            >
+            kg steps ·
+            <span data-preparation-time
+                >{{ current_user.hold_preparation }}</span
+            >s preparation
+        {% endcall %}
+        {% call option("note", "Workout notes", "notes") %}
+            Add a note for this session
+        {% endcall %}
+        <button type="button" onclick="toggleTheme()">
+            <span class="theme-mark">{{ icon("sun") }}{{ icon("moon") }}</span>
+            <b data-theme-label>Switch to light mode</b
+            ><span class="theme-sample"></span>
+        </button>
+        {% call option("trash", "Discard workout", "discard") %}
+            Remove this attempt
+        {% endcall %}
+    </div>
+</dialog>
+<dialog
+    class="panel training-dialog"
+    id="training-preferences"
+    aria-labelledby="preferences-heading"
+>
+    {{ heading("preferences-heading", "Training preferences") }}
+    {% include "_weight_step.html" %}
+    {% include "_hold_preferences.html" %}
+</dialog>
+<dialog
+    class="panel training-dialog"
+    id="discard-workout"
+    aria-labelledby="discard-heading"
+>
+    {{ heading("discard-heading", "Discard this workout?") }}
+    <p>
+        Your <span data-results></span> and notes from this attempt will be
+        removed. Your plan and finished sessions stay as they are.
+    </p>
+    <form
+        class="finish-actions"
+        method="post"
+        action="/sessions/{{ ws.id }}/abandon"
+    >
+        <button type="button" class="btn-ghost" data-dismiss>
+            Keep training
+        </button>
+        <button type="submit" class="btn-ghost">
+            {{ icon("trash",17) }} Discard workout
+        </button>
+    </form>
+</dialog>
+
+<dialog
+    class="panel training-dialog"
+    id="result-review"
+    aria-labelledby="result-heading"
+>
+    {{ heading("result-heading", "") }}
+    <p data-result-description></p>
+    <div data-result-list></div>
+    <form id="correct-result" hidden></form>
+    <label data-result-rating>Discomfort · optional</label>
+    <button class="btn-ghost" data-save-rating type="button" hidden>
+        Save rating
+    </button>
+    <span class="sr-only" aria-live="polite"></span>
+    <p role="alert"></p>
+    <button class="btn-primary w-full" type="submit" form="correct-result">
+        Save changes
+    </button>
+    <button class="btn-primary w-full" data-dismiss type="button">
+        {{ icon("check",17) }} Done
+    </button>
+    <template id="result-line">
+        <button type="button">
+            <span></span>
+            <div><b></b><small></small></div>
+            {{ icon("pen",16) }}
+        </button>
+    </template>
+</dialog>

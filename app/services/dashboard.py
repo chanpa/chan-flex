@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -19,9 +20,14 @@ from app.repositories.exercise_repo import ExerciseRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.session_repo import SessionRepository
 from app.repositories.workout_repo import WorkoutRepository
+from app.services.cardio_efforts import recorded_cardio_efforts
 from app.services.progress import ProgressService
+from app.services.strength_progress import strength_records
+from app.services.cardio_records import cardio_records
 from app.services.reminders import suggestions, placement_dates
 from app.services.program_status import ProgramStatus
+from app.services.workout_prescriptions import pending_choices
+from app.services.workout_history import finished_session_totals
 from app.services.timezones import DEFAULT_TIMEZONE, local_datetime, local_today
 
 
@@ -48,7 +54,7 @@ def rest_advice(program, finished_at, today, timezone_name):
     return None
 
 
-def _followed_program(
+def followed_program(
     program: Program,
     last_finish: tuple[str, datetime] | None,
     today: date,
@@ -99,38 +105,25 @@ def _followed_program(
     )
 
 
+def completed_workouts(week: dict) -> dict[tuple[date, str, str], WorkoutSession]:
+    """Keep the latest qualifying finish for each local date, Run and Workout."""
+    completed = {}
+    for day, sessions in week["days"].items():
+        for session in sessions:
+            if session.program_run_id and session.workout_role == "regular":
+                completed.setdefault(
+                    (day, session.program_run_id, session.workout_id), session
+                )
+    return completed
+
+
 def _efforts(session: WorkoutSession) -> tuple[int, int]:
-    """Count each side separately. Pending alternatives have no efforts yet."""
+    """Count each side and reserve one spot per unresolved choice, as in training."""
     saved = sum(row.completed for row in session.sets) + len(session.cardio_results)
     cardio = sum(item.get("targets") is not None for item in session.prescription or ())
-    return saved, len(session.sets) + max(cardio, len(session.cardio_results))
-
-
-def workout_facts(workout: Workout) -> tuple[str, int | None]:
-    """Estimate one choice per position. Avoid implying unlike options are additive."""
-    positions = {}
-    for row in workout.exercises:
-        cardio = row.targets is not None
-        seconds = (row.targets or {}).get("duration")
-        if not cardio:
-            sides = 2 if row.side == "separate" else 1
-            effort = row.seconds or (row.reps or 0) * 4
-            seconds = 60 + (sides * effort + (row.rest_seconds or 0)) * (row.sets or 0)
-        facts = (0 if cardio else row.sets or 0, seconds, cardio)
-        if positions.setdefault(row.position, facts) != facts:
-            return "Varies by choice", None
-    sets = sum(count for count, _, _ in positions.values())
-    duration = sum(seconds or 0 for _, seconds, cardio in positions.values() if cardio)
-    parts = []
-    if sets:
-        parts.append(f"{sets} set" + ("s" if sets != 1 else ""))
-    if duration:
-        parts.append(f"{duration / 60:g} min cardio")
-    seconds = [seconds for _, seconds, _ in positions.values()]
-    estimate = (
-        max(1, int(sum(seconds) / 60 + 0.5)) if seconds and all(seconds) else None
+    return saved, len(session.sets) + max(cardio, len(session.cardio_results)) + len(
+        pending_choices(session)
     )
-    return " · ".join(parts) or "No duration target", estimate
 
 
 class DashboardService:
@@ -183,7 +176,7 @@ class DashboardService:
         programs.sort(key=lambda program: program.run_paused)
         today = local_today(timezone_name)
         followed_programs = [
-            _followed_program(
+            followed_program(
                 program, last_workouts.get(program.id), today, timezone_name
             )
             for program in programs
@@ -217,22 +210,45 @@ class DashboardService:
         week = await ProgressService(self.db).training_week(
             user_id, today, timezone_name or DEFAULT_TIMEZONE
         )
-        completed = {}
-        for day, sessions in week["days"].items():
-            for session in sessions:
-                if session.program_run_id and session.workout_role == "regular":
-                    completed.setdefault(
-                        (day, session.program_run_id, session.workout_id), session
-                    )
         return {
             **choices,
             "week": week,
-            "completed": completed,
-            "workout_facts": workout_facts,
+            "completed": completed_workouts(week),
             "weekdays": WEEKDAYS,
         }
 
     async def get_data(self, user_id: str, timezone_name: str | None = None) -> dict:
+        recent = await self.sessions.recent_finished(user_id)
+        zone = timezone_name or DEFAULT_TIMEZONE
+        # A single recorded side can earn a record before the whole set is done.
+        # Earlier attempts at the same Exercise still establish the baseline.
+        strength_ids = {
+            row.workout_exercise.exercise_id
+            for session in recent
+            for row in session.sets
+            if row.completed and row.workout_exercise
+        }
+        cardio_ids = {
+            effort.exercise_id
+            for session in recent
+            for effort in recorded_cardio_efforts(session)
+            if effort.exercise_id
+        }
+        awards = Counter()
+        if strength_ids:
+            awards.update(
+                record["session_id"]
+                for record in await strength_records(
+                    self.db, user_id, zone, exercise_ids=strength_ids
+                )
+            )
+        if cardio_ids:
+            awards.update(
+                record["session_id"]
+                for record in await cardio_records(
+                    self.db, user_id, zone, exercise_ids=cardio_ids
+                )
+            )
         return {
             **await self.training_page(user_id, timezone_name),
             "workout_count": await self.workouts.get_workout_count(user_id),
@@ -240,8 +256,6 @@ class DashboardService:
                 select(func.count(Program.id)).where(
                     Program.user_id == user_id,
                     ~Program.is_archived,
-                    Program.source_listing_id.is_(None),
-                    Program.source_community_id.is_(None),
                 )
             ),
             "exercise_count": await self.db.scalar(
@@ -265,5 +279,13 @@ class DashboardService:
                 ),
                 "Exercises": await self.exercises.get_exercise_count(),
             },
-            "recent_sessions": await self.sessions.get_all_for_user(user_id, limit=3),
+            "recent_sessions": [
+                {
+                    "session": session,
+                    "date": local_datetime(session.finished_at, zone).date(),
+                    "totals": finished_session_totals(session),
+                    "record_count": awards[session.id],
+                }
+                for session in recent
+            ],
         }

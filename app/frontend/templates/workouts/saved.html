@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Saved Workouts — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/catalog_card.html" import tile, workout_label, remove_bookmark, workout_summary, catalog_cover %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Saved' %}
     {% set content_type = 'Workouts' %}
@@ -9,40 +10,26 @@
     {% if workouts %}
         <div class="library-grid">
             {% for listing in workouts %}
-                <article
-                    class="library-card library-photo"
-                    style="--art:var(--cover-{{ listing.snapshot.workouts[0].cover or 0 }})"
-                >
-                    <h2 class="display">
-                        {{ listing.snapshot.workouts[0].name }}
-                    </h2>
-                    <p class="text-muted text-sm">
-                        By {{ listing.snapshot.display_name }}
-                    </p>
+                <article>
+                    {% set workout=published_workouts(listing.snapshot)[0] %}
+                    {% set source="Community" if listing.author_id else "Official" %}
+                    {% set label=workout_label(listing,workout) %}
                     {% if listing.withdrawn %}
-                        <div>
-                            <p class="tag text-[var(--gold)]">Unavailable</p>
-                            <p class="mt-1 text-muted">
-                                Withdrawal leaves private copies unchanged.
-                            </p>
+                        <div class="tile-link">
+                            {{ tile(workout.name,"Unavailable","By " ~ listing.snapshot.display_name,"Withdrawal leaves private copies unchanged.",cover=catalog_cover(listing),launch=false) }}
                         </div>
-                    {% endif %}
-                    <div class="library-actions">
-                        {% if not listing.withdrawn %}
-                            <a
-                                class="btn-ghost"
-                                id="item-{{ listing.id }}"
-                                href="/discover/workouts/{{ listing.id }}?from_saved=true{{ library_append }}"
-                                >View Workout</a
-                            >
-                        {% endif %}
-                        <form
-                            method="post"
-                            action="/discover/workouts/{{ listing.id }}/unsave?from_saved=true{{ library_append }}"
+                    {% else %}
+                        <a
+                            class="tile-link"
+                            data-preview-link
+                            id="item-{{ listing.id }}"
+                            href="/discover/workouts/{{ listing.id }}?from_saved=true{{ library_append }}"
                         >
-                            <button class="btn-ghost">Remove bookmark</button>
-                        </form>
-                    </div>
+                            <span class="sr-only">View Workout</span>
+                            {{ tile(workout.name,source,label,workout_summary(workout),cover=catalog_cover(listing),author=listing.snapshot.display_name) }}
+                        </a>
+                    {% endif %}
+                    {{ remove_bookmark("workouts",listing.id,workout.name,library_append) }}
                 </article>
             {% endfor %}
         </div>

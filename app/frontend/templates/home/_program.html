@@ -1,0 +1,116 @@
+<header class="dashboard-program-header px-4 sm:px-6 py-4">
+    <a href="/programs/{{ program.id }}" class="training-title">
+        <h2
+            id="{{ 'expanded-program' if lead else 'dashboard-program' }}-{{ program.id }}"
+            class="display font-bold text-xl sm:text-2xl break-words"
+        >
+            {{ program.name }} {{ glyph("up",15) }}
+        </h2>
+    </a>
+    {% with compact_header=true %}
+        {% include "programs/_run.html" %}
+    {% endwith %}
+</header>
+{% from "programs/_facts.html" import facts %}
+<div class="training-totals">{{ facts(program,workouts) }}</div>
+<div class="plan-training">
+    {% if current and done %}
+        <a
+            class="block px-4 py-2 accent-text font-bold"
+            href="/sessions/{{ done.id }}"
+            >{{ glyph("checkCircle",17) }} Completed today ·
+            {{ done.display_workout_name }}</a
+        >
+    {% endif %}
+    {% if current and status.training_open and program.schedule %}
+        <div class="training-week">
+            {% for date in week.days %}
+                {% set day = weekdays[loop.index0] %}
+                {% set assigned = workouts|selectattr("id", "equalto", program.schedule.get(day))|first %}
+                {% set trained = assigned and completed.get((date,run,assigned.id)) %}
+                {% set label = day ~ ", " ~ (assigned.name if assigned else "Flexible") ~ (", completed" if trained else "") %}
+                <a
+                    data-schedule="schedule-{{ program.id }}"
+                    data-weekday="{{ day }}"
+                    href="/programs/{{ program.id }}#weekly-schedule"
+                    aria-label="{{ label }}"
+                    title="{{ label }}"
+                    {% if date == today %}aria-current="date"{% endif %}
+                >
+                    {{ day[:3] }}<span
+                        class="{{ 'accent-text' if assigned else 'text-faint' }}"
+                        >{% if trained %}
+                            {{ glyph("check",15) }}
+                        {% elif assigned %}
+                            {{ glyph("lift",16) }}
+                        {% else %}
+                            –
+                        {% endif %}</span
+                    >
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if item.workouts %}
+        {% if item.suggested_return and not lead %}{% include "home/_rest.html" %}{% endif %}
+        {% if not regular %}
+            <p class="px-5 py-3 text-faint">Supplementary only</p>
+        {% endif %}
+        {% set others = [] %}
+        <ul>
+            {% for number, workout in item.workouts if workout.role == "regular" and workout.id != lead %}
+                {% if workout.id == item.next_workout_id or (workout.id == item.scheduled_workout_id and not done) %}
+                    {% if not lead %}{% with featured=false %}{% include "home/_workout_row.html" %}{% endwith %}{% endif %}
+                {% else %}
+                    {% set _ = others.append((number, workout)) %}
+                {% endif %}
+            {% endfor %}
+        </ul>
+        {% if others %}
+            <details class="other-training" {% if lead %}open{% endif %}>
+                <summary
+                    aria-label="Other Workouts ({{ others|length }})"
+                    title="Other Workouts"
+                >
+                    {{ glyph("more",17) }}<span
+                        >Other Workouts ({{ others|length }})</span
+                    >
+                </summary>
+                <ul>
+                    {% for number,workout in others %}
+                        {% with featured=false %}{% include "home/_workout_row.html" %}{% endwith %}
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif %}
+        {% if on_demand|selectattr(1,"equalto",program)|list %}
+            <a class="progress-link block px-5 py-2" href="#on-demand"
+                >On demand</a
+            >
+        {% endif %}
+    {% elif not status.paused %}
+        <div class="px-5 py-3 text-muted">
+            No workouts ready to start
+            <a class="progress-link" href="/programs/{{ program.id }}"
+                >Manage Workouts</a
+            >
+        </div>
+    {% endif %}
+    <div
+        class="plan-links flex justify-between border-t border-subtle px-5 py-3"
+    >
+        <a class="progress-link" href="/programs/{{ program.id }}"
+            >{{ glyph("book",17) }} View program</a
+        >
+        {% if status.training_open and (program.schedule or regular) %}
+            <a
+                class="progress-link"
+                href="/programs/{{ program.id }}#weekly-schedule"
+                data-schedule="schedule-{{ program.id }}"
+                aria-haspopup="dialog"
+                >{{ glyph("cal",17) }} Schedule</a
+            >
+            {% include "home/_schedule.html" %}
+        {% endif %}
+    </div>
+</div>

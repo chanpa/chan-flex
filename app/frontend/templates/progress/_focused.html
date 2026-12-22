@@ -1,0 +1,83 @@
+{% if focus_start and focus_end %}
+    {% macro step(label, destination) %}
+        <button
+            type="button"
+            class="chart-action"
+            aria-label="{{ label }} date"
+            {% if destination %}
+                data-destination="{{ destination }}"
+                onclick="location.assign(this.dataset.destination +
+                (location.hash === '#frequency-table' ? location.hash : ''))"
+            {% else %}
+                disabled
+            {% endif %}
+        >
+            {{ icon("next") }}
+        </button>
+    {% endmacro %}
+    <div
+        id="focused-sessions"
+        tabindex="-1"
+        class="panel scroll-mt-24"
+        aria-live="polite"
+    >
+        {% set first = selection.first if selection and selection.period else focus_start %}
+        {% set last = selection.last if selection and selection.period else focus_end %}
+        <div class="period-heading">
+            <div>
+                <span
+                    >{{ metric_ui.count(focus_sessions|length, "sessions") }}</span
+                >
+                <h2
+                    {% if first == last %}aria-label="{{ first.strftime('Sessions on %b %-d, %Y') }}"{% endif %}
+                >
+                    {% if first != last %}
+                        {{ metric_ui.dates(first,last) }}
+                    {% elif selection and selection.period %}
+                        {{ first.strftime('%-d %b %Y') }}
+                    {% else %}
+                        {{ first.strftime('%a, %-d %b %Y') }}
+                    {% endif %}
+                </h2>
+            </div>
+            <button
+                type="button"
+                class="chart-action"
+                aria-label="Close selection"
+                onclick="location.assign(this.dataset.destination)"
+                data-destination="{{ progress_nav.clear_period_url() }}#chart-view"
+            >
+                {{ icon("close") }}
+            </button>
+        </div>
+        {% if selection %}
+            <div class="period-stepper">
+                {{ step("Previous",selection.previous) }}
+                <b>
+                    {% if not selection.period %}
+                        {{ metric_ui.count(focus_sessions|length, "sessions") }}
+                    {% else %}
+                        {{ metric_label }}
+                        ·
+                        {{ point_text(selection.period,metric,unit) if tab=="programs" else metric_ui.value_text(metric,selection.period["values"][metric]) }}
+                    {% endif %}
+                </b>
+                {{ step("Next",selection.next) }}
+            </div>
+        {% endif %}
+        {% for row in focus_rows %}
+            {% with compact=true, focused=true %}{% include "sessions/_row.html" %}{% endwith %}
+        {% else %}
+            <p class="text-muted">No qualifying sessions in this period.</p>
+        {% endfor %}
+    </div>
+    <script>
+        window.addEventListener(
+            "load",
+            () => {
+                document.getElementById("focused-sessions")?.focus();
+            },
+            { once: true },
+        );
+    </script>
+{% endif %}

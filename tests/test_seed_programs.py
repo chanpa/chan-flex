@@ -101,9 +101,8 @@ def program_links(page):
     return {
         name.strip(): link
         for link, name in re.findall(
-            r'href="(/programs/[a-f0-9-]+)"[^>]*>\s*(?:<div.*?</div>\s*)?<h2[^>]*>([^<]+)',
-            page.text,
-            re.DOTALL,
+            r'href="(/programs/[a-f0-9-]+)"[^>]*>(?:(?!</a>).)*?<h2[^>]*>([^<]+)',
+            compact_html(page.text),
         )
     }
 
@@ -431,7 +430,8 @@ async def test_official_guidance_from_discovery_to_follow(
         assert listing.weekly_frequency == frequency, key
         low, high = frequency
         count = str(low) if low == high else f"{low}–{high}"
-        assert f">{count} sessions per week</p>" in cards[key], key
+        assert f">{count} sessions per week</span>" in cards[key], key
+        assert f">{count}× / week</span>" in cards[key], key
 
         path = f"/discover/programs/{key}"
         preview = await client.get(path)
@@ -440,6 +440,7 @@ async def test_official_guidance_from_discovery_to_follow(
         assert template.progression in html, key
         if rest_days is None:
             assert "Recommended rest days" not in html, key
+            assert "No rest delay" in html, key
         else:
             assert f"Recommended rest days: {rest_days}</p>" in html, key
 
@@ -453,6 +454,64 @@ async def test_official_guidance_from_discovery_to_follow(
             assert copy.source_listing_id == key
             assert copy.progression == template.progression, key
             assert copy.rest_days == rest_days, key
+
+
+@pytest.mark.parametrize(
+    ("program", "covers", "workout", "revision", "cover"),
+    [
+        ("push-pull-legs", [5, 5, 0, 1], "push-pull-legs-3", 2, 1),
+        ("tendon-health", [4, 2, 3, 1, 4, 0, 5], "tendon-knee", 1, 2),
+    ],
+)
+async def test_official_covers_follow_the_preview(
+    anonymous_client, seeded_programs, program, covers, workout, revision, cover
+):
+    client = anonymous_client
+    await client.get("/auth/login", follow_redirects=True)
+    path = f"/discover/programs/{program}"
+    assert f"--art:var(--cover-{covers[0]})" in (await client.get(path)).text
+    followed = await client.post(f"{path}/follow", follow_redirects=True)
+    assert re.findall(r"--art:var\(--cover-(\d)\)", followed.text) == list(
+        map(str, covers)
+    )
+
+    path = f"/discover/workouts/{workout}"
+    assert f"--art:var(--cover-{cover})" in (await client.get(path)).text
+    copied = await client.post(
+        f"{path}/copy", data={"revision": revision}, follow_redirects=True
+    )
+    assert f"--art:var(--cover-{cover})" in copied.text
+
+
+async def test_official_cover_defaults_respect_explicit_zero(client, db_session):
+    day = {"name": "First day", "cover": 0, "exercises": []}
+    program = OfficialProgram(
+        id="full-body-ab",
+        name="Full body",
+        description="",
+        progression="",
+        workouts=[day],
+    )
+    listing = WorkoutListing(
+        id="full-body-ab-1", snapshot={"display_name": "Chan Flex", "workouts": [day]}
+    )
+    db_session.add_all([program, listing])
+    await db_session.commit()
+    path = f"/discover/programs/{program.id}/follow"
+    followed = await client.post(path, follow_redirects=True)
+    assert re.findall(r"--art:var\(--cover-(\d)\)", followed.text) == ["2", "0"]
+    personal = await db_session.get(Program, followed.url.path.split("/")[-1])
+    personal.cover = 0
+    await db_session.commit()
+    reopened = await client.post(path, follow_redirects=True)
+    assert re.findall(r"--art:var\(--cover-(\d)\)", reopened.text) == ["0", "0"]
+
+    path = f"/discover/workouts/{listing.id}"
+    assert "--art:var(--cover-0)" in (await client.get(path)).text
+    copied = await client.post(
+        f"{path}/copy", data={"revision": "1"}, follow_redirects=True
+    )
+    assert "--art:var(--cover-0)" in copied.text
 
 
 async def test_official_previews_are_available_without_personal_copies(
@@ -572,7 +631,7 @@ async def test_official_previews_are_available_without_personal_copies(
             assert "Progression" in compact_html(preview.text)
             assert local_workout.notes not in compact_html(preview.text)
             headings = re.findall(
-                r">Workout (\d+)</span><span[^>]*>([^<]+)</span>",
+                r">Workout</span>(\d+)</span><span[^>]*>([^<]+)</span>",
                 unescape(compact_html(preview.text)),
             )
             assert headings == [
@@ -585,7 +644,7 @@ async def test_official_previews_are_available_without_personal_copies(
     assert compact_html(preview.text).index("Dumbbell Bench Press") < compact_html(
         preview.text
     ).index("Lat Pulldown")
-    assert "1 set × 8 reps" in compact_html(preview.text)
+    assert "1 × 8 reps" in compact_html(preview.text)
     assert "180s rest" in compact_html(preview.text)
     assert "Warm up with progressively heavier sets" in compact_html(preview.text)
 
@@ -647,7 +706,7 @@ async def test_official_provisioning_recovers_from_a_partial_sqlite_upgrade(
         assert prior["snapshot"]["workouts"] == json.loads(original_workouts)
         assert (
             await session.scalar(text("SELECT version_num FROM alembic_version"))
-            == "20261230_exercise_copies"
+            == "20261231_session_undo"
         )
 
 
@@ -1169,7 +1228,9 @@ async def test_official_upgrade_review_preserves_history(
     )
     assert "Goblet Squat" in (await client.get(preview)).text
     assert "Goblet Squat" not in (await client.get(first)).text
-    assert "5×5 A" not in (await client.get("/workouts")).text
+    resume, library = (await client.get("/workouts")).text.split('<main id="content"')
+    assert "Resume 5×5 A" in resume
+    assert "5×5 A" not in library
     assert (await client.post(f"{first}/start")).headers["location"] == history
     assert (await client.post(f"{history}/finish")).status_code == 303
     assert (await client.post(f"{copy}/archive")).status_code == 303
@@ -1177,6 +1238,7 @@ async def test_official_upgrade_review_preserves_history(
     form = {"listing_id": key} if choice == "keep" else {}
     review = await client.post(restore, data=form)
     assert "Review revision 3" in review.text
+    assert "Cover:" not in review.text
     published, private = review.text.split("Your private edits")
     assert "Goblet Squat" in published and "Earlier value unavailable" not in published
     assert "Private day" in private.split("What adopting would change")[0]
@@ -1198,6 +1260,7 @@ async def test_official_upgrade_review_preserves_history(
         async with sessions.begin() as db:
             plan = await db.get(Program, copy.split("/")[-1])
             plan.name = "Edited again"
+            plan.cover = 4
         review = await client.post(restore, data=confirm(stale))
         assert review.status_code == 409 and "Edited again" in review.text
     assert (await client.post(restore, data=confirm(review))).status_code == 303
@@ -1207,12 +1270,13 @@ async def test_official_upgrade_review_preserves_history(
     current = workout_links(detail)[0]
     assert ("Goblet Squat" in (await client.get(current)).text) == (choice == "adopt")
     result = await client.get(history)
-    assert "Barbell Squat" in result.text and "65.0 kg" in compact_html(
+    assert "Barbell Squat" in result.text and "65 kg" in compact_html(
         re.sub("<[^>]+>", " ", result.text)
     )
     async with sessions() as db:
         plan = await db.get(Program, copy.split("/")[-1])
         assert plan.source_revision == (1 if choice == "keep" else 4)
+        assert plan.cover == (2 if choice == "keep" else 4)
         assert plan.schedule == (
             {"Monday": first.split("/")[-1]} if choice == "keep" else {}
         )
@@ -1240,7 +1304,7 @@ async def test_power_loads_survive_switching_lifts_and_training_days(
         url = (await client.post(f"{day}/start")).headers["location"]
         pending = await client.get(url)
         option = re.search(
-            rf'name="option_id"\s+value="([^"]+)"\s*>\s*{lift}\s*<', pending.text
+            rf'id="option-name-([^"]+)"\s*>\s*<b\s*>\s*{lift}\s*<', pending.text
         ).group(1)
         data = {"option_id": option}
         if day in previous:
@@ -1251,10 +1315,10 @@ async def test_power_loads_survive_switching_lifts_and_training_days(
         assert chosen.status_code == 200
         previous[day] = option
         if weight is None:
-            assert 'placeholder="75.0"' in chosen.text
+            assert 'placeholder="75"' in chosen.text
             assert (
-                'placeholder="25.0"' not in chosen.text
-                and 'placeholder="55.0"' not in chosen.text
+                'placeholder="25"' not in chosen.text
+                and 'placeholder="55"' not in chosen.text
             )
             break
         set_url = re.search(r'data-set-url="([^"]+)"', chosen.text).group(1)
@@ -1451,9 +1515,9 @@ async def test_tendon_workouts(anonymous_client, seeded_programs):
                         "Self-Resisted Curl",
                     )
                 )
-                side = "Separate" if separate else "Together"
+                side = " · Separate" if separate else ""
                 assert f">{name}</h3>" in option
-                assert f"3 sets × 30 seconds · {side}" in option
+                assert f"3 × 30 seconds{side}</span>" in option
                 assert "60s rest" in option
                 assert "Harder:" in option and "Start:" in option
                 required = equipment.get(name, "No extra equipment")
@@ -1527,7 +1591,7 @@ async def test_tendon_placement(anonymous_client, seeded_programs, login_as):
             active = (await client.get(session)).text
             if 'data-set-url="' not in active:
                 option = re.search(
-                    r'name="option_id"\s+value="([^"]+)"\s*>\s*Wall Sit', active
+                    r'id="option-name-([^"]+)"\s*>\s*<b\s*>\s*Wall Sit', active
                 )[1]
                 active = (
                     await client.post(
@@ -1591,7 +1655,7 @@ async def test_tendon_program_preview(anonymous_client, seeded_programs):
     assert preview.count("Every 3 days · After Regular Workout") == 6
     assert "Wall Sit" in preview and "Spanish Squat Hold" in preview
     assert "increase resistance slightly" in preview
-    assert "3 sets × 30" in preview and "60s rest" in preview
+    assert "3 × 30 seconds" in preview and "60s rest" in preview
 
 
 async def test_tendon_follow(anonymous_client, seeded_programs, login_as):

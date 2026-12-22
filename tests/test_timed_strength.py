@@ -1,5 +1,6 @@
 import re
 
+from tests.html_helpers import exercise_text
 from tests.test_exercise_creation import exercise_form, find_exercises
 
 
@@ -28,12 +29,7 @@ async def test_separate_hold_prescription(client, workout_with_exercise):
         ).status_code == 422
     assert (await client.post(url + "/exercises", data=target)).status_code == 303
     detail = (await client.get(url)).text
-    assert (
-        "seconds" in detail
-        and "30" in detail
-        and "4.5 kg" in detail
-        and "Separate" in detail
-    )
+    assert "30 seconds Separate 4.5 kg 20s rest" in exercise_text(detail)
     session = (await client.post(url + "/start")).headers["location"]
     active = (await client.get(session)).text
     left, right = re.findall(r'data-set-url="([^"]+)"', active)[-2:]
@@ -61,7 +57,7 @@ async def test_separate_hold_prescription(client, workout_with_exercise):
     assert (
         await client.post(right + "/log", data=dict(duration_seconds=10))
     ).status_code == 404
-    assert "Cardio totals" not in saved and "Total kg lifted" not in saved
+    assert "Cardio totals" not in saved and "Volume" not in saved
     assert "Left 33 seconds" in " ".join((await client.get(url)).text.split())
     progress = await client.get(
         "/progress?tab=exercises&range=all&exercise_id=" + item["id"]
@@ -115,9 +111,9 @@ async def test_plank_review_preserves_rep_history(
     ).status_code == 303
     await client.post(history + "/finish")
     saved = " ".join((await client.get(history)).text.split())
-    assert "7<span" in saved and "reps" in saved and "25 seconds" not in saved
+    assert "7 reps" in saved and "25 seconds" not in saved
     fresh = (await client.post(url + "/start")).headers["location"]
-    assert "25 seconds · Left" in " ".join((await client.get(fresh)).text.split())
+    assert "25s · Left" in " ".join((await client.get(fresh)).text.split())
 
 
 async def test_remember_partial_hold_across_target_edits(
@@ -156,7 +152,7 @@ async def test_remember_partial_hold_across_target_edits(
         await client.post(session + "/choose", data=dict(option_id=second))
     ).status_code == 303
     active = " ".join((await client.get(session)).text.split())
-    assert "15 seconds" in active and "10.0 kg" in active and "Separate" in active
+    assert "15 seconds" in active and "10 kg" in active and "Separate" in active
     left, right = re.findall(r'data-set-url="([^"]+)"', active)
     assert (
         await client.post(right + "/log", data=dict(weight_kg=12, duration_seconds=16))
@@ -173,7 +169,7 @@ async def test_remember_partial_hold_across_target_edits(
     )["total_sessions"] == 1
     skipped = await start()
     active = " ".join((await client.get(skipped)).text.split())
-    assert "40 seconds" in active and "15.0 kg" in active and "Right" in active
+    assert "40 seconds" in active and "15 kg" in active and "Right" in active
     assert active.count('name="duration_seconds"') == 1
     assert 'name="reps_completed"' not in active and 'data-suggestion="12.0"' in active
     await client.post(skipped + "/finish")
@@ -236,10 +232,10 @@ async def test_official_timed_plank_and_two_sides(client, db_session):
     result = await client.post(right + "/log", data=dict(duration_seconds=25))
     assert result.headers["X-Exercise-Completion-Index"] == "0"
     await client.post(history + "/finish")
-    assert "1 set completed" in " ".join((await client.get("/sessions")).text.split())
+    assert "1 set · 0:40 hold" in " ".join((await client.get("/sessions")).text.split())
     page = " ".join((await client.get(history)).text.split())
     assert "15 seconds" in page and "25 seconds" in page and "Partial" not in page
-    assert re.search(r">1</p> <p[^>]*>Sets done", page)
+    assert re.search(r">1</p> <p[^>]*>Sets", page)
     assert (await client.post(copy + "/archive")).status_code == 303
     official.revision += 1
     official.workouts = [

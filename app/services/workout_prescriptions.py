@@ -14,7 +14,6 @@ from app.services.activity_types import (
 )
 from app.services.cardio_results import CardioOccurrence
 from app.services.equipment import (
-    SETUPS,
     EquipmentContext,
     fits_setup,
     valid_requirements,
@@ -172,7 +171,7 @@ def performance_order(session: WorkoutSession) -> list[str]:
     return sorted(order, key=lambda key: times.get(key, datetime.max))
 
 
-def _requirements(row: WorkoutExercise) -> frozenset[str] | None:
+def option_requirements(row: WorkoutExercise) -> frozenset[str] | None:
     if row.published_equipment is not None:
         items = row.published_equipment["requirements"]
         return frozenset(items) if items is not None else None
@@ -180,22 +179,6 @@ def _requirements(row: WorkoutExercise) -> frozenset[str] | None:
     if valid_requirements(items, EquipmentContext.from_exercise(row.exercise)):
         return frozenset(items)
     return None
-
-
-def setup_coverage(workouts):
-    """Count a position once when at least one reviewed option fits."""
-    positions = {}
-    for workout in workouts:
-        for option in workout.exercises:
-            key = (workout.id, option.position)
-            positions.setdefault(key, []).append(_requirements(option))
-    return {
-        setup: sum(
-            any(fits_setup(setup, items) for items in choices)
-            for choices in positions.values()
-        )
-        for setup in SETUPS
-    }
 
 
 def preselect_choices(
@@ -224,7 +207,7 @@ def preferred_options(
         for row in exercises:
             if row.id not in groups:
                 continue
-            if fits_setup(setup, _requirements(row)):
+            if fits_setup(setup, option_requirements(row)):
                 compatible.add(row.id)
                 defaults.setdefault(groups[row.id], row.id)
 

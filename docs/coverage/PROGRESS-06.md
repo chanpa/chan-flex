@@ -2,13 +2,31 @@
 
 ## Current browser evidence
 
+`test_frequency_chart_fits_sixteen_weeks` checks each bar’s pointer target and the linked session for the last partial week. `test_program_progress_shows_weekly_chart_table_and_session_drilldown` also verifies the date heading, session count and 480 kg total from the table.
+
+`test_cardio_workout_and_program_progress_filters_and_drills_into_session` drills into an empty week and returns to a week with training. The selected Run and metric constrain the sessions available from the Program. `test_progress_session_history_dialog` checks keyboard focus and the selected date range when opening Sessions after switching measures.
+
+`test_progress_all_history_preserves_subject` keeps the selected Program when leaving an empty date range.
+
+`test_frequency_chart_fits_sixteen_weeks` checks the Program volume chart at 320 and 781 px. Sixteen weekly bars fit with evenly spaced values and fully visible axis labels. `test_past_programs` checks the Run link from Program runs selects the corresponding attempt in Progress.
+
 `test_progress_controls_and_scoped_records` switches Program chart measures and checks the adjacent records panel on desktop and Run disclosure on mobile. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` expands Filter on phones before comparing Runs.
 
-#383 covers PROGRESS-06, PROGRESS-08 and PROGRESS-09. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` verifies the paused Run and selected week on both chart and table after Back. It selects a week without sessions by touch at 390 pixels and Enter at 1280 pixels, checks the empty detail and no matching row, then changes Program. `test_progress_visuals` checks long-range date spacing. Phone and desktop comparisons in both themes retained explicit Run and date selectors and full history tables alongside recorded totals. Exercise records remain covered separately by PROGRESS-07, PROGRESS-10 and PROGRESS-11.
+`test_cardio_workout_and_program_progress_filters_and_drills_into_session` distinguishes same-day Runs on an archived Program, including an empty Run. It checks 1.25 km in Recorded totals and the table for a custom range, opens the week’s Session and returns to the paused Run. Show table restores the selected row. Tapping an empty week at 390 px or pressing Enter at 1280 px leaves no matching row. Changing Program clears the Run filter.
 
-`e2e/test_cardio_plan_progress.py` checks distinct same-day Runs on an archived Program, an empty Run, 1.25 km and scoped chart and table links at 390 and 1280 pixels. `test_program_progress_shows_weekly_chart_table_and_session_drilldown` checks strength volume and session count on mobile. `e2e/test_cardio_plan_progress.py` switches a custom range to Cardio distance, checks the chart and table, opens a week and verifies its session list scrolls into view, and follows a Finished Session link (also PROGRESS-08–09).
+`test_program_progress_shows_weekly_chart_table_and_session_drilldown` checks 682 kg in the compact history, opens Show table and inspects the week with 480 kg. Switching to Sessions reveals two weeks with one qualifying Session each. `test_progress_visuals` checks long-range date spacing.
 
 ## Other evidence and remaining checks
+
+`test_same_day_runs_share_a_local_week_until_filtered` verifies the contributing sessions and weekly aggregate when two Runs overlap the same local week.
+
+`test_short_sessions_keep_elapsed_time_and_fractional_loads_until_display` checks the Program chart and table both show 0:45. Two equal days show no change and together display 2 min and 0.25 kg.
+
+`test_progress_picker_shows_active_program_week` checks Week 2 of 12 after a seven-day pause. `test_large_fractional_volume_and_compact_cardio_totals` checks 100,600.5 kg for the same sessions in Program, Workout and Overview summaries.
+
+`test_plan_progress_without_history` checks the creation prompt with no plans and the first choice by name with two unused plans.
+
+`test_plan_progress_opens_on_my_latest_qualifying_session` opens Programs with no filters and finds the chart and three Qualifying Sessions for the most recently trained Program. An Active Session, an incomplete set and another person’s finish have no effect. An explicit link still opens an unused Program. `test_program_progress_prefers_a_followed_unpaused_program` keeps a paused, unfollowed or archived Program available after the current one.
 
 `test_failed_adoption_preserves_plan_and_allows_exact_retry` verifies that two concurrent confirmations add one unstarted Run and the Finished Session still belongs to the original Run and Workout. `test_adoption_retries_preserve_finished_session_and_old_workout` verifies one session and 320 kg across both Runs. `test_same_day_runs_share_a_local_week_until_filtered` compares the weekly chart and table destinations after a legacy Programs link. Both keep the Program, Run, volume measure, custom dates, focused week and Program return link. It verifies 100 kg and 150 kg combine to 250 kg on a Helsinki Monday and deletion leaves the first start intact and 150 kg remaining. `tests/test_program_progress.py` checks archived Programs, multiple Workouts, local Monday grouping, inactive weeks, strength totals and owner isolation. `tests/test_cardio_plan_progress.py` checks weekly cardio duration, normalized distance, missing measurements, recorded zero calories, elapsed time, and counting a mixed session once. A full keyboard-only tour remains pending.
 

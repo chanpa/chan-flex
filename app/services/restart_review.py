@@ -3,6 +3,7 @@ import json
 
 from app.db.models import Program, Workout
 from app.db.models.program import WEEKDAYS
+from app.services.catalog_covers import uses_default_cover
 from app.services.community_publication import snapshot_program
 from app.services.community_revisions import plan_changes, publication_changes
 from app.services.program_catalog import CatalogListing
@@ -60,6 +61,9 @@ def restart_review(
         changes.lines,
         changes.copied_plan,
     ]
+    if uses_default_cover(listing):
+        # Adopt keeps the personal cover. Only the review token needs its value.
+        personal = {**personal, "cover": None}
     return {
         "revision": listing.revision,
         "display_name": listing.author,

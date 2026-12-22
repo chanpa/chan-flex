@@ -127,7 +127,11 @@ async def ui_page(browser, visual_history):
 
 async def compare_image(locator, path):
     page = locator if isinstance(locator, Page) else locator.page
+    # On a form redirect the heading can appear before the cover finishes loading.
+    await page.wait_for_load_state()
     await page.evaluate("document.fonts.ready")
+    # A missing icon key otherwise renders an invisible path, even on a fresh baseline.
+    await expect(page.locator('svg.ui-icon path[d=""]')).to_have_count(0)
     await locator.screenshot(path=path, animations="disabled")
     baseline = BASELINES / path.name
     if os.getenv("UPDATE_UI_SCREENSHOTS") == "1":
@@ -161,7 +165,7 @@ async def test_ui_screenshots(
     await page.goto("/programs")
     grid = page.locator(".program-grid")
     await expect(grid.locator("article")).to_have_count(3)
-    for label in ("In progress", "Ready to start", "Paused"):
+    for label in ("Week 1", "Ready to start", "Paused"):
         await expect(grid.get_by_text(label, exact=False).first).to_be_visible()
     # Capture the entire grid without the fixed phone bar obscuring rows.
     await page.add_style_tag(content=".main-nav { visibility: hidden }")
@@ -193,10 +197,15 @@ async def test_ui_screenshots_training(
     await page.clock.set_fixed_time(VISUAL_TIME)
     await page.goto("/")
     await expect(page.get_by_text("Wednesday, 11 March", exact=True)).to_be_visible()
-    await expect(page.get_by_text("Resume", exact=False).first).to_be_visible()
+    resume = page.get_by_role("link", name="Resume workout", exact=True).first
+    await expect(resume.locator("svg.ui-icon")).to_be_visible()
     await compare_image(page, tmp_path / f"dashboard-{width}-{theme}.png")
 
-    await page.goto("/discover/programs?source=official&q=Beginner")
+    await page.goto("/progress")
+    await expect(page.get_by_role("heading", name="Training calendar")).to_be_attached()
+    await compare_image(page, tmp_path / f"progress-{width}-{theme}.png")
+
+    await page.goto("/discover/programs?source=official&search=Beginner")
     await page.get_by_role("link", name=re.compile("Beginner 5×5")).press("Enter")
     dialog = page.get_by_role("dialog")
     await dialog.get_by_text("Workout 01", exact=True).click()
@@ -213,6 +222,76 @@ async def test_ui_screenshots_training(
     await page.goto(f"/sessions/{visual_history['active_session_id']}")
     await expect(page.get_by_role("button", name="Log set 1")).to_be_visible()
     await compare_image(page, tmp_path / f"logging-{width}-{theme}.png")
+
+
+@pytest.mark.parametrize(
+    ("width", "theme", "browser_app"),
+    [
+        (width, theme, f"finished-{width}-{theme}")
+        for width in (390, 1280)
+        for theme in ("light", "dark")
+    ],
+    indirect=["browser_app"],
+)
+async def test_ui_screenshots_finish(
+    ui_page, visual_history, browser_now, theme, width, tmp_path, monkeypatch
+):
+    # A separate database per viewport lets every case finish its own workout.
+    end = browser_now + timedelta(minutes=35, seconds=17)
+
+    class WorkoutClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return end.astimezone(tz)
+
+    monkeypatch.setattr("app.services.session_writes.datetime", WorkoutClock)
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    await page.clock.set_fixed_time(end)
+    await page.goto(f"/sessions/{visual_history['active_session_id']}")
+    for exercise, number, kg in (
+        ("Bench Press", 1, 65),
+        ("Back Squat", 1, 70),
+        ("Back Squat", 2, 70),
+    ):
+        await expect(
+            page.get_by_role("link", name=f"Playwright {exercise}", exact=True)
+        ).to_be_visible()
+        log = page.get_by_role("button", name=f"Log set {number}")
+        await expect(log).to_be_visible()
+        await page.get_by_role("spinbutton", name="Weight").fill(str(kg))
+        await log.click()
+    await expect(
+        page.get_by_role("heading", name="All exercises logged")
+    ).to_be_visible()
+    await expect(page.locator("#all-logged [data-total-sets]")).to_have_text("3")
+    await expect(page.locator("#logged-exercises button svg.ui-icon")).to_have_count(4)
+    await expect(page.locator("#log-effort svg.ui-icon")).to_be_visible()
+    await compare_image(page, tmp_path / f"review-{width}-{theme}.png")
+    await page.get_by_role("button", name="Finish workout", exact=True).click()
+    dialog = page.get_by_role("dialog", name="Finish workout?")
+    await expect(dialog).to_contain_text("3 saved results")
+    await expect(
+        dialog.get_by_role("button", name="Finish workout").locator("svg.ui-icon")
+    ).to_be_visible()
+    await compare_image(page, tmp_path / f"finish-{width}-{theme}.png")
+    await dialog.get_by_role("button", name="Finish workout").click()
+    await expect(page.get_by_text("Workout complete", exact=True)).to_be_visible()
+    await expect(page.get_by_role("region", name="Session totals")).to_contain_text(
+        "35:17"
+    )
+    await compare_image(page, tmp_path / f"report-{width}-{theme}.png")
+
+
+async def test_skip_navigation_with_keyboard(ui_page):
+    await ui_page.goto("/progress")
+    await ui_page.keyboard.press("Tab")
+    skip = ui_page.get_by_role("link", name="Skip to content")
+    await expect(skip).to_be_focused()
+    await expect(skip).to_be_in_viewport()
+    await ui_page.keyboard.press("Enter")
+    await expect(ui_page.get_by_role("main")).to_be_focused()
 
 
 async def test_phone_keeps_next_set_reachable(ui_page, visual_history):
@@ -238,7 +317,7 @@ async def test_large_text_navigation(ui_page, scale):
     await page.add_style_tag(content=f"html {{ font-size: {scale}% !important }}")
     await page.evaluate("document.fonts.ready")
     nav = page.get_by_role("navigation", name="Main")
-    for width in (320, 390, 780, 781, 1100, 1101, 1280):
+    for width in (320, 390, 780, 781, 1050, 1051, 1150, 1151, 1280):
         await page.set_viewport_size({"width": width, "height": 568})
         assert await page.evaluate(
             "document.documentElement.scrollWidth <= innerWidth"
@@ -246,3 +325,25 @@ async def test_large_text_navigation(ui_page, scale):
         for link in await nav.get_by_role("link").all():
             await expect(link).to_be_in_viewport(ratio=1, timeout=1000)
             assert await link.evaluate("a => a.scrollWidth <= a.clientWidth"), width
+
+
+async def test_responsive_icon_breakpoints(ui_page):
+    page = ui_page
+    await page.goto("/discover/programs?q=Beginner")
+    await page.evaluate("document.fonts.ready")
+    nav = page.get_by_role("navigation", name="Main")
+    for width in (780, 781, 1050, 1051, 1151, 1280):
+        await page.set_viewport_size({"width": width, "height": 844})
+        for link in await nav.get_by_role("link").all():
+            await expect(link).to_be_in_viewport(ratio=1)
+            assert await link.locator("svg").is_visible() == (
+                width <= 780 or width > 1050
+            )
+        await expect(page.locator("summary .avatar")).to_be_visible()
+    await page.get_by_role("link", name=re.compile("Beginner 5×5")).first.click()
+    follow = page.get_by_role("dialog").get_by_role("button", name="Follow Program")
+    await expect(follow).to_be_visible()
+    for width in (591, 590, 390, 1280):
+        await page.set_viewport_size({"width": width, "height": 844})
+        await expect(follow).to_be_in_viewport(ratio=1)
+        assert await follow.locator("svg").is_visible() == (width > 590)

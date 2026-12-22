@@ -1,0 +1,37 @@
+<section
+    class="panel attempt-details scroll-mt-24"
+    id="attempt-details"
+    tabindex="-1"
+    aria-labelledby="attempt-date"
+    aria-describedby="attempt-result"
+    hidden
+>
+    <div class="period-heading">
+        <div>
+            <span
+                >{{ display_name if tab == "exercises" else "1 session" }}</span
+            >
+            <h2 id="attempt-date"></h2>
+        </div>
+        <button type="button" class="chart-action" aria-label="Close selection">
+            {{ icon("close") }}
+        </button>
+    </div>
+    <div class="period-stepper" role="group" aria-label="{{ metric_label }}">
+        <button
+            type="button"
+            class="chart-action"
+            aria-label="Previous attempt"
+        >
+            {{ icon("next") }}
+        </button>
+        <b id="attempt-result"
+            >{{ controls.short_labels.get(metric_label,metric_label) }} ·
+            <span></span
+        ></b>
+        <button type="button" class="chart-action" aria-label="Next attempt">
+            {{ icon("next") }}
+        </button>
+    </div>
+    <div class="attempt-results"></div>
+</section>

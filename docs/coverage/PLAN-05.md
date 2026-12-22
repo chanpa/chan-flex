@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_active_program_offers_resume_before_changing_availability` checks every conflicting action on Program and Workout details, including the two actions inside Program runs. No change is submitted. The same test checks Pause on Dashboard and Current at 320, 390 and 1280 px.
+
+`test_archive_conflict_and_independent_restore_preserve_history` follows Resume workout from the availability dialog to the exact Active Session. After finishing it confirms Archive workout separately. `test_remove_supplementary_workout` confirms Remove from program and verifies the standalone copy in Library.
+
 Library collections (#363) — `test_all_library_views_keep_search_and_fit` verifies legacy archive URLs keep the search term.
 
 `test_supplementary_workout_settings` verifies that Remove from Program and Archive Workout both appear below the Exercise editor at 390px and 1280px, away from Start.
@@ -10,9 +14,9 @@ On a phone, `test_remove_supplementary_workout` accepts the removal prompt,
 waits for the empty Program to load, checks that the Workout is absent and
 finds its link in Library.
 
-`test_official_program_discovery_from_programs` checks Programs stays active when Archived opens /programs?archived=true on phone and desktop.
+`test_official_program_discovery_from_programs` checks Programs stays active when Archived opens `/programs/archived` on phone and desktop.
 
-`test_past_programs` checks the archive explanation, original and catalog groups, known outcomes and legacy Archived at 390 and 1280 px. `test_pause_resume_current_programs` checks retained follow identity and absence from Saved and the Programs archive. `test_archive_conflict_and_independent_restore_preserve_history` starts a Workout, confirms Program archiving is blocked, finishes the Session, archives the Program and verifies the Finished Session remains readable.
+`test_past_programs` cancels Archive program and Stop following, checks focus returns to the initiating control, then confirms each. It checks the archive explanation, original and catalog groups, known outcomes and legacy Archived at 390 and 1280 px. `test_pause_resume_current_programs` checks retained follow identity and absence from Saved and the Programs archive. `test_archive_conflict_and_independent_restore_preserve_history` starts a Workout, confirms Program archiving is blocked, finishes the Session, archives the Program and verifies the Finished Session remains readable.
 
 For #373, `test_remove_supplementary_workout` removes the unnumbered placement and finds it in Library. `test_past_programs` checks the archive explanation, stop and completion outcomes and retained session.
 

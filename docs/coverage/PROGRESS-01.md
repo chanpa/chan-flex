@@ -2,18 +2,34 @@
 
 ## Current browser evidence
 
-`test_overview_selection_survives_session_visit` taps the completed local date marked Today and checks its separate Selected label. An empty week opens without an invented row. `test_progress_visuals` checks the four legend swatches and a single hovered cell in both themes.
+`test_progress_record_dialog` keeps the record star beside each recent record, hides it inside the full list at 390 px and shows it at 1280 px. Escape returns focus to the record count.
 
-`test_progress_visuals` checks matching single-line calendar titles on Dashboard and Overview. `e2e/test_access_and_dashboard.py::test_local_sign_in_sign_out_navigation_and_theme` opens Progress from desktop navigation, verifies the daily heatmap and labelled intensity scale, expands its equivalent table, and follows Progress from the phone navigation bar. `e2e/test_cardio_overview.py::test_cardio_only_finish_updates_dashboard_and_overview` follows a cardio day from the heatmap to a Finished Session.
+At 320 and 781 px, `test_frequency_chart_fits_sixteen_weeks` checks each bar’s center targets that same week, opens the last one and verifies the clipped end date and 682 kg session.
+
+`test_frequency_chart_fits_sixteen_weeks` checks the entire chart fits its panel at 320 and 781 px and each tick is visible and equally spaced in value. `test_overview_metric_cards_and_custom_dates` switches to Day immediately after a metric change and checks that both selections take effect.
+
+`test_overview_metric_cards_and_custom_dates` checks four metric icons at 390 and 1280 px and four visible sparklines on desktop. It selects Training time, changes the weekly chart to Volume, switches to Day and checks the contributing Session link for a one-day range. `test_progress_controls_and_scoped_records` selects 4W and Month. `test_personal_records_agree_across_exercise_overview_and_finished_session` checks that Bench Press appears in Recent records.
+
+`test_progress_visuals` checks seven single-line titles on the Dashboard week and compares the dates through today with the 365-day Overview calendar. It checks four distinct legend colors and one outlined day on hover in both themes. `test_overview_selection_survives_session_visit` distinguishes Today, Completed and Selected on a phone and opens an empty week without a matching table row.
+
+`test_local_sign_in_sign_out_navigation_and_theme` opens the Activity by day table from Training calendar. `test_cardio_only_finish_updates_dashboard_and_overview` follows Activity from Dashboard and checks the calendar count, 15 minutes of Cardio, 1.25 km and 0 kcal before opening the contributing Session.
 
 ## Other evidence and remaining checks
 
+`test_progress_percentages_use_one_decimal_and_trim_trailing_zero` verifies that positive and negative 6.25% changes display as +6.3% and −6.3%, and that whole percentages keep grouping without a decimal suffix.
+
+`test_progress_without_training_history` checks the Dashboard link on an empty all-time Overview and the Choose a workout link on each empty detail tab. `test_overview_announces_a_cardio_duration_decrease_once` checks a change from 20:30 to 20:00 reads −0:30 once.
+
+`test_progress_scales_keep_intervals_even_and_labels_readable` checks four, five and eleven sessions, a fractional distance, and short labels up to 120k.
+
+`test_large_fractional_volume_and_compact_cardio_totals` checks that Overview shows 100,600.5 kg, 1,339 kcal and 1h 37m. The Workout and Program summaries retain the same weight and calorie totals.
+
 `test_current_streak_survives_an_empty_ongoing_week` verifies two Training weeks with and without a paused Run.
 
-`test_calendar_reads_only_qualifying_finishes_in_the_local_year` captures the calendar’s returned rows and compares every day with Overview. Only the owner’s qualifying timestamps load, with cardio-only and mixed finishes counting separately and incomplete attempts excluded. Read coverage uses SQLite and does not measure latency. `tests/test_progress.py::test_overview_includes_rolling_year_daily_activity_and_streaks` verifies 365 local dates, multiple sessions on a day, year boundary weeks, archived plan history and recalculation after deletion. `test_daily_activity_uses_local_midnight_boundaries` verifies dates use the saved time zone. The table lists only dates with qualifying sessions, while the heatmap cells link to date-specific sessions. Pending manual visual check: in light and dark themes, verify every activity legend level has a visible swatch and only a hovered or focused date cell gets an outline; hovering the dashboard calendar link should not outline all cells. `tests/test_progress.py::test_cardio_sessions_count_once_on_local_finish_dates_and_disappear_on_delete` checks a cardio-only and mixed session on the same local date, archived plan, active exclusion, streaks and deletion.
+`test_calendar_reads_only_qualifying_finishes_in_the_local_year` captures the calendar’s returned rows and compares every day with Overview. Only the owner’s qualifying timestamps load, with cardio-only and mixed finishes counting separately and incomplete attempts excluded. Read coverage uses SQLite and does not measure latency. `tests/test_progress.py::test_overview_includes_rolling_year_daily_activity_and_streaks` verifies 365 local dates, multiple sessions on a day, year boundary weeks, archived plan history and recalculation after deletion. `test_daily_activity_uses_local_midnight_boundaries` verifies dates use the saved time zone. `tests/test_progress.py::test_cardio_sessions_count_once_on_local_finish_dates_and_disappear_on_delete` checks a cardio-only and mixed session on the same local date, archived plan, active exclusion, streaks and deletion.
 
 `test_optional_run_activity_and_access` logs two partial efforts on Sunday and observes two sessions on the dashboard and in Program Progress. Local checks use SQLite. Live PostgreSQL remains unverified.
 
-`test_standalone_progress_across_local_weeks` counts four qualifying finishes including two independent attempts on Monday.
+`test_daily_overview_measures_preserve_recorded_zeros_and_gaps` checks three local days with one, two and zero sessions. It distinguishes 0 kcal from missing calories and checks the gap for unmeasured volume in the sparkline. `test_standalone_progress_across_local_weeks` counts four qualifying finishes including two independent attempts on Monday.
 
 `test_dashboard_training_week_matches_overview` checks that the Dashboard counts the Monday cardio-only and mixed finishes once each, displays 150 kg, links only those sessions and resets to zero the next Monday. `test_weekly_goal_and_day_links` follows a populated and an empty trend bar to their respective Overview lists.

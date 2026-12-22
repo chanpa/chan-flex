@@ -7,9 +7,11 @@
 !alembic/identity_v1.json
 !alembic/**/*.py
 !app/**/*.py
-!app/frontend/input_styles.css
+!app/frontend/*.css
 !app/frontend/templates/**/*.html
 !app/frontend/static/*.js
+!app/frontend/static/vendor/*.js
+!app/frontend/static/vendor/*.txt
 !app/frontend/static/*.svg
 !app/frontend/static/*.webp
 !app/frontend/static/anton.ttf

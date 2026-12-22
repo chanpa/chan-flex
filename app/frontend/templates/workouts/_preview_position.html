@@ -1,103 +1,80 @@
-{% set nested = position_prefix is defined %}
+{% from "components/icon.html" import icon %}
 <section
-    class="border border-theme p-4 sm:p-6 {{ 'bg-[var(--bg)] rounded-xl' if nested else 'bg-surface rounded-2xl my-4' }}"
+    class="preview-position wrap-anywhere"
     aria-labelledby="{{ position_prefix|default("") }}position-{{ position }}"
 >
-    <div class="flex items-center gap-3 mb-4">
-        <p
-            class="tag {{ 'text-muted' if nested else 'accent-text' }} text-sm"
-            id="{{ position_prefix|default("") }}position-{{ position }}"
-        >
-            Exercise {{ "%02d"|format(position) }}
-        </p>
-        {% if choices|length > 1 %}
-            <span class="text-sm text-muted">Choose one</span>
-        {% endif %}
-    </div>
-    <div
-        class="preview-options {% if choices|length == 2 %}preview-pair{% endif %}"
+    <span
+        class="position-number"
+        id="{{ position_prefix|default("") }}position-{{ position }}"
     >
+        <span class="sr-only">Exercise </span>{{ "%02d"|format(position) }}
+    </span>
+    <div>
+        {% if choices|length > 1 %}
+            <span class="sr-only">Choose one</span>
+        {% endif %}
         {% for item in choices %}
-            {% if not loop.first %}
-                <p class="preview-or tag text-faint">or</p>
-            {% endif %}
-            <article class="min-w-0 flex flex-col gap-3 wrap-anywhere">
-                <div>
-                    {% set heading %}
-                        <h3
-                            class="display text-xl sm:text-2xl font-bold leading-tight"
-                        >
-                            {{ item.name }}
-                        </h3>
-                    {% endset %}
-                    {% if not reviewing and item.exercise and item.exercise.id %}
-                        <a
-                            data-preview-link
-                            class="accent-text"
-                            href="{% if personal %}/exercises/{{ item.exercise.id }}{% else %}/discover/exercises/{{ item.exercise.id }}?from_workout=true{% endif %}"
-                            >{{ heading }}</a
-                        >
-                    {% else %}
-                        {{ heading }}
-                    {% endif %}
-                    {% if item.exercise and item.exercise.author %}
-                        <p class="text-muted text-sm mt-1">
-                            By {{ item.exercise.author }}
-                        </p>
-                    {% endif %}
-                </div>
-                {% include "workouts/_targets.html" %}
-                {% include "programs/_required_equipment.html" %}
-                {% if item.notes %}
-                    <p
-                        class="border-l-2 accent-border pl-3 leading-relaxed whitespace-pre-line"
+            {% if not loop.first %}<p class="preview-or">or</p>{% endif %}
+            <article>
+                {% set heading %}<h3>{{ item.name }}</h3>{% endset %}
+                {% if not reviewing and item.exercise and item.exercise.id %}
+                    <a
+                        data-preview-link
+                        href="{% if personal %}/exercises/{{ item.exercise.id }}{% else %}/discover/exercises/{{ item.exercise.id }}?from_workout=true{% endif %}"
                     >
-                        {{- item.notes -}}
-                    </p>
+                        {{ heading }}{{ icon("up",17) }}
+                    </a>
+                {% else %}
+                    {{ heading }}
                 {% endif %}
-                {% if item.exercise %}
-                    {% set exercise = item.exercise %}
-                    {% if exercise.instructions or exercise.description or exercise.video_url %}
-                        <div class="pt-3 border-t border-subtle flow-root">
-                            {% if exercise.video_url %}
-                                <a
-                                    class="btn-ghost inline-flex min-[24rem]:float-right min-[24rem]:ml-2"
-                                    href="{{ exercise.video_url }}"
-                                    target="_blank"
-                                    rel="noopener"
-                                    >▶ Watch Demo</a
-                                >
-                            {% endif %}
-                            {% if exercise.instructions or exercise.description %}
-                                <details {% if reviewing %}open{% endif %}>
-                                    <summary
-                                        class="cursor-pointer font-semibold text-sm py-3"
-                                    >
-                                        {{ 'Instructions' if exercise.instructions else 'Description' }}
-                                    </summary>
-                                    {% if exercise.description %}
-                                        <p
-                                            class="text-muted leading-relaxed text-sm my-2"
-                                        >
-                                            {{ exercise.description }}
-                                        </p>
-                                    {% endif %}
-                                    {% if exercise.instructions %}
-                                        <ol
-                                            class="list-decimal pl-5 text-sm space-y-2 leading-relaxed marker:font-bold marker:text-[var(--accent)]"
-                                        >
-                                            {% for line in exercise.instructions.splitlines() if line.strip() %}
-                                                <li class="pl-1">
-                                                    {{ line.strip() }}
-                                                </li>
-                                            {% endfor %}
-                                        </ol>
-                                    {% endif %}
-                                </details>
-                            {% endif %}
-                        </div>
+                {% if item.exercise and item.exercise.author %}
+                    <small>By {{ item.exercise.author }}</small>
+                {% endif %}
+                {% set exercise = item.exercise %}
+                <details
+                    class="exercise-guidance"
+                    {% if reviewing %}open{% endif %}
+                >
+                    <summary title="Equipment and instructions">
+                        <span class="preview-targets">
+                            {% include "workouts/_targets.html" %}
+                            {{ icon("down",14) }}
+                        </span>
+                        {% if item.notes %}
+                            <small class="whitespace-pre-line"
+                                >{{- item.notes -}}</small
+                            >
+                        {% endif %}
+                        {% if item.targets or item.sets or item.rest_seconds is not none %}
+                            <span class="sr-only"
+                                >Equipment and instructions</span
+                            >
+                        {% endif %}
+                    </summary>
+                    <p>Required equipment · {{ item.requirements_label }}</p>
+                    {% if exercise %}
+                        {% if exercise.description %}
+                            <p>{{ exercise.description }}</p>
+                        {% endif %}
+                        {% if exercise.instructions %}
+                            <ol
+                                class="list-decimal pl-5 text-sm space-y-2 leading-relaxed marker:font-bold marker:text-[var(--accent)]"
+                            >
+                                {% for line in exercise.instructions.splitlines() if line.strip() %}
+                                    <li class="pl-1">{{ line.strip() }}</li>
+                                {% endfor %}
+                            </ol>
+                        {% endif %}
+                        {% if exercise.video_url %}
+                            <a
+                                href="{{ exercise.video_url }}"
+                                target="_blank"
+                                rel="noopener"
+                                >{{ icon("play",14) }} Watch Demo</a
+                            >
+                        {% endif %}
                     {% endif %}
-                {% endif %}
+                </details>
             </article>
         {% endfor %}
     </div>

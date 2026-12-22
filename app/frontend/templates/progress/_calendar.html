@@ -1,0 +1,159 @@
+{% from "components/icon.html" import icon %}
+<section class="panel training-calendar" aria-labelledby="activity-title">
+    <div class="chart-heading">
+        <div>
+            <h2 id="activity-title">Training calendar</h2>
+            {% set count = activity_days|sum(attribute='count') %}
+            <small
+                >{{ count }} {{ 'session' if count == 1 else 'sessions' }} in
+                the last year</small
+            >
+        </div>
+        <button
+            type="button"
+            class="chart-action"
+            title="Activity by day"
+            aria-label="Activity by day"
+            aria-haspopup="dialog"
+            onclick="document.getElementById('day-table').showModal()"
+        >
+            {{ icon("table") }}
+        </button>
+    </div>
+    <div
+        class="activity-scale"
+        aria-label="Activity intensity scale: 0, 1, 2, 3 or more sessions"
+    >
+        Less
+        {% for count in range(4) %}
+            <span
+                class="activity-legend activity-level-{{ count }}"
+                title="{{ count }}{{ '+' if count==3 else '' }} {{ 'session' if count==1 else 'sessions' }}"
+            ></span>
+        {% endfor %}
+        More
+    </div>
+    <div class="calendar-grid">
+        <div class="calendar-weekdays" aria-hidden="true">
+            <span>Mon</span><span>Wed</span><span>Fri</span><span>Sun</span>
+        </div>
+        <div
+            class="overflow-x-auto"
+            role="group"
+            aria-label="Daily training activity for the past year"
+        >
+            <svg
+                class="activity-calendar w-full"
+                viewBox="24 0 {{ 6 + activity_weeks * 14 }} 124"
+                role="group"
+                aria-labelledby="activity-chart-title activity-chart-description"
+                preserveAspectRatio="none"
+            >
+                <title id="activity-chart-title">
+                    {{- 'Daily training activity' -}}
+                </title>
+                <desc id="activity-chart-description">
+                    Each square is a local date. Green indicates qualifying
+                    Finished Sessions. Select a date to view its sessions.
+                </desc>
+                {% for month in month_labels %}
+                    {% if not loop.first or month_labels[1].week_index > 1 %}
+                        <text
+                            x="{{ 28 + [month.week_index, activity_weeks - 2]|min * 14 }}"
+                            y="13"
+                            class="chart-axis"
+                            >{{ month.label }}</text
+                        >
+                    {% endif %}
+                {% endfor %}
+                {% for item in activity_days %}
+                    {% set day_label = item.date.strftime('%A, %B %-d, %Y') ~ ': ' ~ item.count ~ (' session' if item.count == 1 else ' sessions') %}
+                    <a
+                        class="activity-date-link"
+                        {% if item.date == activity_end %}aria-current="date"{% endif %}
+                        {% if focus_start == item.date == focus_end %}data-selected{% endif %}
+                        href="{{ progress_nav.calendar_url(item.date) }}"
+                        tabindex="0"
+                        aria-label="{{ 'Selected. ' if focus_start == item.date == focus_end else '' }}{{ 'Today. ' if item.date == activity_end else '' }}{{ 'Completed. ' if item.count else '' }}{{ day_label }}. View sessions"
+                    >
+                        <title>{{ day_label }}</title>
+                        <rect
+                            x="{{ 28 + item.week_index * 14 }}"
+                            y="{{ 24 + item.weekday_index * 14 }}"
+                            width="11"
+                            height="11"
+                            rx="2"
+                            class="activity-day activity-level-{{ item.level }}"
+                        />
+                        {% if focus_start == item.date == focus_end %}
+                            <circle
+                                cx="{{ 33 + item.week_index * 14 }}"
+                                cy="{{ 29 + item.weekday_index * 14 }}"
+                                r="7"
+                                stroke="var(--mint)"
+                                fill="none"
+                                stroke-width="1.5"
+                            />
+                        {% endif %}
+                    </a>
+                {% endfor %}
+            </svg>
+        </div>
+    </div>
+
+    <div class="streak-summaries" aria-label="Training streak summaries">
+        {% for glyph, label, value in [("flame","Current streak",current_streak),("trophy","Longest streak",longest_streak),("cal","Sessions per week",average_sessions_per_week)] %}
+            <div>
+                {{ icon(glyph,23) }}
+                <div>
+                    <small>{{ label }}</small
+                    ><b
+                        >{{ '%.1f'|format(value) if glyph=='cal' else value ~ (' week' if value==1 else ' weeks') }}</b
+                    >
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    <dialog id="day-table" class="progress-dialog" aria-label="Activity by day">
+        {{ controls.dialog_heading("Activity by day") }}
+        <p class="text-sm text-faint">
+            {{ metric_ui.dates(activity_start, activity_end) }} ·
+            {{ timezone_name }}
+        </p>
+        <div class="mt-3 max-h-80 overflow-auto">
+            <table class="progress-table w-full">
+                <caption class="sr-only">
+                    Daily qualifying sessions during the past year
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Sessions</th>
+                        <th scope="col">Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in activity_days|reverse %}
+                        {% if item.count > 0 %}
+                            <tr
+                                {% if focus_start == item.date == focus_end %}aria-current="true"{% endif %}
+                            >
+                                <th scope="row">
+                                    {{ item.date.strftime('%A, %B %-d, %Y') }}
+                                </th>
+                                <td>{{ item.count }}</td>
+                                <td>
+                                    <a
+                                        class="progress-link"
+                                        href="{{ progress_nav.calendar_url(item.date) }}"
+                                        >View sessions</a
+                                    >
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </dialog>
+</section>

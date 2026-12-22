@@ -40,7 +40,11 @@ def hold_chart(monkeypatch):
     assert report["selected"] == report["requested"] == "duration"
     assert report["rendered"] == "pace"
     assert report["htmx"] == "processed"
-    assert report["events"] == ["form-processed", "change:duration"]
+    # Picking an exercise replaces the form once before the deliberately blocked metric change.
+    events = report["events"]
+    assert events.count("form-processed") == 2
+    assert events.count("beforeRequest") == events.count("afterSwap") == 1
+    assert events[-1] == "change:duration"
     assert "Pool Swim" not in artifact.read_text()
 
 

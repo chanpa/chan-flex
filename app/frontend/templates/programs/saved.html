@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "components/icon.html" import icon %}
 {% block title %}Saved Programs — ChanFlex{% endblock %}
 {% block content %}
     {% from "components/collections.html" import empty_library, library_search %}
@@ -33,7 +34,9 @@
                         method="post"
                         action="/discover/programs/{{ listing.id }}/unsave{{ library_suffix }}"
                     >
-                        <button class="btn-ghost" type="submit">Remove</button>
+                        <button class="btn-ghost" type="submit">
+                            {{ icon("minus",17) }} Remove
+                        </button>
                     </form>
                 </li>
             {% endfor %}

@@ -2,7 +2,9 @@
 
 ## Current browser evidence
 
-`test_dashboard_visit` trains two copies from one Library source in mobile Chromium. It opens Pair workouts on the Regular placement and checks that both due choices appear and the Supplementary placement omits the shortcut. It checks that finishing an independent session leaves both due. It checks the visit order preview for Before, After and Omit, including the default After when a copy has no preference. It places Placement 4 before Lift, resumes, abandons, retries and sees only Placement 4 move to Upcoming. Next Workout stays on Lift until Lift finishes. The weekly count reaches four including the two earlier sessions and both new history links are present. Placement 3 follows Pull. Ending early and omitting once both preserve its After preference. Completing both orders leaves Placement 4 set to Before and Placement 3 set to After.
+`test_dashboard_visit` starts independently and checks both Supplementary copies remain due. It opens Pair workouts on Dashboard, chooses the Regular Workout when prompted, places Practice at placement 4 before Lift and omits placement 3. After resuming, discarding and retrying, a qualifying finish moves one copy to Upcoming. Lift stays next until it finishes. The weekly table then counts four sessions and links to both new attempts.
+
+The same test places Practice after Pull. Ending early and omitting it once both preserve the After preference. Completing both orders leaves placement 4 set to Before and placement 3 set to After.
 
 ## Other evidence and remaining checks
 

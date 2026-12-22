@@ -1,17 +1,26 @@
-<section class="overview-totals" aria-label="Recorded totals">
-    {% for key, value in recorded_totals.items() %}
-        <article
-            class="summary"
-            {% if key == metric %}aria-current="true"{% endif %}
-        >
-            <p class="text-sm text-muted">{{ metric_options[key] }}</p>
-            <button
-                type="button"
-                class="text-xl font-bold"
-                onclick="document.querySelector('[data-switch=metric] [value={{ key }}]').click()"
-            >
-                {{ value }}
-            </button>
-        </article>
-    {% endfor %}
+{% set preferred = ["sessions","duration","time","volume","cardio_duration","sets","cardio_distance","hold_time","reps","cardio_calories"] %}
+{% set keys = preferred|select("in",recorded_totals)|list %}
+{% set names = {"sessions":"Attempts" if tab=="workouts" else "Sessions","volume":"Volume","duration":"Training time","cardio_duration":"Cardio time","cardio_distance":"Distance","cardio_calories":"Calories"} %}
+<section class="plan-totals" aria-label="Recorded totals">
+    <div class="metric-grid">
+        {% for key in keys[:4] %}
+            {% set value = metric_ui.value_text("duration", plan_totals[key], true) if key in ["duration","time"] else recorded_totals[key] %}
+            {{ metric_ui.card(key, names.get(key,metric_options[key]), value, target="plan-table" if key=="sessions" and tab=="workouts" else none, change=changes.get(key)) }}
+        {% endfor %}
+    </div>
+    {% if keys|length > 4 or comparisons_available %}
+        <div class="plan-comparison">
+            {{ metric_ui.comparison() }}
+            {% if keys|length > 4 %}
+                <details class="other-measures">
+                    <summary>More totals {{ icon("down",16) }}</summary>
+                    <div class="metric-grid">
+                        {% for key in keys[4:] %}
+                            {{ metric_ui.card(key, names.get(key,metric_options[key]), recorded_totals[key], change=changes.get(key)) }}
+                        {% endfor %}
+                    </div>
+                </details>
+            {% endif %}
+        </div>
+    {% endif %}
 </section>

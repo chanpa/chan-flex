@@ -1,6 +1,7 @@
 {% macro sheet(key,title) %}
     <dialog
         class="panel home-schedule preference-sheet"
+        closedby="any"
         id="{{ key }}"
         aria-label="{{ title }}"
     >
@@ -9,7 +10,9 @@
             class="flex items-center justify-between gap-2 mb-4"
         >
             <h2 class="display text-2xl">{{ title }}</h2>
-            <button aria-label="Close" class="btn-ghost">×</button>
+            <button aria-label="Close" class="plan-close">
+                {{ icon("close",20) }}
+            </button>
         </form>
         {{ caller() }}
     </dialog>
@@ -17,28 +20,35 @@
 {% set regular = workouts|selectattr("role","equalto","regular")|list %}
 {% set show_week = not archived_workouts and status.training_open and (regular or program.schedule) %}
 {% set editable = not (archived_workouts or program.is_archived) %}
-<section class="panel plan-settings mb-6" aria-label="Program settings">
+<section class="panel plan-settings" aria-label="Program settings">
     {% if show_week %}
         <div class="flex items-center justify-between gap-3">
             <h2 class="display text-2xl">Weekly schedule</h2>
             <button
-                class="accent-text font-bold py-3"
+                class="plan-link"
                 disabled
                 data-preference="schedule-{{ program.id }}"
             >
                 {{ "Edit week" if program.schedule else "Assign days" }}
+                {{ icon("arrow",16) }}
             </button>
         </div>
         <div class="plan-week" role="group" aria-label="Training days">
             {% for day,date,assignment in training_days %}
+                {% set done = assignment and run and (date, run.id, program.schedule.get(day)) in completed %}
                 <button
                     disabled
+                    {% if assignment %}class="assigned"{% endif %}
                     data-preference="schedule-{{ program.id }}"
                     data-day="{{ day }}"
                     {% if date == today %}aria-current="date"{% endif %}
                 >
-                    <span aria-hidden="true">{{ day[:3] }} {{ date.day }}</span
-                    ><span class="sr-only">{{ day }}</span>
+                    <span aria-hidden="true"
+                        >{{ day[:3] }} {{ date.day }}
+                        {% if done %}{{ icon("checkCircle",15) }}{% endif %} </span
+                    ><span class="sr-only"
+                        >{{ day }}{{ ", completed" if done else "" }}</span
+                    >
                     <strong>{{ assignment or "Flexible" }}</strong>
                 </button>
             {% endfor %}
@@ -48,25 +58,24 @@
     <div class="plan-preferences">
         {% if editable %}
             <button disabled data-preference="rest">
-                {{ icon("calendar") }}<span
-                    >Recommended rest days: {{ program.rest_days or 0 }}</span
-                >
+                {{ icon("moon",20) }}<span
+                    ><small>Recovery</small
+                    >{{ program.rest_days ~ (" rest day" if program.rest_days == 1 else " rest days") if program.rest_days else "No rest delay" }}</span
+                >{{ icon("next",16) }}
             </button>
         {% endif %}
         <button disabled data-preference="equipment">
-            {{ icon("source") }}<span
-                >Equipment setup<small
-                    >{{ setup_labels.get(setup, "No preference") }}</small
-                ></span
-            >
+            {{ icon("lift",20) }}<span
+                ><small>Equipment</small
+                >{{ setup_labels[setup].removesuffix(" setup") if setup in setup_labels else "Any setup" }}</span
+            >{{ icon("next",16) }}
         </button>
         {% if editable %}
             <button disabled data-preference="progression">
-                {{ icon("progress") }}<span
-                    >Edit progression<small
-                        >{{ "Notes & targets" if program.progression else "Add notes" }}</small
-                    ></span
-                >
+                {{ icon("Progress",20) }}<span
+                    ><small>Progression</small
+                    >{{ "Notes & targets" if program.progression else "Add notes" }}</span
+                >{{ icon("next",16) }}
             </button>
         {% endif %}
     </div>
@@ -88,13 +97,18 @@
                         value="{{ program.rest_days if program.rest_days is not none else '' }}"
                     />
                 </label>
+                <template id="rest-icons"
+                    >{{ icon("check",18) }}{{ icon("moon",18) }}{{ icon("lift",18) }}</template
+                >
                 <div
                     role="status"
                     id="rest-preview"
                     data-start="{{ last_regular or today }}"
                     data-label="{{ 'Last session' if last_regular else 'If you finish today' }}"
                 ></div>
-                <button class="btn-primary w-full">Save rest days</button>
+                <button class="btn-primary w-full">
+                    {{ icon("check",17) }} Save rest days
+                </button>
             </form>
         {% endcall %}
         {% call sheet("progression","Progression") %}
@@ -113,50 +127,13 @@
                     Available during your sessions. Logging a record never
                     changes your targets automatically.
                 </p>
-                <button class="btn-primary w-full">Save progression</button>
+                <button class="btn-primary w-full">
+                    {{ icon("check",17) }} Save progression
+                </button>
             </form>
         {% endcall %}
     {% endif %}
     {% call sheet("equipment","Equipment setup") %}
-        <form
-            id="setup-form"
-            method="post"
-            action="/programs/{{ program.id }}/setup"
-            class="space-y-3"
-        >
-            {% include "programs/_setup.html" %}
-            {% set total = program.available_workouts | sum(attribute="position_count") %}
-            <div role="status" id="setup-coverage">
-                <p data-setup="">
-                    Choose as you train. Finished sessions can remember the
-                    option you used last.
-                </p>
-                {% for key,count in setup_coverage.items() %}
-                    <div data-setup="{{ key }}" hidden>
-                        {% if total %}
-                            <b>{{ count }} of {{ total }} positions covered</b>
-                            <progress
-                                aria-label="Positions covered"
-                                value="{{ count }}"
-                                max="{{ total }}"
-                                class="w-full"
-                            ></progress>
-                            {% if count < total %}
-                                <p class="text-muted">
-                                    Other positions need different equipment or
-                                    have unknown requirements.
-                                </p>
-                            {% endif %}
-                        {% else %}
-                            <p>
-                                Add Exercises to see how this setup fits your
-                                Program.
-                            </p>
-                        {% endif %}
-                    </div>
-                {% endfor %}
-            </div>
-            <button type="submit" class="btn-primary w-full">Save setup</button>
-        </form>
+        {% include "programs/_equipment.html" %}
     {% endcall %}
 </section>

@@ -64,9 +64,11 @@ class SessionRepository:
         return result.scalar_one_or_none()
 
     async def performed_options(
-        self, user_id: str, workout_id: str
+        self, user_id: str, workout_ids: list[str]
     ) -> list[tuple[str, list[str]]]:
-        """Rank only work captured in an alternative group, including removed choices."""
+        """Rank captured alternatives across the requested Workouts, including removed choices."""
+        if not workout_ids:
+            return []
 
         def efforts(model):
             return (
@@ -78,7 +80,7 @@ class SessionRepository:
                 .join(WorkoutSession, WorkoutSession.id == model.session_id)
                 .where(
                     WorkoutSession.user_id == user_id,
-                    WorkoutSession.workout_id == workout_id,
+                    WorkoutSession.workout_id.in_(workout_ids),
                     WorkoutSession.finished_at.is_not(None),
                 )
             )
@@ -261,7 +263,7 @@ class SessionRepository:
             select(WorkoutSession)
             .where(WorkoutSession.user_id == user_id)
             .options(
-                selectinload(WorkoutSession.workout),
+                selectinload(WorkoutSession.workout).joinedload(Workout.program),
                 selectinload(WorkoutSession.sets)
                 .selectinload(SessionSet.workout_exercise)
                 .selectinload(WorkoutExercise.exercise),
@@ -273,14 +275,17 @@ class SessionRepository:
         )
         return list(result)
 
-    async def get_all_for_user(
-        self, user_id: str, limit: int = 20
+    async def recent_finished(
+        self, user_id: str, limit: int = 4
     ) -> list[WorkoutSession]:
         result = await self.session.execute(
             self._base_query()
             .options(selectinload(WorkoutSession.cardio_results))
-            .where(WorkoutSession.user_id == user_id)
-            .order_by(WorkoutSession.started_at.desc())
+            .where(
+                WorkoutSession.user_id == user_id,
+                WorkoutSession.finished_at.is_not(None),
+            )
+            .order_by(WorkoutSession.finished_at.desc(), WorkoutSession.id.desc())
             .limit(limit)
         )
         return result.scalars().all()

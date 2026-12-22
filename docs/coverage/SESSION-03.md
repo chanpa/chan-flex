@@ -2,17 +2,19 @@
 
 ## Current browser evidence
 
-`test_late_log_preserves_focus` delays a set save while focus moves to Finish Workout at 1280 px or another Exercise link in Order at 390 px.
+`test_review_all_logged` logs three sets across two Exercises at 390 px. The review shows three sets and hides the editor and queue. Reopening Back Squat allows a correction and returns focus to its Review button. `test_session_history_links_summaries_deletion_and_empty_state` finishes directly from the review after a single set.
+
+`test_late_log_preserves_focus` delays a set save while focus moves to Finish Workout at 1280 px or another Exercise link in Order at 390 px. Enter cannot open Finish until the write completes. The selected control retains focus.
 
 `test_focused_training` checks collapsed notes and one visible editor. `test_retry_after_rejected_log` rejects a log, retries from the primary button and reaches the next Exercise. `test_phone_keeps_next_set_reachable` checks focus and tap area after advancing.
 
-`test_adjust_strength_and_rest` saves the increment in Workout options, reloads at 390 px, logs and sees the next Exercise in the dock. Extending the minute of rest by 30 seconds and skipping it each survive reload in the same tab. Chromium comparison with the pinned study at 390 and 1280 px in both themes showed the step controls, set strip and dock. Production retains per-set notes and corrections inline and account navigation above training.
+`test_adjust_strength_and_rest` saves the increment in Training preferences, reloads at 390 px, logs and sees the next Exercise. Extending the rest countdown by 30 seconds and skipping it each survive reload in the same tab.
 
-`test_mobile_hold_and_cardio` reviews stopped seconds before any rest appears, enters 8 seconds and 12 kg, double-clicks Complete and sees rest, saved values and partial completion after reload.
+`test_mobile_hold_and_cardio` reviews stopped seconds before any rest appears, enters 8 seconds and 12 kg, double-clicks the logging action and sees rest, saved values and partial completion after reload.
 
 `test_choice_and_completion_while_drag_and_first_set_replies_wait` runs in desktop Chromium. The final set locks the Exercise immediately while the first set reply waits. Both Edit actions are available after delivery.
 
-Active Session browser journey covers save, lost response, retry and reload; `test_set_suggestions_validation_finish_and_abandon_paths` verifies zero remains distinct from omitted values and recovers from rejected negative weight. The mixed mobile session verifies that weight and reps still save alongside separate cardio results.
+`test_set_suggestions_validation_finish_and_abandon_paths` verifies zero remains distinct from omitted values and recovers from rejected negative weight. `test_mobile_mixed_session_records_repeated_cardio_and_strength` saves weight and reps alongside separate Cardio results.
 
 In two tabs, `test_mobile_hold_and_cardio` sees refresh guidance for a stale Complete, reloads without starting rest, dismisses a conflicting seven-second draft and saves eight seconds. `test_rendered_set_row_saves_retries_and_shows_finish_winner` still shows the saved values on an Edit conflict.
 
@@ -21,8 +23,6 @@ In two tabs, `test_mobile_hold_and_cardio` sees refresh guidance for a stale Com
 ## Other evidence and remaining checks
 
 `test_private_weight_step` checks the 2.5 kg default, invalid input, persistence and account isolation. `test_weight_step_upgrade_preserves_old_writes` checks pre-existing SQLite users, an edit and an insert omitting the new field. On a disposable PostgreSQL 17 database, upgrading a populated schema defaulted the previous user to 2500 grams. Repeating the upgrade preserved a 500 gram edit and a legacy insert received 2500 grams.
-
-—
 
 `test_choose_from_original_options_after_start_and_finish_without_choosing` switches twice before logging and rejects another switch after the first of three sets. The HTTP check also verifies a discarded set cannot be logged.
 

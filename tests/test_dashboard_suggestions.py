@@ -35,7 +35,7 @@ async def test_dashboard_bookmark_keeps_active_session_and_next_workout(
     items = workout_with_exercise
     program = items["program"]
     first = items["workout"]
-    await add_workout(db_session, program, "Workout B", 2, items["exercise"])
+    second = await add_workout(db_session, program, "Workout B", 2, items["exercise"])
     start = f"/programs/{program.id}/workouts/{first.id}/start"
     finished = (await client.post(start)).headers["location"]
     assert (await client.post(f"{finished}/finish")).status_code == 303
@@ -49,9 +49,18 @@ async def test_dashboard_bookmark_keeps_active_session_and_next_workout(
     for dashboard in (direct, bookmarked, await client.get("/programs")):
         assert dashboard.status_code == 200
         page = compact_html(dashboard.text)
-        resume = f'href="{active}">Resume</a>'
+        resume = f'href="{active}"'
+        if dashboard.url.path == "/programs":
+            assert f"Resume {first.name}" in page
+        else:
+            assert "Resume workout</a>" in page
         assert page.index(resume) < page.index("Followed Programs")
-        assert 'aria-label="Start next workout: Workout B"' in page
+        suggestion = page.split(
+            f'href="/programs/{program.id}/workouts/{second.id}"', 1
+        )[1].split("</li>", 1)[0]
+        assert "Workout B" in suggestion
+        assert resume in suggestion and "Resume session" in suggestion
+        assert f'aria-label="Resume session · {first.name}"' in suggestion
 
 
 @pytest.mark.asyncio
@@ -164,7 +173,7 @@ async def test_restart_keeps_yesterdays_activity_but_resets_next_workout(
         ).status_code == 303
         assert (await anonymous_client.post(f"{url}/restore")).status_code == 303
         dashboard = (await anonymous_client.get("/")).text
-    assert "<title>Monday, March 9, 2026: 1 session</title>" in dashboard
+    assert 'aria-label="Monday, March 9, 2026: 1 session' in dashboard
     assert f'aria-label="Start next workout: {first.name}"' in dashboard
     assert dashboard.index(f"dashboard-program-{program.id}") < dashboard.index(
         f"dashboard-program-{untrained.id}"
@@ -214,10 +223,17 @@ async def test_dashboard_orders_by_session_activity_and_finish_order(
     other.updated_at = datetime(2030, 1, 1)
     await db_session.commit()
 
-    async def expect_order():
+    async def expect_order(active_session=None):
         for path in ("/", "/programs"):
             page = (await client.get(path)).text
-            assert f'aria-label="Start next workout: {third.name}"' in page
+            if active_session:
+                next_row = page.split(
+                    f'href="/programs/{program.id}/workouts/{third.id}"', 1
+                )[1].split("</li>", 1)[0]
+                assert third.name in next_row
+                assert f'href="{active_session}"' in next_row
+            else:
+                assert f'aria-label="Start next workout: {third.name}"' in page
             cards = [
                 page.index(f'aria-labelledby="dashboard-program-{item}"')
                 for item in (
@@ -234,7 +250,7 @@ async def test_dashboard_orders_by_session_activity_and_finish_order(
     placement = f"/programs/{other.id}/workouts/{other_workout.id}"
     saved = (await client.post(placement + "/save")).headers["location"]
     active = (await client.post(saved + "/start")).headers["location"]
-    await expect_order()
+    await expect_order(active)
     assert (await client.post(active + "/finish")).status_code == 303
     await expect_order()
 
@@ -306,7 +322,7 @@ async def test_schedule_recurs_on_local_weekdays_without_catch_up(
     user.timezone = "Europe/Helsinki"
     await db_session.commit()
     url = f"/programs/{program.id}"
-    assert "Scheduled today" not in (await client.get("/")).text
+    assert "Today’s workout" not in (await client.get("/")).text
     saved = await client.post(
         f"{url}/schedule", data={"Monday": first.id, "Thursday": first.id}
     )
@@ -320,27 +336,27 @@ async def test_schedule_recurs_on_local_weekdays_without_catch_up(
     monkeypatch.setattr("app.services.timezones.datetime", Clock)
     instant = datetime.fromisoformat("2026-12-13T23:00:00Z")
     monday = (await client.get("/")).text
-    assert "Scheduled today" in monday
+    assert "Today’s workout" in monday
     assert monday.count(f"{url}/workouts/{first.id}/start") == 1
     assert f'aria-label="Start next workout: {first.name}"' in monday
     instant = datetime.fromisoformat("2026-12-14T23:00:00Z")
-    assert "Scheduled today" not in (await client.get("/")).text
+    assert "Today’s workout" not in (await client.get("/")).text
     started = await client.post(f"{url}/workouts/{second.id}/start")
     assert (
         await client.post(started.headers["location"] + "/finish")
     ).status_code == 303
     instant = datetime.fromisoformat("2026-12-16T23:00:00Z")
     thursday = (await client.get("/")).text
-    assert "Scheduled today" in thursday
+    assert "Today’s workout" in thursday
     assert f'aria-label="Start next workout: {third.name}"' in thursday
     assert f"{url}/workouts/{first.id}/start" in thursday
     assert (await client.post(f"{url}/run/pause")).status_code == 303
-    assert "Scheduled today" not in (await client.get("/")).text
+    assert "Today’s workout" not in (await client.get("/")).text
     assert "Weekly schedule" not in (await client.get(url)).text
     assert (await client.post(f"{url}/run/resume")).status_code == 303
-    assert "Scheduled today" in (await client.get("/")).text
+    assert "Today’s workout" in (await client.get("/")).text
     assert (await client.post(f"{url}/workouts/{first.id}/archive")).status_code == 303
-    assert "Scheduled today" not in (await client.get("/")).text
+    assert "Today’s workout" not in (await client.get("/")).text
 
 
 @pytest.mark.asyncio
@@ -394,7 +410,9 @@ async def test_personal_rest_days(client, workout_with_exercise):
         detail = (await client.get(url)).text
         rest_input = detail.split('name="rest_days"')[1].split(">")[0]
         assert f'value="{saved}"' in rest_input
-        assert f"Recommended rest days: {saved or '0'}" in detail
+        assert (
+            f"{saved} rest days" if saved not in ("0", "") else "No rest delay"
+        ) in detail
 
 
 @pytest.mark.asyncio
@@ -430,7 +448,7 @@ async def test_rest_counts_full_local_days_in_this_run(
     advice = "Thursday, 17 Dec 2026"
     dashboard = (await client.get("/")).text
     assert advice in dashboard
-    assert "Scheduled today" in dashboard
+    assert "Today’s workout" in dashboard
     url = f"/programs/{program.id}"
     start = f"{url}/workouts/{workout.id}/start"
     assert dashboard.count(start) == 1
@@ -461,12 +479,18 @@ async def test_run_controls_across_dashboard_program_and_saved_workout(
             response = await client.get(path)
             assert response.status_code == 200
             page = compact_html(response.text)
-            assert (f'action="{start}"' in page) == can_start
+            if path == "/" and "provisional" in label:
+                assert f'href="{session}"' in page and "Resume session" in page
+                assert f'action="{start}"' not in page
+            else:
+                assert (f'action="{start}"' in page) == can_start
             if path == workout and action != "resume":
                 assert label not in page
                 assert f"{program}/run/" not in page
             else:
-                assert label in page
+                assert (
+                    label.removeprefix("In progress · ") if path != workout else label
+                ) in page
                 for control in ("pause", "resume"):
                     assert (f"{program}/run/{control}" in page) == (control == action)
 
@@ -576,7 +600,9 @@ async def test_manual_supplementary_start_keeps_captured_role(
         ).text
         assert "Run 1 · Dec 16, 2026" in compact_html(progress)
         assert "1 session. View sessions" in progress
-        assert "Sunday, December 13, 2026: 1 session" in dashboard
+        assert 'href="/progress?range=1y"' in dashboard
+        calendar = (await client.get("/progress?range=1y")).text
+        assert "Sunday, December 13, 2026: 1 session" in calendar
 
 
 async def test_optional_run_activity_and_access(

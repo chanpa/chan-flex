@@ -1,3 +1,5 @@
+{% from "components/icon.html" import icon %}
+{% import "progress/_metrics.html" as metric_ui with context %}
 {% import "progress/_controls.html" as controls with context %}
 {% import "progress/_dates.html" as axis %}
 <div id="progress-view" class="card-stack plan-progress">
@@ -8,10 +10,11 @@
                 class="progress-controls"
                 method="get"
                 action="{{ progress_nav.path }}"
+                autocomplete="off"
                 hx-get="{{ progress_nav.path }}"
                 hx-target="#progress-view"
-                hx-swap="outerHTML"
-                hx-push-url="true"
+                hx-swap="outerHTML settle:0ms"
+                hx-sync="this:replace"
                 hx-trigger="change"
                 onchange="if (!window.htmx) this.requestSubmit()"
             >
@@ -33,19 +36,7 @@
                             {% endfor %}
                         </select>
                     </label>
-                    <label class="field-label">
-                        <span>Date range</span>
-                        <select class="select-field" name="range">
-                            {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
-                                <option
-                                    value="{{ value }}"
-                                    {% if range_key == value %}selected{% endif %}
-                                >
-                                    {{ label }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
+                    {{ controls.range_fields() }}
                     <label class="field-label">
                         <span>Measure</span>
                         <select class="select-field" name="metric">
@@ -59,30 +50,11 @@
                             {% endfor %}
                         </select>
                     </label>
-                    {% if range_key == 'custom' %}
-                        <label class="field-label"
-                            ><span>From</span
-                            ><input
-                                class="input-field"
-                                type="date"
-                                name="start"
-                                value="{{ start_date.isoformat() }}"
-                                required
-                        /></label>
-                        <label class="field-label"
-                            ><span>To</span
-                            ><input
-                                class="input-field"
-                                type="date"
-                                name="end"
-                                value="{{ end_date.isoformat() }}"
-                                required
-                        /></label>
-                    {% endif %}
+                    {{ controls.custom_dates() }}
                 </div>
             </form>
 
-            <div class="scope-caption">
+            <div class="sr-only">
                 <p class="tag text-muted">
                     {{ attempts|length }} qualifying
                     {{ 'attempt' if attempts|length == 1 else 'attempts' }} ·
@@ -91,11 +63,11 @@
             </div>
 
             {% if not has_matches %}
-                <p class="text-muted p-5 text-center">
+                {% call controls.empty_results() %}
                     No qualifying Finished Sessions for this Workout in the
                     selected range. Try another range or finish a session with a
                     completed set or cardio result.
-                </p>
+                {% endcall %}
             {% elif not has_metric_values %}
                 <p class="text-muted p-3 text-center">
                     No {{ metric_label|lower }} measurements are available in
@@ -106,26 +78,21 @@
             {% if has_matches %}
                 {% include "progress/_plan_totals.html" %}
                 <div class="progress-analysis">
-                    <div class="panel">
-                        <div
-                            class="flex justify-between gap-2 items-center mb-3"
-                        >
-                            <h3 class="font-bold text-xl">
-                                {{ metric_label }} by attempt
-                            </h3>
-                            <a class="progress-link" href="#plan-table"
-                                >Show table</a
-                            >
-                        </div>
-                        {{ controls.measures(metric_options,metric) }}{% if has_metric_values %}
+                    <div
+                        class="panel trend-panel"
+                        id="chart-view"
+                        tabindex="-1"
+                    >
+                        {{ controls.trend_heading(metric_label,attempts[-1].value_display) }}{% if has_metric_values %}
                             <div
                                 class="overflow-x-auto plan-chart"
                                 role="group"
                                 aria-label="{{ metric_label }} by Workout attempt"
                             >
                                 <svg
-                                    class="w-full"
-                                    viewBox="-50 0 770 230"
+                                    class="w-full workout-chart"
+                                    style="min-width:{{ attempts|length * 24 }}px"
+                                    viewBox="0 0 720 240"
                                     role="group"
                                     aria-labelledby="workout-chart-title workout-chart-description"
                                     preserveAspectRatio="none"
@@ -139,42 +106,12 @@
                                         its details. Missing measurements appear
                                         as gaps.
                                     </desc>
-                                    {% for guide in [0, 1, 2, 3] %}
-                                        <line
-                                            x1="42"
-                                            x2="710"
-                                            y1="{{ 188 - guide * 46 }}"
-                                            y2="{{ 188 - guide * 46 }}"
-                                            stroke="var(--border-subtle)"
-                                            stroke-width="1"
-                                        />
-                                        <text
-                                            x="34"
-                                            y="{{ 192 - guide * 46 }}"
-                                            text-anchor="end"
-                                            class="chart-axis"
-                                            >{{ chart_ticks[guide] }}</text
-                                        >
-                                    {% endfor %}
-                                    {% for segment in chart_segments %}
-                                        {% if segment|length > 1 %}
-                                            <polyline
-                                                points="{% for point in segment %}{{ point.x }},{{ point.y }}{{ ' ' }}{% endfor %}"
-                                                fill="none"
-                                                stroke="var(--accent)"
-                                                stroke-width="3"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                            />
-                                        {% endif %}
-                                    {% endfor %}
+                                    {{ controls.series("minutes" if metric=="cardio_duration" else metric_ui.units[metric]) }}
                                     {% for attempt in attempts %}
                                         {% if attempt.value is not none %}
                                             <a
-                                                href="/sessions/{{ attempt.id }}"
-                                                data-attempt="attempt-{{ attempt.id }}"
-                                                onclick="history.replaceState(history.state, '', '#' + this.dataset.attempt)"
-                                                aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Open session details"
+                                                href="#attempt-{{ attempt.id }}"
+                                                aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Inspect attempt"
                                             >
                                                 {% set tooltip %}
                                                     {{ attempt.local_date.strftime('%b %-d, %Y') }}:
@@ -183,21 +120,39 @@
                                                 <title>
                                                     {{- tooltip.split()|join(" ") -}}
                                                 </title>
+                                                {{ controls.attempt_target(attempt, attempts|length) }}
                                                 <circle
-                                                    cx="{{ attempt.x }}"
-                                                    cy="{{ attempt.y }}"
-                                                    r="7"
-                                                    fill="var(--accent)"
-                                                    stroke="var(--surface-card)"
-                                                    stroke-width="3"
+                                                    cx="{{ attempt.chart_x }}"
+                                                    cy="{{ attempt.chart_y }}"
+                                                    r="13"
+                                                    fill="transparent"
                                                 />
+                                                {% if attempt.prescription_change %}
+                                                    <rect
+                                                        class="change-mark"
+                                                        x="{{ attempt.chart_x-5 }}"
+                                                        y="{{ attempt.chart_y-5 }}"
+                                                        width="10"
+                                                        height="10"
+                                                        fill="var(--gold)"
+                                                    />
+                                                {% else %}
+                                                    <circle
+                                                        cx="{{ attempt.chart_x }}"
+                                                        cy="{{ attempt.chart_y }}"
+                                                        r="7"
+                                                        fill="var(--accent)"
+                                                        stroke="var(--card)"
+                                                        stroke-width="3"
+                                                    />
+                                                {% endif %}
                                             </a>
                                         {% endif %}
                                     {% endfor %}
-                                    {{ axis.workout_dates(attempts) }}
+                                    {{ axis.session_dates(attempts, "local_date") }}
                                 </svg>
-                                {% include "progress/_plan_chart.html" %}
                             </div>
+                            {% include "progress/_plan_chart.html" %}
                         {% endif %}
                     </div>
                     {% include "progress/_highlights.html" %}
@@ -205,8 +160,18 @@
             {% endif %}
 
             {% if has_matches %}
-                <div class="summary mt-5 overflow-x-auto">
-                    <table id="plan-table" class="progress-table w-full">
+                {% include "progress/_attempt.html" %}
+                {% include "progress/_history.html" %}
+                <div class="panel plan-history history-details overflow-x-auto">
+                    <div class="chart-heading">
+                        <h2>Session history</h2>
+                        {{ controls.table_link("chart-view","Show chart","Progress") }}
+                    </div>
+                    <table
+                        id="plan-table"
+                        tabindex="-1"
+                        class="progress-table w-full"
+                    >
                         <caption class="sr-only">
                             {{ metric_label }} and details for each qualifying
                             Workout attempt
@@ -230,7 +195,12 @@
                         </thead>
                         <tbody>
                             {% for attempt in attempts|reverse %}
-                                <tr id="attempt-{{ attempt.id }}" tabindex="-1">
+                                <tr
+                                    id="attempt-{{ attempt.id }}"
+                                    tabindex="-1"
+                                    data-attempt="{{ attempt.local_date.strftime('%a, %-d %b %Y') }}"
+                                    data-result="{{ attempt.value_display }}"
+                                >
                                     <th scope="row">
                                         {{ attempt.local_date.strftime('%b %-d, %Y') }}
                                         <span
@@ -243,7 +213,7 @@
                                     <td>{{ attempt.value_display }}</td>
                                     {% if metric != 'duration' %}
                                         <td data-label="Elapsed time">
-                                            {{ attempt.duration_minutes }} min
+                                            {{ attempt.duration_display }}
                                         </td>
                                     {% endif %}
                                     {% if 'sets' in metric_options and metric != 'sets' %}
@@ -260,21 +230,26 @@
                                         {% if not attempt.previous_finished_date %}
                                             <span>First attempt</span>
                                         {% elif attempt.prescription_change %}
-                                            <span
-                                                class="tag text-muted"
-                                                aria-label="Prescription changed since the previous qualifying attempt"
-                                                >Changed</span
+                                            <div
+                                                class="attempt-change"
+                                                data-detail
                                             >
-                                            <span class="block text-sm"
-                                                >{{ attempt.change_summary|join('; ') }}</span
-                                            >
-                                            <span
-                                                class="block text-faint text-xs"
-                                                >Compared with the
-                                                {{ attempt.previous_finished_date.strftime('%b %-d, %Y') }}
-                                                attempt, even if outside this
-                                                range.</span
-                                            >
+                                                <span
+                                                    class="tag text-muted"
+                                                    aria-label="Prescription changed since the previous qualifying attempt"
+                                                    >Prescription changed</span
+                                                >
+                                                <span class="block text-sm"
+                                                    >{{ attempt.change_summary|join('; ') }}</span
+                                                >
+                                                <span
+                                                    class="block text-faint text-xs"
+                                                    >Compared with the
+                                                    {{ attempt.previous_finished_date.strftime('%b %-d, %Y') }}
+                                                    attempt, even if outside
+                                                    this range.</span
+                                                >
+                                            </div>
                                         {% else %}
                                             <span class="text-faint"
                                                 >No known change</span
@@ -285,8 +260,6 @@
                                         <a
                                             class="progress-link"
                                             href="/sessions/{{ attempt.id }}"
-                                            data-attempt="attempt-{{ attempt.id }}"
-                                            onclick="history.replaceState(history.state, '', '#' + this.dataset.attempt)"
                                             >View session</a
                                         >
                                     </td>
@@ -297,10 +270,10 @@
                 </div>
             {% endif %}
         {% else %}
-            <p class="text-muted p-5 text-center">
+            {% call controls.empty_results(true,"workout-progress-title") %}
                 Create a Workout and finish a session with a completed set or
                 cardio result to compare attempts.
-            </p>
+            {% endcall %}
         {% endif %}
     </section>
     {% include "progress/_controls_script.html" %}

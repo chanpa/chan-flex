@@ -1,8 +1,14 @@
 import re
+from datetime import date, datetime, timedelta
 
 import pytest
+from browser_helpers import signed_in_page
 from playwright.async_api import expect
 from progress_helpers import assert_tab_spacing
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from app.db.models import Program, SessionSet, Workout, WorkoutSession
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -42,8 +48,11 @@ async def test_progress_visuals(browser, browser_app, width, theme, tmp_path):
         ),
     )
     await page.goto(base)
-    titles = await page.locator(".activity-day title").all_text_contents()
-    await assert_svg_tooltips(page)
+    week = await page.locator(".week-days > button").evaluate_all(
+        "buttons => buttons.map(button => button.title)"
+    )
+    assert len(week) == 7
+    assert all(title and title == " ".join(title.split()) for title in week)
     for label, path in views.items():
         separator = "&" if path else "?"
         await page.goto(f"{base}/progress{path}{separator}range=1y")
@@ -56,17 +65,22 @@ async def test_progress_visuals(browser, browser_app, width, theme, tmp_path):
             path=tmp_path / f"{label}.png",
             animations="disabled",
             style="""
-                    .progress-tabs { background: var(--bg-elevated); }
-                    .progress-tab.is-active {
-                        color: var(--text-muted); border-color: transparent;
+                    body.training, .progress-tabs { background: var(--bg-elevated); }
+                    .progress-head .progress-tab.is-active {
+                        color: var(--muted); border-color: transparent;
                     }
                     """,
         )
         if label == "Overview":
-            assert (
-                await page.locator(".activity-date-link title").all_text_contents()
-                == titles
+            titles = await page.locator(".activity-date-link title").all_text_contents()
+            assert len(titles) == 365
+            today = next(
+                i for i, title in enumerate(week) if title.startswith("Today, ")
             )
+            assert titles[-today - 1 :] == [
+                title.removeprefix("Today, ").removesuffix(", scheduled")
+                for title in week[: today + 1]
+            ]
             baseline = image
             colors = await page.locator(".activity-legend").evaluate_all(
                 "els => els.map(el => getComputedStyle(el).backgroundColor)"
@@ -83,7 +97,7 @@ async def test_progress_visuals(browser, browser_app, width, theme, tmp_path):
         else:
             assert image == baseline, f"{label} tabs differ from Overview"
         if label in ("Overview", "Programs"):
-            ticks = page.locator('.frequency-chart text[y="220"]')
+            ticks = page.locator(".frequency-chart .chart-date")
             boxes = await ticks.evaluate_all(
                 "els => els.map(el => el.getBoundingClientRect().toJSON())"
             )
@@ -103,26 +117,118 @@ async def test_progress_visuals(browser, browser_app, width, theme, tmp_path):
 
             await star.focus()
             await expect(
-                page.locator(".exercise-chart text").filter(has_text="62.0 kg")
+                page.locator(".progress-tip").filter(has_text="62 kg")
             ).to_be_visible()
             await star.press("Enter")
-            row = page.get_by_role("row").and_(page.locator(":target"))
-            await expect(row).to_be_in_viewport()
-            await expect(row).to_contain_text("62")
+            panel = page.locator("#attempt-details")
+            await expect(panel).to_be_in_viewport()
+            await expect(panel).to_be_focused()
+            await expect(star.locator(".selection-mark")).to_be_visible()
+            await expect(star.locator("polygon.record-gold")).to_have_css("fill", gold)
+            await expect(
+                panel.get_by_role("group", name="Heaviest weight")
+            ).to_contain_text("Max weight · 62 kg")
+            await expect(panel).to_contain_text("62 kg · 11 reps")
             selected = page.url
-            await row.get_by_role("link").click()
+            await panel.get_by_role("link").click()
             await expect(page).to_have_url(
                 f"{base}/sessions/{browser_app['current_session_id']}"
             )
             await page.go_back()
             await expect(page).to_have_url(selected)
-            await expect(row).to_be_in_viewport()
+            await expect(panel).to_be_in_viewport()
+            await expect(star).to_have_attribute("aria-current", "true")
+
+
+async def assert_chart_labels_fit(chart):
+    await chart.page.evaluate("document.fonts.ready")
+    await chart.scroll_into_view_if_needed()
+    await expect(chart).to_be_in_viewport()
+    # Check rendered positions directly. WebKit's intersection ratio for a
+    # transformed SVG text node can be zero even when its glyphs are visible.
+    assert await chart.evaluate(
+        """svg => {
+            const frame = svg.parentElement;
+            const plot = svg.getBoundingClientRect();
+            const ticks = [...svg.querySelectorAll('.chart-axis[text-anchor="end"]')];
+            const dates = [...svg.querySelectorAll(".chart-date")].filter(
+                date => getComputedStyle(date).visibility === "visible"
+            );
+            return plot.left >= 0 && plot.right <= innerWidth &&
+                frame.scrollWidth <= frame.clientWidth && ticks.length >= 4 &&
+                dates.length > 0 && ticks.every(tick => {
+                    const line = tick.previousElementSibling.getBoundingClientRect();
+                    const label = tick.getBoundingClientRect();
+                    return label.top < line.y && label.bottom > line.y &&
+                        label.right < line.x && label.left >= plot.left;
+                }) && dates.every(date => {
+                    const label = date.getBoundingClientRect();
+                    return label.left >= plot.left && label.right <= plot.right &&
+                        label.bottom <= plot.bottom && label.top > plot.top;
+                });
+        }"""
+    )
+
+
+@pytest.mark.parametrize("width", [320, 781])
+async def test_frequency_chart_fits_sixteen_weeks(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    end = date.fromisoformat(browser_app["current_session_local_date"])
+    start = end - timedelta(weeks=15)
+    filters = f"range=custom&start={start}&end={end}&metric=volume"
+    for path in ("?", f"/programs?program_id={browser_app['program_id']}&"):
+        await page.goto(f"{browser_app['base_url']}/progress{path}{filters}")
+        chart = page.locator(".frequency-chart")
+        await expect(chart).to_be_visible()
+        await expect(chart.locator("a")).to_have_count(16)
+        if path.startswith("/programs"):
+            await expect(page.locator(".history-entry").first).to_contain_text(
+                end.strftime("%-d %b %Y")
+            )
+        await assert_chart_labels_fit(chart)
+        ticks = chart.locator('.chart-axis[text-anchor="end"]')
+        values = [
+            float(label.replace(",", "")) for label in await ticks.all_text_contents()
+        ]
+        assert 4 <= len(values) <= 5
+        assert values[0] == 0 and values[-1] > 0
+        assert values == pytest.approx([values[1] * i for i in range(len(values))])
+        # A long date at either edge must not shift a hit area into a neighboring week.
+        assert await chart.locator("a").evaluate_all(
+            """links => links.every(link => {
+                const {x, y, width, height} = link.getBoundingClientRect();
+                return document.elementFromPoint(x + width / 2, y + height / 2)?.closest("a") === link;
+            })"""
+        )
+        latest = chart.locator("a").last
+        selected_url = await latest.get_attribute("href")
+        await latest.click()
+        await expect(page).to_have_url(browser_app["base_url"] + selected_url)
+        await expect(latest).to_have_attribute("aria-current", "true")
+        focused = page.locator("#focused-sessions")
+        await expect(focused).to_be_focused()
+        await expect(latest.locator(".selection-mark")).to_be_visible()
+        # The results focus can scroll the page between separate measurements.
+        bounds, column = await latest.evaluate(
+            """link => [".selection-mark", ".period-target"].map(
+                selector => link.querySelector(selector).getBoundingClientRect().toJSON()
+            )"""
+        )
+        assert bounds["height"] == pytest.approx(3, abs=0.1)
+        assert bounds["y"] == pytest.approx(column["y"] + column["height"] + 2, abs=0.1)
+        assert bounds["x"] + bounds["width"] / 2 == pytest.approx(
+            column["x"] + column["width"] / 2, abs=0.1
+        )
+        await expect(focused.get_by_role("heading", level=2)).to_contain_text(
+            end.strftime("%-d %b %Y")
+        )
+        await expect(focused.get_by_role("link")).to_contain_text("682 kg")
+    await page.close()
 
 
 async def test_clustered_chart_dates(
     browser,
 ):
-    from datetime import date, timedelta
     from pathlib import Path
 
     from jinja2 import Environment, FileSystemLoader
@@ -132,20 +238,23 @@ async def test_clustered_chart_dates(
     axis = env.get_template("_dates.html").module
     frequency = env.get_template("_frequency_chart.html").module
     end = date(2026, 12, 17)
-    points = [{"date": end - timedelta(days=i)} for i in (180, 19, 17, 16, 0)]
+    points = [
+        {"date": end - timedelta(days=i), "chart_x": 700 - index * 130}
+        for index, i in enumerate((0, 16, 17, 19, 180))
+    ][::-1]
     attempts = [
-        {"x": 48 + i * 8, "local_date": end - timedelta(days=(78 - i) // 2)}
+        {"chart_x": 48 + i * 8, "local_date": end - timedelta(days=(78 - i) // 2)}
         for i in range(79)
     ]
     charts = [
-        (axis.exercise_dates(points, end - timedelta(days=365), end), "Dec 2026"),
-        (axis.workout_dates(attempts), "Dec 17"),
+        (axis.session_dates(points, "date"), "17 Dec"),
+        (axis.session_dates(attempts, "local_date"), "17 Dec"),
         (
             "".join(
-                frequency.bar(i, 55, 10, end - timedelta(days=54 - i))
+                frequency.date_label(i, 55, end - timedelta(days=54 - i))
                 for i in range(55)
             ),
-            "Dec 17",
+            "17 Dec",
         ),
     ]
     page = await browser.new_page()
@@ -182,6 +291,9 @@ async def test_overview_selection_survives_session_visit(browser, browser_app):
     await expect(today).to_have_accessible_name(re.compile("Selected"))
     await page.locator(".frequency-chart a").first.tap()
     await expect(page.locator("#focused-sessions")).to_contain_text("No qualifying")
+    await expect(
+        page.locator(".frequency-chart a").first.locator(".selection-mark")
+    ).to_be_visible()
     await expect(page.locator(".progress-table tr[aria-current]")).to_have_count(0)
     period = page.locator(".frequency-chart a").last
     await period.press("Enter")
@@ -207,6 +319,95 @@ async def test_overview_selection_survives_session_visit(browser, browser_app):
 
 
 @pytest.mark.parametrize("width", [390, 1280])
+async def test_progress_session_history_dialog(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    base = browser_app["base_url"]
+    day = browser_app["current_session_local_date"]
+    session = f"/sessions/{browser_app['current_session_id']}"
+    opener = page.locator("#recent-sessions").get_by_role("button", name="Sessions")
+    dialog = page.get_by_role("dialog", name="Session history")
+    for tab in ("exercise", "workout", "program"):
+        url = (
+            f"{base}/progress/{tab}s?{tab}_id={browser_app[tab + '_id']}"
+            f"&range=custom&start={day}&end={day}"
+        )
+        await page.goto(url)
+        # A filter swap replaces just the view, including the dialog.
+        measures = page.get_by_role("group", name="Chart measure")
+        measure = measures.get_by_role("button").nth(1)
+        await measure.click()
+        await expect(measure).to_have_attribute("aria-pressed", "true")
+        await expect(page).to_have_url(re.compile("metric="))
+        url = page.url
+        await opener.press("Enter")
+        await expect(dialog.get_by_role("button", name="Close")).to_be_focused()
+        await expect(dialog.get_by_role("button", name="Close")).to_have_css(
+            "border-radius", "50%"
+        )
+        row = dialog.get_by_role("link")
+        await expect(row).to_have_count(1)
+        await expect(row).to_have_attribute("href", session)
+        await expect(row).to_contain_text("682 kg")
+        await row.click()
+        await expect(page).to_have_url(base + session)
+        await page.go_back()
+        await expect(row).to_be_focused()
+        await page.go_back()
+        await expect(page).to_have_url(url)
+        await expect(dialog).to_be_hidden()
+        await expect(opener).to_be_focused()
+        await opener.click()
+        await page.keyboard.press("Escape")
+        await expect(page).to_have_url(url)
+        await expect(opener).to_be_focused()
+        await page.get_by_role("link", name="Show table", exact=True).click()
+        await expect(page.get_by_role("table")).to_be_visible()
+    await page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_progress_steps_through_chart_and_calendar_dates(
+    browser, browser_app, width
+):
+    page = await signed_in_page(browser, browser_app, width)
+    end = date.fromisoformat(browser_app["current_session_local_date"])
+    start = end - timedelta(days=1)
+    base = browser_app["base_url"]
+    await page.goto(
+        f"{base}/progress?bucket=daily&range=custom&start={start}&end={end}&metric=volume"
+    )
+    panel = page.locator("#focused-sessions")
+    previous = panel.get_by_role("button", name="Previous date")
+    following = panel.get_by_role("button", name="Next date")
+    await page.locator(".frequency-chart a").last.press("Enter")
+    await expect(panel).to_be_focused()
+    await expect(panel).to_contain_text("Volume · 682 kg")
+    await expect(following).to_be_disabled()
+    await previous.click()
+    await expect(panel).to_contain_text("No qualifying sessions")
+    await expect(previous).to_be_disabled()
+    await following.press("Enter")
+    await expect(panel).to_contain_text("Volume · 682 kg")
+    await expect(page.locator(".frequency-chart a").last).to_have_attribute(
+        "aria-current", "true"
+    )
+    await page.locator(".activity-date-link").last.click()
+    await expect(panel).to_contain_text("1 session")
+    await expect(following).to_be_disabled()
+    await previous.click()
+    await expect(panel).to_contain_text("0 sessions")
+    await expect(previous).to_be_enabled()
+    await previous.click()
+    await expect(page).to_have_url(
+        re.compile(f"focus_start={start - timedelta(days=1)}")
+    )
+    await expect(page.get_by_label("Date range")).to_have_value("custom")
+    await page.locator(".activity-date-link").first.click()
+    await expect(previous).to_be_disabled()
+    await page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
 async def test_progress_controls_and_scoped_records(browser, browser_app, width):
     base = browser_app["base_url"]
     page = await browser.new_page(viewport={"width": width, "height": 844})
@@ -216,8 +417,8 @@ async def test_progress_controls_and_scoped_records(browser, browser_app, width)
     await page.goto(base + "/progress")
     await page.get_by_role("button", name="4W", exact=True).click()
     await expect(page).to_have_url(re.compile("range=4w"))
-    await page.get_by_role("button", name="Monthly").click()
-    await expect(page.get_by_role("heading", name="Monthly sessions")).to_be_visible()
+    await page.get_by_role("button", name="Month", exact=True).click()
+    await expect(page.get_by_role("heading", name="Sessions per month")).to_be_visible()
     for tab in ["exercise", "program", "workout"]:
         entity = browser_app[f"{tab}_id"]
         await page.goto(f"{base}/progress/{tab}s?{tab}_id={entity}")
@@ -273,4 +474,158 @@ async def test_progress_controls_and_scoped_records(browser, browser_app, width)
             await expect(
                 page.get_by_role("button", name=f"Choose {tab}")
             ).to_be_focused()
+    await page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_overview_metric_cards_and_custom_dates(browser, browser_app, width):
+    base = browser_app["base_url"]
+    page = await browser.new_page(viewport={"width": width, "height": 844})
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
+    )
+    await page.goto(base + "/progress")
+    cards = page.get_by_role("region", name="Overview statistics")
+    await expect(cards.locator(".metric-label svg")).to_have_count(4)
+    if width == 1280:
+        await expect(cards.locator(".progress-sparkline:visible")).to_have_count(4)
+    duration = cards.get_by_role("button", name=re.compile("^Training time"))
+    await duration.click()
+    await expect(duration).to_have_attribute("aria-pressed", "true")
+    await page.get_by_role("button", name="Training time per week").click()
+    measure = page.get_by_role("dialog", name="Chart measure")
+    # Click Day at the first opportunity after the new chart appears. The
+    # fallback without HTMX replaces the document instead of swapping the view.
+    swapping = await page.evaluate("Boolean(window.htmx)")
+    if swapping:
+        await page.evaluate(
+            """() => document.body.addEventListener("htmx:afterSwap", () => {
+                setTimeout(() => document.querySelector(
+                    '[data-switch="bucket"] button[value="daily"]'
+                ).click(), 0)
+            }, {once: true})"""
+        )
+    await measure.get_by_role("button", name="Volume", exact=True).click()
+    if not swapping:
+        await expect(
+            page.get_by_role("heading", name="Volume per week")
+        ).to_be_visible()
+        await page.get_by_role("button", name="Day", exact=True).click()
+    await expect(page.get_by_role("heading", name="Volume per day")).to_be_visible()
+    bars = page.locator(".frequency-chart a")
+    await bars.last.focus()
+    await page.keyboard.press("ArrowLeft")
+    await expect(bars.nth(await bars.count() - 2)).to_be_focused()
+    await page.keyboard.press("ArrowRight")
+    await expect(bars.last).to_be_focused()
+    await expect(page.locator(".progress-tip")).to_contain_text("682 kg")
+    await page.get_by_role("button", name="Custom", exact=True).click()
+    dates = page.get_by_role("dialog", name="Custom dates")
+    day = browser_app["current_session_local_date"]
+    await dates.get_by_label("From").fill(day)
+    await dates.get_by_label("Through").fill(day)
+    await dates.get_by_role("button", name="Apply range").click()
+    await expect(page).to_have_url(re.compile("range=custom"))
+    await expect(bars).to_have_count(1)
+    await bars.first.press("Enter")
+    await expect(page.locator("#focused-sessions a")).to_have_attribute(
+        "href", f"/sessions/{browser_app['current_session_id']}"
+    )
+    await page.get_by_role("button", name="Close selection").click()
+    await expect(page.locator("#focused-sessions")).to_have_count(0)
+    await expect(page.get_by_role("heading", name="Volume per day")).to_be_visible()
+    await expect(page).to_have_url(re.compile(f"start={day}.*metric=volume"))
+    await page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_progress_all_history_preserves_subject(browser, browser_app, width):
+    from urllib.parse import parse_qs, urlsplit
+
+    page = await signed_in_page(browser, browser_app, width)
+    origin = "/sessions/" + browser_app["current_session_id"]
+    for path, subject in (
+        ("", "bucket=weekly"),
+        ("/exercises", "exercise_id=" + browser_app["exercise_id"]),
+        ("/workouts", "workout_id=" + browser_app["workout_id"]),
+        ("/programs", "program_id=" + browser_app["program_id"]),
+    ):
+        await page.goto(
+            f"{browser_app['base_url']}/progress{path}?{subject}"
+            f"&range=custom&start=2000-01-03&end=2000-01-09&return_to={origin}"
+        )
+        empty = page.locator(".progress-empty")
+        await expect(empty).to_contain_text("No results in this range")
+        all_time = empty.get_by_role("link", name="All history")
+        await expect(all_time.locator("svg")).to_be_visible()
+        await all_time.click()
+        await expect(empty).to_have_count(0)
+        query = parse_qs(urlsplit(page.url).query)
+        field, value = subject.split("=")
+        assert query[field] == [value]
+        assert query["range"] == ["all"]
+        assert query["return_to"] == [origin]
+        assert "start" not in query and "end" not in query
+    await page.close()
+
+
+@pytest.mark.parametrize("browser_app", ["fresh"], indirect=True)
+async def test_phone_workout_chart_with_eleven_attempts(browser, browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        program = db.get(Program, browser_app["program_id"])
+        program.name = "Strength 4×"
+        workout = db.get(Workout, browser_app["workout_id"])
+        workout.name = "Lower body B"
+        lift = workout.exercises[0]
+        for offset in range(11):
+            end = datetime(2025, 1, 1, 12) + timedelta(days=offset)
+            db.add(
+                WorkoutSession(
+                    user_id=program.user_id,
+                    workout_id=workout.id,
+                    started_at=end - timedelta(hours=1),
+                    finished_at=end,
+                    sets=[
+                        SessionSet(
+                            workout_exercise_id=lift.id,
+                            set_number=1,
+                            completed=True,
+                            completed_at=end,
+                            weight_kg=750 - offset,
+                            reps_completed=10,
+                        )
+                    ],
+                )
+            )
+        db.commit()
+    engine.dispose()
+    page = await signed_in_page(browser, browser_app, 320, height=568)
+    base = browser_app["base_url"] + "/progress/"
+    await page.goto(base + f"programs?program_id={browser_app['program_id']}")
+    await page.evaluate("document.fonts.ready")
+    title = page.get_by_role("heading", name="Strength 4×")
+    assert await title.evaluate(
+        "el => el.offsetHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)"
+    )
+    filters = page.get_by_role("button", name="Filter", exact=True)
+    await expect(filters.locator("svg")).to_be_visible()
+    await expect(filters.locator("span")).to_be_hidden()
+    await filters.click()
+    await expect(page.locator("#progress-scope")).to_be_visible()
+    await page.goto(
+        base
+        + f"workouts?workout_id={browser_app['workout_id']}&range=custom&start=2025-01-01&end=2025-01-11&metric=volume"
+    )
+    chart = page.locator(".workout-chart")
+    await expect(chart.locator("a")).to_have_count(11)
+    await assert_chart_labels_fit(chart)
+    measures = page.get_by_role("group", name="Chart measure")
+    await expect(measures.get_by_role("button").first).to_be_in_viewport(ratio=1)
+    last = measures.get_by_role("button").last
+    await last.press("Enter")
+    await expect(last).to_have_attribute("aria-pressed", "true")
+    await expect(last).to_be_focused()
+    await expect(last).to_be_in_viewport(ratio=1)
+    await expect(chart).to_be_in_viewport()
     await page.close()

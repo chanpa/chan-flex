@@ -4,16 +4,22 @@
     fields = form.elements;
   const dialog = byId("child-editor"),
     frame = dialog.querySelector("iframe");
-  const undo = byId("undo");
-  const folded = new WeakSet();
+  const undo = byId("undo"),
+    list = byId("placements"),
+    week = byId("draft-week");
+  const expanded = new WeakSet();
   let rows = JSON.parse(byId("existing-placements")?.dataset.rows || "[]"),
     editing = null;
+  const initialCount = rows.length;
 
   function summary() {
     const n = rows.length,
       weeks = fields.duration_weeks.value;
-    form.querySelector("h1").textContent =
-      fields.name.value.trim() || "New Program";
+    const title = form.querySelector("h1");
+    title.textContent =
+      fields.name.value.trim() ||
+      (fields.edit_revision ? "Edit Program" : "New Program");
+    title.classList.toggle("long", title.textContent.length > 25);
     form
       .querySelector("header")
       .style.setProperty("--art", "var(--cover-" + fields.cover.value + ")");
@@ -33,20 +39,68 @@
       duration + " · " + n + (n === 1 ? " workout" : " workouts");
   }
   form.oninput = summary;
+
+  function showRotation() {
+    const regular = [];
+    rows.forEach((row, i) => {
+      const el = list.children[i];
+      const inRotation = row.role === "regular";
+      if (inRotation) regular.push(row);
+      el.querySelector("[data-number]").textContent = inRotation
+        ? String(regular.length).padStart(2, "0")
+        : "";
+      const count = row.choices?.length ?? row.position_count;
+      el.querySelector("small").textContent =
+        (inRotation ? "Regular" : "Supplementary") +
+        " · " +
+        count +
+        (count === 1 ? " exercise" : " exercises");
+    });
+
+    week.hidden = !regular.length;
+    byId("week-help").textContent = regular.length
+      ? "Assign regular workouts or leave days flexible."
+      : "Add a regular workout to assign it to weekdays here.";
+    const names = regular.map((row) => row.name);
+    const numberOptions =
+      new Set(names).size !== names.length || names.includes("Flexible");
+    for (const select of week.querySelectorAll("select")) {
+      const day = select.dataset.day;
+      select.replaceChildren(new Option("Flexible", ""));
+      regular.forEach((row, i) => {
+        const label = numberOptions ? i + 1 + " · " + row.name : row.name;
+        select.add(new Option(label, i, false, row.days?.includes(day)));
+      });
+      select.onchange = () => {
+        for (const row of rows)
+          row.days = (row.days || []).filter((d) => d !== day);
+        if (select.value) regular[select.value].days.push(day);
+      };
+    }
+  }
+
   function showRows() {
     summary();
     form.querySelector(".draft-empty").hidden = rows.length !== 0;
-    const list = byId("placements");
+    if (byId("archive-note"))
+      byId("archive-note").hidden =
+        rows.filter((row) => row.existing).length === initialCount;
     list.replaceChildren();
     rows.forEach((row, i) => {
       const el = byId("placement").content.firstElementChild.cloneNode(true);
       const get = (selector) => el.querySelector(selector);
-      el.style.setProperty("--art", "var(--cover-" + (row.cover || 0) + ")");
-      el.open = !folded.has(row);
-      el.ontoggle = () => {
-        if (el.isConnected) el.open ? folded.delete(row) : folded.add(row);
+      const details = get("details");
+      details.style.setProperty(
+        "--art",
+        "var(--cover-" + (row.cover || 0) + ")",
+      );
+      details.open = expanded.has(row);
+      details.ontoggle = () => {
+        if (el.isConnected)
+          details.open ? expanded.add(row) : expanded.delete(row);
       };
-      get("strong").textContent = i + 1 + " · " + row.name;
+      get("strong").textContent = row.name;
+      get(".draft-tools").setAttribute("aria-label", row.name);
       function move(to) {
         rows.splice(i, 1);
         rows.splice(to, 0, row);
@@ -57,9 +111,15 @@
       get("[data-down]").disabled = i === rows.length - 1;
       get("[data-up]").onclick = () => move(i - 1);
       get("[data-down]").onclick = () => move(i + 1);
+      if (row.existing)
+        get("[data-remove]").title = "Remove and archive when saved";
       get("[data-remove]").onclick = () => {
         undo.hidden = false;
         undo.onclick = () => {
+          // Keep any days reassigned while this placement was removed.
+          row.days = row.days?.filter(
+            (day) => !rows.some((item) => item.days?.includes(day)),
+          );
           rows.splice(i, 0, row);
           undo.hidden = true;
           showRows();
@@ -74,25 +134,26 @@
       const role = get("select"),
         every = get("input[type=number]");
       role.value = row.role;
+      function showRole() {
+        const regular = row.role === "regular";
+        get("[data-reminder]").hidden = every.disabled =
+          !!row.existing || regular;
+        get("[data-role-help]").textContent = regular
+          ? "In the rotation. Assign weekdays under Schedule & recovery."
+          : "Optional, outside the rotation." +
+            (row.existing ? " Manage reminders on the workout." : "");
+      }
+      showRole();
       role.onchange = () => {
         row.role = role.value;
-        get("fieldset").hidden = row.role !== "regular";
-        get("[data-reminder]").hidden = every.disabled =
-          !!row.existing || row.role === "regular";
+        showRole();
+        showRotation();
       };
-      role.onchange();
       every.value = row.every || "";
       every.oninput = () => (row.every = every.value);
-      for (const check of el.querySelectorAll("input[type=checkbox]")) {
-        check.checked = row.days?.includes(check.value);
-        check.onchange = () =>
-          (row.days = Array.from(
-            el.querySelectorAll(":checked[type=checkbox]"),
-            (c) => c.value,
-          ));
-      }
       list.append(el);
     });
+    showRotation();
   }
   function openEditor(row) {
     editing = row;
@@ -123,6 +184,9 @@
     if (editing) Object.assign(editing, row);
     else rows.push(row);
     showRows();
+    list.children[rows.indexOf(editing || row)]
+      .querySelector("summary")
+      .focus();
   });
 
   function workouts(source, scope, query) {
@@ -144,6 +208,7 @@
         item: {
           name,
           cover: option.dataset.cover,
+          position_count: Number(option.dataset.count),
           revision,
           role: role || "regular",
           ...(library ? { library_id: library } : { listing_id: listing }),
@@ -157,7 +222,7 @@
       const first = rows.length;
       rows.push(...items);
       showRows();
-      byId("placements").children[first].querySelector("select").focus();
+      list.children[first].querySelector("summary").focus();
     });
   if (byId("templates"))
     templatePicker("/programs/templates/", (id, data) => {
@@ -182,6 +247,7 @@
         index: String(index),
         name: item.name,
         cover: String(item.cover || 0),
+        position_count: item.exercises.length,
         role: item.role || "regular",
         days: item.days || [],
         every: item.every || "",
@@ -217,7 +283,7 @@
     data.set(
       "placements",
       JSON.stringify(
-        rows.map(({ choices, days, every, ...row }) => ({
+        rows.map(({ choices, position_count, days, every, ...row }) => ({
           ...row,
           ...(row.role === "regular" ? { days } : { every }),
         })),

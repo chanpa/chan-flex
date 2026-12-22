@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_discover_and_train_with_setup` verifies the preselected Bench Press in the personal copy’s equipment dialog, explores a Bodyweight setup and closes without changing the saved selection. It then verifies the prescription and active Exercise against the original setup.
+
+For #388, `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` and `test_catalog_workout_actions` compare the image in the Discover preview with the image on the new personal Program or Workout. `test_tendon_health` checks the six routine thumbnails in order after Follow. These checks passed in Chromium at 390 and 1280 px.
+
 For #367, `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` follows inside the dialog and revisits the direct URL for fresh, restore and open actions. `test_discover_and_train_with_setup` checks that the preview’s private setup reaches the personal copy.
 
 `test_past_programs` checks the archived catalog copy under Programs → Archived at 390px and 1280px, restores it with Keep my plan and finds the edited copy in Current.
@@ -15,6 +19,10 @@ For #367, `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop
 For #373, `test_discover_and_train_with_setup` opens the placement after following, verifies its preferred alternative and returns to start the same choice. `test_past_programs` checks the previous Run remains selectable after restoration.
 
 ## Other evidence and remaining checks
+
+For #388, `test_official_covers_follow_the_preview` checks the Program and day covers for Push / Pull / Legs and Tendon Health, including the wrap from cover 5 to 0 and independent copies of Legs and Knee. `test_official_cover_defaults_respect_explicit_zero` verifies that a published Workout cover of 0 survives Follow and Copy and that repeating Follow keeps a personal Program cover of 0. `test_official_upgrade_review_preserves_history` checks that the default cover causes no reported edit, Keep retains it and Adopt preserves a privately changed cover. These checks use HTTP and SQLite.
+
+A manual comparison against `catalog.js` and `data.js` at `c093222` matched all 11 Official Program covers and the 32 Workout covers, both as placements and as standalone listings. The source templates and publication snapshots were unchanged after resolving the images.
 
 `test_setup_uses_reviewed_options_in_new_and_existing_copies` checks compatible choices across copies.
 

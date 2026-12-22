@@ -1,0 +1,26 @@
+{% from "components/icon.html" import icon %}
+{% if muscle_colors %}
+    <div class="preview-muscles">
+        <details>
+            <summary>
+                <strong>Muscle focus</strong>
+                <span>Show names</span
+                ><span>Hide names</span>{{ icon("down",15) }}
+            </summary>
+            <dl>
+                {% for role,names in role_names.items() if names %}
+                    <div>
+                        <dt>{{ role|title }}</dt>
+                        <dd>
+                            {{ names|join(", ")|replace("_"," ")|replace("hipflexors","hip flexors")|title }}
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        </details>
+        {% include "components/anatomy_card.html" %}
+        {% if workout.options()|length > workout.positions|length %}
+            <small>Includes all alternatives</small>
+        {% endif %}
+    </div>
+{% endif %}

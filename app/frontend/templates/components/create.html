@@ -1,0 +1,60 @@
+{% from "components/icon.html" import icon %}
+{% from "components/choice_sheet.html" import sheet_heading %}
+{% macro create_menu(primary=false) %}
+    <details class="create-menu relative z-10">
+        <summary class="cursor-pointer {{ 'btn-primary' if primary else '' }}">
+            {{ icon("plus", 17 if primary else 16) }} Create
+        </summary>
+        <div class="menu-panel">
+            {% for item, hint in [("Program", "Build a training plan"), ("Workout", "Choose exercises and set targets"), ("Exercise", "Create a private exercise")] %}
+                <a
+                    class="choice-entry"
+                    href="/{{ item|lower }}s/new"
+                    aria-label="New {{ item }}"
+                    aria-describedby="create-{{ item|lower }}"
+                >
+                    <span>{{ icon("plus") }}</span>
+                    <span>
+                        <strong>New {{ item }}</strong>
+                        <small id="create-{{ item|lower }}">{{ hint }}</small>
+                    </span>
+                    {{ icon("next", 17) }}
+                </a>
+            {% endfor %}
+        </div>
+        <template>
+            <dialog class="choice-sheet" aria-labelledby="create-title">
+                <div>{{ sheet_heading("create-title", "Create") }}</div>
+            </dialog>
+        </template>
+        <script>
+            {
+                const menu = document.currentScript.parentElement;
+                const trigger = menu.querySelector("summary");
+                const dialog = menu
+                    .querySelector("template")
+                    .content.querySelector("dialog");
+                if (dialog.showModal) {
+                    const links = menu.querySelector(".menu-panel");
+                    dialog.firstElementChild.append(...links.children);
+                    links.remove();
+                    trigger.setAttribute("aria-haspopup", "dialog");
+                    trigger.addEventListener("click", (event) => {
+                        event.preventDefault();
+                        menu.open = true;
+                        document.body.append(dialog);
+                        dialog.showModal();
+                    });
+                    dialog.addEventListener("click", (event) => {
+                        if (event.target === dialog) dialog.close();
+                    });
+                    dialog.addEventListener("close", () => {
+                        if (dialog.open) return;
+                        dialog.remove();
+                        menu.open = false;
+                    });
+                }
+            }
+        </script>
+    </details>
+{% endmacro %}

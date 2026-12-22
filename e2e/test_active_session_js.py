@@ -43,7 +43,8 @@ async def test_rendered_set_row_saves_retries_and_shows_finish_winner(browser):
                 }"""
     )
     await page.add_script_tag(
-        content=(ROOT / "app/frontend/static/active-session.js").read_text()
+        type="module",
+        content=(ROOT / "app/frontend/static/active-session.js").read_text(),
     )
     row = page.locator(".set-row")
     weight = row.locator('input[name="weight_kg"]')
@@ -114,7 +115,8 @@ async def test_rendered_set_row_ignores_duplicate_click_while_save_is_pending(br
                 }"""
     )
     await page.add_script_tag(
-        content=(ROOT / "app/frontend/static/active-session.js").read_text()
+        type="module",
+        content=(ROOT / "app/frontend/static/active-session.js").read_text(),
     )
     row = page.locator(".set-row")
     action = row.get_by_role("button", name="Complete set 1")
@@ -171,16 +173,17 @@ async def test_review_unfinished_exercises_before_finishing(browser, browser_app
     await page.goto(
         f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
     )
-    messages = []
-
-    async def cancel(dialog):
-        messages.append(dialog.message)
-        await dialog.dismiss()
-
-    page.once("dialog", cancel)
-    await page.get_by_role("button", name="Finish Workout").click()
-    assert messages and "Playwright Back Squat (2)" in messages[0]
-    assert "logged results" in messages[0]
+    await page.locator("#finish-form button").click()
+    dialog = page.get_by_role("dialog", name="Finish early?")
+    pending = dialog.locator("[data-skipped]")
+    await expect(pending.locator("summary")).to_contain_text(
+        "2 exercises unfinished. An empty session won’t count toward your weekly goal."
+    )
+    await expect(pending.locator("p")).to_be_hidden()
+    await pending.locator("summary").press("Enter")
+    await expect(pending.locator("p")).to_be_visible()
+    await expect(pending.locator("p")).to_contain_text("Playwright Back Squat (2)")
+    await dialog.get_by_role("button", name="Keep training").click()
     await expect(page.get_by_role("button", name="Workout options")).to_be_visible()
     await page.close()
 
@@ -191,6 +194,7 @@ async def test_adjust_strength_and_rest(browser, browser_app):
         f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
     )
     await page.get_by_role("button", name="Workout options").click()
+    await page.get_by_role("button", name="Training preferences").click()
     await page.get_by_label("Weight increment").select_option(label="1.25 kg")
     await page.get_by_role("button", name="Save increment").click()
     await expect(page.get_by_text("Increment saved")).to_be_visible()
@@ -211,9 +215,7 @@ async def test_adjust_strength_and_rest(browser, browser_app):
     ).to_be_in_viewport()
     await page.get_by_role("button", name="+30s").click()
     await page.reload()
-    await expect(
-        page.locator("#rest-actions").get_by_text("Rest · 1:2")
-    ).to_be_visible()
+    await expect(page.locator("#rest-actions").get_by_text("01:2")).to_be_visible()
     await page.get_by_role("button", name="Skip rest").click()
     await page.reload()
     await expect(page.get_by_role("button", name="Skip rest")).to_be_hidden()

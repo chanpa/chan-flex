@@ -8,13 +8,19 @@ from app.db.models import CardioResult, SessionSet, User
 from app.dependencies import get_db, require_current_user
 from app.frontend import render
 from app.repositories.workout_repo import WorkoutRepository
-from app.schemas.session import CardioTimerChange, SessionExerciseOrder, SessionSetLog
+from app.schemas.session import (
+    CardioTimerChange,
+    SessionExerciseOrder,
+    SessionSetLog,
+    UndoResult,
+)
 from app.services import visits
 from app.services.cardio_results import CardioOccurrence, cardio_result_rows
 from app.services.cardio_timers import CardioTimerConflict
 from app.services.session_writes import (
     ActiveSessionsExist,
     CardioResultEditConflict,
+    ResultState,
     SessionSetEditConflict,
     SessionStateConflict,
     SessionWriteNotFound,
@@ -22,6 +28,7 @@ from app.services.session_writes import (
     WorkoutHasNoExercises,
     WorkoutUnavailable,
 )
+from app.services.timezones import local_today
 from app.services.workout_history import WorkoutHistory
 
 router = APIRouter()
@@ -128,18 +135,35 @@ async def rate_discomfort(
     session_id: str,
     occurrence_id: str,
     rating: int | None = Form(None, ge=0, le=10),
+    effort_id: list[str] | None = Form(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_current_user),
 ):
     try:
         await SessionWrites(db).rate_discomfort(
-            current_user.id, session_id, occurrence_id, rating
+            current_user.id, session_id, occurrence_id, rating, effort_ids=effort_id
         )
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
     except SessionStateConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {"rating": rating}
+
+
+@router.post("/sessions/{session_id}/undo")
+async def undo_result(
+    session_id: str,
+    result: UndoResult,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_current_user),
+):
+    try:
+        await SessionWrites(db).undo_result(current_user.id, session_id, result)
+    except SessionWriteNotFound as exc:
+        raise HTTPException(status_code=404) from exc
+    except SessionStateConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return RedirectResponse(url=f"/sessions/{session_id}", status_code=303)
 
 
 @router.post("/sessions/{session_id}/choose")
@@ -233,7 +257,7 @@ async def log_set(
     current_user=Depends(require_current_user),
 ):
     try:
-        saved, completion_index = await SessionWrites(db).log_set(
+        saved, state = await SessionWrites(db).log_set(
             current_user.id, session_id, set_id, lambda: _read_set(request)
         )
     except ValueError as exc:
@@ -243,21 +267,21 @@ async def log_set(
     except SessionStateConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    if completion_index is not None:
-        response.headers["X-Exercise-Completion-Index"] = str(completion_index)
+    _result_headers(response, state)
     return _saved_set(saved)
 
 
 @router.post("/sessions/{session_id}/sets/{set_id}/edit", response_class=JSONResponse)
 async def edit_set(
     request: Request,
+    response: Response,
     session_id: str,
     set_id: str,
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_current_user),
 ):
     try:
-        saved = await SessionWrites(db).edit_set(
+        saved, state = await SessionWrites(db).edit_set(
             current_user.id, session_id, set_id, lambda: _read_set(request)
         )
     except ValueError as exc:
@@ -269,7 +293,16 @@ async def edit_set(
             status_code=409, content=jsonable_encoder(_saved_set(exc.saved, ok=False))
         )
 
+    _result_headers(response, state)
     return _saved_set(saved)
+
+
+def _result_headers(response: Response, state: ResultState) -> None:
+    response.headers["X-Result-Revision"] = str(state.revision)
+    if state.undo_result_id:
+        response.headers["X-Undo-Result"] = state.undo_result_id
+    if state.completion_index is not None:
+        response.headers["X-Exercise-Completion-Index"] = str(state.completion_index)
 
 
 async def _read_set(request: Request) -> SessionSetLog:
@@ -366,7 +399,7 @@ async def record_cardio(
     if action not in {"log", "edit"}:
         raise HTTPException(status_code=404)
     try:
-        saved, occurrence, completion_index = await SessionWrites(db).record_cardio(
+        saved, occurrence, state = await SessionWrites(db).record_cardio(
             current_user.id,
             session_id,
             occurrence_id,
@@ -376,7 +409,7 @@ async def record_cardio(
     except SessionWriteNotFound as exc:
         raise HTTPException(status_code=404) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
     except SessionStateConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except CardioResultEditConflict as exc:
@@ -386,8 +419,7 @@ async def record_cardio(
                 _saved_cardio(exc.saved, exc.occurrence, ok=False)
             ),
         )
-    if completion_index is not None:
-        response.headers["X-Exercise-Completion-Index"] = str(completion_index)
+    _result_headers(response, state)
     return _saved_cardio(saved, occurrence)
 
 
@@ -442,6 +474,7 @@ async def list_sessions(
         "sessions/list.html",
         {
             "months": months,
+            "today": local_today(current_user.timezone),
         },
         current_user=current_user,
         active_page="sessions",

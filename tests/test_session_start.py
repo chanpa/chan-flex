@@ -602,7 +602,14 @@ async def test_setup_defaults_resume_switch_and_remember_only_compatible_work(
         assert re.findall(r'data-exercise-id="([^"]+)"', page) == [expected.id]
         return url, page
 
+    async def dumbbell_preview():
+        html = compact_html((await client.get(settings.removesuffix("/setup"))).text)
+        return html.split('data-setup="dumbbell"')[1].split('data-setup="bodyweight"')[
+            0
+        ]
+
     await client.post(settings, data={"setup": "dumbbell"})
+    assert "<b>Press</b>" in await dumbbell_preview()
     detail = path.removesuffix("/start")
     preview = compact_html((await client.get(detail)).text)
     assert 'href="/static/anatomy.svg#chest" style="fill: #ef4444"' in preview
@@ -626,14 +633,15 @@ async def test_setup_defaults_resume_switch_and_remember_only_compatible_work(
     assert (await start(curl))[0] == url
     await client.post(url + "/finish")
     url, page = await start(first)
-    assert 'placeholder="12.0"' not in page
+    assert 'placeholder="12"' not in page
     await client.post(url + "/finish")
     history = await client.get(url)
     assert history.status_code == 200
     assert "Regression Exercise" not in history.text and "Skipped" not in history.text
     await client.post(settings, data={"setup": "dumbbell"})
+    assert "<b>Curl</b>" in await dumbbell_preview()
     preview = compact_html((await client.get(detail)).text)
     assert 'href="/static/anatomy.svg#chest" style="fill: #ffffff"' in preview
     assert 'href="/static/anatomy.svg#biceps" style="fill: #ef4444"' in preview
     _, page = await start(curl)
-    assert 'placeholder="12.0"' in page
+    assert 'placeholder="12"' in page

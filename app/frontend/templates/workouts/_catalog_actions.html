@@ -17,7 +17,7 @@
                         <button
                             class="btn-ghost whitespace-normal wrap-anywhere"
                         >
-                            Start {{ plan.name }} · Day
+                            {{ icon("play",17) }} Start {{ plan.name }} · Day
                             {{ placement.day_number }} · {{ placement.name }} ·
                             {{ state }}
                         </button>
@@ -68,7 +68,9 @@
                         </option>
                     {% endfor %}
                 </select>
-                <button class="btn-ghost">Add to Program</button>
+                <button class="btn-ghost">
+                    {{ icon("plus",17) }} Add to Program
+                </button>
             </div>
         </form>
     {% elif not retired %}
@@ -78,7 +80,7 @@
                 <p>Create a Program first to add this workout to your plan.</p>
             </div>
             <a class="btn-ghost text-center" href="/programs/new"
-                >Create a Program</a
+                >{{ icon("plus",17) }} Create a Program</a
             >
         </div>
     {% endif %}
@@ -92,12 +94,12 @@
             <h2>{{ copy.name }}</h2>
             <div class="flex flex-wrap gap-3">
                 <a class="btn-ghost" href="/workouts/{{ copy.id }}"
-                    >Open existing copy</a
+                    >{{ icon("Library",17) }} Open existing copy</a
                 >
                 <a
                     class="btn-ghost"
                     href="/progress/workouts?workout_id={{ copy.id }}&amp;return_to=%2Fworkouts%2F{{ copy.id }}"
-                    >Workout Progress</a
+                    >{{ icon("Progress",17) }} Workout Progress</a
                 >
             </div>
         </div>
@@ -109,7 +111,7 @@
                 <a
                     class="btn-ghost text-center"
                     href="/workouts/{{ listing.source_workout_id }}"
-                    >Open your Workout</a
+                    >{{ icon("Library",17) }} Open your Workout</a
                 >
             </div>
         {% endif %}

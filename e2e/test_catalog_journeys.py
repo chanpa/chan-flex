@@ -4,6 +4,8 @@ import re
 
 import pytest
 from browser_helpers import (
+    confirm_program_action,
+    confirm_finish,
     jump_to,
     open_section,
     sign_in_locally,
@@ -24,24 +26,15 @@ from app.db.models import (
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
-async def assert_preview_actions_share_row(page, primary_action):
+async def assert_preview_actions_are_separate(page, primary_action):
     save = page.get_by_role("button", name="Save Program", exact=True)
-    await expect(save).to_be_visible()
-    await expect(primary_action).to_be_visible()
+    await expect(save).to_be_in_viewport()
+    await expect(primary_action).to_be_in_viewport()
+    await expect(save.locator("svg")).to_be_visible()
     save_box = await save.bounding_box()
     primary_box = await primary_action.bounding_box()
-    assert save_box is not None and primary_box is not None
     assert primary_box["width"] > save_box["width"] * 2
-    assert save_box["x"] + save_box["width"] < primary_box["x"]
-    assert (
-        abs(
-            save_box["y"]
-            + save_box["height"] / 2
-            - primary_box["y"]
-            - primary_box["height"] / 2
-        )
-        <= 1
-    )
+    assert save_box["y"] + save_box["height"] < primary_box["y"]
 
 
 async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
@@ -70,9 +63,13 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
             .click()
         )
         await expect(page.get_by_role("dialog")).to_be_visible()
+        cover = await page.locator("#preview .preview-banner").evaluate(
+            "node => getComputedStyle(node).backgroundImage"
+        )
+        assert "/static/cover-" in cover
         preview = page.url
         follow = page.get_by_role("button", name="Follow Program", exact=True)
-        await assert_preview_actions_share_row(page, follow)
+        await assert_preview_actions_are_separate(page, follow)
         await page.get_by_text("Workout 01", exact=True).click()
         await expect(
             page.get_by_role("heading", name="Dumbbell Bench Press", exact=True)
@@ -80,7 +77,10 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
         await follow.click()
         personal_copy = page.url
         await expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
-        await page.get_by_role("button", name="Stop Following", exact=True).click()
+        assert cover in await page.locator(".plan-cover").evaluate(
+            "node => getComputedStyle(node, '::before').backgroundImage"
+        )
+        await confirm_program_action(page, "Stop following")
         await page.goto(preview)
         await expect(
             page.get_by_role("button", name="Start fresh", exact=True)
@@ -110,14 +110,8 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
         await expect(
             page.get_by_role("link", name="Dumbbell Bench Press", exact=True)
         ).to_be_visible()
-        page.once("dialog", lambda dialog: dialog.accept())
-        finish = page.locator(
-            "button[form='finish-form']"
-            if width < 640
-            else "#finish-form button[type='submit']"
-        )
-        await finish.click()
-        await expect(finish).to_have_count(0)
+        await confirm_finish(page)
+        await expect(page.locator("#finish-form")).to_have_count(0)
         await context.close()
 
 
@@ -127,7 +121,7 @@ async def test_publish_preview_journey_on_phone_and_desktop(browser, browser_app
         await page.goto(browser_app["base_url"] + "/programs/new")
         await page.get_by_label("Program Name").fill(f"Community Journey {width}")
         await page.get_by_role("button", name="Create Program").click()
-        await page.get_by_text("Recommended rest days: 0").click()
+        await page.get_by_text("No rest delay").click()
         await page.get_by_label("Full days off").fill("0")
         await page.get_by_role("button", name="Save rest days").click()
         await page.get_by_role("link", name="Publish").click()
@@ -212,7 +206,8 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
         assert await listing_card.evaluate(
             """card => {
                         const [update, preview, withdraw] = Array.from(
-                            card.querySelectorAll('a, button'), el => el.getBoundingClientRect()
+                            card.querySelectorAll('.library-actions :is(a, button)'),
+                            el => el.getBoundingClientRect()
                         );
                         const separated = (a, b) => b.top >= a.bottom + 8 || b.left >= a.right + 8;
                         return separated(update, preview) && separated(preview, withdraw)
@@ -228,7 +223,7 @@ async def test_update_withdraw_and_republish_community_listing_on_phone_and_desk
             "link", name="Published", exact=True
         )
         open_original = page.get_by_role("link", name="Open your Program")
-        await assert_preview_actions_share_row(page, open_original)
+        await assert_preview_actions_are_separate(page, open_original)
         await expect(
             page.get_by_role("button", name="Follow Program", exact=True)
         ).to_have_count(0)
@@ -310,9 +305,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         program_url = await create_program(author_page, base_url, name)
         program_id = program_url.rsplit("/", 1)[-1]
         await author_page.goto(program_url)
-        await author_page.get_by_role(
-            "link", name=re.compile("Add.*Workout")
-        ).first.click()
+        await author_page.get_by_role("link", name="New workout").first.click()
         await author_page.get_by_label("Workout Name").fill("Day One")
         await author_page.get_by_label("Notes").fill("Version one notes")
         await author_page.get_by_role("button", name="Create Workout").click()
@@ -363,12 +356,11 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await viewer_page.get_by_role("button", name="Follow Program").click()
         copy_id = viewer_page.url.rstrip("/").split("/")[-1]
         preview = f"{base_url}/discover/programs/{listing_id}"
-        stop = viewer_page.get_by_role("button", name="Stop Following", exact=True)
-        await stop.click()
+        await confirm_program_action(viewer_page, "Stop following")
         await viewer_page.goto(preview)
         await viewer_page.get_by_role("button", name="Start fresh").click()
         assert viewer_page.url != f"{base_url}/programs/{copy_id}"
-        await stop.click()
+        await confirm_program_action(viewer_page, "Stop following")
         await viewer_page.goto(preview)
         restores = viewer_page.get_by_role("button", name="Restore copy")
         await expect(restores).to_have_count(2)
@@ -448,7 +440,8 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
             viewer_page.get_by_role("heading", name="Unavailable")
         ).to_be_visible()
         await expect(viewer_page.get_by_text("Version three notes")).to_have_count(0)
-        await expect(viewer_page.get_by_role("button", name="Remove")).to_be_visible()
+        remove = viewer_page.get_by_role("button", name="Remove", exact=True)
+        await expect(remove.locator('svg[aria-hidden="true"]')).to_be_visible()
         await viewer_page.goto(f"{base_url}/programs/{copy_id}")
         await expect(
             viewer_page.get_by_role("heading", name="My Personalized Copy")
@@ -477,7 +470,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         monday = viewer_page.locator('select[name="Monday"]')
         selection = await monday.select_option(index=1)
         await choose("Save schedule")
-        await choose("Complete Run")
+        await confirm_program_action(viewer_page, "Complete run")
         await choose("Run again")
         await expect(
             viewer_page.get_by_text("Adopting clears your private schedule")
@@ -517,7 +510,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await expect(
             viewer_page.get_by_role("heading", name="My Personalized Copy")
         ).to_be_visible()
-        await choose("Stop Following")
+        await confirm_program_action(viewer_page, "Stop following")
         await viewer_page.goto(f"{base_url}/programs/{copy_id}")
         await choose("Restore Program")
         await expect(
@@ -672,6 +665,181 @@ async def test_program_exercise_approval(browser, browser_app):
 
 
 @pytest.mark.parametrize("width", [390, 1280])
+async def test_program_filters_keep_multiple_goals_and_equipment(
+    browser, browser_app, width
+):
+    page = await signed_in_page(browser, browser_app, width)
+    catalog = browser_app["base_url"] + "/discover/programs"
+    await page.goto(catalog)
+    await page.get_by_label("Search Programs").fill("Beginner 5×5")
+    filters = page.get_by_role("button", name="Filters", exact=True)
+    dialog = page.get_by_role("dialog", name="Filter programs")
+    goals = dialog.locator("summary").filter(has_text="Training goals")
+    equipment = dialog.locator("summary").filter(has_text="Available equipment")
+    apply = dialog.get_by_role("button", name="Apply filters")
+    await filters.click()
+    await expect(dialog.get_by_role("checkbox")).to_have_count(0)
+    await expect(goals).to_contain_text("All")
+    duration = await dialog.get_by_label("Planned duration").bounding_box()
+    goal = await goals.bounding_box()
+    assert duration["y"] + duration["height"] == goal["y"] + goal["height"]
+    assert goal["x"] > duration["x"] + duration["width"]
+
+    await goals.press("Enter")
+    await dialog.get_by_label("Endurance").check()
+    await expect(goals).to_contain_text("Endurance")
+    await expect(apply).to_have_text("Show results (0)")
+    await dialog.get_by_label("Strength").check()
+    await expect(goals).to_contain_text("2 selected")
+    await equipment.click()
+    await expect(dialog.get_by_label("Strength")).to_be_hidden()
+    await dialog.get_by_label("Barbell", exact=True).check()
+    await dialog.get_by_label("Dumbbell", exact=True).check()
+    await expect(equipment).to_contain_text("2 selected")
+    await expect(apply).to_have_text("Show results (1)")
+    await expect(apply).to_be_in_viewport()
+    await apply.click()
+    await expect(page.get_by_role("heading", name="Beginner 5×5")).to_be_visible()
+    await expect(page.locator("#filter-count")).to_have_text("4")
+    await page.get_by_role("button", name="Remove Endurance").click()
+    await filters.click()
+    await expect(goals).to_contain_text("Strength")
+    await expect(equipment).to_contain_text("2 selected")
+    await equipment.click()
+    await dialog.get_by_label("Dumbbell", exact=True).uncheck()
+    await expect(equipment).to_contain_text("Barbell")
+    await page.keyboard.press("Escape")
+    await filters.click()
+    await expect(equipment).to_contain_text("2 selected")
+    await expect(dialog.get_by_role("checkbox")).to_have_count(0)
+    await dialog.get_by_role("link", name="Clear all").click()
+    await expect(page).to_have_url(catalog)
+    await filters.click()
+    await expect(goals).to_contain_text("All")
+    await expect(equipment).to_contain_text("All")
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_exclude_isometrics_across_exercise_pages(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    catalog = browser_app["base_url"] + "/discover/exercises"
+    await page.goto(catalog + "?limit=1&search=Playwright")
+    filters = page.get_by_role("button", name="Filters", exact=True)
+    dialog = page.get_by_role("dialog", name="Filter exercises")
+    isometric = dialog.get_by_label("Isometric")
+    await filters.click()
+    await expect(dialog.locator("label")).to_have_text(
+        [
+            "Source",
+            "Type",
+            "Equipment",
+            "Muscle",
+            "Category",
+            "Body area",
+            "Tendon target",
+            "Isometric",
+            "Activity",
+        ]
+    )
+    await dialog.get_by_label("Source").select_option("official")
+    await isometric.select_option(label="Yes")
+    apply = dialog.get_by_role("button", name="Apply filters")
+    await expect(apply).to_have_text("Show results (0)")
+    await isometric.select_option(label="No")
+    await expect(apply).to_have_text("Show results (2)")
+    await apply.click()
+    await page.get_by_role("link", name="Next").click()
+    await expect(
+        page.get_by_role("heading", name="Playwright Bench Press")
+    ).to_be_visible()
+    await filters.click()
+    await expect(isometric).to_have_value("false")
+    await expect(dialog.get_by_label("Source")).to_have_value("official")
+    await isometric.select_option(label="All")
+    await dialog.get_by_role("button", name="Close").click()
+    await page.get_by_role("button", name="Remove Isometric · No").click()
+    await expect(page).to_have_url(
+        catalog + "?limit=1&search=Playwright&source=official"
+    )
+    await filters.click()
+    await expect(isometric).to_have_value("")
+    await dialog.get_by_role("link", name="Clear all").click()
+    await expect(page).to_have_url(catalog + "?limit=1")
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_switch_exercise_type_from_filtered_results(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    catalog = browser_app["base_url"] + "/discover/exercises"
+    filters = page.get_by_role("button", name="Filters", exact=True)
+    dialog = page.get_by_role("dialog", name="Filter exercises")
+    exercise_type = dialog.get_by_label("Type", exact=True)
+    activity = dialog.get_by_label("Activity", exact=True)
+    category = dialog.get_by_label("Category")
+    apply = dialog.get_by_role("button", name="Apply filters")
+    strength = ["Muscle", "Category", "Body area", "Tendon target", "Isometric"]
+
+    await page.goto(catalog + "?search=Playwright&type=cardio&activity_type=walking")
+    await filters.click()
+    await exercise_type.select_option("strength")
+    await expect(activity).to_be_hidden()
+    for label in strength:
+        await expect(dialog.get_by_label(label, exact=True)).to_be_visible()
+    await category.select_option("strength")
+    await expect(apply).to_have_text("Show results (2)")
+    await apply.click()
+    await expect(
+        page.get_by_role("link", name="Playwright Bench Press")
+    ).to_be_visible()
+    await expect(page).to_have_url(
+        catalog + "?search=Playwright&type=strength&category=strength"
+    )
+    await expect(
+        page.get_by_role("button", name="Remove Category").locator("svg")
+    ).to_be_visible()
+    await expect(page.get_by_role("button", name="Remove Activity")).to_have_count(0)
+
+    await page.goto(
+        catalog + "?search=Planning&type=strength&category=strength&isometric=true"
+    )
+    await filters.click()
+    await exercise_type.select_option("cardio")
+    for label in strength:
+        await expect(dialog.get_by_label(label, exact=True)).to_be_hidden()
+    await activity.select_option("treadmill")
+    await expect(apply).to_have_text("Show results (1)")
+    await apply.click()
+    await expect(
+        page.get_by_role("link", name="Planning Treadmill Walk")
+    ).to_be_visible()
+    await expect(page).to_have_url(
+        catalog + "?search=Planning&type=cardio&activity_type=treadmill"
+    )
+    await expect(page.get_by_role("button", name="Remove Activity")).to_be_visible()
+    await expect(page.get_by_role("button", name="Remove Category")).to_have_count(0)
+    await expect(page.get_by_role("button", name="Remove Isometric")).to_have_count(0)
+
+    await filters.click()
+    await exercise_type.select_option("strength")
+    await exercise_type.select_option("")
+    await expect(activity).to_have_value("")
+    await expect(category).to_be_visible()
+    await expect(apply).to_have_text("Show results (2)")
+    await page.keyboard.press("Escape")
+    await filters.click()
+    await expect(exercise_type).to_have_value("cardio")
+    await expect(activity).to_have_value("treadmill")
+    await expect(category).to_be_hidden()
+    await page.keyboard.press("Escape")
+    await page.go_back()
+    await filters.click()
+    await expect(exercise_type).to_have_value("strength")
+    await expect(category).to_have_value("strength")
+    await expect(dialog.get_by_label("Isometric", exact=True)).to_have_value("true")
+    await expect(activity).to_be_hidden()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
 async def test_discover_scopes_and_return(browser, browser_app, width):
     page = await signed_in_page(browser, browser_app, width)
     page.set_default_timeout(4000)
@@ -727,6 +895,7 @@ async def test_discover_source_bookmark_and_position(
     await bookmark.click()
     await expect(bookmark).to_have_attribute("aria-pressed", "false")
     link = card.get_by_role("link")
+    await page.evaluate("document.fonts.ready")
     await link.evaluate("node => node.scrollIntoView({block:'center'})")
     top = await page.evaluate("scrollY")
     assert top > 0
@@ -738,6 +907,35 @@ async def test_discover_source_bookmark_and_position(
     )
     await expect(link).to_be_focused()
     assert abs(await page.evaluate("scrollY") - top) < 3
+
+
+@pytest.mark.parametrize(("width", "height"), [(320, 568), (390, 844)])
+async def test_direct_preview_keyboard_focus(browser, browser_app, width, height):
+    page = await signed_in_page(browser, browser_app, width, height=height)
+    for path in (
+        "programs/beginner-5x5",
+        "workouts/beginner-5x5-1",
+        f"exercises/{browser_app['exercise_id']}",
+    ):
+        await page.goto(f"{browser_app['base_url']}/discover/{path}")
+        await page.evaluate("document.fonts.ready")
+        trail = page.get_by_role("navigation", name="Breadcrumb")
+        await trail.get_by_role("link").last.focus()
+        preview = page.locator("main > [data-preview]")
+        controls = [preview.locator(".preview-bookmark")]
+        if path.startswith("workouts/"):
+            controls.insert(0, preview.get_by_role("link", name="Back to results"))
+        if path.startswith("programs/"):
+            workouts = preview.locator(".preview-sequence > li > details > summary")
+            controls.extend([workouts.nth(0), workouts.nth(1)])
+        for control in controls:
+            await page.keyboard.press("Tab")
+            await expect(control).to_be_focused()
+            await expect(control).to_be_in_viewport(ratio=1)
+            box = await control.bounding_box()
+            actions = await preview.locator(".preview-actions").bounding_box()
+            nav = await page.get_by_role("navigation", name="Main").bounding_box()
+            assert box["y"] + box["height"] <= min(actions["y"], nav["y"])
 
 
 @pytest.mark.parametrize("width", [320, 390, 1280])

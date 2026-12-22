@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 <dialog
     class="draft-picker order-picker"
     id="order-picker"
@@ -10,7 +11,7 @@
             aria-label="Cancel"
             onclick="this.closest('dialog').close()"
         >
-            ×
+            {{ icon("close",20) }}
         </button>
     </div>
     <div class="order-sources">
@@ -18,18 +19,7 @@
         <button type="button">Discover</button>
     </div>
     <label class="order-search">
-        <svg
-            viewBox="0 0 24 24"
-            width="19"
-            height="19"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-        >
-            <circle cx="10" cy="10" r="7" />
-            <path d="M15 15l6 6" />
-        </svg>
+        {{ icon("search") }}
         <input
             type="search"
             aria-label="Search {{ kind }}"
@@ -43,9 +33,10 @@
             {% endfor %}
         </div>
         <button type="button" id="private-choice" class="accent-text font-bold">
-            + New private Exercise
+            {{ icon("plus",17) }} New private Exercise
         </button>
     {% endif %}
+    <template id="picker-plus">{{ icon("plus",17) }}</template>
     <div id="draft-results"></div>
     <button
         class="btn-primary"

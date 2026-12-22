@@ -596,7 +596,10 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     assert "1–9 of 10" in text
     assert "Filter Match Strength 00" in strength_page.text
     assert "Filter Match Cardio Walk 00" not in strength_page.text
-    assert 'name="activity_type"' not in strength_page.text
+    assert re.search(
+        r'<select[^>]*name="activity_type"[^>]*disabled', strength_page.text
+    )
+    assert not re.search(r'<option\s+value="walking"[^>]*selected', strength_page.text)
     assert re.search(r'<option\s+value="strength"[^>]*selected', strength_page.text)
     next_link = re.search(r'href="(\?offset=9[^"]*)"', strength_page.text)
     assert next_link is not None
@@ -625,9 +628,14 @@ async def test_catalog_type_and_activity_filters_combine_with_search_equipment_a
     assert "Filter Match Cardio Walk 00" in cardio_page.text
     assert "Filter Match Treadmill" in cardio_page.text
     assert "Filter Match Strength 00" not in cardio_page.text
-    assert 'name="muscle"' not in cardio_page.text
-    assert 'name="category"' not in cardio_page.text
+    for name in ("muscle", "category", "body_area", "tendon", "isometric"):
+        assert re.search(
+            rf'<(?:select|input)[^>]*name="{name}"[^>]*disabled', cardio_page.text
+        )
     assert 'name="activity_type"' in cardio_page.text
+    assert not re.search(
+        r'<select[^>]*name="activity_type"[^>]*disabled', cardio_page.text
+    )
 
     activity_page = await client.get(
         "/discover/exercises",

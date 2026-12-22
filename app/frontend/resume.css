@@ -1,0 +1,36 @@
+.resume-links {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    padding-top: 35px;
+}
+body > .resume-links + main { padding-top: 16px; }
+.resume {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    max-width: 100%;
+    min-height: 50px;
+    padding: 12px 23px;
+    border-radius: 14px;
+    background: var(--lime);
+    color: var(--on);
+    box-shadow: inset 0 0 0 1px light-dark(#49790445, transparent);
+    font-weight: bold;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+.resume:hover { filter: brightness(.92); }
+.resume time { white-space: nowrap; flex: none; }
+@media (width <= 780px) {
+    .resume-links { padding-top: 21px; }
+    .resume {
+        width: 100%;
+        padding-inline: 14px;
+        gap: 7px;
+        justify-content: space-between;
+        font-size: 15px;
+    }
+}

@@ -8,6 +8,7 @@ from app.db.models import Workout, WorkoutExercise
 from app.published_equipment_v1 import PUBLISHED_EQUIPMENT
 from app.services.cardio_results import cardio_measurement_rows
 from app.services.cardio_targets import CardioValue, target_units
+from app.services.catalog_covers import workout_cover
 from app.services.equipment import (
     EquipmentContext,
     describe_requirements,
@@ -181,12 +182,14 @@ def schedule_label(rule: dict) -> str:
     return label
 
 
-def published_workouts(snapshot: dict) -> list[PublishedWorkout]:
+def published_workouts(
+    snapshot: dict, *, official_program_id: str | None = None
+) -> list[PublishedWorkout]:
     mixed = any(w.get("role", "regular") == "regular" for w in snapshot["workouts"])
     return [
         PublishedWorkout(
             name=workout["name"],
-            cover=workout.get("cover") or 0,
+            cover=workout_cover(workout, official_program_id, day),
             role=workout.get("role", "regular"),
             recommendation=workout.get("recommendation"),
             count_scope="same" if mixed else "all",
@@ -198,7 +201,7 @@ def published_workouts(snapshot: dict) -> list[PublishedWorkout]:
                 for row in workout["exercises"]
             ],
         )
-        for workout in snapshot["workouts"]
+        for day, workout in enumerate(snapshot["workouts"], 1)
     ]
 
 

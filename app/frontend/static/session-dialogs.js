@@ -1,6 +1,52 @@
 (() => {
+  function updatePrescription(entry) {
+    const summary = entry.querySelector("[data-prescription]");
+    const { sets, side } = summary.dataset;
+    const parts = [];
+    if (sets) {
+      const load = entry.querySelector('[name$=".load_kg"]').value;
+      const seconds = entry.querySelector('[name$=".seconds"]');
+      const effort = seconds
+        ? seconds.value + "s"
+        : entry.querySelector('[name$=".reps"]').value + " reps";
+      parts.push(sets + " × " + effort);
+      if (load) parts.push(load + " kg");
+      if (side === "separate") parts.push("Each side");
+      if (side === "left") parts.push("Left only");
+      if (side === "right") parts.push("Right only");
+    } else {
+      for (const field of entry.querySelectorAll("input")) {
+        if (!field.value) continue;
+        const unit = field.dataset.unit;
+        if (field.type === "text") {
+          const minutes = field.value.match(/^(?:(\d+):)?(\d+):00$/);
+          if (minutes) {
+            parts.push(
+              Number(minutes[1] || 0) * 60 + Number(minutes[2]) + " min",
+            );
+          } else {
+            parts.push(
+              /^\d+$/.test(field.value) ? field.value + "s" : field.value,
+            );
+          }
+        } else if (unit) {
+          parts.push(field.value + (unit === "%" ? "" : " ") + unit);
+        } else {
+          parts.push(
+            field.labels[0].textContent.trim() +
+              " " +
+              field.value +
+              " (unit unknown)",
+          );
+        }
+      }
+    }
+    summary.textContent = parts.join(" · ") || "Enter duration or distance";
+  }
+
   function setupTargets(form) {
     const reviewButton = form.querySelector("[data-review]");
+    if (!reviewButton) return;
     function updateReview() {
       const changed = new Set();
       for (const field of form.querySelectorAll("details input")) {
@@ -14,13 +60,27 @@
       }
       reviewButton.disabled = !changed.size;
       reviewButton.textContent = changed.size
-        ? "Review changes · " + changed.size
+        ? "Review " +
+          changed.size +
+          (changed.size === 1 ? " change" : " changes")
         : "Review changes";
     }
-    if (reviewButton) {
-      reviewButton.form.addEventListener("input", updateReview);
+    form.addEventListener("input", (event) => {
+      const entry = event.target.closest(".targets-entry");
+      entry.querySelector('[role="alert"]')?.remove();
+      if (!form.querySelector('.targets-entry [role="alert"]'))
+        form.querySelector(':scope > [role="alert"]')?.remove();
+      updatePrescription(entry);
       updateReview();
-    }
+    });
+    form.addEventListener(
+      "invalid",
+      (event) => {
+        event.target.closest(".targets-entry").open = true;
+      },
+      true,
+    );
+    updateReview();
     form.querySelectorAll("[data-nudge]").forEach((button) => {
       button.addEventListener("click", () => {
         const input = button
@@ -36,22 +96,36 @@
               ).toFixed(10),
             ),
           );
-          updateReview();
+          input.dispatchEvent(new Event("input", { bubbles: true }));
         }
       });
     });
   }
 
+  function showTargetsSaved() {
+    const toast = document.querySelector(".preference-toast");
+    if (!toast) return;
+    const message = "Next targets updated";
+    toast.textContent = message;
+    setTimeout(() => {
+      if (toast.textContent === message) toast.textContent = "";
+    }, 3500);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     const standalone = document.querySelector("form.next-targets");
     if (standalone) setupTargets(standalone);
+    if (history.state?.targetsSaved) {
+      const { targetsSaved, ...state } = history.state;
+      history.replaceState(state, "");
+      showTargetsSaved();
+    }
   });
 
   function openSheet(dismiss = (dialog) => dialog.close()) {
-    const dialog = document.createElement("dialog");
-    dialog.className = "session-sheet";
-    dialog.innerHTML =
-      '<button type="button" class="sheet-close" aria-label="Close">×</button><div role="status">Loading…</div>';
+    const dialog = document
+      .querySelector("#session-sheet")
+      .content.firstElementChild.cloneNode(true);
     document.querySelector("main").append(dialog);
     dialog.showModal();
     dialog.querySelector("button").onclick = () => dismiss(dialog);
@@ -100,14 +174,18 @@
       return;
     event.preventDefault();
     const dialog = openSheet(() => history.back());
+    dialog.classList.add("choice-sheet", "targets-sheet");
     history.pushState({ ...history.state, targets: true }, "");
     let saved = false;
     window.addEventListener(
       "popstate",
       () => {
         dialog.close();
-        if (saved && !document.querySelector(".session-report"))
-          location.reload();
+        if (!saved) return;
+        if (document.querySelector(".session-report"))
+          return showTargetsSaved();
+        history.replaceState({ ...history.state, targetsSaved: true }, "");
+        location.reload();
       },
       { once: true },
     );
@@ -153,6 +231,21 @@
           review({ method: "POST", body });
         };
         displaySheet(dialog, form);
+        const entries = [...form.querySelectorAll(".targets-entry")];
+        const selected =
+          !options &&
+          entries.find(
+            (entry) => entry.dataset.exercise === link.dataset.targetExercise,
+          );
+        if (selected) {
+          for (const entry of entries) entry.open = entry === selected;
+          selected.querySelector("summary").focus({ preventScroll: true });
+        }
+        const invalid = form.querySelector('.targets-entry [role="alert"]');
+        const expanded = form.querySelector(".targets-entry[open]");
+        if (invalid) invalid.closest("details").querySelector("input").focus();
+        else if (expanded && expanded !== entries[0])
+          expanded.scrollIntoView({ block: "nearest" });
       } catch {
         sheetError(
           dialog,
@@ -162,6 +255,33 @@
     }
     review();
   });
+
+  // Check known sessions before opening a confirmation or submitting a pause.
+  // The server also checks under lock when availability actually changes.
+  document.addEventListener(
+    "click",
+    (event) => {
+      const trigger = event.target.closest(
+        "[data-guard-workout], [data-guard-program]",
+      );
+      if (!trigger) return;
+      for (const dialog of document.querySelectorAll(
+        "dialog[data-active-workout]",
+      )) {
+        if (
+          dialog.dataset.activeWorkout !== trigger.dataset.guardWorkout &&
+          dialog.dataset.activeProgram !== trigger.dataset.guardProgram
+        )
+          continue;
+        event.preventDefault();
+        event.stopPropagation();
+        trigger.focus({ preventScroll: true });
+        dialog.showModal();
+        return;
+      }
+    },
+    true,
+  );
 
   // Keep the submitted page in place for conflicts, including starts from previews.
   document.addEventListener("submit", async (event) => {

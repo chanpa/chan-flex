@@ -55,7 +55,7 @@
                 {% endfor %}
                 <div class="publication-actions">
                     <button class="btn-primary">
-                        Preview all publications
+                        {{ icon("eye",17) }} Preview all publications
                     </button>
                 </div>
             </form>
@@ -71,7 +71,8 @@
                         <a
                             class="btn-ghost inline-flex"
                             href="{% if not library_id %}/programs/{{ program_id }}{% endif %}/workouts/{{ workout_id }}?edit_id={{ option_id }}#exercise-editor"
-                            >Replace {{ exercise_label(name, author) }}</a
+                            >{{ icon("swap",17) }}
+                            {{ "Replace " ~ exercise_label(name, author) }}</a
                         >
                     </li>
                 {% endfor %}

@@ -1,20 +1,19 @@
-<div class="flex items-center gap-3 px-4 sm:px-6 py-4 bg-elevated">
-    <time
-        datetime="{{ item.suggested_return.isoformat() }}"
-        title="{{ item.suggested_return.strftime("%A, %d %b %Y") }}"
-        class="shrink-0 rounded-lg bg-surface border border-theme text-center px-3 py-1"
-    >
-        <span class="block tag text-xs text-[var(--secondary)]"
-            >{{ item.suggested_return.strftime("%b") }}</span
-        >
-        <span class="block display font-bold text-xl leading-tight"
-            >{{ item.suggested_return.day }}</span
-        >
-    </time>
+{% from "components/icon.html" import icon %}
+<div class="rest-advice">
+    {{ icon("moon",18) }}
     <div>
-        <p class="font-bold">
-            Rest until {{ item.suggested_return.strftime("%A") }}
-        </p>
-        <p class="text-sm text-muted">You can start early.</p>
+        <b
+            >Suggested return ·
+            <time
+                datetime="{{ item.suggested_return.isoformat() }}"
+                title="{{ item.suggested_return.strftime("%A, %d %b %Y") }}"
+                >{{ item.suggested_return.strftime("%A, %-d %b") }}</time
+            ></b
+        >
+        <small
+            >{{ program.rest_days }} full
+            {{ "day" if program.rest_days==1 else "days" }} off. You can start
+            early.</small
+        >
     </div>
 </div>

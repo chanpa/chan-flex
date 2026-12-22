@@ -1,5 +1,7 @@
 # Night Shift verification map
 
+See the [updated side-by-side comparisons for #388](verified.md) with the same training history on both sides.
+
 Numbers follow [#358](https://github.com/chanpa/chan-flex/issues/358). Each row summarizes selected test assertions. See [PR checks](https://github.com/chanpa/chan-flex/pull/385/checks) for run results by commit and [story evidence](../coverage/) for additional service, migration and manual checks. The eight acceptance journeys span multiple fixtures and tests.
 
 See the [page parity audit](parity-audit.md) for remaining differences and production-only flows after the port.

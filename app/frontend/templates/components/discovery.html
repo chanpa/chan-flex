@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "components/collections.html" import discover %}
+{% from "components/collections.html" import discover, results %}
+{% from "components/icon.html" import icon %}
 {% block title %}Discover {{ catalog }} — ChanFlex{% endblock %}
 {% block content %}
     {{ discover(catalog,query_suffix if catalog=="Exercises" else "") }}
@@ -17,10 +18,7 @@
             {% endif %}
             <div class="catalog-search">
                 <button type="submit" aria-label="Search">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="10" cy="10" r="7" />
-                        <path d="m15 15 6 6" />
-                    </svg>
+                    {{ icon("search",21) }}
                 </button>
                 <input
                     type="search"
@@ -37,29 +35,21 @@
                 aria-haspopup="dialog"
                 id="open-filters"
             >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
-                    <circle cx="9" cy="7" r="3" />
-                    <circle cx="15" cy="17" r="3" />
-                </svg>
-                Filters <span id="filter-count"></span>
+                {{ icon("filter") }} Filters <span id="filter-count"></span>
             </button>
             {% set clear_url=request.url.path ~ ("?program_id=" ~ filters.program_id|urlencode if filters.program_id else "") %}
             {% if limit and request.query_params.get("limit") %}
                 {% set clear_url=clear_url ~ "?limit=" ~ limit %}
             {% endif %}
             <dialog id="catalog-filters" aria-labelledby="filter-title">
-                <div class="flex items-center justify-between mb-4">
-                    <h1 class="text-2xl font-bold" id="filter-title">
-                        Filter {{ catalog|lower }}
-                    </h1>
+                <div class="preview-head">
+                    <h2 id="filter-title">Filter {{ catalog|lower }}</h2>
                     <button
                         type="button"
                         aria-label="Close"
                         onclick="this.closest('dialog').close()"
-                        class="btn-ghost"
                     >
-                        ×
+                        {{ icon("close") }}
                     </button>
                 </div>
                 <div class="catalog-fields">
@@ -104,35 +94,18 @@
         </div>
     </div>
     <div class="catalog-chips">
+        <template id="remove-filter-icon">{{ icon("close",13) }}</template>
         {% if catalog!="Programs" or filters.active %}
             <a hidden href="{{ clear_url }}"
                 >{{ 'Clear' if exercise else 'Clear filters' }}</a
             >
         {% endif %}
     </div>
-    <div class="catalog-results">
-        <p>
-            <strong>{{ count }}</strong>
-            {{ (catalog[:-1] if count==1 else catalog)|lower }}
-        </p>
-        <div>
-            <button aria-pressed="true" aria-label="Grid view">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                        d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"
-                    />
-                </svg>
-            </button>
-            <button aria-pressed="false" aria-label="List view">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12" />
-                </svg>
-            </button>
-        </div>
-    </div>
+    {{ results(catalog, count) }}
     <div id="catalog">
         {% if not count %}
             <section class="library-empty">
+                {{ icon("search",32) }}
                 <h2>No matches</h2>
                 {% block empty %}{% endblock %}
                 <button
@@ -140,7 +113,7 @@
                     type="button"
                     id="clear-filters"
                 >
-                    Clear filters
+                    Clear filters {{ icon("arrow") }}
                 </button>
             </section>
         {% else %}

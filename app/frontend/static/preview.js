@@ -130,7 +130,7 @@
   dialog.addEventListener("submit", (event) => {
     const form = event.target;
     const link = stack[depth - 1].trigger;
-    if (!form.matches("[data-bookmark]") || link.closest(".library-actions"))
+    if (!form.matches("[data-bookmark]") || link.closest(".library-grid"))
       return;
     event.preventDefault();
     updateBookmark(link, form.action, event.submitter);

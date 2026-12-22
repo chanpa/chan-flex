@@ -49,7 +49,7 @@
                     placeholder="e.g. Twice a week"
                 />
             </label>
-            {{ actions("Preview publication", "/workouts/published" if publication_suffix else "/workouts/" ~ workout.id) }}
+            {{ actions("Preview publication", "/workouts/published" if publication_suffix else "/workouts/" ~ workout.id, "eye") }}
         </form>
     </div>
 {% endblock %}

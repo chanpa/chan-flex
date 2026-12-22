@@ -2,7 +2,11 @@
 
 ## Current browser evidence
 
-`test_mobile_hold_and_cardio` starts cardio to pause a resumed hold, then starts the opposite side to pause cardio.
+`test_use_last_preserves_cardio_timer_and_validates_metres` applies a previous result to a running timer, pauses, corrects the entry and checks that saving removes the pending timer warning from Finish.
+
+`test_running_timer_keeps_focus_when_later_hold_pauses` starts a hold, switches to earlier Cardio with the keyboard and reloads. The running Cardio editor stays selected. Resuming the hold selects it again through reload.
+
+`test_mobile_hold_and_cardio` starts Cardio to pause a resumed hold, then starts the opposite side to pause Cardio. It uses the Timer running button with its clock icon to return to the correct side and checks the 20 px rest countdown after reload. `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks the icon on Record duration and finish before submitting the result.
 
 `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks the timer advances toward a 900-second target while a distance-only occurrence omits the time bar. After reload, reopening and Resume, the training bar links to the running occurrence even when the exercise names match. The mixed mobile session switches between repeated timers, reloads while running, navigates away while paused, then resumes and stops to review the duration.
 

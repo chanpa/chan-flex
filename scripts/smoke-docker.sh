@@ -47,6 +47,7 @@ with httpx.Client(base_url="http://127.0.0.1:8001", headers={"Host":"flex.chanpa
     for asset in (
         "recovery.webp", "gym.webp", "anton.ttf", "anton-license.txt",
         "barlow-latin-500-normal.woff2", "barlow-latin-700-normal.woff2", "barlow-license.txt",
+        "vendor/htmx-2.0.4.min.js", "vendor/sortable-1.15.2.min.js",
         *(f"cover-{i}.webp" for i in range(6)),
     ):
         assert client.get(f"/static/{asset}").raise_for_status().content, asset

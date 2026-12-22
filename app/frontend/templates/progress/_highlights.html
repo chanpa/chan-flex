@@ -1,36 +1,88 @@
+{% from "components/icon.html" import icon %}
+{% from "exercises/_source.html" import exercise_label %}
 {% macro award(record, tab) %}
-    <a href="/sessions/{{ record.session_id }}">
-        <span class="record-gold" aria-hidden="true">★</span>
+    {% set label = {"Weight":"Max weight","Estimated 1RM":"Est. 1RM","Training volume":"Session volume"}.get(record.label, record.label) %}
+    <li>
+        <span class="record-gold">{{ icon("star",20) }}</span>
         <span
-            ><b
-                >{{ record.label if tab == "exercises" else record.exercise_name }}</b
+            ><a href="/sessions/{{ record.session_id }}"
+                >{{ label if tab=="exercises" else exercise_label(record.exercise_name, record.author) }}</a
             >
             <small
-                >{% if tab != "exercises" %}{{ record.label }} ·{% endif %}{{ record.date.strftime('%b %-d, %Y') }}</small
-            ></span
+                >{% if tab!="exercises" %}{{ label ~ " · " }}{% endif %}{{ record.date.strftime("%a, %-d %b %Y" if tab=="exercises" else "%-d %b") }}</small
+            >
+            {% if record.context %}
+                <small>{{ record.context }}</small>
+            {% endif %}</span
         >
-        <span
-            ><b>{{ '%g'|format(record.value) }} {{ record.unit }}</b>
+        <span class="award-value">
+            <b>{{ record.value|format_measure }} {{ record.unit }}</b>
             <small
-                >+{{ '%g'|format(record.improvement) }} {{ record.unit }}</small
-            ></span
+                >+{{ record.improvement|format_measure }}
+                {{ record.unit }}</small
+            >
+        </span>
+        <span class="sr-only"
+            >{{ record.label }} record: {{ record.value|format_measure }}
+            {{ record.unit }}{{ " · " ~ record.context if record.context else "" }}
+            (+{{ record.improvement|format_measure }} {{ record.unit }};
+            previous best {{ record.previous_best|format_measure }}
+            {{ record.unit }})</span
         >
-    </a>
+    </li>
 {% endmacro %}
 {% set heading = "Personal records" if tab == 'exercises' else "Recent records" %}
-<section class="panel progress-awards" aria-label="{{ heading }}">
-    <h2 class="display text-2xl mb-2">{{ heading }}</h2>
-    {% for record in scope_records[:4] %}
-        {{ award(record,tab) }}
+{% set count = scope_records|length %}
+<section
+    class="panel progress-awards"
+    aria-label="{{ heading }}"
+    id="progress-awards"
+    tabindex="-1"
+>
+    <div class="chart-heading">
+        <h2>{{ heading }}</h2>
+        {% if count > 4 %}
+            <button
+                type="button"
+                class="all-records"
+                aria-haspopup="dialog"
+                onclick="document.getElementById('all-records').showModal()"
+            >
+                {{ icon("arrow",17) }} All {{ count }}
+            </button>
+        {% else %}
+            {{ icon("trophy",21) }}
+        {% endif %}
+    </div>
+    {% if count %}
+        {% set first = scope_records|unique(attribute="exercise_id")|list if tab != "exercises" else [] %}
+        <ul
+            aria-label="{{ 'Recent personal records' if tab=='overview' else heading }}"
+        >
+            {% for record in first[:4] %}{{ award(record,tab) }}{% endfor %}
+            {% if first|length < 4 %}
+                {% for record in (scope_records|reject("in", first)|list)[:4-first|length] %}{{ award(record,tab) }}{% endfor %}
+            {% endif %}
+        </ul>
+        {% if count > 4 %}
+            <dialog
+                class="progress-dialog"
+                aria-label="Personal records"
+                id="all-records"
+            >
+                {{ controls.dialog_heading("Personal records") }}
+                <p class="text-faint">
+                    {{ count }} records ·
+                    {{ metric_ui.dates(start_date,end_date) }}
+                </p>
+                <ul>
+                    {% for record in scope_records %}{{ award(record,tab) }}{% endfor %}
+                </ul>
+            </dialog>
+        {% endif %}
     {% else %}
         <p class="text-muted">
             Your first result sets a baseline. Each new best earns a star here.
         </p>
-    {% endfor %}
-    {% if scope_records|length > 4 %}
-        <details>
-            <summary>All {{ scope_records|length }} records</summary>
-            {% for record in scope_records[4:] %}{{ award(record,tab) }}{% endfor %}
-        </details>
     {% endif %}
 </section>

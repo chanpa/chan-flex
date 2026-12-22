@@ -35,7 +35,7 @@ function cue(targetReached) {
 }
 
 function holdClock(elapsed, state, target) {
-  if (state === "ready") return ["Ready", formatDuration(target)];
+  if (state === "ready") return ["Ready", "00:00"];
   if (state === "stopped")
     return ["Stopped", formatDuration(Math.max(0, elapsed))];
   const prefix = state === "paused" ? "Paused · " : "";
@@ -69,7 +69,7 @@ function updateClocks() {
     } else {
       clock.querySelector("span").textContent =
         state[0].toUpperCase() + state.slice(1);
-      clock.querySelector("strong").textContent = formatDuration(elapsed);
+      clock.querySelector("strong").textContent = formatDuration(elapsed).padStart(5, "0");
       const progress = controls.querySelector("progress");
       if (progress) progress.value = elapsed / 1000;
     }
@@ -97,7 +97,7 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
     const row = controls.closest("[data-set-url]");
     const duration = row
       ? row.querySelector("[name=duration_seconds]")
-      : card.querySelector("[data-cardio-url]").elements.duration;
+      : card.querySelector("[data-cardio-url]").elements.seconds;
     if (row) {
       const active = timer?.state === "running" || timer?.state === "paused";
       row.querySelector("[data-set-action]").disabled = active;
@@ -114,8 +114,10 @@ function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
           delete duration.dataset.edited;
           delete duration.dataset.reviewSeconds;
         }
-      } else if (id === stoppedId || !duration.value) {
-        duration.value = formatDuration(timer.elapsed_ms);
+      } else {
+        duration.form.dispatchEvent(new CustomEvent("cardio-stopped", {
+          detail: { seconds: Math.floor(timer.elapsed_ms / 1000), stoppedHere: id === stoppedId },
+        }));
       }
     }
     const buttons = Array.from(
@@ -214,6 +216,8 @@ function initializeTimer(event) {
     controls.dataset.holdTimer ? "hold-completed" : "cardio-completed",
     (event) => {
       controls.hidden = true;
+      delete controls.dataset.state;
+      delete controls.dataset.timerRevision;
       timerCards.delete(id);
       delete timers[id];
     },
@@ -302,7 +306,7 @@ finishForm.addEventListener("submit", (event) => {
   if (pending) return;
   const running = visibleRunningTimer();
   if (running) askAboutTimer(running);
-  else if (window.confirm(finishForm.dataset.review)) void finishWorkout();
+  else void finishWorkout();
 });
 for (const button of finishDialog.querySelectorAll("[data-finish-timer]")) {
   button.addEventListener("click", () =>

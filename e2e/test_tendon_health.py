@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
+from browser_helpers import confirm_finish
 from playwright.async_api import expect
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -31,10 +32,12 @@ async def test_tendon_health(browser, browser_app, width):
     )
     await expect(lifting).to_be_visible()
     await lifting.click()
-    await page.get_by_role("button", name="Finish Workout").last.click()
+    await confirm_finish(page)
     await expect(page.locator("#finish-form")).to_have_count(0)
     await page.goto(base)
-    rest = await page.get_by_text("Rest until").inner_text()
+    rest = page.get_by_text("Suggested return")
+    expected_return = (today + timedelta(days=3)).isoformat()
+    await expect(rest.locator("time")).to_have_attribute("datetime", expected_return)
     await page.goto(base + "/discover/programs/tendon-health")
     await page.get_by_label("Private setup").select_option("bodyweight")
     await expect(page.get_by_role("checkbox", checked=True)).to_have_count(0)
@@ -47,8 +50,17 @@ async def test_tendon_health(browser, browser_app, width):
         "document.documentElement.scrollWidth <= window.innerWidth"
     )
     await page.get_by_role("button", name="Follow Program", exact=True).click()
-    await page.get_by_role("link", name="Upper Body Tendon Conditioning").click()
-    await page.get_by_text("My schedule", exact=True).click()
+    covers = page.locator(".placement-cover")
+    await expect(covers).to_have_count(6)
+    images = await covers.evaluate_all(
+        "nodes => nodes.map(node => getComputedStyle(node).backgroundImage)"
+    )
+    for cover, image in zip((2, 3, 1, 4, 0, 5), images, strict=True):
+        assert f"/static/cover-{cover}.webp" in image
+    await page.get_by_role(
+        "link", name="Reminder for Upper Body Tendon Conditioning"
+    ).click()
+    await expect(page.get_by_text("My schedule", exact=True)).to_be_visible()
     interval = page.get_by_label("Interval size")
     await expect(interval).to_have_value("5")
     await expect(page.get_by_label("First due date")).to_have_value(later)
@@ -68,11 +80,12 @@ async def test_tendon_health(browser, browser_app, width):
     await page.locator("#log-effort").click()
     await page.get_by_role("button", name="Go to set 1, completed").click()
     await expect(card.get_by_text("Saved.")).to_be_visible()
-    await page.get_by_role("button", name="Finish Workout").last.click()
+    await confirm_finish(page)
     await expect(page.locator("#finish-form")).to_have_count(0)
     await page.goto(base)
-    await expect(lifting).to_be_visible()
-    await expect(page.get_by_text("Rest until")).to_have_text(rest)
+    await expect(lifting).to_be_in_viewport()
+    assert (await lifting.bounding_box())["y"] < (await tendon.bounding_box())["y"]
+    await expect(rest.locator("time")).to_have_attribute("datetime", expected_return)
     await page.get_by_text("Upcoming (2)").click()
     await expect(page.get_by_text(f"Due {today + timedelta(days=3)}")).to_be_visible()
     await expect(page.get_by_text(f"Due {later}")).to_be_visible()

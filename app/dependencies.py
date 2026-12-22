@@ -29,6 +29,15 @@ async def get_current_user(
     if not user_id:
         return None
     ur = UserRepository(db)
+    # Dashboard and Library Current already load their Active Sessions.
+    if (
+        request.method == "GET"
+        and request.url.path not in ("/", "/programs", "/exercises/search")
+        and request.headers.get("HX-Request") != "true"
+        and request.query_params.get("count_only") != "true"
+    ):
+        user, request.state.resume_sessions = await ur.get_for_navigation(user_id)
+        return user
     return await ur.get_by_id(user_id)
 
 

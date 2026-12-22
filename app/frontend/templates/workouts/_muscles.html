@@ -1,19 +1,21 @@
 {% if muscle_colors %}
+    {% from "components/icon.html" import icon %}
     <div class="workout-anatomy">
         {% include "components/anatomy_card.html" %}
         {% if workout.positions is defined %}
             {% if workout.options()|length > workout.positions|length %}
                 <p class="text-muted text-sm">Includes all alternatives</p>
             {% endif %}
-        {% elif workout.position_count < workout.exercises|length %}
+        {% elif focus_heading or workout.position_count < workout.exercises|length %}
             <p class="text-muted text-sm">
-                Preferred or first choice at each position
+                Based on your preferred or first exercise at each position.
             </p>
         {% endif %}
         <details>
             <summary class="cursor-pointer font-bold py-3 accent-text">
                 {% if focus_heading %}<strong>Muscle focus</strong>{% endif %}
                 <span>Show names</span><span>Hide names</span>
+                {{ icon("down",15) }}
             </summary>
             <dl>
                 {% for role,names in role_names.items() %}

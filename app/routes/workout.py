@@ -21,13 +21,14 @@ from app.routes.archives import archive_redirect
 from app.routes.library import matches_search
 from app.schemas.workout import WorkoutSubmission
 from app.services import visits
-from app.services.dashboard import DashboardService, workout_facts, rest_advice
+from app.services.dashboard import DashboardService, rest_advice
 from app.services.timezones import local_today
 from app.services.program_status import ProgramStatus
 from app.services.activity_types import Measurement, measurement_display
 from app.services.cardio_targets import TARGET_MEASUREMENTS
+from app.services.catalog_covers import template_snapshot
 from app.services.equipment import SETUP_LABELS
-from app.services.workout_prescriptions import setup_coverage
+from app.services.program_equipment import uncovered_count
 from app.services.next_targets import TargetReview
 from app.services.plan_mutations import (
     InvalidWorkout,
@@ -121,18 +122,22 @@ async def library_workouts(
     if archived:
         return archive_redirect(request, "/workouts/archived")
     archived = request.url.path.endswith("/archived")
-    workouts = await WorkoutRepository(db).library(
-        current_user.id, archived, with_counts=True
-    )
+    repo = WorkoutRepository(db)
+    workouts = await repo.library(current_user.id, archived, with_counts=True)
+    workouts = [
+        item for item in workouts if matches_search(request, item.name, item.notes)
+    ]
+    published_ids = set()
+    if not archived and workouts:
+        published_ids = await repo.published_source_ids(
+            current_user.id, [workout.id for workout in workouts]
+        )
     return render(
         request,
         "workouts/list.html",
         {
-            "workouts": [
-                item
-                for item in workouts
-                if matches_search(request, item.name, item.notes)
-            ],
+            "workouts": workouts,
+            "published_ids": published_ids,
             "archived": archived,
         },
         current_user=current_user,
@@ -215,11 +220,7 @@ async def _render_workout_detail(
                 and w.exercises
             ]
     setup = program.equipment_setup if program else None
-    unmatched = (
-        workout.position_count - setup_coverage([workout])[setup]
-        if setup in SETUP_LABELS
-        else 0
-    )
+    unmatched = uncovered_count(workout, setup) if setup in SETUP_LABELS else 0
     due = []
     suggested_return = None
     if (
@@ -246,7 +247,7 @@ async def _render_workout_detail(
     performed = []
     if workout.position_count < len(workout.exercises):
         performed = await SessionRepository(db).performed_options(
-            current_user.id, workout.id
+            current_user.id, [workout.id]
         )
     history = WorkoutHistory(db)
     exercise_progress = await history.workout_progress(workout, current_user.id)
@@ -266,7 +267,6 @@ async def _render_workout_detail(
             "unmatched": unmatched,
             "setup_label": SETUP_LABELS.get(setup),
             "suggested_return": suggested_return,
-            "workout_facts": workout_facts,
             "latest": await history.latest_result(
                 workout.id, current_user.id, current_user.timezone
             ),
@@ -405,7 +405,7 @@ async def workout_template(
             listing = await publications.public(listing_id)
             token = str(listing.revision)
             copy = await publications.template_copy(listing, token)
-            snapshot = listing.snapshot
+            snapshot = template_snapshot(listing)
     [workout] = published_workouts(snapshot)
     return render(
         request,
@@ -559,10 +559,7 @@ async def next_targets(
             "program": program,
             "path": path,
             "review": review,
-            "strength": await history.target_results(
-                workout, current_user.id, current_user.timezone
-            ),
-            "cardio": await history.workout_cardio_progress(
+            "results": await history.target_results(
                 workout, current_user.id, current_user.timezone
             ),
             "resistance": await resistance_reviews(

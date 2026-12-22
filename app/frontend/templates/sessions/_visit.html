@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 {% if visit and visit.token and (ws is undefined or ws.id==visit.token) %}
     <section class="panel mb-4 visit-banner" aria-label="This visit">
         <p class="tag accent-text">
@@ -12,11 +13,14 @@
         <div class="flex flex-wrap gap-3 mt-3">
             <form method="post" action="/visits/{{ visit.token }}/start">
                 <button class="btn-primary">
+                    {{ icon("repeat" if visit.retry else "play",17) }}
                     {{ "Retry Workout" if visit.retry else "Continue" }}
                 </button>
             </form>
             <form method="post" action="/visits/{{ visit.token }}/end">
-                <button class="btn-ghost">End visit</button>
+                <button class="btn-ghost">
+                    {{ icon("stop",16) }} End visit
+                </button>
             </form>
         </div>
     </section>

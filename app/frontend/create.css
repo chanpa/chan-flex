@@ -1,0 +1,81 @@
+/* Keep the compact disclosure when the browser cannot open a dialog. */
+.create-menu > .menu-panel :is(small, a > svg) { display: none; }
+.create-menu > .menu-panel .choice-entry { min-height: 44px; padding: 8px; gap: 8px; border: 0; }
+.create-menu > .menu-panel .choice-entry > span:first-child { width: auto; height: auto; background: none; }
+.create-menu > .menu-panel strong { font-size: 15px; }
+.create-menu summary::-webkit-details-marker { display: none; }
+
+/* Shared by Create, schedule, reminder and Progress dialogs. */
+html:has(.choice-sheet[open], .progress-dialog[open]) { overflow: hidden; }
+.choice-sheet, .progress-dialog {
+    margin: auto;
+    width: 520px;
+    max-width: 94vw;
+    max-height: 88dvh;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--scroll) transparent;
+    scrollbar-width: thin;
+    color: var(--ink);
+    background: linear-gradient(140deg, #ffffff04, transparent 70%), var(--card);
+    box-shadow: inset 0 0 0 1px var(--panel-border), var(--panel-shadow);
+    border-radius: 17px;
+    font: 500 16px Barlow, sans-serif;
+    overflow-wrap: anywhere;
+}
+.choice-sheet::backdrop, .progress-dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(5px); }
+.choice-sheet > div, .progress-dialog { padding: 26px; }
+.choice-heading, .choice-entry { display: flex; align-items: center; gap: 16px; }
+.choice-heading { justify-content: space-between; margin-bottom: 16px; }
+.choice-heading h2 { font: 700 26px/1.15 Barlow, sans-serif; letter-spacing: -.035em; }
+.choice-heading button, .choice-entry > span:first-child {
+    display: grid;
+    place-items: center;
+    background: var(--soft);
+    flex: none;
+}
+.choice-heading button {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    cursor: pointer;
+}
+.choice-entry {
+    width: 100%;
+    padding: 12px 0;
+    min-height: 74px;
+    text-align: left;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.choice-entry:last-child { padding-bottom: 0; min-height: 62px; }
+.choice-entry > span:first-child {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    color: var(--accent);
+}
+.choice-entry strong { font-size: 17px; }
+.choice-entry small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.choice-entry > svg { margin-left: auto; }
+.choice-heading button:hover, .choice-entry:hover { color: var(--accent); }
+@media (width <= 1050px) {
+    .choice-sheet > div, .progress-dialog { padding: 20px; }
+}
+@media (width <= 780px) {
+    .choice-sheet > div, .progress-dialog { padding: 18px; }
+    .choice-heading button { width: 42px; height: 42px; }
+    .choice-entry { gap: 11px; }
+}
+@media (width <= 365px) {
+    .choice-sheet > div, .progress-dialog { padding: 14px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .choice-sheet[open], .progress-dialog[open] { animation: choice-appear .24s ease-out; }
+    @keyframes choice-appear {
+        from { opacity: .55; transform: translateY(4px); }
+    }
+    .choice-entry > svg { transition: transform .2s; }
+    .choice-entry:hover > svg { transform: translateX(3px); }
+}

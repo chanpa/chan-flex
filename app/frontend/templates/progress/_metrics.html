@@ -1,0 +1,135 @@
+{% from "components/icon.html" import icon %}
+{%
+    set icons = {
+    "sessions":"cal","duration":"clock","time":"clock","volume":"lift","records":"trophy","sets":"sets","reps":"repeat","weight":"lift","e1rm":"target","cardio_duration":"pulse","cardio_distance":"Discover","cardio_calories":"flame","distance":"Discover","calories":"flame","pace":"timer","longest":"timer","hold_time":"clock","hold_sets":"sets","heaviest":"lift","at_target":"target","heart_rate":"pulse"
+    }
+%}
+{% macro glyph(key, size=18) %}
+    {{ icon("pulse" if key == "duration" and is_cardio else icons.get(key,"Progress"), size) }}
+{% endmacro %}
+
+{% macro count(value, unit) -%}
+    {% set displayed_unit = unit[:-1] if value|abs == 1 and unit in ['sessions','records','minutes','sets','reps','seconds','efforts'] else unit %}
+    {{- value|format_measure(4 if unit == "km" else 2) }}
+    {{ displayed_unit -}}
+{%- endmacro %}
+
+{% macro value_text(key, value, compact=false) -%}
+    {% if value is none %}
+        Not available
+    {% elif key == 'cardio_duration' %}
+        {{ value|format_elapsed if compact else value|format_duration }}
+    {% elif key == "duration" %}
+        {% set seconds = (value * 60)|round|int %}
+        {% if compact %}
+            {{ seconds|format_elapsed }}
+        {% elif seconds % 60 %}
+            {{ seconds|format_duration }}
+        {% else %}
+            {{ count(seconds // 60, "minutes") }}
+        {% endif %}
+    {% elif compact and key in ["sessions","records","sets","reps"] %}
+        {{ value|format_measure }}
+    {% else %}
+        {{ count(value, units[key]) }}
+    {% endif %}
+{%- endmacro %}
+{% set units = {"sessions":"sessions","records":"records","duration":"minutes","volume":"kg","cardio_duration":"seconds","cardio_distance":"km","cardio_calories":"kcal","hold_time":"seconds","sets":"sets","reps":"reps"} %}
+
+{% macro sparkline(points) %}
+    {% if points %}
+        <svg
+            aria-hidden="true"
+            class="progress-sparkline"
+            viewBox="-3 -3 74 30"
+        >
+            <path
+                d="{% for point in points %}{% if point %}{{ 'M' if loop.first or not loop.previtem else 'L' }}{{ point[0] }},{{ point[1] }}{% endif %}{% endfor %}"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            />
+            {% if points[-1] %}
+                <circle
+                    cx="68"
+                    cy="{{ points[-1][1] }}"
+                    r="2.6"
+                    fill="currentColor"
+                />
+            {% endif %}
+        </svg>
+    {% endif %}
+{% endmacro %}
+
+{% macro card(key, label, value, stat=none, target=none, enabled=true, change=none) %}
+    <article
+        class="progress-metric"
+        aria-label="{{ stat.label if stat else label }}"
+    >
+        <div class="metric-label">{{ glyph(key) }}{{ label }}</div>
+        {% if enabled %}
+            <button
+                type="button"
+                {% if target %}
+                    data-jump="{{ target }}"
+                {% else %}
+                    data-measure="{{ key }}"
+                    aria-pressed="{{ 'true' if metric == key else 'false' }}"
+                {% endif %}
+                aria-label="{{ label }} · {{ value|trim }}"
+            >
+                {{ value }}
+            </button>
+        {% else %}
+            <strong>{{ value }}</strong>
+        {% endif %}
+        {% if stat %}
+            {{ sparkline(sparklines.get(key)) }}
+            {% set change = stat.change_percent %}
+        {% endif %}
+        {% if change is not none or (stat and stat.change is not none) %}
+            {% set delta = change if change is not none else stat.change %}
+            <span
+                class="metric-delta {{ 'positive' if delta>0 }}"
+                {% if stat %}title="{{ 'Previous period · ' ~ value_text(key, stat.previous)|trim }}"{% endif %}
+            >
+                {% if delta==0 %}No change{% else %}{{ "+" if delta>0 else "−" }}{% if change is not none %}{{ delta|abs|format_measure(1) }}%{% else %}{{ value_text(key, delta|abs, true)|trim }}{% endif %}{% endif %}
+            </span>
+            {% if stat %}
+                <span class="sr-only">
+                    {{ value_text(key, stat.value) }} ·
+                    {{ "+" if stat.change > 0 else "−" if stat.change < 0 else "" }}{{ value_text(key, stat.change|abs)|trim }}
+                    vs. {{ value_text(key, stat.previous) }} in the previous
+                    period.
+                </span>
+            {% endif %}
+        {% endif %}
+    </article>
+{% endmacro %}
+
+{% macro overview_cards(items, title) %}
+    <section class="metric-grid" aria-label="{{ title }}">
+        {% for item in items %}
+            {{ card(item.key, labels[item.key], value_text(item.key, item.value, true), stat=item, enabled=item.key in metric_options and has_matches) }}
+        {% endfor %}
+    </section>
+{% endmacro %}
+{% set labels = {"sessions":"Sessions","duration":"Training time","volume":"Volume","records":"Personal records","cardio_duration":"Cardio time","cardio_distance":"Distance","cardio_calories":"Calories"} %}
+
+{% macro dates(start, end) -%}
+    {{ start.strftime('%-d %b %Y' if start.year != end.year else '%-d %b') }}
+    – {{ end.strftime('%-d %b %Y') }}
+{%- endmacro %}
+
+{% macro comparison() %}
+    {% if comparisons_available and has_matches %}
+        <p class="progress-compare">
+            {{ icon('calendarRange',16) }}{{ dates(start_date,end_date) }}<span
+                >vs.
+                {{ dates(comparison_start_date,comparison_end_date) }}</span
+            >
+        </p>
+    {% endif %}
+{% endmacro %}

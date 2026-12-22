@@ -1,43 +1,65 @@
+{% from "components/icon.html" import icon %}
+{% from "components/choice_sheet.html" import sheet_heading %}
 {% set target = "/programs/" ~ program.id ~ "/schedule?return_to=" ~ request.url.path %}
 <dialog
-    class="panel home-schedule"
+    class="choice-sheet weekly-schedule"
     id="schedule-{{ program.id }}"
     aria-labelledby="schedule-name-{{ program.id }}"
+    closedby="any"
 >
-    <form method="dialog" class="flex items-center justify-between gap-2">
-        <h3 class="font-bold text-xl" id="schedule-name-{{ program.id }}">
-            {{ "Assign training days" if detail_sheet else "Weekly schedule" }}
-        </h3>
-        <button class="btn-ghost">Close</button>
-    </form>
-    <p class="text-faint mb-3" data-plan-name>
-        {% if detail_sheet %}
-            Choose your usual training days or leave them flexible. Only you can
-            see this schedule. You can always start a different Workout.
-        {% endif %}
-    </p>
-    <form action="{{ target }}" method="post">
-        {% for day in weekdays %}
-            <label
-                >{{ day }}
-                <select class="select-field min-w-0" name="{{ day }}">
-                    <option value="">Flexible</option>
-                    {% for workout in regular %}
-                        <option
-                            value="{{ workout.id }}"
-                            {% if program.schedule and program.schedule.get(day) == workout.id %}selected{% endif %}
-                        >
-                            {{ workout.name }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </label>
-        {% endfor %}
-        <button class="btn-primary w-full mt-3">Save schedule</button>
-    </form>
-    {% if program.schedule %}
+    <div>
+        {{ sheet_heading("schedule-name-" ~ program.id, "Assign training days" if detail_sheet else "Weekly schedule") }}
+        <p class="schedule-description">
+            {% if detail_sheet %}
+                Only you can see this schedule.
+            {% else %}
+                Assign regular workouts for {{ program.name }}.
+            {% endif %}
+            Leave a day flexible to use the next workout in rotation.
+        </p>
         <form action="{{ target }}" method="post">
-            <button class="btn-ghost w-full mt-2">Clear schedule</button>
+            <div class="schedule-days">
+                {% for day in weekdays %}
+                    <label>
+                        <span aria-hidden="true">{{ day[:3] }}</span>
+                        <select name="{{ day }}" aria-label="{{ day }}">
+                            <option value="">Flexible</option>
+                            {% for workout in regular %}
+                                <option
+                                    value="{{ workout.id }}"
+                                    {% if program.schedule and program.schedule.get(day) == workout.id %}selected{% endif %}
+                                >
+                                    {{ workout.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endfor %}
+            </div>
+            <div class="schedule-actions">
+                {% if program.schedule %}
+                    <button
+                        class="schedule-link"
+                        form="clear-schedule-{{ program.id }}"
+                    >
+                        Clear schedule
+                    </button>
+                {% else %}
+                    <button type="reset" class="schedule-link">
+                        Clear week
+                    </button>
+                {% endif %}
+                <button class="btn-primary">
+                    {{ icon("check",18) }} Save schedule
+                </button>
+            </div>
         </form>
-    {% endif %}
+        {% if program.schedule %}
+            <form
+                id="clear-schedule-{{ program.id }}"
+                action="{{ target }}"
+                method="post"
+            ></form>
+        {% endif %}
+    </div>
 </dialog>

@@ -1,26 +1,31 @@
 {% extends "base.html" %}
+{% from "components/icon.html" import icon %}
 {% block title %}Active Sessions — ChanFlex{% endblock %}
 
 {% block content %}
     <section class="panel mx-auto max-w-xl" data-start-conflict>
         <div class="mb-6">
             <h1 class="display font-bold text-3xl uppercase mb-2">
-                Resume an Active Session
+                Workout in progress
             </h1>
             <p class="text-muted">
-                Finish or abandon your active sessions before starting another
-                workout.
+                Finish or discard
+                {{ sessions[0].display_workout_name if sessions|length == 1 else "your active sessions" }}
+                before starting another workout.
             </p>
         </div>
         <ul class="space-y-2">
             {% for session in sessions %}
                 <li>
                     <a class="btn-primary" href="/sessions/{{ session.id }}">
-                        Resume {{ session.display_workout_name }}
+                        {{ icon("play",17) }} Resume
+                        {{ session.display_workout_name }}
                     </a>
                 </li>
             {% endfor %}
         </ul>
-        <a class="progress-link inline-block mt-4" href="/">Dashboard</a>
+        <a class="progress-link inline-block mt-4" href="/"
+            >{{ icon("back",17) }} Dashboard</a
+        >
     </section>
 {% endblock %}

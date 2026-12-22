@@ -1,11 +1,11 @@
 {% extends "components/discovery.html" %}
-{% from "components/catalog_card.html" import card with context %}
+{% from "components/catalog_card.html" import card, workout_label, workout_summary with context %}
 {% set catalog="Workouts" %}
 {% set count=workouts|length %}
 {% block fields %}
     <label
         >Source<select class="input-field block" name="source">
-            <option value="">All sources</option>
+            <option value="">All</option>
             {% for value in ['official','community'] %}
                 <option
                     value="{{ value }}"
@@ -18,7 +18,7 @@
     >
     <label
         >Equipment setup<select class="input-field block" name="setup">
-            <option value="">Any setup</option>
+            <option value="">All</option>
             {% for key,label in setups.items() %}
                 <option
                     value="{{ key }}"
@@ -33,13 +33,8 @@
 {% block cards %}
     {% for listing in workouts %}
         {% set workout=published_workouts(listing.snapshot)[0] %}
-        {% call card(listing,workout.name,"Community" if listing.author_id else "Official",listing.snapshot.display_name,suffix,cover=workout.cover) %}
-            {% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
-            <p>
-                {{ workout.positions|length }}
-                {{ "Exercise" if workout.positions|length==1 else "Exercises" }}
-            </p>
-        {% endcall %}
+        {% set label=workout_label(listing,workout) %}
+        {{ card(listing,workout.name,"Community" if listing.author_id else "Official",listing.snapshot.display_name,suffix,label,workout_summary(workout)) }}
     {% endfor %}
 {% endblock %}
 

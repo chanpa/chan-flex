@@ -2,13 +2,25 @@
 
 ## Current browser evidence
 
-`test_progress_controls_and_scoped_records` opens the Workout picker, checks empty search results, restores keyboard focus after Escape, switches chart measure and verifies a recent record opens the qualifying attempt’s URL.
+`test_phone_workout_chart_with_eleven_attempts` checks an eleven-attempt plot at 320 px. Every scale label fits beside its grid line, visible dates fit inside the chart and selecting the last measure with Enter keeps the chart in view and focus on that button. The Program filter retains its accessible name in the compact layout.
 
-#383 covers PROGRESS-05, PROGRESS-08 and PROGRESS-09. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` checks the recorded 17:00 and zero calories, opens a Finished Session, uses Show all to verify the recorded 1.25 km and returns to the same selected attempt, range and measure at 390 and 1280 pixels.
+`test_progress_steps_through_filtered_attempts` checks both ends of a custom range and the link to the exact Finished Session at 390 and 1280 px. Keyboard selection, reload, Close selection and browser Back preserve the filtered history.
 
-`e2e/test_progress_workout_journey.py` checks strength metric switching and legacy prescription changes. `e2e/test_cardio_plan_progress.py` switches to Cardio duration on mobile, checks elapsed time and a missing value in the table, and opens the Finished Session from its chart point (also PROGRESS-08–09).
+`test_progress_all_history_preserves_subject` keeps the selected Workout when leaving an empty date range.
+
+`test_progress_controls_and_scoped_records` opens the Workout picker, checks empty search results, restores keyboard focus after Escape, switches chart measure and checks the recent record’s link to a qualifying attempt.
+
+`test_cardio_workout_and_program_progress_filters_and_drills_into_session` checks 17 minutes and 0 kcal in Recorded totals. Show table distinguishes the 17-minute effort from the 60-minute Session and an unknown value. The chart opens a Finished Session with 1.25 km visible after Show all. Back restores the selected attempt, range and measure at 390 and 1280 px.
+
+`test_workout_progress_switches_metric_and_links_finished_attempts` opens a 682 kg history entry, checks the table, Session link and changed prescription notice, then switches to Sets and opens Show table to verify three sets.
 
 ## Other evidence and remaining checks
+
+`test_short_sessions_keep_elapsed_time_and_fractional_loads_until_display` checks the Workout chart and table both show 0:45. Two equal days show no change and together display 2 min and 0.25 kg.
+
+`test_plan_progress_without_history` checks the creation prompt with no plans and the first choice by name with two unused plans.
+
+`test_plan_progress_opens_on_my_latest_qualifying_session` opens Workouts with no filters and finds the chart for an archived Workout with three qualifying attempts. The picker puts the older Workout second and the unused one last. An Active Session, an incomplete set and another person’s finish have no effect. An explicit link still opens the unused Workout.
 
 `test_progress_distinguishes_repeated_placements` verifies separate position numbers for identically named Workouts. The prescription checks below continue to use original attempts.
 

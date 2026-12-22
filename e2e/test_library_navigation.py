@@ -1,3 +1,6 @@
+import asyncio
+from datetime import timedelta
+
 import pytest
 from browser_helpers import open_section, signed_in_page
 from playwright.async_api import expect
@@ -9,7 +12,7 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 async def check_collection_tabs(tabs, width):
     active = tabs.locator('[aria-current="page"]')
     await expect(active).to_be_in_viewport(ratio=1)
-    await expect(active).to_have_css("border-bottom-width", "2px")
+    await expect(active).to_have_css("border-bottom-width", "3px")
     await expect(active).to_have_css("background-color", "rgba(0, 0, 0, 0)")
     assert await active.evaluate(
         "link => getComputedStyle(link).borderBottomColor === getComputedStyle(link).color"
@@ -47,17 +50,36 @@ async def test_official_program_discovery_from_programs(
     await open_section(page, width, "Library")
     destinations = page.get_by_role("navigation", name="Library destinations")
     await expect(destinations.locator('[aria-current="page"]')).to_have_text("Current")
-    await page.get_by_text("Create", exact=True).click()
-    links = page.locator("main details[open]").get_by_role("link")
-    await expect(links).to_have_text(["New Program", "New Workout", "New Exercise"])
-    for link in await links.all():
-        await expect(link).to_have_css("text-align", "left")
-        await expect(link).to_have_css("border-width", "0px")
-    await expect(links.nth(1)).to_have_attribute("href", "/workouts/new")
-    await expect(page.get_by_role("link", name="New Exercise")).to_have_attribute(
-        "href", "/exercises/new"
+    create = page.get_by_text("Create", exact=True)
+    await expect(create).to_have_css("background-color", "rgb(198, 250, 72)")
+    await create.click()
+    dialog = page.get_by_role("dialog", name="Create")
+    await expect(dialog).to_be_in_viewport(ratio=1)
+    assert await dialog.evaluate(
+        """dialog => {
+            const rect = dialog.getBoundingClientRect();
+            return dialog.matches(':modal') &&
+                Math.abs(rect.left + rect.width / 2 - document.body.clientWidth / 2) <= 1;
+        }"""
     )
-    await page.get_by_role("link", name="New Program").click()
+    links = dialog.get_by_role("link")
+    await expect(links).to_have_count(3)
+    for index, (item, purpose) in enumerate(
+        (
+            ("Program", "Build a training plan"),
+            ("Workout", "Choose exercises and set targets"),
+            ("Exercise", "Create a private exercise"),
+        )
+    ):
+        link = links.nth(index)
+        await expect(link).to_have_accessible_name(f"New {item}")
+        await expect(link).to_have_accessible_description(purpose)
+        await expect(link.get_by_text(purpose)).to_be_visible()
+        await expect(link).to_have_attribute("href", f"/{item.lower()}s/new")
+        await expect(link.locator('svg[aria-hidden="true"]:visible')).to_have_count(2)
+        await expect(link).to_have_css("text-align", "left")
+        await expect(link).to_have_css("border-top-width", "1px")
+    await dialog.get_by_role("link", name="New Program").click()
     await expect(page).to_have_url(f"{base_url}/programs/new")
     await page.go_back()
     await page.reload()
@@ -81,7 +103,7 @@ async def test_official_program_discovery_from_programs(
         await check_collection_tabs(destinations, width)
         if label in ("Programs", "Workouts", "Exercises"):
             await expect(
-                page.get_by_role("link", name=f"+ New {label[:-1]}", exact=True)
+                page.get_by_role("link", name=f"New {label[:-1]}", exact=True)
             ).to_have_attribute("href", f"/{label.lower()}/new")
             views = page.get_by_role("navigation", name=f"{label[:-1]} filter")
             await expect(views.get_by_role("link")).to_have_text(
@@ -99,7 +121,7 @@ async def test_official_program_discovery_from_programs(
                 await expect(selected).to_have_text(view)
                 await expect(selected).to_be_in_viewport(ratio=1)
                 await expect(selected).to_have_css("border-bottom-width", "0px")
-                await expect(selected).to_have_css("font-weight", "600")
+                await expect(selected).to_have_css("font-weight", "700")
                 assert await selected.evaluate(
                     """link => {
                                 const track = getComputedStyle(link.parentElement);
@@ -152,7 +174,7 @@ async def test_official_program_discovery_from_programs(
             "Programs"
         )
     else:
-        await expect(page.get_by_text("No programs yet")).to_be_visible()
+        await expect(page.get_by_text("Choose a program")).to_be_visible()
     await open_section(page, width, "Discover")
     await expect(page).to_have_url(f"{base_url}/discover/programs")
     catalogs = page.get_by_role("navigation", name="Discover destinations")
@@ -179,7 +201,7 @@ async def test_official_program_discovery_from_programs(
         await expect(catalogs.locator('[aria-current="page"]')).to_have_text(
             f"{entity}s"
         )
-        action = page.get_by_role("link", name=f"+ New {entity}", exact=True)
+        action = page.get_by_role("link", name=f"New {entity}", exact=True)
         await expect(action).to_be_visible()
         await expect(action).to_have_attribute("href", f"/{entity.lower()}s/new")
         await page.evaluate("document.fonts.ready")
@@ -279,7 +301,7 @@ async def test_official_program_discovery_from_programs(
     await expect(
         page.get_by_role("heading", level=1, name="Upper / Lower")
     ).to_be_visible()
-    await page.get_by_role("button", name="Remove from Saved").click()
+    await preview.get_by_role("button", name="Remove from Saved").click()
     await expect(page.get_by_role("button", name="Save Program")).to_be_visible()
     await page.get_by_role("link", name="Saved", exact=True).click()
     await expect(page.get_by_text("No saved Programs yet.")).to_be_visible()
@@ -287,7 +309,7 @@ async def test_official_program_discovery_from_programs(
     await expect(page.get_by_role("searchbox")).to_be_visible()
     await page.goto(f"{base_url}/programs")
     if account == "new":
-        await expect(page.get_by_text("No programs yet")).to_be_visible()
+        await expect(page.get_by_text("Choose a program")).to_be_visible()
         response = await page.goto(f"{base_url}/programs/{browser_app['program_id']}")
         assert response is not None and response.status == 404
 
@@ -360,6 +382,33 @@ async def test_all_library_views_keep_search_and_fit(browser, browser_app):
             )
 
 
+@pytest.mark.parametrize("path", ["/programs/mine", "/discover/programs"])
+async def test_collection_card_hover_and_list_art(browser, browser_app, path):
+    page = await signed_in_page(browser, browser_app, 1280)
+    await page.goto(browser_app["base_url"] + path)
+    card = page.locator("article").first
+    art = card.locator(".tile-art")
+    await expect(art).to_be_visible()
+    background = await art.evaluate("node => getComputedStyle(node).backgroundImage")
+    assert "url(" in background
+    await page.emulate_media(reduced_motion="no-preference")
+    await card.hover()
+    await expect(card).to_have_css("transform", "matrix(1, 0, 0, 1, 0, -2)")
+    accent = await card.locator(".tile-copy small").evaluate(
+        "node => getComputedStyle(node).color"
+    )
+    await expect(card.get_by_role("heading")).to_have_css("color", accent)
+    await expect(card.locator(".tile-launch")).to_have_css("color", accent)
+    await page.emulate_media(reduced_motion="reduce")
+    await expect(card).to_have_css("transform", "none")
+    await page.get_by_role("button", name="List view").click()
+    await expect(art).to_be_visible()
+    await expect(art).to_have_css("background-image", background)
+    image = await art.bounding_box()
+    heading = await card.get_by_role("heading").bounding_box()
+    assert image["x"] + image["width"] <= heading["x"]
+
+
 async def test_library_layout_and_saved_search(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     base = browser_app["base_url"]
@@ -386,26 +435,43 @@ async def test_library_layout_and_saved_search(browser, browser_app):
     )
     await page.get_by_role("button", name="Grid view").click()
     await expect(compact).to_have_attribute("aria-pressed", "false")
+    await page.get_by_role("button", name="Remove bookmark for Beginner 5×5").click()
+    await expect(page).to_have_url(f"{base}/programs/saved?search=Beginner")
+    await expect(page.get_by_role("status")).to_have_text("0 programs")
+    await expect(page.get_by_role("searchbox")).to_have_value("Beginner")
 
 
 @pytest.mark.parametrize("width", [320, 390, 1280])
-async def test_library_tabs_stay_put_with_long_names(browser, browser_app, width):
+async def test_library_tabs_stay_put_with_long_names(
+    browser, browser_app, browser_now, width
+):
     page = await signed_in_page(browser, browser_app, width, height=568)
     base = browser_app["base_url"]
     await page.goto(f"{base}/programs/new")
     name = "Long" * 23 + str(width)
     await page.get_by_label("Program Name").fill(name)
     await page.get_by_role("button", name="Create Program").click()
-    await page.get_by_role("link", name="Add Workout").first.wait_for()
+    await page.get_by_role("link", name="New workout").first.wait_for()
     await expect(page.get_by_role("heading", name=name)).to_be_visible()
+    await page.clock.set_fixed_time(browser_now + timedelta(hours=1))
     await page.goto(f"{base}/programs")
     tabs = page.get_by_role("navigation", name="Library destinations")
     await page.evaluate("document.fonts.ready")
     initial = await tabs.bounding_box()
+    # A slow results script must not delay the Resume timer and shift the tabs.
+    pending = asyncio.Queue()
+    await page.route("**/static/results.js?*", pending.put_nowait)
     for label in ("Programs", "Workouts", "Exercises"):
         await tabs.get_by_role("link", name=label).press("Enter")
-        await expect(tabs.locator('[aria-current="page"]')).to_have_text(label)
-        await page.evaluate("document.fonts.ready")
+        script = await asyncio.wait_for(pending.get(), timeout=10)
+        try:
+            await expect(tabs.locator('[aria-current="page"]')).to_have_text(label)
+            await page.evaluate("document.fonts.ready")
+            assert (await tabs.bounding_box())["y"] == initial["y"]
+            await expect(page.locator(".resume time")).to_have_text("01:00:00")
+        finally:
+            await script.continue_()
+        await page.wait_for_load_state("domcontentloaded")
         assert (await tabs.bounding_box())["y"] == initial["y"]
         if label == "Programs":
             await expect(page.get_by_role("link", name=name)).to_be_visible()

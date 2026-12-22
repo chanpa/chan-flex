@@ -1,6 +1,10 @@
+{% from "components/icon.html" import icon %}
 {% macro heading(kind, title, description) %}
     <header class="mb-6 sm:mb-8 wrap-anywhere">
-        <p class="tag text-sm accent-text mb-2">{{ kind }} · Community</p>
+        <p class="publication-kind tag accent-text mb-2">
+            {{ icon({"Program":"book", "Workout":"lift", "Exercise":"pulse"}[kind],16) }}
+            {{ kind ~ " · Community" }}
+        </p>
         <h1
             class="display font-extrabold text-3xl sm:text-5xl uppercase leading-tight"
         >
@@ -10,9 +14,11 @@
     </header>
 {% endmacro %}
 
-{% macro actions(label, cancel) %}
+{% macro actions(label, cancel, symbol="check") %}
     <div class="publication-actions">
-        <button type="submit" class="btn-primary">{{ label }}</button>
+        <button type="submit" class="btn-primary">
+            {{ icon(symbol,17) }} {{ label }}
+        </button>
         <a class="btn-ghost" href="{{ cancel }}">Cancel</a>
     </div>
 {% endmacro %}

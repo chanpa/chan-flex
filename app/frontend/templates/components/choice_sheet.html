@@ -1,0 +1,68 @@
+{% from "components/icon.html" import icon %}
+
+{% macro sheet_heading(id, title) %}
+    <form method="dialog" class="choice-heading">
+        <h2 id="{{ id }}">{{ title }}</h2>
+        <button aria-label="Close">{{ icon("close") }}</button>
+    </form>
+{% endmacro %}
+
+{% macro confirm_action(id, title, action, label) %}
+    <dialog
+        class="choice-sheet run-dialog"
+        id="{{ id }}"
+        aria-labelledby="{{ id }}-title"
+    >
+        <div>
+            {{ sheet_heading(id ~ "-title",title) }}
+            <p>{{ caller() }}</p>
+            <form method="post" action="{{ action }}" class="run-actions">
+                <button class="btn-ghost" type="submit" formmethod="dialog">
+                    Cancel
+                </button>
+                <button class="btn-primary" type="submit">{{ label }}</button>
+            </form>
+        </div>
+    </dialog>
+{% endmacro %}
+
+{% macro reminder_dialog(id, title, description) %}
+    <dialog class="choice-sheet reminder-sheet" aria-labelledby="{{ id }}">
+        <div>
+            {{ sheet_heading(id, title) }}
+            <p class="schedule-description">{{ description }}</p>
+        </div>
+    </dialog>
+{% endmacro %}
+
+{% macro enhance_reminders() %}
+    <script>
+        for (const dialog of document.querySelectorAll(
+            "details > .reminder-sheet",
+        )) {
+            if (!dialog.showModal) continue;
+            const menu = dialog.parentElement;
+            const trigger = menu.querySelector("summary");
+            trigger.setAttribute("aria-haspopup", "dialog");
+            // The same controls work inside the disclosure without JavaScript.
+            dialog.firstElementChild.append(
+                menu.querySelector("[data-reminder-controls]"),
+            );
+            document.body.append(dialog);
+            menu.addEventListener("toggle", () => {
+                if (menu.open && !dialog.open) {
+                    dialog.showModal();
+                    dialog.scrollTop = 0;
+                }
+            });
+            dialog.addEventListener("click", (event) => {
+                if (event.target === dialog) dialog.close();
+            });
+            dialog.addEventListener("close", () => {
+                if (dialog.open) return;
+                menu.open = false;
+                trigger.focus({ preventScroll: true });
+            });
+        }
+    </script>
+{% endmacro %}

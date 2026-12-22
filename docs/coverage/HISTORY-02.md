@@ -2,13 +2,21 @@
 
 ## Current browser evidence
 
+`test_session_filters_and_later_record` checks that the first Exercise and a later personal record open automatically while the intervening Exercise stays collapsed.
+
 `test_review_next_targets` opens review from a Finished Session in Chromium.
 
-`test_active_session_completions_move_to_bottom_and_preserve_order` checks saved order with incomplete and fully completed sessions. `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks strength-only, mixed and cardio-only summaries, recorded zero calories, and omitted unrecorded totals. `test_contextual_progress_shortcuts_and_return_navigation` opens Exercise Progress from a Finished Session and returns. The PROGRESS-11 journey checks that only the winning occurrence has a personal-record indicator when two efforts share one Exercise.
+`test_active_session_completions_move_to_bottom_and_preserve_order` checks saved order with incomplete and fully completed sessions. `test_contextual_progress_shortcuts_and_return_navigation` opens Exercise Progress from a Finished Session and returns. `test_cardio_milestone_across_exercise_overview_and_finished_session` checks one list of personal records with the winning 100 m time and improvement over the previous best.
 
-`e2e/test_application_journeys.py::test_filter_session_history_and_return` checks 682 kg from 62 kg × 11, a visible set note at 390 px, collapsing results and reopening with Enter. Chromium comparisons at 390 and 1280 px in both themes show the cover, grouped totals and disclosures. The same browser test checks Show all after collapse, the +202 kg previous-attempt delta, Next time and the Workout progress link. Records also stay with the earning Exercise. `test_session_history_links_summaries_deletion_and_empty_state` checks Workout complete and Done immediately after Finish and verifies Done disappears on reopening.
+`test_mobile_mixed_session_records_repeated_cardio_and_strength` checks strength-only, mixed and Cardio-only summaries. In the longer mixed Session, the first Exercise starts expanded and the last starts collapsed. The test checks skipped results. After Show all it verifies the corrected pace, 297.5 kg, 16 minutes, 1.5 km and 0 kcal. The Cardio-only summary omits unrecorded distance and calories.
+
+`test_filter_session_history_and_return` checks 682 kg, a visible total of 11 reps below the Exercises, a +202 kg comparison with the previous attempt, Next time and the Workout progress link at 390 px. Both Exercises in this short Session start expanded. The test hides a visible set note with Enter, restores it with Show all and reopens the individual result by keyboard. `test_session_history_links_summaries_deletion_and_empty_state` checks the 400 kg summary, Workout complete and the Done link to Dashboard. Reopening retains the result and omits the Done link.
 
 ## Other evidence and remaining checks
+
+`test_report_skips_empty_finishes` compares the latest qualifying attempt to the prior one across an empty finish. It verifies a gain of 100 kg and shows 52 minutes 44 seconds less training as −53 min.
+
+`test_finished_session_summary_uses_recorded_values_on_completed_sets` checks a duration of 1:00:00, completed sets, total reps and volume. Missing volume stays hidden while zero and fractional kilograms remain visible. `test_finished_session_distinguishes_recorded_zero_from_missing_values` checks per-Exercise comparisons and the separate display of zero and missing weight or reps.
 
 `tests/test_next_targets.py::test_mixed_targets_stay_on_one_placement` checks Program guidance, atomic rejection of incomplete cardio targets and confirmation for one placement. The active and finished prescription, Library source and second placement keep 500 m while the next start shows 525 m. Archived targets reject reads and writes.
 

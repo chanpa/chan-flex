@@ -1,5 +1,7 @@
-{% macro target_label(item) -%}
+{% macro target_label(item,compact=false) -%}
     {{ item.seconds or item.reps }}
-    {{ "seconds" if item.seconds else ("rep" if item.reps == 1 else "reps") }}{{ " · " ~ item.load_kg ~ " kg" if item.load_kg is defined and item.load_kg is not none else "" }}
-    · {{ item.side | default("together") | title }}
+    {{ "seconds" if item.seconds else ("rep" if item.reps == 1 else "reps") }}{{ " · " ~ item.load_kg|compact_number ~ " kg" if item.load_kg is defined and item.load_kg is not none else "" }}
+    {% if not compact or item.side=="separate" %}
+        · {{ item.side | default("together") | title }}
+    {% endif %}
 {%- endmacro %}

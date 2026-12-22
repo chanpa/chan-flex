@@ -2,6 +2,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from browser_helpers import signed_in_page
 from playwright.async_api import expect
 from progress_helpers import select_exercise_metric
 from sqlalchemy import create_engine
@@ -73,6 +74,7 @@ def cardio_history(browser_app):
                     duration_seconds=duration,
                     measurements={"distance": distance},
                     completed_at=now,
+                    notes=f"Lap {position}",
                 )
             )
         finished.prescription = snapshots
@@ -106,6 +108,34 @@ def cardio_history(browser_app):
     return session_id
 
 
+async def choose_exercise(page, name):
+    await page.get_by_role("button", name="Choose exercise").click()
+    await page.get_by_role("dialog").get_by_role("button", name=name).click()
+    await expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
+    await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_progress_record_dialog(browser, browser_app, cardio_history, width):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.goto(browser_app["base_url"] + "/progress?range=all")
+    recent = page.get_by_role("region", name="Recent records")
+    await expect(recent.locator("ul .record-gold").first).to_be_visible()
+    opener = recent.get_by_role("button", name=re.compile(r"All \d+"))
+    await opener.press("Enter")
+    dialog = page.get_by_role("dialog", name="Personal records")
+    await expect(dialog.get_by_role("button", name="Close")).to_be_focused()
+    await expect(
+        dialog.locator(f'a[href="/sessions/{cardio_history}"]').first
+    ).to_be_visible()
+    await expect(dialog.locator(".record-gold").first).to_have_css(
+        "display", "none" if width == 390 else "grid"
+    )
+    await page.keyboard.press("Escape")
+    await expect(opener).to_be_focused()
+    await page.close()
+
+
 @pytest.mark.parametrize("width", [390, 1280], ids=["mobile", "desktop"])
 async def test_cardio_exercise_chart_selection_and_drilldown(
     browser, browser_app, cardio_history, width
@@ -128,7 +158,7 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
     )
     page = await context.new_page()
     await page.goto(f"{base_url}/progress/exercises")
-    await page.get_by_role("link", name="Pool Swim").click()
+    await choose_exercise(page, "Pool Swim")
     metric = page.get_by_label("Exercise chart metric")
     await expect(metric.locator("option")).to_have_text(
         ["Duration", "Distance", "Average pace", "Average speed"]
@@ -175,20 +205,19 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
     else:
         await point.focus()
         await expect(
-            page.get_by_role(
-                "group", name="Average pace chart", exact=True
-            ).get_by_text("2:40 min/100m", exact=True)
+            page.locator(".progress-tip").filter(has_text="2:40 min/100m")
         ).to_be_visible()
         await point.press("Enter")
     await expect(page).to_have_url(re.compile(r"#efforts-"))
-    efforts = page.get_by_role("region", name="Recorded efforts").and_(
-        page.locator(f"#efforts-{cardio_history}")
-    )
+    efforts = page.locator("#attempt-details")
+    await expect(efforts).to_be_focused()
+    await expect(efforts).to_contain_text("Average pace · 2:40 min/100m")
     await expect(efforts.get_by_text("Distance: 100 m", exact=True)).to_be_in_viewport()
     await expect(efforts.get_by_text("Distance: 200 m", exact=True)).to_be_visible()
     await expect(efforts.get_by_text("Distance: 1000 m", exact=True)).to_have_count(0)
+    await expect(efforts.locator(".attempt-note")).to_have_text(["Lap 3", "Lap 4"])
     selected = page.url
-    await efforts.get_by_role("link", name="Open Finished Session").click()
+    await efforts.get_by_role("link").click()
     await expect(page).to_have_url(f"{base_url}/sessions/{cardio_history}")
     await page.go_back()
     await expect(page).to_have_url(selected)
@@ -196,7 +225,7 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
     await expect(efforts).to_be_in_viewport()
     await expect(metric).to_have_value("pace")
     await page.goto(f"{base_url}/progress/exercises")
-    await page.get_by_role("link", name="Indoor Row").click()
+    await choose_exercise(page, "Indoor Row")
     await select_exercise_metric(page, "pace", "Average pace chart")
     await expect(
         page.get_by_role("link", name="2:00 min/500m. Inspect recorded efforts")
@@ -224,7 +253,7 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
     )
     page = await context.new_page()
     await page.goto(f"{base_url}/progress/exercises")
-    await page.get_by_role("link", name="Pool Swim").click()
+    await choose_exercise(page, "Pool Swim")
     await expect(
         page.get_by_role("group", name="Average pace chart", exact=True)
     ).to_be_visible()
@@ -243,13 +272,12 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
         await marker.focus()
         await marker.press("Enter")
     await expect(page).to_have_url(re.compile(rf"#efforts-{cardio_history}$"))
-    efforts = page.get_by_role("region", name="Recorded efforts").filter(
-        has_text="Fastest 100 m: 120 s"
-    )
-    await expect(
-        efforts.get_by_text("Fastest 100 m: 120 s", exact=False)
-    ).to_be_visible()
-    await efforts.get_by_role("link", name="Open Finished Session").click()
+    efforts = page.locator("#attempt-details")
+    award = efforts.get_by_role("listitem", name="Fastest 100 m record: 120 s")
+    await expect(award).to_be_visible()
+    await expect(award).to_contain_text("Previous 150 s")
+    await expect(award).to_contain_text("+30 s")
+    await efforts.get_by_role("link").click()
     badges = page.get_by_role(
         "list", name="Personal records earned in this Finished Session"
     )

@@ -2,9 +2,9 @@
 
 ## Current browser evidence
 
-For #367, `test_community_revision_withdraw_and_republish_on_phone_and_desktop` verifies the Community source filter in the direct preview breadcrumb before saving and following. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the author’s original from Published.
+At 390 and 1280 px, `test_follow_choose_resume_and_switch_options` checks three “or” separators in a Community preview, expands Workout 01 and opens the reviewed bench press instructions before following. `test_program_preview_alternatives` measures the shared layout on Official Programs. It toggles a numbered Workout with Enter, reveals and hides muscle names, and checks that “or” sits between vertically stacked squat options.
 
-`test_follow_choose_resume_and_switch_options` expands Workout 01 in a Community preview, opens the instructions for Barbell Bench Press and verifies the reviewed cues before following the Program.
+For #367, `test_community_revision_withdraw_and_republish_on_phone_and_desktop` verifies the Community source filter in the direct preview breadcrumb before saving and following. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the author’s original from Published.
 
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop` saves and follows, starts fresh, checks two Restore actions without horizontal overflow, restores the first copy and sees the current copy link after republication. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the author’s original instead of offering Follow. `test_report_submission_confirmation_on_phone_and_desktop` sees retry guidance without success after a rejected insert at 390px, returns to submit successfully and retries at 1280px with a different reason. One report retains the original reason.
 

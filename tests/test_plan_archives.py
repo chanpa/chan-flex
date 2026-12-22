@@ -299,7 +299,7 @@ async def test_restore_keeps_settings_saved_before_archive(
         login_as(client, program.user_id)
         assert (await client.post(f"{url}/restore")).status_code == 303
         detail = (await client.get(url)).text
-        assert f"Recommended rest days: {rest_days}" in detail
+        assert f"{rest_days} rest day" in detail
         weekday = detail.split(f'name="{scheduled_day}"')[1].split("</select>")[0]
         assert f'value="{workout.id}" selected' in " ".join(weekday.split())
 
@@ -307,7 +307,7 @@ async def test_restore_keeps_settings_saved_before_archive(
         session = started.headers["location"]
         assert (await client.post(f"{session}/finish")).status_code == 303
         dashboard = (await client.get("/")).text
-        assert ("Scheduled today" in dashboard) == (scheduled_day == "Monday")
+        assert ("Today’s workout" in dashboard) == (scheduled_day == "Monday")
         assert return_date in dashboard
 
 

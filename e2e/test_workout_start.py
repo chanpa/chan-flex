@@ -30,13 +30,13 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
     async def create_program_and_workout(program_name, workout_name):
         await page.goto(f"{browser_app['base_url']}/programs/new")
         await page.get_by_label("Program Name").fill(program_name)
-        await page.get_by_text("Progression, equipment & recovery").click()
+        await page.get_by_text("Schedule & recovery", exact=True).click()
         await page.get_by_label("Progression", exact=True).fill(
             "Add two reps each week."
         )
         await page.get_by_role("button", name="Create Program").click()
         await expect(page.get_by_role("heading", name=program_name)).to_be_visible()
-        await page.get_by_role("link", name="Add Workout").first.click()
+        await page.get_by_role("link", name="New workout").first.click()
         await page.get_by_label("Workout Name").fill(workout_name)
         await page.get_by_role("button", name="Create Workout").click()
         await page.wait_for_url(re.compile(r"/workouts/[a-f0-9-]{36}$"))
@@ -53,10 +53,26 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
         return page.url
 
     first_workout_url = await create_program_and_workout("Resume Program", "Resume Day")
-    await start_workout(page.get_by_role("button", name="▶ Start"))
+    await start_workout(page.get_by_role("button", name="Start workout"))
     await expect(page.get_by_role("heading", name="Resume Day")).to_be_visible()
+    await page.get_by_role("button", name="Workout options").click()
+    options = page.get_by_role("dialog", name="Workout options")
+    await expect(
+        options.get_by_role("heading", name="Program progression")
+    ).to_be_visible()
+    await expect(options.get_by_text("Add two reps each week.")).to_be_visible()
+    await options.get_by_role("button", name="Exercise order").click()
+    order = page.get_by_role("dialog", name="Exercise order")
+    await expect(order.get_by_role("button", name="Done")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    await expect(order.get_by_text("Applies to this session only.")).to_be_visible()
+    await order.get_by_role("button", name="Done").click()
+    await expect(order).to_be_hidden()
     await page.get_by_text("Progression", exact=True).click()
-    await expect(page.get_by_text("Add two reps each week.")).to_be_visible()
+    await expect(
+        page.locator("#session-lineup").get_by_text("Add two reps each week.")
+    ).to_be_visible()
     await expect(page.locator("#elapsed-time")).to_be_visible()
     session_url = page.url
     rows = page.locator(".set-row")
@@ -75,7 +91,7 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
         re.compile(r"^(?!0:00$)\d+:[0-5]\d$")
     )
     await page.goto(first_workout_url)
-    await start_workout(page.get_by_role("button", name="▶ Start"))
+    await start_workout(page.get_by_role("button", name="Start workout"))
     await expect(page).to_have_url(session_url)
     resumed_first_row = page.locator(".set-row").nth(0)
     await expect(resumed_first_row).to_have_attribute("data-completed", "")
@@ -86,14 +102,20 @@ async def test_ui_created_workout_starts_resumes_and_blocks_cross_program_start(
         resumed_first_row.locator('input[name="reps_completed"]')
     ).to_have_value("8")
     await create_program_and_workout("Other Program", "Other Day")
-    await start_workout(page.get_by_role("button", name="▶ Start"))
+    await start_workout(page.get_by_role("button", name="Start workout"))
     await expect(
-        page.get_by_role("heading", name="Resume an Active Session")
+        page.get_by_role("heading", name="Workout in progress")
     ).to_be_visible()
     await expect(
-        page.get_by_text("Finish or abandon your active sessions")
+        page.get_by_role("dialog", name="Workout in progress").get_by_text(
+            "Finish or discard Resume Day before starting another workout."
+        )
     ).to_be_visible()
-    await page.get_by_role("link", name="Resume Resume Day").click()
+    await (
+        page.get_by_role("dialog", name="Workout in progress")
+        .get_by_role("link", name="Resume Resume Day")
+        .click()
+    )
     await expect(page).to_have_url(session_url)
     await expect(
         page.locator(".set-row").nth(0).locator('input[name="weight_kg"]')

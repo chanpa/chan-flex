@@ -1,6 +1,6 @@
 <section aria-label="Exercise settings" class="settings-list mt-6">
     <details id="edit-exercise" {% if edit_error %}open{% endif %}>
-        <summary>Edit details</summary>
+        <summary>{{ icon("pen",17) }} Edit details</summary>
         {% if edit_error %}
             <p role="alert">{{ edit_error }}</p>
         {% endif %}
@@ -30,11 +30,13 @@
                     maxlength="500"
                     value="{{ details.video_url or '' }}"
             /></label>
-            <button class="btn-primary" type="submit">Save details</button>
+            <button class="btn-primary" type="submit">
+                {{ icon("check",17) }} Save details
+            </button>
         </form>
     </details>
     <details {% if equipment_error %}open{% endif %}>
-        <summary>Edit required equipment</summary>
+        <summary>{{ icon("lift",17) }} Edit required equipment</summary>
         <form
             method="post"
             class="pb-5"
@@ -65,7 +67,7 @@
             <p class="text-sm text-muted mt-2 mb-4">Used for filtering.</p>
             {% include "exercises/_requirements.html" %}
             <button class="btn-primary mt-4" type="submit">
-                Save equipment
+                {{ icon("check",17) }} Save equipment
             </button>
         </form>
     </details>
@@ -85,7 +87,7 @@
                 <a
                     class="btn-ghost"
                     href="/discover/exercises/{{ listing.id }}{{ "?from_published=true" if from_published else "" }}"
-                    >View listing</a
+                    >{{ icon("eye",17) }} View listing</a
                 >
                 <form
                     action="/exercises/{{ exercise.id }}/withdraw"
@@ -95,7 +97,9 @@
                         type="hidden"
                         name="revision"
                         value="{{ listing.revisions|length }}"
-                    /><button class="btn-ghost">Withdraw Exercise</button>
+                    /><button class="btn-ghost">
+                        {{ icon("minus",16) }} Withdraw Exercise
+                    </button>
                 </form>
             </div>
         {% endif %}
@@ -115,6 +119,8 @@
                 required
                 value="{{ listing.public_author if listing else '' }}"
         /></label>
-        <button class="btn-ghost">Preview publication</button>
+        <button class="btn-ghost">
+            {{ icon("eye",17) }} Preview publication
+        </button>
     </form>
 </section>

@@ -606,3 +606,26 @@ async def test_exercise_progress_search_filters_archived_program_and_date_range(
     assert "Heaviest weight" in page.text
     assert "/sessions/" in page.text
     assert "Recorded sets" in page.text
+
+
+async def test_fractional_load_in_exercise_chart_and_record(
+    client, db_session, user, workout_with_exercise
+):
+    movement = workout_with_exercise["workout_exercise"]
+    for day, load in enumerate((12, 12.25), 1):
+        await _session(
+            db_session,
+            user,
+            workout_with_exercise["workout"],
+            datetime(2026, 3, day, 10),
+            [(movement, True, load, 5)],
+        )
+    await db_session.commit()
+    path = f"/progress/exercises?range=all&exercise_id={movement.exercise_id}"
+    chart = (await client.get(path + "&metric=weight")).text
+    assert "12.25 kg · Personal record" in chart
+    assert "12.25 kg. Personal record" in chart
+    assert "improved by 0.25 kg" in chart
+    chart = (await client.get(path + "&metric=volume")).text
+    assert "61.25 kg · Personal record" in chart
+    assert "61.25 kg. Personal record" in chart

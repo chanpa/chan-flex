@@ -96,6 +96,28 @@ async def test_overview_day_links_keep_custom_range_and_frequency(
         )
 
 
+async def test_overview_month_navigation_uses_calendar_months(client):
+    filters = {
+        "range": "custom",
+        "start": "2024-01-31",
+        "end": "2024-03-01",
+        "bucket": "monthly",
+        "metric": "volume",
+    }
+    response = await client.get(
+        "/progress",
+        params=dict(filters, focus_start="2024-02-01", focus_end="2024-02-29"),
+    )
+    panel = response.text.split('id="focused-sessions"')[1].split("</script>")[0]
+    assert "Volume · 0 kg" in compact_html(panel)
+    for direction, month in [("Previous", "2024-01"), ("Next", "2024-03")]:
+        target = re.search(
+            rf'aria-label="{direction} date"\s+data-destination="([^"]+)"', panel
+        )
+        expected = dict(filters, focus_start=month + "-01", focus_end=month + "-31")
+        assert link_query(target[1]) == {k: [v] for k, v in expected.items()}
+
+
 @pytest.mark.asyncio
 async def test_training_details_link_to_filtered_progress_and_back(
     client, db_session, user, workout_with_exercise
@@ -274,12 +296,17 @@ async def test_progress_legacy_and_canonical_tabs_preserve_only_origin_on_switch
             assert "HX-Request" in response.headers.get("vary", "")
             assert response.status_code == 200
             html = compact_html(response.text)
-            assert f'action="{path}" hx-get="{path}"' in html
+            form = re.search(r'<form [^>]*class="progress-controls"[^>]*>', html)[0]
+            assert f'action="{path}"' in form
+            assert f'hx-get="{path}"' in form
+            assert 'autocomplete="off"' in form
             assert f'name="return_to" value="{origin}"' in html
             assert 'value="6m" selected' in html
         assert "Progress views" not in partial.text
         html = compact_html(page.text)
-        assert f'href="{origin}">Back to Workout</a>' in html
+        link = html.split(f'href="{origin}">', 1)[1].split("</a>", 1)[0]
+        assert link.startswith("<svg") and link.endswith("</svg>Back to Workout")
+        assert html.index(link) < html.index('aria-label="Breadcrumb"')
         header = html.split('aria-label="Breadcrumb"')[1].split('id="progress-view"')[0]
         links = re.findall(r'href="(/progress[^"]*)"', header)
         assert len(links) == 5
@@ -305,3 +332,32 @@ async def test_return_links_do_not_grant_access_to_another_accounts_plan(
         detail = await client.get(origin)
         assert detail.status_code == 404
         assert program.name not in detail.text and workout.name not in detail.text
+
+
+@pytest.mark.parametrize(
+    ("path", "heading", "destination", "action"),
+    [
+        ("/progress?range=all", "No results in this range", "/", "Go to dashboard"),
+        *[
+            (
+                f"/progress/{subject}",
+                "No training history",
+                "/workouts",
+                "Choose a workout",
+            )
+            for subject in ("exercises", "workouts", "programs")
+        ],
+    ],
+)
+async def test_progress_without_training_history(
+    client, path, heading, destination, action
+):
+    response = await client.get(path)
+    assert response.status_code == 200
+    panel = (
+        compact_html(response.text)
+        .split('class="progress-empty">')[1]
+        .split("</section>")[0]
+    )
+    assert f">{heading}</h2>" in panel
+    assert re.search(rf'href="{destination}"><svg.*?</svg>{action}</a>', panel)

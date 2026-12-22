@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 <form
     method="post"
     {% if not from_saved %}data-bookmark{% endif %}
@@ -5,21 +6,11 @@
 >
     <button
         aria-pressed="{{ 'true' if saved else 'false' }}"
-        class="btn-ghost"
+        class="preview-bookmark"
         aria-label="{{ 'Remove from Saved' if saved else 'Save Program' }}"
         title="{{ 'Remove from Saved' if saved else 'Save Program' }}"
         type="submit"
     >
-        <svg
-            viewBox="0 0 24 24"
-            width="21"
-            height="21"
-            fill="{{ 'currentColor' if saved else 'none' }}"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-        >
-            <path d="M5 4Q5 3 6 3H18Q19 3 19 4V21L12 16L5 21Z" />
-        </svg>
+        {{ icon("save") }}
     </button>
 </form>

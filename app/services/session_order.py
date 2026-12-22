@@ -41,6 +41,18 @@ def place_after_log(session: WorkoutSession, occurrence_id: str) -> int | None:
     return len(complete) - 1
 
 
+def reopen(session: WorkoutSession, occurrence_id: str, previous_index: int) -> None:
+    """Return a completed exercise to its old place among unfinished exercises."""
+    completed = _completed_ids(session)
+    if occurrence_id not in completed:
+        return
+    order = performance_order(session)
+    index = min(previous_index, len(order) - len(completed))
+    order.remove(occurrence_id)
+    order.insert(index, occurrence_id)
+    session.exercise_order = order
+
+
 def reorder(session: WorkoutSession, exercise_ids: list[str]) -> None:
     occurrences = {
         row.workout_exercise_id for row in (*session.sets, *session.cardio_results)

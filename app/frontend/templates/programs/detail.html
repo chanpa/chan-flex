@@ -1,23 +1,28 @@
 {% extends "base.html" %}
+{% set guard_availability = true %}
 {% from "components/collections.html" import plan_breadcrumb %}
+{% from "components/icon.html" import icon %}
 {% block title %}{{ program.name }} — ChanFlex{% endblock %}
 
 {% block content %}
-    {% set status = program_status(program, current_user.timezone) %}
-    <div class="top-container flex-wrap gap-3">
+    <div class="top-container detail-top">
         {{ plan_breadcrumb(program, program.name, suffix=library_return(program.id)) }}
+        {% if not program.is_archived %}
+            <a class="plan-link" href="/programs/{{ program.id }}/edit"
+                >{{ icon("pen",16) }} Edit Program</a
+            >
+        {% endif %}
     </div>
-    {% from "workouts/_icons.html" import icon %}
     <header
         class="plan-cover"
         style="--art:var(--cover-{{ program.cover or 0 }})"
     >
         {% if program.is_archived %}
-            <p class="tag">Archived Program</p>
+            <p class="tag">{{ icon("book",16) }} Archived Program</p>
         {% elif not status.followed %}
-            <p class="tag">Not following</p>
+            <p class="tag">{{ icon("book",16) }} Not following</p>
         {% else %}
-            {% with compact_header=true %}
+            {% with program_detail=true %}
                 {% include "programs/_run.html" %}
             {% endwith %}
         {% endif %}
@@ -25,45 +30,53 @@
         {% set exercises = workouts|sum(attribute="position_count") %}
         <div class="plan-counts">
             <span
-                >{{ icon("source") }} {{ workouts|length }}
+                >{{ icon("sets") }} {{ workouts|length }}
                 {{ "workout" if workouts|length == 1 else "workouts" }}</span
             >
             <span
-                >{{ icon("repeat") }} {{ exercises }}
+                >{{ icon("lift") }} {{ exercises }}
                 {{ "exercise" if exercises == 1 else "exercises" }}</span
             >
             {% if program.duration_weeks %}
                 <span
-                    >{{ icon("calendar") }}
+                    >{{ icon("cal") }}
                     {{ program.duration_weeks ~ (" week" if program.duration_weeks == 1 else " weeks") }}</span
                 >
+            {% else %}
+                <span>{{ icon("cal") }} Open-ended</span>
             {% endif %}
         </div>
         <a
             class="btn-ghost"
             aria-label="View Program Progress"
             href="/progress/programs?program_id={{ program.id }}&amp;return_to=%2Fprograms%2F{{ program.id }}"
-            >{{ icon("progress") }} Progress</a
+            >{{ icon("Progress") }} Progress</a
         >
-        {% if previous %}
-            <a
+        {% if status.run_action %}
+            {% include "programs/_pause.html" %}
+        {% endif %}
+        {% set number = runs|length + (1 if status.followed and not run else 0) %}
+        {% if not program.is_archived or runs %}
+            <button
+                type="button"
                 class="btn-ghost"
-                href="/progress/programs?program_id={{ program.id }}&amp;run_id={{ previous.id }}&amp;range=all&amp;return_to=%2Fprograms%2F{{ program.id }}"
-                >{{ icon("repeat") }} Previous Run</a
+                disabled
+                data-run-dialog="program-runs"
+                aria-haspopup="dialog"
             >
+                {{ icon("repeat") }}
+                {{ "Run " ~ number if status.followed else "Run history" }}
+            </button>
         {% endif %}
         {% if program.is_created and not program.is_archived and program.following_paused %}
             <form
                 method="post"
                 action="/programs/{{ program.id }}/following/start"
             >
-                <button class="btn-primary">Follow Program</button>
+                <button class="btn-primary">
+                    {{ icon("plus") }} Follow Program
+                </button>
             </form>
-        {% endif %}
-        {% if not program.is_archived %}
-            <a class="btn-ghost" href="/programs/{{ program.id }}/edit"
-                >{{ icon("edit") }} Edit Program</a
-            >
         {% endif %}
         {% if program.is_archived %}
             <form
@@ -71,40 +84,35 @@
                 action="/programs/{{ program.id }}/restore{% if outcome %}?ended_run={{ outcome.id }}{% endif %}"
                 class="shrink-0"
             >
-                <button type="submit" class="btn-ghost">
+                <button type="submit" class="btn-primary">
+                    {{ icon("repeat") }}
                     {{ "Run again" if outcome and outcome.completed else "Restore Program" }}
                 </button>
             </form>
         {% endif %}
-        {% if status.followed %}
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/complete/{{ run.id if run else 'new' }}"
-            >
-                {% if status.duration_reached %}
-                    <p class="accent-text mb-2">
-                        Planned duration reached. Complete your Run or keep
-                        training as long as you like.
-                    </p>
-                {% endif %}
-                <button type="submit" class="btn-ghost">Complete Run</button>
-            </form>
+        {% if status.duration_reached %}
+            <p class="text-white w-full mt-2">
+                Planned duration reached. Complete your Run or keep training as
+                long as you like.
+            </p>
         {% endif %}
     </header>
-    {% if program.description %}
-        <p class="text-muted text-base sm:text-lg mb-4 wrap-anywhere">
-            {{ program.description }}
-        </p>
-    {% endif %}
-    {% if program.progression %}
-        <details class="mb-5">
-            <summary class="cursor-pointer font-bold accent-text py-2">
-                Progression
-            </summary>
-            <p class="text-muted whitespace-pre-line wrap-anywhere">
-                {{- program.progression -}}
-            </p>
-        </details>
+    {% include "programs/_runs.html" %}
+    {% if program.description or program.progression %}
+        <div class="plan-story">
+            {% if program.description %}
+                <p>{{ program.description }}</p>
+            {% endif %}
+            {% if program.progression %}
+                <details>
+                    <summary>
+                        {{ icon("Progress",16) }} Progression
+                        {{ icon("down",15) }}
+                    </summary>
+                    <p>{{ program.progression }}</p>
+                </details>
+            {% endif %}
+        </div>
     {% endif %}
     {% include "programs/_preferences.html" %}
     {% if outcome and outcome.completed %}
@@ -116,197 +124,164 @@
             </p>
             <div class="mt-4 flex flex-wrap gap-3">
                 <a class="btn-ghost" href="/discover/programs"
-                    >Find another Program</a
+                    >{{ icon("Discover",17) }} Find another Program</a
                 >
-                <a class="btn-ghost" href="/programs">Done</a>
+                <a class="btn-ghost" href="/programs"
+                    >{{ icon("check",17) }} Done</a
+                >
             </div>
         </section>
     {% endif %}
 
-    <div
-        class="flex flex-wrap items-center justify-between gap-3 mt-6 sm:mt-8 border-t border-theme pt-6 sm:pt-8 mb-4 sm:mb-6"
-    >
-        <h2 class="display font-bold text-2xl sm:text-3xl uppercase">
-            {{ "Archived Workouts" if archived_workouts else "Workouts" }}
-        </h2>
-        {% if not program.is_archived %}
-            <div class="flex flex-wrap gap-2">
+    <section class="panel plan-rotation">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="display font-bold text-2xl">
+                {{ "Archived Workouts" if archived_workouts else "Workouts" }}
+            </h2>
+            {% if not program.is_archived %}
                 {% if archived_workouts %}
                     <a
-                        class="btn-ghost"
+                        class="plan-link"
                         href="/programs/{{ program.id }}{{ library_suffix }}"
-                        >Active Workouts</a
+                        >{{ icon("back",16) }} Active Workouts</a
                     >
                 {% else %}
                     <a
                         href="/programs/{{ program.id }}/workouts/new"
-                        class="btn-primary text-sm sm:text-base px-3 sm:px-6"
-                        >+ <span class="hidden sm:inline">Add </span>Workout</a
+                        class="plan-add"
+                        >{{ icon("plus",17) }} New workout</a
                     >
                 {% endif %}
-            </div>
-        {% endif %}
-    </div>
-
-    <div id="program-workouts">
-        {% if workouts %}
-            <div class="card-stack">
-                {% for workout in workouts | sort(attribute="role") %}
-                    {% if workout.role == "supplementary" and loop.changed(workout.role) %}
-                        <h3 class="font-bold py-3">Supplementary Workouts</h3>
-                    {% endif %}
-                    {% set can_start = status.can_start(workout) %}
-                    <div
-                        class="plan-placement flex items-center gap-3 sm:gap-6 panel"
+            {% endif %}
+        </div>
+        <div id="program-workouts">
+            {% for workout in workouts | sort(attribute="role") %}
+                {% set path = "/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
+                {% set extra = workout.role == "supplementary" %}
+                {% if extra and loop.changed(workout.role) %}
+                    <h3
+                        class="tag text-xs accent-text mt-7 mb-3"
+                        aria-label="Supplementary Workouts"
                     >
-                        <a
-                            href="/programs/{{ program.id }}/workouts/{{ workout.id }}{{ library_suffix }}"
-                            class="flex flex-wrap items-center justify-between gap-2 flex-1 min-w-0 group"
+                        Supplementary
+                    </h3>
+                {% endif %}
+                <div class="plan-placement">
+                    <a
+                        href="{{ path }}{{ library_suffix }}"
+                        class="placement-title"
+                    >
+                        <span
+                            class="placement-cover"
+                            style="--art:var(--cover-{{ workout.cover or 0 }})"
                         >
-                            <div
-                                class="flex items-center gap-3 sm:gap-5 min-w-0"
-                            >
-                                <span
-                                    class="placement-cover"
-                                    style="--art:var(--cover-{{ workout.cover or 0 }})"
+                            {% if extra %}
+                                {{ icon("pulse") }}
+                            {% else %}
+                                <span data-workout-number
+                                    >{{ "%02d"|format(loop.index) }}</span
                                 >
-                                    {% if workout.role == "regular" %}
-                                        <span
-                                            data-workout-number
-                                            class="display font-extrabold text-xl"
-                                            >{{ loop.index }}</span
-                                        >
-                                    {% else %}
-                                        {{ icon("repeat") }}
-                                    {% endif %}</span
-                                >
-                                <div class="min-w-0">
-                                    <h3
-                                        class="font-bold text-lg sm:text-xl group-hover:accent-text transition-colors wrap-anywhere"
-                                    >
-                                        {{ workout.name }}
-                                    </h3>
-                                    {% if workout.notes %}
-                                        <p
-                                            class="text-muted text-xs sm:text-sm mt-0.5 truncate"
-                                        >
-                                            {{ workout.notes }}
-                                        </p>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div
-                                class="flex items-center gap-3 sm:gap-6 shrink-0 ml-3"
-                            >
-                                <div class="text-right hidden sm:block">
-                                    <p class="display font-bold text-xl">
-                                        {{ workout.position_count }}
-                                    </p>
-                                    <p class="tag text-faint text-xs">
-                                        exercises
-                                    </p>
-                                </div>
-                                <span class="tag text-faint sm:hidden text-xs"
-                                    >{{ workout.position_count }} ex</span
-                                >
-                                {% if not can_start %}
-                                    <span
-                                        class="text-faint group-hover:accent-text transition-colors text-xl"
-                                        >→</span
-                                    >
+                            {% endif %}
+                        </span>
+                        <div class="min-w-0">
+                            <h3>{{ workout.name }}</h3>
+                            {% if next_workout_id == workout.id %}
+                                <span class="plan-flag">Next</span>
+                            {% endif %}
+                            <small
+                                >{{ workout.position_count }}
+                                {{ "exercise" if workout.position_count == 1 else "exercises" }}
+                                {% if workout.position_count %}
+                                    · {{ workout_facts(workout)[0] }}
                                 {% endif %}
-                            </div>
-                        </a>
-                        {% if can_start %}
-                            <form
-                                method="post"
-                                action="/programs/{{ program.id }}/workouts/{{ workout.id }}/start"
-                                class="shrink-0"
-                            >
-                                <button
-                                    type="submit"
-                                    class="btn-primary inline-flex items-center gap-2 py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base"
-                                    aria-label="Start {{ workout.name }}"
+                                {% if extra %}
+                                    {% set due = reminders.get(workout.id) %}
+                                    {% if due %}
+                                        · Due
+                                        {{ "today" if due == today else due.strftime("%-d %b %Y") }}
+                                    {% elif workout.reminder and workout.reminder.rule.mode != "manual" %}
+                                        ·
+                                        {{ workout.reminder.rule|schedule_label }}
+                                    {% else %}
+                                        · On demand
+                                    {% endif %}
+                                {% endif %}
+                            </small>
+                            {% if workout.notes %}
+                                <small class="sr-only"
+                                    >{{ workout.notes }}</small
                                 >
-                                    <span
-                                        aria-hidden="true"
-                                        class="text-xs leading-none"
-                                        >▶</span
-                                    >
-                                    Start
-                                </button>
-                            </form>
-                        {% endif %}
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <div
-                class="border border-theme p-10 sm:p-14 text-center"
-                style="border-style:dashed"
-            >
-                <p
-                    class="display font-bold text-2xl sm:text-3xl uppercase text-faint mb-2"
-                >
+                            {% endif %}
+                        </div>
+                        {{ icon("next",16) }}
+                    </a>
+                    {% if extra and not (program.is_archived or workout.is_archived) %}
+                        <a
+                            class="placement-reminder"
+                            title="Reminder for {{ workout.name }}"
+                            aria-label="Reminder for {{ workout.name }}"
+                            href="{{ path }}{{ library_suffix }}#workout-reminder"
+                            >{{ icon("bell",17) }}</a
+                        >
+                    {% endif %}
+                    {% if status.can_start(workout) %}
+                        <form method="post" action="{{ path }}/start">
+                            <button
+                                type="submit"
+                                class="placement-start"
+                                title="Start {{ workout.name }}"
+                                aria-label="Start {{ workout.name }}"
+                            >
+                                {{ icon("play",16) }}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% else %}
+                <p class="text-faint">
                     {{ "No archived workouts" if archived_workouts else "No workouts yet" }}
                 </p>
                 {% if not (archived_workouts or program.is_archived) %}
-                    <p class="text-faint mb-5 sm:mb-6 text-sm">
+                    <p class="text-muted">
                         Add your first workout to this program.
                     </p>
-                    <a
-                        href="/programs/{{ program.id }}/workouts/new"
-                        class="btn-primary"
-                        >+ Add Workout</a
-                    >
                 {% endif %}
-            </div>
-        {% endif %}
-    </div>
-    {% if not (archived_workouts or program.is_archived) %}
-        {% set archived_count = program.workouts|selectattr("is_archived")|list|length %}
-        {% if archived_count %}
-            <a
-                id="expand-archive"
-                class="font-bold flex py-4 gap-3"
-                aria-label="Archived Workouts"
-                aria-expanded="false"
-                aria-controls="archived-list"
-                href="/programs/{{ program.id }}/workouts/archived{{ library_suffix }}"
-                >Archived Workouts ({{ archived_count }})</a
-            >
-            <div id="archived-list" hidden></div>
-        {% endif %}
-        <div class="flex items-center flex-wrap gap-3 mt-4">
-            {% if not program.is_archived %}
-                <a
-                    class="accent-text font-bold shrink-0"
-                    href="/programs/{{ program.id }}/publish"
-                    >Publish</a
-                >
-            {% endif %}
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/archive?expected_run={{ run.id if run else 'new' }}"
-                class="shrink-0"
-            >
-                <button type="submit" class="btn-ghost">
-                    {{ "Archive Program" if program.is_created else "Stop Following" }}
-                </button>
-            </form>
-            {% if status.followed and program.is_created %}
-                <form
-                    method="post"
-                    action="/programs/{{ program.id }}/following/stop?expected_run={{ run.id if run else 'new' }}"
-                >
-                    <button class="btn-ghost">Stop Following</button>
-                </form>
-            {% endif %}
+            {% endfor %}
         </div>
-        <p class="text-muted text-sm mt-4">
-            Archiving stops training. Your edits and history stay here and you
-            can restore this plan anytime. Published listings stay available.
-        </p>
+        {% if not (archived_workouts or program.is_archived) %}
+            {% set archived_count = program.workouts|selectattr("is_archived")|list|length %}
+            {% if archived_count %}
+                <a
+                    id="expand-archive"
+                    class="font-bold flex py-4 gap-3"
+                    aria-label="Archived Workouts"
+                    aria-expanded="false"
+                    aria-controls="archived-list"
+                    href="/programs/{{ program.id }}/workouts/archived{{ library_suffix }}"
+                    >Archived Workouts ({{ archived_count }})
+                    {{ icon("down",16) }}</a
+                >
+                <div id="archived-list" hidden></div>
+            {% endif %}
+        {% endif %}
+    </section>
+    {% if not (archived_workouts or program.is_archived) %}
+        <div class="plan-management">
+            <a class="plan-link" href="/programs/{{ program.id }}/publish"
+                >{{ icon("up",17) }} Publish</a
+            >
+            <button
+                type="button"
+                class="btn-ghost"
+                disabled
+                data-guard-program="{{ program.id }}"
+                data-run-dialog="{{ 'archive-program' if program.is_created else 'stop-run' }}"
+                aria-haspopup="dialog"
+            >
+                {{ icon("Library" if program.is_created else "minus",16) }}
+                {{ "Archive program" if program.is_created else "Stop following" }}
+            </button>
+        </div>
     {% endif %}
     <script src="/static/program-detail.js?v={{ asset_versions['program-detail.js'] }}"></script>
 {% endblock %}

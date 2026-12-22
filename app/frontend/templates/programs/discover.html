@@ -1,65 +1,52 @@
 {% extends "components/discovery.html" %}
 {% from "components/ui.html" import checkbox_option %}
-{% from "components/catalog_card.html" import card with context %}
+{% from "components/icon.html" import icon %}
+{% from "components/catalog_card.html" import card, program_goals, program_facts with context %}
 {% set catalog="Programs" %}
 {% set count=listings|length %}
+{% macro multi_filter(label) %}
+    <details class="catalog-selection" name="program-filters">
+        <summary>
+            {{ label }}
+            <span class="select-field">
+                <span data-selection>All</span>{{ icon("down",16) }}
+            </span>
+        </summary>
+        <fieldset aria-label="{{ label }}">{{ caller() }}</fieldset>
+    </details>
+{% endmacro %}
 {% block fields %}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {% for name, label, options in filter_choices %}
-            <label class="block">
-                <span class="text-sm text-muted">{{ label }}</span>
-                <select class="select-field" name="{{ name }}">
-                    <option value="">Any</option>
-                    {% for value, text in options %}
-                        <option
-                            value="{{ value }}"
-                            {% if filters[name] == value %}selected{% endif %}
-                        >
-                            {{ text }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </label>
+    {% for name, label, options in filter_choices %}
+        <label>
+            <span>{{ label }}</span>
+            <select class="select-field" name="{{ name }}">
+                <option value="">All</option>
+                {% for value, text in options %}
+                    <option
+                        value="{{ value }}"
+                        {% if filters[name] == value %}selected{% endif %}
+                    >
+                        {{ text }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+    {% endfor %}
+    {% call multi_filter("Training goals") %}
+        {% for value, label in goals.items() %}
+            {{ checkbox_option('goal', value, label, value in filters.goals) }}
         {% endfor %}
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="sm:col-span-2">
-            {% include "programs/_setup_inventories.html" %}
-        </div>
-        <fieldset>
-            <legend class="text-sm text-muted mb-2">Training goals</legend>
-            <div class="flex flex-wrap gap-3">
-                {% for value, label in goals.items() %}
-                    {{ checkbox_option('goal', value, label, value in filters.goals) }}
-                {% endfor %}
-            </div>
-        </fieldset>
-        <fieldset>
-            <legend class="text-sm text-muted mb-2">Available equipment</legend>
-            <div class="flex flex-wrap gap-3">
-                {% for value in equipment_options %}
-                    {{ checkbox_option('equipment', value, value|replace('_', ' ')|capitalize, value in filters.equipment) }}
-                {% endfor %}
-            </div>
-        </fieldset>
-    </div>
+    {% endcall %}
+    {% call multi_filter("Available equipment") %}
+        {% for value in equipment_options %}
+            {{ checkbox_option('equipment', value, value|replace('_', ' ')|capitalize, value in filters.equipment) }}
+        {% endfor %}
+    {% endcall %}
+    {% include "programs/_setup_inventories.html" %}
 {% endblock %}
 {% block cards %}
     {% for listing in listings %}
-        {% call card(listing,listing.name,sources[listing.source],listing.author,query_suffix,cover=listing.snapshot.cover or 0) %}
-            <p>{{ listing.description }}</p>
-            {% if listing.frequency_label %}
-                <p>
-                    {{ listing.frequency_label }}{{ ' (Regular only)' if listing.supplementary_count else '' }}
-                </p>
-            {% endif %}
-            {% if listing.supplementary_count %}
-                <p>
-                    {{ listing.supplementary_count }} Supplementary
-                    {{ "Workout" if listing.supplementary_count == 1 else "Workouts" }}
-                </p>
-            {% endif %}
-        {% endcall %}
+        {{ card(listing,listing.name,sources[listing.source],listing.author,query_suffix,program_goals(listing),program_facts(listing)) }}
     {% endfor %}
 {% endblock %}
 

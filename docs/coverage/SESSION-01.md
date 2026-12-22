@@ -2,11 +2,19 @@
 
 ## Current browser evidence
 
-`test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` reads the custom progression entered during Program creation. It runs in its own browser module so clearing the initial Active Session leaves the conflict check in `test_edit_independent_draft` independent of test order. `test_catalog_workout_actions` verifies that an independent start omits Progression.
+`test_decide_later_follows_current_order` checks the switch icon and forward arrow for the next pending choice on a phone. After reordering, the link follows the changed order and preserves the in-progress squat entry.
+
+`test_active_program_offers_resume_before_changing_availability` verifies the Resume workout destination and checks that its entire button stays on screen and is at least 44 px tall. `test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` checks that Workout in progress names the existing Workout and restores its logged weight.
+
+`test_exercise_guide_and_picker` checks How to, the diagram, keyboard switching and draft preservation at 390 and 1280 px in both themes. `test_discover_and_train_with_setup` verifies that the compatible choice is marked In your setup.
+
+`test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` reads the same Program progression in Workout options and the queue, opens Exercise order in reorder mode and resumes the same 42.5 kg set after leaving the Session. `test_catalog_workout_actions` verifies that an independent start omits Progression.
+
+From Workout options, `test_adjust_strength_and_rest` opens Training preferences and saves a 1.25 kg increment. `test_mobile_mixed_session_records_repeated_cardio_and_strength` enters Workout notes, closes the dialog and finds the note on the Finished Session.
 
 `test_focused_training` checks one visible weight editor and opens a second Exercise through Order on both phone and desktop. `test_ui_screenshots_training` compares all four logging baselines.
 
-Each sheet shows the previous implementation, production with this change and c093222 in both themes. The comparison uses a Barbell setup and no prior history. The browser test covers populated history separately.
+The earlier comparison sheets show the focused editor alongside c093222 in both themes with a Barbell setup and no prior history. `test_training_options_and_resume` checks a previous 62 kg × 11 result at 390 and 1280 px. Switching themes preserves the draft set note. After logging, minimizing and resuming from Dashboard, the saved note survives reload. Main navigation is hidden on the phone.
 
 | Sets | Phone | Desktop |
 | --- | --- | --- |
@@ -15,7 +23,7 @@ Each sheet shows the previous implementation, production with this change and c0
 
 For #366, `test_catalog_workout_actions` starts directly, abandons, then finishes an independent Session with two scheduled copies. Both remain due. Starting and qualifying the evening placement changes only that copy to Upcoming at 390 and 1280 px.
 
-`test_dashboard_trains_across_two_programs` checks that starting the current placement again returns to the same Session and starting a different one offers Resume.
+`test_dashboard_trains_across_two_programs` opens Resume session on the matching placement and verifies the original Session URL. Starting a conflicting Workout opens a Resume dialog. The test checks Escape, focus return and successful resume at 390 and 1280 px.
 
 `test_dashboard_visit` resumes the original URL after leaving the page and sees one Active Session.
 
@@ -23,13 +31,13 @@ For #366, `test_catalog_workout_actions` starts directly, abandons, then finishe
 
 `test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It starts Full Body A with the matching Bench Press ready, switches to the other lift and resumes after reload.
 
-`test_active_session_saves_rapid_moves_in_order` chooses an alternative during a delayed save and checks that one chosen card remains after rollback and on a fresh page. The other card retains its unsaved note and focus during rollback. `test_dashboard_trains_across_two_programs` checks independent one- and two-day advice, paused and restarted Runs, early starts, Active Session priority, cross-Program guard and abandonment at 390 and 1280 px. `test_dashboard_trains_across_two_programs` finishes Day C while Day A stays scheduled and Day D becomes next. `test_dashboard_trains_across_two_programs` verifies a quick start resumes the same Workout and offers the existing session for a different Program. `test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` covers those rules from Workout pages. `test_mobile_mixed_session_records_repeated_cardio_and_strength` opens and reloads a mixed session with separate forms for repeated occurrences.
+`test_active_session_saves_rapid_moves_in_order` chooses an alternative during a delayed save and checks that one chosen card remains after rollback and on a fresh page. The other card retains its unsaved note and focus during rollback. `test_dashboard_trains_across_two_programs` checks independent one- and two-day advice, paused and restarted Runs, early starts, Active Session priority, cross-Program guard and abandonment at 390 and 1280 px. `test_dashboard_trains_across_two_programs` finishes Day C while Day A stays scheduled and Day D becomes next. `test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` covers those rules from Workout pages. `test_mobile_mixed_session_records_repeated_cardio_and_strength` opens and reloads a mixed session with separate forms for repeated occurrences.
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
 
-`test_dashboard_bookmark_keeps_active_session_and_next_workout` checks Current also puts Resume before training choices. `test_standalone_progress_across_local_weeks` verifies that the same Resume URL and two saved efforts from mixed training appear on both pages.
+`test_dashboard_bookmark_keeps_active_session_and_next_workout` checks Current also puts Resume before training choices. `test_standalone_progress_across_local_weeks` checks two of three saved efforts on Dashboard and the same Resume URL with elapsed time on Current.
 
 `test_private_visit_keeps_selected_day_across_retry` checks a conflicting start, repeated handoff requests and access by another user.
 
@@ -61,8 +69,8 @@ For #366, `test_catalog_workout_actions` starts directly, abandons, then finishe
 
 `test_retirement_keeps_training_but_blocks_distribution` logs a set and finishes a direct session after retirement. A new direct start fails with HTTP 409 while a previously copied Workout starts. Retirement-specific checks use service and HTTP tests only.
 
-Night Shift #374. `test_training_options_and_resume` in `e2e/test_active_session_js.py` checks the previous 62 kg × 11 result, theme switching with an unsaved note, logging, minimizing and reloading the same attempt with the saved note at 390 and 1280 px. Phone navigation gives way to Log. `test_dashboard_trains_across_two_programs` checks repeat starts and a conflicting Program, including a Resume dialog over the original URL, Escape, restored focus and successful resume on both widths. The full-page HTTP 409 response remains available without scripts. `test_simultaneous_starts_create_at_most_one_active_session`, `test_cardio_snapshot_survives_resume_plan_removal_and_archive` and `test_catalog_session_survives_withdrawal` check concurrent starts and retention after removal or withdrawal at the request/service boundary.
+The full-page HTTP 409 response remains available without scripts. `test_simultaneous_starts_create_at_most_one_active_session`, `test_cardio_snapshot_survives_resume_plan_removal_and_archive` and `test_catalog_session_survives_withdrawal` check concurrent starts and retention after removal or withdrawal at the request/service boundary.
 
-Compared training and Workout options in Chromium at 390 × 844 and 1280 × 900 in both themes against c093222. Production retains header, dated breadcrumb and the full scrollable Exercise list for access to corrections and drag ordering. The desktop order panel and phone action track the selected effort. Minimize returns to Dashboard with logged results and server timers. Unsubmitted drafts are local to the page. Strength controls, preferences and timer layouts continue in #375–377. Physical keyboard and mobile device checks remain open.
+`test_move_unfinished_by_keyboard` opens Order and Reorder with Enter, moves Back Squat up and checks the first Exercise after reload. Physical keyboard and mobile device checks remain open.
 
 `test_decide_later_follows_current_order` advances through three pending groups, wraps to the first, reorders and repeats, checking an unsaved weight and original choices remain available.

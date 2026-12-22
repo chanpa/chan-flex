@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -11,7 +11,23 @@ from app.db.models import (
     ProgramRun,
     Workout,
     WorkoutExercise,
+    WorkoutSession,
 )
+from app.repositories.session_repo import qualifying_finish
+
+
+def program_runs(program_id: str):
+    """Use the same chronological run numbers on the Program and in Progress."""
+    return (
+        select(ProgramRun)
+        .where(ProgramRun.program_id == program_id)
+        .order_by(
+            ProgramRun.is_closed.desc(),
+            ProgramRun.ended_at.asc().nulls_first(),
+            ProgramRun.started_on,
+            ProgramRun.id,
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -65,13 +81,17 @@ class ProgramRepository:
             await self.session.scalars(query.order_by(Program.created_at.desc()))
         )
 
-    async def get_created_programs(self, user_id: str) -> list[Program]:
+    async def library(
+        self, user_id: str, *, created_only: bool = False
+    ) -> list[Program]:
         query = self._base_query().where(
-            Program.user_id == user_id,
-            Program.is_archived.is_(False),
-            Program.source_listing_id.is_(None),
-            Program.source_community_id.is_(None),
+            Program.user_id == user_id, Program.is_archived.is_(False)
         )
+        if created_only:
+            query = query.where(
+                Program.source_listing_id.is_(None),
+                Program.source_community_id.is_(None),
+            )
         return list(
             await self.session.scalars(query.order_by(Program.created_at.desc()))
         )
@@ -140,15 +160,20 @@ class ProgramRepository:
         )
         return {run.program_id: run for run in rows}
 
-    async def last_ended_run(self, program_id: str) -> ProgramRun | None:
-        return await self.session.scalar(
-            select(ProgramRun)
-            .where(
-                ProgramRun.program_id == program_id, ProgramRun.ended_at.is_not(None)
+    async def run_history(self, program: Program) -> list[tuple[ProgramRun, int]]:
+        query = (
+            program_runs(program.id)
+            .add_columns(func.count(WorkoutSession.id))
+            .outerjoin(
+                WorkoutSession,
+                and_(
+                    WorkoutSession.program_run_id == ProgramRun.id,
+                    qualifying_finish(program.user_id),
+                ),
             )
-            .order_by(ProgramRun.ended_at.desc())
-            .limit(1)
+            .group_by(ProgramRun.id)
         )
+        return [(run, count) for run, count in await self.session.execute(query)]
 
     @staticmethod
     def _last_closed_run_query(program_id):

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import Workout, WorkoutListing
 from app.db.models.program import WEEKDAYS, SavedWorkout
 from app.repositories.workout_repo import WorkoutRepository
+from app.services.catalog_covers import listing_cover
 from app.services.community_publication import PublicationPreview, review_exercises
 from app.services.equipment import fits_setup
 from app.services.personal_programs import validate_publication
@@ -170,6 +171,7 @@ class WorkoutPublications:
             "community" if listing.author_id else "official",
         )
         [copy] = build_workouts(program_id, [workout], legacy)
+        copy.cover = listing_cover(listing)
         if program_id is None:
             copy.library_user_id = self.user_id
         copy.catalog_origin = {

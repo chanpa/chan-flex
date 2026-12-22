@@ -1,0 +1,269 @@
+{% from "components/icon.html" import icon %}
+{% from "exercises/_source.html" import exercise_label, session_exercise_link, private_label %}
+{% from "_strength.html" import target_label %}
+{% macro art(guide, is_cardio) %}
+    {% if is_cardio %}
+        {{ icon("pulse",54) }}
+    {% elif guide.muscle_colors %}
+        {% with muscle_colors=guide.muscle_colors, thumbnail=true %}
+            {% include "components/anatomy_map.html" %}
+        {% endwith %}
+    {% else %}
+        {{ icon("lift",54) }}
+    {% endif %}
+{% endmacro %}
+{% macro choices_form(options, previous=none) %}
+    <form
+        {% if previous %}data-switch-choice{% else %}data-pending-choice{% endif %}
+        method="post"
+        action="/sessions/{{ ws.id }}/choose"
+        class="exercise-choices"
+    >
+        {% if previous %}
+            <input type="hidden" name="previous_id" value="{{ previous }}" />
+        {% endif %}
+        <p>
+            {% if previous %}
+                Choose one for this session. Your first saved result locks the
+                choice.
+            {% else %}
+                Pick one for this position. You can change it until your first
+                result.
+            {% endif %}
+        </p>
+        <fieldset>
+            <legend class="sr-only">
+                {{ "Switch exercise" if previous else "Choose your exercise" }}
+            </legend>
+            {% for option in options %}
+                {% set key = option.workout_exercise_id %}
+                {% set chosen = key == previous %}
+                <button
+                    aria-labelledby="option-name-{{ key }}"
+                    aria-describedby="option-details-{{ key }}"
+                    {% if chosen %}
+                        type="button" aria-current="true" data-exercise-close
+                    {% else %}
+                        type="submit" name="option_id" value="{{ key }}"
+                    {% endif %}
+                >
+                    <span class="option-art">
+                        {{ art(option.guide, option.exercise_type == "cardio") }}
+                    </span>
+                    <span class="min-w-0">
+                        <span id="option-name-{{ key }}">
+                            <b
+                                >{{ exercise_label(option.name, option.guide.author) }}</b
+                            >
+                            {{ private_label(option) }}
+                        </span>
+                        <span id="option-details-{{ key }}">
+                            <span class="option-dose">
+                                {% if option.exercise_type == "cardio" %}
+                                    {% for entry in option.guide.cardio_targets %}
+                                        {{ entry.label ~ " " if entry.measurement not in ("distance","duration") }}{{ entry.display }}{{ " · " if not loop.last }}
+                                    {% else %}
+                                        {{ option.activity_type|replace("_"," ")|title if option.activity_type else "Open target" }}
+                                    {% endfor %}
+                                {% else %}
+                                    {{ option.sets }}
+                                    ×
+                                    {{ target_label(option, compact=not option.side) }}
+                                {% endif %}
+                            </span>
+                            <small>
+                                {{ option.guide.equipment_label }}
+                                {% if option.guide.in_setup %}· In your setup{% endif %}
+                            </small>
+                        </span>
+                    </span>
+                    {{ icon("checkCircle" if chosen else "next") }}
+                </button>
+            {% endfor %}
+        </fieldset>
+        <p role="status"></p>
+    </form>
+{% endmacro %}
+{% macro heading(id, title) %}
+    <div class="exercise-dialog-heading">
+        <h2 id="{{ id }}">{{ title }}</h2>
+        <button
+            type="button"
+            class="btn-ghost"
+            aria-label="Close"
+            autofocus
+            data-exercise-close
+        >
+            {{ icon("close",18) }}
+        </button>
+    </div>
+{% endmacro %}
+{% set key = card.workout_exercise_id %}
+{% set guide = card.guide %}
+{% set name = card.prescribed_name or we.prescribed_name if we else "Removed exercise" %}
+<div
+    class="live-move"
+    {% if choices %}
+        data-queue-info="{{ choices|length }} options"
+    {% elif cardio %}
+        data-queue-info="{{ cardio.target_summary or 'Cardio' }}"
+    {% endif %}
+>
+    <div class="min-w-0 flex-1">
+        <p class="exercise-count"></p>
+        {% if choices %}
+            <h2 class="choice-title">Choose your exercise</h2>
+            {{ choices_form(choices) }}
+        {% elif we %}
+            <h2>{{ session_exercise_link(card, "live-name") }}</h2>
+            <div class="move-actions">
+                <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-controls="instructions-{{ key }}"
+                >
+                    {{ icon("book",18) }} How to
+                </button>
+                {% if card.switches %}
+                    <div class="switch-choice">
+                        <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-controls="switch-{{ key }}"
+                        >
+                            {{ icon("swap",18) }} Switch
+                        </button>
+                        <dialog
+                            id="switch-{{ key }}"
+                            class="panel training-dialog exercise-dialog"
+                            aria-labelledby="switch-title-{{ key }}"
+                            closedby="any"
+                        >
+                            {{ heading("switch-title-" ~ key, "Switch exercise") }}
+                            <div class="exercise-dialog-body">
+                                {{ choices_form(card.switches, key) }}
+                            </div>
+                        </dialog>
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            Removed exercise
+        {% endif %}
+    </div>
+    {% if we and not choices %}
+        <button
+            type="button"
+            aria-label="View instructions for {{ name }}"
+            aria-haspopup="dialog"
+            aria-controls="instructions-{{ key }}"
+        >
+            <div class="live-anatomy">{{ art(guide, cardio) }}</div>
+        </button>
+    {% endif %}
+</div>
+{% if we and not choices %}
+    {% set available = we.exercise.is_shared and not we.exercise.is_archived %}
+    <dialog
+        id="instructions-{{ key }}"
+        class="panel training-dialog exercise-dialog exercise-sheet"
+        aria-labelledby="instructions-title-{{ key }}"
+        closedby="any"
+    >
+        {{ heading("instructions-title-" ~ key, name) }}
+        <div class="exercise-dialog-body">
+            {% if guide.muscle_colors and not cardio %}
+                {% with muscle_colors=guide.muscle_colors, guide_roles=guide.role_names %}
+                    {% include "components/anatomy_card.html" %}
+                {% endwith %}
+            {% else %}
+                <div class="guide-icon">{{ art(guide, cardio) }}</div>
+            {% endif %}
+            <p class="guide-source">
+                {% if not we.exercise.is_shared %}
+                    {{ icon("Library",16) }}
+                    Private exercise
+                {% elif guide.author %}
+                    {{ icon("pulse",16) }}
+                    By {{ guide.author }}
+                {% elif not we.exercise.created_by %}
+                    {{ icon("medal",16) }}
+                    Official{{ " · Chan Flex" if we.exercise.official_key }}
+                {% else %}
+                    {{ icon("pulse",16) }}
+                    Community
+                {% endif %}
+                {% if available and we.exercise.created_by != current_user.id %}
+                    {% set saved = we.exercise_id in saved_exercise_ids %}
+                    <button
+                        type="button"
+                        class="preview-bookmark"
+                        data-guide-bookmark="/discover/exercises/{{ we.exercise_id }}"
+                        aria-label="{{ 'Remove from Saved' if saved else 'Save Exercise' }}"
+                        aria-pressed="{{ 'true' if saved else 'false' }}"
+                    >
+                        {{ icon("save") }}
+                    </button>
+                {% endif %}
+            </p>
+            <p class="guide-status" role="status"></p>
+            <p class="guide-meta">
+                {{ (guide.activity_type or guide.category or guide.exercise_type or "Exercise")|replace("_"," ")|title }}
+                {% if target and target.seconds %}· Timed{% endif %}
+                {% if guide.equipment %}
+                    · {{ guide.equipment|replace("_"," ")|title }}
+                {% endif %}
+            </p>
+            {% if guide.description %}<p>{{ guide.description }}</p>{% endif %}
+            <a
+                class="plan-link"
+                href="/progress/exercises?exercise_id={{ we.exercise_id }}"
+                target="_blank"
+                rel="noopener"
+            >
+                {{ icon("Progress",17) }} Exercise progress {{ icon("up",14) }}
+            </a>
+            <h3>Equipment</h3>
+            <p>{{ guide.equipment_label or "Requirements unknown" }}</p>
+            <h3>Instructions</h3>
+            <p class="whitespace-pre-line">
+                {{- guide.instructions or "No instructions yet." -}}
+            </p>
+            {% if guide.video_url and guide.video_url.lower().startswith(("https://","http://")) %}
+                <a
+                    class="plan-link"
+                    target="_blank"
+                    rel="noopener"
+                    href="{{ guide.video_url }}"
+                >
+                    {{ icon("play",17) }} Watch demonstration
+                    {{ icon("up",14) }}
+                </a>
+            {% endif %}
+        </div>
+        <div class="guide-footer">
+            {% if available %}
+                <a
+                    class="btn-primary"
+                    href="/discover/exercises/{{ we.exercise_id }}"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ icon("Discover",17) }} View in Discover
+                    {{ icon("up",14) }}</a
+                >
+            {% elif not we.exercise.is_shared and we.exercise.created_by == current_user.id %}
+                <a
+                    class="btn-primary"
+                    href="/exercises/{{ we.exercise_id }}"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ icon("Library",17) }} Open in Library
+                    {{ icon("up",14) }}</a
+                >
+            {% endif %}
+            <button type="button" class="plan-link" data-exercise-close>
+                Back
+            </button>
+        </div>
+    </dialog>
+{% endif %}

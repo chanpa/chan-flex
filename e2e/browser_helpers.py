@@ -37,13 +37,13 @@ async def start_workout(button):
 
 async def review_workout(page):
     await page.get_by_role("button", name="Workout options").click()
-    await page.get_by_role("button", name="Session notes", exact=True).click()
+    await page.get_by_role("button", name="Workout notes").click()
 
 
 async def jump_to(card):
     page = card.page
     key = await card.get_attribute("id")
-    if not await page.get_by_role("dialog", name="Workout order").is_visible():
+    if not await page.get_by_role("dialog", name="Exercise order").is_visible():
         await page.get_by_role("button", name="Order", exact=True).click()
     await page.locator(f'#session-order a[href="#{key}"]').click()
 
@@ -51,3 +51,34 @@ async def jump_to(card):
 async def reorder_workout(page):
     await page.get_by_role("button", name="Order", exact=True).click()
     await page.get_by_role("button", name="Reorder").click()
+
+
+async def confirm_finish(page):
+    await page.locator("#finish-form button").click()
+    await (
+        page.get_by_role("dialog", name="Finish ")
+        .get_by_role("button", name="Finish workout")
+        .click()
+    )
+
+
+async def discard_workout(page):
+    await page.get_by_role("button", name="Workout options").click()
+    await page.get_by_role("button", name="Discard workout").click()
+    await (
+        page.get_by_role("dialog", name="Discard this workout?")
+        .get_by_role("button", name="Discard workout")
+        .click()
+    )
+
+
+async def confirm_program_action(page, label):
+    if label == "Complete run":
+        await page.locator('[data-run-dialog="program-runs"]').click()
+    await page.get_by_role("button", name=label, exact=True).click()
+    await (
+        page.get_by_role("dialog")
+        .locator('form[method="post"]')
+        .get_by_role("button", name=label, exact=True)
+        .click()
+    )

@@ -1,0 +1,105 @@
+{% from "components/choice_sheet.html" import sheet_heading, confirm_action %}
+{% set base = "/programs/" ~ program.id %}
+{% set expected = run.id if run else "new" %}
+{% set archive = base ~ "/archive?expected_run=" ~ expected %}
+{% if not program.is_archived or runs %}
+    <dialog
+        class="choice-sheet run-dialog"
+        id="program-runs"
+        aria-labelledby="program-runs-title"
+    >
+        <div>
+            {{ sheet_heading("program-runs-title","Program runs") }}
+            <p>
+                {{ program.name }} ·
+                {% if program.is_archived %}
+                    Archived
+                {% elif not status.followed %}
+                    Not followed
+                {% elif status.week %}
+                    Week
+                    {{ status.week }}{{ " of " ~ program.duration_weeks if program.duration_weeks else "" }}
+                {% else %}
+                    Ready to start
+                {% endif %}
+            </p>
+            {% for item,count in runs|reverse %}
+                {% set start = local_datetime(item.started_on or item.provisional_started_at, current_user.timezone) %}
+                <a
+                    class="choice-entry"
+                    href="/progress/programs?program_id={{ program.id }}&amp;run_id={{ item.id }}&amp;range=all&amp;return_to=%2Fprograms%2F{{ program.id }}"
+                >
+                    <span>{{ icon("repeat") }}</span>
+                    <span>
+                        <strong
+                            >Run {{ loop.revindex }} ·
+                            {{ "Completed" if item.completed else "Stopped" if item.ended_at else "Archived" if item.is_closed else "Paused" if item.paused_on else "Current" }}</strong
+                        >
+                        <small
+                            >{{ start.strftime("%a, %-d %b %Y") if start else "No start date" }}
+                            · {{ count }}
+                            {{ "session" if count == 1 else "sessions" }}</small
+                        >
+                    </span>
+                    {{ icon("next",16) }}
+                </a>
+            {% else %}
+                <p>No previous runs.</p>
+            {% endfor %}
+            {% if status.followed %}
+                <div class="run-actions">
+                    <button
+                        class="btn-ghost"
+                        disabled
+                        data-guard-program="{{ program.id }}"
+                        data-run-dialog="stop-run"
+                        aria-haspopup="dialog"
+                    >
+                        Stop following
+                    </button>
+                    <button
+                        class="btn-primary"
+                        disabled
+                        data-guard-program="{{ program.id }}"
+                        data-run-dialog="complete-run"
+                        aria-haspopup="dialog"
+                    >
+                        {{ icon("check",17) }} Complete run
+                    </button>
+                </div>
+            {% elif not program.is_archived and program.is_created %}
+                <form
+                    method="post"
+                    action="{{ base }}/following/start"
+                    class="run-actions"
+                >
+                    <button class="btn-primary">
+                        {{ icon("play",17) }} Follow program
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </dialog>
+{% endif %}
+{% if status.followed %}
+    {% call confirm_action("stop-run","Stop following?", base ~ "/following/stop?expected_run=" ~ expected if program.is_created else archive, "Stop following") %}
+        This ends Run {{ number }}.
+        {% if program.is_created %}
+            Your program stays in Library. You can start a new run later.
+        {% else %}
+            Your copy moves to Archived. You can restore it later.
+        {% endif %}
+        Your edits, schedule and training history are kept. Published listings
+        stay available.
+    {% endcall %}
+    {% call confirm_action("complete-run","Complete this run?",base ~ "/complete/" ~ expected,"Complete run") %}
+        This ends Run {{ number }} and moves your program to Archived. You can
+        run it again later. Your edits, schedule and training history are kept.
+    {% endcall %}
+{% endif %}
+{% if program.is_created and not (program.is_archived or archived_workouts) %}
+    {% call confirm_action("archive-program","Archive program?",archive,"Archive program") %}
+        Archiving stops training. Your edits and history stay here and you can
+        restore this plan anytime. Published listings stay available.
+    {% endcall %}
+{% endif %}

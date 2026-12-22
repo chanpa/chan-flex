@@ -198,7 +198,7 @@ async def test_progress_tracks_performed_alternatives_across_plan_edits(
     assert "1 × 6" in history and "Skipped" not in history
     assert "Regression Exercise" not in history
 
-    choices = await client.get("/progress/exercises")
+    choices = await client.get("/progress/exercises", params={"q": ""})
     assert choices.status_code == 200
     for performed in (press, ride):
         assert f"/progress/exercises?exercise_id={performed.id}&" in choices.text

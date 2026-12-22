@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/catalog_card.html" import catalog_cover, workout_summary %}
     {% set back = "/workouts/published" ~ library_return(listing.id) if from_published else "/workouts/saved" ~ library_return(listing.id) if filters.from_saved else "/discover/workouts" ~ suffix %}
     {% set path = "/discover/workouts/" ~ listing.id %}
     {% set own_listing = listing.author_id == current_user.id %}
@@ -12,7 +14,9 @@
         <div class="preview-head">
             <strong role="heading" aria-level="1" id="workout-title"
                 >{{ workout.name }}</strong
-            ><button type="button" aria-label="Close" data-close>×</button>
+            ><button type="button" aria-label="Close" data-close>
+                {{ icon("close",18) }}
+            </button>
         </div>
         <div class="preview-body wrap-anywhere">
             <div class="top-container flex-wrap gap-3">
@@ -39,63 +43,78 @@
                     >{{ 'Back to Published' if from_published else 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
                 >
             </div>
-            {% from "workouts/_summary.html" import summary with context %}
             {% set source = "Community" if listing.author_id else "Official" %}
             {% set links %}
-                <div class="flex flex-wrap gap-4 accent-text font-bold mt-3">
+                <div class="preview-links">
                     {% if programs and not retired %}
                         <a
                             href="#destination-program"
                             onclick="document.getElementById('destination-program').focus();return false"
-                            >+ Add to program</a
+                            >{{ icon("plus",16) }} Add to program</a
                         >
                     {% elif not retired %}
-                        <a href="/programs/new">+ Create program</a>
+                        <a href="/programs/new"
+                            >{{ icon("plus",16) }} Create program</a
+                        >
                     {% endif %}
                     {% if independent_id %}
                         <a
                             href="/progress/workouts?workout_id={{ independent_id }}"
-                            >Progress</a
+                            >{{ icon("Progress",16) }} Progress</a
                         >
                     {% elif copies|length == 1 %}
                         <a
                             href="/progress/workouts?workout_id={{ copies[0].id }}&amp;return_to=%2Fworkouts%2F{{ copies[0].id }}"
-                            >Progress</a
+                            >{{ icon("Progress",16) }} Progress</a
                         >
                     {% elif copies %}
                         <a
                             href="#copy-progress"
                             onclick="document.getElementById('copy-progress').focus();return false"
-                            >Progress by copy</a
+                            >{{ icon("Progress",16) }} Progress by copy</a
                         >
                     {% else %}
-                        <a href="/progress/workouts">Progress</a>
+                        <a href="/progress/workouts"
+                            >{{ icon("Progress",16) }} Progress</a
+                        >
                     {% endif %}
                 </div>
             {% endset %}
-            <header class="mb-4">
-                {% call summary(workout, source, workout.positions|length,links) %}
-                    <p class="text-muted mt-3 text-sm">
-                        By {{ snapshot.display_name }} · Revision
-                        {{ listing.revision }}
-                    </p>
-                    {% if not own_listing or saved %}
-                        <form
-                            method="post"
-                            data-bookmark
-                            action="{{ path }}/{{ 'unsave' if saved else 'save' }}{{ suffix }}"
-                        >
-                            <button
-                                class="preview-bookmark"
-                                aria-pressed="{{ 'true' if saved else 'false' }}"
-                                title="Follow updates in Saved Workouts"
+            <header class="preview-overview">
+                <div class="workout-intro">
+                    <div
+                        class="preview-banner"
+                        style="--art:var(--cover-{{ catalog_cover(listing) }})"
+                    >
+                        <span class="preview-credit">
+                            {{ icon("pulse" if listing.author_id else "medal",16) }}
+                            <span>{{ source }}</span> · By
+                            {{ snapshot.display_name }} · Revision
+                            {{ listing.revision }}
+                        </span>
+                        {% if not own_listing or saved %}
+                            <form
+                                method="post"
+                                data-bookmark
+                                action="{{ path }}/{{ 'unsave' if saved else 'save' }}{{ suffix }}"
                             >
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M5 3h14v18l-7-5-7 5z" />
-                                </svg>
-                                {{ 'Remove bookmark' if saved else 'Save for later' }}
-                            </button>
-                        </form>
+                                <button
+                                    class="preview-bookmark"
+                                    aria-pressed="{{ 'true' if saved else 'false' }}"
+                                    aria-label="{{ 'Remove bookmark' if saved else 'Save for later' }}"
+                                    title="Follow updates in Saved Workouts"
+                                >
+                                    {{ icon("save") }}
+                                </button>
+                            </form>
+                        {% endif %}
+                        <h1 class="display text-4xl sm:text-6xl">
+                            {{ workout.name }}
+                        </h1>
+                    </div>
+                    <p class="preview-meta">{{ workout_summary(workout) }}</p>
+                    {% if workout.notes %}
+                        <p class="whitespace-pre-line">{{- workout.notes -}}</p>
                     {% endif %}
                     {% if filters.setup in setups %}
                         <p class="text-sm font-bold mt-2">
@@ -103,7 +122,9 @@
                             {{ setups[filters.setup] }}
                         </p>
                     {% endif %}
-                {% endcall %}
+                    {{ links }}
+                </div>
+                {% include "workouts/_preview_muscles.html" %}
             </header>
             {% include "workouts/_publication_info.html" %}
             {% for choices in workout.positions %}
@@ -117,14 +138,13 @@
             {% endif %}
         </div>
         <div class="preview-actions">
-            <button type="button" data-close>Back</button>
             {% if not own_listing and not retired %}
                 <button
                     class="btn-ghost"
                     form="personal-copy"
                     aria-label="Create personal copy"
                 >
-                    Copy to Library
+                    {{ icon("plus") }} Copy to Library
                 </button>
             {% endif %}
             {% if workout.positions and not retired %}
@@ -143,10 +163,12 @@
                         <p>Your Program schedule stays the same.</p>
                     </div>
                     <button class="btn-primary">
+                        {{ icon('play') }}
                         {{ 'Train independently' if matches else 'Start workout' }}
                     </button>
                 </form>
             {% endif %}
+            <button type="button" data-close>Back</button>
         </div>
     </div>
     {% include "components/preview.html" %}

@@ -1,5 +1,14 @@
 {% import "progress/_controls.html" as controls with context %}
+{% from "components/icon.html" import icon %}
+<script defer src="/static/vendor/htmx-2.0.4.min.js"></script>
 <header class="progress-head mb-4 sm:mb-6">
+    {% if progress_nav.return_to %}
+        <a
+            class="progress-link progress-back"
+            href="{{ progress_nav.return_to }}"
+            >{{ icon("back",15) }} {{ progress_nav.return_label }}</a
+        >
+    {% endif %}
     <div class="tab-heading">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             <span aria-hidden="true">/</span>
@@ -16,3 +25,38 @@
     {% include "progress/_tabs.html" %}
     {{ controls.switches("range",[("4w","4W"),("3m","3M"),("6m","6M"),("1y","1Y"),("all","All"),("custom","Custom")],range_key,"Period") }}
 </header>
+<script>
+    // Save just the filter URL. HTMX's page snapshots would persist private
+    // training history in localStorage and replay an already-open account menu.
+    let filters = location.search;
+    document.addEventListener("htmx:beforeSwap", ({ detail }) => {
+        if (detail.target.id !== "progress-view" || !detail.shouldSwap) return;
+        const url = new URL(detail.xhr.responseURL);
+        if (url.href !== location.href) history.pushState(null, "", url);
+        filters = url.search;
+    });
+
+    // Keep a single listener across filter swaps. Going Back from a session
+    // restores its place in the filtered list, then Back closes the dialog.
+    function syncProgressHistory() {
+        // Browser Back across filters needs fresh results. Dialogs and chart
+        // points only change state or the hash, so they keep their focus here.
+        if (filters !== location.search) {
+            location.reload();
+            return;
+        }
+        const dialog = document.getElementById("session-history");
+        if (!dialog) return;
+        if (history.state?.progressHistory) {
+            if (!dialog.open) dialog.showModal();
+            const selected = history.state.progressSession;
+            if (selected) {
+                Array.from(dialog.querySelectorAll("a"))
+                    .find((link) => link.pathname === selected)
+                    ?.focus();
+            }
+        } else if (dialog.open) dialog.close();
+    }
+    addEventListener("popstate", syncProgressHistory);
+    addEventListener("pageshow", syncProgressHistory);
+</script>

@@ -1,3 +1,4 @@
+{% from "components/icon.html" import icon %}
 {% macro result(id, name, cover, count, personal, author="", weeks=none, sets=none, training=none) %}
     <button
         type="button"
@@ -32,7 +33,7 @@
                 {% endif %}
                 · {{ "Library" if personal else author }}
             </small></span
-        ><i aria-hidden="true">›</i>
+        ><i aria-hidden="true">{{ icon("next",16) }}</i>
     </button>
 {% endmacro %}
 <dialog
@@ -47,7 +48,7 @@
                 aria-label="Cancel"
                 onclick="this.closest('dialog').close()"
             >
-                ×
+                {{ icon("close",20) }}
             </button>
         </div>
         <p class="text-muted mt-2">
@@ -58,18 +59,7 @@
             <button type="button" aria-pressed="true">Discover</button>
         </div>
         <label class="order-search">
-            <svg
-                viewBox="0 0 24 24"
-                width="19"
-                height="19"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                aria-hidden="true"
-            >
-                <circle cx="10" cy="10" r="7" />
-                <path d="M15 15l6 6" />
-            </svg>
+            {{ icon("search") }}
             <input
                 type="search"
                 aria-label="Search templates"
@@ -79,10 +69,10 @@
         <div class="template-results">
             {% for item in templates %}
                 {% if plans %}
-                    {{ result(item.id,item.name,item.snapshot.cover,item.snapshot.workouts|length,false,item.author,item.duration_weeks,training=item) }}
+                    {{ result(item.id,item.name,listing_cover(item),item.snapshot.workouts|length,false,item.author,item.duration_weeks,training=item) }}
                 {% else %}
                     {% set workout=published_workouts(item.snapshot)[0] %}
-                    {{ result(item.id,workout.name,workout.cover,workout.positions|length,false,item.snapshot.display_name,sets=workout_set_total(workout)) }}
+                    {{ result(item.id,workout.name,listing_cover(item),workout.positions|length,false,item.snapshot.display_name,sets=workout_set_total(workout)) }}
                 {% endif %}
             {% endfor %}
             {% for item in personal_templates %}
@@ -108,7 +98,7 @@
             aria-label="Cancel"
             onclick="this.closest('dialog').close()"
         >
-            ×
+            {{ icon("close",20) }}
         </button>
     </div>
     <div id="template-preview"></div>
@@ -116,6 +106,6 @@
 <div id="template-undo" hidden>
     Template applied
     <button type="button" class="accent-text font-bold">
-        Undo replacement
+        {{ icon("repeat",17) }} Undo replacement
     </button>
 </div>

@@ -1,4 +1,6 @@
 {% from "components/ui.html" import navigation %}
+{% from "components/icon.html" import icon %}
+{% import "components/resume.html" as resume with context %}
 <!doctype html>
 <html lang="en">
     <head>
@@ -20,11 +22,6 @@
             href="{{ url_for('static', path='/styles.css') }}?v={{ asset_versions['styles.css'] }}"
             rel="stylesheet"
         />
-        <link
-            rel="stylesheet"
-            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-        />
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
         <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=2" />
         <link rel="icon" type="image/png" href="/static/favicon.png?v=2" />
         <link rel="apple-touch-icon" href="/static/favicon.png?v=2" />
@@ -32,6 +29,7 @@
     <body
         class="text-theme min-h-screen {% if current_user %}training{% endif %}"
     >
+        <a class="skip-content" href="#content">Skip to content</a>
         {% if current_user %}
             <div class="preference-toast" aria-live="polite"></div>
             <script src="/static/account.js?v={{ asset_versions['account.js'] }}"></script>
@@ -43,33 +41,16 @@
             {% endif %}
             <div class="account-actions">
                 {% if current_user %}
-                    {% set account_name = current_user.name or 'Account' %}
+                    {% set account_name = current_user.name|default("",true)|trim or "Account" %}
+                    {% set names = account_name.split() %}
                     <button
                         type="button"
                         class="theme-switch"
                         onclick="toggleTheme()"
                         aria-label="Switch to light mode"
                     >
-                        <svg
-                            aria-hidden="true"
-                            width="21"
-                            height="21"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <path
-                                class="sun"
-                                d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1"
-                            />
-                            <path
-                                class="moon"
-                                d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"
-                            />
-                        </svg>
+                        <span class="sun">{{ icon("sun",21) }}</span>
+                        <span class="moon">{{ icon("moon",21) }}</span>
                     </button>
                     <details class="account-menu">
                         <summary
@@ -77,27 +58,14 @@
                             aria-label="Account menu for {{ account_name }}"
                         >
                             <span class="avatar" aria-hidden="true"
-                                >{{ account_name[:1]|upper }}</span
+                                >{{ (names[0][0] ~ (names[-1][0] if names|length>1 else ""))|upper }}</span
                             >
                             <span class="account-menu-name"
-                                >{{ account_name }}</span
+                                >{{ names[0] }}</span
                             >
-                            <svg
-                                aria-hidden="true"
-                                class="account-menu-chevron"
-                                width="14"
-                                height="14"
-                                viewBox="0 0 20 20"
-                                fill="none"
+                            <span class="account-menu-chevron"
+                                >{{ icon("down",14) }}</span
                             >
-                                <path
-                                    d="m5 7.5 5 5 5-5"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                />
-                            </svg>
                         </summary>
                         {% include "_account.html" %}
                     </details>
@@ -106,7 +74,7 @@
                     </script>
                 {% else %}
                     <a href="/auth/login" class="btn-primary text-sm py-2 px-4"
-                        >Sign In</a
+                        >Sign In {{ icon("arrow",17) }}</a
                     >
                 {% endif %}
             </div>
@@ -118,9 +86,32 @@
             {{ library_suffix ~ "#item-" ~ identity if library_suffix else "" }}
         {%- endmacro %}
         {% if current_user %}
+            <template id="session-sheet">
+                <dialog class="session-sheet">
+                    <button
+                        type="button"
+                        class="sheet-close"
+                        aria-label="Close"
+                    >
+                        {{ icon("close",18) }}
+                    </button>
+                    <div role="status">Loading…</div>
+                </dialog>
+            </template>
             <script src="/static/session-dialogs.js?v={{ asset_versions['session-dialogs.js'] }}"></script>
         {% endif %}
-        <main class="py-6 sm:py-10">{% block content %}{% endblock %}</main>
+        {% if resume_sessions %}
+            {{ resume.links(resume_sessions) }}
+        {% endif %}
+        <main id="content" tabindex="-1" class="py-6 sm:py-10">
+            {% block content %}{% endblock %}
+        </main>
+        {% if active_sessions or (resume_sessions and guard_availability) %}
+            {{ resume.availability(active_sessions or resume_sessions) }}
+        {% endif %}
+        {% if active_sessions and not resume_sessions %}
+            {{ resume.timer() }}
+        {% endif %}
 
         <script>
             function toggleTheme() {

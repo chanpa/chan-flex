@@ -124,7 +124,8 @@ async def test_cardio_duplicate_save_and_delayed_retry_preserve_correction(
     finished = (await client.get(session_url)).text
     assert "Corrected effort" in finished
     assert "Skipped" in finished
-    assert "Complete cardio" not in finished
+    assert "Save effort" not in finished
+    assert "data-cardio-url" not in finished
 
 
 @pytest.mark.parametrize(
@@ -217,6 +218,11 @@ async def test_cardio_writes_are_account_and_occurrence_scoped(
         await client.post(f"{first}/log", data={"duration": "60"})
     ).status_code == 200
     assert (await client.post(f"{first}/timer", json=timer_start)).status_code == 409
+    undo = {"result_id": first.rsplit("/", 1)[1], "previous_index": 1}
+    assert (
+        await anonymous_client.post(f"{session_url}/undo", json=undo)
+    ).status_code == 404
+    assert (await client.post(f"{session_url}/undo", json=undo)).status_code == 303
 
 
 async def test_mixed_order_retains_completed_positions_and_abandon_discards_results(
@@ -571,7 +577,7 @@ async def test_history_totals_keep_saved_cardio_after_replacing_targets_and_arch
     assert detail.status_code == 200
     history = detail.text
     for value, label in (
-        ("0", "Elapsed minutes"),
+        ("00:00", "Duration"),
         ("13:00", "Cardio duration"),
         ("1.75 km", "Total distance"),
         ("0 kcal", "Total calories"),
@@ -579,7 +585,7 @@ async def test_history_totals_keep_saved_cardio_after_replacing_targets_and_arch
         assert re.search(
             rf">\s*{re.escape(value)}\s*</p>\s*<p[^>]*>{label}</p>", history
         )
-    assert "Sets done" not in history
+    assert ">Sets</p>" not in history
     assert "Heart rate" not in history
     assert "Replacement target" not in history
     assert "500 m" in history and "250 m" in history
@@ -630,3 +636,86 @@ async def test_private_cardio_rating(client, cardio_session):
     assert "Discomfort 0/10" in " ".join(saved.split())
     progress = re.findall(r'href="(/progress/exercises\?exercise_id=[^&]+)', saved)[-2]
     assert "Discomfort 0/10" in " ".join((await client.get(progress)).text.split())
+
+
+async def test_undo_cardio_restores_order_and_expires_the_old_selection(
+    client, cardio_session
+):
+    _, url, first, second = cardio_session
+    data = {"duration": "05:00", "distance": "1", "calories": "0"}
+    saved = (await client.post(first + "/log", data=data)).json()
+    assert saved["measurements"]["duration"] == 300
+    undo = {"result_id": first.rsplit("/", 1)[1], "previous_index": 1}
+    assert (await client.post(url + "/undo", json=undo)).status_code == 303
+    page = (await client.get(url)).text
+    assert page.index(first) < page.index(second)
+    assert (await client.post(first + "/log", data=data)).status_code == 409
+    selection = re.search(r'data-selection-id="([^"]+)"', page)[1]
+    result = await client.post(first + "/log", data={**data, "selection_id": selection})
+    assert result.json()["measurements"] == saved["measurements"]
+    assert (await client.post(url + "/undo", json=undo)).status_code == 409
+    fresh = {**undo, "selection_id": selection}
+    assert (await client.post(url + "/undo", json=fresh)).status_code == 303
+    assert (
+        await client.post(first + "/log", data={**data, "selection_id": selection})
+    ).status_code == 409
+
+
+async def test_undo_cardio_clears_only_the_undone_occurrences_rating(
+    client, cardio_session
+):
+    _, url, first, second = cardio_session
+    for path, rating in ((first, 0), (second, 9)):
+        assert (await client.post(path + "/log", data={"duration": 30})).is_success
+        rate = path.replace("/cardio/", "/discomfort/")
+        assert (await client.post(rate, data={"rating": rating})).is_success
+    undo = {"result_id": second.rsplit("/", 1)[1], "previous_index": 1}
+    assert (await client.post(url + "/undo", json=undo)).status_code == 303
+    assert (await client.post(url + "/finish")).status_code == 303
+    history = " ".join((await client.get(url)).text.split())
+    assert "Discomfort 0/10" in history
+    assert "Discomfort 9/10" not in history
+
+
+async def test_undo_prevents_a_late_rating_from_replacing_the_new_cardio_rating(
+    client, cardio_session
+):
+    _, url, first, second = cardio_session
+    occurrence = first.rsplit("/", 1)[1]
+    rate = first.replace("/cardio/", "/discomfort/")
+    log = {"duration": "60"}
+    assert (await client.post(first + "/log", data=log)).is_success
+    original = {"rating": 9, "effort_id": occurrence}
+    assert (await client.post(rate, data=original)).is_success
+    undo = {"result_id": occurrence, "previous_index": 1}
+    assert (await client.post(url + "/undo", json=undo)).status_code == 303
+    page = (await client.get(url)).text
+    selection = re.search(r'data-selection-id="([^"]+)"', page)[1]
+    logged = await client.post(first + "/log", data={**log, "selection_id": selection})
+    assert logged.is_success
+    assert (await client.post(second + "/log", data=log)).is_success
+    current = {"rating": 0, "effort_id": selection}
+    assert (await client.post(rate, data=current)).is_success
+    assert (await client.post(rate, data=original)).status_code == 409
+    wrong = {"rating": 9, "effort_id": second.rsplit("/", 1)[1]}
+    assert (await client.post(rate, data=wrong)).status_code == 409
+    assert (await client.post(url + "/finish")).status_code == 303
+    history = " ".join((await client.get(url)).text.split())
+    assert "Discomfort 0/10" in history
+    assert "Discomfort 9/10" not in history
+
+
+async def test_concurrent_cardio_edit_prevents_stale_undo(
+    client, cardio_session, race_posts
+):
+    _, url, first, _ = cardio_session
+    data = {"duration": 30}
+    saved = (await client.post(first + "/log", data=data)).json()
+    undo = {"result_id": first.rsplit("/", 1)[1], "previous_index": 1}
+    edited, stale = await race_posts(
+        first + "/edit", url + "/undo", first_data=data, second_json=undo
+    )
+    assert edited.json() == saved
+    assert stale.status_code == 409
+    assert (await client.post(first + "/log", data=data)).json() == saved
+    assert (await client.post(url + "/undo", json=undo)).status_code == 409

@@ -293,7 +293,7 @@ async def test_same_name_reminders_credit_selected_day(
             paths.append(path)
             await save(client, path, mode="days", every=3)
         page = " ".join((await client.get("/")).text.split())
-        assert page.count(f"{program.name} · Extra</a") == 2
+        assert page.count(f'aria-label="{program.name} · Extra"') == 2
         assert page.count(f'aria-label="Start Extra in {program.name}"') == 2
         await finish(client, paths[1])
         dashboard = (await client.get("/")).text
@@ -386,12 +386,41 @@ async def test_visible_workout_numbers_and_roles(client, workout_with_exercise):
         html = (await client.get(plan)).text
         return re.findall(r"data-workout-number[^>]*\s*>\s*(\d+)", html)
 
-    assert await numbers() == ["1", "2"]
+    assert await numbers() == ["01", "02"]
     assert (await client.post(middle + "/restore")).status_code == 303
-    assert await numbers() == ["1", "2", "3"]
+    assert await numbers() == ["01", "02", "03"]
     assert (
         await client.post(collection, data={"name": "Bad", "role": "other"})
     ).status_code == 422
+
+
+async def test_program_week_marks_only_logged_scheduled_workouts(
+    anonymous_client, login_as, user, workout_with_exercise
+):
+    client = anonymous_client
+    with freeze_time("2026-03-23 13:00", real_asyncio=True):
+        login_as(client, user.id)
+        workout = workout_with_exercise["workout"]
+        program = f"/programs/{workout.program_id}"
+        path = f"{program}/workouts/{workout.id}"
+        scheduled = await client.post(
+            program + "/schedule", data={"Monday": workout.id, "Tuesday": workout.id}
+        )
+        assert scheduled.status_code == 303
+        await finish(client, path, empty=True)
+        assert "Monday, completed" not in (await client.get(program)).text
+        session = await finish(client, path)
+        detail = (await client.get(program)).text
+        assert "Monday, completed" in detail
+        assert "Tuesday, completed" not in detail
+        other = await client.post(program + "/workouts", data={"name": "Other day"})
+        other_id = other.headers["location"].rsplit("/", 1)[-1]
+        await client.post(program + "/schedule", data={"Monday": other_id})
+        assert "Monday, completed" not in (await client.get(program)).text
+        await client.post(program + "/schedule", data={"Monday": workout.id})
+        assert "Monday, completed" in (await client.get(program)).text
+        await client.post(session + "/delete", data={"intent": "delete_finished"})
+        assert "Monday, completed" not in (await client.get(program)).text
 
 
 async def test_remove_to_library(client, workout_with_exercise, db_session):

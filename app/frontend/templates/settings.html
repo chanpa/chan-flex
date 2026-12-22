@@ -2,6 +2,7 @@
 {% block title %}Settings — ChanFlex{% endblock %}
 
 {% block content %}
+    {% from "components/icon.html" import icon %}
     <div class="top-container">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             /
@@ -48,7 +49,7 @@
                 </p>
                 <div>
                     <button type="submit" class="btn-primary">
-                        Save time zone
+                        {{ icon("check",17) }} Save time zone
                     </button>
                 </div>
             </form>
@@ -75,7 +76,11 @@
                     </option>
                 {% endfor %}
             </select>
-            <div><button class="btn-primary">Save weekly goal</button></div>
+            <div>
+                <button class="btn-primary">
+                    {{ icon("check",17) }} Save weekly goal
+                </button>
+            </div>
         </form>
         <div class="panel">{% include "_weight_step.html" %}</div>
         <div class="panel">{% include "_hold_preferences.html" %}</div>

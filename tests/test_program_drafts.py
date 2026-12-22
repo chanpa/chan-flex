@@ -131,7 +131,12 @@ async def test_edit_program_preserves_placement_and_rejects_stale_draft(client):
     revision = re.search(r'name="edit_revision"\s+value="([^"]+)"', editor.text)[1]
     row = {"existing": second, "role": "regular", "days": ["Friday"]}
     data = {"name": "Revised", "progression": "Add reps", "edit_revision": revision}
-    for invalid in [row, {"existing": "other"}, {"name": " "}]:
+    for invalid in [
+        row,
+        {"existing": "other"},
+        {"name": " "},
+        {"name": "Another", "days": ["Friday"]},
+    ]:
         result = await client.post(
             path + "/edit", data=data | {"placements": json.dumps([row, invalid])}
         )

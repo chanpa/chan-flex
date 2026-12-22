@@ -62,11 +62,13 @@ def _record_candidates(effort):
         yield f"time_{metres}", f"Fastest {milestone}", duration, "s", 1
 
 
-async def cardio_records(db, user_id, timezone_name):
+async def cardio_records(db, user_id, timezone_name, *, exercise_ids=None):
     """Return lifetime achievements for individual efforts in chronological order."""
     best = {}
     records = []
-    for session, _, _ in await finished_cardio_sessions(db, user_id):
+    for session, _, _ in await finished_cardio_sessions(
+        db, user_id, exercise_ids=exercise_ids
+    ):
         # Identical completion times retain the saved prescription order.
         efforts = sorted(
             recorded_cardio_efforts(session),
@@ -74,7 +76,9 @@ async def cardio_records(db, user_id, timezone_name):
         )
         for effort in efforts:
             exercise_id = effort.exercise_id
-            if exercise_id is None:
+            if exercise_id is None or (
+                exercise_ids is not None and exercise_id not in exercise_ids
+            ):
                 continue
             for metric, label, value, unit, scale in _record_candidates(effort):
                 milestone = metric.startswith("time_")

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Workouts — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/catalog_card.html" import tile, workout_summary %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Workouts' %}
     {% include "programs/_navigation.html" %}
@@ -8,43 +9,14 @@
     {% if workouts %}
         <div class="library-grid">
             {% for workout in workouts %}
+                {% set badge = "Archived" if archived else "Published" if workout.id in published_ids else "Personal" %}
                 <a
-                    class="library-card group library-photo"
-                    style="--art:var(--cover-{{ workout.cover or 0 }})"
+                    class="tile-link"
                     id="item-{{ workout.id }}"
                     href="/workouts/{{ workout.id }}{{ library_suffix }}"
+                    {% if workout.notes %}title="{{ workout.notes }}"{% endif %}
                 >
-                    {% if archived %}
-                        <p class="tag text-muted mb-2">Archived</p>
-                    {% endif %}
-                    <h2
-                        class="display font-bold text-xl sm:text-2xl uppercase leading-tight group-hover:accent-text transition-colors mb-2"
-                    >
-                        {{ workout.name }}
-                    </h2>
-                    {% if workout.notes %}
-                        <p
-                            class="text-muted text-sm leading-relaxed mb-3 sm:mb-4 line-clamp-2"
-                        >
-                            {{ workout.notes }}
-                        </p>
-                    {% endif %}
-                    <div class="collection-totals">
-                        {% set count = workout.position_count %}
-                        {% set sets = workout_set_total(workout) %}
-                        {% for label, value in [('Exercise' if count == 1 else 'Exercises', count), ('Set' if sets == 1 else 'Sets', sets or none)] if value is not none %}
-                            <div>
-                                <p
-                                    class="display font-bold text-xl sm:text-2xl"
-                                >
-                                    {{ value }}
-                                </p>
-                                <p class="tag text-faint text-xs">
-                                    {{ label }}
-                                </p>
-                            </div>
-                        {% endfor %}
-                    </div>
+                    {{ tile(workout.name,badge,"Personal workout",workout_summary(workout),cover=workout.cover,description=workout.notes,search=library_term) }}
                 </a>
             {% endfor %}
         </div>

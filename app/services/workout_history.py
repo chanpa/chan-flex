@@ -12,6 +12,7 @@ from app.db.models import (
     WorkoutExercise,
     WorkoutSession,
 )
+from app.db.models.exercise import MuscleGroup, MuscleRole, SavedExercise
 from app.repositories.session_repo import (
     SessionRepository,
     WorkoutExerciseAppearance,
@@ -21,6 +22,7 @@ from app.services.activity_types import (
     MEASUREMENT_ORDER,
     Measurement,
     measurement_label,
+    pace_interval,
 )
 from app.services.cardio_results import (
     CardioOccurrence,
@@ -31,10 +33,18 @@ from app.services.cardio_targets import (
     format_duration,
     format_measurement_value,
     is_cardio_prescription,
+    target_rows,
 )
 from app.services.cardio_timers import timer_snapshot
 from app.services.cardio_totals import cardio_totals
-from app.services.exercise_revisions import prescribed_exercise
+from app.services.equipment import describe_requirements, fits_setup
+from app.services.exercise_revisions import reviewed_exercise
+from app.services.measurements import (
+    compact_number,
+    format_cardio,
+    format_measure,
+    format_strength_target,
+)
 from app.services.progress import ProgressService, compare_attempts
 from app.services.session_order import completion_positions
 from app.services.strength_progress import resistance_reviews
@@ -72,7 +82,7 @@ class FinishedSessionTotals(TypedDict):
     completed_set_count: int
     has_reps: bool
     total_reps: int
-    duration_minutes: int | None
+    duration_display: str | None
     volume_display: str | None
     cardio_duration_display: str | None
     cardio_distance_display: str | None
@@ -84,8 +94,7 @@ class SessionCard(TypedDict):
     workout_exercise_id: str
     workout_exercise: WorkoutExercise | None
     prescribed_name: str | None
-    instructions: str | None
-    anatomy: dict
+    guide: dict
     target: Occurrence | None
     choices: list[Occurrence]
     selection_id: str | None
@@ -102,6 +111,7 @@ class SessionDetail(TypedDict):
     report: dict | None
     ws: WorkoutSession
     cards: list[SessionCard]
+    saved_exercise_ids: set[str]
     totals: FinishedSessionTotals | None
     use_timers: bool
     cardio_timers: dict[str, dict[str, int | str]]
@@ -128,8 +138,9 @@ class WorkoutHistory:
             return dict(
                 id=latest.id,
                 name=latest.workout_name,
+                hold_seconds=latest.hold_seconds,
                 date=local_datetime(latest.finished_at, timezone_name).date(),
-                **_finished_session_totals(latest),
+                **finished_session_totals(latest),
             )
 
     async def months(self, user_id: str, timezone_name: str) -> dict[str, list[dict]]:
@@ -145,7 +156,7 @@ class WorkoutHistory:
                     "record_count": len(records["by_session"].get(ws.id, [])),
                     "date": date,
                     "search": _search_text(ws),
-                    "totals": _finished_session_totals(ws) if ws.is_finished else None,
+                    "totals": finished_session_totals(ws) if ws.is_finished else None,
                 }
             )
         return dict(months)
@@ -168,12 +179,46 @@ class WorkoutHistory:
             sets = visits[0].sets
             session = sets[0].session
             target = prescribed_occurrences(session).get(key)
+            status = _target_status(target, sets)
             results[key] = dict(
                 date=local_datetime(session.finished_at, timezone_name).date(),
-                target=target,
-                summary=_summarize_sets(sets),
+                target=format_strength_target(
+                    target["sets"],
+                    target.get("reps"),
+                    target.get("seconds"),
+                    target.get("load_kg"),
+                    target.get("side"),
+                )
+                if status
+                else "",
+                summary=" / ".join(
+                    (f"{row.side.title()} · " if row.side != "together" else "")
+                    + _previous_result(row)
+                    for row in sets
+                ),
                 rating=(session.discomfort or {}).get(key),
-                status=_target_status(target, sets),
+                status=status,
+            )
+        cardio = await self.sessions.get_recent_cardio_results(
+            user_id,
+            [row.id for row in workout.exercises if is_cardio_prescription(row)],
+        )
+        for key, visits in cardio.items():
+            result = visits[0]
+            snapshot = cardio_occurrences(result.session).get(key)
+            results[key] = dict(
+                date=local_datetime(result.session.finished_at, timezone_name).date(),
+                target=format_cardio(
+                    snapshot.targets, snapshot.target_units, target=True
+                )
+                if snapshot
+                else "",
+                summary=format_cardio(
+                    result.actuals, snapshot.units if snapshot else {}
+                ),
+                rows=cardio_result_rows(result, snapshot),
+                rating=None,
+                status=_cardio_target_status(snapshot, result),
             )
         return results
 
@@ -226,15 +271,29 @@ class WorkoutHistory:
             )
             prior_sets = {key: visits[0].sets for key, visits in appearances.items()}
         cards = await self._session_cards(session, prior_sets, timezone_name)
+        guide_ids = {
+            row.exercise_id
+            for card in cards
+            if card["guide"] and (row := card["workout_exercise"])
+        }
+        saved = set()
+        if guide_ids:
+            saved = set(
+                await self.db.scalars(
+                    select(SavedExercise.exercise_id).where(
+                        SavedExercise.user_id == user_id,
+                        SavedExercise.exercise_id.in_(guide_ids),
+                    )
+                )
+            )
         return {
             "ws": session,
+            "saved_exercise_ids": saved,
             "report": _report(session, previous, cards)
             if session.is_finished
             else None,
             "cards": cards,
-            "totals": _finished_session_totals(session)
-            if session.is_finished
-            else None,
+            "totals": finished_session_totals(session) if session.is_finished else None,
             "use_timers": any(
                 card["cardio"]
                 or card["choices"]
@@ -257,8 +316,18 @@ class WorkoutHistory:
         sets = _sets_by_occurrence(session)
         cardio = cardio_occurrences(session)
         results = {row.workout_exercise_id: row for row in session.cardio_results}
+        alternatives = {
+            key: options
+            for key, options in (session.pending_choices or {}).items()
+            if not session.is_finished and key not in locked
+        }
+        option_ids = {
+            option["workout_exercise_id"]
+            for options in alternatives.values()
+            for option in options
+        }
         occurrences = await self.sessions.get_occurrences(
-            list(cardio.keys() | results.keys())
+            list(cardio.keys() | results.keys() | option_ids)
         )
         reviews = set()
         recent = {}
@@ -284,15 +353,23 @@ class WorkoutHistory:
         cards: list[SessionCard] = []
         for key in performance_order(session):
             rows = sets.get(key, [])
-            choices = pending.get(key, [])
             exercise = rows[0].workout_exercise if rows else occurrences.get(key)
             target = targets.get(key)
             prior = prior_sets.get(key, [])
             effort = _cardio_card(
-                cardio.get(key), results.get(key), recent.get(key, [])
+                cardio.get(key), results.get(key), recent.get(key, []), timezone_name
             )
-            if not (rows or choices or effort):
+            if not (rows or key in pending or effort):
                 continue
+            options = [
+                {
+                    **option,
+                    "guide": _exercise_guide(
+                        session, occurrences.get(option["workout_exercise_id"]), option
+                    ),
+                }
+                for option in alternatives.get(key, [])
+            ]
             badges = []
             if effort:
                 badges = occurrence_records.get(key, [])
@@ -305,25 +382,13 @@ class WorkoutHistory:
                     "workout_exercise_id": key,
                     "completion_index": positions.get(key),
                     "workout_exercise": exercise,
-                    "anatomy": muscle_map(
-                        (target.muscle, target.role)
-                        for target in prescribed_exercise(exercise).muscles
-                    )
-                    if exercise and not session.is_finished and not effort
+                    "guide": _exercise_guide(session, exercise, target)
+                    if not session.is_finished and key not in pending
                     else {},
                     "prescribed_name": target.get("name") if target else None,
-                    "instructions": (target.get("exercise") or {}).get("instructions")
-                    if target
-                    else None,
-                    "choices": choices,
+                    "choices": options if key in pending else [],
                     "selection_id": target.get("selection_id") if target else None,
-                    "switches": [
-                        option
-                        for option in (session.pending_choices or {}).get(key, [])
-                        if option["workout_exercise_id"] != key
-                    ]
-                    if target and key not in locked and not session.is_finished
-                    else [],
+                    "switches": options if target else [],
                     "target": None if effort else target,
                     "cardio": effort,
                     "partial": {r.set_number for r in rows if r.completed}
@@ -345,6 +410,48 @@ class WorkoutHistory:
                 }
             )
         return cards
+
+
+def _exercise_guide(
+    session: WorkoutSession, row: WorkoutExercise | None, target: Occurrence | None
+) -> dict:
+    """Use the session's reviewed Exercise even if the plan adopted a revision."""
+    target = target or {}
+    details = target.get("exercise")
+    if (
+        not details
+        and row
+        and (row.exercise.is_shared or row.exercise.created_by == session.user_id)
+    ):
+        details = reviewed_exercise(row.exercise)
+    details = details or {}
+    requirements = details.get("requirements")
+    if (
+        row
+        and row.published_equipment
+        and target.get("exercise") == row.reviewed_exercise
+    ):
+        requirements = row.published_equipment["requirements"]
+    program = session.workout.program
+    return {
+        **details,
+        **muscle_map(
+            (MuscleGroup(name), MuscleRole(role))
+            for name, role in details.get("muscles", {}).items()
+        ),
+        "equipment_label": describe_requirements(requirements),
+        "in_setup": bool(
+            program
+            and program.equipment_setup
+            and requirements is not None
+            and fits_setup(program.equipment_setup, frozenset(requirements))
+        ),
+        "cardio_targets": target_rows(
+            target.get("targets"),
+            None,
+            target.get("target_units", target.get("measurement_units") or {}),
+        ),
+    }
 
 
 def _report(session, previous, cards):
@@ -383,6 +490,8 @@ def _report(session, previous, cards):
 
 def _search_text(session: WorkoutSession) -> str:
     fields = {session.display_workout_name, session.notes}
+    if session.workout.program:
+        fields.add(session.workout.program.name)
     targets = prescribed_occurrences(session)
     for target in targets.values():
         fields.update((target.get("name"), target.get("notes")))
@@ -413,6 +522,7 @@ def _cardio_card(
     snapshot: CardioOccurrence | None,
     result: CardioResult | None,
     recent: list[CardioResult],
+    timezone_name: str | None,
 ) -> dict | None:
     if snapshot is None:
         # Keep recorded efforts readable without assuming current targets or units.
@@ -423,7 +533,8 @@ def _cardio_card(
             "result": result,
             "saved_rows": cardio_result_rows(result, None),
         }
-    previous = recent[0] if recent else None
+    previous = _last_cardio(recent[0], snapshot, timezone_name) if recent else None
+    pace_unit, pace_metres = pace_interval(snapshot.activity_type)
     units = snapshot.units
     targets = snapshot.targets
     fields = []
@@ -432,7 +543,6 @@ def _cardio_card(
         name = measurement.value
         if name not in snapshot.supported_measurements:
             continue
-        value = actuals.get(name)
         fields.append(
             {
                 "name": name,
@@ -440,21 +550,47 @@ def _cardio_card(
                 "unit": units.get(name),
                 "expanded": measurement in (Measurement.DURATION, Measurement.DISTANCE)
                 or name in targets,
-                "value": format_duration(value)
-                if measurement is Measurement.DURATION and value is not None
-                else value,
+                "value": actuals.get(name),
             }
         )
     return {
         "editable": True,
         "targets": cardio_measurement_rows(targets, snapshot.target_units),
+        "target_summary": format_cardio(targets, snapshot.target_units, target=True),
         "target_notes": snapshot.notes,
         "target_seconds": targets.get("duration"),
         "fields": fields,
+        "distance_unit": units.get("distance"),
+        "pace_unit": pace_unit.value,
+        "pace_metres": pace_metres,
         "result": result,
         "saved_rows": cardio_result_rows(result, snapshot) if result else [],
-        "previous_rows": _historical_cardio_rows(previous) if previous else [],
-        "previous_notes": previous.notes if previous else None,
+        "previous": previous,
+    }
+
+
+def _last_cardio(result: CardioResult, current: CardioOccurrence, timezone_name):
+    snapshot = cardio_occurrences(result.session).get(result.workout_exercise_id)
+    units = snapshot.units if snapshot else {}
+    actuals = result.actuals
+    # A previous result retains its recorded units even if the plan has
+    # changed. Never reuse a number under a different or unknown unit.
+    reusable = {
+        key: value
+        for key, value in actuals.items()
+        if key == "duration"
+        or (
+            key in current.supported_measurements
+            and units.get(key)
+            and units[key] == current.units.get(key)
+        )
+    }
+    return {
+        "date": local_datetime(result.session.finished_at, timezone_name).date(),
+        "summary": format_cardio(actuals, units),
+        "measurements": reusable,
+        "rates": cardio_result_rows(result, snapshot)[len(actuals) :],
+        "notes": result.notes,
     }
 
 
@@ -557,17 +693,17 @@ def _summarize_sets(sets: list[SessionSet]) -> str:
     return " · ".join(summaries)
 
 
-def _finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
+def finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
     total_reps = 0
-    volume_kg = 0.0
+    volume_kg = None
     for session_set in session.sets:
         if not session_set.completed:
             continue
         reps = session_set.reps_completed
         if reps is not None:
             total_reps += reps
-        if reps and session_set.weight_kg:
-            volume_kg += session_set.weight_kg * reps
+        if reps is not None and session_set.weight_kg is not None:
+            volume_kg = (volume_kg or 0.0) + session_set.weight_kg * reps
 
     cardio = cardio_totals([session])
 
@@ -577,8 +713,10 @@ def _finished_session_totals(session: WorkoutSession) -> FinishedSessionTotals:
             r.completed and r.duration_seconds is None for r in session.sets
         ),
         "total_reps": total_reps,
-        "duration_minutes": session.duration_minutes,
-        "volume_display": f"{volume_kg:.0f}" if volume_kg > 0 else None,
+        "duration_display": format_duration(session.elapsed_seconds).zfill(5)
+        if session.elapsed_seconds is not None
+        else None,
+        "volume_display": format_measure(volume_kg) if volume_kg is not None else None,
         "cardio_duration_display": format_duration(cardio["duration"])
         if "duration" in cardio
         else None,
@@ -613,7 +751,7 @@ def _finished_rows(rows: list[SessionSet]) -> list[FinishedSessionSetRow]:
 def _previous_result(row: SessionSet) -> str:
     values = []
     if row.weight_kg is not None:
-        values.append(f"{row.weight_kg:g} kg")
+        values.append(f"{compact_number(row.weight_kg)} kg")
     if row.duration_seconds is not None:
         values.append(f"{row.duration_seconds}s")
     elif row.reps_completed is not None:
@@ -647,7 +785,27 @@ def _active_rows(
 
 
 def _recorded_value_display(value: int | float | None) -> str:
-    return "—" if value is None else str(value)
+    return "—" if value is None else str(value).removesuffix(".0")
+
+
+def _cardio_target_status(snapshot: CardioOccurrence | None, result: CardioResult):
+    """Compare only duration and like-for-like distances captured at Session start."""
+    if (
+        not snapshot
+        or not snapshot.targets
+        or snapshot.targets.keys() - {"duration", "distance"}
+    ):
+        return None
+    if "distance" in snapshot.targets:
+        unit = snapshot.target_units.get("distance")
+        if unit not in {"m", "km"} or unit != snapshot.units.get("distance"):
+            return None
+        if "distance" not in result.measurements:
+            return None
+    actuals = result.actuals
+    if all(actuals[key] >= value for key, value in snapshot.targets.items()):
+        return "Target met"
+    return "Below target"
 
 
 def _target_status(target, sets):

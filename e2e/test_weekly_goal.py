@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from browser_helpers import signed_in_page
 from playwright.async_api import expect
@@ -51,11 +53,18 @@ async def test_weekly_goal_and_day_links(browser, browser_app, width, theme):
         "button",
         name=f"Today, {browser_app['current_session_local_label']}: 1 session, scheduled",
     )
-    await expect(today).to_contain_text("✓")
+    await expect(today.locator("svg.ui-icon")).to_be_visible()
     await today.press("Enter")
     dialog = page.get_by_role("dialog")
+    await expect(dialog).to_contain_text("1 completed session")
+    finished = dialog.locator(f'a[href="{session}"]')
+    await expect(finished.locator(".history-photo")).to_be_visible()
+    await expect(finished.locator("time")).to_have_text(re.compile(r"^\d{2}:\d{2}$"))
+    await expect(finished.locator(":scope > svg")).to_be_visible()
     await expect(dialog.get_by_text("Weekly schedule")).to_be_visible()
-    await expect(dialog.locator(f'a[href="{workout}"]')).to_be_visible()
+    scheduled = dialog.locator(f'a[href="{workout}"]')
+    await expect(scheduled).to_contain_text("Browser Test Program")
+    await expect(scheduled.locator("svg")).to_have_count(2)
     await page.keyboard.press("Escape")
     await expect(today).to_be_focused()
     await expect(today).to_have_attribute("aria-pressed", "true")
@@ -63,7 +72,7 @@ async def test_weekly_goal_and_day_links(browser, browser_app, width, theme):
     await dialog.get_by_role("button", name="Close").click()
     await expect(today).to_be_focused()
     await today.click()
-    await dialog.locator(f'a[href="{session}"]').click()
+    await finished.click()
     await expect(page).to_have_url(base + session)
     await page.go_back()
     await expect(dialog).to_be_visible()

@@ -24,23 +24,6 @@ MUSCLE_ROLE_PRIORITY = {
 }
 
 
-def workout_set_total(workout: Workout | PublishedWorkout) -> int | None:
-    """Count each position once when every choice contributes the same sets."""
-    if isinstance(workout, PublishedWorkout):
-        counts = (
-            (position, option.sets)
-            for position, choices in enumerate(workout.positions)
-            for option in choices
-        )
-    else:
-        counts = ((row.position, row.sets) for row in workout.exercises)
-    by_position = {}
-    for position, sets in counts:
-        if by_position.setdefault(position, sets) != sets:
-            return None
-    return sum(value or 0 for value in by_position.values()) or None
-
-
 def personal_choices(
     workout: Workout, history: list[tuple[str, list[str]]], setup: str | None
 ) -> dict:
@@ -138,9 +121,9 @@ def build_prescription_rows(
     return rows
 
 
-def workout_exercise_selection(exercise: Exercise) -> dict:
+def workout_exercise_selection(exercise: Exercise, *, thumbnail: bool = False) -> dict:
     """Describe the selected Exercise for the Workout editor."""
-    return {
+    selection = {
         "id": exercise.id,
         "name": exercise.name,
         "private": exercise.is_shared is False,
@@ -152,14 +135,25 @@ def workout_exercise_selection(exercise: Exercise) -> dict:
         **({"author": exercise.public_author} if exercise.public_author else {}),
         **({"revision": exercise.revision_number} if exercise.revisions else {}),
         "exercise_type": exercise.exercise_type.value,
+        "equipment": exercise.equipment.value if exercise.equipment else None,
+        "category": exercise.category.value if exercise.category else None,
+        "activity_type": exercise.activity_type.value
+        if exercise.activity_type
+        else None,
         **({"strength_unit": "seconds"} if exercise.strength_unit == "seconds" else {}),
         "target_measurements": [m.value for m in target_measurements(exercise)],
         "distance_unit": distance_unit(exercise) if exercise.activity_type else None,
     }
+    if thumbnail:
+        selection["colors"] = {
+            target.muscle.value: MUSCLE_ROLE_COLORS[target.role]
+            for target in exercise.muscles
+        }
+    return selection
 
 
 def prescribed_selection(row: WorkoutExercise) -> dict:
-    selection = workout_exercise_selection(prescribed_exercise(row))
+    selection = workout_exercise_selection(prescribed_exercise(row), thumbnail=True)
     units = row.measurement_units
     if units is not None and ("distance" in units or "distance" in (row.targets or {})):
         selection["distance_unit"] = units.get("distance")
