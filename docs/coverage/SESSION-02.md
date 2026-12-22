@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_first_workout_weight_suggestions` checks a blank first weight at 390 and 1280 px. After logging 12.5 kg, one increment gives 15 kg. Undo, zero and corrections update the next suggestion while preserving a typed 20 kg. Reloading and logging the third set accepts the corrected 15 kg.
+
+`test_set_suggestions_validation_finish_and_abandon_paths` verifies that a 55 kg historical suggestion takes priority over the first set’s 65 kg, while the third set without history suggests the second set’s saved 50 kg.
+
 `test_focused_training` selects Use last and checks 62 kg and 11 reps in the current editor at 390 and 1280 px.
 
 `test_adjust_strength_and_rest` adjusts the previous 62 kg by 1.25 kg, then changes a typed 22.1 kg to 23.35 kg and decreases 11 suggested reps to 10.

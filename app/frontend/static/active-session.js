@@ -31,6 +31,24 @@ function resultSaved(row, response) {
   row.dispatchEvent(new CustomEvent("result-saved", {bubbles: true, detail: {revision, undoId}}));
 }
 
+// Rebuild only missing suggestions from saved sets, never from draft edits.
+function refreshWeightSuggestions(card) {
+  const weights = new Map();
+  for (const row of card.querySelectorAll(setRowSelector)) {
+    const field = row.querySelector("[name=weight_kg]");
+    if (!field) continue;
+    const side = row.dataset.side;
+    if (row.hasAttribute("data-completed")) {
+      if (field.defaultValue !== "") weights.set(side, field.defaultValue);
+    } else if (field.hasAttribute("data-carry-weight")) {
+      const weight = weights.get(side);
+      field.placeholder = weight ?? "—";
+      if (weight === undefined) delete field.dataset.suggestion;
+      else field.dataset.suggestion = weight;
+    }
+  }
+}
+
 function initializeSetRow(row) {
   const button = row.querySelector("[data-set-action]");
   const fields = row.querySelectorAll("input[name]");
@@ -141,7 +159,9 @@ function initializeSetRow(row) {
       }
     }
     row.toggleAttribute("data-completed", saved.completed);
-    if (saved.completed) row.closest("[data-exercise-card]")?.querySelector("[data-resistance]")?.remove();
+    const card = row.closest("[data-exercise-card]");
+    if (saved.completed) card.querySelector("[data-resistance]")?.remove();
+    refreshWeightSuggestions(card);
     const pair = [...row.parentElement.querySelectorAll(`[data-set-number="${row.dataset.setNumber}"]`)];
     const partial = pair.length === 2 && pair.filter(side => side.hasAttribute("data-completed")).length === 1;
     for (const side of pair) {
@@ -446,6 +466,7 @@ function initializeExercise(card, restoredRow) {
   for (const row of card.querySelectorAll(setRowSelector)) {
     if (!restoredRow || row === restoredRow) initializeSetRow(row);
   }
+  refreshWeightSuggestions(card);
   const form = card.querySelector(cardioFormSelector);
   if (form) {
     initializeCardioForm(form);

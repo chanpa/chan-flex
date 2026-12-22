@@ -1,8 +1,9 @@
 import asyncio
 
 import pytest
-from browser_helpers import signed_in_page
+from browser_helpers import signed_in_page, start_workout
 from playwright.async_api import expect
+from workout_helpers import prepare_workout
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -35,6 +36,51 @@ async def test_focused_training(browser, browser_app, width):
     await page.get_by_role("button", name="Order", exact=True).click()
     await page.get_by_role("link", name="Jump to Playwright Back Squat").click()
     await expect(page.get_by_role("button", name="Go to set 2")).to_be_visible()
+    await page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_first_workout_weight_suggestions(browser, browser_app, width):
+    base = browser_app["base_url"]
+    program, workout, cookie = prepare_workout(
+        browser_app["database_url"],
+        f"First press {width}",
+        personal=True,
+        positions=[{"Incline Dumbbell Press": dict(sets=3, reps=10, rest_seconds=120)}],
+    )
+    page = await browser.new_page(viewport={"width": width, "height": 844})
+    await page.context.add_cookies([{"name": "session", "value": cookie, "url": base}])
+    await page.goto(f"{base}/programs/{program}/workouts/{workout}")
+    await start_workout(page.get_by_role("button", name="Start"))
+    weight = page.get_by_role("spinbutton", name="Weight · kg")
+    await expect(weight).to_have_attribute("placeholder", "—")
+    await weight.fill("12.5")
+    await page.get_by_role("button", name="Log set 1").click()
+    await expect(weight).to_have_attribute("placeholder", "12.5")
+    await page.get_by_role("button", name="Increase weight").click()
+    await expect(weight).to_have_value("15")
+    await page.get_by_role("button", name="Log set 2").click()
+    await expect(weight).to_have_attribute("placeholder", "15")
+    await weight.fill("20")
+    await page.get_by_role("button", name="Undo").click()
+    await expect(page.get_by_role("button", name="Log set 2")).to_be_visible()
+    third = page.locator('[data-set-number="3"] [name=weight_kg]')
+    await expect(third).to_have_attribute("placeholder", "12.5")
+    await expect(third).to_have_value("20")
+    await weight.fill("0")
+    await page.get_by_role("button", name="Log set 2").click()
+    await expect(third).to_have_attribute("placeholder", "0")
+    await expect(third).to_have_value("20")
+    await page.get_by_role("button", name="Go to set 2, completed").click()
+    await page.get_by_role("button", name="Edit set 2").click()
+    await weight.fill("15")
+    await page.get_by_role("button", name="Save set 2").click()
+    await expect(third).to_have_attribute("placeholder", "15")
+    await expect(third).to_have_value("20")
+    await page.reload()
+    await expect(weight).to_have_attribute("placeholder", "15")
+    await page.get_by_role("button", name="Log set 3").click()
+    await expect(third).to_have_value("15")
     await page.close()
 
 

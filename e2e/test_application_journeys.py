@@ -527,6 +527,9 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     await expect(squat_reps.nth(1)).to_have_attribute("placeholder", "6")
     await page.get_by_role("button", name="Log set 1").click()
     await expect(squat_weight).to_have_value("0")
+    await expect(squat.locator('input[name="weight_kg"]').nth(1)).to_have_attribute(
+        "placeholder", "0"
+    )
     await expect(squat_reps.first).to_have_value("0")
     bench = page.locator("#exercise-list > [data-exercise-card]").filter(
         has=page.get_by_role("link", include_hidden=True, name="Playwright Bench Press")
@@ -661,7 +664,7 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     await expect(squat.get_by_label("Go to set 2, completed")).to_have_count(1)
     await expect(mobile_notes).to_be_focused()
     await expect(squat_reps.nth(1)).to_have_value("6")
-    await expect(squat.locator('input[name="weight_kg"]').nth(1)).to_have_value("")
+    await expect(squat.locator('input[name="weight_kg"]').nth(1)).to_have_value("0")
     notes_area = page.locator("#session-notes")
     assert await notes_area.input_value() == "Browser test completed"
     form_data = await page.locator("#finish-form").evaluate(
@@ -1860,6 +1863,7 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
         "Saved."
     )
     await expect(bench_weight.nth(0)).to_have_value("65")
+    await expect(bench_weight.nth(1)).to_have_attribute("placeholder", "55")
     await bench_weight.nth(1).fill("-5")
     await bench_reps.nth(1).fill("8")
     await page.get_by_role("button", name="Log set 2").click()
@@ -1873,6 +1877,7 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
         "Saved."
     )
     await expect(bench_weight.nth(1)).to_have_value("50")
+    await expect(bench_weight.nth(2)).to_have_attribute("placeholder", "50")
     await jump_to(squat)
     squat_weight = squat.locator('input[name="weight_kg"]')
     squat_reps = squat.locator('input[name="reps_completed"]')

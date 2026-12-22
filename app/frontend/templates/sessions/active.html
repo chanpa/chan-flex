@@ -413,7 +413,7 @@
                                                                 min="0"
                                                                 {% if not s.completed %}
                                                                     placeholder="{{ suggested_weight|compact_number if suggested_weight is not none else '—' }}"
-                                                                    {% if suggested_weight is not none %}data-suggestion="{{ suggested_weight }}"{% endif %}
+                                                                    {% if suggested_weight is not none %}data-suggestion="{{ suggested_weight }}"{% else %}data-carry-weight{% endif %}
                                                                 {% endif %}
                                                                 value="{{ s.weight_kg|compact_number if s.weight_kg is not none else '' }}"
                                                                 class="input-field text-center text-sm"
