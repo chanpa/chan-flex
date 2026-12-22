@@ -581,6 +581,8 @@ main:has(> .hero) {
     width: min(92%, 1220px);
     margin-inline: auto;
 }
+body > main:has(.breadcrumbs:not(:where(dialog *))) { padding-top: 20px; }
+body > main:has(.collection-heading .breadcrumbs) { padding-top: 16px; }
 .site-header, .main-nav, .nav-link, .account-actions, .brand {
     display: flex;
     align-items: center;

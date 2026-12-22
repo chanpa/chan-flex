@@ -12,28 +12,27 @@ async def select_exercise_metric(page: Page, metric: str, chart_name: str) -> No
     await expect(settling).to_have_count(0)
 
 
-async def assert_tab_spacing(page: Page, width: int) -> None:
+async def assert_breadcrumb_spacing(page: Page) -> None:
     await page.evaluate("document.fonts.ready")
-    header = await page.locator("body > header").bounding_box()
+    previous = page.locator("body > header")
     crumb = await page.locator(".breadcrumbs").bounding_box()
-    padding = 24 if width == 390 else 40
     resume = page.locator(".resume-links")
     if await resume.count():
-        last = await resume.get_by_role("link").last.bounding_box()
-        assert crumb["y"] - (last["y"] + last["height"]) == 16
-    else:
-        assert crumb["y"] - header["height"] == padding
+        previous = resume.get_by_role("link").last
+    box = await previous.bounding_box()
+    edge = box["y"] + box["height"]
+    assert crumb["y"] - edge == 16
 
     # Isolate the actual letters so padding and line height count as whitespace.
     async def text_bounds(locator):
         box = await locator.bounding_box()
         png = await locator.screenshot(
             style="""
-            .breadcrumbs, .progress-tab {
+            .breadcrumbs, .progress-heading {
                 background: black !important;
                 border-color: black !important;
             }
-            .breadcrumbs *, .breadcrumbs, .progress-tab { color: white !important; }
+            .breadcrumbs *, .breadcrumbs, .progress-heading { color: white !important; }
             """
         )
         image = Image.open(BytesIO(png)).convert("L")
@@ -41,13 +40,7 @@ async def assert_tab_spacing(page: Page, width: int) -> None:
         return box["y"] + top, box["y"] + bottom
 
     top, bottom = await text_bounds(page.locator(".breadcrumbs"))
-    tab_top, _ = await text_bounds(page.locator(".progress-tab").first)
-    # Resume changes only the space above the breadcrumb, never the tab row.
-    above = top - crumb["y"] + padding
-    below = tab_top - bottom
-    title = page.locator(".progress-heading")
-    if await title.count():
-        heading = await title.bounding_box()
-        assert bottom < heading["y"] < tab_top
-        below -= heading["height"]
+    title_top, _ = await text_bounds(page.locator(".progress-heading"))
+    above = top - edge
+    below = title_top - bottom
     assert abs(above - below) <= 2, (above, below)

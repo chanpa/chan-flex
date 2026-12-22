@@ -48,7 +48,7 @@ async def test_resume_from_training_pages(browser, browser_app, browser_now, wid
         assert await link.evaluate(
             """link => link.scrollWidth <= link.clientWidth &&
                 link.offsetHeight === 50 &&
-                link.getBoundingClientRect().bottom < document.querySelector("main .breadcrumbs").getBoundingClientRect().top"""
+                link.getBoundingClientRect().bottom + 16 === document.querySelector("main .breadcrumbs").getBoundingClientRect().top"""
         )
         if path == "/exercises":
             await page.locator(".theme-switch").click()

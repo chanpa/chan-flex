@@ -2177,6 +2177,12 @@ main:has(> .hero) {
   width: min(92%, 1220px);
   margin-inline: auto;
 }
+body > main:has(.breadcrumbs:not(:where(dialog *))) {
+  padding-top: 20px;
+}
+body > main:has(.collection-heading .breadcrumbs) {
+  padding-top: 16px;
+}
 .site-header, .main-nav, .nav-link, .account-actions, .brand {
   display: flex;
   align-items: center;
@@ -12412,7 +12418,7 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
   display: grid;
   justify-items: start;
   gap: 12px;
-  padding-top: 35px;
+  padding-top: 20px;
 }
 body > .resume-links + main {
   padding-top: 16px;
@@ -12442,9 +12448,6 @@ body > .resume-links + main {
   flex: none;
 }
 @media (width <= 780px) {
-  .resume-links {
-    padding-top: 21px;
-  }
   .resume {
     width: 100%;
     padding-inline: 14px;

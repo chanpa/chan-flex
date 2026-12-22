@@ -50,7 +50,7 @@ The #388 Chromium comparison on Dashboard and Current checked Create at 320 × 5
 
 `test_official_program_discovery_from_programs` compares the positions of all three Discover tabs across Programs, Workouts and Exercises at 390px and 1280px. Across all four Library destinations and three Discover destinations it checks that the active link is fully visible, underlined and transparent. For Programs, Workouts and Exercises it selects each of the four Library views and verifies the active link is fully visible with a distinct fill, bold text and no underline. It verifies the accessible name and matching creation form link for all three New buttons in both Library and Discover.
 
-`test_official_program_discovery_from_programs` and `test_progress_visuals` check the 24 px mobile and 40 px desktop gaps above the Library, Discover and Progress breadcrumbs when there is no Resume link. They compare the gaps around the rendered breadcrumb text to within two pixels, excluding the height of any intervening heading.
+`test_official_program_discovery_from_programs` and `test_progress_visuals` compare the visible gaps above the breadcrumb and below it to the page title within two pixels at 390 and 1280 px. `test_resume_from_training_pages` checks the 16 px gap below Resume across Library, Discover, Sessions and Progress.
 
 `test_dashboard_visit` checks at 390px and 1280px that the Dashboard breadcrumb comes first when retrying an abandoned Workout and when returning between sessions. Reloading the Finished Session also shows the Sessions breadcrumb first with the next Workout still offered.
 

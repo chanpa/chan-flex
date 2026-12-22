@@ -2,7 +2,7 @@
     display: grid;
     justify-items: start;
     gap: 12px;
-    padding-top: 35px;
+    padding-top: 20px;
 }
 body > .resume-links + main { padding-top: 16px; }
 .resume {
@@ -25,7 +25,6 @@ body > .resume-links + main { padding-top: 16px; }
 .resume:hover { filter: brightness(.92); }
 .resume time { white-space: nowrap; flex: none; }
 @media (width <= 780px) {
-    .resume-links { padding-top: 21px; }
     .resume {
         width: 100%;
         padding-inline: 14px;
