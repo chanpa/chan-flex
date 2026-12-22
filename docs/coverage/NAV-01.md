@@ -2,6 +2,10 @@
 
 ## Current browser evidence
 
+`test_main_breadcrumb_alignment` checks the left edge and 16 px gap below the header across all five main pages at 390 and 1280 px without an active session.
+
+`test_progress_header_matches_library_and_discover` compares title position, height and font size across Library, Discover, Progress and Sessions, plus tab bounds and font size on the three tabbed pages at 320, 390, 780, 781, 1280 and 1934 px. It checks that the full period selector and Custom button remain in view and that the Sessions search field matches the Library tab bar’s left edge and width. Chromium measurements also matched on all four Progress tabs at those widths and at 590, 640 and 980 px.
+
 `test_theme_and_account_keyboard_navigation` verifies that the account menu pairs a 46 px leading icon tile with a plain 16 px trailing arrow at 320, 390, 781 and 1280 px.
 
 `test_active_program_offers_resume_before_changing_availability` checks Dashboard, Current and both detail pages at 320, 390 and 1280 px. Pause, Archive, Stop following, Complete run and Remove from Program keep the current page and offer the existing session without submitting. Escape restores the initiating control.
@@ -48,7 +52,7 @@ The #388 Chromium comparison on Dashboard and Current checked Create at 320 × 5
 
 `test_official_program_discovery_from_programs` compares the positions of all three Discover tabs across Programs, Workouts and Exercises at 390px and 1280px. Across all four Library destinations and three Discover destinations it checks that the active link is fully visible, underlined and transparent. For Programs, Workouts and Exercises it selects each of the four Library views and verifies the active link is fully visible with a distinct fill, bold text and no underline. It verifies the accessible name and matching creation form link for all three New buttons in both Library and Discover.
 
-`test_official_program_discovery_from_programs` and `test_progress_visuals` check the 24 px mobile and 40 px desktop gaps above the Library, Discover and Progress breadcrumbs when there is no Resume link. They compare the gaps around the rendered breadcrumb text to within two pixels, excluding the height of any intervening heading.
+`test_official_program_discovery_from_programs` and `test_progress_visuals` compare the visible gaps above the breadcrumb and below it to the page title within two pixels at 390 and 1280 px. `test_resume_from_training_pages` checks the 16 px gap below Resume across Library, Discover, Sessions and Progress.
 
 `test_dashboard_visit` checks at 390px and 1280px that the Dashboard breadcrumb comes first when retrying an abandoned Workout and when returning between sessions. Reloading the Finished Session also shows the Sessions breadcrumb first with the next Workout still offered.
 

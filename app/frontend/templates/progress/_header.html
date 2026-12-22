@@ -9,7 +9,7 @@
             >{{ icon("back",15) }} {{ progress_nav.return_label }}</a
         >
     {% endif %}
-    <div class="tab-heading">
+    <div class="tab-heading collection-heading">
         <nav class="breadcrumbs" aria-label="Breadcrumb">
             <span aria-hidden="true">/</span>
             {% if tab == 'overview' %}
@@ -20,8 +20,8 @@
                 <span class="breadcrumb-active">{{ tab|capitalize }}</span>
             {% endif %}
         </nav>
+        <h1 class="display progress-heading">Progress</h1>
     </div>
-    <h1 class="display progress-heading">Progress</h1>
     {% include "progress/_tabs.html" %}
     {{ controls.switches("range",[("4w","4W"),("3m","3M"),("6m","6M"),("1y","1Y"),("all","All"),("custom","Custom")],range_key,"Period") }}
 </header>

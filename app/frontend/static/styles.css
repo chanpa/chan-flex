@@ -258,9 +258,6 @@
   .my-4 {
     margin-block: calc(var(--spacing) * 4);
   }
-  .my-5 {
-    margin-block: calc(var(--spacing) * 5);
-  }
   .my-6 {
     margin-block: calc(var(--spacing) * 6);
   }
@@ -393,9 +390,6 @@
   }
   .max-w-5xl {
     max-width: var(--container-5xl);
-  }
-  .max-w-\[920px\] {
-    max-width: 920px;
   }
   .max-w-\[1080px\] {
     max-width: 1080px;
@@ -582,6 +576,9 @@
       border-color: var(--border-subtle);
     }
   }
+  .self-center {
+    align-self: center;
+  }
   .truncate {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -727,10 +724,6 @@
     font-size: var(--text-4xl);
     line-height: var(--tw-leading, var(--text-4xl--line-height));
   }
-  .text-5xl {
-    font-size: var(--text-5xl);
-    line-height: var(--tw-leading, var(--text-5xl--line-height));
-  }
   .text-base {
     font-size: var(--text-base);
     line-height: var(--tw-leading, var(--text-base--line-height));
@@ -837,9 +830,6 @@
   }
   .opacity-0 {
     opacity: 0%;
-  }
-  .opacity-40 {
-    opacity: 40%;
   }
   .outline {
     outline-style: var(--tw-outline-style);
@@ -2183,6 +2173,12 @@ main:has(> .hero) {
   width: min(92%, 1220px);
   margin-inline: auto;
 }
+body > main:has(.breadcrumbs:not(:where(dialog *))) {
+  padding-top: 20px;
+}
+body > main:has(.collection-heading .breadcrumbs, .breadcrumbs + .home-heading) {
+  padding-top: 16px;
+}
 .site-header, .main-nav, .nav-link, .account-actions, .brand {
   display: flex;
   align-items: center;
@@ -2499,13 +2495,6 @@ main:has(> .hero) {
     animation-duration: 0s !important;
     scroll-behavior: auto !important;
   }
-}
-.progress-heading {
-  font-size: clamp(2.4rem, 5vw, 3.75rem);
-  line-height: 1.1;
-}
-.progress-heading + .progress-tabs .progress-tab {
-  font-weight: 700;
 }
 html:has(.account-sheet[open]) {
   overflow: hidden;
@@ -3776,7 +3765,7 @@ details[open] > .reminder-toggle svg {
 :is(.training-card,.reminder-row,.training-row) .training-title:not(.headline):is(:hover,:focus-visible), .reminder-toggle:is(:hover,:focus-visible) {
   color: var(--accent);
 }
-.session-shell [data-set-action], .session-shell [data-cardio-action], .queue-home #order-help, .session-lineup:not(:has([aria-pressed=true])) :is([data-move], .drag-handle) {
+.session-shell [data-set-action], .session-shell [data-cardio-action], .queue-home #order-help {
   display: none;
 }
 body:has(.session-shell) .site-header {
@@ -4011,6 +4000,40 @@ html:has(.session-shell) {
 .prior span {
   color: var(--muted);
   margin-right: 6px;
+}
+.set-comparison {
+  margin-top: -4px;
+}
+.set-comparison dl {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+}
+.set-comparison dt {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.set-comparison dd {
+  font-size: 15px;
+  font-weight: 600;
+}
+.set-comparison dl > div + div dd {
+  color: var(--accent);
+}
+.set-comparison p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.set-comparison svg {
+  flex: none;
+}
+.set-row[data-completed] .set-comparison p {
+  display: none;
 }
 .set-fields {
   display: grid;
@@ -4258,6 +4281,21 @@ html:has(#rest-actions:not([hidden])) {
   box-shadow: inset 0 0 0 1px var(--accent-border);
   color: var(--accent);
 }
+.session-lineup li.queue-drop {
+  box-shadow: inset 0 2px var(--accent);
+}
+.session-lineup li.queue-drop > * {
+  opacity: .42;
+}
+.session-lineup li.queue-float {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 4px 16px #0003;
+  scale: .94;
+}
+.session-lineup .queue-float [data-move], .session-lineup:has(.queue-float) .queue-drop > * {
+  visibility: hidden;
+}
 .session-lineup li:hover {
   background-color: var(--soft);
 }
@@ -4293,17 +4331,25 @@ html:has(#rest-actions:not([hidden])) {
 .session-lineup [aria-current] > svg {
   color: var(--accent);
 }
-.session-lineup li button {
-  width: 40px;
-  height: 44px;
-  background: var(--soft);
-  border-radius: 12px;
-}
-.session-lineup .drag-handle {
+.session-lineup .queue-movable {
+  padding-right: 8px;
+  gap: 6px;
+  user-select: none;
   cursor: grab;
-  font-size: 24px;
-  padding: 6px;
-  touch-action: none;
+}
+.session-lineup .queue-movable a {
+  cursor: inherit;
+}
+.session-lineup [data-move] {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 50%;
 }
 .progress-guide {
   margin: 16px 4px;
@@ -4424,12 +4470,13 @@ html:has(#rest-actions:not([hidden])) {
     min-height: 60px;
     padding-block: 8px;
   }
-  .session-lineup:has([aria-pressed=true]) a {
+  .session-lineup .queue-movable a {
     gap: 6px;
     padding: 6px;
   }
-  .session-lineup:has([aria-pressed=true]) a > svg {
-    display: none;
+  .session-lineup [data-move] {
+    width: 44px;
+    height: 44px;
   }
   .live-exercise {
     padding: 15px;
@@ -4465,7 +4512,7 @@ html:has(#rest-actions:not([hidden])) {
   .prior {
     margin-top: -4px;
   }
-  .set-fields {
+  .set-fields, .set-comparison dl {
     gap: 10px;
   }
   .set-fields label {
@@ -4781,9 +4828,6 @@ html:has(#rest-actions:not([hidden])) {
   font-weight: 700;
 }
 @media (max-width:600px) {
-  .session-history h1 {
-    font-size: 40px;
-  }
   .history-attempt h3 {
     font-size: 16px;
   }
@@ -7394,17 +7438,28 @@ body > main:has(#program-draft) {
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
 }
-.progress-head {
-  position: relative;
-}
-.progress-head .progress-tabs {
-  gap: 30px;
-}
-.progress-head .progress-tab {
-  color: var(--muted);
-  padding: 12px 2px 14px;
-  font-size: 19px;
-  border-bottom-width: 3px;
+@media (width > 780px) {
+  .progress-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "back back" "heading period" "tabs tabs";
+    column-gap: 6px;
+  }
+  .progress-head .progress-back {
+    grid-area: back;
+    justify-self: start;
+  }
+  .progress-head .collection-heading {
+    grid-area: heading;
+  }
+  .progress-head .progress-tabs {
+    grid-area: tabs;
+  }
+  .progress-head [data-switch=range] {
+    grid-area: period;
+    align-self: end;
+    margin-bottom: 16px;
+  }
 }
 .progress-head .progress-back {
   display: inline-flex;
@@ -7412,14 +7467,6 @@ body > main:has(#program-draft) {
   gap: 6px;
   margin-bottom: 12px;
   color: var(--muted);
-}
-.progress-head .progress-tab:is(:hover, .is-active) {
-  color: var(--accent);
-}
-.progress-head .progress-switch[data-switch=range] {
-  position: absolute;
-  right: 0;
-  bottom: 73px;
 }
 .progress-switch:not([hidden]) {
   display: flex;
@@ -8222,16 +8269,8 @@ body > main:has(#program-draft) {
   #progress-view {
     --progress-gap: 14px;
   }
-  .progress-head .progress-tabs {
-    gap: 16px;
-    justify-content: space-between;
-  }
-  .progress-head .progress-tabs .progress-tab {
-    font-size: 15px;
-    padding: 9px 0;
-  }
   .progress-head .progress-switch[data-switch=range] {
-    position: static;
+    margin-top: 16px;
     width: 100%;
   }
   .progress-head .progress-switch button {
@@ -8465,9 +8504,6 @@ body > main:has(#program-draft) {
   }
 }
 @media (max-width: 370px) {
-  .progress-head .progress-tabs {
-    gap: 10px;
-  }
   #progress-view .trend-panel {
     padding: 13px;
   }
@@ -12409,7 +12445,7 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
   display: grid;
   justify-items: start;
   gap: 12px;
-  padding-top: 35px;
+  padding-top: 20px;
 }
 body > .resume-links + main {
   padding-top: 16px;
@@ -12439,9 +12475,6 @@ body > .resume-links + main {
   flex: none;
 }
 @media (width <= 780px) {
-  .resume-links {
-    padding-top: 21px;
-  }
   .resume {
     width: 100%;
     padding-inline: 14px;

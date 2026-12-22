@@ -527,6 +527,9 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     await expect(squat_reps.nth(1)).to_have_attribute("placeholder", "6")
     await page.get_by_role("button", name="Log set 1").click()
     await expect(squat_weight).to_have_value("0")
+    await expect(squat.locator('input[name="weight_kg"]').nth(1)).to_have_attribute(
+        "placeholder", "0"
+    )
     await expect(squat_reps.first).to_have_value("0")
     bench = page.locator("#exercise-list > [data-exercise-card]").filter(
         has=page.get_by_role("link", include_hidden=True, name="Playwright Bench Press")
@@ -637,7 +640,9 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     cards = page.locator("#exercise-list > [data-exercise-card]")
     await expect(cards.nth(0)).to_contain_text("Playwright Back Squat")
     await expect(cards.nth(1)).to_contain_text("Playwright Bench Press")
+    await reorder_workout(page)
     await expect(queue.last.get_by_title("Drag to reorder")).to_have_count(0)
+    await page.get_by_role("button", name="Done", exact=True).click()
     for field in (weight, reps):
         await expect(field).to_be_disabled()
         await expect(field).to_have_value("")
@@ -659,7 +664,7 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     await expect(squat.get_by_label("Go to set 2, completed")).to_have_count(1)
     await expect(mobile_notes).to_be_focused()
     await expect(squat_reps.nth(1)).to_have_value("6")
-    await expect(squat.locator('input[name="weight_kg"]').nth(1)).to_have_value("")
+    await expect(squat.locator('input[name="weight_kg"]').nth(1)).to_have_value("0")
     notes_area = page.locator("#session-notes")
     assert await notes_area.input_value() == "Browser test completed"
     form_data = await page.locator("#finish-form").evaluate(
@@ -1811,7 +1816,7 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
                     completed=True,
                     completed_at=datetime(2026, 12, 1, 10, 15),
                     weight_kg=60,
-                    reps_completed=8,
+                    reps_completed=6,
                 ),
                 SessionSet(
                     session_id=prior.id,
@@ -1850,7 +1855,14 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
     bench_weight = bench.locator('input[name="weight_kg"]')
     bench_reps = bench.locator('input[name="reps_completed"]')
     await expect(bench_weight.nth(0)).to_have_attribute("placeholder", "60")
-    await expect(bench_reps.nth(0)).to_have_attribute("placeholder", "8")
+    await expect(bench_reps.nth(0)).to_have_attribute("placeholder", "6")
+    comparison = bench.locator(".set-comparison:visible")
+    await expect(comparison).to_contain_text("Last time")
+    await expect(comparison).to_contain_text("60 kg · 6 reps")
+    await expect(comparison).to_contain_text("Target 10 reps")
+    await expect(comparison).to_contain_text("Aim for 7 reps at 60 kg")
+    await page.get_by_role("button", name="Use last").click()
+    await expect(bench_reps.nth(0)).to_have_value("6")
     await bench_weight.nth(0).fill("65")
     await bench_reps.nth(0).fill("9")
     await page.get_by_role("button", name="Log set 1").click()
@@ -1858,6 +1870,7 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
         "Saved."
     )
     await expect(bench_weight.nth(0)).to_have_value("65")
+    await expect(bench_weight.nth(1)).to_have_attribute("placeholder", "55")
     await bench_weight.nth(1).fill("-5")
     await bench_reps.nth(1).fill("8")
     await page.get_by_role("button", name="Log set 2").click()
@@ -1871,6 +1884,7 @@ async def test_set_suggestions_validation_finish_and_abandon_paths(
         "Saved."
     )
     await expect(bench_weight.nth(1)).to_have_value("50")
+    await expect(bench_weight.nth(2)).to_have_attribute("placeholder", "50")
     await jump_to(squat)
     squat_weight = squat.locator('input[name="weight_kg"]')
     squat_reps = squat.locator('input[name="reps_completed"]')
@@ -2122,7 +2136,9 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
     await expect(first_set_status).to_have_text("Saved.")
     await expect(completed_card).not_to_have_attribute("data-completed", "")
     queue = page.locator("#session-order li")
-    await expect(queue.first.get_by_title("Drag to reorder")).to_have_count(1)
+    await reorder_workout(page)
+    await expect(queue.first.get_by_title("Drag to reorder")).to_be_visible()
+    await page.get_by_role("button", name="Done", exact=True).click()
     assert (
         await cards.evaluate_all("items => items.map(item => item.dataset.exerciseId)")
         == workout_exercise_ids
@@ -2132,7 +2148,6 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
         completed_card.locator('[data-set-number="2"] [role="status"]')
     ).to_have_text("Saved.")
     await expect(completed_card).to_have_attribute("data-completed", "")
-    await expect(queue.last.get_by_title("Drag to reorder")).to_have_count(0)
     await expect(cards.first).to_be_focused()
     await expect(cards.first.get_by_role("link")).to_be_in_viewport()
     expected_order = [
@@ -2146,15 +2161,15 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
         == expected_order
     )
     await reorder_workout(page)
-    source_handle = queue.first.get_by_title("Drag to reorder")
+    await expect(queue.last.get_by_title("Drag to reorder")).to_have_count(0)
+    source = queue.first.get_by_text("01", exact=True)
     target_card = queue.nth(2)
     target_box = await target_card.bounding_box()
-    source_box = await source_handle.bounding_box()
-    assert source_box is not None and target_box is not None
+    assert target_box is not None
     async with page.expect_response(
         lambda response: response.url.endswith("/order")
     ) as order_response:
-        await source_handle.drag_to(
+        await source.drag_to(
             target_card,
             target_position={
                 "x": target_box["width"] / 2,
@@ -2188,6 +2203,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
         await cards.evaluate_all("items => items.map(item => item.dataset.exerciseId)")
         == expected_order
     )
+    await reorder_workout(page)
     await expect(queue.last.get_by_title("Drag to reorder")).to_have_count(0)
     await jump_to(completed_card)
     await page.get_by_role("button", name="Edit set 1").click()
@@ -2251,7 +2267,7 @@ async def test_active_session_completions_move_to_bottom_and_preserve_order(
         await expect(
             page.locator("main a[href^='/discover/exercises/']")
         ).to_have_count(len(exercise_names))
-        await expect(page.locator(".drag-handle")).to_have_count(0)
+        await expect(page.get_by_title("Drag to reorder")).to_have_count(0)
 
     await expect_finished_order([3, 1, 0, 2])
     await expect(page.get_by_role("button", name="Delete")).to_be_visible()

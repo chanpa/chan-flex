@@ -4,13 +4,53 @@ from datetime import date, datetime, timedelta
 import pytest
 from browser_helpers import signed_in_page
 from playwright.async_api import expect
-from progress_helpers import assert_tab_spacing
+from progress_helpers import assert_breadcrumb_spacing
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.db.models import Program, SessionSet, Workout, WorkoutSession
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
+
+
+@pytest.mark.parametrize("width", [320, 390, 780, 781, 1280, 1934])
+async def test_progress_header_matches_library_and_discover(
+    browser, browser_app, width
+):
+    page = await signed_in_page(browser, browser_app, width)
+
+    async def title_metrics(path):
+        await page.goto(browser_app["base_url"] + path)
+        await page.evaluate("document.fonts.ready")
+        title = page.get_by_role("heading", level=1)
+        box = await title.bounding_box()
+        size = await title.evaluate("el => getComputedStyle(el).fontSize")
+        return box["x"], box["y"], box["height"], size
+
+    async def positions(path):
+        title = await title_metrics(path)
+        tabs = await page.locator(".progress-tabs").bounding_box()
+        first = page.locator(".progress-tab").first
+        return (
+            title,
+            tabs,
+            await first.evaluate("link => getComputedStyle(link).fontSize"),
+        )
+
+    library = await positions("/programs")
+    assert await positions("/discover/programs") == library
+    assert await positions("/progress") == library
+    period = page.get_by_role("group", name="Period", exact=True)
+    await expect(period).to_be_in_viewport(ratio=1)
+    await expect(period.get_by_role("button", name="Custom")).to_be_in_viewport(ratio=1)
+
+    title, tabs, _ = library
+    assert await title_metrics("/sessions") == title
+    search = await page.get_by_role(
+        "searchbox", name="Search session history"
+    ).bounding_box()
+    assert search["x"] == tabs["x"]
+    assert search["width"] == tabs["width"]
 
 
 async def assert_svg_tooltips(page):
@@ -59,14 +99,14 @@ async def test_progress_visuals(browser, browser_app, width, theme, tmp_path):
         await assert_svg_tooltips(page)
         tabs = page.get_by_role("navigation", name="Progress views")
         await expect(tabs.locator('[aria-current="page"]')).to_have_text(label)
-        await assert_tab_spacing(page, width)
+        await assert_breadcrumb_spacing(page)
         # Compare the same strip across pages, masking only selected styling.
         image = await tabs.screenshot(
             path=tmp_path / f"{label}.png",
             animations="disabled",
             style="""
                     body.training, .progress-tabs { background: var(--bg-elevated); }
-                    .progress-head .progress-tab.is-active {
+                    .progress-head .progress-tabs .progress-tab.is-active {
                         color: var(--muted); border-color: transparent;
                     }
                     """,

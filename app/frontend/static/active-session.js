@@ -31,6 +31,24 @@ function resultSaved(row, response) {
   row.dispatchEvent(new CustomEvent("result-saved", {bubbles: true, detail: {revision, undoId}}));
 }
 
+// Rebuild only missing suggestions from saved sets, never from draft edits.
+function refreshWeightSuggestions(card) {
+  const weights = new Map();
+  for (const row of card.querySelectorAll(setRowSelector)) {
+    const field = row.querySelector("[name=weight_kg]");
+    if (!field) continue;
+    const side = row.dataset.side;
+    if (row.hasAttribute("data-completed")) {
+      if (field.defaultValue !== "") weights.set(side, field.defaultValue);
+    } else if (field.hasAttribute("data-carry-weight")) {
+      const weight = weights.get(side);
+      field.placeholder = weight ?? "—";
+      if (weight === undefined) delete field.dataset.suggestion;
+      else field.dataset.suggestion = weight;
+    }
+  }
+}
+
 function initializeSetRow(row) {
   const button = row.querySelector("[data-set-action]");
   const fields = row.querySelectorAll("input[name]");
@@ -141,7 +159,9 @@ function initializeSetRow(row) {
       }
     }
     row.toggleAttribute("data-completed", saved.completed);
-    if (saved.completed) row.closest("[data-exercise-card]")?.querySelector("[data-resistance]")?.remove();
+    const card = row.closest("[data-exercise-card]");
+    if (saved.completed) card.querySelector("[data-resistance]")?.remove();
+    refreshWeightSuggestions(card);
     const pair = [...row.parentElement.querySelectorAll(`[data-set-number="${row.dataset.setNumber}"]`)];
     const partial = pair.length === 2 && pair.filter(side => side.hasAttribute("data-completed")).length === 1;
     for (const side of pair) {
@@ -446,6 +466,7 @@ function initializeExercise(card, restoredRow) {
   for (const row of card.querySelectorAll(setRowSelector)) {
     if (!restoredRow || row === restoredRow) initializeSetRow(row);
   }
+  refreshWeightSuggestions(card);
   const form = card.querySelector(cardioFormSelector);
   if (form) {
     initializeCardioForm(form);
@@ -469,7 +490,6 @@ function initializeExerciseOrder() {
   exerciseList.addEventListener("exercise-reopened", () => {
     confirmed = unfinished(exerciseCards());
   });
-  let dragging = false;
 
   function showOrder(order) {
     const focused = document.activeElement;
@@ -494,8 +514,7 @@ function initializeExerciseOrder() {
     if (!response.ok) throw new Error("Exercise order was rejected");
   }
 
-  async function finishDrag() {
-    dragging = false;
+  async function saveCurrentOrder() {
     const order = unfinished(exerciseCards());
     showOrder(order);
     pending.push(order);
@@ -507,8 +526,8 @@ function initializeExerciseOrder() {
         confirmed = pending[0];
         status.textContent = "";
       } catch {
-        // Sortable previews the next move in the list before the drop.
-        if (pending.length === 1 && !dragging) {
+        // The drag preview stays in the queue until drop or cancellation.
+        if (pending.length === 1) {
           showOrder(confirmed);
           status.textContent =
             "Could not save Exercise order. The previous order was restored.";
@@ -522,30 +541,38 @@ function initializeExerciseOrder() {
   if (!queue) return;
   queue.addEventListener("click", event => {
     const move = event.target.closest("[data-move]");
-    if (!move || dragging) return;
+    if (!move || queue.hasAttribute("data-dragging")) return;
     const card = queueCards.get(move.closest("li"));
     const down = move.dataset.move === "down";
     const sibling = down ? card.nextElementSibling : card.previousElementSibling;
     if (!sibling || completed(card) || completed(sibling)) return;
     if (down) exerciseList.insertBefore(sibling, card);
     else exerciseList.insertBefore(card, sibling);
-    finishDrag();
+    saveCurrentOrder();
     document.getElementById("session-lineup").focus({preventScroll:true});
   });
 
   window.Sortable?.create(queue, {
-    draggable: "li:has(.drag-handle)",
-    handle: ".drag-handle",
+    draggable: ".queue-movable",
+    // Keep edge scrolling on touch devices even with a desktop user agent.
+    forceFallback: matchMedia("(pointer: coarse)").matches,
+    // A quick swipe still scrolls the dialog.
+    delayOnTouchOnly: true,
+    delay: 150,
     animation: 150,
-    ghostClass: "opacity-40",
+    ghostClass: "queue-drop",
+    fallbackClass: "queue-float",
     onStart() {
-      dragging = true;
       queue.dataset.dragging = "";
     },
-    onEnd() {
+    onEnd({oldIndex, newIndex, originalEvent}) {
       delete queue.dataset.dragging;
-      showOrder(Array.from(queue.children, item => queueCards.get(item)));
-      finishDrag();
+      // A native drop fires "drop". Escape or releasing outside only fires "dragend".
+      const canceled = originalEvent.type === "dragend" || originalEvent.type === "touchcancel";
+      if (!canceled && oldIndex !== newIndex) {
+        showOrder(Array.from(queue.children, item => queueCards.get(item)));
+        saveCurrentOrder();
+      }
       queue.dispatchEvent(new Event("reordered"));
     },
   });
@@ -893,6 +920,7 @@ export function initializeTraining({resultReview, lastResultText}) {
     reorder.setAttribute("aria-pressed", String(enabled));
     reorder.replaceChildren(sessionIcon(enabled ? "check" : "swap"), enabled ? "Done" : "Reorder");
     reorder.setAttribute("aria-label", reorder.textContent);
+    if (order.childElementCount) renderQueue(exerciseCards());
   }
   setReordering(false);
   reorder.onclick = () => {
@@ -936,6 +964,7 @@ export function initializeTraining({resultReview, lastResultText}) {
     const sets = setCompletion(card);
     const link = document.createElement("a");
     link.href = "#" + card.id;
+    link.draggable = false;
     if (active === card && !completed(card)) link.setAttribute("aria-current", "step");
     link.setAttribute("aria-label", "Jump to " + card.dataset.name);
     link.addEventListener("click", event => {
@@ -967,14 +996,11 @@ export function initializeTraining({resultReview, lastResultText}) {
       subtitle.textContent = completed(card) ? "Completed" : card.querySelector(".live-move").dataset.queueInfo;
     }
     title.append(subtitle);
-    link.append(badge, title, sessionIcon(active === card ? "play" : "next"));
+    link.append(badge, title);
     item.append(link);
-    if (!completed(card)) {
-      const handle = document.createElement("span");
-      handle.className = "drag-handle";
-      handle.title = "Drag to reorder";
-      handle.append(sessionIcon("grip"));
-      item.append(handle);
+    if (unfinished(card) && reorder.getAttribute("aria-pressed") === "true") {
+      item.className = "queue-movable";
+      link.title = "Drag to reorder";
       for (const direction of ["up", "down"]) {
         const neighbor = cards[index + (direction === "up" ? -1 : 1)];
         if (!neighbor || completed(neighbor)) continue;
@@ -985,6 +1011,8 @@ export function initializeTraining({resultReview, lastResultText}) {
         move.append(sessionIcon("down"));
         item.append(move);
       }
+    } else {
+      link.append(sessionIcon(active === card ? "play" : "next"));
     }
     return item;
   }

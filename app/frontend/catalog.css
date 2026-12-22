@@ -28,7 +28,7 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
 /* Catalog filter feedback and collection cards */
 #catalog .library-empty { grid-column: 1 / -1; }
 
-/* Shared Library and Discover navigation. */
+/* Shared Library, Discover, Progress and Sessions headings and navigation. */
 .tab-heading.collection-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

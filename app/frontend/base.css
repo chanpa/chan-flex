@@ -581,6 +581,8 @@ main:has(> .hero) {
     width: min(92%, 1220px);
     margin-inline: auto;
 }
+body > main:has(.breadcrumbs:not(:where(dialog *))) { padding-top: 20px; }
+body > main:has(.collection-heading .breadcrumbs, .breadcrumbs + .home-heading) { padding-top: 16px; }
 .site-header, .main-nav, .nav-link, .account-actions, .brand {
     display: flex;
     align-items: center;
@@ -829,9 +831,6 @@ main:has(> .hero) {
         scroll-behavior: auto !important;
     }
 }
-
-.progress-heading { font-size: clamp(2.4rem, 5vw, 3.75rem); line-height: 1.1; }
-.progress-heading + .progress-tabs .progress-tab { font-weight: 700; }
 
 /* Account and training preferences */
 html:has(.account-sheet[open]) { overflow:hidden; }

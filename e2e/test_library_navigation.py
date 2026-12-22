@@ -4,12 +4,12 @@ from datetime import timedelta
 import pytest
 from browser_helpers import open_section, signed_in_page
 from playwright.async_api import expect
-from progress_helpers import assert_tab_spacing
+from progress_helpers import assert_breadcrumb_spacing
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
-async def check_collection_tabs(tabs, width):
+async def check_collection_tabs(tabs):
     active = tabs.locator('[aria-current="page"]')
     await expect(active).to_be_in_viewport(ratio=1)
     await expect(active).to_have_css("border-bottom-width", "3px")
@@ -17,7 +17,7 @@ async def check_collection_tabs(tabs, width):
     assert await active.evaluate(
         "link => getComputedStyle(link).borderBottomColor === getComputedStyle(link).color"
     )
-    await assert_tab_spacing(tabs.page, width)
+    await assert_breadcrumb_spacing(tabs.page)
 
 
 @pytest.mark.parametrize("account", ["existing", "new"])
@@ -100,7 +100,7 @@ async def test_official_program_discovery_from_programs(
         ).to_be_visible()
         await expect(breadcrumb.locator('[aria-current="page"]')).to_have_text(label)
         await page.evaluate("document.fonts.ready")
-        await check_collection_tabs(destinations, width)
+        await check_collection_tabs(destinations)
         if label in ("Programs", "Workouts", "Exercises"):
             await expect(
                 page.get_by_role("link", name=f"New {label[:-1]}", exact=True)
@@ -205,7 +205,7 @@ async def test_official_program_discovery_from_programs(
         await expect(action).to_be_visible()
         await expect(action).to_have_attribute("href", f"/{entity.lower()}s/new")
         await page.evaluate("document.fonts.ready")
-        await check_collection_tabs(catalogs, width)
+        await check_collection_tabs(catalogs)
         tab_positions.append(
             await catalogs.get_by_role("link").evaluate_all(
                 "links => links.map(link => [link.offsetLeft, link.offsetTop])"
