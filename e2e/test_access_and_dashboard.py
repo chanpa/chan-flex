@@ -39,8 +39,11 @@ async def test_local_sign_in_sign_out_navigation_and_theme(browser, browser_app)
     base_url = browser_app["base_url"]
     context = await browser.new_context(viewport={"width": 1280, "height": 900})
     page = await context.new_page()
-    await page.goto(base_url)
-    await page.get_by_role("link", name="Sign in with Google").click()
+    response = await page.goto(base_url)
+    assert response is not None and response.status == 200
+    sign_in = page.get_by_role("link", name="Sign in with Google")
+    await expect(sign_in).to_have_attribute("href", "/auth/login")
+    await sign_in.click()
     await expect(page.get_by_role("heading", name="Local")).to_be_visible()
     breadcrumb = page.locator('main > nav[aria-label="Breadcrumb"]:first-child')
     await expect(breadcrumb).to_have_text("/ Dashboard")
@@ -147,7 +150,6 @@ async def test_dashboard_shortcuts_and_empty_state(browser, browser_app, width):
     await expect(stats).to_contain_text("Program")
     await expect(stats).to_contain_text("Workout")
     await expect(stats).to_contain_text("Exercises")
-    await expect(stats.locator("b").nth(0)).to_have_text("1")
     # The seeded placement and shared exercises are not Library items.
     await expect(stats.locator("b")).to_have_text(["1", "0", "0"])
     for index, path in enumerate(("/programs/mine", "/workouts", "/exercises")):

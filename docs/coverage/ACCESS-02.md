@@ -4,7 +4,7 @@
 
 `test_theme_and_account_keyboard_navigation` opens the account menu with Enter, tabs to Settings, dismisses with Escape, checks focus restoration and signs out with the keyboard at 320, 390, 781 and 1280 px.
 
-`test_local_sign_in_sign_out_navigation_and_theme` opens Settings, uses both theme controls and logs out. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
+`test_local_sign_in_sign_out_navigation_and_theme` opens Settings and switches themes from the account menu at 1280 and 390 px. After logout at 390 px, Sign In reappears, the main navigation disappears and `/programs` returns HTTP 403 with a sign-in link to `/auth/login`. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
 
 ## Other evidence and remaining checks
 

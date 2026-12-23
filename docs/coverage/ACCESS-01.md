@@ -4,7 +4,9 @@
 
 Night Shift (#360) retained the production gym photograph, entry point and protected-link prompts because the study starts signed in. Reviewed the visitor page and signed-in error recovery in Chromium at 390 and 1280 px in both themes. `test_local_sign_in_sign_out_navigation_and_theme` checks the 403 login action and 404 destinations after logout.
 
-`test_local_sign_in_sign_out_navigation_and_theme` starts at landing, completes the local OAuth callback, and reaches the authenticated dashboard. It also checks the protected-page sign-in prompt after logout.
+`test_local_sign_in_sign_out_navigation_and_theme` checks that `/` returns HTTP 200 and that Sign in with Google points exactly to `/auth/login`. It clicks that link, completes the local OAuth callback and checks the Local heading and Dashboard breadcrumb.
+
+The new-account cases of `test_official_program_discovery_from_programs` open the landing page at 390 and 1280 px. At each starting width they click Sign in with Google and see the Local heading.
 
 ## Other evidence and remaining checks
 
