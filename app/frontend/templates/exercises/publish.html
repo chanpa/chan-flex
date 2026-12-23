@@ -3,7 +3,7 @@
 {% block content %}
     {% from "components/publication.html" import heading, actions %}
     {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
-    {{ breadcrumb("Preview Exercise") }}
+    <div class="top-container">{{ breadcrumb("Preview Exercise") }}</div>
     <div class="max-w-3xl">
         {{ heading("Exercise", "Preview Community Exercise", "This revision will be visible in Discover. Existing copies keep their reviewed details.") }}
         {% include "exercises/_release.html" %}

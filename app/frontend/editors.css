@@ -168,6 +168,7 @@ span.order-art { background:center/cover; border-radius:8px; width:76px; }
     .order-art { width:46px; height:52px; }
 }
 body > main:has(.workout-builder) { padding-top:24px; }
+.workout-builder .breadcrumbs { @apply text-xs sm:text-sm lg:text-base; }
 .workout-builder .panel h2 { font-weight:700; letter-spacing:-.03em; }
 .workout-builder .panel h2 span { font-size:16px; }
 .workout-builder .draft-hero .tag { font-size:13px; letter-spacing:.12em; }

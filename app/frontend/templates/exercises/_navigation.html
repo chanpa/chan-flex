@@ -1,34 +1,22 @@
+{% from "components/collections.html" import library_breadcrumb %}
 {% set query_suffix = "?" ~ request.url.query if request.url.query else "" %}
 {% set collection_query = request.url.remove_query_params(["program_id", "workout_id", "edit_id", "alternative_to", "isometric", "body_area", "tendon"]).query %}
 {% set collection_suffix = "?" ~ collection_query if collection_query else "" %}
 
 {% macro breadcrumb(label) %}
-    <div class="top-container">
+    {% if from_published %}
+        {{ library_breadcrumb("Published Exercises", "/exercises/published" ~ library_return(exercise.id), label) }}
+    {% elif exercise and exercise.is_shared and request.query_params.get("from_saved") == "true" %}
+        {{ library_breadcrumb("Saved Exercises", "/exercises/saved" ~ library_return(exercise.id), label) }}
+    {% elif exercise and exercise.is_shared %}
         <nav class="breadcrumbs" aria-label="Breadcrumb">
-            {% if from_published %}
-                / <a href="/programs">Library</a> /
-                <a href="/exercises/published{{ library_return(exercise.id) }}"
-                    >Published Exercises</a
-                >
-                /
-            {% elif exercise and exercise.is_shared and request.query_params.get("from_saved") == "true" %}
-                / <a href="/programs">Library</a> /
-                <a href="/exercises/saved{{ library_return(exercise.id) }}"
-                    >Saved Exercises</a
-                >
-                /
-            {% elif exercise and exercise.is_shared %}
-                / <a href="/discover">Discover</a> /
-                <a href="/discover/exercises{{ query_suffix }}">Exercises</a> /
-            {% else %}
-                / <a href="/programs">Library</a> /
-                <a
-                    href="/exercises{% if exercise and exercise.is_archived %}/archived{% endif %}{{ collection_suffix }}{% if exercise and library_term %}#item-{{ exercise.id }}{% endif %}"
-                    >Exercises</a
-                >
-                /
-            {% endif %}
+            / <a href="/discover">Discover</a> /
+            <a href="/discover/exercises{{ query_suffix }}">Exercises</a> /
             <span class="breadcrumb-active">{{ label }}</span>
         </nav>
-    </div>
+    {% else %}
+        {% set collection = "/exercises/archived" if exercise and exercise.is_archived else "/exercises" %}
+        {% set anchor = "#item-" ~ exercise.id if exercise and library_term else "" %}
+        {{ library_breadcrumb("Exercises", collection ~ collection_suffix ~ anchor, label) }}
+    {% endif %}
 {% endmacro %}

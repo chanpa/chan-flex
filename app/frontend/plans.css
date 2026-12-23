@@ -36,17 +36,14 @@
 /* Shared Program and Workout details */
 body > main:has(> .plan-cover) {
     --plan-gap: 22px;
-    max-width: 1080px;
-    padding-top: 32px;
 }
-.detail-top, .plan-placement, .placement-title, .plan-management,
+.plan-placement, .placement-title, .plan-management,
 .plan-counts, .plan-counts span, .plan-cover, .plan-cover .tag,
 .plan-cover :is(.btn-primary,.btn-ghost), .plan-story summary {
     display: flex;
     align-items: center;
     gap: 12px;
 }
-.detail-top { margin-bottom: 16px; }
 .plan-link, .plan-add {
     display: inline-flex;
     align-items: center;
@@ -380,7 +377,7 @@ body > main:has(> .plan-cover) {
     .routine-layout:has(.workout-anatomy) { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width:780px) {
-    body > main:has(> .plan-cover) { --plan-gap: 16px; padding-top: 16px; }
+    body > main:has(> .plan-cover) { --plan-gap: 16px; }
     .plan-cover { padding: 24px; gap: 10px; }
     .plan-cover .headline { font-size: 39px; margin-block: 4px; }
     .plan-counts { gap: 6px 12px; font-size: 14px; }

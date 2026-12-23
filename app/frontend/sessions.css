@@ -464,7 +464,7 @@ html:has(.session-sheet[open]) { overflow:hidden; }
 }
 
 /* Session start recovery */
-.session-report .breadcrumbs { text-transform:none; letter-spacing:normal; min-height:38px; }
+.session-report .top-container .breadcrumbs { text-transform:none; letter-spacing:normal; min-height:38px; }
 .session-report .top-container { margin-bottom:18px; }
 .session-sheet [data-start-conflict] > a { display:none; }
 .session-sheet:has([data-start-conflict]) { width:min(520px,94vw); border-radius:17px; }

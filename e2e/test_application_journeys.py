@@ -241,7 +241,7 @@ async def test_session_history_shows_more_with_program_search(browser, browser_a
     await expect(more).to_be_hidden()
     await matches.last.click()
     await expect(page.locator(".session-report")).to_be_visible()
-    await page.go_back()
+    await page.get_by_role("link", name="Back to Sessions").click()
     await expect(search).to_have_value("Browser Test Program")
     await expect(matches).to_have_count(20)
     await expect(matches.last).to_be_focused()

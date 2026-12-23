@@ -4,7 +4,11 @@
 
 `test_session_filters_and_later_record` checks the Programs, Independent, Cardio and Active filters against a mixed history. It checks that 1 hour, 11 minutes and 50 seconds appears as 1h 12m on the matching row.
 
-`test_session_history_shows_more_with_program_search` filters by Program name and Finished at 390 px. The first 16 rows include a month with 18 matches. Show more reports four remaining sessions, reveals all 20 matches and focuses the first new row. Back restores the search, expanded results and focus on the last attempt. Changing the search resets the limit.
+`test_session_history_shows_more_with_program_search` filters by Program name and Finished at 390 px. The first 16 rows include a month with 18 matches. Show more reports four remaining sessions, reveals all 20 matches and focuses the first new row. Back to Sessions restores the search, expanded results and focus on the last attempt. Changing the search resets the limit.
+
+`test_detail_headers_match_their_collections` opens a Finished Session from filtered history at 320, 390, 781 and 1280 px. It checks `/ Sessions / Browser Test Workout` above the Sessions title and follows the Sessions breadcrumb to an empty search with All selected.
+
+`test_dashboard_visit` reloads the first Finished Session in a paired visit and checks that `/ Sessions / Practice` precedes the remaining Workout guidance. In Chromium at 320 px, the Back link also returned to Dashboard, the original Library Workout and the selected Progress date.
 
 `test_session_history_links_summaries_deletion_and_empty_state` opens an In Progress row to resume training, checks a Done row opens the summary and follows the empty-history link. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` opens a selected archived Run’s contributing session on phone and desktop.
 

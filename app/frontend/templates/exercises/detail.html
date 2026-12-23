@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% from "components/choice_sheet.html" import confirm_action %}
+{% from "components/collections.html" import detail_heading %}
 {% from "components/icon.html" import icon %}
 {% block title %}{{ exercise.name }} — ChanFlex{% endblock %}
 
 {% block content %}
     {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
     {% set cardio = exercise.exercise_type.value == "cardio" %}
-    {% if not exercise.is_shared %}
-        <div
-            class="exercise-sheet personal-movement flex items-start justify-between gap-3"
-        >
-            {{ breadcrumb(exercise.name) }}
-            <a
-                href="#edit-exercise"
-                class="plan-link"
-                onclick="document.getElementById('edit-exercise').open = true"
-                >{{ icon("pen",16) }} Edit Exercise</a
-            >
-        </div>
+    {% if active_page == "library" %}
+        {% call detail_heading("Library", breadcrumb(exercise.name), preview=exercise.is_shared) %}
+            {% if not exercise.is_shared %}
+                <a
+                    href="#edit-exercise"
+                    class="plan-link"
+                    onclick="document.getElementById('edit-exercise').open = true"
+                    >{{ icon("pen",16) }} Edit Exercise</a
+                >
+            {% endif %}
+        {% endcall %}
     {% endif %}
     <article
         data-preview
@@ -45,8 +45,8 @@
             </button>
         </div>
         <div class="preview-body wrap-anywhere">
-            {% if exercise.is_shared %}
-                {{ breadcrumb(exercise.name) }}
+            {% if active_page != "library" %}
+                <div class="top-container">{{ breadcrumb(exercise.name) }}</div>
             {% endif %}
             {% if cardio %}
                 <div class="exercise-measurements">

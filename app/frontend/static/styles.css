@@ -1123,12 +1123,6 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  .lg\:text-base {
-    @media (width >= 64rem) {
-      font-size: var(--text-base);
-      line-height: var(--tw-leading, var(--text-base--line-height));
-    }
-  }
   .\@xs\:text-4xl {
     @container (width >= 20rem) {
       font-size: var(--text-4xl);
@@ -5054,7 +5048,7 @@ html:has(.session-sheet[open]) {
     border-radius: 18px;
   }
 }
-.session-report .breadcrumbs {
+.session-report .top-container .breadcrumbs {
   text-transform: none;
   letter-spacing: normal;
   min-height: 38px;
@@ -6222,6 +6216,18 @@ span.order-art {
 }
 body > main:has(.workout-builder) {
   padding-top: 24px;
+}
+.workout-builder .breadcrumbs {
+  font-size: var(--text-xs);
+  line-height: var(--tw-leading, var(--text-xs--line-height));
+  @media (width >= 40rem) {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
+  @media (width >= 64rem) {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+  }
 }
 .workout-builder .panel h2 {
   font-weight: 700;
@@ -9002,16 +9008,11 @@ body > main:has(#program-draft) {
 }
 body > main:has(> .plan-cover) {
   --plan-gap: 22px;
-  max-width: 1080px;
-  padding-top: 32px;
 }
-.detail-top, .plan-placement, .placement-title, .plan-management, .plan-counts, .plan-counts span, .plan-cover, .plan-cover .tag, .plan-cover :is(.btn-primary,.btn-ghost), .plan-story summary {
+.plan-placement, .placement-title, .plan-management, .plan-counts, .plan-counts span, .plan-cover, .plan-cover .tag, .plan-cover :is(.btn-primary,.btn-ghost), .plan-story summary {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.detail-top {
-  margin-bottom: 16px;
 }
 .plan-link, .plan-add {
   display: inline-flex;
@@ -9660,7 +9661,6 @@ body > main:has(> .plan-cover) {
 @media (max-width:780px) {
   body > main:has(> .plan-cover) {
     --plan-gap: 16px;
-    padding-top: 16px;
   }
   .plan-cover {
     padding: 24px;
@@ -10499,10 +10499,6 @@ article.personal-movement {
   border-radius: 18px;
   border: 1px solid var(--line);
 }
-.personal-movement .top-container {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .personal-movement #edit-exercise {
   scroll-margin-block: 80px;
 }
@@ -10570,6 +10566,9 @@ article.personal-movement {
 }
 .collection-heading > :is(.btn-primary, details) {
   margin: 0 0 4px;
+}
+.collection-heading > :is(.plan-link, .btn-ghost) {
+  align-self: center;
 }
 .collection-heading .btn-primary, .library-empty :is(a,button), .library-actions :is(a,button) {
   display: inline-flex;

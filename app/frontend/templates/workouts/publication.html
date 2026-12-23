@@ -2,10 +2,24 @@
 {% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
 {% block content %}
     {% from "components/icon.html" import icon %}
+    {% from "components/collections.html" import detail_heading, library_breadcrumb %}
     {% from "components/catalog_card.html" import catalog_cover, workout_summary %}
     {% set back = "/workouts/published" ~ library_return(listing.id) if from_published else "/workouts/saved" ~ library_return(listing.id) if filters.from_saved else "/discover/workouts" ~ suffix %}
     {% set path = "/discover/workouts/" ~ listing.id %}
     {% set own_listing = listing.author_id == current_user.id %}
+    {% set back_link %}
+        <a
+            class="btn-ghost shrink-0 text-xs sm:text-sm px-3 sm:px-4"
+            href="{{ back }}"
+            >{{ 'Back to Published' if from_published else 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
+        >
+    {% endset %}
+    {% if active_page == "library" %}
+        {% set trail = library_breadcrumb("Published Workouts" if from_published else "Saved Workouts", back, workout.name) %}
+        {% call detail_heading("Library", trail, preview=true) %}
+            {{ back_link }}
+        {% endcall %}
+    {% endif %}
     <div
         data-preview
         {% if own_listing and not saved %}data-bookmark-disabled{% endif %}
@@ -19,30 +33,21 @@
             </button>
         </div>
         <div class="preview-body wrap-anywhere">
-            <div class="top-container flex-wrap gap-3">
-                <nav class="breadcrumbs min-w-0" aria-label="Breadcrumb">
-                    {% if from_published or filters.from_saved %}
-                        / <a href="/programs">Library</a> /
-                        <a href="{{ back }}"
-                            >{{ "Published Workouts" if from_published else "Saved Workouts" }}</a
-                        >
-                    {% else %}
+            {% if active_page != "library" %}
+                <div class="top-container flex-wrap gap-3">
+                    <nav class="breadcrumbs min-w-0" aria-label="Breadcrumb">
                         / <a href="/discover">Discover</a> /
                         <a href="{{ back }}">Workouts</a>
-                    {% endif %}
-                    /
-                    <span
-                        class="breadcrumb-active wrap-anywhere"
-                        aria-current="page"
-                        >{{ workout.name }}</span
-                    >
-                </nav>
-                <a
-                    class="btn-ghost shrink-0 text-xs sm:text-sm px-3 sm:px-4"
-                    href="{{ back }}"
-                    >{{ 'Back to Published' if from_published else 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
-                >
-            </div>
+                        /
+                        <span
+                            class="breadcrumb-active wrap-anywhere"
+                            aria-current="page"
+                            >{{ workout.name }}</span
+                        >
+                    </nav>
+                    {{ back_link }}
+                </div>
+            {% endif %}
             {% set source = "Community" if listing.author_id else "Official" %}
             {% set links %}
                 <div class="preview-links">

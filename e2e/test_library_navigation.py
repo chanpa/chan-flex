@@ -20,6 +20,85 @@ async def check_collection_tabs(tabs):
     await assert_breadcrumb_spacing(tabs.page)
 
 
+@pytest.mark.parametrize("browser_app", ["detail-headers"], indirect=True)
+@pytest.mark.parametrize("width", [320, 390, 781, 1280])
+async def test_detail_headers_match_their_collections(browser, browser_app, width):
+    base = browser_app["base_url"]
+    page = await signed_in_page(browser, browser_app, width)
+    program = f"/programs/{browser_app['program_id']}"
+    workout = f"{program}/workouts/{browser_app['workout_id']}"
+    session = f"/sessions/{browser_app['current_session_id']}"
+    title = page.locator(".progress-heading")
+    trail = page.get_by_role("navigation", name="Breadcrumb")
+
+    async def header(section, path):
+        await expect(trail).to_have_text(path)
+        await expect(title).to_have_text(section)
+        await page.evaluate("document.fonts.ready")
+        resume = await page.locator(".resume").bounding_box()
+        crumb = await trail.bounding_box()
+        box = await title.bounding_box()
+        assert crumb["y"] == resume["y"] + resume["height"] + 16
+        assert crumb["x"] == box["x"] == resume["x"]
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        return (
+            round(box["y"] - (crumb["y"] + crumb["height"]), 2),
+            round(box["height"], 2),
+            await trail.evaluate("el => getComputedStyle(el).lineHeight"),
+            await trail.evaluate("el => getComputedStyle(el).fontSize"),
+            await title.evaluate("el => getComputedStyle(el).fontSize"),
+        )
+
+    await page.goto(base + "/sessions")
+    sessions = await header("Sessions", "/ Sessions")
+    search = page.get_by_role("searchbox", name="Search session history")
+    await search.fill("Browser Test")
+    await page.get_by_role("button", name="Finished", exact=True).click()
+    await page.locator(f'a[href="{session}"]').click()
+    assert await header("Sessions", "/ Sessions / Browser Test Workout") == sessions
+    await trail.get_by_role("link", name="Sessions").click()
+    await expect(page).to_have_url(base + "/sessions")
+    await expect(search).to_have_value("")
+    await expect(page.get_by_role("button", name="All", exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+
+    await page.goto(base + "/programs/mine")
+    library = await header("Library", "/ Library / Programs")
+    await page.locator(f'a[href="{program}"]').click()
+    program_path = "/ Library / Programs / Browser Test Program"
+    assert await header("Library", program_path) == library
+    await page.locator(f'a[href="{workout}"]').click()
+    assert await header("Library", program_path + " / Browser Test Workout") == library
+
+    for path, label in (
+        ("programs/beginner-5x5", "Saved / Beginner 5×5"),
+        ("workouts/beginner-5x5-1", "Saved Workouts / 5×5 A · Bench and Row"),
+        (
+            f"exercises/{browser_app['exercise_id']}",
+            "Saved Exercises / Playwright Bench Press",
+        ),
+    ):
+        await page.goto(f"{base}/discover/{path}?from_saved=true")
+        assert await header("Library", f"/ Library / {label}") == library
+
+    for collection, name, fields in (
+        ("Workouts", f"Routine {width} " + "W" * 80, {}),
+        (
+            "Exercises",
+            f"Swim {width}",
+            {"exercise_type": "cardio", "activity_type": "swimming"},
+        ),
+    ):
+        url = f"{base}/{collection.lower()}"
+        response = await page.request.post(url, form={"name": name, **fields})
+        assert response.ok
+        await page.goto(url)
+        await page.get_by_role("link", name=name).click()
+        assert await header("Library", f"/ Library / {collection} / {name}") == library
+        await expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
+
+
 @pytest.mark.parametrize("account", ["existing", "new"])
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_official_program_discovery_from_programs(

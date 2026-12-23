@@ -27,11 +27,27 @@
     </script>
 {% endmacro %}
 
-{% macro plan_breadcrumb(program, label, workout_parent=none, suffix="") %}
-    <nav
-        class="breadcrumbs min-w-0 wrap-anywhere text-xs sm:text-sm lg:text-base"
-        aria-label="Breadcrumb"
+{% macro detail_heading(section, trail, preview=false) %}
+    <div
+        class="tab-heading collection-heading {% if section == 'Library' %}library-heading{% endif %}"
+        {% if preview %}data-preview-nav{% endif %}
     >
+        {{ trail }}
+        <p class="headline progress-heading">{{ section }}</p>
+        {% if caller is defined %}{{ caller() }}{% endif %}
+    </div>
+{% endmacro %}
+
+{% macro library_breadcrumb(collection, destination, name) %}
+    <nav class="breadcrumbs wrap-anywhere" aria-label="Breadcrumb">
+        / <a href="/programs">Library</a> /
+        <a href="{{ destination }}">{{ collection }}</a> /
+        <span class="breadcrumb-active" aria-current="page">{{ name }}</span>
+    </nav>
+{% endmacro %}
+
+{% macro plan_breadcrumb(program, label, workout_parent=none, suffix="") %}
+    <nav class="breadcrumbs min-w-0 wrap-anywhere" aria-label="Breadcrumb">
         / <a href="/programs">Library</a> /
         {% if program %}
             {% set view = "archived" if program.is_archived else "mine" %}

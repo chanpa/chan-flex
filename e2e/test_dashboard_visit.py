@@ -204,10 +204,12 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(page).not_to_have_url(original)
         first = await qualify()
         await page.reload()
+        session_breadcrumb = page.locator(
+            'main > :first-child > :first-child > nav[aria-label="Breadcrumb"]:first-child'
+        )
+        await expect(session_breadcrumb).to_have_text("/ Sessions / Practice")
         await check_visit(
-            page.locator(
-                "main > :first-child > .top-container:first-child > .breadcrumbs:first-child"
-            ).get_by_role("link", name="Sessions", exact=True),
+            session_breadcrumb.get_by_role("link", name="Sessions", exact=True),
             "Lift",
         )
         await page.goto(url)

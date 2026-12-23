@@ -11,7 +11,6 @@
 /* Exercise reading and Library actions */
 .personal-movement { max-width:780px; }
 article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24px); border-radius:18px; border:1px solid var(--line); }
-.personal-movement .top-container { min-width:0; overflow-wrap:anywhere; }
 .personal-movement #edit-exercise { scroll-margin-block:80px; }
 .personal-movement .preview-head h1 { font:400 clamp(32px,4vw,50px)/1.12 Anton,Impact,sans-serif; text-transform:uppercase; letter-spacing:-.02em; margin:12px 0; }
 .exercise-sheet .workout-muscle-map { border-radius:14px; background:var(--surface); }
@@ -44,6 +43,7 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
     letter-spacing: -.015em;
 }
 .collection-heading > :is(.btn-primary, details) { margin: 0 0 4px; }
+.collection-heading > :is(.plan-link, .btn-ghost) { align-self: center; }
 .collection-heading .btn-primary, .library-empty :is(a,button), .library-actions :is(a,button) {
     display: inline-flex;
     align-items: center;

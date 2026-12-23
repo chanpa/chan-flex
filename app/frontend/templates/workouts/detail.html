@@ -2,7 +2,7 @@
 {% set guard_availability = true %}
 {% from "components/choice_sheet.html" import confirm_action %}
 {% from "components/icon.html" import icon %}
-{% from "components/collections.html" import plan_breadcrumb %}
+{% from "components/collections.html" import detail_heading, plan_breadcrumb %}
 {% from "exercises/_source.html" import exercise_label, exercise_link, reviewed_details %}
 {% from "sessions/_cardio.html" import measurements %}
 {% block title %}
@@ -15,14 +15,14 @@
     {% if workout.is_archived %}
         {% set parent = collection ~ '/archived' %}
     {% endif %}
-    <div class="top-container detail-top">
-        {{ plan_breadcrumb(program, workout.name, parent ~ library_suffix if program else parent ~ library_return(workout.id), suffix=library_return(program.id) if program else "") }}
+    {% set trail = plan_breadcrumb(program, workout.name, parent ~ library_suffix if program else parent ~ library_return(workout.id), suffix=library_return(program.id) if program else "") %}
+    {% call detail_heading("Library", trail) %}
         {% if available %}
             <a class="plan-link" href="{{ collection }}/{{ workout.id }}/draft"
                 >{{ icon("pen",16) }} Edit workout</a
             >
         {% endif %}
-    </div>
+    {% endcall %}
 
     {% set path = collection ~ "/" ~ workout.id %}
     {% set workload, estimate = workout_facts(workout) %}

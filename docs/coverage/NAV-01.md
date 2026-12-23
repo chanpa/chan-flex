@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+`test_detail_headers_match_their_collections` compares the Sessions and Library list headings with a reopened Finished Session, Program, Workout placement, reusable Workout and personal Exercise at 320, 390, 781 and 1280 px. It checks each breadcrumb path, the 16 px gap below Resume, left alignment, typography, title spacing and a long Workout name without horizontal overflow. It also opens full-page Saved previews of all three Library collections.
+
+`test_published_card_opens_listing_or_management` checks all three Published collections at 390 and 1280 px. A dialog keeps its breadcrumb without repeating the Library title. Reloading shows the full Library heading, and the Published link returns focus to the matching result.
+
+Chromium measurements without an Active Session matched the list pages in both themes at 320, 390, 590, 640, 780, 781, 980, 1023, 1024, 1280 and 1934 px. With JavaScript disabled, archived details linked back to their archived collections. Firefox and WebKit also passed the heading comparison at 320, 390, 781 and 1280 px.
+
 `test_main_breadcrumb_alignment` checks the left edge and 16 px gap below the header across all five main pages at 390 and 1280 px without an active session.
 
 `test_progress_header_matches_library_and_discover` compares title position, height and font size across Library, Discover, Progress and Sessions, plus tab bounds and font size on the three tabbed pages at 320, 390, 780, 781, 1280 and 1934 px. It checks that the full period selector and Custom button remain in view and that the Sessions search field matches the Library tab bar’s left edge and width. Chromium measurements also matched on all four Progress tabs at those widths and at 590, 640 and 980 px.

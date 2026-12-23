@@ -57,6 +57,14 @@
       )
         throw new Error();
       if (signal.aborted || location.href !== origin) return;
+      // The full page puts Library navigation above the preview. Keep its
+      // breadcrumb and return link inside the dialog's scrollable area.
+      const navigation = doc.querySelector("[data-preview-nav]");
+      if (navigation) {
+        navigation.querySelector(".progress-heading").remove();
+        navigation.className = "top-container flex-wrap gap-3";
+        content.querySelector(".preview-body").prepend(navigation);
+      }
       rememberScroll();
       // Only a new navigation replaces the browser's Forward entries.
       stack.length = depth;

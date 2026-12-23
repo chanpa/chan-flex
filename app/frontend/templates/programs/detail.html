@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% set guard_availability = true %}
-{% from "components/collections.html" import plan_breadcrumb %}
+{% from "components/collections.html" import detail_heading, plan_breadcrumb %}
 {% from "components/icon.html" import icon %}
 {% block title %}{{ program.name }} — ChanFlex{% endblock %}
 
 {% block content %}
-    <div class="top-container detail-top">
-        {{ plan_breadcrumb(program, program.name, suffix=library_return(program.id)) }}
+    {% set trail = plan_breadcrumb(program, program.name, suffix=library_return(program.id)) %}
+    {% call detail_heading("Library", trail) %}
         {% if not program.is_archived %}
             <a class="plan-link" href="/programs/{{ program.id }}/edit"
                 >{{ icon("pen",16) }} Edit Program</a
             >
         {% endif %}
-    </div>
+    {% endcall %}
     <header
         class="plan-cover"
         style="--art:var(--cover-{{ program.cover or 0 }})"

@@ -55,6 +55,7 @@ async def test_published_card_opens_listing_or_management(
     await card.press("Enter")
     preview = page.get_by_role("dialog", name=name)
     await expect(preview.get_by_role("link", name="Open your")).to_be_visible()
+    await expect(preview.locator(".progress-heading")).to_have_count(0)
     await page.keyboard.press("Escape")
     await expect(card).to_be_focused()
     await page.get_by_role("button", name="List view").click()
@@ -69,6 +70,16 @@ async def test_published_card_opens_listing_or_management(
     await expect(page.get_by_role("button", name="List view")).to_have_attribute(
         "aria-pressed", "true"
     )
+    await card.click()
+    await expect(preview).to_be_visible()
+    await page.reload()
+    await expect(page.locator(".progress-heading")).to_have_text("Library")
+    await (
+        page.get_by_role("navigation", name="Breadcrumb")
+        .get_by_role("link", name="Published")
+        .click()
+    )
+    await expect(card).to_be_focused()
 
     action = "Review and republish"
     if collection == "exercises":

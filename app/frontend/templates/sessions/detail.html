@@ -8,6 +8,7 @@
         <p class="tag text-muted">{{ label }}</p>
     </div>
 {% endmacro %}
+{% from "components/collections.html" import detail_heading %}
 {% from "components/icon.html" import icon %}
 {% block title %}
     {{ ws.display_workout_name }}
@@ -16,65 +17,80 @@
 {% endblock %}
 
 {% block content %}
-    <div class="session-report mx-auto max-w-[1080px]">
+    <div
+        class="session-report {% if just_finished %}mx-auto max-w-[1080px]{% endif %}"
+    >
         {% set date = local_datetime(ws.finished_at, current_user.timezone).strftime('%a, %-d %b %Y') %}
-        <div class="top-container">
-            <nav
-                class="breadcrumbs w-full justify-between"
-                aria-label="Breadcrumb"
-            >
-                {% if just_finished %}
+        {% if just_finished %}
+            <div class="top-container">
+                <nav
+                    class="breadcrumbs w-full justify-between"
+                    aria-label="Breadcrumb"
+                >
                     <a class="text-muted" href="/"
                         >{{ icon("back",17) }} Dashboard</a
                     >
-                {% else %}
-                    <a class="text-muted" href="/sessions" id="report-back"
-                        >{{ icon("back",17) }} <span>Back to Sessions</span></a
+                    <a
+                        class="progress-link"
+                        href="/sessions"
+                        aria-label="Sessions"
+                        >{{ icon("Sessions",16) }} All sessions</a
                     >
-                    <script>
-                        const originPage =
-                            document.referrer && new URL(document.referrer);
-                        if (
-                            originPage &&
-                            originPage.origin === location.origin &&
-                            history.length > 1
-                        ) {
-                            const back = document.querySelector("#report-back");
-                            const section = originPage.pathname.split("/")[1];
-                            const label = {
-                                progress: "Progress",
-                                sessions: "Sessions",
-                                programs: "Library",
-                                workouts: "Library",
-                                "": "Dashboard",
-                            }[section];
-                            if (
-                                label &&
-                                originPage.pathname !== location.pathname
-                            ) {
-                                back.querySelector("span").textContent =
-                                    "Back to " + label;
-                                back.href = originPage.href;
-                                back.onclick = (event) => {
-                                    if (
-                                        event.ctrlKey ||
-                                        event.metaKey ||
-                                        event.shiftKey ||
-                                        event.altKey
-                                    )
-                                        return;
-                                    event.preventDefault();
-                                    history.back();
-                                };
-                            }
-                        }
-                    </script>
-                {% endif %}
-                <a class="progress-link" href="/sessions" aria-label="Sessions"
-                    >{{ icon("Sessions",16) }} All sessions</a
+                </nav>
+            </div>
+        {% else %}
+            {% set trail %}
+                <nav class="breadcrumbs" aria-label="Breadcrumb">
+                    / <a href="/sessions">Sessions</a> /
+                    <span class="breadcrumb-active" aria-current="page"
+                        >{{ ws.display_workout_name }}</span
+                    >
+                </nav>
+            {% endset %}
+            {% call detail_heading("Sessions", trail) %}
+                <a class="plan-link" href="/sessions" id="report-back"
+                    >{{ icon("back",17) }} <span>Back to Sessions</span></a
                 >
-            </nav>
-        </div>
+                <script>
+                    const originPage =
+                        document.referrer && new URL(document.referrer);
+                    if (
+                        originPage &&
+                        originPage.origin === location.origin &&
+                        history.length > 1
+                    ) {
+                        const back = document.querySelector("#report-back");
+                        const section = originPage.pathname.split("/")[1];
+                        const label = {
+                            progress: "Progress",
+                            sessions: "Sessions",
+                            programs: "Library",
+                            workouts: "Library",
+                            "": "Dashboard",
+                        }[section];
+                        if (
+                            label &&
+                            originPage.pathname !== location.pathname
+                        ) {
+                            back.querySelector("span").textContent =
+                                "Back to " + label;
+                            back.href = originPage.href;
+                            back.onclick = (event) => {
+                                if (
+                                    event.ctrlKey ||
+                                    event.metaKey ||
+                                    event.shiftKey ||
+                                    event.altKey
+                                )
+                                    return;
+                                event.preventDefault();
+                                history.back();
+                            };
+                        }
+                    }
+                </script>
+            {% endcall %}
+        {% endif %}
         <div
             class="report-cover"
             style="--report-photo:var(--cover-{{ ws.workout.cover or 0 }})"

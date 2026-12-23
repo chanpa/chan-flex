@@ -4,7 +4,13 @@
 
 {% block content %}
     {% from "components/icon.html" import icon %}
+    {% from "components/collections.html" import detail_heading, library_breadcrumb %}
     {% set catalog_preview=true %}
+    {% if active_page == "library" %}
+        {% set view = "Published" if from_published else "Saved" %}
+        {% set trail = library_breadcrumb(view, "/programs/" ~ view|lower ~ library_return(listing.id), listing.name) %}
+        {{ detail_heading("Library", trail, preview=true) }}
+    {% endif %}
     <div data-preview class="workout-sheet program-sheet">
         <div class="preview-head">
             <strong role="heading" aria-level="1" id="program-title"
@@ -15,27 +21,19 @@
             </button>
         </div>
         <div class="preview-body wrap-anywhere">
-            <nav class="breadcrumbs mb-4 wrap-anywhere" aria-label="Breadcrumb">
-                {% if from_published %}
-                    / <a href="/programs">Library</a> /
-                    <a
-                        href="/programs/published{{ library_return(listing.id) }}"
-                        >Published</a
-                    >
-                {% elif from_saved %}
-                    / <a href="/programs">Library</a> /
-                    <a href="/programs/saved{{ library_return(listing.id) }}"
-                        >Saved</a
-                    >
-                {% else %}
+            {% if active_page != "library" %}
+                <nav
+                    class="breadcrumbs mb-4 wrap-anywhere"
+                    aria-label="Breadcrumb"
+                >
                     / <a href="/discover">Discover</a> /
                     <a href="/discover/programs{{ query_suffix }}">Programs</a>
-                {% endif %}
-                /
-                <span class="breadcrumb-active" aria-current="page"
-                    >{{ listing.name }}</span
-                >
-            </nav>
+                    /
+                    <span class="breadcrumb-active" aria-current="page"
+                        >{{ listing.name }}</span
+                    >
+                </nav>
+            {% endif %}
             {% include "programs/_preview_summary.html" %}
             {% if listing.community and listing.community.source_catalog_listing_id %}
                 <p>
