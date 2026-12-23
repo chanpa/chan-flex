@@ -11,9 +11,7 @@ from playwright.async_api import expect
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
-@pytest.mark.parametrize(
-    "browser_app", ["fresh", "upgrade"], indirect=True, scope="module"
-)
+@pytest.mark.parametrize("browser_app", ["fresh", "upgrade"], indirect=True)
 @pytest.mark.parametrize("width", [390, 1280])
 @pytest.mark.parametrize(
     "setup,other", [("barbell", "dumbbell"), ("dumbbell", "barbell")]

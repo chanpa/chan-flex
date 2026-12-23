@@ -2,6 +2,40 @@
 
 ## Current browser evidence
 
+For #392, running `test_adjust_strength_and_rest` before
+`test_review_unfinished_exercises_before_finishing` on `802cf31` left one
+unfinished Exercise. With isolated data the review showed two. Both cases
+passed alone and in either order. The 24 Active Session, focused training
+and Workout start cases passed together on one worker.
+
+In disposable Chromium rehearsals a failed teardown left a saved set and
+a 1.25 kg increment. In one run a second Log committed during server
+shutdown. In both runs the next case had no old contexts, an available
+first set and the default 2.5 kg increment. Only the failed case retained
+its trace, screenshot and console error. Interrupting one screenshot write
+still closed both contexts and kept the other context’s screenshot and trace.
+
+The fresh and upgraded templates retained distinct account IDs and unchanged
+file hashes. Advancing Helsinki time from 23:59:55 to 00:00:05 between cases
+reproduced a stale date on `802cf31`. With per-case dates,
+`test_overview_selection_survives_session_visit` saw today’s completed
+Session and reopened it. The fixed March visuals passed with updates disabled.
+
+With eight local workers and diagnostics on, the baseline and final runs
+each passed all 314 Chromium cases once. Elapsed time rose from 108.40 to
+112.47 seconds. Worker time summed across setup, test and teardown rose
+from 845.79 to 874.92 seconds.
+Of 23 renamed cases, 12 dropped a reset label, four kept only their width,
+four kept width and theme, and three kept the delayed-save scenario name.
+The other 291 IDs matched exactly.
+
+Two intermediate runs took 107.09 and 111.96 seconds, with 832.21 and
+852.23 seconds of summed worker time. Both failed the 390 px Programs check
+in `test_discover_source_bookmark_and_position`. Both traces showed
+2870 px before activation, 2852 px at the click and 2852 px on return
+with focus restored. The three-pixel limit is unchanged. See #393.
+The second run also exposed the midnight issue above.
+
 For #384, `make test-ui-screenshots` passed on Linux with updates disabled.
 `test_ui_screenshots_training` adds 16 reviewed Chromium images across
 two widths and two palettes. They cover Resume, expanded anatomy with
