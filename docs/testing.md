@@ -129,18 +129,22 @@ Each pytest group reports its 25 slowest phases.
 | `make test-tooling` | All other workflow, batch and Git hook tests in `tooling_files` |
 | `make test-migrations` | Runtime, migration and seed files in `migration_files` |
 | `make test-source` | All other Python files and the shared checks |
-| `make test-browser-journeys` | Application journeys |
+| `make test-browser-journeys` | Application journeys and Exercise ordering in an Active Session |
 | `make test-browser-catalog` | Catalog publication, discovery and equipment setups |
-| `make test-browser-navigation` | Library and Discover navigation at both widths for new and existing accounts |
+| `make test-browser-navigation` | Library and Discover navigation at both widths for new and existing accounts, published cards and Program Runs |
 | `make test-browser-alternatives` | Exercise alternatives |
-| `make test-browser-training` | Dashboard, timers and Cardio sessions |
-| `make test-browser-workouts` | Workout creation, publication and Active Session ordering |
+| `make test-browser-training` | Dashboard, timers, Cardio sessions, focused training and weekly goals |
+| `make test-browser-workouts` | Workout start, creation and publication, collected in that order |
 | `make test-browser-progress` | Progress charts, Hold results and diagnostic rehearsals |
-| `make test-browser-remaining` | All other browser files |
+| `make test-browser-remaining` | All other browser files, including UI screenshots |
 
 Run `make browser-deps` before an individual browser group. New files
-automatically run in source or remaining. The local `make test` and
-`make test-e2e` targets include every group in their respective suites.
+automatically run in source or remaining. The [Makefile](../Makefile)
+derives Remaining by excluding the files assigned to the other seven groups.
+See the [Chromium timing comparison](coverage/OPS-08.md#chromium-timing-comparison)
+for the group counts, timings and how to repeat the measurement.
+The local `make test` and `make test-e2e` targets include every group
+in their respective suites.
 Each Chromium worker reuses a browser process and closes all contexts after
 each test. Use `pytestmark = pytest.mark.asyncio(loop_scope="session")`
 in async browser modules and request the `browser` fixture. The `browser_app`

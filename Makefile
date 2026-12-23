@@ -150,14 +150,16 @@ python_targets := test-python-programs test-python-sessions test-python-progress
 $(python_targets): check-uv
 	uv run --locked pytest -q $($@_files)
 
-browser-journeys := e2e/test_application_journeys.py
+browser-journeys := e2e/test_application_journeys.py e2e/test_workout_order.py
 browser-catalog := e2e/test_catalog_journeys.py e2e/test_equipment_setups.py
-browser-navigation := e2e/test_library_navigation.py
+browser-navigation := e2e/test_library_navigation.py e2e/test_published_cards.py \
+    e2e/test_run_journey.py
 browser-alternatives := e2e/test_exercise_alternatives.py
 browser-training := e2e/test_dashboard_training.py e2e/test_dashboard_visit.py \
-    e2e/test_hold_timer.py e2e/test_cardio_session.py
-browser-workouts := e2e/test_workout_creation.py e2e/test_workout_publication.py \
-    e2e/test_workout_order.py e2e/test_workout_start.py
+    e2e/test_hold_timer.py e2e/test_cardio_session.py e2e/test_focused_training.py \
+    e2e/test_weekly_goal.py
+browser-workouts := e2e/test_workout_start.py e2e/test_workout_creation.py \
+    e2e/test_workout_publication.py
 browser-progress := e2e/test_browser_diagnostics.py e2e/test_progress_visuals.py \
     e2e/test_cardio_exercise_progress.py e2e/test_cardio_plan_progress.py \
     e2e/test_progress_workout_journey.py e2e/test_hold_progress.py
