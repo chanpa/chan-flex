@@ -132,6 +132,35 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
+For #394, `test_browser_evidence_tracks_replaced_test` in
+`tests/test_workflow.py` rejects a stale citation, accepts its replacement
+and keeps the retired name in Other evidence.
+`test_browser_evidence_distinguishes_test_and_module` checks that a
+same-named file cannot hide a deleted test.
+`test_browser_evidence_preserves_journeys_and_manual_checks` retains
+valid pytest paths spelled with `./e2e/`, `e2e/./` or `e2e//`.
+`test_browser_evidence_rejects_wrong_qualification` checks missing modules
+and reports the full incorrect path even with `./`, `../` or `//`.
+It rejects `./test_session.py::test_browser` when the test is under `e2e/`.
+`test_browser_evidence_checks_linked_test_paths` accepts a link to a
+browser file with a line anchor, rejects a missing file and directs
+links to `tests/` to Other evidence.
+`test_browser_evidence_preserves_linked_rehearsal` keeps the OPS-07 link
+with a wrapped Chromium label, filename or function name and catches
+a stale citation on either side of the link.
+`test_browser_evidence_checks_web_link_labels_except_rehearsals` accepts
+the hosted rehearsal’s filename label and flags a stale browser test
+linked between two rehearsal links.
+
+`make check-coverage` accepted all 56 original stories and `make coverage`
+produced identical rows. In a disposable copy, removing
+`test_rendered_set_row_saves_retries_and_shows_finish_winner` made
+SESSION-03 and SESSION-04 each fail independently with the missing name.
+Both passed after narrowing the claims to the Finish conflict in
+`test_finished_session_replaces_stale_correction`. That test does not
+cover retrying a failed correction. Reviewers still check the assertions
+behind each citation.
+
 For #356, a deliberately stalled upgrade timed out after one second in
 both synchronous and async code. A real retry reached the current revision
 in the same process. The database URL, log handlers, signal handler and

@@ -146,14 +146,29 @@ def browser_story(tmp_path):
         "def test_browser(): pass\ndef test_shared(): pass\n"
     )
 
-    def table(evidence):
+    def table(evidence, other="`test_http`"):
         (docs / "coverage/A-01.md").write_text(
             f"# A-01\n## Current browser evidence\n{evidence}\n"
-            "## Other evidence and remaining checks\n`test_http`"
+            f"## Other evidence and remaining checks\n{other}"
         )
         return render(docs)
 
     return table
+
+
+def test_browser_evidence_tracks_replaced_test(browser_story, tmp_path):
+    module = tmp_path / "e2e/test_corrections.py"
+    module.write_text("async def test_correction(): pass\n")
+    evidence = "Checked `test_correction` on mobile."
+    assert evidence in browser_story(evidence)
+
+    module.write_text("async def test_edit(): pass\n")
+    with pytest.raises(ValueError, match="A-01.*test_correction.*e2e/"):
+        browser_story(evidence)
+    history = "Retired `test_correction`."
+    assert f"| Checked test_edit. | {history} |" in browser_story(
+        "Checked test_edit.", other=history
+    )
 
 
 def test_browser_evidence_rejects_http(browser_story):
@@ -161,9 +176,29 @@ def test_browser_evidence_rejects_http(browser_story):
         browser_story("Checked `test_http`.")
 
 
+def test_browser_evidence_distinguishes_test_and_module(browser_story, tmp_path):
+    module = tmp_path / "e2e/test_edit.py"
+    module.write_text("def test_edit(): pass\n")
+    evidence = "`test_edit` in `test_edit.py`"
+    assert evidence in browser_story(evidence)
+    module.write_text("def test_correction(): pass\n")
+    with pytest.raises(ValueError, match="A-01.*test_edit.*e2e/"):
+        browser_story("`test_edit`")
+    with pytest.raises(ValueError, match=r"A-01.*test_correction\.py.*e2e/"):
+        browser_story("`test_correction.py`")
+
+
 def test_browser_evidence_requires_qualification(browser_story):
     with pytest.raises(ValueError, match="A-01.*test_shared.*qualify"):
         browser_story("`test_shared`")
+
+
+def test_browser_evidence_requires_unique_browser_name(browser_story, tmp_path):
+    (tmp_path / "e2e/test_second.py").write_text("def test_browser(): pass\n")
+    with pytest.raises(ValueError, match="A-01.*test_browser.*qualify"):
+        browser_story("`test_browser`")
+    reference = "e2e/test_second.py::test_browser"
+    assert reference in browser_story(reference)
 
 
 @pytest.mark.parametrize(
@@ -185,8 +220,18 @@ def test_browser_evidence_checks_explicit_references(browser_story, reference):
     "reference",
     [
         "`test_browser`",
+        "Checked test_browser.",
+        "`test_session.test_browser`",
+        "`test_session.py::test_browser`",
+        "`e2e.test_session`",
+        "`e2e.test_session.test_shared`",
+        "`e2e/test_session.py`",
         "`e2e/test_session.py::test_shared`",
+        "`./e2e/test_session.py::test_browser`",
+        "`e2e/./test_session.py::test_browser`",
+        "`e2e//test_session.py::test_browser`",
         "Manually opened the session on mobile.",
+        "-",
         "—",
     ],
 )
@@ -197,12 +242,75 @@ def test_browser_evidence_preserves_journeys_and_manual_checks(
 
 
 @pytest.mark.parametrize(
+    "label,anchor",
+    [
+        ("Chromium", ""),
+        ("Chromium\nrehearsal", ""),
+        ("Chromium\nrehearsal", "#L131"),
+        ("test_tag_journey.py", ""),
+        ("`test_tag_journey.py`", "#L131"),
+        ("test_stable_tag_deploys_and_preserves_training_records", "#L131"),
+    ],
+)
+def test_browser_evidence_preserves_linked_rehearsal(browser_story, label, anchor):
+    link = f"[{label}](../../rehearsals/test_tag_journey.py{anchor})"
+    table = browser_story(f"{link} passed.")
+    displayed = label.replace("\n", "<br>")
+    assert f"[{displayed}](../rehearsals/test_tag_journey.py{anchor}) passed." in table
+    with pytest.raises(ValueError, match="A-01.*test_stale.*e2e/"):
+        browser_story(f"{link} and `test_stale` passed.")
+    with pytest.raises(ValueError, match="A-01.*test_stale.*e2e/"):
+        browser_story(f"`test_stale` and {link} passed.")
+
+
+def test_browser_evidence_checks_web_link_labels_except_rehearsals(browser_story):
+    repo = "https://github.com/chanpa/chan-flex/blob/main"
+    rehearsal = f"[test_tag_journey.py]({repo}/rehearsals/test_tag_journey.py#L131)"
+    assert rehearsal in browser_story(rehearsal)
+
+    stale = f"[test_stale]({repo}/e2e/test_session.py#L1)"
+    with pytest.raises(ValueError, match="A-01.*test_stale.*e2e/"):
+        browser_story(f"{rehearsal} and {stale} and {rehearsal}")
+
+
+def test_browser_evidence_checks_linked_test_paths(browser_story):
+    table = browser_story("[source](../../e2e/test_session.py#L1)")
+    assert "[source](../e2e/test_session.py#L1)" in table
+    with pytest.raises(
+        ValueError, match=r"A-01.*tests/test_session\.py.*Other evidence"
+    ):
+        browser_story("[source](../../tests/test_session.py#L1)")
+    with pytest.raises(ValueError, match=r"A-01.*e2e/test_missing\.py.*Check the path"):
+        browser_story("[source](../../e2e/test_missing.py#L1)")
+
+
+@pytest.mark.parametrize(
     "reference",
-    ["e2e/test_session.py::test_http", "tests/test_session.py::test_browser"],
+    [
+        "e2e/test_session.py::test_http",
+        "tests/test_session.py::test_browser",
+        "tests/./test_session.py::test_browser",
+        "tests//test_session.py::test_browser",
+        "e2e/../test_session.py::test_browser",
+        "../test_session.py::test_browser",
+        "./test_session.py::test_browser",
+        "missing/../e2e/test_session.py::test_browser",
+        "e2e/test_missing.py",
+        "e2e/test_session.py::test_deleted",
+        "e2e/test_missing.py::test_deleted",
+        "e2e.test_missing.test_deleted",
+        "test_missing.test_browser",
+        "wrong/test_session.py::test_browser",
+        "wrong.test_session.test_browser",
+        "e2e/missing.py::test_browser",
+        "e2e/test_session.py/test_browser",
+        "test_session/test_browser",
+    ],
 )
 def test_browser_evidence_rejects_wrong_qualification(browser_story, reference):
-    with pytest.raises(ValueError, match=f"A-01.*{reference}"):
-        browser_story(f"`{reference}`")
+    with pytest.raises(ValueError, match="A-01.*Check the path") as error:
+        browser_story(f"Checked {reference}.")
+    assert reference in str(error.value)
 
 
 BATCH = ["python3", ROOT / "scripts/batch.py", "100"]
