@@ -196,6 +196,15 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
+For #396, `test_local_sign_in_sign_out_navigation_and_theme` took over
+the HTTP 200 and exact `/auth/login` checks from the retired
+`test_landing_page_offers_google_sign_in`. In disposable Chromium runs,
+the journey rejected HTTP 201 and a link to `/auth/login?unexpected=1`
+before clicking. Hiding the link only on phones made the new-account
+click in `test_official_program_discovery_from_programs` fail at 390 px
+and left the 1280 px case passing. Changing the first count from 1 to 2
+failed the ordered comparison in `test_dashboard_shortcuts_and_empty_state`.
+
 For #394, `test_browser_evidence_tracks_replaced_test` in
 `tests/test_workflow.py` rejects a stale citation, accepts its replacement
 and keeps the retired name in Other evidence.

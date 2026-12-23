@@ -6,7 +6,9 @@
 
 `test_dashboard_visit` checks the Upcoming disclosure icon before expanding the reminders.
 
-At 390 and 1280 px, `test_dashboard_shortcuts_and_empty_state` checks the local date, Program name, ticking clock, zero saved efforts and a progress bar with a maximum of three. Resume workout and the Program’s Resume session open the same attempt. Two finished attempts appear in Recent sessions and the first opens its summary. The test checks personal counts, creation and collection links, and the empty account’s Go to Library link.
+At 390 and 1280 px, `test_dashboard_shortcuts_and_empty_state` checks the ordered counts `[1, 0, 0]` for Programs, Workouts and Exercises and their respective links to `/programs/mine`, `/workouts` and `/exercises`. The seeded Workout placement and shared Exercises do not count toward the personal collections.
+
+The same journey checks the local date, Program name, ticking clock, zero saved efforts and a progress bar with a maximum of three. Resume workout and the Program’s Resume session open the same attempt. Two finished attempts appear in Recent sessions and the first opens its summary. The test checks the New Program link and the empty account’s Go to Library link.
 
 `test_tendon_health` checks that the featured start action stays in the viewport above the supplementary Program at both widths. It checks the same Next Workout and rest advice before following and after a Wall Sit finish. It expands Upcoming to check the three-day return and the other routine’s unchanged first date.
 

@@ -249,15 +249,6 @@ async def test_session_history_shows_more_with_program_search(browser, browser_a
     await page.close()
 
 
-async def test_landing_page_offers_google_sign_in(browser, browser_app):
-    page = await browser.new_page()
-    response = await page.goto(browser_app["base_url"])
-    assert response is not None and response.status == 200
-    await expect(
-        page.get_by_role("link", name="Sign in with Google")
-    ).to_have_attribute("href", "/auth/login")
-
-
 async def test_plans_can_be_archived_and_restored_from_planning(browser, browser_app):
     base_url = browser_app["base_url"]
     context = await browser.new_context()
