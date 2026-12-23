@@ -222,7 +222,6 @@ async def test_adjust_strength_and_rest(browser, browser_app):
     await page.close()
 
 
-@pytest.mark.parametrize("browser_app", ["keyboard-order"], indirect=True)
 async def test_move_unfinished_by_keyboard(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     page.set_default_timeout(5000)

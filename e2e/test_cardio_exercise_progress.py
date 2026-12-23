@@ -20,7 +20,7 @@ from app.db.models.exercise import ActivityType, ExerciseType
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def cardio_history(browser_app):
     engine = create_engine(browser_app["database_url"])
     now = datetime.now(timezone.utc)

@@ -82,7 +82,6 @@ def add_timed_exercises(browser_app, *, cardio_first):
     engine.dispose()
 
 
-@pytest.mark.parametrize("browser_app", ["cardio-first"], indirect=True)
 async def test_running_timer_keeps_focus_when_later_hold_pauses(browser, browser_app):
     add_timed_exercises(browser_app, cardio_first=True)
     page = await signed_in_page(browser, browser_app, 390)

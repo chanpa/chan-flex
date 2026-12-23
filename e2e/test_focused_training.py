@@ -150,7 +150,6 @@ async def test_correct_selected_set(browser, browser_app):
     await page.close()
 
 
-@pytest.mark.parametrize("browser_app", ["retry"], indirect=True)
 async def test_retry_after_rejected_log(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(
@@ -166,7 +165,6 @@ async def test_retry_after_rejected_log(browser, browser_app):
     await page.close()
 
 
-@pytest.mark.parametrize("browser_app", ["all-logged"], indirect=True)
 async def test_review_all_logged(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(
@@ -255,7 +253,6 @@ async def test_review_all_logged(browser, browser_app):
     await page.close()
 
 
-@pytest.mark.parametrize("browser_app", ["undo"], indirect=True)
 async def test_undo_reopens_final_set_and_keeps_sibling_draft(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(
@@ -297,7 +294,6 @@ async def test_undo_reopens_final_set_and_keeps_sibling_draft(browser, browser_a
     await page.close()
 
 
-@pytest.mark.parametrize("browser_app", ["correction-warning"], indirect=True)
 async def test_finish_warns_about_draft_correction(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(
@@ -317,7 +313,6 @@ async def test_finish_warns_about_draft_correction(browser, browser_app):
     await page.close()
 
 
-@pytest.mark.parametrize("browser_app", ["late-rating"], indirect=True)
 async def test_undo_rejects_late_rating_after_logging_again(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(
@@ -352,13 +347,12 @@ async def test_undo_rejects_late_rating_after_logging_again(browser, browser_app
 
 
 @pytest.mark.parametrize(
-    ("browser_app", "edit", "delay_request"),
+    ("edit", "delay_request"),
     [
-        ("late-result", False, False),
-        ("late-edit", True, False),
-        ("delayed-request", True, True),
+        pytest.param(False, False, id="late-result"),
+        pytest.param(True, False, id="late-edit"),
+        pytest.param(True, True, id="delayed-request"),
     ],
-    indirect=["browser_app"],
 )
 async def test_review_waits_for_prior_sets(browser, browser_app, edit, delay_request):
     page = await signed_in_page(browser, browser_app, 390)
@@ -417,7 +411,6 @@ async def test_review_waits_for_prior_sets(browser, browser_app, edit, delay_req
     await page.close()
 
 
-@pytest.mark.parametrize("browser_app", ["finish-first"], indirect=True)
 async def test_finished_session_replaces_stale_correction(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(
@@ -454,7 +447,6 @@ async def test_finished_session_replaces_stale_correction(browser, browser_app):
     await page.close()
 
 
-@pytest.mark.parametrize("browser_app", ["review-rating"], indirect=True)
 async def test_review_rating_keyboard_and_retry(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(

@@ -143,9 +143,18 @@ automatically run in source or remaining. The local `make test` and
 `make test-e2e` targets include every group in their respective suites.
 Each Chromium worker reuses a browser process and closes all contexts after
 each test. Use `pytestmark = pytest.mark.asyncio(loop_scope="session")`
-in async browser modules and request the `browser` fixture. Each module gets
-a writable copy of the appropriate fresh or upgraded SQLite template.
-Workers build each template once per run and share only the closed original.
+in async browser modules and request the `browser` fixture. The `browser_app`
+fixture gives each case its own training data. It uses the
+upgraded installation by default. Request `fresh` through indirect
+parametrization for a new installation. Name scenarios with `pytest.param`
+and keep fixtures that write extra history at function scope.
+
+Workers build each SQLite template once per run and share only the closed
+original. The worker restores the selected template with SQLite backup
+when the server is idle. If a connection or request is still open, it
+stops that server and starts another with a new database file.
+Training dates use the start of each case unless the module supplies a
+fixed `browser_now`, as the visual checks do.
 Reset and runtime installation fixtures give each SQLite test a fresh
 copy, including the installation’s account marker. PostgreSQL runs the
 real initialization in each isolated schema.
@@ -245,7 +254,7 @@ the Progress overview, an expanded Program preview with muscle names, a
 Workout draft and the first logging card. The fixture fixes the date at
 11 March 2026 and starts the browser clock at noon UTC. Each viewport
 also logs all sets, reviews the results, opens the Finish dialog and
-checks the finished report in a separate database at 12:35:17 UTC. The chart
+checks the finished report at 12:35:17 UTC. The chart
 uses a fixed date range spanning six consecutive workouts at the right edge.
 The phone test taps Complete and checks that the next
 action is visible and unobstructed before any further interaction.
@@ -368,7 +377,7 @@ The first browser run installs Playwright's Chromium headless shell.
 CI uses `make browser-deps` for the two groups that need local screenshot
 fonts and `make install-chromium` for the others. Each runner checks that
 Chromium launches and installs system dependencies if that check fails.
-Each browser module serves its temporary SQLite copy in a local Uvicorn
+Each worker serves its temporary SQLite database in a local Uvicorn
 thread. Tests leave `chanflex.db` alone and use local sign-in.
 
 For visual changes, open the rendered page at mobile and desktop widths before

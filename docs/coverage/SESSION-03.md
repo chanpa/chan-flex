@@ -8,7 +8,7 @@
 
 `test_focused_training` checks collapsed notes and one visible editor. `test_retry_after_rejected_log` rejects a log, retries from the primary button and reaches the next Exercise. `test_phone_keeps_next_set_reachable` checks focus and tap area after advancing.
 
-`test_adjust_strength_and_rest` saves the increment in Training preferences, reloads at 390 px, logs and sees the next Exercise. Extending the rest countdown by 30 seconds and skipping it each survive reload in the same tab.
+`test_adjust_strength_and_rest` saves the 1.25 kg increment in Training preferences, reloads at 390 px, logs Bench Press and sees Back Squat in the viewport. Extending the rest countdown by 30 seconds and skipping it each survive reload in the same tab.
 
 `test_mobile_hold_and_cardio` reviews stopped seconds before any rest appears, enters 8 seconds and 12 kg, double-clicks the logging action and sees rest, saved values and partial completion after reload.
 

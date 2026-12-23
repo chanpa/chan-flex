@@ -29,7 +29,6 @@ from app.services.workout_prescriptions import capture_prescription
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
-@pytest.mark.parametrize("browser_app", ["rowing"], indirect=True)
 async def test_use_last_preserves_cardio_timer_and_validates_metres(
     browser, browser_app
 ):

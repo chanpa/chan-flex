@@ -33,7 +33,7 @@ def browser_now():
     return datetime.fromisoformat(VISUAL_TIME)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def visual_history(browser_app, browser_now):
     """Use a fixed historical range, independent of the rolling dashboard seed."""
     engine = create_engine(browser_app["database_url"])
@@ -264,19 +264,11 @@ async def test_ui_screenshots_training(
     await compare_image(page, tmp_path / f"logging-{width}-{theme}.png")
 
 
-@pytest.mark.parametrize(
-    ("width", "theme", "browser_app"),
-    [
-        (width, theme, f"finished-{width}-{theme}")
-        for width in (390, 1280)
-        for theme in ("light", "dark")
-    ],
-    indirect=["browser_app"],
-)
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
 async def test_ui_screenshots_finish(
     ui_page, visual_history, browser_now, theme, width, tmp_path, monkeypatch
 ):
-    # A separate database per viewport lets every case finish its own workout.
     end = browser_now + timedelta(minutes=35, seconds=17)
 
     class WorkoutClock(datetime):

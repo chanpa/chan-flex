@@ -20,7 +20,6 @@ async def check_collection_tabs(tabs):
     await assert_breadcrumb_spacing(tabs.page)
 
 
-@pytest.mark.parametrize("browser_app", ["detail-headers"], indirect=True)
 @pytest.mark.parametrize("width", [320, 390, 781, 1280])
 async def test_detail_headers_match_their_collections(browser, browser_app, width):
     base = browser_app["base_url"]

@@ -2,11 +2,11 @@
 
 ## Current browser evidence
 
-`test_review_waits_for_prior_sets` delays both saves and responses for new results and corrections. Finish stays disabled while writes are pending. `test_undo_reopens_final_set_and_keeps_sibling_draft` checks the same guard during Undo.
+`test_review_waits_for_prior_sets` holds the Log response, the correction response or the correction request. In each case Finish stays disabled until the earlier save resolves, then the review counts three saved results. `test_undo_reopens_final_set_and_keeps_sibling_draft` checks the same guard during Undo.
 
 `test_finish_warns_about_draft_correction` checks the unsaved value warning and that Keep training preserves 100 kg in the editor. `test_review_all_logged` checks the same saved volume in the review and confirmation, three saved results, optional Session notes and no warning. At 320 × 620 it checks the Finish workout label fits on one line and Keep training sits above Finish workout in the dialog.
 
-`test_review_unfinished_exercises_before_finishing` opens Finish early, checks the weekly goal warning on an empty session, expands the remaining exercises from the keyboard, sees the two remaining Back Squat efforts and returns to training. After a correction and reload, `test_correct_selected_set` checks the single saved result and the warning about skipped work. `test_active_workout_logs_set_and_finishes_session` checks the saved note on the result page.
+`test_review_unfinished_exercises_before_finishing` opens Finish early and checks for two unfinished Exercises and the weekly goal warning on an empty session. It expands the list from the keyboard, sees the two remaining Back Squat efforts and returns to training. After a correction and reload, `test_correct_selected_set` checks the single saved result and the warning about skipped work. `test_active_workout_logs_set_and_finishes_session` checks the saved note on the result page.
 
 `test_dashboard_visit` finishes Practice and sees Lift offered with no Active Session until explicitly starting it. Ending a later visit leaves no Active Session.
 

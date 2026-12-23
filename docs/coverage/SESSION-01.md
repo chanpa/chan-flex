@@ -14,7 +14,7 @@ From Workout options, `test_adjust_strength_and_rest` opens Training preferences
 
 `test_focused_training` checks one visible weight editor and opens a second Exercise through Order on both phone and desktop. `test_ui_screenshots_training` compares all four logging baselines.
 
-The earlier comparison sheets show the focused editor alongside c093222 in both themes with a Barbell setup and no prior history. `test_training_options_and_resume` checks a previous 62 kg × 11 result at 390 and 1280 px. Switching themes preserves the draft set note. After logging, minimizing and resuming from Dashboard, the saved note survives reload. Main navigation is hidden on the phone.
+The earlier comparison sheets show the focused editor alongside c093222 in both themes with a Barbell setup and no prior history. `test_training_options_and_resume` checks a previous 62 kg × 11 result on a fresh installation at 390 px and an upgraded one at 1280 px. Switching themes preserves the draft set note. After logging, minimizing and resuming from Dashboard, the saved note survives reload. Main navigation is hidden on the phone.
 
 | Sets | Phone | Desktop |
 | --- | --- | --- |

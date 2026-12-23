@@ -7,7 +7,7 @@ import sqlite3
 import sys
 import time
 import uuid
-from contextlib import contextmanager
+from contextlib import AsyncExitStack, ExitStack, closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Thread
@@ -64,8 +64,10 @@ async def browser(chromium, browser_diagnostics):
     try:
         yield chromium
     finally:
-        for context in chromium.contexts:
-            await context.close()
+        # A failed diagnostic write must not leave the other contexts running.
+        async with AsyncExitStack() as cleanup:
+            for context in chromium.contexts:
+                cleanup.push_async_callback(context.close)
 
 
 def build_database(database_path, *, fresh):
@@ -74,7 +76,7 @@ def build_database(database_path, *, fresh):
     )
 
     # Use only fields present before the upgrade, as an older writer would.
-    with sqlite3.connect(database_path) as db:
+    with closing(sqlite3.connect(database_path)) as db, db:
         db.execute(
             "INSERT INTO users (id, google_id, email, email_verified, name) "
             "VALUES (?, 'playwright-user', 'playwright@example.test', 1, 'Playwright User')",
@@ -84,13 +86,13 @@ def build_database(database_path, *, fresh):
         sqlite_migrations.upgrade(database_path, "head", timeout=30)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def browser_now():
     return datetime.now(timezone.utc)
 
 
-@pytest.fixture(scope="module")
-def browser_app(tmp_path_factory, worker_id, request, browser_now):
+@pytest.fixture
+def browser_app(tmp_path_factory, worker_id, request, browser_now, serve_database):
     fresh = getattr(request, "param", None) == "fresh"
     template = shared_template(
         tmp_path_factory,
@@ -98,8 +100,12 @@ def browser_app(tmp_path_factory, worker_id, request, browser_now):
         "fresh" if fresh else "upgraded",
         lambda path: build_database(path / "playwright.db", fresh=fresh),
     )
-    database_path = tmp_path_factory.mktemp("app") / "playwright.db"
-    shutil.copyfile(template / "playwright.db", database_path)
+    base_url, database_path = serve_database(template / "playwright.db")
+    data = seed_training(database_path, browser_now)
+    return {**data, "base_url": base_url, "database_url": f"sqlite:///{database_path}"}
+
+
+def seed_training(database_path, browser_now):
     db_engine = create_engine(f"sqlite:///{database_path}")
     with Session(db_engine) as db:
         user = db.query(User).filter_by(google_id="playwright-user").one()
@@ -257,24 +263,51 @@ def browser_app(tmp_path_factory, worker_id, request, browser_now):
 
     db_engine.dispose()
 
-    with serve_browser_app(database_path) as base_url:
-        cookie_data = base64.b64encode(json.dumps({"user_id": user_id}).encode("utf-8"))
-        session_cookie = TimestampSigner(SECRET_KEY).sign(cookie_data).decode("utf-8")
-        yield {
-            "base_url": base_url,
-            "database_url": f"sqlite:///{database_path}",
-            "exercise_id": str(exercise_id),
-            "program_id": str(program_id),
-            "workout_id": str(workout_id),
-            "session_cookie": session_cookie,
-            "current_session_id": current_session_id,
-            "current_session_local_date": current_local_date.isoformat(),
-            "current_session_local_label": current_local_date.strftime(
-                "%A, %B %-d, %Y"
-            ),
-            "active_session_id": active_session_id,
-            "active_set_id": active_set_id,
-        }
+    cookie_data = base64.b64encode(json.dumps({"user_id": user_id}).encode("utf-8"))
+    session_cookie = TimestampSigner(SECRET_KEY).sign(cookie_data).decode("utf-8")
+    return {
+        "exercise_id": str(exercise_id),
+        "program_id": str(program_id),
+        "workout_id": str(workout_id),
+        "session_cookie": session_cookie,
+        "current_session_id": current_session_id,
+        "current_session_local_date": current_local_date.isoformat(),
+        "current_session_local_label": current_local_date.strftime("%A, %B %-d, %Y"),
+        "active_session_id": active_session_id,
+        "active_set_id": active_set_id,
+    }
+
+
+@pytest.fixture(scope="session")
+def serve_database(tmp_path_factory):
+    # Reset on entry so even a failed teardown cannot skip the next case's reset.
+    with ExitStack() as servers:
+        running = None
+
+        def serve(seed):
+            nonlocal running
+            if running is not None:
+                base_url, state, path = running
+                # The previous case's contexts have closed. A disconnected
+                # request can still be committing on the server thread.
+                if not state.connections and not state.tasks:
+                    uri = f"{seed.as_uri()}?mode=ro"
+                    with (
+                        closing(sqlite3.connect(uri, uri=True)) as source,
+                        closing(sqlite3.connect(path)) as target,
+                    ):
+                        source.backup(target)
+                    return base_url, path
+                running = None
+                servers.close()
+
+            path = tmp_path_factory.mktemp("app") / "playwright.db"
+            shutil.copyfile(seed, path)
+            base_url, state = servers.enter_context(serve_browser_app(path))
+            running = base_url, state, path
+            return base_url, path
+
+        yield serve
 
 
 @contextmanager
@@ -304,7 +337,7 @@ def serve_browser_app(database_path):
                 time.sleep(0.01)
             with urlopen(f"{base_url}/healthz", timeout=5) as response:
                 assert response.status == 200
-            yield base_url
+            yield base_url, server.server_state
         finally:
             server.should_exit = True
             thread.join(timeout=5)
@@ -385,8 +418,10 @@ def browser_diagnostics(request, monkeypatch, tmp_path_factory):
             (output / f"{index}-trace.txt").write_text(str(exc))
 
     async def finish_context(context, **kwargs):
-        await save(context)
-        await close_context(context, **kwargs)
+        try:
+            await save(context)
+        finally:
+            await close_context(context, **kwargs)
 
     async def finish_browser(browser, **kwargs):
         for context in browser.contexts:

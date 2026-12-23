@@ -124,7 +124,6 @@ async def test_filter_session_history_and_return(browser, browser_app):
     await page.context.close()
 
 
-@pytest.mark.parametrize("browser_app", ["mixed-history"], indirect=True)
 async def test_session_filters_and_later_record(browser, browser_app):
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
@@ -208,7 +207,6 @@ async def test_session_filters_and_later_record(browser, browser_app):
     ).to_be_visible()
 
 
-@pytest.mark.parametrize("browser_app", ["history-limit"], indirect=True)
 async def test_session_history_shows_more_with_program_search(browser, browser_app):
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
