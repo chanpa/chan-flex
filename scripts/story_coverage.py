@@ -9,8 +9,16 @@ from pathlib import Path
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 STORY = re.compile(r"^\|\s*([A-Z][A-Z0-9_]*-\d+)\s*\|", re.M)
 COLUMNS = ("Current browser evidence", "Other evidence and remaining checks")
-EXTERNAL_LINK = re.compile(r"\]\((?:https?://|(?:\.\./)*rehearsals/)[^)\n]*\)")
-REFERENCE = re.compile(r"\b(?:[\w-]+(?:[./]|::))*test_\w+(?:(?:::|\.)\w+)*\b")
+# Skip a separate rehearsal's label and target, but only the target of a web link.
+EXTERNAL_LINK = re.compile(
+    r"\[[^\[\]\n]*\]\((?:\.\./)*rehearsals/[^)\n]*\)"
+    r"|\]\(https?://[^)\n]*\)"
+)
+LINKED_SUITE = re.compile(r"\]\(\.\./\.\./(e2e|tests)/")
+# Keep ./, ../ and empty segments so a wrong path cannot match a short filename.
+REFERENCE = re.compile(
+    r"(?<!\w)(?:[\w-]+(?:[./]|::)|\.{0,2}/)*test_\w+(?:(?:::|\.)\w+)*\b"
+)
 
 
 def test_names(body, prefix=""):
@@ -39,7 +47,10 @@ def test_references(folder):
 
 
 def check_browser_evidence(story, evidence, browser, other):
-    for reference in REFERENCE.findall(EXTERNAL_LINK.sub("]", evidence)):
+    citations = EXTERNAL_LINK.sub(" ", evidence)
+    # Only Markdown destinations are relative to docs/coverage/.
+    citations = LINKED_SUITE.sub(r" \1/", citations)
+    for reference in REFERENCE.findall(citations):
         if browser[reference] > 1 or (reference in browser and reference in other):
             raise ValueError(
                 f"{story}: {reference} is ambiguous, qualify with path::test"

@@ -238,9 +238,34 @@ def test_browser_evidence_preserves_journeys_and_manual_checks(
     assert f"| {reference} | `test_http` |" in browser_story(reference)
 
 
-def test_browser_evidence_preserves_linked_rehearsal(browser_story):
-    table = browser_story("[Chromium](../../rehearsals/test_tag_journey.py) passed.")
-    assert "[Chromium](../rehearsals/test_tag_journey.py) passed." in table
+@pytest.mark.parametrize(
+    "label,anchor",
+    [
+        ("Chromium", ""),
+        ("test_tag_journey.py", ""),
+        ("`test_tag_journey.py`", "#L131"),
+        ("test_stable_tag_deploys_and_preserves_training_records", "#L131"),
+    ],
+)
+def test_browser_evidence_preserves_linked_rehearsal(browser_story, label, anchor):
+    link = f"[{label}](../../rehearsals/test_tag_journey.py{anchor})"
+    table = browser_story(f"{link} passed.")
+    assert f"[{label}](../rehearsals/test_tag_journey.py{anchor}) passed." in table
+    with pytest.raises(ValueError, match="A-01.*test_stale.*e2e/"):
+        browser_story(f"{link} and `test_stale` passed.")
+    with pytest.raises(ValueError, match="A-01.*test_stale.*e2e/"):
+        browser_story(f"`test_stale` and {link} passed.")
+
+
+def test_browser_evidence_checks_linked_test_paths(browser_story):
+    table = browser_story("[source](../../e2e/test_session.py#L1)")
+    assert "[source](../e2e/test_session.py#L1)" in table
+    with pytest.raises(
+        ValueError, match=r"A-01.*tests/test_session\.py.*Other evidence"
+    ):
+        browser_story("[source](../../tests/test_session.py#L1)")
+    with pytest.raises(ValueError, match=r"A-01.*e2e/test_missing\.py.*Check the path"):
+        browser_story("[source](../../e2e/test_missing.py#L1)")
 
 
 @pytest.mark.parametrize(
@@ -248,6 +273,10 @@ def test_browser_evidence_preserves_linked_rehearsal(browser_story):
     [
         "e2e/test_session.py::test_http",
         "tests/test_session.py::test_browser",
+        "tests/./test_session.py::test_browser",
+        "tests//test_session.py::test_browser",
+        "e2e/../test_session.py::test_browser",
+        "../test_session.py::test_browser",
         "e2e/test_missing.py",
         "e2e/test_session.py::test_deleted",
         "e2e/test_missing.py::test_deleted",
