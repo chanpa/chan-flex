@@ -3,15 +3,14 @@
 import argparse
 import ast
 import re
+from collections import Counter
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 STORY = re.compile(r"^\|\s*([A-Z][A-Z0-9_]*-\d+)\s*\|", re.M)
 COLUMNS = ("Current browser evidence", "Other evidence and remaining checks")
-REFERENCE = re.compile(
-    r"\b(?:(?:tests|e2e)[./](?:\w+[./])*)?test_\w+"
-    r"(?:\.py)?(?:(?:::|\.)\w+)*\b"
-)
+EXTERNAL_LINK = re.compile(r"\]\((?:https?://|(?:\.\./)*rehearsals/)[^)\n]*\)")
+REFERENCE = re.compile(r"\b(?:[\w-]+(?:[./]|::))*test_\w+(?:(?:::|\.)\w+)*\b")
 
 
 def test_names(body, prefix=""):
@@ -25,32 +24,33 @@ def test_names(body, prefix=""):
 
 def test_references(folder):
     for path in folder.rglob("test_*.py"):
-        module = ".".join(path.relative_to(folder.parent).with_suffix("").parts)
+        relative = path.relative_to(folder.parent)
+        module = ".".join(relative.with_suffix("").parts)
         yield module
-        yield path.stem
+        yield relative.as_posix()
+        yield path.name
         for name in test_names(ast.parse(path.read_text()).body):
+            node = name.replace(".", "::")
             yield name.split(".")[-1]
             yield f"{module}.{name}"
             yield f"{path.stem}.{name}"
+            yield f"{relative.as_posix()}::{node}"
+            yield f"{path.name}::{node}"
 
 
 def check_browser_evidence(story, evidence, browser, other):
-    for reference in REFERENCE.findall(evidence):
-        name = reference.replace("/", ".").replace("::", ".").removesuffix(".py")
-        name = name.replace(".py.", ".")
-        if name in browser and name in other:
+    for reference in REFERENCE.findall(EXTERNAL_LINK.sub("]", evidence)):
+        if browser[reference] > 1 or (reference in browser and reference in other):
             raise ValueError(
                 f"{story}: {reference} is ambiguous, qualify with path::test"
             )
-        if name in browser:
+        if reference in browser:
             continue
-        if name in other:
+        if reference in other:
             raise ValueError(f"{story}: move {reference} to {COLUMNS[1]}")
-        short_name = name.split(".")[-1]
-        if short_name in browser or short_name in other:
-            raise ValueError(
-                f"{story}: check the path for {reference} or move it to {COLUMNS[1]}"
-            )
+        raise ValueError(
+            f"{story}: no match for {reference} in e2e/. Check the path and test name."
+        )
 
 
 def render(docs=DOCS):
@@ -63,7 +63,7 @@ def render(docs=DOCS):
             f"Missing coverage: {sorted(set(ids) - files.keys())}. Unknown stories: {sorted(files.keys() - set(ids))}"
         )
     other = set(test_references(docs.parent / "tests"))
-    browser = set(test_references(docs.parent / "e2e"))
+    browser = Counter(test_references(docs.parent / "e2e"))
     rows = ["| Story | " + " | ".join(COLUMNS) + " |", "|---|---|---|"]
     for key in ids:
         title, *sections = files[key].read_text().strip().split("\n## ")
