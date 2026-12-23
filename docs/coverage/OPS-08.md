@@ -2,6 +2,18 @@
 
 ## Current browser evidence
 
+For #393, `test_discover_source_bookmark_and_position` records the scroll
+position when the result link receives the click, independently of
+Discover’s saved position. A 20 px movement before the click failed the
+old check in all four cases. The new check passed each one.
+
+A temporary 20 px restoration error failed all four cases. At 390 px,
+the check reported click → return positions of 2870 → 2850 px for Programs
+and 3224 → 3204 px for Workouts. At 1280 px it reported 913 → 893 px and
+1009 → 989 px respectively. After removing the error all four positions
+matched. With eight workers, all 36 repetitions per catalog and width
+passed without sleeps or retries (144 total).
+
 For #392, running `test_adjust_strength_and_rest` before
 `test_review_unfinished_exercises_before_finishing` on `802cf31` left one
 unfinished Exercise. With isolated data the review showed two. Both cases

@@ -14,7 +14,9 @@ For #367, `test_nested_program_return` checks revision and weekly frequency, exp
 
 `test_ui_screenshots_training` opens Beginner 5×5 with Enter, expands Workout 01, reveals Quads and compares the preview at 390 and 1280 px in both themes.
 
-For #364, `test_discover_source_bookmark_and_position` checks source switches and persistent bookmark controls in both catalogs at 390 and 1280 px. Compared Programs, Workouts and the Program filters in light and dark at both widths. The production dialog scrolls to accommodate multiple goals, equipment choices and the setup inventory. Search submits with Enter or the search button and counts reflect the submitted query.
+`test_discover_source_bookmark_and_position` switches Programs and Workouts to Community, checks that Official badges disappear, then switches to Official at 390 and 1280 px. It verifies the last card’s Official badge and opens a visible preview dialog named for that result.
+
+For #364, compared Programs, Workouts and the Program filters in light and dark at both widths. The production dialog scrolls to accommodate multiple goals, equipment choices and the setup inventory. Search submits with Enter or the search button and counts reflect the submitted query.
 
 `test_workout_preview_alternatives` checks the uppercase title at 36 px on a phone and 60 px on desktop, three Exercises, 15 sets, author, revision and notes. The quadriceps diagram sits below the title on a phone and beside it on desktop.
 

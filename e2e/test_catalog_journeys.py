@@ -887,26 +887,39 @@ async def test_discover_source_bookmark_and_position(
     ).to_have_count(0)
     await page.get_by_role("button", name="Official", exact=True).click()
     card = page.get_by_role("article").last
-    bookmark = card.get_by_role("button", name="Bookmark")
+    await expect(card.get_by_text("Official", exact=True)).to_be_visible()
+    title = (await card.get_by_role("heading").text_content()).strip()
+    bookmark = card.get_by_role("button", name=f"Bookmark {title}", exact=True)
     await bookmark.click()
     await expect(bookmark).to_have_attribute("aria-pressed", "true")
     await page.reload()
     await expect(bookmark).to_have_attribute("aria-pressed", "true")
     await bookmark.click()
     await expect(bookmark).to_have_attribute("aria-pressed", "false")
-    link = card.get_by_role("link")
+    link = card.get_by_role("link", name=title)
     await page.evaluate("document.fonts.ready")
-    await link.evaluate("node => node.scrollIntoView({block:'center'})")
-    top = await page.evaluate("scrollY")
-    assert top > 0
+    # Playwright can scroll the link again while preparing the click.
+    await link.evaluate(
+        """link => {
+            link.scrollIntoView({block: "center"});
+            link.addEventListener("click", () => {
+                window.scrollYAtClick = window.scrollY;
+            }, {capture: true, once: true});
+        }"""
+    )
     await link.click()
+    preview = page.get_by_role("dialog", name=title, exact=True)
+    await expect(preview).to_be_visible()
+    click_y = await page.evaluate("window.scrollYAtClick")
+    assert click_y is not None and click_y > 0
     await (
-        page.get_by_role("navigation", name="Breadcrumb")
+        preview.get_by_role("navigation", name="Breadcrumb")
         .get_by_role("link", name=collection.title(), exact=True)
         .click()
     )
     await expect(link).to_be_focused()
-    assert abs(await page.evaluate("scrollY") - top) < 3
+    return_y = await page.evaluate("window.scrollY")
+    assert abs(return_y - click_y) < 3, f"click={click_y}px, return={return_y}px"
 
 
 @pytest.mark.parametrize(("width", "height"), [(320, 568), (390, 844)])
