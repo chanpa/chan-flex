@@ -2,6 +2,70 @@
 
 ## Current browser evidence
 
+### Chromium timing comparison
+
+For #395, the slowest local group finished 17.2% sooner in the first
+pair (Workouts → Training) and 21.7% sooner in the second (Remaining →
+Navigation). Summed worker time rose slightly in both pairs. Each of
+the four runs passed all 314 collected Chromium cases with zero missing,
+repeated or unexpected IDs.
+
+Times are in seconds, in run order. Group times come from JUnit suite
+durations. Worker time sums each case’s setup, call and teardown.
+Elapsed time covers all eight groups run sequentially, including Make
+and pytest startup, after dependency setup and collection.
+
+| Group | Cases, old → new | Old 1 | New 1 | New 2 | Old 2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Journeys | 23 → 36 | 15.51 | 21.18 | 20.82 | 15.66 |
+| Catalog | 46 | 20.84 | 21.31 | 21.00 | 21.30 |
+| Navigation | 18 → 29 | 14.86 | 22.16 | 21.92 | 14.85 |
+| Alternatives | 24 | 18.63 | 18.31 | 18.33 | 19.02 |
+| Training | 9 → 30 | 21.90 | 23.96 | 19.93 | 21.79 |
+| Workouts | 59 → 46 | 28.95 | 21.67 | 21.07 | 27.84 |
+| Progress | 48 | 21.89 | 22.29 | 21.91 | 21.50 |
+| Remaining | 87 → 55 | 28.24 | 18.16 | 17.94 | 28.00 |
+| Slowest group | — | 28.95 | 23.96 | 21.92 | 28.00 |
+| Sum of groups | 314 | 170.81 | 169.05 | 162.92 | 169.97 |
+| Sum of worker time | — | 589.38 | 594.77 | 591.41 | 590.39 |
+| Elapsed time | — | 175.96 | 174.15 | 168.04 | 175.06 |
+
+Remaining picked up 55 cases from nine files in the new schedule.
+Adding a temporary file with two parameter variants increased the full
+collection to 316 and Remaining to 57. Neither variant appeared in the
+other seven groups. Removing the file restored the original collection.
+All four runs compared 40 screenshots with updates disabled.
+
+The CI matrix keeps all eight job names and requests fonts for Remaining
+and Progress. In Progress,
+`test_only_failed_teardown_keeps_screenshot_diagnostics` and
+`test_desktop_chart_mismatch_retains_metric_history` retained screenshots,
+traces and chart reports only for the two deliberate failures.
+The upload patterns matched the serial and parallel artifact paths and
+excluded these nested rehearsals.
+
+To repeat the comparison, run `make browser-deps` once. On the same
+checkout, use the [eight Make targets](../testing.md#code-and-mixed-changes)
+one at a time with `PYTEST_WORKERS=4`, `CHANFLEX_BROWSER_DIAGNOSTICS=1`
+and `UPDATE_UI_SCREENSHOTS=0`. Use a separate `--junitxml` path in
+`PYTEST_ADDOPTS` for each group. For the old schedule, pass
+`-f Makefile -f old-groups.mk` to Make, with just the assignments
+from `browser-journeys` through `browser-remaining` from `6b7b590`
+in the second file. Reverse the order of the schedules for the second
+pair. Compare each set of eight JUnit files with
+`uv run --locked pytest --collect-only -q e2e`, counting each module
+path and test name including parameter IDs.
+
+On the two preceding successful main runs with the same browser tests,
+Workouts had the longest `Run Chromium tests` step and whole browser job.
+[9cb45a8](https://github.com/chanpa/chan-flex/actions/runs/51454793300)
+took 151 s and 169 s respectively (673 s and 814 s summed across groups).
+[6b7b590](https://github.com/chanpa/chan-flex/actions/runs/51461388892)
+took 110 s and 123 s (584 s and 719 s summed). Once CI finishes,
+the pull request for #395 will record the hosted comparison.
+
+### Earlier browser checks
+
 For #393, `test_discover_source_bookmark_and_position` records the scroll
 position when the result link receives the click, independently of
 Discover’s saved position. A 20 px movement before the click failed the

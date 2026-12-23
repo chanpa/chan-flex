@@ -6,6 +6,14 @@
 
 ## Other evidence and remaining checks
 
+For #395, only one of 61 simulated lookups in the
+[CI workflow](../../.github/workflows/ci.yml) allowed reuse. It was a
+successful main push of the tagged commit with every required job.
+Removing, failing, skipping or cancelling any of the eight Chromium
+jobs, four Python jobs or `verify` triggered full checks. The workflow’s
+`verify` step accepted only the four valid outcomes in 101 scenarios
+covering branches, tags, reuse and documentation. No tag was created.
+
 For #348, the 14 simulated tag lookups covered a complete main run and
 each required Python, browser or verify job missing in turn, including
 the new navigation group. Only the
