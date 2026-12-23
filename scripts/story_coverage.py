@@ -4,14 +4,14 @@ import argparse
 import ast
 import re
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 STORY = re.compile(r"^\|\s*([A-Z][A-Z0-9_]*-\d+)\s*\|", re.M)
 COLUMNS = ("Current browser evidence", "Other evidence and remaining checks")
-# Skip a separate rehearsal's label and target, but only the target of a web link.
+# Skip the whole rehearsal link. Check labels on other web links.
 EXTERNAL_LINK = re.compile(
-    r"\[[^\[\]\n]*\]\((?:\.\./)*rehearsals/[^)\n]*\)"
+    r"\[[^\[\]]*\]\((?:(?:\.\./)*|https?://[^)\s?#]+/)rehearsals/[^)\n]*\)"
     r"|\]\(https?://[^)\n]*\)"
 )
 LINKED_SUITE = re.compile(r"\]\(\.\./\.\./(e2e|tests)/")
@@ -51,13 +51,16 @@ def check_browser_evidence(story, evidence, browser, other):
     # Only Markdown destinations are relative to docs/coverage/.
     citations = LINKED_SUITE.sub(r" \1/", citations)
     for reference in REFERENCE.findall(citations):
-        if browser[reference] > 1 or (reference in browser and reference in other):
+        # Collapse ./ and // but never turn ./test_file.py into a short name.
+        path = PurePosixPath(reference).as_posix()
+        key = path if "/" in path else reference
+        if browser[key] > 1 or (key in browser and key in other):
             raise ValueError(
                 f"{story}: {reference} is ambiguous, qualify with path::test"
             )
-        if reference in browser:
+        if key in browser:
             continue
-        if reference in other:
+        if key in other:
             raise ValueError(f"{story}: move {reference} to {COLUMNS[1]}")
         raise ValueError(
             f"{story}: no match for {reference} in e2e/. Check the path and test name."

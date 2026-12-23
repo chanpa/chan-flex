@@ -137,14 +137,20 @@ For #394, `test_browser_evidence_tracks_replaced_test` in
 and keeps the retired name in Other evidence.
 `test_browser_evidence_distinguishes_test_and_module` checks that a
 same-named file cannot hide a deleted test.
+`test_browser_evidence_preserves_journeys_and_manual_checks` retains
+valid pytest paths spelled with `./e2e/`, `e2e/./` or `e2e//`.
 `test_browser_evidence_rejects_wrong_qualification` checks missing modules
 and reports the full incorrect path even with `./`, `../` or `//`.
+It rejects `./test_session.py::test_browser` when the test is under `e2e/`.
 `test_browser_evidence_checks_linked_test_paths` accepts a link to a
 browser file with a line anchor, rejects a missing file and directs
 links to `tests/` to Other evidence.
 `test_browser_evidence_preserves_linked_rehearsal` keeps the OPS-07 link
-with its Chromium, filename or function label and catches a stale
-citation on either side of the link.
+with a wrapped Chromium label, filename or function name and catches
+a stale citation on either side of the link.
+`test_browser_evidence_checks_web_link_labels_except_rehearsals` accepts
+the hosted rehearsal’s filename label and flags a stale browser test
+linked between two rehearsal links.
 
 `make check-coverage` accepted all 56 original stories and `make coverage`
 produced identical rows. In a disposable copy, removing
