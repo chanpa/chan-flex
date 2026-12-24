@@ -55,7 +55,7 @@ async def test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop(
                 "Current", exact=True
             )
         ).to_be_visible()
-        await open_section(page, width, "Discover")
+        await open_section(page, "Discover")
         await page.wait_for_load_state("domcontentloaded")
         await (
             page.get_by_role("link")

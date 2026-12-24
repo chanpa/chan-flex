@@ -66,6 +66,23 @@ the pull request for #395 will record the hosted comparison.
 
 ### Earlier browser checks
 
+For #402, `test_all_library_views_keep_search_and_fit` checks each of four
+populated Exercise views once. It replaces 32 absence checks across the four
+account and width cases of `test_official_program_discovery_from_programs`
+with eight. Those cases still use the visible Main links and open all eleven
+Official Program previews. In separate disposable Chromium runs, adding a
+Discover filter form to Archived and “Private to you” to Published each
+failed the focused check with the affected view’s name.
+
+Two local comparisons against `b054586` ran those five cases and
+`test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop`
+serially with diagnostics enabled, reversing the order in the second pair.
+Including setup and teardown, the populated search case cost 0.31 and
+0.35 seconds more. The four account and width cases together took 0.53 and
+0.01 seconds less. JUnit elapsed time for all six went from 36.31 to
+36.22 seconds and from 35.99 to 36.40 seconds. Neither pair establishes
+an overall speedup.
+
 For #393, `test_discover_source_bookmark_and_position` records the scroll
 position when the result link receives the click, independently of
 Discover’s saved position. A 20 px movement before the click failed the

@@ -6,7 +6,7 @@ Night Shift (#360) retained the production gym photograph, entry point and prote
 
 `test_local_sign_in_sign_out_navigation_and_theme` checks that `/` returns HTTP 200 and that Sign in with Google points exactly to `/auth/login`. It clicks that link, completes the local OAuth callback and checks the Local heading and Dashboard breadcrumb.
 
-The new-account cases of `test_official_program_discovery_from_programs` open the landing page at 390 and 1280 px. At each starting width they click Sign in with Google and see the Local heading.
+The new-account cases of `test_official_program_discovery_from_programs` click Sign in with Google at 390 and 1280 px, see the Local heading and open Library from Main. The existing account’s private Program returns HTTP 404 to the new account.
 
 ## Other evidence and remaining checks
 
