@@ -19,7 +19,7 @@ async def signed_in_page(browser, browser_app, width=None, *, height=844):
     return page
 
 
-async def open_section(page, width, name):
+async def open_section(page, name):
     await (
         page.get_by_role("navigation", name="Main")
         .get_by_role("link", name=name, exact=True)

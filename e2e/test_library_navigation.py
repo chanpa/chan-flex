@@ -5,6 +5,12 @@ import pytest
 from browser_helpers import open_section, signed_in_page
 from playwright.async_api import expect
 from progress_helpers import assert_breadcrumb_spacing
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from app.db.models import Exercise, User
+from app.db.models.exercise import ActivityType, ExerciseType, SavedExercise
+from app.services.exercise_publication import Release
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -125,7 +131,7 @@ async def test_official_program_discovery_from_programs(
     if account == "new":
         await page.get_by_role("link", name="Sign in with Google").click()
         await expect(page.get_by_role("heading", name="Local")).to_be_visible()
-    await open_section(page, width, "Library")
+    await open_section(page, "Library")
     destinations = page.get_by_role("navigation", name="Library destinations")
     await expect(destinations.locator('[aria-current="page"]')).to_have_text("Current")
     create = page.get_by_text("Create", exact=True)
@@ -218,9 +224,6 @@ async def test_official_program_discovery_from_programs(
                     await expect(page).to_have_url(
                         f"{base_url}/{label.lower()}/{view.lower()}"
                     )
-                if label == "Exercises":
-                    await expect(page.locator("#filter-form")).to_have_count(0)
-                    await expect(page.get_by_text("Private to you")).to_have_count(0)
                 if account == "new":
                     message = page.get_by_text(
                         f"No {view.lower()} {label} yet.", exact=True
@@ -253,7 +256,7 @@ async def test_official_program_discovery_from_programs(
         )
     else:
         await expect(page.get_by_text("Choose a program")).to_be_visible()
-    await open_section(page, width, "Discover")
+    await open_section(page, "Discover")
     await expect(page).to_have_url(f"{base_url}/discover/programs")
     catalogs = page.get_by_role("navigation", name="Discover destinations")
     await expect(catalogs.get_by_role("link")).to_have_text(
@@ -368,7 +371,7 @@ async def test_official_program_discovery_from_programs(
     await expect(
         page.get_by_role("link").get_by_text("Official", exact=True)
     ).to_have_count(len(names))
-    await open_section(page, width, "Library")
+    await open_section(page, "Library")
     await expect(page).to_have_url(f"{base_url}/programs")
     await destinations.get_by_role("link", name="Programs", exact=True).click()
     await page.get_by_role("link", name="Saved", exact=True).click()
@@ -418,9 +421,39 @@ async def test_library_search_and_return_on_short_phone(browser, browser_app):
     await expect(result).to_be_visible()
 
 
+def populate_library_exercises(browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        owner = db.query(User).filter_by(google_id="playwright-user").one()
+        db.add(SavedExercise(user_id=owner.id, exercise_id=browser_app["exercise_id"]))
+        pool, lake, river = [
+            Exercise(
+                name=name,
+                created_by=owner.id,
+                is_shared=False,
+                exercise_type=ExerciseType.CARDIO,
+                activity_type=ActivityType.SWIMMING,
+            )
+            for name in ("Pool swim", "Lake swim", "River swim")
+        ]
+        lake.is_archived = True
+        db.add_all([pool, lake, river])
+        db.flush()
+        Release(river, None, "Swim coach").apply(db)
+        db.commit()
+    engine.dispose()
+
+
 async def test_all_library_views_keep_search_and_fit(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 320, height=568)
     base = browser_app["base_url"]
+    populate_library_exercises(browser_app)
+    exercises = {
+        "Unarchived": "Pool swim",
+        "Archived": "Lake swim",
+        "Saved": "Playwright Bench Press",
+        "Published": "River swim",
+    }
     for collection in ("Programs", "Workouts", "Exercises"):
         path = "/" + collection.lower()
         addresses = {
@@ -458,6 +491,21 @@ async def test_all_library_views_keep_search_and_fit(browser, browser_app):
             assert await page.evaluate(
                 "document.documentElement.scrollWidth <= innerWidth"
             )
+            if collection == "Exercises":
+                await page.get_by_role("button", name="Clear search").click()
+                views = page.get_by_role("navigation", name="Exercise filter")
+                await expect(views.locator('[aria-current="page"]')).to_have_text(state)
+                await expect(
+                    page.get_by_role("heading", name=exercises[state], exact=True)
+                ).to_be_visible()
+                await expect(
+                    page.locator("#filter-form"),
+                    f"Discover filters appeared in {state} Exercises",
+                ).to_have_count(0)
+                await expect(
+                    page.get_by_text("Private to you"),
+                    f"‘Private to you’ appeared in {state} Exercises",
+                ).to_have_count(0)
 
 
 @pytest.mark.parametrize("path", ["/programs/mine", "/discover/programs"])

@@ -32,11 +32,9 @@ For #364, compared Programs, Workouts and the Program filters in light and dark 
 
 `test_setup_inventories` opens the inventory at 390 and 1280 px in Chromium. It checks Bodyweight needs no gear, bands list an anchor and Full gym lists machines and cables. It filters Full Body A/B by Full gym and opens the same inventory on the preview.
 
-`test_official_program_discovery_from_programs` checks Discover opens on Programs beside Exercises, lists eleven Official results and restores search and weekly frequency after saving at both widths.
-
 `test_discover_and_train_with_setup` exercises the Barbell and Dumbbell setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. It combines search and a preset, clears filters and follows Full Body A/B from the filtered URL.
 
-`test_official_program_discovery_from_programs` upgrades a SQLite installation with an existing account, creates a new account through local sign-in, and browses all eleven badged Chan Flex previews with both accounts at desktop and mobile widths. The new account keeps an empty Programs list and cannot access the existing account’s private Program. At each width the journey combines author search with four sessions per week, opens the two-Workout Upper / Lower preview, restores the query and clears an empty result.
+At 390 and 1280 px, `test_official_program_discovery_from_programs` follows Discover in Main to Programs beside Workouts and Exercises. New and existing accounts see eleven Official badges and Chan Flex credit in all eleven previews. Each case combines author search with four sessions per week, saves Upper / Lower from its two-Workout preview, restores both filters on return and clears an empty result. The new account’s personal Programs stay empty.
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
