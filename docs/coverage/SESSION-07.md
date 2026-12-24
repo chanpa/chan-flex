@@ -21,7 +21,7 @@ Holding the third card at its old position reproduced the missed preview
 for both 200 and 409. Measuring after both cards settled passed both cases
 with the same delay and 16 more runs with diagnostics, four pairs at a time.
 
-`test_discover_and_train_with_setup` exercises both setups at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. Switching Bench Press changes only one card ID. Reload preserves the resulting order.
+`test_discover_and_train_with_setup` switches Bench Press in both directions between Barbell and Dumbbell at 390 and 1280 px in Chromium on fresh and upgraded SQLite installations. Only one card ID changes. Reload preserves the new choice and the order of every card.
 
 `test_choice_and_completion_while_drag_and_first_set_replies_wait` runs in desktop Chromium. The same drag is either accepted before the choice or rejected with 422 after it. Both paths retain the focused notes and unsaved text, show one chosen option and preserve the two completed positions through reload. The Workout still lists the original options in order.
 
