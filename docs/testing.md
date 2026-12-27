@@ -565,6 +565,15 @@ again after reading the checklist. Audit, closed dependencies, closed
 issues and discovery without a recorded PR can still require full history.
 These are simulated reads, not network timings or actual HTTP totals.
 
+### Malformed checklists
+
+To reproduce a failure such as `case='unicode-heading'`, rerun the group
+shown in the failure with
+`uv run --locked pytest -v 'tests/test_workflow.py::test_invalid_criteria[opening]'`.
+The other groups are `fences`, `sections` and `items`. Omit `[opening]` to run
+all 16 inputs. Pytest selects groups of four. Individual subtests have
+names in failure output but no selectable node IDs.
+
 ### Publication evidence
 
 After both reviews and verification, run
