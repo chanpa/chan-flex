@@ -10,7 +10,7 @@
 
 At 390 and 1280 px, `test_progress_controls_and_scoped_records` switches measure, searches the Exercise picker, checks no matches and selects Back Squat. The record panel clears the previous Exercise’s awards. `test_cardio_exercise_chart_selection_and_drilldown` opens Filter on mobile, combines Program and Workout scope and checks that Back restores the Progress navigation and selected effort.
 
-`test_contextual_progress_shortcuts_and_return_navigation` follows a shared Exercise to personal Progress and back. At 390 px, `test_exercise_progress_search_filters_metrics_and_drills_into_history` checks 62 kg in the compact history and set table, applies Program and Workout filters, reopens Show table and switches to Most reps. The picker, filter and table icons are a visual check.
+`test_contextual_progress_shortcuts_and_return_navigation` follows a shared Exercise to personal Progress and back. At 390 px, `test_exercise_progress_search_filters_metrics_and_drills_into_history` searches for Playwright Bench, opens Bench Press and checks 62 kg in compact history and the table. It checks the Finished Session link destination without following it. Selecting Browser Test Program removes the 58 kg session. Selecting Browser Test Workout also removes the 56 kg session. The journey checks each selection, URL, remaining sets and chart point count, then reopens Show table and checks two rows including 62 kg. The picker, filter and table icons are a visual check.
 
 `test_progress_visuals` checks the record star and its single-line title in both themes at 390 and 1280 px. Focusing it reveals 62 kg. Enter opens the matching row and Back from the Finished Session restores the selected row in view.
 

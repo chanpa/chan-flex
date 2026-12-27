@@ -414,22 +414,60 @@ async def test_overview_statistics_compare_custom_period_with_previous_week(
     await expect(records).to_contain_text("+3 records")
 
 
+def seed_other_bench_sessions(browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        current = db.get(WorkoutSession, browser_app["current_session_id"])
+        # Each filter removes a distinct session while the 62 kg result stays.
+        for days, weight, workout in (
+            (1, 58, Workout(library_user_id=current.user_id, name="Solo bench")),
+            (
+                2,
+                56,
+                Workout(
+                    program_id=current.workout.program_id,
+                    name="Light bench",
+                    day_number=2,
+                ),
+            ),
+        ):
+            lift = WorkoutExercise(
+                workout=workout,
+                exercise_id=browser_app["exercise_id"],
+                position=1,
+                sets=1,
+                reps=8,
+            )
+            end = current.finished_at - timedelta(days=days)
+            db.add(
+                WorkoutSession(
+                    user_id=current.user_id,
+                    workout=workout,
+                    started_at=end - timedelta(hours=1),
+                    finished_at=end,
+                    sets=[
+                        SessionSet(
+                            workout_exercise=lift,
+                            set_number=1,
+                            weight_kg=weight,
+                            reps_completed=8,
+                            completed=True,
+                            completed_at=end,
+                        )
+                    ],
+                )
+            )
+        db.commit()
+    engine.dispose()
+
+
 async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
     browser,
     browser_app,
 ):
+    seed_other_bench_sessions(browser_app)
     base_url = browser_app["base_url"]
-    context = await browser.new_context(viewport={"width": 390, "height": 844})
-    await context.add_cookies(
-        [
-            {
-                "name": "session",
-                "value": browser_app["session_cookie"],
-                "url": base_url,
-            }
-        ]
-    )
-    page = await context.new_page()
+    page = await signed_in_page(browser, browser_app, 390)
     response = await page.goto(f"{base_url}/progress/exercises?range=all&q=")
     assert response is not None and response.status == 200
     await page.get_by_role("searchbox", name="Search Exercises by name").fill(
@@ -440,7 +478,11 @@ async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
     await expect(
         page.get_by_role("heading", name="Playwright Bench Press")
     ).to_be_visible()
-    await expect(page.locator(".history-entry").first).to_contain_text("62 kg")
+    history = page.locator(".history-entry:visible small")
+    points = page.locator(".exercise-chart a")
+    await expect(history).to_have_text(
+        ["62 kg · 11 reps", "58 kg · 8 reps", "56 kg · 8 reps", "60 kg · 8 reps"]
+    )
     await page.get_by_role("link", name="Show table", exact=True).click()
     await expect(page.get_by_role("table")).to_contain_text("Playwright Bench Press")
     await expect(page.get_by_role("table")).to_contain_text("62")
@@ -454,35 +496,40 @@ async def test_exercise_progress_search_filters_metrics_and_drills_into_history(
         > 0
     )
     await page.get_by_role("button", name="Filter", exact=True).click()
-    program_id = (
-        await page.get_by_label("Program")
-        .locator('option:has-text("Browser Test Program")')
-        .get_attribute("value")
+    program_id = browser_app["program_id"]
+    program = page.get_by_label("Program")
+    await program.select_option(label="Browser Test Program")
+    await expect(page).to_have_url(re.compile(rf"[?&]program_id={program_id}(&|$)"))
+    await expect(history).to_have_text(
+        ["62 kg · 11 reps", "56 kg · 8 reps", "60 kg · 8 reps"]
     )
-    assert program_id is not None
-    await page.get_by_label("Program").select_option(value=program_id)
-    await expect(page).to_have_url(re.compile(r"program_id=" + program_id))
-    await page.wait_for_load_state("networkidle")
-    await expect(page.get_by_label("Program")).to_have_value(program_id)
-    workout_id = (
-        await page.get_by_label("Workout")
-        .locator('option:has-text("Browser Test Workout")')
-        .get_attribute("value")
-    )
-    assert workout_id is not None
-    await page.get_by_label("Workout").select_option(value=workout_id)
-    await expect(page).to_have_url(re.compile(r"workout_id=" + workout_id))
-    await page.wait_for_load_state("networkidle")
-    await expect(page.get_by_label("Workout")).to_have_value(workout_id)
+    await expect(points).to_have_count(3)
+    await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
+    await expect(program).to_have_value(program_id)
+
+    workout_id = browser_app["workout_id"]
+    workout = page.get_by_label("Workout")
+    await workout.select_option(label="Browser Test Workout")
+    await expect(page).to_have_url(re.compile(rf"[?&]workout_id={workout_id}(&|$)"))
+    await expect(history).to_have_text(["62 kg · 11 reps", "60 kg · 8 reps"])
+    await expect(points).to_have_count(2)
+    await expect(page.locator("#progress-view.htmx-settling")).to_have_count(0)
+    await expect(workout).to_have_value(workout_id)
+    await expect(program).to_have_value(program_id)
+    assert parse_qs(urlparse(page.url).query)["program_id"] == [program_id]
+
     await page.get_by_role("link", name="Show table", exact=True).click()
     await expect(page.get_by_role("table")).to_contain_text("62")
+    await expect(page.get_by_role("table").locator("tbody tr")).to_have_count(2)
     await select_exercise_metric(page, "reps", "Most reps chart")
     await expect(page).to_have_url(re.compile(r"metric=reps"))
     await expect(page.locator("#exercise-chart-title")).to_have_text(
         "Most reps for Playwright Bench Press"
     )
-    await expect(page).to_have_url(re.compile(r"metric=reps"))
-    await (await open_account_theme_switch(page)).click()
+    switch = await open_account_theme_switch(page)
+    await expect(switch).to_have_text("Switch to light mode")
+    await switch.click()
+    await expect(switch).to_have_text("Switch to dark mode")
     await page.keyboard.press("Escape")
     await expect(
         page.get_by_role("heading", name="Playwright Bench Press")
