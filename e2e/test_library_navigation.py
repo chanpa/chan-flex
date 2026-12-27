@@ -110,19 +110,20 @@ async def test_official_program_discovery_from_programs(
     browser, browser_app, account, width
 ):
     base_url = browser_app["base_url"]
-    names = (
-        "Mentzer-Inspired Low Volume",
-        "Full Body A/B",
-        "Upper / Lower",
-        "Push / Pull / Legs",
-        "Everyday Strength",
-        "Walk and Build",
-        "Core and Balance",
-        "Beginner 5×5",
-        "Classic Body-Part Split",
-        "Power / Hypertrophy Upper / Lower",
-        "Tendon Health",
+    sequence_programs = (
+        ("Mentzer-Inspired Low Volume", "mentzer-inspired"),
+        ("Full Body A/B", "full-body-ab"),
+        ("Upper / Lower", "upper-lower"),
+        ("Push / Pull / Legs", "push-pull-legs"),
+        ("Everyday Strength", "everyday-strength"),
+        ("Walk and Build", "walk-and-build"),
+        ("Core and Balance", "core-and-balance"),
+        ("Beginner 5×5", "beginner-5x5"),
+        ("Classic Body-Part Split", "classic-body-part-split"),
+        ("Power / Hypertrophy Upper / Lower", "power-hypertrophy-upper-lower"),
     )
+    tendon = ("Tendon Health", "tendon-health")
+    programs = (*sequence_programs, tendon)
     if account == "existing":
         page = await signed_in_page(browser, browser_app, width, height=800)
     else:
@@ -296,14 +297,20 @@ async def test_official_program_discovery_from_programs(
     await catalogs.get_by_role("link", name="Programs").click()
     await expect(
         page.get_by_role("link").get_by_text("Official", exact=True)
-    ).to_have_count(len(names))
+    ).to_have_count(len(programs))
     preview = page.get_by_role("dialog")
-    for name in names:
-        await (
-            page.get_by_role("link")
-            .filter(has=page.get_by_role("heading", name=name, exact=True))
-            .click()
-        )
+    # Swap halves on desktop so both accounts open each Program across widths.
+    first_half = (width == 390) == (account == "existing")
+    selected = sequence_programs[:5] if first_half else sequence_programs[5:]
+    for name, slug in programs:
+        heading = page.get_by_role("heading", name=name, exact=True)
+        link = page.get_by_role("link").filter(has=heading)
+        await expect(heading).to_be_visible()
+        await expect(link.get_by_text("Official", exact=True)).to_be_visible()
+        await expect(link).to_have_attribute("href", f"/discover/programs/{slug}")
+        if (name, slug) not in (*selected, tendon):
+            continue
+        await link.click()
         await expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
         await expect(preview.get_by_role("navigation", name="Breadcrumb")).to_have_text(
             f"/ Discover / Programs / {name}"
@@ -370,7 +377,7 @@ async def test_official_program_discovery_from_programs(
     await expect(weekly_frequency).to_have_value("")
     await expect(
         page.get_by_role("link").get_by_text("Official", exact=True)
-    ).to_have_count(len(names))
+    ).to_have_count(len(programs))
     await open_section(page, "Library")
     await expect(page).to_have_url(f"{base_url}/programs")
     await destinations.get_by_role("link", name="Programs", exact=True).click()
