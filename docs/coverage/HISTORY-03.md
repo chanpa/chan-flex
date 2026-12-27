@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-`test_session_history_links_summaries_deletion_and_empty_state` confirms Delete, verifies the finished row disappears and requests its former URL for 404.
+`test_session_history_links_summaries_deletion_and_empty_state` starts a second attempt before confirming deletion of the first. The Done row disappears and the former detail returns HTTP 404. The surviving In Progress row opens the second attempt at its distinct URL and logging a set succeeds.
 
 `e2e/test_application_journeys.py::test_filter_session_history_and_return` dismisses the permanent deletion warning and checks the original set note remains visible before returning to the same filtered attempt. Confirmation and former-address rejection are covered by `test_session_history_links_summaries_deletion_and_empty_state`.
 

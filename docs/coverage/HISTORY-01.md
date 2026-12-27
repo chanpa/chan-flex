@@ -10,7 +10,7 @@
 
 `test_dashboard_visit` reloads the first Finished Session in a paired visit and checks that `/ Sessions / Practice` precedes the remaining Workout guidance. In Chromium at 320 px, the Back link also returned to Dashboard, the original Library Workout and the selected Progress date.
 
-`test_session_history_links_summaries_deletion_and_empty_state` opens an In Progress row to resume training, checks a Done row opens the summary and follows the empty-history link. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` opens a selected archived Run’s contributing session on phone and desktop.
+`test_session_history_links_summaries_deletion_and_empty_state` resumes training from In Progress and reopens the summary from Done. On a separate account it checks search, Records and No sessions yet, then follows Go to Library to `/programs` and verifies Current is selected. `test_cardio_workout_and_program_progress_filters_and_drills_into_session` opens a selected archived Run’s contributing session on phone and desktop.
 
 `e2e/test_application_journeys.py::test_filter_session_history_and_return` checks Records filtering and the single matching month count, Finished filtering, case-insensitive Exercise, set note, Workout, local date, no matches and Back restoring search, results and focus on a phone.
 

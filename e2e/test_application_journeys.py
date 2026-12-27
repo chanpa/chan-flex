@@ -1966,7 +1966,6 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await page.get_by_role("button", name="Add to Workout").click()
     await start_workout(page.get_by_role("button", name="Start workout"))
     active_url = page.url
-    active_session_id = active_url.rstrip("/").split("/")[-1]
     await page.goto(f"{base_url}/sessions")
     active_row = page.get_by_role("main").locator(
         f'a[href="{active_url.removeprefix(base_url)}"]'
@@ -2006,6 +2005,7 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await start_workout(page.get_by_role("button", name="Start workout"))
     second_active_url = page.url
     second_active_id = second_active_url.rstrip("/").split("/")[-1]
+    assert second_active_id != finished_session_id
     await page.goto(f"{base_url}/sessions")
     active_row = page.get_by_role("main").locator(
         f'a[href="/sessions/{second_active_id}"]'
@@ -2029,14 +2029,19 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await expect(delete).to_contain_text("can’t be undone")
     await delete.get_by_role("button", name="Delete session").click()
     await expect(page).to_have_url(f"{base_url}/sessions")
-    await expect(
-        page.locator(f'a[href="/sessions/{finished_session_id}"]')
-    ).to_have_count(0)
-    await expect(
-        page.locator(f'a[href="/sessions/{active_session_id}"]')
-    ).to_have_count(0)
-    missing = await page.request.get(f"{base_url}/sessions/{finished_session_id}")
+    await expect(active_row.get_by_text("In Progress", exact=True)).to_be_visible()
+    await expect(finished_row).to_have_count(0)
+    missing = await page.request.get(finished_url)
     assert missing.status == 404
+    await active_row.click()
+    await expect(page).to_have_url(second_active_url)
+    await weight.fill("55")
+    await reps.fill("7")
+    await page.get_by_role("button", name="Log set 1").click()
+    await expect(
+        page.get_by_role("heading", name="All exercises logged")
+    ).to_be_visible()
+
     empty_context = await browser.new_context()
     await empty_context.add_cookies(
         [
@@ -2052,7 +2057,10 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await expect(empty_page.get_by_role("searchbox")).to_be_visible()
     await expect(empty_page.get_by_role("button", name="Records")).to_be_visible()
     await expect(empty_page.get_by_text("No sessions yet")).to_be_visible()
-    await expect(empty_page.get_by_role("link", name="Go to Library")).to_be_visible()
+    await empty_page.get_by_role("link", name="Go to Library").click()
+    await expect(empty_page).to_have_url(f"{base_url}/programs")
+    destinations = empty_page.get_by_role("navigation", name="Library destinations")
+    await expect(destinations.locator('[aria-current="page"]')).to_have_text("Current")
 
 
 async def test_active_session_completions_move_to_bottom_and_preserve_order(
