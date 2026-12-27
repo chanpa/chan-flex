@@ -4,6 +4,17 @@
 
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop` requires the follower to open Edit Program, fill Program Name and save at 390px and 1280px. Only the private Workout note is seeded on the restored copy.
 
+### Official Program discovery (#400)
+
+Four local pairs ran the four `test_official_program_discovery_from_programs` cases and both `test_tendon_discovery` cases with four workers and Chromium diagnostics. Both versions checked all 44 cards. Only the unfiltered dialog selection changed. All 48 cases passed.
+
+| Opens | JUnit suite seconds in run order | Median | Median summed case seconds including setup and teardown |
+| --- | --- | --- | --- |
+| 44 | 13.11, 13.21, 13.35, 13.12 | 13.16 | 45.26 |
+| 24 | 12.06, 12.07, 12.10, 11.93 | 12.07 | 40.26 |
+
+The 44-open version ran first in pairs one and three. The [24-open selection](PLAN-08.md) saved time in every pair. In separate checks at 390 px with the existing account, redirecting the unclicked Walk and Build link to Full Body A/B failed the destination assertion. Removing Chan Flex from the opened Mentzer-Inspired Low Volume dialog failed the author assertion.
+
 ### Chromium timing comparison
 
 For #395, the slowest local group finished 17.2% sooner in the first
@@ -93,7 +104,7 @@ switching and timer cases passed without faults.
 For #402, `test_all_library_views_keep_search_and_fit` checks each of four
 populated Exercise views once. It replaces 32 absence checks across the four
 account and width cases of `test_official_program_discovery_from_programs`
-with eight. Those cases still use the visible Main links and open all eleven
+with eight. At that revision those cases used the visible Main links and opened all eleven
 Official Program previews. In separate disposable Chromium runs, adding a
 Discover filter form to Archived and “Private to you” to Published each
 failed the focused check with the affected view’s name.
