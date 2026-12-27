@@ -1186,46 +1186,76 @@ def test_inline_code_cannot_hide_unchecked_criterion(
 
 
 @pytest.mark.parametrize(
-    "body, diagnostic",
+    "cases",
     [
-        (DONE, "Missing"),
-        ("## Acceptance criteria\u2028\n" + DONE, "heading on line 1"),
-        ("    ~~~\n" + HEADING + DONE + "~~~", "fence on line 1"),
-        (
-            "- ```\n  short example\n  ```\n\n" + HEADING + "1. [ ] Real\n\n"
-            "## Example\n```\n" + HEADING + DONE + "## Notes\n```",
-            "fence on line 1",
-        ),
-        (
-            "```markdown\nexample\u2028```\n" + HEADING + DONE + "## Notes\n```",
-            "Missing",
-        ),
-        ("```markdown\n" + HEADING + DONE + "```", "Missing"),
-        ("~~~~\n~~~\n" + HEADING + DONE + "~~~~", "Missing"),
-        (HEADING + "~~~\n" + DONE + "~~~", "line 2"),
-        (HEADING + "\n## Notes\n" + DONE, "Empty"),
-        (HEADING + DONE + HEADING, "Repeated"),
-        (HEADING + DONE + "### Acceptance Criteria\n- [ ] More", "heading"),
-        (HEADING + DONE + "- [ ] Ready", "Duplicate"),
-        (HEADING + DONE + "- [x]  ", "line 4"),
-        (HEADING + DONE + "#invalid\n- [ ] Hidden", "line 4"),
-        (HEADING + DONE + "  ## Nested\n- [ ] Hidden", "heading on line 4"),
-        (HEADING + DONE + "continued text", "line 4"),
+        [
+            ("missing-section", DONE, "Missing"),
+            (
+                "unicode-heading",
+                "## Acceptance criteria\u2028\n" + DONE,
+                "heading on line 1",
+            ),
+            ("indented-fence", "    ~~~\n" + HEADING + DONE + "~~~", "fence on line 1"),
+            (
+                "list-fence",
+                "- ```\n  short example\n  ```\n\n" + HEADING + "1. [ ] Real\n\n"
+                "## Example\n```\n" + HEADING + DONE + "## Notes\n```",
+                "fence on line 1",
+            ),
+        ],
+        [
+            (
+                "unicode-close",
+                "```markdown\nexample\u2028```\n" + HEADING + DONE + "## Notes\n```",
+                "Missing",
+            ),
+            ("backticks", "```markdown\n" + HEADING + DONE + "```", "Missing"),
+            ("short-close", "~~~~\n~~~\n" + HEADING + DONE + "~~~~", "Missing"),
+            ("fenced-item", HEADING + "~~~\n" + DONE + "~~~", "line 2"),
+        ],
+        [
+            ("empty", HEADING + "\n## Notes\n" + DONE, "Empty"),
+            ("repeated", HEADING + DONE + HEADING, "Repeated"),
+            (
+                "ambiguous",
+                HEADING + DONE + "### Acceptance Criteria\n- [ ] More",
+                "heading",
+            ),
+            ("duplicate", HEADING + DONE + "- [ ] Ready", "Duplicate"),
+        ],
+        [
+            ("blank", HEADING + DONE + "- [x]  ", "line 4"),
+            ("invalid-heading", HEADING + DONE + "#invalid\n- [ ] Hidden", "line 4"),
+            (
+                "nested-heading",
+                HEADING + DONE + "  ## Nested\n- [ ] Hidden",
+                "heading on line 4",
+            ),
+            ("continuation", HEADING + DONE + "continued text", "line 4"),
+        ],
     ],
+    ids=["opening", "fences", "sections", "items"],
 )
-def test_invalid_criteria(
-    repo, publication, tracker, audit_closed, tmp_path, body, diagnostic
-):
-    db, save = tracker
-    db["issues/2"]["body"] = body
-    save()
-    publish = repo(*publication, check=False)
-    audit = audit_closed(body)
-    assert audit.returncode and diagnostic in audit.stdout
-    assert publish.returncode and diagnostic in publish.stderr
-    result = json.loads((tmp_path / "responses").read_text())
-    assert result["issues/2"]["body"] == body
-    assert "writes" not in result
+def test_invalid_criteria(repo, publication, audit_closed, tmp_path, cases, subtests):
+    batch = tmp_path / ".git/batches/100.json"
+    verified = batch.read_bytes()
+    responses = tmp_path / "responses"
+    original = responses.read_text()
+    for name, body, diagnostic in cases:
+        with subtests.test(case=name):
+            batch.write_bytes(verified)
+            db = json.loads(original)
+            db["issues/2"]["body"] = body
+            responses.write_text(json.dumps(db))
+            publish = repo(*publication, check=False)
+            after_publish = batch.read_bytes()
+            audit = audit_closed(body)
+            assert audit.returncode and diagnostic in audit.stdout
+            assert publish.returncode and diagnostic in publish.stderr
+            result = json.loads(responses.read_text())
+            assert result["issues/2"]["body"] == result["issues/1"]["body"] == body
+            assert "writes" not in result
+            assert after_publish == batch.read_bytes() == verified
 
 
 def test_complete_criteria_still_require_order_and_verified_merge(

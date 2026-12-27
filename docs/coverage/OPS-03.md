@@ -100,7 +100,9 @@ numbered item blocks verification even with a successful run.
 `test_inline_code_cannot_hide_unchecked_criterion` confirms audit reports
 the open item between inline code and a fenced example.
 `test_invalid_criteria` checks that Unicode separators, nested fences
-and an indented heading cannot produce a verified audit. GitHub and
+and an indented heading cannot produce a verified audit. For each of 16
+inputs it checks both issue bodies, zero writes and the verified batch
+bytes after publish and audit. GitHub and
 Actions were simulated. Hosted checks and release publication remain untested.
 
 For #260, `test_workflow_overlap` in `tests/test_workflow.py` replays
