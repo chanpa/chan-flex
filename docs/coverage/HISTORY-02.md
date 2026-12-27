@@ -10,7 +10,7 @@
 
 `test_mobile_mixed_session_records_repeated_cardio_and_strength` checks strength-only, mixed and Cardio-only summaries. In the longer mixed Session, the first Exercise starts expanded and the last starts collapsed. The test checks skipped results. After Show all it verifies the corrected pace, 297.5 kg, 16 minutes, 1.5 km and 0 kcal. The Cardio-only summary omits unrecorded distance and calories.
 
-`test_filter_session_history_and_return` checks 682 kg, a visible total of 11 reps below the Exercises, a +202 kg comparison with the previous attempt, Next time and the Workout progress link at 390 px. Both Exercises in this short Session start expanded. The test hides a visible set note with Enter, restores it with Show all and reopens the individual result by keyboard. `test_session_history_links_summaries_deletion_and_empty_state` checks the 400 kg summary, Workout complete and the Done link to Dashboard. Reopening retains the result and omits the Done link.
+`test_filter_session_history_and_return` checks 682 kg, a visible total of 11 reps below the Exercises, a +202 kg comparison with the previous attempt, Next time and the Workout progress link at 390 px. Both Exercises in this short Session start expanded. The test hides a visible set note with Enter, restores it with Show all and reopens the individual result by keyboard. `test_session_history_links_summaries_deletion_and_empty_state` checks the 400 kg summary, Workout complete and the Done link to Dashboard. Reopening from the Done row shows 400 kg and 8 reps and omits the Done link.
 
 ## Other evidence and remaining checks
 

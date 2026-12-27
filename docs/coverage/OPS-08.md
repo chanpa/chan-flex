@@ -228,6 +228,12 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
+For #397, `test_session_history_links_summaries_deletion_and_empty_state`
+replaces a duplicate absence check for the same Session ID with a check
+that the second attempt still opens and accepts a set. Disposable Chromium
+runs failed at the URL checks when redirected to the deleted Session
+after resuming or when Go to Library linked to Dashboard.
+
 For #396, `test_local_sign_in_sign_out_navigation_and_theme` took over
 the HTTP 200 and exact `/auth/login` checks from the retired
 `test_landing_page_offers_google_sign_in`. In disposable Chromium runs,

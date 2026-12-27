@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_session_history_links_summaries_deletion_and_empty_state` resumes the second attempt after deleting the first and logs 55 kg for 7 reps to reach All exercises logged.
+
 `test_decide_later_follows_current_order` checks the switch icon and forward arrow for the next pending choice on a phone. After reordering, the link follows the changed order and preserves the in-progress squat entry.
 
 `test_active_program_offers_resume_before_changing_availability` verifies the Resume workout destination and checks that its entire button stays on screen and is at least 44 px tall. `test_ui_created_workout_starts_resumes_and_blocks_cross_program_start` checks that Workout in progress names the existing Workout and restores its logged weight.
