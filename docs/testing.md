@@ -154,7 +154,8 @@ parametrization for a new installation. Name scenarios with `pytest.param`
 and keep fixtures that write extra history at function scope.
 
 Workers build each SQLite template once per run and share only the closed
-original. The worker restores the selected template with SQLite backup
+original. Each browser module stops its server before later tests can
+freeze the worker’s clock. Within a module the worker restores the selected template with SQLite backup
 when the server is idle. If a connection or request is still open, it
 stops that server and starts another with a new database file.
 Training dates use the start of each case unless the module supplies a
