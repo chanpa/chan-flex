@@ -110,10 +110,8 @@ async def test_discover_and_train_with_setup(browser, browser_app, width, setup,
     await jump_to(press)
     assert await cards.evaluate_all("cards => cards.map(card => card.id)") == after
     await expect(bench(other)).to_be_visible()
-    page.once("dialog", lambda dialog: dialog.accept())
-    finish = page.get_by_role("button", name="Finish Workout")
     await confirm_finish(page)
-    await expect(finish).to_have_count(0)
+    await expect(page.get_by_text("No results logged", exact=True)).to_be_visible()
     await page.goto(copy)
     await confirm_program_action(page, "Stop following")
 

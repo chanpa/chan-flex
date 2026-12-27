@@ -66,6 +66,21 @@ the pull request for #395 will record the hosted comparison.
 
 ### Earlier browser checks
 
+For #403, we removed the one-time browser prompt handler from
+`test_discover_and_train_with_setup` and the page-wide handler from
+`test_tendon_health`. In disposable Chromium runs both handlers accepted
+an unexpected prompt before Finish. After removal Chromium dismissed it.
+Hiding the Finish dialog stopped the equipment, strength and Knee journeys
+at the Finish workout button.
+
+The old checks looked for the disappearance of the Finish Workout button
+after switching and of `#finish-form` after strength and again after Knee.
+When we hid each report status, all three old checks passed and all three
+new checks failed. `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop`
+still checks that the active form disappears at 390 and 1280 px.
+All eight equipment cases, both Tendon Health cases and six Exercise
+switching and timer cases passed without faults.
+
 For #402, `test_all_library_views_keep_search_and_fit` checks each of four
 populated Exercise views once. It replaces 32 absence checks across the four
 account and width cases of `test_official_program_discovery_from_programs`
