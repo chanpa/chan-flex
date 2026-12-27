@@ -130,6 +130,15 @@ and 3224 → 3204 px for Workouts. At 1280 px it reported 913 → 893 px and
 matched. With eight workers, all 36 repetitions per catalog and width
 passed without sleeps or retries (144 total).
 
+For #418, `test_server_stops_at_module_boundary` connects to the browser
+server and checks that the same address refuses connections at module exit.
+On `68be7b5` it still accepted connections. A disposable second module on
+the same worker froze time with Freezegun and `real_asyncio=True`, delaying
+`asyncio.new_event_loop` by 250 ms during setup. The server missed its
+five-second shutdown deadline. With module-scoped servers the same two
+tests passed, including teardown. All 12 Hold progress and equipment setup
+cases passed together on one worker across fresh and upgraded installations.
+
 For #392, running `test_adjust_strength_and_rest` before
 `test_review_unfinished_exercises_before_finishing` on `802cf31` left one
 unfinished Exercise. With isolated data the review showed two. Both cases

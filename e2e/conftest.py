@@ -278,7 +278,8 @@ def seed_training(database_path, browser_now):
     }
 
 
-@pytest.fixture(scope="session")
+# Later Python modules can freeze the monotonic clock under Uvicorn's loop.
+@pytest.fixture(scope="module")
 def serve_database(tmp_path_factory):
     # Reset on entry so even a failed teardown cannot skip the next case's reset.
     with ExitStack() as servers:
