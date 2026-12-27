@@ -2,7 +2,7 @@
 
 ## Current browser evidence
 
-The narrow-screen Chromium journey switches the selected Exercise chart from weight to reps and verifies the chart title changes. See PROGRESS-10 for cardio metric selection and pace units.
+At 390 px, `test_exercise_progress_search_filters_metrics_and_drills_into_history` switches from Heaviest weight to Most reps. It checks the Most reps chart, the metric in the URL and the Bench Press chart title. It switches to light mode, checks that the theme action now offers dark mode and closes the menu with Escape to see the Exercise heading. See PROGRESS-10 for cardio metric selection and pace units.
 
 `test_confirm_resistance_after_three_holds` checks the five hold metrics in the selector, excluding rep volume and estimated 1RM. `test_progress_visuals` checks the focused weight marker displays 62.0 kg.
 

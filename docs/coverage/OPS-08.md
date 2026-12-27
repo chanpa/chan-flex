@@ -66,6 +66,13 @@ the pull request for #395 will record the hosted comparison.
 
 ### Earlier browser checks
 
+For #404, `test_exercise_progress_search_filters_metrics_and_drills_into_history`
+checks filtered history and chart points in place of both network waits.
+In disposable runs, both delayed responses passed. With the requested
+selection and URL, stale Program history failed with four entries instead
+of three and stale Workout history failed with three instead of two.
+One Most reps URL check remains alongside the chart and title checks.
+
 For #403, we removed the one-time browser prompt handler from
 `test_discover_and_train_with_setup` and the page-wide handler from
 `test_tendon_health`. In disposable Chromium runs both handlers accepted
