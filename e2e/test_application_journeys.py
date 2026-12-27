@@ -588,14 +588,28 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
         await drop_response.wait()
         await route.abort()
 
-    await page.route("**/sets/*/log", save_then_drop, times=1)
+    log_url = f"{page.url}/sets/{browser_app['active_set_id']}/log"
+    log_requests = []
+
+    def observe_log(request):
+        if request.url == log_url:
+            log_requests.append(request.method)
+
+    page.on("request", observe_log)
+    await page.route(log_url, save_then_drop, times=1)
     await page.get_by_role("button", name="Log set 1").click()
     await asyncio.wait_for(request_saved.wait(), timeout=5)
     status = bench.locator('[data-set-number="1"] [role="status"]')
     try:
         await expect(status).to_have_text("Saving…")
         await expect(weight).to_be_disabled()
-        await expect(page.get_by_role("button", name="Log set 1")).to_be_disabled()
+        log = page.get_by_role("button", name="Log set 1")
+        await expect(log).to_be_disabled()
+        await log.dispatch_event("click")
+        # The disabled primary control masks the delegated action's own guard.
+        await bench.locator("[data-set-action]").dispatch_event("click")
+        await expect(status).to_have_text("Saving…")
+        assert log_requests == ["POST"]
         await expect(weight).to_have_value("")
     finally:
         drop_response.set()
@@ -609,6 +623,9 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     await expect(reps).to_be_disabled()
     await expect(weight).to_have_value("62")
     await expect(reps).to_have_value("11")
+    await expect(notes).to_have_value("Working set")
+    assert log_requests == ["POST", "POST"]
+    page.remove_listener("request", observe_log)
     cards = page.locator("#exercise-list > [data-exercise-card]")
     await expect(cards.nth(0)).to_contain_text("Playwright Back Squat")
     await expect(cards.nth(1)).to_contain_text("Playwright Bench Press")
@@ -630,23 +647,30 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
             assert logged_set.reps_completed == 11
     finally:
         db_engine.dispose()
-    await page.get_by_role("button", name="Edit set 1").click()
-    await expect(weight).to_be_enabled()
-    await weight.fill("65")
-    await reps.fill("9")
-    await page.route("**/sets/*/edit", lambda route: route.abort(), times=1)
-    await page.get_by_role("button", name="Save set 1").press("Enter")
-    await expect(status).to_contain_text("Could not save")
-    await expect(weight).to_be_enabled()
-    await expect(weight).to_have_value("65")
-    await expect(reps).to_have_value("9")
-    retry = page.get_by_role("button", name="Retry set 1")
-    await expect(retry).to_be_focused()
-    await page.keyboard.press("Enter")
-    await expect(weight).to_be_disabled()
-    await expect(weight).to_have_value("65")
-    await expect(reps).to_have_value("9")
-    await expect(status).to_have_text("Saved.")
+    for failure, kg, count, note in (
+        (lambda route: route.abort(), "65", "9", "Slow descent"),
+        (lambda route: route.fulfill(status=500), "67", "8", "Paused"),
+    ):
+        await page.get_by_role("button", name="Edit set 1").click()
+        await expect(weight).to_be_enabled()
+        await weight.fill(kg)
+        await reps.fill(count)
+        await notes.fill(note)
+        await page.route("**/sets/*/edit", failure, times=1)
+        await page.get_by_role("button", name="Save set 1").press("Enter")
+        await expect(status).to_contain_text("Could not save")
+        await expect(weight).to_be_enabled()
+        await expect(weight).to_have_value(kg)
+        await expect(reps).to_have_value(count)
+        await expect(notes).to_have_value(note)
+        retry = page.get_by_role("button", name="Retry set 1")
+        await expect(retry).to_be_focused()
+        await page.keyboard.press("Enter")
+        await expect(status).to_have_text("Saved.")
+        await expect(weight).to_be_disabled()
+        await expect(weight).to_have_value(kg)
+        await expect(reps).to_have_value(count)
+        await expect(notes).to_have_value(note)
     stale_page = await context.new_page()
     await stale_page.goto(page.url)
     stale_weight = stale_page.locator(f"#weight-{browser_app['active_set_id']}")
@@ -659,9 +683,12 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     await jump_to(stale_bench)
     await stale_bench.get_by_text("Notes & discomfort").click()
     await stale_page.get_by_role("button", name="Edit set 1").click()
+    stale_notes = stale_bench.get_by_role("textbox", name="Notes / RPE for set 1")
+    await expect(stale_weight).to_have_value("67")
+    await expect(stale_reps).to_have_value("8")
+    await expect(stale_notes).to_have_value("Paused")
     await stale_weight.fill("80")
     await stale_reps.fill("12")
-    stale_notes = stale_bench.get_by_role("textbox", name="Notes / RPE for set 1")
     await stale_notes.fill("Unsaved correction")
     await page.get_by_role("button", name="Edit set 1").click()
     await weight.fill("")
@@ -683,6 +710,16 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
         await expect(field).to_be_disabled()
         await expect(field).to_have_value("")
         assert await field.get_attribute("placeholder") in (None, "")
+    # Finish with values different from both the stale tab's saved and typed values.
+    await jump_to(bench)
+    await bench.get_by_text("Notes & discomfort").click()
+    await page.get_by_role("button", name="Edit set 1").click()
+    await weight.fill("68")
+    await reps.fill("7")
+    await notes.fill("Final effort")
+    await page.get_by_role("button", name="Save set 1").click()
+    await expect(status).to_have_text("Saved.")
+    await jump_to(squat)
     mobile_notes = page.locator("textarea[form='finish-form']")
     release_final_log = asyncio.Event()
 
@@ -714,14 +751,15 @@ async def test_active_workout_logs_set_and_finishes_session(browser, browser_app
     await stale_page.get_by_role("button", name="Save set 1").click()
     await expect(
         stale_bench.locator('[data-set-number="1"] [role="status"]')
-    ).to_contain_text("Session finished")
+    ).to_have_text("Session finished. Showing saved values.")
+    await expect(stale_bench.locator("[data-set-action]")).to_be_hidden()
     await expect(stale_notes).to_be_disabled()
-    await expect(stale_notes).to_have_value("Working set")
+    await expect(stale_notes).to_have_value("Final effort")
     await expect(stale_page.get_by_role("button", name="Save set 1")).to_have_count(0)
     await expect(stale_page.get_by_role("button", name="Edit set 1")).to_have_count(0)
-    for field in (stale_weight, stale_reps):
+    for field, value in ((stale_weight, "68"), (stale_reps, "7")):
         await expect(field).to_be_disabled()
-        await expect(field).to_have_value("")
+        await expect(field).to_have_value(value)
         assert await field.get_attribute("placeholder") in (None, "")
     await page.get_by_role("button", name="Delete session", exact=True).click()
     delete = page.get_by_role("dialog", name="Delete session?")

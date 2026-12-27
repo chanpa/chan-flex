@@ -16,7 +16,7 @@
 
 `test_correct_selected_set` selects the second set, logs it, returns through its completed button and checks the correction to 13 reps after reload.
 
-`test_rendered_set_row_saves_retries_and_shows_finish_winner` verifies failed corrections keep typed weight, reps and notes through retry. When Finish wins, the last saved values replace the stale correction and editing ends.
+`test_active_workout_logs_set_and_finishes_session` keeps typed weight, reps and notes through a connection failure and HTTP 500. Each time Retry receives focus and Enter saves the correction. After Finish in another tab the stale editor reports the conflict, restores 68 kg, 7 reps and the final note, disables all fields and hides the action.
 
 `test_mobile_hold_and_cardio` corrects a saved side from 8 to 9 seconds and reloads with the original rest countdown still in progress.
 
