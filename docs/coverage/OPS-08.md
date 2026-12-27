@@ -2,6 +2,8 @@
 
 ## Current browser evidence
 
+`test_community_revision_withdraw_and_republish_on_phone_and_desktop` requires the follower to open Edit Program, fill Program Name and save at 390px and 1280px. Only the private Workout note is seeded on the restored copy.
+
 ### Chromium timing comparison
 
 For #395, the slowest local group finished 17.2% sooner in the first

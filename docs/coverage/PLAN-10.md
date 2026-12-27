@@ -5,7 +5,7 @@
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop`
 creates Day One with a note through New Workout at both widths. The test
 checks the saved note on the Workout and then checks that the follower’s
-update preview compares it with the author’s revision three note.
+update preview compares it with the author’s revision three note. The restored copy still shows its edited name and Personal tempo during withdrawal and after republication.
 
 `test_publish_preview_journey_on_phone_and_desktop` checks the publication form stacks below the Program review at 390px and sits alongside it at 1280px, with a visible gap and no horizontal overflow.
 

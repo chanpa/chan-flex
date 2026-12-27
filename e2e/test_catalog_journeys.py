@@ -372,12 +372,20 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         )
         await original_copy.get_by_role("button", name="Restore copy").click()
         await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
-        # The current plan UI has no edit control for a followed copy.
+        edit = viewer_page.get_by_role("link", name="Edit Program", exact=True)
+        await expect(edit).to_be_visible()
+        await edit.click()
+        await viewer_page.get_by_label("Program Name").fill("My Personalized Copy")
+        await viewer_page.get_by_role("button", name="Save changes").click()
+        await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
+        private_heading = viewer_page.get_by_role(
+            "heading", name="My Personalized Copy", exact=True
+        )
+        await expect(private_heading).to_be_visible()
         # Seed a private workout-note edit without touching its source revision.
         engine = create_engine(browser_app["database_url"])
         with Session(engine) as db:
             copy = db.get(Program, copy_id)
-            copy.name = "My Personalized Copy"
             copy.workouts[0].notes = "Personal tempo"
             db.commit()
         engine.dispose()
@@ -422,6 +430,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
                 "Added: Workout 1 · Day One · Notes: Version three notes",
             ]
         )
+        await expect(changes).not_to_contain_text("My Personalized Copy")
         await expect(viewer_page.get_by_text("Personal tempo")).to_have_count(0)
         assert await viewer_page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"
@@ -443,9 +452,8 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         remove = viewer_page.get_by_role("button", name="Remove", exact=True)
         await expect(remove.locator('svg[aria-hidden="true"]')).to_be_visible()
         await viewer_page.goto(f"{base_url}/programs/{copy_id}")
-        await expect(
-            viewer_page.get_by_role("heading", name="My Personalized Copy")
-        ).to_be_visible()
+        await expect(private_heading).to_be_visible()
+        await expect(viewer_page.get_by_text("Personal tempo")).to_be_visible()
         await author_page.goto(base_url + "/programs/published")
         await author_page.get_by_role("link", name="Review and republish").click()
         await author_page.get_by_role("button", name="Republish Program").click()
@@ -455,13 +463,12 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await expect(
             viewer_page.get_by_text("Community · Browser Author · Revision 4")
         ).to_be_visible()
-        await expect(
-            viewer_page.get_by_role("link", name="Already following")
-        ).to_be_visible()
-        await viewer_page.goto(f"{base_url}/programs/{copy_id}")
-        await expect(
-            viewer_page.get_by_role("heading", name="My Personalized Copy")
-        ).to_be_visible()
+        following = viewer_page.get_by_role("link", name="Already following")
+        await expect(following).to_be_visible()
+        await following.click()
+        await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
+        await expect(private_heading).to_be_visible()
+        await expect(viewer_page.get_by_text("Personal tempo")).to_be_visible()
 
         async def choose(label):
             await viewer_page.get_by_role("button", name=label, exact=True).click()
@@ -501,15 +508,19 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
             viewer_page.get_by_text("Version three notes", exact=False).first
         ).to_be_visible()
         await viewer_page.get_by_role("link", name="Cancel").click()
+        await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
+        await expect(private_heading).to_be_visible()
         await choose("Run again")
+        await expect(
+            viewer_page.get_by_text("Monday · Day One", exact=True)
+        ).to_be_visible()
         await expect(
             viewer_page.get_by_text("Adopting clears your private schedule")
         ).to_be_visible()
         await choose("Keep my plan")
+        await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
         await expect(monday).to_have_value(selection[0])
-        await expect(
-            viewer_page.get_by_role("heading", name="My Personalized Copy")
-        ).to_be_visible()
+        await expect(private_heading).to_be_visible()
         await confirm_program_action(viewer_page, "Stop following")
         await viewer_page.goto(f"{base_url}/programs/{copy_id}")
         await choose("Restore Program")
