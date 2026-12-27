@@ -2029,10 +2029,10 @@ async def test_session_history_links_summaries_deletion_and_empty_state(
     await expect(delete).to_contain_text("can’t be undone")
     await delete.get_by_role("button", name="Delete session").click()
     await expect(page).to_have_url(f"{base_url}/sessions")
+    await expect(active_row.get_by_text("In Progress", exact=True)).to_be_visible()
     await expect(finished_row).to_have_count(0)
     missing = await page.request.get(finished_url)
     assert missing.status == 404
-    await expect(active_row.get_by_text("In Progress", exact=True)).to_be_visible()
     await active_row.click()
     await expect(page).to_have_url(second_active_url)
     await weight.fill("55")
