@@ -16,7 +16,9 @@
 
 `test_set_suggestions_validation_finish_and_abandon_paths` verifies zero remains distinct from omitted values and recovers from rejected negative weight. `test_mobile_mixed_session_records_repeated_cardio_and_strength` saves weight and reps alongside separate Cardio results.
 
-In two tabs, `test_mobile_hold_and_cardio` sees refresh guidance for a stale Complete, reloads without starting rest, dismisses a conflicting seven-second draft and saves eight seconds. `test_rendered_set_row_saves_retries_and_shows_finish_winner` still shows the saved values on an Edit conflict.
+In two tabs, `test_mobile_hold_and_cardio` sees refresh guidance for a stale Complete, reloads without starting rest, dismisses a conflicting seven-second draft and saves eight seconds.
+
+`test_active_workout_logs_set_and_finishes_session` holds the accepted Log response. Repeating Log and its delegated row action leaves Saving visible with one POST. After the response drops, changing 62 kg to 70 and pressing Enter on Retry restores 62 kg, 11 reps and the original note.
 
 `e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds` checks the review at 390 and 1280 px. Logging a hold and saving a zero rating displays 0/10 on finish.
 
