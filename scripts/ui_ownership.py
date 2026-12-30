@@ -3,7 +3,7 @@
 import re
 from html.parser import HTMLParser
 
-from ui_registry import location
+from ui_registry import html_attributes, location
 
 
 ESCAPE = re.compile(
@@ -38,21 +38,17 @@ class ComponentMarkup(HTMLParser):
         self.roots = []
 
     def handle_starttag(self, tag, attrs):
+        attrs = html_attributes(attrs)
         if not self.stack:
-            self.roots.append((tag, dict(attrs)))
+            self.roots.append((tag, attrs))
         if (
             tag
             not in "area base br col embed hr img input link meta param source track wbr".split()
         ):
             self.stack.append(tag)
-        classes = [
-            name
-            for key, value in attrs
-            if key == "class" and value
-            for name in value.split()
-        ]
+        classes = (attrs.get("class") or "").split()
         for name in classes:
-            if name in self.classes and (len(classes) != 1 or "style" in dict(attrs)):
+            if name in self.classes and (len(classes) != 1 or "style" in attrs):
                 self.override = f"remove caller styling on .{name}"
 
     def handle_endtag(self, tag):
@@ -103,11 +99,11 @@ def template(path, key, entry, text, source, components):
             return "keep private markup inside the registered macro"
         return
     if source.endswith(".css"):
-        token = re.escape(entry["consumer"])
-        if not re.fullmatch(
-            rf"""\s*<([a-z][\w-]*)\s+[^<>]*?(?<=\s)class=["']{token}["'][^<>]*>[^<>]*(?:</\1>)?\s*""",
-            text,
-        ) or re.search(r"\b(?:style|on\w+)\s*=", text, re.I):
+        if (
+            not re.fullmatch(r"\s*<([a-z][\w-]*)\s+[^<>]*>[^<>]*(?:</\1>)?\s*", text)
+            or len(markup.roots) != 1
+            or markup.roots[0][1].get("class") != entry["consumer"]
+        ):
             return "use one native control with only its registered class"
         return
     if path == source and not entry["consumer"].endswith("("):
@@ -207,6 +203,22 @@ def css_selectors(text):
             yield from (selector.strip() for selector in group.split(","))
 
 
+def has_sibling_combinator(selector):
+    # Only a top-level + or ~ can move the target outside the owned root.
+    depth = 0
+    tokens = re.findall(
+        r"""\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[][()+~]""", selector
+    )
+    for token in tokens:
+        if token in "([":
+            depth += 1
+        elif token in ")]":
+            depth -= 1
+        elif not depth and token in "+~":
+            return True
+    return False
+
+
 def stylesheet(entry, text, existing):
     root = entry.get("selector", "." + entry["consumer"].removesuffix("("))
     selectors = list(css_selectors(text))
@@ -216,7 +228,7 @@ def stylesheet(entry, text, existing):
         if selector in existing:
             existing.remove(selector)
             continue
-        if re.search(r"[+~]", selector) or not re.fullmatch(
+        if has_sibling_combinator(selector) or not re.fullmatch(
             re.escape(root) + r"(?:[\s:>\[].*)?", selector
         ):
             return f"remove caller override {selector!r} and style {root} at its owner"

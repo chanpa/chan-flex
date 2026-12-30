@@ -219,6 +219,8 @@ def add_source(path, text):
         ("caller.css", ".page .badge { color: red }"),
         ("caller.css", ".badge + button { color: red }"),
         ("caller.css", ".badge:hover ~ a { color: red }"),
+        ("caller.css", ".badge:nth-child(2n+1) + button { color: red }"),
+        ("caller.css", '.badge[aria-describedby~="help"] ~ a { color: red }'),
         ("caller.css", ".badge .btn-primary { color: red }"),
         ("caller.css", ".unrelated { color: red }"),
         ("caller.js", "document.createElement('button')"),
@@ -231,8 +233,12 @@ def test_claiming_another_implementation(path, text):
     assert path in result.stderr
 
 
-def test_private_styles():
-    add_source("badge.css", ".badge > b { color: red }")
+@pytest.mark.parametrize(
+    "selector",
+    [".badge > b", ".badge:nth-child(2n+1)", '.badge[aria-describedby~="help"]'],
+)
+def test_private_styles(selector):
+    add_source("badge.css", selector + " { color: red }")
     result = check()
     assert result.returncode == 0, result.stderr
 
@@ -415,6 +421,71 @@ def test_css_example_must_apply_the_class():
     generate()
     result = check()
     assert result.returncode and "example" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "attributes",
+    [
+        'title=\'Use class="chip" here\' class="new"',
+        'class="new" class="chip"',
+    ],
+)
+def test_registered_range_requires_actual_class(attributes):
+    register_chip("badge.html:2")
+    replace(BADGE, 'class="badge"', 'class="chip"')
+    replace(REGISTRY, "#428 Heading", "@chip")
+    replace(PAGE, "<p>Old</p>", f"<span {attributes}>New</span>")
+    generate()
+    result = check()
+    assert result.returncode and "page.html:1 (chip)" in result.stderr
+
+
+def test_class_in_title_is_not_an_example():
+    register_chip("page.html:1")
+    replace(REGISTRY, "#428 Heading", "@chip")
+    replace(
+        PAGE,
+        "<p>Old</p>",
+        """<span title='Use class="chip" here' class="new">New</span>""",
+    )
+    generate()
+    result = check()
+    assert result.returncode and "obsolete example page.html:1" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "application",
+    [
+        'done.className = "chip";',
+        "done.classList.add('chip');",
+        'done.setAttribute("class", "chip");',
+    ],
+)
+def test_selector_lookup_is_not_a_class_application(application):
+    register_chip("render.js:2")
+    register("render", "render.js:1", "caller.js:1", "render(")
+    add_source(
+        "render.js",
+        'function render(done, dialog) {\nconst button = dialog.querySelector(".chip[data-dismiss]");\n}',
+    )
+    add_source("caller.js", "render(done, dialog)")
+    replace(
+        REGISTRY, '"render.js"]\n"1-1" = "@badge"', '"render.js"]\n"1-3" = "@render"'
+    )
+    replace(
+        REGISTRY, '"caller.js"]\n"1-1" = "@badge"', '"caller.js"]\n"1-1" = "@render"'
+    )
+    generate()
+    result = check()
+    assert result.returncode and "obsolete example render.js:2" in result.stderr
+    replace(
+        Path("app/frontend/render.js"),
+        'const button = dialog.querySelector(".chip[data-dismiss]");',
+        application,
+    )
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
 
 
 def test_css_definition_is_not_a_caller():

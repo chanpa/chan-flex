@@ -818,7 +818,14 @@ reject misleading attributes and styling added to a nested control.
 `test_no_escape_hatches` checks second interpolations in classes and styles.
 `test_claiming_another_implementation` rejects sibling selectors.
 `test_renderer_ends_at_its_function` and `test_fragment_ends_at_its_registered_root`
-reject extra renderers and unrelated sibling markup. All 59 ownership
-and nine inventory cases passed locally.
+reject extra renderers and unrelated sibling markup.
+`test_class_in_title_is_not_an_example` and
+`test_registered_range_requires_actual_class` reject a class mentioned
+inside a title and an ignored duplicate class attribute.
+`test_selector_lookup_is_not_a_class_application` rejects a JavaScript
+lookup and accepts literal className, classList.add and setAttribute uses.
+`test_private_styles` accepts nth-child arithmetic and attribute word matching.
+`test_claiming_another_implementation` rejects sibling overrides following both.
+All 69 ownership and nine inventory cases passed locally.
 No production use moved. Dynamic calls, purpose overlap and deliberate
 behavior differences still need human review.

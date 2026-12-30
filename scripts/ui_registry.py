@@ -2,6 +2,7 @@
 
 import ast
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 import ui_index
@@ -34,19 +35,50 @@ def verify(key, reference):
         raise ValueError(f"{key}: fix verify reference {reference}")
 
 
-def is_example(entry, caller, example):
-    if caller.endswith(".css") or not ui_index.is_consumer(entry, example):
+def html_attributes(attrs):
+    # Browsers keep the first occurrence of a duplicate attribute.
+    return dict(reversed(attrs))
+
+
+class ClassExample(HTMLParser):
+    def __init__(self, line, token):
+        super().__init__()
+        self.line = line
+        self.token = token
+        self.found = False
+
+    def handle_starttag(self, tag, attrs):
+        first, _ = self.getpos()
+        last = first + self.get_starttag_text().count("\n")
+        classes = html_attributes(attrs).get("class") or ""
+        if first <= self.line <= last and self.token in classes.split():
+            self.found = True
+
+
+def is_example(entry, caller, lines, line):
+    if caller.endswith(".css") or not ui_index.is_consumer(entry, lines[line - 1]):
         return False
-    if entry["source"].split(":")[0].endswith(".css") and caller.startswith(
-        "templates/"
-    ):
-        return any(
-            entry["consumer"] in classes.split()
-            for _, classes in re.findall(
-                r"""(?<!\S)class\s*=\s*(["'])(.*?)\1""", example
-            )
+    if not entry["source"].split(":")[0].endswith(".css"):
+        return True
+    if caller.endswith(".js"):
+        token = re.escape(entry["consumer"])
+        literal = f"""(?:"{token}"|'{token}')"""
+        receiver = r"\s*[\w$]+(?:\.[\w$]+)*\."
+        applications = (
+            rf"className\s*=\s*{literal}",
+            rf"classList\.add\(\s*{literal}\s*\)",
+            rf"""setAttribute\(\s*(?:"class"|'class')\s*,\s*{literal}\s*\)""",
         )
-    return True
+        return any(
+            re.fullmatch(receiver + application + r"\s*;?\s*", lines[line - 1])
+            for application in applications
+        )
+    if caller.startswith("templates/"):
+        # A class attribute can be on a continuation line of an opening tag.
+        markup = ClassExample(line, entry["consumer"])
+        markup.feed("\n".join(lines))
+        return markup.found
+    return False
 
 
 def registrations(registry, files, owners):
@@ -104,8 +136,8 @@ def registrations(registry, files, owners):
             raise ValueError(
                 f"{key}: point source to its owned definition at {entry['source']}"
             )
-        caller, _, example = location(files, key, "example", entry["example"])
-        if not is_example(entry, caller, example):
+        caller, number, _ = location(files, key, "example", entry["example"])
+        if not is_example(entry, caller, files[caller], number):
             raise ValueError(
                 f"{key}: replace obsolete example {entry['example']} with a real caller"
             )
