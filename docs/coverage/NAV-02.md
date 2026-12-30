@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### Shared foundations (#424)
+
+`test_navigation_foundations` checks reduced motion on the Discover action
+and changes the action fill and label color independently. The navigation
+label, keyboard ring, chart and record colors retain their expected roles.
+`test_shared_frame_change` checks both theme palettes at 390 and 1280 px
+during a layout change. The three screenshot journeys in
+`e2e/test_ui_regressions.py` passed against unchanged baselines.
+`test_theme_and_account_keyboard_navigation` checked saved appearance on reload.
+Screen-specific focus rules remain in the migration ledger.
+
 ### Component gallery (#423)
 
 `test_gallery_search_and_focus` checks both theme colors, 390 and 1280 px

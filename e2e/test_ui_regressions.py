@@ -1,6 +1,8 @@
 import asyncio
 import os
 import re
+import shutil
+import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -379,3 +381,123 @@ async def test_responsive_icon_breakpoints(ui_page):
         await page.set_viewport_size({"width": width, "height": 844})
         await expect(follow).to_be_in_viewport(ratio=1)
         assert await follow.locator("svg").is_visible() == (width > 590)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_navigation_foundations(ui_page, theme, width):
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.emulate_media(reduced_motion="reduce")
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    await page.goto("/discover/programs")
+    await page.keyboard.press("Tab")
+    await page.keyboard.press("Tab")
+    brand = page.get_by_role("link", name="CHAN FLEX", exact=True)
+    await expect(brand).to_be_focused()
+    await expect(brand).to_have_css("outline-width", "2px")
+    await expect(page.locator(".collection-heading .btn-primary").first).to_have_css(
+        "transition-duration", "0s"
+    )
+    nav = page.get_by_role("navigation", name="Main")
+    if width == 390:
+        cdp = await page.context.new_cdp_session(page)
+        await cdp.send(
+            "Emulation.setSafeAreaInsetsOverride",
+            {"insets": {"left": 12, "right": 14, "bottom": 20}},
+        )
+        await expect(nav).to_have_css("padding-left", "12px")
+        await expect(nav).to_have_css("padding-right", "14px")
+        await expect(nav).to_have_css("padding-bottom", "27px")
+        await expect(page.get_by_role("main")).to_have_css("padding-bottom", "126px")
+    icons = nav.locator("svg.ui-icon")
+    await expect(icons).to_have_count(5)
+    for icon in await icons.all():
+        await expect(icon).to_have_attribute("aria-hidden", "true")
+        await expect(icon).to_have_attribute("width", "20")
+    target = "dark" if theme == "light" else "light"
+    await expect(page.locator(".theme-switch")).to_have_accessible_name(
+        f"Switch to {target} mode"
+    )
+    # A new action fill must leave readable labels, charts and records alone.
+    await page.evaluate("document.documentElement.style.setProperty('--lime', 'red')")
+    await expect(page.locator(".nav-link[aria-current]")).to_have_css(
+        "color", "rgb(25, 97, 50)" if theme == "light" else "rgb(198, 250, 72)"
+    )
+    await page.evaluate(
+        "document.documentElement.style.setProperty('--accent', 'blue')"
+    )
+    await expect(brand).to_have_css(
+        "outline-color", "rgb(25, 97, 50)" if theme == "light" else "rgb(198, 250, 72)"
+    )
+    colors = await page.evaluate("""() => {
+        const sample = document.createElement('span');
+        document.body.append(sample);
+        return ['--progress-line', '--record-gold'].map(role => {
+            sample.style.color = 'var(' + role + ')';
+            return getComputedStyle(sample).color;
+        });
+    }""")
+    assert (
+        colors
+        == {
+            "light": ["rgb(38, 119, 57)", "rgb(134, 80, 0)"],
+            "dark": ["rgb(198, 250, 72)", "rgb(255, 204, 114)"],
+        }[theme]
+    )
+
+
+@pytest.fixture(scope="module")
+def narrower_frame(tmp_path_factory):
+    root = Path(__file__).resolve().parents[1]
+    build = tmp_path_factory.mktemp("frame")
+    shutil.copytree(root / "app/frontend", build / "frontend")
+    (build / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
+    source = build / "frontend/base.css"
+    source.write_text(
+        source.read_text().replace("--frame-width: min(92%", "--frame-width: min(84%")
+    )
+    subprocess.run(
+        [
+            build / "node_modules/.bin/tailwindcss",
+            "-i",
+            "frontend/input_styles.css",
+            "-o",
+            "probe.css",
+        ],
+        cwd=build,
+        check=True,
+    )
+    return build / "probe.css"
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_shared_frame_change(ui_page, narrower_frame, theme, width):
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    await page.goto("/discover/programs")
+    header = page.locator(".site-header")
+    heading = page.locator(".collection-heading")
+    action = heading.locator(".btn-primary")
+    fill = await action.evaluate("a => getComputedStyle(a).backgroundColor")
+    ink = await heading.evaluate("h => getComputedStyle(h).color")
+
+    async def check_frame(fraction):
+        available = await page.evaluate("document.body.clientWidth")
+        for element in (header, heading):
+            box = await element.bounding_box()
+            assert box["width"] == pytest.approx(available * fraction, abs=1)
+            assert box["x"] == pytest.approx(available * (1 - fraction) / 2, abs=1)
+        await expect(action).to_have_css("background-color", fill)
+        await expect(heading).to_have_css("color", ink)
+
+    await check_frame(0.92)
+    pattern = "**/static/styles.css*"
+    await page.route(pattern, lambda route: route.fulfill(path=narrower_frame))
+    await page.reload()
+    await check_frame(0.84)
+    await page.unroute(pattern)
+    await page.reload()
+    await check_frame(0.92)

@@ -56,6 +56,29 @@ calls, aliases, computed selectors and dynamic content by hand. Compare
 overlapping purposes and record deliberate behavior differences. Run
 the relevant journeys to check what the browser renders.
 
+## Change a shared visual rule
+
+Search [theme](ui.md#theme) for the palette and
+[page-frame](ui.md#page-frame) for responsive alignment. The site header and
+collection content use one frame. A panel adds its own padding and depth.
+Use [icon](ui.md#icon) for a named symbol and keep the accessible label on
+the action. The muscle illustration accepts region data and has a separate
+[anatomy](ui.md#anatomy) owner.
+
+Change a value at its linked source. Keep chart values, image choices and
+measured dimensions in the feature. During migration, field and menu focus
+offsets and colors still have local records under #425, #428 and the editor
+issues. Compare those uses when changing the shared ring. The check preserves
+existing global selectors at their owner. It also checks the startup markup,
+CSS import sequence and anatomy fragments against the base verbatim.
+Changing their structure requires a matching ownership check.
+
+Run `make css`, stage the updated stylesheet and run `make check-css`.
+With browser dependencies installed, run
+`uv run --locked pytest -q e2e/test_ui_regressions.py`. The frame test edits
+a disposable copy of the source and rebuilds it with Tailwind. It compares
+the header and Discover heading before, during and after that one change.
+
 ## Reproduce the inventory
 
 From the repository root, run the following commands. Generation reads the

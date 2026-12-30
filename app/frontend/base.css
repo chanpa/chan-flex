@@ -31,10 +31,10 @@ main:focus { outline:none; }
         --dock-shadow: 0 7px 30px light-dark(#162a1d1c, #0006);
         --backdrop: light-dark(#0f1c1759, #08091399);
         --scroll: light-dark(#899790, #555c5d);
-
-        /* The lime fills action buttons. Labels, focus rings and graphics have their own contrast needs. */
-        --accent: light-dark(#196132, var(--lime));
-        --chart: light-dark(#267739, var(--lime));
+        --panel-radius: 1rem;
+        --focus: light-dark(#196132, #c6fa48);
+        --accent: light-dark(#196132, #c6fa48);
+        --chart: light-dark(#267739, #c6fa48);
         --tint: light-dark(
           #e5f5d2,
           color-mix(in srgb, var(--accent) 12%, var(--card))
@@ -46,7 +46,7 @@ main:focus { outline:none; }
         --gold: light-dark(#865000, #ffcc72);
         --gold-soft: light-dark(#fff1d2, #ffcc7214);
         --red: light-dark(#ac3028, #ff918a);
-
+        --frame-width: min(92%, 1220px);
         /* Recessed inputs, selected segments and the surfaces around them. */
         --field: light-dark(white, #0d1011);
         --field-edge: light-dark(#808e86, #707c7a);
@@ -84,7 +84,7 @@ main:focus { outline:none; }
         --cover-4: url("/static/cover-4.webp");
         --cover-5: url("/static/cover-5.webp");
     }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
     body {
         font-family: 'Barlow', sans-serif;
@@ -400,7 +400,7 @@ main:focus { outline:none; }
     }
     .input-field, .select-field { border-radius: .7rem; }
     :where(main) .border.border-theme {
-        border-radius: 1rem;
+        border-radius: var(--panel-radius);
     }
     .card-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .publication-panel {
@@ -578,7 +578,7 @@ main:has(> .hero) {
 }
 
 .site-header, body > main, .site-frame {
-    width: min(92%, 1220px);
+    width: var(--frame-width);
     margin-inline: auto;
 }
 body > main:has(.breadcrumbs:not(:where(dialog *))) { padding-top: 20px; }
@@ -811,7 +811,7 @@ body > main:has(.collection-heading .breadcrumbs, .breadcrumbs + .home-heading) 
     background: var(--card);
     border: 1px solid var(--panel-border);
     box-shadow: var(--panel-shadow);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     padding: 26px;
 }
 .headline, h1.display {

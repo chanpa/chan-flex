@@ -128,8 +128,8 @@ def test_find_styles_by_rollout():
         ("base.css", ".progress-stat", "#442"),
         ("base.css", ".workout-badge", "#430"),
         ("base.css", ".dashboard-program-header", "#438"),
-        ("base.css", ".ui-icon", "#424"),
-        ("base.css", "body.training", "#424"),
+        ("base.css", ".ui-icon", "[icon]"),
+        ("base.css", "body.training", "[surfaces]"),
         ("catalog.css", "#preview .workout-sheet .top-container", "#430"),
         ("catalog.css", ".preview-banner", "#430"),
         ("catalog.css", ".catalog-fields", "#429"),
@@ -165,3 +165,21 @@ def test_gallery_links():
     assert "http://127.0.0.1:8023/#primary-action" in action
     assert "gallery/primary-action.html" in action
     assert "Legacy" in index.split("## Source ledger")[1]
+
+
+def test_find_shared_foundations():
+    index = generate()
+    assert "| #424 | 0 |" in index
+    for owner, tokens in {
+        "theme": ["--lime", "--accent", "--focus", "--chart", "--record-gold"],
+        "typography": ["Barlow", "Anton"],
+        "surfaces": ["radius", "shadow", "border"],
+        "page-frame": ["--frame-width", "site-header", "collection"],
+        "keyboard-focus": ["focus-visible", "skip"],
+        "motion": ["prefers-reduced-motion"],
+        "icon": ["19", "54", "aria-hidden", "components/icon.html"],
+        "anatomy": ["muscle_colors"],
+    }.items():
+        entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        for token in tokens:
+            assert token in entry, (owner, token)
