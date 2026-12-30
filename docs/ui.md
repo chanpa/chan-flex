@@ -1,0 +1,1837 @@
+# Chan Flex UI components
+
+Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md`. Search by purpose, filename, issue or control. See the [contributor guide](ui-guide.md) for the audit method.
+
+- [library-empty](#library-empty) · Explain an empty state and offer Discover or Clear search
+- [main-navigation](#main-navigation) · Move between Dashboard, Library, Progress, Sessions and Discover
+- [picker-row](#picker-row) · Choose an ordered result in a search-and-select picker · dynamic result row
+- [primary-action](#primary-action) · Emphasize the primary action · submit, save, follow a link or open a disclosure
+- [rest-preview](#rest-preview) · Preview the Return date after a Regular Workout · rest days
+
+## One-line input dialog · Ask for one value · simple single-line scalar entry
+
+One dedicated production entry dialog. Library → Programs → open a non-archived Program on its ordinary Workouts view (also reachable from the training card) → Program settings → Recovery (No rest delay or rest days) → Rest between workouts.
+
+After script activation the optional integer resets to saved or blank on open. Enter 0–999999 for the live return preview, then Save rest days, or dismiss with Close, Escape or outside click.
+
+Migration #427 · proposed one-line input dialog owns shell, field, feedback, actions and focus. Keep preview and POST in Program settings (#436). No second dedicated text or number dialog found. Program editor Rest days is inline.
+
+[programs/_preferences.html:83](../app/frontend/templates/programs/_preferences.html#L83), [static/program-detail.js:12](../app/frontend/static/program-detail.js#L12), [plans.css:236](../app/frontend/plans.css#L236)
+
+Verify with `e2e/test_dashboard_training.py::test_dashboard_trains_across_two_programs`. Compare these alternatives.
+
+- **Single choice** Same Program → Equipment → Equipment setup → My setup → Save setup or Close. One scalar select with fixed options and coverage details (#436), a candidate select variant, no typed entry.
+- **Date subform** Dashboard or Library → Current → due Supplementary Workout → Reminder options → Defer to a date → Defer reminder. One date in a menu alongside Tomorrow, Skip, Edit and Disable, inline without script (#439). Reuse date field #425.
+- **Picker** Add Exercises or Workouts, template and Progress search-and-select pickers accept results, never the query (#432, #441).
+- **Notes** Program → Progression and Workout options → Workout notes use multiline entry (#436, #446).
+- **Decision** Delete session, discard Workout or complete Run need confirmation only (#440, #446, #436).
+- **Group** Account and training preferences, weekly schedule, Add to program, embedded editors and Custom dates (From and Through) are multi-field forms. Next targets and result corrections can include multiple measurements and notes even if collapsed.
+
+## Registered components
+
+### library-empty
+
+Explain an empty state and offer Discover or Clear search
+
+- Library collections · empty_library macro · current · [components/collections.html:90](../app/frontend/templates/components/collections.html#L90)
+- **Inputs** Plural collection name, view, optional search term
+- **Variants** No items or no matches
+- **States** Unfiltered, filtered with reset
+- **Constraints** Pass Programs, Workouts or Exercises for the Discover URL.
+- **Alternatives** Discover reset (#429), draft empty state (#426), picker-row for selection
+- **Example** [workouts/saved.html:37](../app/frontend/templates/workouts/saved.html#L37)
+- **Consumers** [exercises/collection.html:51](../app/frontend/templates/exercises/collection.html#L51), [exercises/list.html:37](../app/frontend/templates/exercises/list.html#L37), [programs/list.html:65](../app/frontend/templates/programs/list.html#L65), [programs/published.html:55](../app/frontend/templates/programs/published.html#L55), [programs/saved.html:13](../app/frontend/templates/programs/saved.html#L13), [workouts/list.html:24](../app/frontend/templates/workouts/list.html#L24), [workouts/published.html:57](../app/frontend/templates/workouts/published.html#L57), [workouts/saved.html:37](../app/frontend/templates/workouts/saved.html#L37)
+- **Verify** `e2e/test_library_navigation.py::test_all_library_views_keep_search_and_fit`
+
+### main-navigation
+
+Move between Dashboard, Library, Progress, Sessions and Discover
+
+- Signed-in shell · navigation macro · current · [components/ui.html:2](../app/frontend/templates/components/ui.html#L2)
+- **Inputs** Lowercase active page key
+- **Variants** Header or mobile bottom bar
+- **States** Current page, inactive, keyboard focus
+- **Constraints** Keep Settings in the account menu.
+- **Alternatives** Collection tabs (#429), account menu (#428)
+- **Example** [base.html:40](../app/frontend/templates/base.html#L40)
+- **Consumers** [base.html:40](../app/frontend/templates/base.html#L40)
+- **Verify** `e2e/test_access_and_dashboard.py::test_local_sign_in_sign_out_navigation_and_theme`
+
+### picker-row
+
+Choose an ordered result in a search-and-select picker · dynamic result row
+
+- Program and Workout drafts · draftPicker · current · [static/draft-picker.js:31](../app/frontend/static/draft-picker.js#L31)
+- **Inputs** kind, load, append, single. Loader supplies key, item, name, detail and image node per result.
+- **Variants** Single immediate selection or multiple ordered choices
+- **States** Searching, no matches, Show more, failure with Retry, selected ordinal (aria-pressed), deselected plus, disabled Add
+- **Constraints** Use with components/draft_picker.html and stable keys across pages. Keep the image node unique per row.
+- **Alternatives** Template preview (#432), scalar input dialog (#427)
+- **Example** [static/workout-draft.js:237](../app/frontend/static/workout-draft.js#L237)
+- **Consumers** [static/program-draft.js:221](../app/frontend/static/program-draft.js#L221), [static/workout-draft.js:237](../app/frontend/static/workout-draft.js#L237)
+- **Verify** `e2e/test_workout_creation.py::test_ordered_exercise_picker`
+
+### primary-action
+
+Emphasize the primary action · submit, save, follow a link or open a disclosure
+
+- Shared CSS · .btn-primary · current · [base.css:153](../app/frontend/base.css#L153)
+- **Inputs** Native button, anchor or summary, visible label, optional SVG
+- **Variants** Button, link or disclosure summary in [Create](../app/frontend/templates/components/create.html#L5) and [Exercise Progress](../app/frontend/templates/progress/_exercise.html#L228) with [hidden marker](../app/frontend/base.css#L939-L940)
+- **States** Rest, focus, hover, pressed, open or closed disclosure, disabled button, reduced motion
+- **Constraints** Use native disabled on buttons only. Keep the label visible.
+- **Alternatives** Secondary action .btn-ghost or .btn-ghost-accent (#425)
+- **Example** [home/landing.html:16](../app/frontend/templates/home/landing.html#L16)
+- **Consumers** [_account.html:107](../app/frontend/templates/_account.html#L107), [_hold_preferences.html:35](../app/frontend/templates/_hold_preferences.html#L35), [_weight_step.html:21](../app/frontend/templates/_weight_step.html#L21), [base.html:76](../app/frontend/templates/base.html#L76), [components/choice_sheet.html:23](../app/frontend/templates/components/choice_sheet.html#L23), [components/collections.html:67](../app/frontend/templates/components/collections.html#L67), [components/create.html:5](../app/frontend/templates/components/create.html#L5), [components/discovery.html:66](../app/frontend/templates/components/discovery.html#L66), [components/draft_picker.html:42](../app/frontend/templates/components/draft_picker.html#L42), [components/publication.html:19](../app/frontend/templates/components/publication.html#L19), [components/resume.html:44](../app/frontend/templates/components/resume.html#L44), [error.html:29](../app/frontend/templates/error.html#L29), [exercises/_management.html:33](../app/frontend/templates/exercises/_management.html#L33), [exercises/collection.html:22](../app/frontend/templates/exercises/collection.html#L22), [exercises/detail.html:186](../app/frontend/templates/exercises/detail.html#L186), [exercises/new.html:414](../app/frontend/templates/exercises/new.html#L414), [home/_arrange.html:54](../app/frontend/templates/home/_arrange.html#L54), [home/_reminders.html:42](../app/frontend/templates/home/_reminders.html#L42), [home/_schedule.html:52](../app/frontend/templates/home/_schedule.html#L52), [home/_training.html:23](../app/frontend/templates/home/_training.html#L23), [home/_workout_row.html:77](../app/frontend/templates/home/_workout_row.html#L77), [home/landing.html:16](../app/frontend/templates/home/landing.html#L16), [programs/_equipment.html:93](../app/frontend/templates/programs/_equipment.html#L93), [programs/_follow_actions.html:5](../app/frontend/templates/programs/_follow_actions.html#L5), [programs/_preferences.html:109](../app/frontend/templates/programs/_preferences.html#L109), [programs/_run.html:38](../app/frontend/templates/programs/_run.html#L38), [programs/_runs.html:61](../app/frontend/templates/programs/_runs.html#L61), [programs/_template.html:42](../app/frontend/templates/programs/_template.html#L42), [programs/detail.html:76](../app/frontend/templates/programs/detail.html#L76), [programs/new.html:125](../app/frontend/templates/programs/new.html#L125), [programs/private_exercises.html:57](../app/frontend/templates/programs/private_exercises.html#L57), [programs/published.html:25](../app/frontend/templates/programs/published.html#L25), [programs/restart.html:110](../app/frontend/templates/programs/restart.html#L110), [progress/_controls.html:283](../app/frontend/templates/progress/_controls.html#L283), [progress/_controls_script.html:21](../app/frontend/templates/progress/_controls_script.html#L21), [progress/_exercise.html:153](../app/frontend/templates/progress/_exercise.html#L153), [progress/_overview.html:46](../app/frontend/templates/progress/_overview.html#L46), [sessions/_cardio.html:118](../app/frontend/templates/sessions/_cardio.html#L118), [sessions/_exercise.html:247](../app/frontend/templates/sessions/_exercise.html#L247), [sessions/_options.html:112](../app/frontend/templates/sessions/_options.html#L112), [sessions/_visit.html:15](../app/frontend/templates/sessions/_visit.html#L15), [sessions/active.html:599](../app/frontend/templates/sessions/active.html#L599), [sessions/detail.html:522](../app/frontend/templates/sessions/detail.html#L522), [sessions/list.html:54](../app/frontend/templates/sessions/list.html#L54), [sessions/start_conflict.html:20](../app/frontend/templates/sessions/start_conflict.html#L20), [settings.html:51](../app/frontend/templates/settings.html#L51), [workouts/_reminder.html:143](../app/frontend/templates/workouts/_reminder.html#L143), [workouts/_settings.html:69](../app/frontend/templates/workouts/_settings.html#L69), [workouts/_template.html:34](../app/frontend/templates/workouts/_template.html#L34), [workouts/detail.html:60](../app/frontend/templates/workouts/detail.html#L60), [workouts/new.html:114](../app/frontend/templates/workouts/new.html#L114), [workouts/next_targets.html:186](../app/frontend/templates/workouts/next_targets.html#L186), [workouts/publication.html:170](../app/frontend/templates/workouts/publication.html#L170), [workouts/published.html:27](../app/frontend/templates/workouts/published.html#L27), [workouts/review.html:82](../app/frontend/templates/workouts/review.html#L82), [static/session-review.js:61](../app/frontend/static/session-review.js#L61)
+- **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
+
+### rest-preview
+
+Preview the Return date after a Regular Workout · rest days
+
+- Program Recovery · supporting content inside the one-line input dialog · current · [static/program-detail.js:13](../app/frontend/static/program-detail.js#L13)
+- **Inputs** Optional full days off, ISO start date, start label, Session, Rest and Train icons
+- **Variants** Last session or hypothetical finish today
+- **States** Blank or zero shows no delay, invalid input clears the preview, positive days show Return and up to seven days
+- **Constraints** Use UTC day increments and the Program rest input. Leave editing and saving with the parent dialog.
+- **Alternatives** Weekly schedule (#439) assigns Workouts to days.
+- **Example** [programs/_preferences.html:105](../app/frontend/templates/programs/_preferences.html#L105)
+- **Consumers** [programs/_preferences.html:105](../app/frontend/templates/programs/_preferences.html#L105), [static/program-detail.js:12](../app/frontend/static/program-detail.js#L12)
+- **Verify** `e2e/test_program_edit.py::test_edit_program`
+
+## Possible duplicates and proposed owners
+
+- **Empty draft** programs/new.html:131 and workouts/new.html:122 both render .draft-empty with their own copy and visibility logic. Share the empty state in #426.
+- **Empty search** library-empty and components/discovery.html:106 both offer reset. Compare search and filter resets in #429 before sharing.
+- **Action overrides** Compare .hero .btn-primary in base.css, .draft-actions .btn-primary in plans.css and the training cover in dashboard.css with primary-action. Move justified variants to #425.
+- **Picker** Draft and template search, Progress selection, and the inline Workout Exercise finder each render alternatives. Compare rows in #432, retain distinct selection and return rules in #437 and #441.
+- **Confirmation** Compare confirm_action in components/choice_sheet.html with Finished Session deletion and Active Session discard. Share cancel and submit controls in #425, preserve consequences in #440 and #446.
+- **Icons** Compare inline summary paths in components/ui.html, empty history SVG and move arrows in workouts/detail.html with the named icon macro in #424.
+- **Navigation** Compare collection tabs and Progress tabs in #429 and #441. Keep segmented Library views distinct.
+- **Account fields** Weekly goal appears in Settings and the account sheet (#428). Reuse native fields in #425. Active training also uses the weight and Hold partials.
+
+## Remaining migration work by area
+
+Count one numbered source range per gap, including repeated uses. Each issue is the destination for that work. Linked component IDs are registered. Private markup and styles stay with the named purpose. A range is neither a page registration nor permission to add UI.
+
+| Issue | Gaps | Area |
+| --- | ---: | --- |
+| #424 | 21 | Foundations, typography, theme, motion, icons and layout |
+| #425 | 12 | Actions, native fields, validation and feedback |
+| #426 | 17 | Draft empty state and shared editor controls |
+| #427 | 2 | One-line input dialog |
+| #428 | 47 | Shell, sign-in, account, Settings and error recovery |
+| #429 | 83 | Library and Discover collections |
+| #430 | 49 | Previews, bookmarks and return navigation |
+| #431 | 39 | Publication, attribution, revision and reporting |
+| #432 | 36 | Ordered pickers, template previews and result rows |
+| #433 | 29 | Private Exercise editor |
+| #434 | 22 | Workout editor and recovery |
+| #435 | 21 | Program editor and nested placements |
+| #436 | 61 | Program details, preferences and Runs |
+| #437 | 76 | Workout details, Exercise search and next targets |
+| #438 | 47 | Dashboard, Current and Resume |
+| #439 | 54 | Schedules, reminders and paired Workouts |
+| #440 | 31 | Session history and Finished Session reports |
+| #441 | 47 | Progress filters, partial responses and calendar |
+| #442 | 80 | Progress charts, records, tables and detail |
+| #443 | 57 | Active Session start, order and switching |
+| #444 | 46 | Session Set entry, correction, notes and retry |
+| #445 | 25 | Hold and Cardio timers and results |
+| #446 | 17 | Finish, review and discard |
+| **Total** | **919** | 5 registrations |
+
+137 templates · 14 stylesheets · 13 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
+
+## Source ledger
+
+
+### `base.css`
+
+- [1-4](../app/frontend/base.css#L1-L4) #424 Skip link focus and main outline
+- [5-77](../app/frontend/base.css#L5-L77) #424 Color scheme, root tokens and light or dark palette
+- [78-86](../app/frontend/base.css#L78-L86) #424 Cover variables 0 through 5
+- [87-102](../app/frontend/base.css#L87-L102) #424 Typography, focus and native controls
+- [103-123](../app/frontend/base.css#L103-L123) #424 Display, muted text and tag utilities
+- [124-152](../app/frontend/base.css#L124-L152) #425 Input and select focus
+- [153-162](../app/frontend/base.css#L153-L162) [primary-action](#primary-action)
+- [163-174](../app/frontend/base.css#L163-L174) #424 Reduced motion and hover SVG movement
+- [175-203](../app/frontend/base.css#L175-L203) #425 Ghost and accent actions
+- [204-205](../app/frontend/base.css#L204-L205) #424 Top container
+- [206-219](../app/frontend/base.css#L206-L219) #428 Breadcrumb navigation
+- [220-248](../app/frontend/base.css#L220-L248) #424 Anatomy maps and legends
+- [249-261](../app/frontend/base.css#L249-L261) #437 Workout choice divider
+- [262-271](../app/frontend/base.css#L262-L271) #437 Exercise search wrapper and result dropdown
+- [272-277](../app/frontend/base.css#L272-L277) #442 Progress direction
+- [278-278](../app/frontend/base.css#L278-L278) #425 Field label
+- [279-284](../app/frontend/base.css#L279-L284) #442 Progress table, links and chart axis
+- [285-288](../app/frontend/base.css#L285-L288) #429 Collection heading and breadcrumbs
+- [289-291](../app/frontend/base.css#L289-L291) #441 Progress tabs shared with Library #429
+- [292-295](../app/frontend/base.css#L292-L295) #429 Responsive Library tabs
+- [296-297](../app/frontend/base.css#L296-L297) #442 Progress statistics
+- [298-322](../app/frontend/base.css#L298-L322) #428 Settings disclosures
+- [323-328](../app/frontend/base.css#L323-L328) #430 Workout summary badge for publication and template previews
+- [329-347](../app/frontend/base.css#L329-L347) #437 Workout settings disclosure
+- [348-362](../app/frontend/base.css#L348-L362) #437 Workout fields shared with reminders #439
+- [363-376](../app/frontend/base.css#L363-L376) #439 Reminder weekday selection
+- [377-379](../app/frontend/base.css#L377-L379) #442 Exercise chart and frequency bar focus
+- [380-391](../app/frontend/base.css#L380-L391) #441 Calendar activity levels and legend
+- [392-401](../app/frontend/base.css#L392-L401) #425 Shared button layout and field corners
+- [402-405](../app/frontend/base.css#L402-L405) #424 Panel corners and card stack
+- [406-432](../app/frontend/base.css#L406-L432) #431 Publication fields and actions
+- [433-437](../app/frontend/base.css#L433-L437) #437 Workout action layout
+- [438-444](../app/frontend/base.css#L438-L444) #438 Current Program grid
+- [445-445](../app/frontend/base.css#L445-L445) #436 Run status
+- [446-454](../app/frontend/base.css#L446-L454) #438 Dashboard Program header and Run status layout
+- [455-471](../app/frontend/base.css#L455-L471) #436 Ready and paused Run badges
+- [472-472](../app/frontend/base.css#L472-L472) #438 Dashboard header corners
+- [473-473](../app/frontend/base.css#L473-L473) #424 Surface corners
+- [474-488](../app/frontend/base.css#L474-L488) #428 Landing benefit summaries
+- [489-493](../app/frontend/base.css#L489-L493) #428 Header responsive controls
+- [494-510](../app/frontend/base.css#L494-L510) #424 Barlow and Anton fonts
+- [511-579](../app/frontend/base.css#L511-L579) #428 Landing hero and primary override
+- [580-626](../app/frontend/base.css#L580-L626) #428 Site frame, brand and navigation
+- [627-666](../app/frontend/base.css#L627-L666) #428 Mobile dock and labels
+- [667-711](../app/frontend/base.css#L667-L711) #428 Account trigger and avatar
+- [712-757](../app/frontend/base.css#L712-L757) #428 Menu popover and links
+- [758-777](../app/frontend/base.css#L758-L777) #425 Checkbox selection and hover
+- [778-797](../app/frontend/base.css#L778-L797) #428 Theme switch and avatar
+- [798-809](../app/frontend/base.css#L798-L809) #428 Responsive account trigger and navigation
+- [810-834](../app/frontend/base.css#L810-L834) #424 Panels, focus and reduced motion
+- [835-934](../app/frontend/base.css#L835-L934) #428 Account sheet, preferences and status
+- [935-936](../app/frontend/base.css#L935-L936) #424 Shared icon alignment
+- [937-938](../app/frontend/base.css#L937-L938) #424 Training background and panel gradient
+- [939-940](../app/frontend/base.css#L939-L940) [primary-action](#primary-action)
+
+### `catalog.css`
+
+- [1-11](../app/frontend/catalog.css#L1-L11) #430 Exercise preview sheet and anatomy
+- [12-23](../app/frontend/catalog.css#L12-L23) #437 Personal Exercise sheet and actions
+- [24-25](../app/frontend/catalog.css#L24-L25) #430 Exercise preview actions
+- [26-74](../app/frontend/catalog.css#L26-L74) #429 Collection layout and headings
+- [75-106](../app/frontend/catalog.css#L75-L106) #429 Segmented views
+- [107-176](../app/frontend/catalog.css#L107-L176) #429 Search toolbar and filters
+- [177-212](../app/frontend/catalog.css#L177-L212) #429 Layout switch and catalog grid
+- [213-249](../app/frontend/catalog.css#L213-L249) #429 Tile overlay, hover and link
+- [250-274](../app/frontend/catalog.css#L250-L274) #429 Exercise artwork
+- [275-291](../app/frontend/catalog.css#L275-L291) #429 Tile title and copy
+- [292-309](../app/frontend/catalog.css#L292-L309) #431 Tile and preview credit
+- [310-321](../app/frontend/catalog.css#L310-L321) #429 Tile launch and motion
+- [322-339](../app/frontend/catalog.css#L322-L339) #430 Bookmark states on tiles and previews
+- [340-341](../app/frontend/catalog.css#L340-L341) #429 Library actions
+- [342-352](../app/frontend/catalog.css#L342-L352) #429 Library empty state
+- [353-401](../app/frontend/catalog.css#L353-L401) #429 Pagination and responsive cards including bookmark #430
+- [402-432](../app/frontend/catalog.css#L402-L432) #429 List variant including bookmark #430
+- [433-488](../app/frontend/catalog.css#L433-L488) #430 Modal lock, backdrop and preview header shared with filters #429
+- [489-498](../app/frontend/catalog.css#L489-L498) #430 Preview body and filter fields #429
+- [499-538](../app/frontend/catalog.css#L499-L538) #430 Sticky preview actions and start
+- [539-595](../app/frontend/catalog.css#L539-L595) #429 Filter fields and selection disclosures
+- [596-639](../app/frontend/catalog.css#L596-L639) #430 Preview summary and cover
+- [640-704](../app/frontend/catalog.css#L640-L704) #430 Progression, sequence and muscles
+- [705-742](../app/frontend/catalog.css#L705-L742) #430 Positions, guidance and responsive preview
+- [743-743](../app/frontend/catalog.css#L743-L743) #429 Mobile filter spacing
+- [744-781](../app/frontend/catalog.css#L744-L781) #430 Responsive preview links, actions and positions
+- [782-783](../app/frontend/catalog.css#L782-L783) #429 Mobile filter grid
+
+### `create.css`
+
+- [1-27](../app/frontend/create.css#L1-L27) #425 Choice sheet and backdrop
+- [28-62](../app/frontend/create.css#L28-L62) #425 Heading, entries and focus
+- [63-81](../app/frontend/create.css#L63-L81) #425 Responsive placement and reduced motion
+
+### `dashboard.css`
+
+- [1-34](../app/frontend/dashboard.css#L1-L34) #438 Heading, counts and bars
+- [35-80](../app/frontend/dashboard.css#L35-L80) #438 Goal ring and day selection
+- [81-126](../app/frontend/dashboard.css#L81-L126) #438 Training cover and card
+- [127-167](../app/frontend/dashboard.css#L127-L167) #438 Responsive grid
+- [168-202](../app/frontend/dashboard.css#L168-L202) #438 Training status and hover
+- [203-205](../app/frontend/dashboard.css#L203-L205) #438 Training week links
+- [206-208](../app/frontend/dashboard.css#L206-L208) #439 Schedule dialog and backdrop
+- [209-225](../app/frontend/dashboard.css#L209-L225) #439 Reminder row, start and options
+- [226-232](../app/frontend/dashboard.css#L226-L232) #439 Paired Workout visit banner
+- [233-236](../app/frontend/dashboard.css#L233-L236) #439 Reminder start shared with training card #438
+- [237-265](../app/frontend/dashboard.css#L237-L265) #438 Progress and recommendation details
+- [266-276](../app/frontend/dashboard.css#L266-L276) #438 Links and streaks
+- [277-277](../app/frontend/dashboard.css#L277-L277) #439 Reminder start and history star #440 icons
+- [278-290](../app/frontend/dashboard.css#L278-L290) #438 Recent history and responsive training layout
+- [291-292](../app/frontend/dashboard.css#L291-L292) #439 Supplementary tag and first reminder
+- [293-328](../app/frontend/dashboard.css#L293-L328) #438 Mobile cover and feature controls
+- [329-360](../app/frontend/dashboard.css#L329-L360) #438 Rotation and rest advice
+- [361-367](../app/frontend/dashboard.css#L361-L367) #438 Compact dashboard header
+- [368-369](../app/frontend/dashboard.css#L368-L369) #439 Compact Supplementary tag and pair Workouts action
+- [370-386](../app/frontend/dashboard.css#L370-L386) #438 Responsive training card and rest advice
+- [387-399](../app/frontend/dashboard.css#L387-L399) #439 Reminder disclosure marker, open rotation, hover and keyboard focus
+
+### `editors.css`
+
+- [1-48](../app/frontend/editors.css#L1-L48) #433 Exercise builder and live preview
+- [49-89](../app/frontend/editors.css#L49-L89) #433 Fields, type choices and equipment
+- [90-125](../app/frontend/editors.css#L90-L125) #433 Responsive Exercise actions
+- [126-131](../app/frontend/editors.css#L126-L131) #433 Embedded private Exercise editor
+- [132-146](../app/frontend/editors.css#L132-L146) #432 Ordered picker sources and search
+- [147-169](../app/frontend/editors.css#L147-L169) #432 Ordered result states and art
+- [170-194](../app/frontend/editors.css#L170-L194) #426 Shared Workout and Program draft header, covers and fields
+- [195-210](../app/frontend/editors.css#L195-L210) #426 Empty draft, rows, recovery and action footer
+- [211-214](../app/frontend/editors.css#L211-L214) #432 Draft picker backdrop and scroll lock
+- [215-229](../app/frontend/editors.css#L215-L229) #426 Compact draft header and empty state
+- [230-247](../app/frontend/editors.css#L230-L247) #426 Mobile action clearance and Undo
+- [248-248](../app/frontend/editors.css#L248-L248) #432 Mobile draft picker
+- [249-251](../app/frontend/editors.css#L249-L251) #426 Mobile draft tools
+- [252-279](../app/frontend/editors.css#L252-L279) #434 Workout fields and role
+- [280-299](../app/frontend/editors.css#L280-L299) #434 Add choice and empty override
+- [300-339](../app/frontend/editors.css#L300-L339) #434 Position summary and targets
+- [340-373](../app/frontend/editors.css#L340-L373) #434 Responsive ordering and choice art
+- [374-377](../app/frontend/editors.css#L374-L377) #435 Child editor frame
+- [378-378](../app/frontend/editors.css#L378-L378) #432 Pressed picker choice
+- [379-380](../app/frontend/editors.css#L379-L380) #435 Disabled draft actions
+- [381-437](../app/frontend/editors.css#L381-L437) #433 Role guide and region selection
+- [438-450](../app/frontend/editors.css#L438-L450) #432 Template preview and undo
+
+### `input_styles.css`
+
+- [1-15](../app/frontend/input_styles.css#L1-L15) #424 Tailwind source, layer imports and vendor boundary
+
+### `live-cardio.css`
+
+- [1-41](../app/frontend/live-cardio.css#L1-L41) #445 Live Cardio measurements and clock
+- [42-72](../app/frontend/live-cardio.css#L42-L72) #445 Duration fields and notes
+- [73-99](../app/frontend/live-cardio.css#L73-L99) #445 Narrow or short viewport adjustments
+
+### `plans.css`
+
+- [1-26](../app/frontend/plans.css#L1-L26) #437 Workout cover and anatomy
+- [27-29](../app/frontend/plans.css#L27-L29) #436 Setup meter
+- [30-35](../app/frontend/plans.css#L30-L35) #437 Workout anatomy disclosures
+- [36-91](../app/frontend/plans.css#L36-L91) #436 Program cover shared with Workout details #437
+- [92-138](../app/frontend/plans.css#L92-L138) #436 Run status, facts, counts and cover actions
+- [139-172](../app/frontend/plans.css#L139-L172) #436 Run actions, story and management
+- [173-208](../app/frontend/plans.css#L173-L208) #439 Weekly schedule and completed days
+- [209-228](../app/frontend/plans.css#L209-L228) #436 Preferences and close action
+- [229-234](../app/frontend/plans.css#L229-L234) #425 Shared action alignment
+- [235-235](../app/frontend/plans.css#L235-L235) #436 Preference sheet labels
+- [236-243](../app/frontend/plans.css#L236-L243) [rest-preview](#rest-preview)
+- [244-279](../app/frontend/plans.css#L244-L279) #436 Placement list and cover
+- [280-290](../app/frontend/plans.css#L280-L290) #436 Placement start and reminder action #439
+- [291-292](../app/frontend/plans.css#L291-L292) #439 Placement reminder and shared start hover
+- [293-294](../app/frontend/plans.css#L293-L294) #436 Expand archive
+- [295-344](../app/frontend/plans.css#L295-L344) #437 Routine positions and dose
+- [345-371](../app/frontend/plans.css#L345-L371) #437 Options, advice and assignment modal
+- [372-373](../app/frontend/plans.css#L372-L373) #439 Workout reminder scroll position
+- [374-375](../app/frontend/plans.css#L374-L375) #439 Responsive schedule
+- [376-376](../app/frontend/plans.css#L376-L376) #436 Responsive Program cover
+- [377-378](../app/frontend/plans.css#L377-L378) #437 Responsive routine layout
+- [379-386](../app/frontend/plans.css#L379-L386) #436 Compact cover and story
+- [387-390](../app/frontend/plans.css#L387-L390) #439 Compact schedule
+- [391-399](../app/frontend/plans.css#L391-L399) #436 Compact preferences and placements
+- [400-403](../app/frontend/plans.css#L400-L403) #437 Compact anatomy and latest Session
+- [404-417](../app/frontend/plans.css#L404-L417) #436 Narrow Program cover, Run actions and placements
+- [418-420](../app/frontend/plans.css#L418-L420) #437 Narrow routine options
+- [421-426](../app/frontend/plans.css#L421-L426) #436 Narrow counts and Run dialog
+- [427-429](../app/frontend/plans.css#L427-L429) #437 Routine name motion
+- [430-435](../app/frontend/plans.css#L430-L435) #436 Plan link and placement motion including reminders #439
+- [436-454](../app/frontend/plans.css#L436-L454) #426 Shared Program and Workout editor header, fields and add actions
+- [455-474](../app/frontend/plans.css#L455-L474) #426 Draft actions, covers, recovery and disclosure icons
+- [475-497](../app/frontend/plans.css#L475-L497) #426 Shared draft rows, order and tools
+- [498-504](../app/frontend/plans.css#L498-L504) #433 Exercise identity, tracking and equipment
+- [505-505](../app/frontend/plans.css#L505-L505) #432 Picker cancellation
+- [506-510](../app/frontend/plans.css#L506-L510) #426 Responsive draft hero
+- [511-511](../app/frontend/plans.css#L511-L511) #433 Compact Exercise builder layout
+- [512-523](../app/frontend/plans.css#L512-L523) #426 Compact hero, recovery and draft tools
+- [524-525](../app/frontend/plans.css#L524-L525) #433 Compact Exercise identity
+- [526-526](../app/frontend/plans.css#L526-L526) #426 Compact draft actions
+- [527-530](../app/frontend/plans.css#L527-L530) #433 Compact Exercise builder controls
+- [531-589](../app/frontend/plans.css#L531-L589) #437 Exercise sheet and measurements
+- [590-618](../app/frontend/plans.css#L590-L618) #437 Session sheet and next targets
+- [619-648](../app/frontend/plans.css#L619-L648) #437 Proposal, results and status
+- [649-703](../app/frontend/plans.css#L649-L703) #437 Nudge controls and responsive actions
+- [704-715](../app/frontend/plans.css#L704-L715) #431 Publication kind, panel and actions
+
+### `program-editor.css`
+
+- [1-39](../app/frontend/program-editor.css#L1-L39) #435 Draft layout and fields
+- [40-76](../app/frontend/program-editor.css#L40-L76) #435 Placement disclosures and numbering
+- [77-91](../app/frontend/program-editor.css#L77-L91) #435 Recovery and sticky actions
+- [92-137](../app/frontend/program-editor.css#L92-L137) #435 Tablet and phone positioning
+
+### `progress.css`
+
+- [1-64](../app/frontend/progress.css#L1-L64) #441 Layout, switches and period selection
+- [65-99](../app/frontend/progress.css#L65-L99) #441 Scope and selection controls
+- [100-109](../app/frontend/progress.css#L100-L109) #442 Session history rows
+- [110-151](../app/frontend/progress.css#L110-L151) #441 Period navigation, picker search and measurement choices
+- [152-165](../app/frontend/progress.css#L152-L165) #441 Enhanced and no-script controls
+- [166-230](../app/frontend/progress.css#L166-L230) #442 Metric cards and sparklines
+- [231-286](../app/frontend/progress.css#L231-L286) #442 Chart headers and actions
+- [287-330](../app/frontend/progress.css#L287-L330) #442 Plot labels, targets, hints and table
+- [331-343](../app/frontend/progress.css#L331-L343) #442 Empty chart
+- [344-366](../app/frontend/progress.css#L344-L366) #442 Awards and records
+- [367-405](../app/frontend/progress.css#L367-L405) #441 Calendar and streaks
+- [406-415](../app/frontend/progress.css#L406-L415) #442 Cardio overview, responsive metrics and awards
+- [416-423](../app/frontend/progress.css#L416-L423) #441 Activity scale, mobile switches and choices
+- [424-425](../app/frontend/progress.css#L424-L425) #442 Compact history attempts
+- [426-449](../app/frontend/progress.css#L426-L449) #441 Responsive filters and scope
+- [450-465](../app/frontend/progress.css#L450-L465) #442 Responsive chart layout, table and metrics
+- [466-466](../app/frontend/progress.css#L466-L466) #441 Calendar order with Cardio and results #442
+- [467-473](../app/frontend/progress.css#L467-L473) #442 Responsive comparison and awards
+- [474-481](../app/frontend/progress.css#L474-L481) #441 Responsive calendar and streaks
+- [482-493](../app/frontend/progress.css#L482-L493) #442 Compact records and metric labels
+- [494-500](../app/frontend/progress.css#L494-L500) #441 Compact choice and scope
+- [501-503](../app/frontend/progress.css#L501-L503) #442 Narrow trend and metric switch
+- [504-504](../app/frontend/progress.css#L504-L504) #441 Narrow header switch
+- [505-538](../app/frontend/progress.css#L505-L538) #442 Compact metrics, award links and selected points
+- [539-573](../app/frontend/progress.css#L539-L573) #442 Plan totals, Hold review and tables
+- [574-580](../app/frontend/progress.css#L574-L580) #442 Measures and Hold records
+- [581-583](../app/frontend/progress.css#L581-L583) #441 Calendar grid and weekdays
+- [584-624](../app/frontend/progress.css#L584-L624) #442 Mobile charts, plan history and history disclosures
+- [625-657](../app/frontend/progress.css#L625-L657) #442 Attempt details
+
+### `resume.css`
+
+- [1-26](../app/frontend/resume.css#L1-L26) #438 Resume links and clock
+- [27-35](../app/frontend/resume.css#L27-L35) #438 Mobile placement
+
+### `schedule.css`
+
+- [1-55](../app/frontend/schedule.css#L1-L55) #439 Schedule sheet, description, days and actions
+- [56-62](../app/frontend/schedule.css#L56-L62) #439 Training day and history
+- [63-90](../app/frontend/schedule.css#L63-L90) #439 Reminder row and options
+- [91-112](../app/frontend/schedule.css#L91-L112) #439 Defer date, weekday controls and selected Programs
+- [113-133](../app/frontend/schedule.css#L113-L133) #439 Paired Workout selection and preview
+- [134-154](../app/frontend/schedule.css#L134-L154) #439 Responsive schedule and reminder rows
+- [155-182](../app/frontend/schedule.css#L155-L182) #436 Equipment meter and inventory
+
+### `session-guide.css`
+
+- [1-29](../app/frontend/session-guide.css#L1-L29) #443 Guide launcher and anatomy
+- [30-69](../app/frontend/session-guide.css#L30-L69) #443 Exercise choices and option art
+- [70-110](../app/frontend/session-guide.css#L70-L110) #443 Instructions, bookmark and compact dialog
+
+### `sessions.css`
+
+- [1-46](../app/frontend/sessions.css#L1-L46) #443 Session shell, header, progress and current Exercise
+- [47-72](../app/frontend/sessions.css#L47-L72) #444 Targets, Set strip and comparisons
+- [73-89](../app/frontend/sessions.css#L73-L89) #444 Fields, steppers and effort notes
+- [90-95](../app/frontend/sessions.css#L90-L95) #444 Logging dock
+- [96-96](../app/frontend/sessions.css#L96-L96) #443 Order link
+- [97-109](../app/frontend/sessions.css#L97-L109) #444 Log and rest actions
+- [110-148](../app/frontend/sessions.css#L110-L148) #443 Order dialog, queue and progress guide
+- [149-159](../app/frontend/sessions.css#L149-L159) #443 Compact Session layout and controls
+- [160-161](../app/frontend/sessions.css#L160-L161) #444 Compact logging dock
+- [162-162](../app/frontend/sessions.css#L162-L162) #443 Compact order link
+- [163-164](../app/frontend/sessions.css#L163-L164) #444 Compact Log and rest actions
+- [165-178](../app/frontend/sessions.css#L165-L178) #443 Compact next Exercise, queue and current Exercise
+- [179-194](../app/frontend/sessions.css#L179-L194) #444 Compact Set entry and stepper controls
+- [195-199](../app/frontend/sessions.css#L195-L199) #443 Session dialog backdrop shared with Finish timer #446
+- [200-248](../app/frontend/sessions.css#L200-L248) #440 History search, row and paging
+- [249-280](../app/frontend/sessions.css#L249-L280) #440 Report cover and totals
+- [281-317](../app/frontend/sessions.css#L281-L317) #445 Cardio clock and timer progress
+- [318-360](../app/frontend/sessions.css#L318-L360) #445 Hold timer, resistance and compact clocks
+- [361-363](../app/frontend/sessions.css#L361-L363) #444 Discomfort and last weight visibility
+- [364-398](../app/frontend/sessions.css#L364-L398) #440 Responsive history, report links and record badges
+- [399-433](../app/frontend/sessions.css#L399-L433) #440 Report actions, records and completion status
+- [434-466](../app/frontend/sessions.css#L434-L466) #443 Session sheet shared with target review #437
+- [467-468](../app/frontend/sessions.css#L467-L468) #440 Report header
+- [469-475](../app/frontend/sessions.css#L469-L475) #443 Start conflict and status
+- [476-492](../app/frontend/sessions.css#L476-L492) #446 All logged review and Exercise navigation
+- [493-500](../app/frontend/sessions.css#L493-L500) #444 Saved bar, last result and undo
+- [501-502](../app/frontend/sessions.css#L501-L502) #443 Training dialog
+- [503-503](../app/frontend/sessions.css#L503-L503) #446 Unsaved Finish warning
+- [504-505](../app/frontend/sessions.css#L504-L505) #443 Compact training dialog
+- [506-513](../app/frontend/sessions.css#L506-L513) #444 Compact last result and logging dock
+- [514-516](../app/frontend/sessions.css#L514-L516) #443 Training dialog close and heading with Finish review #446
+- [517-534](../app/frontend/sessions.css#L517-L534) #443 Training preferences and theme options
+- [535-554](../app/frontend/sessions.css#L535-L554) #444 Result review and correction
+- [555-565](../app/frontend/sessions.css#L555-L565) #446 Discard and Finish actions, notes and compact layout
+- [566-566](../app/frontend/sessions.css#L566-L566) #444 Narrow Log action
+- [567-567](../app/frontend/sessions.css#L567-L567) #443 Narrow order link
+- [568-569](../app/frontend/sessions.css#L568-L569) #440 Narrow history filter
+- [570-588](../app/frontend/sessions.css#L570-L588) #440 Report dose, delete dialog, cover and hover
+- [589-590](../app/frontend/sessions.css#L589-L590) #446 All logged focus
+- [591-591](../app/frontend/sessions.css#L591-L591) #446 Pending Finish and Log #444 disabled presentation
+
+### `static/account.js`
+
+- [1-20](../app/frontend/static/account.js#L1-L20) #428 Clone account sheet and menu panel
+- [21-47](../app/frontend/static/account.js#L21-L47) #428 History-aware edit, title and focus
+- [48-77](../app/frontend/static/account.js#L48-L77) #428 Open and dismiss handlers
+- [78-112](../app/frontend/static/account.js#L78-L112) #428 Saved defaults and toast
+- [113-132](../app/frontend/static/account.js#L113-L132) #428 Busy, validation error and retry
+
+### `static/active-session.js`
+
+- [1-27](../app/frontend/static/active-session.js#L1-L27) #443 Elapsed clock and icon clones
+- [28-51](../app/frontend/static/active-session.js#L28-L51) #444 Weight suggestions
+- [52-90](../app/frontend/static/active-session.js#L52-L90) #444 Set row steppers, labels and disabled state
+- [91-192](../app/frontend/static/active-session.js#L91-L192) #444 Pending, failed, finished and accepted Set
+- [193-213](../app/frontend/static/active-session.js#L193-L213) #443 Move completed Exercises
+- [214-233](../app/frontend/static/active-session.js#L214-L233) #445 Dynamic Cardio result measurements
+- [234-286](../app/frontend/static/active-session.js#L234-L286) #445 Duration and rate preview
+- [287-324](../app/frontend/static/active-session.js#L287-L324) #445 Cardio form edit
+- [325-380](../app/frontend/static/active-session.js#L325-L380) #445 Busy, saved, finished and retry
+- [381-443](../app/frontend/static/active-session.js#L381-L443) #443 Switch Exercise, replace card or show failure
+- [444-483](../app/frontend/static/active-session.js#L444-L483) #443 Choice and resistance controls
+- [484-541](../app/frontend/static/active-session.js#L484-L541) #443 Order preview, persist or revert
+- [542-582](../app/frontend/static/active-session.js#L542-L582) #443 Queue reordering
+- [583-633](../app/frontend/static/active-session.js#L583-L633) #444 Discomfort pending, saved or error
+- [634-668](../app/frontend/static/active-session.js#L634-L668) #444 Reopen result after undo
+- [669-703](../app/frontend/static/active-session.js#L669-L703) #444 Last result edit bar
+- [704-732](../app/frontend/static/active-session.js#L704-L732) #444 Undo busy and retry
+- [733-826](../app/frontend/static/active-session.js#L733-L826) #446 Session totals and pending review
+- [827-863](../app/frontend/static/active-session.js#L827-L863) #446 Logged summary buttons
+- [864-881](../app/frontend/static/active-session.js#L864-L881) #446 Notes and Finish dialog
+- [882-915](../app/frontend/static/active-session.js#L882-L915) #443 Order and options launch
+- [916-960](../app/frontend/static/active-session.js#L916-L960) #443 Reorder mode and focus
+- [961-1019](../app/frontend/static/active-session.js#L961-L1019) #443 Dynamic queue row, completed badge and move actions
+- [1020-1067](../app/frontend/static/active-session.js#L1020-L1067) #443 Queue progress and completion
+- [1068-1108](../app/frontend/static/active-session.js#L1068-L1108) #443 Up next and Resume timer
+- [1109-1174](../app/frontend/static/active-session.js#L1109-L1174) #444 Sticky Log action and field validity
+- [1175-1202](../app/frontend/static/active-session.js#L1175-L1202) #443 Reorder and active card focus
+- [1203-1241](../app/frontend/static/active-session.js#L1203-L1241) #444 Weight step update and failure
+- [1242-1299](../app/frontend/static/active-session.js#L1242-L1299) #444 Rest clock, adjust and end
+- [1300-1363](../app/frontend/static/active-session.js#L1300-L1363) #445 Hold preparation and cue feedback
+
+### `static/cardio-timers.js`
+
+- [1-32](../app/frontend/static/cardio-timers.js#L1-L32) #445 Duration formatting and running timer
+- [33-78](../app/frontend/static/cardio-timers.js#L33-L78) #445 Hold clock, cues and overtime
+- [79-145](../app/frontend/static/cardio-timers.js#L79-L145) #445 Render timer states and controls
+- [146-188](../app/frontend/static/cardio-timers.js#L146-L188) #445 Pending update and recovery
+- [189-228](../app/frontend/static/cardio-timers.js#L189-L228) #445 Manual duration and actions
+- [229-245](../app/frontend/static/cardio-timers.js#L229-L245) #446 Timer decision modal
+- [246-258](../app/frontend/static/cardio-timers.js#L246-L258) #446 Refresh button
+- [259-320](../app/frontend/static/cardio-timers.js#L259-L320) #446 Finish pending, error and retry
+
+### `static/discovery.js`
+
+- [1-37](../app/frontend/static/discovery.js#L1-L37) #429 Dependent filters and hidden or disabled fields
+- [38-63](../app/frontend/static/discovery.js#L38-L63) #429 Selection summary, pending count and failure fallback
+- [64-80](../app/frontend/static/discovery.js#L64-L80) #429 Open, dismiss and restore filters
+- [81-107](../app/frontend/static/discovery.js#L81-L107) #429 Apply and change scope
+- [108-131](../app/frontend/static/discovery.js#L108-L131) #429 Dynamic chips and clear
+
+### `static/draft-picker.js`
+
+- [1-30](../app/frontend/static/draft-picker.js#L1-L30) #432 Ordered selection, badge and disabled Add
+- [31-52](../app/frontend/static/draft-picker.js#L31-L52) [picker-row](#picker-row)
+- [53-77](../app/frontend/static/draft-picker.js#L53-L77) #432 Pressed source and scope tabs
+- [78-119](../app/frontend/static/draft-picker.js#L78-L119) #432 Searching, empty state, Show more, failure and Retry
+- [120-129](../app/frontend/static/draft-picker.js#L120-L129) #432 Single mode, dismissal and cancellation
+
+### `static/exercise-guide.js`
+
+- [1-16](../app/frontend/static/exercise-guide.js#L1-L16) #443 Instructions launcher
+- [17-50](../app/frontend/static/exercise-guide.js#L17-L50) #443 Bookmark pending, failure and saved label
+
+### `static/preview.js`
+
+- [1-25](../app/frontend/static/preview.js#L1-L25) #430 Modal opening and scroll memory
+- [26-87](../app/frontend/static/preview.js#L26-L87) #430 Dynamic preview body, return trail and stack
+- [88-125](../app/frontend/static/preview.js#L88-L125) #430 Bookmark state update
+- [126-179](../app/frontend/static/preview.js#L126-L179) #430 Nested navigation, Escape and history
+- [180-196](../app/frontend/static/preview.js#L180-L196) #432 Restore template results
+- [197-229](../app/frontend/static/preview.js#L197-L229) #432 Template selection and focus
+- [230-257](../app/frontend/static/preview.js#L230-L257) #432 Loading, preview HTML and failure
+- [258-293](../app/frontend/static/preview.js#L258-L293) #432 Search and scope
+- [294-314](../app/frontend/static/preview.js#L294-L314) #432 Apply template and undo
+
+### `static/program-detail.js`
+
+- [1-11](../app/frontend/static/program-detail.js#L1-L11) #436 Run modal and outside dismissal
+- [12-55](../app/frontend/static/program-detail.js#L12-L55) [rest-preview](#rest-preview)
+- [56-63](../app/frontend/static/program-detail.js#L56-L63) #436 Equipment visibility
+- [64-75](../app/frontend/static/program-detail.js#L64-L75) #436 Reset and focus preferences
+- [76-100](../app/frontend/static/program-detail.js#L76-L100) #436 Schedule hash and archived list loading or fallback
+
+### `static/program-draft.js`
+
+- [1-42](../app/frontend/static/program-draft.js#L1-L42) #435 Draft summary
+- [43-81](../app/frontend/static/program-draft.js#L43-L81) #435 Schedule assignments and rotation
+- [82-103](../app/frontend/static/program-draft.js#L82-L103) #435 Placement rows and expansion
+- [104-135](../app/frontend/static/program-draft.js#L104-L135) #435 Move, remove and undo
+- [136-157](../app/frontend/static/program-draft.js#L136-L157) #435 Role and reminder fields
+- [158-191](../app/frontend/static/program-draft.js#L158-L191) #435 Embedded editor frame and return
+- [192-232](../app/frontend/static/program-draft.js#L192-L232) #432 Workout results and picker
+- [233-273](../app/frontend/static/program-draft.js#L233-L273) #435 Draft replacement and restoration
+- [274-323](../app/frontend/static/program-draft.js#L274-L323) #435 Pending save, field feedback and failure
+
+### `static/results.js`
+
+- [1-34](../app/frontend/static/results.js#L1-L34) #429 Stored Grid or List toggle
+- [35-61](../app/frontend/static/results.js#L35-L61) #429 Dynamic Show more control and reveal
+- [62-90](../app/frontend/static/results.js#L62-L90) #429 Append fetched cards
+- [91-110](../app/frontend/static/results.js#L91-L110) #429 Disabled loading and retry
+- [111-146](../app/frontend/static/results.js#L111-L146) #429 Return scroll and focus
+
+### `static/session-dialogs.js`
+
+- [1-46](../app/frontend/static/session-dialogs.js#L1-L46) #437 Prescription summary
+- [47-104](../app/frontend/static/session-dialogs.js#L47-L104) #437 Review enablement and target nudges
+- [105-124](../app/frontend/static/session-dialogs.js#L105-L124) #437 Saved toast
+- [125-152](../app/frontend/static/session-dialogs.js#L125-L152) #443 Session sheet focus and dismiss
+- [153-161](../app/frontend/static/session-dialogs.js#L153-L161) #443 Sheet error panel
+- [162-191](../app/frontend/static/session-dialogs.js#L162-L191) #437 Target review history
+- [192-258](../app/frontend/static/session-dialogs.js#L192-L258) #437 Review response, submit and retry
+- [259-286](../app/frontend/static/session-dialogs.js#L259-L286) #438 Active availability guard
+- [287-348](../app/frontend/static/session-dialogs.js#L287-L348) #443 Start busy state, conflict or failure
+
+### `static/session-review.js`
+
+- [1-27](../app/frontend/static/session-review.js#L1-L27) #444 Saved Set or Cardio summary
+- [28-50](../app/frontend/static/session-review.js#L28-L50) #444 Clone correction fields and retain drafts
+- [51-76](../app/frontend/static/session-review.js#L51-L76) #444 Result review setup
+- [77-103](../app/frontend/static/session-review.js#L77-L103) #444 Rating feedback and busy state
+- [104-119](../app/frontend/static/session-review.js#L104-L119) #444 Unsaved correction warnings
+- [120-155](../app/frontend/static/session-review.js#L120-L155) #444 Save, retry rating or reload finished attempt
+- [156-180](../app/frontend/static/session-review.js#L156-L180) #444 Cancel, reset and return focus
+- [181-207](../app/frontend/static/session-review.js#L181-L207) #444 Clone and synchronize rating
+- [208-229](../app/frontend/static/session-review.js#L208-L229) #444 Dynamic result buttons and read-only state
+
+### `static/workout-draft.js`
+
+- [1-28](../app/frontend/static/workout-draft.js#L1-L28) #434 Clear errors
+- [29-48](../app/frontend/static/workout-draft.js#L29-L48) #434 Dynamic icon buttons
+- [49-88](../app/frontend/static/workout-draft.js#L49-L88) #434 Duration labels and workload
+- [89-103](../app/frontend/static/workout-draft.js#L89-L103) #434 Draft caption
+- [104-164](../app/frontend/static/workout-draft.js#L104-L164) #434 Numeric field limits and targets
+- [165-173](../app/frontend/static/workout-draft.js#L165-L173) #434 Notes
+- [174-215](../app/frontend/static/workout-draft.js#L174-L215) #432 Exercise facts, thumbnail and results
+- [216-257](../app/frontend/static/workout-draft.js#L216-L257) #432 Choice and picker opening
+- [258-272](../app/frontend/static/workout-draft.js#L258-L272) #434 Collapse targets toggle
+- [273-312](../app/frontend/static/workout-draft.js#L273-L312) #434 Dose summary
+- [313-352](../app/frontend/static/workout-draft.js#L313-L352) #434 Remove, undo and order controls
+- [353-413](../app/frontend/static/workout-draft.js#L353-L413) #434 Dynamic position disclosure and alternative choices
+- [414-433](../app/frontend/static/workout-draft.js#L414-L433) #426 Render positions, empty state and undo visibility
+- [434-486](../app/frontend/static/workout-draft.js#L434-L486) #434 Restore draft and return nested result
+- [487-535](../app/frontend/static/workout-draft.js#L487-L535) #434 Save pending, validation focus and failure
+
+### `templates/_account.html`
+
+Referenced by [base.html:70](../app/frontend/templates/base.html#L70)
+
+- [1-5](../app/frontend/templates/_account.html#L1-L5) #428 Time zone and Settings
+- [6-23](../app/frontend/templates/_account.html#L6-L23) #428 Saved Programs link and training summary
+- [24-34](../app/frontend/templates/_account.html#L24-L34) #428 Theme switch
+- [35-40](../app/frontend/templates/_account.html#L35-L40) #428 Sign out
+- [41-49](../app/frontend/templates/_account.html#L41-L49) #428 Account sheet heading and dismiss
+- [50-96](../app/frontend/templates/_account.html#L50-L96) #428 Weekly goal, weight step and Hold preferences
+- [97-113](../app/frontend/templates/_account.html#L97-L113) #428 Validation and save feedback
+
+### `templates/_hold_preferences.html`
+
+Referenced by [sessions/_options.html:71](../app/frontend/templates/sessions/_options.html#L71), [settings.html:86](../app/frontend/templates/settings.html#L86)
+
+- [1-34](../app/frontend/templates/_hold_preferences.html#L1-L34) #428 Hold preparation and cue inputs
+- [35-39](../app/frontend/templates/_hold_preferences.html#L35-L39) #428 Save preferences
+
+### `templates/_strength.html`
+
+Referenced by [programs/_equipment.html:1](../app/frontend/templates/programs/_equipment.html#L1), [sessions/_exercise.html:3](../app/frontend/templates/sessions/_exercise.html#L3), [sessions/detail.html:367](../app/frontend/templates/sessions/detail.html#L367), [workouts/_targets.html:1](../app/frontend/templates/workouts/_targets.html#L1), [workouts/review.html:52](../app/frontend/templates/workouts/review.html#L52)
+
+- [1-7](../app/frontend/templates/_strength.html#L1-L7) #437 target_label reps or duration
+
+### `templates/_weight_step.html`
+
+Referenced by [sessions/_options.html:70](../app/frontend/templates/sessions/_options.html#L70), [settings.html:85](../app/frontend/templates/settings.html#L85)
+
+- [1-20](../app/frontend/templates/_weight_step.html#L1-L20) #428 Weight increment choices
+- [21-25](../app/frontend/templates/_weight_step.html#L21-L25) #428 Save step
+
+### `templates/base.html`
+
+Referenced by [components/discovery.html:1](../app/frontend/templates/components/discovery.html#L1), [error.html:1](../app/frontend/templates/error.html#L1), [exercises/collection.html:1](../app/frontend/templates/exercises/collection.html#L1), [exercises/detail.html:1](../app/frontend/templates/exercises/detail.html#L1), [exercises/list.html:1](../app/frontend/templates/exercises/list.html#L1), [exercises/new.html:1](../app/frontend/templates/exercises/new.html#L1), [exercises/publish.html:1](../app/frontend/templates/exercises/publish.html#L1), [home/dashboard.html:2](../app/frontend/templates/home/dashboard.html#L2), [home/landing.html:1](../app/frontend/templates/home/landing.html#L1), [programs/current.html:1](../app/frontend/templates/programs/current.html#L1), [programs/detail.html:1](../app/frontend/templates/programs/detail.html#L1), [programs/list.html:1](../app/frontend/templates/programs/list.html#L1), [programs/new.html:1](../app/frontend/templates/programs/new.html#L1), [programs/preview.html:1](../app/frontend/templates/programs/preview.html#L1), [programs/private_exercises.html:1](../app/frontend/templates/programs/private_exercises.html#L1), [programs/publish.html:1](../app/frontend/templates/programs/publish.html#L1), [programs/published.html:1](../app/frontend/templates/programs/published.html#L1), [programs/restart.html:1](../app/frontend/templates/programs/restart.html#L1), [programs/saved.html:1](../app/frontend/templates/programs/saved.html#L1), [progress/exercises.html:1](../app/frontend/templates/progress/exercises.html#L1), [progress/overview.html:1](../app/frontend/templates/progress/overview.html#L1), [progress/workouts.html:1](../app/frontend/templates/progress/workouts.html#L1), [sessions/active.html:1](../app/frontend/templates/sessions/active.html#L1), [sessions/detail.html:1](../app/frontend/templates/sessions/detail.html#L1), [sessions/list.html:1](../app/frontend/templates/sessions/list.html#L1), [sessions/start_conflict.html:1](../app/frontend/templates/sessions/start_conflict.html#L1), [settings.html:1](../app/frontend/templates/settings.html#L1), [workouts/detail.html:1](../app/frontend/templates/workouts/detail.html#L1), [workouts/list.html:1](../app/frontend/templates/workouts/list.html#L1), [workouts/new.html:1](../app/frontend/templates/workouts/new.html#L1), [workouts/next_targets.html:1](../app/frontend/templates/workouts/next_targets.html#L1), [workouts/publication.html:1](../app/frontend/templates/workouts/publication.html#L1), [workouts/publish.html:1](../app/frontend/templates/workouts/publish.html#L1), [workouts/publish_preview.html:1](../app/frontend/templates/workouts/publish_preview.html#L1), [workouts/published.html:1](../app/frontend/templates/workouts/published.html#L1), [workouts/review.html:1](../app/frontend/templates/workouts/review.html#L1), [workouts/saved.html:1](../app/frontend/templates/workouts/saved.html#L1)
+
+- [1-31](../app/frontend/templates/base.html#L1-L31) #424 Theme initialization, fonts, favicon and viewport
+- [32-37](../app/frontend/templates/base.html#L32-L37) #428 Skip to main content and live preference toast
+- [38-39](../app/frontend/templates/base.html#L38-L39) #428 Brand
+- [40-40](../app/frontend/templates/base.html#L40-L40) [main-navigation](#main-navigation)
+- [41-54](../app/frontend/templates/base.html#L41-L54) #428 Signed-in theme switch
+- [55-75](../app/frontend/templates/base.html#L55-L75) #428 Account menu disclosure
+- [76-84](../app/frontend/templates/base.html#L76-L84) #428 Sign in
+- [85-88](../app/frontend/templates/base.html#L85-L88) #430 Library return metadata
+- [89-102](../app/frontend/templates/base.html#L89-L102) #443 Session sheet and close
+- [103-115](../app/frontend/templates/base.html#L103-L115) #438 Resume and availability guards
+- [116-148](../app/frontend/templates/base.html#L116-L148) #428 Theme toggle and accessible action label
+
+### `templates/components/anatomy_card.html`
+
+Referenced by [exercises/detail.html:70](../app/frontend/templates/exercises/detail.html#L70), [sessions/_exercise.html:177](../app/frontend/templates/sessions/_exercise.html#L177), [workouts/_muscles.html:4](../app/frontend/templates/workouts/_muscles.html#L4), [workouts/_preview_muscles.html:21](../app/frontend/templates/workouts/_preview_muscles.html#L21)
+
+- [1-8](../app/frontend/templates/components/anatomy_card.html#L1-L8) #424 Anatomy legend and muscle illustration
+
+### `templates/components/anatomy_map.html`
+
+Referenced by [components/anatomy_card.html:6](../app/frontend/templates/components/anatomy_card.html#L6), [components/catalog_card.html:14](../app/frontend/templates/components/catalog_card.html#L14), [exercises/new.html:30](../app/frontend/templates/exercises/new.html#L30), [sessions/_exercise.html:9](../app/frontend/templates/sessions/_exercise.html#L9), [workouts/detail.html:324](../app/frontend/templates/workouts/detail.html#L324), [workouts/new.html:236](../app/frontend/templates/workouts/new.html#L236)
+
+- [1-23](../app/frontend/templates/components/anatomy_map.html#L1-L23) #424 Muscle legend and role colors
+- [24-162](../app/frontend/templates/components/anatomy_map.html#L24-L162) #424 Front and rear SVG regions from anatomy.svg
+
+### `templates/components/catalog_card.html`
+
+Referenced by [exercises/collection.html:4](../app/frontend/templates/exercises/collection.html#L4), [exercises/discover.html:2](../app/frontend/templates/exercises/discover.html#L2), [exercises/list.html:7](../app/frontend/templates/exercises/list.html#L7), [programs/_catalog_cards.html:1](../app/frontend/templates/programs/_catalog_cards.html#L1), [programs/_preview_summary.html:1](../app/frontend/templates/programs/_preview_summary.html#L1), [programs/discover.html:4](../app/frontend/templates/programs/discover.html#L4), [programs/list.html:5](../app/frontend/templates/programs/list.html#L5), [programs/published.html:2](../app/frontend/templates/programs/published.html#L2), [progress/_controls.html:4](../app/frontend/templates/progress/_controls.html#L4), [workouts/discover.html:2](../app/frontend/templates/workouts/discover.html#L2), [workouts/list.html:4](../app/frontend/templates/workouts/list.html#L4), [workouts/publication.html:6](../app/frontend/templates/workouts/publication.html#L6), [workouts/published.html:4](../app/frontend/templates/workouts/published.html#L4), [workouts/saved.html:4](../app/frontend/templates/workouts/saved.html#L4)
+
+- [1-6](../app/frontend/templates/components/catalog_card.html#L1-L6) #429 catalog_cover image fallback
+- [7-18](../app/frontend/templates/components/catalog_card.html#L7-L18) #429 exercise_art
+- [19-30](../app/frontend/templates/components/catalog_card.html#L19-L30) #429 exercise_focus
+- [31-37](../app/frontend/templates/components/catalog_card.html#L31-L37) #429 exercise_facts
+- [38-41](../app/frontend/templates/components/catalog_card.html#L38-L41) #429 program_goals
+- [42-69](../app/frontend/templates/components/catalog_card.html#L42-L69) #429 program_facts
+- [70-86](../app/frontend/templates/components/catalog_card.html#L70-L86) #429 workout_label
+- [87-93](../app/frontend/templates/components/catalog_card.html#L87-L93) #429 workout_summary
+- [94-130](../app/frontend/templates/components/catalog_card.html#L94-L130) #429 tile launch and attribution
+- [131-147](../app/frontend/templates/components/catalog_card.html#L131-L147) #431 published_tile management destination
+- [148-169](../app/frontend/templates/components/catalog_card.html#L148-L169) #429 card preview link
+- [170-186](../app/frontend/templates/components/catalog_card.html#L170-L186) #430 remove_bookmark
+
+### `templates/components/choice_sheet.html`
+
+Referenced by [components/create.html:2](../app/frontend/templates/components/create.html#L2), [components/resume.html:25](../app/frontend/templates/components/resume.html#L25), [exercises/detail.html:2](../app/frontend/templates/exercises/detail.html#L2), [home/_arrange.html:2](../app/frontend/templates/home/_arrange.html#L2), [home/_reminders.html:2](../app/frontend/templates/home/_reminders.html#L2), [home/_schedule.html:2](../app/frontend/templates/home/_schedule.html#L2), [home/_week.html:2](../app/frontend/templates/home/_week.html#L2), [programs/_runs.html:1](../app/frontend/templates/programs/_runs.html#L1), [workouts/_reminder.html:2](../app/frontend/templates/workouts/_reminder.html#L2), [workouts/detail.html:3](../app/frontend/templates/workouts/detail.html#L3)
+
+- [1-9](../app/frontend/templates/components/choice_sheet.html#L1-L9) #425 sheet_heading with close
+- [10-28](../app/frontend/templates/components/choice_sheet.html#L10-L28) #425 confirm_action cancel and submit
+- [29-37](../app/frontend/templates/components/choice_sheet.html#L29-L37) #439 reminder_dialog
+- [38-68](../app/frontend/templates/components/choice_sheet.html#L38-L68) #439 enhance_reminders moves disclosure controls into modal
+
+### `templates/components/collections.html`
+
+Referenced by [components/discovery.html:2](../app/frontend/templates/components/discovery.html#L2), [exercises/_navigation.html:1](../app/frontend/templates/exercises/_navigation.html#L1), [exercises/collection.html:6](../app/frontend/templates/exercises/collection.html#L6), [exercises/detail.html:3](../app/frontend/templates/exercises/detail.html#L3), [exercises/list.html:5](../app/frontend/templates/exercises/list.html#L5), [programs/_navigation.html:2](../app/frontend/templates/programs/_navigation.html#L2), [programs/detail.html:3](../app/frontend/templates/programs/detail.html#L3), [programs/list.html:7](../app/frontend/templates/programs/list.html#L7), [programs/preview.html:7](../app/frontend/templates/programs/preview.html#L7), [programs/published.html:4](../app/frontend/templates/programs/published.html#L4), [programs/saved.html:5](../app/frontend/templates/programs/saved.html#L5), [sessions/detail.html:11](../app/frontend/templates/sessions/detail.html#L11), [workouts/detail.html:5](../app/frontend/templates/workouts/detail.html#L5), [workouts/list.html:5](../app/frontend/templates/workouts/list.html#L5), [workouts/new.html:4](../app/frontend/templates/workouts/new.html#L4), [workouts/publication.html:5](../app/frontend/templates/workouts/publication.html#L5), [workouts/published.html:6](../app/frontend/templates/workouts/published.html#L6), [workouts/saved.html:5](../app/frontend/templates/workouts/saved.html#L5)
+
+- [1-29](../app/frontend/templates/components/collections.html#L1-L29) #429 tabs underline or segmented, active scroll
+- [30-40](../app/frontend/templates/components/collections.html#L30-L40) #429 detail_heading preview variant
+- [41-48](../app/frontend/templates/components/collections.html#L41-L48) #429 library_breadcrumb
+- [49-63](../app/frontend/templates/components/collections.html#L49-L63) #429 plan_breadcrumb archived parent
+- [64-74](../app/frontend/templates/components/collections.html#L64-L74) #429 creation_action
+- [75-89](../app/frontend/templates/components/collections.html#L75-L89) #429 discover heading and collection tabs
+- [90-111](../app/frontend/templates/components/collections.html#L90-L111) [library-empty](#library-empty)
+- [112-136](../app/frontend/templates/components/collections.html#L112-L136) #429 results count and Grid or List toggle
+- [137-162](../app/frontend/templates/components/collections.html#L137-L162) #429 library_search preserved parameters and reset
+
+### `templates/components/create.html`
+
+Referenced by [home/dashboard.html:19](../app/frontend/templates/home/dashboard.html#L19), [programs/_navigation.html:1](../app/frontend/templates/programs/_navigation.html#L1)
+
+- [1-25](../app/frontend/templates/components/create.html#L1-L25) #438 create_menu trigger
+- [26-60](../app/frontend/templates/components/create.html#L26-L60) #438 New Program, Workout or Exercise choice sheet and dismissal
+
+### `templates/components/discovery.html`
+
+Referenced by [exercises/discover.html:1](../app/frontend/templates/exercises/discover.html#L1), [programs/discover.html:1](../app/frontend/templates/programs/discover.html#L1), [workouts/discover.html:1](../app/frontend/templates/workouts/discover.html#L1)
+
+- [1-18](../app/frontend/templates/components/discovery.html#L1-L18) #429 Discover heading and preserved destination
+- [19-43](../app/frontend/templates/components/discovery.html#L19-L43) #429 Search and filter count trigger
+- [44-77](../app/frontend/templates/components/discovery.html#L44-L77) #429 Filter dialog, clear all and draft count
+- [78-95](../app/frontend/templates/components/discovery.html#L78-L95) #429 Exercise type or source scopes
+- [96-104](../app/frontend/templates/components/discovery.html#L96-L104) #429 Filter chips and clear
+- [105-131](../app/frontend/templates/components/discovery.html#L105-L131) #429 Results and empty state
+
+### `templates/components/draft_actions.html`
+
+Referenced by [exercises/new.html:2](../app/frontend/templates/exercises/new.html#L2), [programs/new.html:2](../app/frontend/templates/programs/new.html#L2), [workouts/new.html:2](../app/frontend/templates/workouts/new.html#L2)
+
+- [1-11](../app/frontend/templates/components/draft_actions.html#L1-L11) #426 Sticky draft footer and ResizeObserver safe area
+
+### `templates/components/draft_picker.html`
+
+Referenced by [programs/new.html:309](../app/frontend/templates/programs/new.html#L309), [workouts/new.html:234](../app/frontend/templates/workouts/new.html#L234)
+
+- [1-16](../app/frontend/templates/components/draft_picker.html#L1-L16) #432 Ordered picker heading and cancel
+- [17-28](../app/frontend/templates/components/draft_picker.html#L17-L28) #432 Source and search
+- [29-38](../app/frontend/templates/components/draft_picker.html#L29-L38) #432 Exercise scope tabs and private creation
+- [39-48](../app/frontend/templates/components/draft_picker.html#L39-L48) #432 Plus badge, results container and disabled selection action
+
+### `templates/components/icon.html`
+
+Referenced by [_account.html:1](../app/frontend/templates/_account.html#L1), [_hold_preferences.html:1](../app/frontend/templates/_hold_preferences.html#L1), [_weight_step.html:1](../app/frontend/templates/_weight_step.html#L1), [base.html:2](../app/frontend/templates/base.html#L2), [components/catalog_card.html:1](../app/frontend/templates/components/catalog_card.html#L1), [components/choice_sheet.html:1](../app/frontend/templates/components/choice_sheet.html#L1), [components/collections.html:1](../app/frontend/templates/components/collections.html#L1), [components/create.html:1](../app/frontend/templates/components/create.html#L1), [components/discovery.html:3](../app/frontend/templates/components/discovery.html#L3), [components/draft_picker.html:1](../app/frontend/templates/components/draft_picker.html#L1), [components/publication.html:1](../app/frontend/templates/components/publication.html#L1), [components/resume.html:1](../app/frontend/templates/components/resume.html#L1), [components/template_picker.html:1](../app/frontend/templates/components/template_picker.html#L1), [components/ui.html:1](../app/frontend/templates/components/ui.html#L1), [error.html:2](../app/frontend/templates/error.html#L2), [exercises/_pagination.html:1](../app/frontend/templates/exercises/_pagination.html#L1), [exercises/_source.html:1](../app/frontend/templates/exercises/_source.html#L1), [exercises/collection.html:5](../app/frontend/templates/exercises/collection.html#L5), [exercises/detail.html:4](../app/frontend/templates/exercises/detail.html#L4), [exercises/discover.html:15](../app/frontend/templates/exercises/discover.html#L15), [exercises/new.html:3](../app/frontend/templates/exercises/new.html#L3), [home/_arrange.html:1](../app/frontend/templates/home/_arrange.html#L1), [home/_recent.html:1](../app/frontend/templates/home/_recent.html#L1), [home/_reminders.html:1](../app/frontend/templates/home/_reminders.html#L1), [home/_rest.html:1](../app/frontend/templates/home/_rest.html#L1), [home/_schedule.html:1](../app/frontend/templates/home/_schedule.html#L1), [home/_training.html:1](../app/frontend/templates/home/_training.html#L1), [home/_week.html:1](../app/frontend/templates/home/_week.html#L1), [home/_workout_row.html:1](../app/frontend/templates/home/_workout_row.html#L1), [home/dashboard.html:1](../app/frontend/templates/home/dashboard.html#L1), [home/landing.html:2](../app/frontend/templates/home/landing.html#L2), [programs/_pause.html:1](../app/frontend/templates/programs/_pause.html#L1), [programs/_preview_summary.html:2](../app/frontend/templates/programs/_preview_summary.html#L2), [programs/_preview_workouts.html:1](../app/frontend/templates/programs/_preview_workouts.html#L1), [programs/_run.html:1](../app/frontend/templates/programs/_run.html#L1), [programs/_save_action.html:1](../app/frontend/templates/programs/_save_action.html#L1), [programs/_template.html:1](../app/frontend/templates/programs/_template.html#L1), [programs/detail.html:4](../app/frontend/templates/programs/detail.html#L4), [programs/discover.html:3](../app/frontend/templates/programs/discover.html#L3), [programs/new.html:3](../app/frontend/templates/programs/new.html#L3), [programs/preview.html:6](../app/frontend/templates/programs/preview.html#L6), [programs/published.html:3](../app/frontend/templates/programs/published.html#L3), [programs/saved.html:2](../app/frontend/templates/programs/saved.html#L2), [progress/_calendar.html:1](../app/frontend/templates/progress/_calendar.html#L1), [progress/_controls.html:1](../app/frontend/templates/progress/_controls.html#L1), [progress/_controls_script.html:1](../app/frontend/templates/progress/_controls_script.html#L1), [progress/_efforts.html:1](../app/frontend/templates/progress/_efforts.html#L1), [progress/_exercise.html:1](../app/frontend/templates/progress/_exercise.html#L1), [progress/_header.html:2](../app/frontend/templates/progress/_header.html#L2), [progress/_highlights.html:1](../app/frontend/templates/progress/_highlights.html#L1), [progress/_history.html:1](../app/frontend/templates/progress/_history.html#L1), [progress/_metrics.html:1](../app/frontend/templates/progress/_metrics.html#L1), [progress/_overview.html:3](../app/frontend/templates/progress/_overview.html#L3), [progress/_programs.html:1](../app/frontend/templates/progress/_programs.html#L1), [progress/_workouts.html:1](../app/frontend/templates/progress/_workouts.html#L1), [sessions/_cardio.html:1](../app/frontend/templates/sessions/_cardio.html#L1), [sessions/_exercise.html:1](../app/frontend/templates/sessions/_exercise.html#L1), [sessions/_row.html:1](../app/frontend/templates/sessions/_row.html#L1), [sessions/_visit.html:1](../app/frontend/templates/sessions/_visit.html#L1), [sessions/active.html:3](../app/frontend/templates/sessions/active.html#L3), [sessions/detail.html:12](../app/frontend/templates/sessions/detail.html#L12), [sessions/list.html:3](../app/frontend/templates/sessions/list.html#L3), [sessions/start_conflict.html:2](../app/frontend/templates/sessions/start_conflict.html#L2), [settings.html:5](../app/frontend/templates/settings.html#L5), [workouts/_muscles.html:2](../app/frontend/templates/workouts/_muscles.html#L2), [workouts/_preview_muscles.html:1](../app/frontend/templates/workouts/_preview_muscles.html#L1), [workouts/_preview_position.html:1](../app/frontend/templates/workouts/_preview_position.html#L1), [workouts/_template.html:1](../app/frontend/templates/workouts/_template.html#L1), [workouts/detail.html:4](../app/frontend/templates/workouts/detail.html#L4), [workouts/new.html:3](../app/frontend/templates/workouts/new.html#L3), [workouts/next_targets.html:2](../app/frontend/templates/workouts/next_targets.html#L2), [workouts/publication.html:4](../app/frontend/templates/workouts/publication.html#L4), [workouts/published.html:5](../app/frontend/templates/workouts/published.html#L5)
+
+- [1-55](../app/frontend/templates/components/icon.html#L1-L55) #424 Named SVG path library
+- [56-71](../app/frontend/templates/components/icon.html#L56-L71) #424 icon size and decorative rendering
+
+### `templates/components/preview.html`
+
+Referenced by [components/discovery.html:129](../app/frontend/templates/components/discovery.html#L129), [exercises/collection.html:53](../app/frontend/templates/exercises/collection.html#L53), [programs/new.html:345](../app/frontend/templates/programs/new.html#L345), [programs/preview.html:121](../app/frontend/templates/programs/preview.html#L121), [programs/published.html:57](../app/frontend/templates/programs/published.html#L57), [programs/saved.html:45](../app/frontend/templates/programs/saved.html#L45), [workouts/detail.html:1201](../app/frontend/templates/workouts/detail.html#L1201), [workouts/new.html:243](../app/frontend/templates/workouts/new.html#L243), [workouts/publication.html:179](../app/frontend/templates/workouts/publication.html#L179), [workouts/published.html:59](../app/frontend/templates/workouts/published.html#L59), [workouts/saved.html:39](../app/frontend/templates/workouts/saved.html#L39)
+
+- [1-2](../app/frontend/templates/components/preview.html#L1-L2) #430 Preview modal host
+
+### `templates/components/publication.html`
+
+Referenced by [exercises/detail.html:116](../app/frontend/templates/exercises/detail.html#L116), [exercises/publish.html:4](../app/frontend/templates/exercises/publish.html#L4), [programs/preview.html:115](../app/frontend/templates/programs/preview.html#L115), [programs/private_exercises.html:5](../app/frontend/templates/programs/private_exercises.html#L5), [programs/publish.html:10](../app/frontend/templates/programs/publish.html#L10), [workouts/publication.html:141](../app/frontend/templates/workouts/publication.html#L141), [workouts/publish.html:2](../app/frontend/templates/workouts/publish.html#L2), [workouts/publish_preview.html:4](../app/frontend/templates/workouts/publish_preview.html#L4)
+
+- [1-16](../app/frontend/templates/components/publication.html#L1-L16) #431 heading
+- [17-25](../app/frontend/templates/components/publication.html#L17-L25) #431 actions cancel and submit
+- [26-63](../app/frontend/templates/components/publication.html#L26-L63) #431 report revision form and reported status
+
+### `templates/components/resume.html`
+
+Referenced by [base.html:3](../app/frontend/templates/base.html#L3)
+
+- [1-10](../app/frontend/templates/components/resume.html#L1-L10) #438 elapsed time
+- [11-25](../app/frontend/templates/components/resume.html#L11-L25) #438 links to active attempts
+- [26-52](../app/frontend/templates/components/resume.html#L26-L52) #438 availability guard dialog
+- [53-86](../app/frontend/templates/components/resume.html#L53-L86) #438 timer clock updates
+
+### `templates/components/template_picker.html`
+
+Referenced by [programs/new.html:307](../app/frontend/templates/programs/new.html#L307), [workouts/new.html:232](../app/frontend/templates/workouts/new.html#L232)
+
+- [1-38](../app/frontend/templates/components/template_picker.html#L1-L38) #432 Template result with author and metrics
+- [39-59](../app/frontend/templates/components/template_picker.html#L39-L59) #432 Picker heading and cancel
+- [60-85](../app/frontend/templates/components/template_picker.html#L60-L85) #432 Template search and scope
+- [86-111](../app/frontend/templates/components/template_picker.html#L86-L111) #432 Results and preview choices
+
+### `templates/components/ui.html`
+
+Referenced by [base.html:1](../app/frontend/templates/base.html#L1), [home/landing.html:3](../app/frontend/templates/home/landing.html#L3), [programs/discover.html:2](../app/frontend/templates/programs/discover.html#L2), [programs/publish.html:2](../app/frontend/templates/programs/publish.html#L2), [workouts/_reminder.html:1](../app/frontend/templates/workouts/_reminder.html#L1)
+
+- [1-1](../app/frontend/templates/components/ui.html#L1-L1) #428 Navigation glyph import
+- [2-14](../app/frontend/templates/components/ui.html#L2-L14) [main-navigation](#main-navigation)
+- [15-49](../app/frontend/templates/components/ui.html#L15-L49) #428 summary count or description and inline SVG
+- [50-61](../app/frontend/templates/components/ui.html#L50-L61) #425 checkbox_option checked or unchecked
+
+### `templates/error.html`
+
+Referenced by [application.py:35](../app/application.py#L35), [routes/program.py:520](../app/routes/program.py#L520), [routes/program.py:464](../app/routes/program.py#L464)
+
+- [1-25](../app/frontend/templates/error.html#L1-L25) #428 Error status, title and explanation
+- [26-31](../app/frontend/templates/error.html#L26-L31) #428 Recovery destination
+- [32-38](../app/frontend/templates/error.html#L32-L38) #428 Protected 401/403 sign in and home
+- [39-49](../app/frontend/templates/error.html#L39-L49) #428 Missing 404 Back and Browse Exercises
+- [50-62](../app/frontend/templates/error.html#L50-L62) #428 Other failures Back and home
+
+### `templates/exercises/_filters.html`
+
+Referenced by [exercises/discover.html:6](../app/frontend/templates/exercises/discover.html#L6)
+
+- [1-29](../app/frontend/templates/exercises/_filters.html#L1-L29) #429 Source and type filters
+- [30-65](../app/frontend/templates/exercises/_filters.html#L30-L65) #429 Equipment and muscle
+- [66-108](../app/frontend/templates/exercises/_filters.html#L66-L108) #429 Category and strength filters
+- [109-152](../app/frontend/templates/exercises/_filters.html#L109-L152) #429 Isometric and activity filters
+
+### `templates/exercises/_management.html`
+
+Referenced by [exercises/detail.html:180](../app/frontend/templates/exercises/detail.html#L180)
+
+- [1-37](../app/frontend/templates/exercises/_management.html#L1-L37) #437 Edit private Exercise
+- [38-74](../app/frontend/templates/exercises/_management.html#L38-L74) #437 Equipment and requirements error
+- [75-107](../app/frontend/templates/exercises/_management.html#L75-L107) #431 Publication status and management
+- [108-126](../app/frontend/templates/exercises/_management.html#L108-L126) #431 Public display name and submission
+
+### `templates/exercises/_navigation.html`
+
+Referenced by [exercises/detail.html:8](../app/frontend/templates/exercises/detail.html#L8), [exercises/discover.html:3](../app/frontend/templates/exercises/discover.html#L3), [exercises/list.html:6](../app/frontend/templates/exercises/list.html#L6), [exercises/new.html:7](../app/frontend/templates/exercises/new.html#L7), [exercises/publish.html:5](../app/frontend/templates/exercises/publish.html#L5)
+
+- [1-22](../app/frontend/templates/exercises/_navigation.html#L1-L22) #429 Exercise breadcrumb and destination
+
+### `templates/exercises/_pagination.html`
+
+Referenced by [exercises/discover.html:12](../app/frontend/templates/exercises/discover.html#L12), [exercises/list.html:35](../app/frontend/templates/exercises/list.html#L35)
+
+- [1-29](../app/frontend/templates/exercises/_pagination.html#L1-L29) #429 Exercise page links with preserved search
+
+### `templates/exercises/_picker.html`
+
+Referenced by [workouts/detail.html:707](../app/frontend/templates/workouts/detail.html#L707), [workouts/new.html:242](../app/frontend/templates/workouts/new.html#L242)
+
+- [1-7](../app/frontend/templates/exercises/_picker.html#L1-L7) #433 Private editor dialog host
+- [8-43](../app/frontend/templates/exercises/_picker.html#L8-L43) #433 HTML response and script activation
+- [44-66](../app/frontend/templates/exercises/_picker.html#L44-L66) #433 Completion and selection
+
+### `templates/exercises/_release.html`
+
+Referenced by [exercises/publish.html:9](../app/frontend/templates/exercises/publish.html#L9), [programs/publish.html:71](../app/frontend/templates/programs/publish.html#L71), [workouts/publish_preview.html:44](../app/frontend/templates/workouts/publish_preview.html#L44)
+
+- [1-40](../app/frontend/templates/exercises/_release.html#L1-L40) #431 Exercise publication review and attribution
+- [41-60](../app/frontend/templates/exercises/_release.html#L41-L60) #431 Muscle and instruction details
+
+### `templates/exercises/_requirements.html`
+
+Referenced by [exercises/_management.html:68](../app/frontend/templates/exercises/_management.html#L68), [exercises/new.html:268](../app/frontend/templates/exercises/new.html#L268)
+
+- [1-24](../app/frontend/templates/exercises/_requirements.html#L1-L24) #433 Equipment requirement choices
+- [25-93](../app/frontend/templates/exercises/_requirements.html#L25-L93) #433 Live requirement summary
+
+### `templates/exercises/_selected.html`
+
+Referenced by [routes/exercises.py:523](../app/routes/exercises.py#L523)
+
+- [1-7](../app/frontend/templates/exercises/_selected.html#L1-L7) #433 Created Exercise selection response
+- [8-20](../app/frontend/templates/exercises/_selected.html#L8-L20) #433 Return selection to draft
+
+### `templates/exercises/_source.html`
+
+Referenced by [programs/private_exercises.html:2](../app/frontend/templates/programs/private_exercises.html#L2), [progress/_controls.html:5](../app/frontend/templates/progress/_controls.html#L5), [progress/_exercise.html:5](../app/frontend/templates/progress/_exercise.html#L5), [progress/_highlights.html:2](../app/frontend/templates/progress/_highlights.html#L2), [sessions/_exercise.html:2](../app/frontend/templates/sessions/_exercise.html#L2), [sessions/detail.html:2](../app/frontend/templates/sessions/detail.html#L2), [workouts/detail.html:6](../app/frontend/templates/workouts/detail.html#L6), [workouts/review.html:2](../app/frontend/templates/workouts/review.html#L2)
+
+- [1-11](../app/frontend/templates/exercises/_source.html#L1-L11) #437 exercise_label and private_label
+- [12-31](../app/frontend/templates/exercises/_source.html#L12-L31) #437 reviewed_details
+- [32-45](../app/frontend/templates/exercises/_source.html#L32-L45) #437 exercise_link
+- [46-50](../app/frontend/templates/exercises/_source.html#L46-L50) #437 session_exercise_link
+
+### `templates/exercises/collection.html`
+
+Referenced by [routes/exercises.py:248](../app/routes/exercises.py#L248)
+
+- [1-14](../app/frontend/templates/exercises/collection.html#L1-L14) #429 Exercise collection header and search
+- [15-48](../app/frontend/templates/exercises/collection.html#L15-L48) #431 Published or Saved card management
+- [49-54](../app/frontend/templates/exercises/collection.html#L49-L54) #429 Empty state and preview host
+
+### `templates/exercises/detail.html`
+
+Referenced by [routes/exercises.py:437](../app/routes/exercises.py#L437)
+
+- [1-42](../app/frontend/templates/exercises/detail.html#L1-L42) #430 Exercise breadcrumb and preview header
+- [43-69](../app/frontend/templates/exercises/detail.html#L43-L69) #430 Close and summary
+- [70-98](../app/frontend/templates/exercises/detail.html#L70-L98) #437 Anatomy and Exercise facts
+- [99-156](../app/frontend/templates/exercises/detail.html#L99-L156) #430 Bookmark and reporting
+- [157-186](../app/frontend/templates/exercises/detail.html#L157-L186) #437 Instructions and management
+- [187-208](../app/frontend/templates/exercises/detail.html#L187-L208) #437 Personal tracking, archive or restore
+- [209-218](../app/frontend/templates/exercises/detail.html#L209-L218) #437 Archive confirmation
+- [219-254](../app/frontend/templates/exercises/detail.html#L219-L254) #430 Add, select and close
+
+### `templates/exercises/discover.html`
+
+Referenced by [routes/exercises.py:144](../app/routes/exercises.py#L144)
+
+- [1-6](../app/frontend/templates/exercises/discover.html#L1-L6) #429 Discover Exercises header and filters
+- [7-11](../app/frontend/templates/exercises/discover.html#L7-L11) #429 Catalog Exercise cards
+- [12-22](../app/frontend/templates/exercises/discover.html#L12-L22) #429 Pagination and Add Exercise empty state
+
+### `templates/exercises/list.html`
+
+Referenced by [routes/exercises.py:144](../app/routes/exercises.py#L144)
+
+- [1-17](../app/frontend/templates/exercises/list.html#L1-L17) #429 Library Exercises navigation and search
+- [18-34](../app/frontend/templates/exercises/list.html#L18-L34) #429 Personal cards
+- [35-39](../app/frontend/templates/exercises/list.html#L35-L39) #429 Pagination and empty state
+
+### `templates/exercises/new.html`
+
+Referenced by [routes/exercises.py:217](../app/routes/exercises.py#L217), [routes/exercises.py:489](../app/routes/exercises.py#L489), [routes/exercises.py:506](../app/routes/exercises.py#L506)
+
+- [1-28](../app/frontend/templates/exercises/new.html#L1-L28) #433 Standalone or embedded heading, errors and exit
+- [29-59](../app/frontend/templates/exercises/new.html#L29-L59) #433 Live Exercise preview
+- [60-86](../app/frontend/templates/exercises/new.html#L60-L86) #433 Name
+- [87-135](../app/frontend/templates/exercises/new.html#L87-L135) #433 Track by type and strength unit
+- [136-194](../app/frontend/templates/exercises/new.html#L136-L194) #433 Activity and equipment
+- [195-249](../app/frontend/templates/exercises/new.html#L195-L249) #433 Category and measurements
+- [250-277](../app/frontend/templates/exercises/new.html#L250-L277) #433 Requirements disclosure
+- [278-349](../app/frontend/templates/exercises/new.html#L278-L349) #433 Muscle role assignment and legend
+- [350-392](../app/frontend/templates/exercises/new.html#L350-L392) #433 Description, instructions and video
+- [393-419](../app/frontend/templates/exercises/new.html#L393-L419) #433 Cancel and save actions
+- [420-444](../app/frontend/templates/exercises/new.html#L420-L444) #433 Cancel embedded editor
+- [445-478](../app/frontend/templates/exercises/new.html#L445-L478) #433 Conditional field availability
+- [479-532](../app/frontend/templates/exercises/new.html#L479-L532) #433 Dynamic body regions
+
+### `templates/exercises/publish.html`
+
+Referenced by [routes/exercises.py:625](../app/routes/exercises.py#L625)
+
+- [1-9](../app/frontend/templates/exercises/publish.html#L1-L9) #431 Exercise publication review
+- [10-28](../app/frontend/templates/exercises/publish.html#L10-L28) #431 Confirm and return
+
+### `templates/home/_arrange.html`
+
+Referenced by [home/_training.html:120](../app/frontend/templates/home/_training.html#L120), [workouts/detail.html:134](../app/frontend/templates/workouts/detail.html#L134)
+
+- [1-20](../app/frontend/templates/home/_arrange.html#L1-L20) #439 Pair Workouts dialog and dismiss
+- [21-59](../app/frontend/templates/home/_arrange.html#L21-L59) #439 Order, omit and submit choices
+- [60-97](../app/frontend/templates/home/_arrange.html#L60-L97) #439 Duration and order preview
+- [98-128](../app/frontend/templates/home/_arrange.html#L98-L128) #439 Choose start action and open dialog
+
+### `templates/home/_program.html`
+
+Referenced by [home/_training.html:92](../app/frontend/templates/home/_training.html#L92), [home/_training.html:95](../app/frontend/templates/home/_training.html#L95)
+
+- [1-29](../app/frontend/templates/home/_program.html#L1-L29) #438 Program summary and Run
+- [30-69](../app/frontend/templates/home/_program.html#L30-L69) #438 Recommended Workout and progress link
+- [70-109](../app/frontend/templates/home/_program.html#L70-L109) #438 Other Workouts disclosure
+- [110-116](../app/frontend/templates/home/_program.html#L110-L116) #439 Schedule launcher
+
+### `templates/home/_recent.html`
+
+Referenced by [home/dashboard.html:29](../app/frontend/templates/home/dashboard.html#L29)
+
+- [1-17](../app/frontend/templates/home/_recent.html#L1-L17) #438 Recent Session links
+
+### `templates/home/_reminders.html`
+
+Referenced by [home/_training.html:118](../app/frontend/templates/home/_training.html#L118)
+
+- [1-7](../app/frontend/templates/home/_reminders.html#L1-L7) #439 action_label icon and hint
+- [8-39](../app/frontend/templates/home/_reminders.html#L8-L39) #439 reminders due, upcoming or on demand with workload
+- [40-49](../app/frontend/templates/home/_reminders.html#L40-L49) #439 Start Supplementary
+- [50-68](../app/frontend/templates/home/_reminders.html#L50-L68) #439 Edit or options disclosure
+- [69-100](../app/frontend/templates/home/_reminders.html#L69-L100) #439 Tomorrow, skip, edit and disable
+- [101-132](../app/frontend/templates/home/_reminders.html#L101-L132) #439 Defer to a date
+- [133-159](../app/frontend/templates/home/_reminders.html#L133-L159) #439 Due count and upcoming list
+- [160-171](../app/frontend/templates/home/_reminders.html#L160-L171) #439 On demand and enhancement
+
+### `templates/home/_rest.html`
+
+Referenced by [home/_program.html:55](../app/frontend/templates/home/_program.html#L55), [home/_workout_row.html:58](../app/frontend/templates/home/_workout_row.html#L58), [workouts/detail.html:135](../app/frontend/templates/workouts/detail.html#L135)
+
+- [1-19](../app/frontend/templates/home/_rest.html#L1-L19) #438 Rest delay and next training date
+
+### `templates/home/_schedule.html`
+
+Referenced by [home/_program.html:113](../app/frontend/templates/home/_program.html#L113), [programs/_preferences.html:56](../app/frontend/templates/programs/_preferences.html#L56)
+
+- [1-19](../app/frontend/templates/home/_schedule.html#L1-L19) #439 Weekly schedule dialog
+- [20-40](../app/frontend/templates/home/_schedule.html#L20-L40) #439 Daily assignments
+- [41-65](../app/frontend/templates/home/_schedule.html#L41-L65) #439 Reset, save or remove schedule
+
+### `templates/home/_training.html`
+
+Referenced by [home/dashboard.html:28](../app/frontend/templates/home/dashboard.html#L28), [programs/current.html:6](../app/frontend/templates/programs/current.html#L6)
+
+- [1-31](../app/frontend/templates/home/_training.html#L1-L31) #438 Active attempts, saved effort count and Resume
+- [32-55](../app/frontend/templates/home/_training.html#L32-L55) #438 Followed Programs heading and Discover link
+- [56-97](../app/frontend/templates/home/_training.html#L56-L97) #438 Recommendation card, completed today, rotation and Program options
+- [98-117](../app/frontend/templates/home/_training.html#L98-L117) #438 Choose a program empty state and Create
+- [118-122](../app/frontend/templates/home/_training.html#L118-L122) #439 Supplementary reminder and pairing hosts
+- [123-137](../app/frontend/templates/home/_training.html#L123-L137) #439 Schedule interaction
+
+### `templates/home/_week.html`
+
+Referenced by [home/dashboard.html:32](../app/frontend/templates/home/dashboard.html#L32)
+
+- [1-42](../app/frontend/templates/home/_week.html#L1-L42) #438 Weekly goal ring SVG and edit
+- [43-58](../app/frontend/templates/home/_week.html#L43-L58) #438 Day selector
+- [59-110](../app/frontend/templates/home/_week.html#L59-L110) #438 Day history and scheduled Workout dialog
+- [111-149](../app/frontend/templates/home/_week.html#L111-L149) #438 Selected day open and close
+
+### `templates/home/_workout_row.html`
+
+Referenced by [home/_program.html:63](../app/frontend/templates/home/_program.html#L63), [home/_program.html:81](../app/frontend/templates/home/_program.html#L81), [home/_training.html:64](../app/frontend/templates/home/_training.html#L64), [home/_training.html:81](../app/frontend/templates/home/_training.html#L81)
+
+- [1-73](../app/frontend/templates/home/_workout_row.html#L1-L73) #438 Workout name, targets and completion state
+- [74-88](../app/frontend/templates/home/_workout_row.html#L74-L88) #438 Start next Workout
+- [89-103](../app/frontend/templates/home/_workout_row.html#L89-L103) #439 Pair Workouts trigger
+- [104-128](../app/frontend/templates/home/_workout_row.html#L104-L128) #439 Alternate start submission
+
+### `templates/home/dashboard.html`
+
+Referenced by [routes/__init__.py:50](../app/routes/__init__.py#L50)
+
+- [1-17](../app/frontend/templates/home/dashboard.html#L1-L17) #438 Dashboard breadcrumb and Create
+- [18-27](../app/frontend/templates/home/dashboard.html#L18-L27) #438 Library counters
+- [28-31](../app/frontend/templates/home/dashboard.html#L28-L31) #438 Training and recent activity
+- [32-76](../app/frontend/templates/home/dashboard.html#L32-L76) #438 Weekly goal and Progress shortcuts
+- [77-99](../app/frontend/templates/home/dashboard.html#L77-L99) #438 Discover shortcuts
+
+### `templates/home/landing.html`
+
+Referenced by [routes/__init__.py:33](../app/routes/__init__.py#L33)
+
+- [1-13](../app/frontend/templates/home/landing.html#L1-L13) #428 Signed-out hero and tagline
+- [14-21](../app/frontend/templates/home/landing.html#L14-L21) #428 Google sign in
+- [22-27](../app/frontend/templates/home/landing.html#L22-L27) #428 Benefits grid
+
+### `templates/programs/_catalog_cards.html`
+
+Referenced by [programs/saved.html:11](../app/frontend/templates/programs/saved.html#L11)
+
+- [1-16](../app/frontend/templates/programs/_catalog_cards.html#L1-L16) #429 Catalog tile and bookmark actions
+
+### `templates/programs/_equipment.html`
+
+Referenced by [programs/_preferences.html:137](../app/frontend/templates/programs/_preferences.html#L137)
+
+- [1-12](../app/frontend/templates/programs/_equipment.html#L1-L12) #436 Equipment setup selector
+- [13-37](../app/frontend/templates/programs/_equipment.html#L13-L37) #436 Coverage meter and empty state
+- [38-53](../app/frontend/templates/programs/_equipment.html#L38-L53) #436 Missing equipment
+- [54-75](../app/frontend/templates/programs/_equipment.html#L54-L75) #436 Preselected alternatives
+- [76-96](../app/frontend/templates/programs/_equipment.html#L76-L96) #436 Included inventory and save
+
+### `templates/programs/_facts.html`
+
+Referenced by [home/_program.html:14](../app/frontend/templates/home/_program.html#L14), [programs/list.html:6](../app/frontend/templates/programs/list.html#L6)
+
+- [1-25](../app/frontend/templates/programs/_facts.html#L1-L25) #429 Program facts and workload
+
+### `templates/programs/_follow_actions.html`
+
+Referenced by [programs/preview.html:119](../app/frontend/templates/programs/preview.html#L119)
+
+- [1-25](../app/frontend/templates/programs/_follow_actions.html#L1-L25) #436 Follow eligibility and action
+- [26-27](../app/frontend/templates/programs/_follow_actions.html#L26-L27) #436 Preview dismissal
+
+### `templates/programs/_navigation.html`
+
+Referenced by [exercises/collection.html:7](../app/frontend/templates/exercises/collection.html#L7), [exercises/list.html:10](../app/frontend/templates/exercises/list.html#L10), [programs/current.html:5](../app/frontend/templates/programs/current.html#L5), [programs/list.html:9](../app/frontend/templates/programs/list.html#L9), [programs/published.html:6](../app/frontend/templates/programs/published.html#L6), [programs/saved.html:7](../app/frontend/templates/programs/saved.html#L7), [workouts/list.html:7](../app/frontend/templates/workouts/list.html#L7), [workouts/published.html:9](../app/frontend/templates/workouts/published.html#L9), [workouts/saved.html:8](../app/frontend/templates/workouts/saved.html#L8)
+
+- [1-13](../app/frontend/templates/programs/_navigation.html#L1-L13) #429 Library breadcrumb and creation action
+- [14-24](../app/frontend/templates/programs/_navigation.html#L14-L24) #429 Collection and view tabs
+
+### `templates/programs/_official_attribution.html`
+
+- [1-6](../app/frontend/templates/programs/_official_attribution.html#L1-L6) #431 Official author credit, no direct caller found
+
+### `templates/programs/_pause.html`
+
+Referenced by [programs/_run.html:46](../app/frontend/templates/programs/_run.html#L46), [programs/detail.html:56](../app/frontend/templates/programs/detail.html#L56)
+
+- [1-18](../app/frontend/templates/programs/_pause.html#L1-L18) #436 Pause or resume Program
+
+### `templates/programs/_preferences.html`
+
+Referenced by [programs/detail.html:117](../app/frontend/templates/programs/detail.html#L117)
+
+- [1-19](../app/frontend/templates/programs/_preferences.html#L1-L19) #436 Preference dialog shell and Close
+- [20-57](../app/frontend/templates/programs/_preferences.html#L20-L57) #439 Weekly schedule and completed days
+- [58-82](../app/frontend/templates/programs/_preferences.html#L58-L82) #436 Recovery, Equipment and Progression launchers
+- [83-99](../app/frontend/templates/programs/_preferences.html#L83-L99) #427 Rest between workouts scalar input dialog
+- [100-108](../app/frontend/templates/programs/_preferences.html#L100-L108) [rest-preview](#rest-preview)
+- [109-113](../app/frontend/templates/programs/_preferences.html#L109-L113) #427 Save rest days
+- [114-135](../app/frontend/templates/programs/_preferences.html#L114-L135) #436 Multiline progression notes
+- [136-139](../app/frontend/templates/programs/_preferences.html#L136-L139) #436 Equipment choice dialog
+
+### `templates/programs/_preview_summary.html`
+
+Referenced by [programs/_template.html:26](../app/frontend/templates/programs/_template.html#L26), [programs/preview.html:37](../app/frontend/templates/programs/preview.html#L37)
+
+- [1-24](../app/frontend/templates/programs/_preview_summary.html#L1-L24) #430 Program preview title and facts
+- [25-41](../app/frontend/templates/programs/_preview_summary.html#L25-L41) #430 Rest days and goals
+
+### `templates/programs/_preview_workouts.html`
+
+Referenced by [programs/_template.html:31](../app/frontend/templates/programs/_template.html#L31), [programs/preview.html:104](../app/frontend/templates/programs/preview.html#L104), [programs/publish.html:65](../app/frontend/templates/programs/publish.html#L65)
+
+- [1-16](../app/frontend/templates/programs/_preview_workouts.html#L1-L16) #430 Preview Workout sequence and week groups
+- [17-60](../app/frontend/templates/programs/_preview_workouts.html#L17-L60) #430 Expand Workout, targets, muscles and positions
+
+### `templates/programs/_revision_changes.html`
+
+Referenced by [programs/preview.html:58](../app/frontend/templates/programs/preview.html#L58), [programs/restart.html:34](../app/frontend/templates/programs/restart.html#L34)
+
+- [1-7](../app/frontend/templates/programs/_revision_changes.html#L1-L7) #431 Revision change list
+
+### `templates/programs/_routine_selection.html`
+
+Referenced by [programs/preview.html:72](../app/frontend/templates/programs/preview.html#L72)
+
+- [1-60](../app/frontend/templates/programs/_routine_selection.html#L1-L60) #436 Routine intensity and first Workout choices
+
+### `templates/programs/_run.html`
+
+Referenced by [home/_program.html:11](../app/frontend/templates/home/_program.html#L11), [programs/detail.html:26](../app/frontend/templates/programs/detail.html#L26), [workouts/detail.html:67](../app/frontend/templates/workouts/detail.html#L67)
+
+- [1-32](../app/frontend/templates/programs/_run.html#L1-L32) #436 Program Run state
+- [33-49](../app/frontend/templates/programs/_run.html#L33-L49) #436 Start and pause actions
+
+### `templates/programs/_runs.html`
+
+Referenced by [programs/detail.html:100](../app/frontend/templates/programs/detail.html#L100)
+
+- [1-50](../app/frontend/templates/programs/_runs.html#L1-L50) #436 Run history dialog
+- [51-70](../app/frontend/templates/programs/_runs.html#L51-L70) #436 Stop and complete triggers
+- [71-84](../app/frontend/templates/programs/_runs.html#L71-L84) #436 Run submission
+- [85-105](../app/frontend/templates/programs/_runs.html#L85-L105) #436 Stop, complete and archive confirmations
+
+### `templates/programs/_save_action.html`
+
+Referenced by [programs/_preview_summary.html:16](../app/frontend/templates/programs/_preview_summary.html#L16)
+
+- [1-16](../app/frontend/templates/programs/_save_action.html#L1-L16) #430 Toggle Program bookmark
+
+### `templates/programs/_setup.html`
+
+Referenced by [programs/_equipment.html:12](../app/frontend/templates/programs/_equipment.html#L12), [programs/preview.html:70](../app/frontend/templates/programs/preview.html#L70)
+
+- [1-17](../app/frontend/templates/programs/_setup.html#L1-L17) #436 Setup selector and no preference
+- [18-23](../app/frontend/templates/programs/_setup.html#L18-L23) #436 Preselection hint
+
+### `templates/programs/_setup_inventories.html`
+
+Referenced by [programs/_setup.html:22](../app/frontend/templates/programs/_setup.html#L22), [programs/discover.html:45](../app/frontend/templates/programs/discover.html#L45)
+
+- [1-15](../app/frontend/templates/programs/_setup_inventories.html#L1-L15) #436 Setup contents disclosure
+
+### `templates/programs/_snapshot_rest_days.html`
+
+Referenced by [programs/_preview_summary.html:36](../app/frontend/templates/programs/_preview_summary.html#L36), [programs/_template.html:21](../app/frontend/templates/programs/_template.html#L21), [programs/publish.html:62](../app/frontend/templates/programs/publish.html#L62)
+
+- [1-3](../app/frontend/templates/programs/_snapshot_rest_days.html#L1-L3) #431 Published rest days including zero
+
+### `templates/programs/_template.html`
+
+Referenced by [routes/program.py:198](../app/routes/program.py#L198)
+
+- [1-25](../app/frontend/templates/programs/_template.html#L1-L25) #432 Program template title and summary
+- [26-38](../app/frontend/templates/programs/_template.html#L26-L38) #432 Preview contents
+- [39-45](../app/frontend/templates/programs/_template.html#L39-L45) #432 Apply or cancel
+
+### `templates/programs/_totals.html`
+
+- [1-26](../app/frontend/templates/programs/_totals.html#L1-L26) #436 Program totals and workload labels, no direct caller found
+
+### `templates/programs/current.html`
+
+Referenced by [routes/program.py:93](../app/routes/program.py#L93)
+
+- [1-5](../app/frontend/templates/programs/current.html#L1-L5) #429 Current navigation
+- [6-7](../app/frontend/templates/programs/current.html#L6-L7) #438 Shared training suggestions
+
+### `templates/programs/detail.html`
+
+Referenced by [routes/program.py:712](../app/routes/program.py#L712)
+
+- [1-28](../app/frontend/templates/programs/detail.html#L1-L28) #436 Library trail and Program status
+- [29-55](../app/frontend/templates/programs/detail.html#L29-L55) #436 Program title and Progress
+- [56-71](../app/frontend/templates/programs/detail.html#L56-L71) #436 Pause and Run actions
+- [72-99](../app/frontend/templates/programs/detail.html#L72-L99) #436 Restore or edit availability
+- [100-118](../app/frontend/templates/programs/detail.html#L100-L118) #436 Run history, progression and preferences
+- [119-135](../app/frontend/templates/programs/detail.html#L119-L135) #436 Workout section actions
+- [136-186](../app/frontend/templates/programs/detail.html#L136-L186) #436 Workout sequence and Supplementary divider
+- [187-227](../app/frontend/templates/programs/detail.html#L187-L227) #436 Placement summary and reminder
+- [228-256](../app/frontend/templates/programs/detail.html#L228-L256) #436 Start Workout
+- [257-287](../app/frontend/templates/programs/detail.html#L257-L287) #436 Archive expansion and management
+
+### `templates/programs/discover.html`
+
+Referenced by [routes/program.py:271](../app/routes/program.py#L271)
+
+- [1-6](../app/frontend/templates/programs/discover.html#L1-L6) #429 Program catalog heading
+- [7-34](../app/frontend/templates/programs/discover.html#L7-L34) #429 multi_filter disclosure
+- [35-45](../app/frontend/templates/programs/discover.html#L35-L45) #429 Training and equipment filters
+- [46-55](../app/frontend/templates/programs/discover.html#L46-L55) #429 Cards and empty results
+
+### `templates/programs/list.html`
+
+Referenced by [routes/program.py:104](../app/routes/program.py#L104), [routes/program.py:132](../app/routes/program.py#L132)
+
+- [1-15](../app/frontend/templates/programs/list.html#L1-L15) #429 Program Library navigation and search
+- [16-50](../app/frontend/templates/programs/list.html#L16-L50) #429 Program sections
+- [51-67](../app/frontend/templates/programs/list.html#L51-L67) #429 Cards and empty state
+
+### `templates/programs/new.html`
+
+Referenced by [routes/program.py:171](../app/routes/program.py#L171), [routes/program.py:905](../app/routes/program.py#L905), [routes/program.py:927](../app/routes/program.py#L927)
+
+- [1-19](../app/frontend/templates/programs/new.html#L1-L19) #435 Editor breadcrumb and template trigger
+- [20-55](../app/frontend/templates/programs/new.html#L20-L55) #435 Draft identity, errors and cover
+- [56-111](../app/frontend/templates/programs/new.html#L56-L111) #435 Program metadata and goals
+- [112-139](../app/frontend/templates/programs/new.html#L112-L139) #426 Workout placements, empty state and add controls
+- [140-201](../app/frontend/templates/programs/new.html#L140-L201) #435 Rest days and progression
+- [202-216](../app/frontend/templates/programs/new.html#L202-L216) #435 Schedule assignments
+- [217-240](../app/frontend/templates/programs/new.html#L217-L240) #426 Cancel and save draft
+- [241-275](../app/frontend/templates/programs/new.html#L241-L275) #435 Placement template and edit
+- [276-303](../app/frontend/templates/programs/new.html#L276-L303) #435 Reorder and remove
+- [304-309](../app/frontend/templates/programs/new.html#L304-L309) #432 Nested editor and picker
+- [310-347](../app/frontend/templates/programs/new.html#L310-L347) #432 Workout option and template data
+
+### `templates/programs/preview.html`
+
+Referenced by [routes/program.py:330](../app/routes/program.py#L330)
+
+- [1-44](../app/frontend/templates/programs/preview.html#L1-L44) #430 Preview close, breadcrumb and title
+- [45-69](../app/frontend/templates/programs/preview.html#L45-L69) #431 Revision comparison
+- [70-75](../app/frontend/templates/programs/preview.html#L70-L75) #436 Setup and routine choices
+- [76-103](../app/frontend/templates/programs/preview.html#L76-L103) #431 Review and revision action
+- [104-118](../app/frontend/templates/programs/preview.html#L104-L118) #430 Workouts and progression
+- [119-122](../app/frontend/templates/programs/preview.html#L119-L122) #436 Follow actions
+
+### `templates/programs/private_exercises.html`
+
+Referenced by [routes/program.py:585](../app/routes/program.py#L585), [routes/workout_publication.py:90](../app/routes/workout_publication.py#L90)
+
+- [1-17](../app/frontend/templates/programs/private_exercises.html#L1-L17) #431 Private Exercise review trail
+- [18-62](../app/frontend/templates/programs/private_exercises.html#L18-L62) #431 Publish together author and consent
+- [63-89](../app/frontend/templates/programs/private_exercises.html#L63-L89) #431 Replacement options
+
+### `templates/programs/publish.html`
+
+Referenced by [routes/program.py:610](../app/routes/program.py#L610)
+
+- [1-36](../app/frontend/templates/programs/publish.html#L1-L36) #431 Publication navigation and guidance
+- [37-67](../app/frontend/templates/programs/publish.html#L37-L67) #431 Snapshot and progression
+- [68-90](../app/frontend/templates/programs/publish.html#L68-L90) #431 Author form
+- [91-112](../app/frontend/templates/programs/publish.html#L91-L112) #431 Review and consent
+- [113-179](../app/frontend/templates/programs/publish.html#L113-L179) #431 Publication options and submit
+
+### `templates/programs/published.html`
+
+Referenced by [routes/program.py:496](../app/routes/program.py#L496)
+
+- [1-35](../app/frontend/templates/programs/published.html#L1-L35) #431 Published navigation and listing stats
+- [36-54](../app/frontend/templates/programs/published.html#L36-L54) #431 Withdraw or republish
+- [55-58](../app/frontend/templates/programs/published.html#L55-L58) #431 Empty state and preview
+
+### `templates/programs/restart.html`
+
+Referenced by [routes/program.py:871](../app/routes/program.py#L871)
+
+- [1-23](../app/frontend/templates/programs/restart.html#L1-L23) #436 Restart heading and Run consequences
+- [24-46](../app/frontend/templates/programs/restart.html#L24-L46) #431 Revision review
+- [47-84](../app/frontend/templates/programs/restart.html#L47-L84) #436 Restart options
+- [85-109](../app/frontend/templates/programs/restart.html#L85-L109) #436 Workout choices
+- [110-125](../app/frontend/templates/programs/restart.html#L110-L125) #436 Confirm restart or cancel
+
+### `templates/programs/saved.html`
+
+Referenced by [routes/program.py:220](../app/routes/program.py#L220)
+
+- [1-15](../app/frontend/templates/programs/saved.html#L1-L15) #429 Saved search, cards and empty state
+- [16-44](../app/frontend/templates/programs/saved.html#L16-L44) #430 Bookmark state and removal
+- [45-46](../app/frontend/templates/programs/saved.html#L45-L46) #430 Preview host
+
+### `templates/progress/_attempt.html`
+
+Referenced by [progress/_exercise.html:381](../app/frontend/templates/progress/_exercise.html#L381), [progress/_workouts.html:163](../app/frontend/templates/progress/_workouts.html#L163)
+
+- [1-20](../app/frontend/templates/progress/_attempt.html#L1-L20) #442 Selected attempt summary and close
+- [21-37](../app/frontend/templates/progress/_attempt.html#L21-L37) #442 Previous and next attempt
+
+### `templates/progress/_attempt_script.html`
+
+Referenced by [progress/_controls_script.html:26](../app/frontend/templates/progress/_controls_script.html#L26)
+
+- [1-23](../app/frontend/templates/progress/_attempt_script.html#L1-L23) #442 Attempt targets and URL
+- [24-47](../app/frontend/templates/progress/_attempt_script.html#L24-L47) #442 Reveal and focus attempt
+- [48-104](../app/frontend/templates/progress/_attempt_script.html#L48-L104) #442 Select point, step or dismiss
+
+### `templates/progress/_calendar.html`
+
+Referenced by [progress/_overview.html:168](../app/frontend/templates/progress/_overview.html#L168)
+
+- [1-24](../app/frontend/templates/progress/_calendar.html#L1-L24) #441 Activity heading and table trigger
+- [25-42](../app/frontend/templates/progress/_calendar.html#L25-L42) #441 Intensity legend
+- [43-116](../app/frontend/templates/progress/_calendar.html#L43-L116) #441 SVG day tiles and selected day
+- [117-159](../app/frontend/templates/progress/_calendar.html#L117-L159) #441 Activity by day table dialog
+
+### `templates/progress/_controls.html`
+
+Referenced by [progress/_exercise.html:3](../app/frontend/templates/progress/_exercise.html#L3), [progress/_header.html:1](../app/frontend/templates/progress/_header.html#L1), [progress/_overview.html:1](../app/frontend/templates/progress/_overview.html#L1), [progress/_programs.html:3](../app/frontend/templates/progress/_programs.html#L3), [progress/_workouts.html:3](../app/frontend/templates/progress/_workouts.html#L3)
+
+- [1-33](../app/frontend/templates/progress/_controls.html#L1-L33) #441 switches and measures
+- [34-66](../app/frontend/templates/progress/_controls.html#L34-L66) #441 picture and description
+- [67-84](../app/frontend/templates/progress/_controls.html#L67-L84) #441 picker opener
+- [85-120](../app/frontend/templates/progress/_controls.html#L85-L120) #441 Search-and-select results dialog
+- [121-147](../app/frontend/templates/progress/_controls.html#L121-L147) #441 filter_button and dialog_heading
+- [148-180](../app/frontend/templates/progress/_controls.html#L148-L180) #441 range_fields and custom_dates
+- [181-211](../app/frontend/templates/progress/_controls.html#L181-L211) #442 title_picker and chart measure dialog
+- [212-236](../app/frontend/templates/progress/_controls.html#L212-L236) #442 table_link and trend_heading
+- [237-274](../app/frontend/templates/progress/_controls.html#L237-L274) #442 gradient, attempt_target and series
+- [275-296](../app/frontend/templates/progress/_controls.html#L275-L296) #442 empty_results fallback
+
+### `templates/progress/_controls_script.html`
+
+Referenced by [progress/_exercise.html:505](../app/frontend/templates/progress/_exercise.html#L505), [progress/_overview.html:175](../app/frontend/templates/progress/_overview.html#L175), [progress/_programs.html:259](../app/frontend/templates/progress/_programs.html#L259), [progress/_workouts.html:279](../app/frontend/templates/progress/_workouts.html#L279)
+
+- [1-25](../app/frontend/templates/progress/_controls_script.html#L1-L25) #441 Custom date range dialog
+- [26-83](../app/frontend/templates/progress/_controls_script.html#L26-L83) #441 Filter navigation and restoration
+- [84-192](../app/frontend/templates/progress/_controls_script.html#L84-L192) #441 Selection, search and focus handling
+- [193-343](../app/frontend/templates/progress/_controls_script.html#L193-L343) #442 Responsive plot labels and scale
+
+### `templates/progress/_dates.html`
+
+Referenced by [progress/_exercise.html:4](../app/frontend/templates/progress/_exercise.html#L4), [progress/_workouts.html:4](../app/frontend/templates/progress/_workouts.html#L4)
+
+- [1-17](../app/frontend/templates/progress/_dates.html#L1-L17) #442 session_dates links
+
+### `templates/progress/_efforts.html`
+
+Referenced by [progress/_exercise.html:7](../app/frontend/templates/progress/_exercise.html#L7)
+
+- [1-34](../app/frontend/templates/progress/_efforts.html#L1-L34) #442 awards record badges
+- [35-43](../app/frontend/templates/progress/_efforts.html#L35-L43) #442 annotations
+- [44-62](../app/frontend/templates/progress/_efforts.html#L44-L62) #442 cardio measurements
+- [63-94](../app/frontend/templates/progress/_efforts.html#L63-L94) #442 strength sets
+
+### `templates/progress/_exercise.html`
+
+Referenced by [routes/progress.py:75](../app/routes/progress.py#L75), [progress/exercises.html:6](../app/frontend/templates/progress/exercises.html#L6)
+
+- [1-20](../app/frontend/templates/progress/_exercise.html#L1-L20) #442 exercise_value and hold_metrics
+- [21-47](../app/frontend/templates/progress/_exercise.html#L21-L47) #442 marker and record SVG
+- [48-81](../app/frontend/templates/progress/_exercise.html#L48-L81) #441 Exercise progress partial and filters
+- [82-152](../app/frontend/templates/progress/_exercise.html#L82-L152) #441 Search results and chart measures
+- [153-196](../app/frontend/templates/progress/_exercise.html#L153-L196) #441 Apply filters and selection
+- [197-212](../app/frontend/templates/progress/_exercise.html#L197-L212) #442 Empty state
+- [213-251](../app/frontend/templates/progress/_exercise.html#L213-L251) #442 Hold review details
+- [252-280](../app/frontend/templates/progress/_exercise.html#L252-L280) #442 Metric cards
+- [281-378](../app/frontend/templates/progress/_exercise.html#L281-L378) #442 Exercise plot and interactive SVG points
+- [379-390](../app/frontend/templates/progress/_exercise.html#L379-L390) #442 Records, history and attempt
+- [391-495](../app/frontend/templates/progress/_exercise.html#L391-L495) #442 Recorded effort table
+- [496-506](../app/frontend/templates/progress/_exercise.html#L496-L506) #442 Empty results and controls
+
+### `templates/progress/_focused.html`
+
+Referenced by [progress/_overview.html:167](../app/frontend/templates/progress/_overview.html#L167), [progress/_programs.html:257](../app/frontend/templates/progress/_programs.html#L257)
+
+- [1-30](../app/frontend/templates/progress/_focused.html#L1-L30) #441 step between days
+- [31-73](../app/frontend/templates/progress/_focused.html#L31-L73) #441 Selected day summary and close
+- [74-83](../app/frontend/templates/progress/_focused.html#L74-L83) #441 Restore focus
+
+### `templates/progress/_frequency_chart.html`
+
+Referenced by [progress/_controls.html:3](../app/frontend/templates/progress/_controls.html#L3), [progress/_overview.html:4](../app/frontend/templates/progress/_overview.html#L4), [progress/_programs.html:4](../app/frontend/templates/progress/_programs.html#L4)
+
+- [1-31](../app/frontend/templates/progress/_frequency_chart.html#L1-L31) #442 selection_gradient and target
+- [32-53](../app/frontend/templates/progress/_frequency_chart.html#L32-L53) #442 guides
+- [54-73](../app/frontend/templates/progress/_frequency_chart.html#L54-L73) #442 bar
+- [74-91](../app/frontend/templates/progress/_frequency_chart.html#L74-L91) #442 date_label
+
+### `templates/progress/_header.html`
+
+Referenced by [progress/exercises.html:5](../app/frontend/templates/progress/exercises.html#L5), [progress/overview.html:5](../app/frontend/templates/progress/overview.html#L5), [progress/workouts.html:4](../app/frontend/templates/progress/workouts.html#L4)
+
+- [1-24](../app/frontend/templates/progress/_header.html#L1-L24) #441 HTMX and Progress breadcrumb
+- [25-40](../app/frontend/templates/progress/_header.html#L25-L40) #441 Tabs and history handling
+- [41-62](../app/frontend/templates/progress/_header.html#L41-L62) #441 syncProgressHistory
+
+### `templates/progress/_highlights.html`
+
+Referenced by [progress/_exercise.html:379](../app/frontend/templates/progress/_exercise.html#L379), [progress/_overview.html:165](../app/frontend/templates/progress/_overview.html#L165), [progress/_programs.html:203](../app/frontend/templates/progress/_programs.html#L203), [progress/_workouts.html:158](../app/frontend/templates/progress/_workouts.html#L158)
+
+- [1-41](../app/frontend/templates/progress/_highlights.html#L1-L41) #442 award summary
+- [42-73](../app/frontend/templates/progress/_highlights.html#L42-L73) #442 Recent performance and records
+- [74-94](../app/frontend/templates/progress/_highlights.html#L74-L94) #442 Personal record dialog
+
+### `templates/progress/_history.html`
+
+Referenced by [progress/_exercise.html:382](../app/frontend/templates/progress/_exercise.html#L382), [progress/_programs.html:205](../app/frontend/templates/progress/_programs.html#L205), [progress/_workouts.html:164](../app/frontend/templates/progress/_workouts.html#L164)
+
+- [1-44](../app/frontend/templates/progress/_history.html#L1-L44) #442 set_summary and row
+- [45-58](../app/frontend/templates/progress/_history.html#L45-L58) #442 Recent sessions
+- [59-80](../app/frontend/templates/progress/_history.html#L59-L80) #442 Session history dialog and other measurements
+
+### `templates/progress/_metrics.html`
+
+Referenced by [progress/_controls.html:2](../app/frontend/templates/progress/_controls.html#L2), [progress/_exercise.html:2](../app/frontend/templates/progress/_exercise.html#L2), [progress/_overview.html:2](../app/frontend/templates/progress/_overview.html#L2), [progress/_programs.html:2](../app/frontend/templates/progress/_programs.html#L2), [progress/_workouts.html:2](../app/frontend/templates/progress/_workouts.html#L2)
+
+- [1-38](../app/frontend/templates/progress/_metrics.html#L1-L38) #442 glyph, count and value_text
+- [39-65](../app/frontend/templates/progress/_metrics.html#L39-L65) #442 sparkline SVG
+- [66-111](../app/frontend/templates/progress/_metrics.html#L66-L111) #442 card and measure selection
+- [112-135](../app/frontend/templates/progress/_metrics.html#L112-L135) #442 overview_cards, dates and comparison
+
+### `templates/progress/_overview.html`
+
+Referenced by [routes/progress.py:101](../app/routes/progress.py#L101), [progress/overview.html:9](../app/frontend/templates/progress/overview.html#L9)
+
+- [1-51](../app/frontend/templates/progress/_overview.html#L1-L51) #441 Overview partial and period form
+- [52-116](../app/frontend/templates/progress/_overview.html#L52-L116) #442 Trend chart and SVG selection
+- [117-153](../app/frontend/templates/progress/_overview.html#L117-L153) #442 Trend table
+- [154-166](../app/frontend/templates/progress/_overview.html#L154-L166) #442 Empty state and highlights
+- [167-169](../app/frontend/templates/progress/_overview.html#L167-L169) #441 Focused day and calendar
+- [170-176](../app/frontend/templates/progress/_overview.html#L170-L176) #441 Cardio summary
+
+### `templates/progress/_plan_chart.html`
+
+Referenced by [progress/_programs.html:201](../app/frontend/templates/progress/_programs.html#L201), [progress/_workouts.html:155](../app/frontend/templates/progress/_workouts.html#L155)
+
+- [1-12](../app/frontend/templates/progress/_plan_chart.html#L1-L12) #442 Prescription change hint, point selection and volume help
+
+### `templates/progress/_plan_totals.html`
+
+Referenced by [progress/_programs.html:141](../app/frontend/templates/progress/_programs.html#L141), [progress/_workouts.html:79](../app/frontend/templates/progress/_workouts.html#L79)
+
+- [1-14](../app/frontend/templates/progress/_plan_totals.html#L1-L14) #442 Plan totals
+- [15-26](../app/frontend/templates/progress/_plan_totals.html#L15-L26) #442 Other measurements
+
+### `templates/progress/_programs.html`
+
+Referenced by [routes/progress.py:61](../app/routes/progress.py#L61), [progress/overview.html:7](../app/frontend/templates/progress/overview.html#L7)
+
+- [1-26](../app/frontend/templates/progress/_programs.html#L1-L26) #442 point_text weekly totals
+- [27-125](../app/frontend/templates/progress/_programs.html#L27-L125) #441 Program partial and filter choices
+- [126-140](../app/frontend/templates/progress/_programs.html#L126-L140) #442 Empty states
+- [141-184](../app/frontend/templates/progress/_programs.html#L141-L184) #442 Program totals and weekly plot
+- [185-202](../app/frontend/templates/progress/_programs.html#L185-L202) #442 Interactive week points
+- [203-207](../app/frontend/templates/progress/_programs.html#L203-L207) #442 Highlights and history
+- [208-260](../app/frontend/templates/progress/_programs.html#L208-L260) #442 Training weeks table
+
+### `templates/progress/_record.html`
+
+Referenced by [progress/_exercise.html:6](../app/frontend/templates/progress/_exercise.html#L6), [sessions/detail.html:4](../app/frontend/templates/sessions/detail.html#L4)
+
+- [1-8](../app/frontend/templates/progress/_record.html#L1-L8) #442 summary of record
+
+### `templates/progress/_return_to.html`
+
+Referenced by [progress/_exercise.html:63](../app/frontend/templates/progress/_exercise.html#L63), [progress/_overview.html:19](../app/frontend/templates/progress/_overview.html#L19), [progress/_programs.html:44](../app/frontend/templates/progress/_programs.html#L44), [progress/_workouts.html:21](../app/frontend/templates/progress/_workouts.html#L21)
+
+- [1-7](../app/frontend/templates/progress/_return_to.html#L1-L7) #441 Return destination
+
+### `templates/progress/_tabs.html`
+
+Referenced by [progress/_header.html:25](../app/frontend/templates/progress/_header.html#L25)
+
+- [1-10](../app/frontend/templates/progress/_tabs.html#L1-L10) #441 Progress tab links
+
+### `templates/progress/_workouts.html`
+
+Referenced by [routes/progress.py:88](../app/routes/progress.py#L88), [progress/workouts.html:5](../app/frontend/templates/progress/workouts.html#L5)
+
+- [1-65](../app/frontend/templates/progress/_workouts.html#L1-L65) #441 Workout partial and filters
+- [66-78](../app/frontend/templates/progress/_workouts.html#L66-L78) #442 Empty state
+- [79-113](../app/frontend/templates/progress/_workouts.html#L79-L113) #442 Totals and attempt plot
+- [114-154](../app/frontend/templates/progress/_workouts.html#L114-L154) #442 SVG attempt targets
+- [155-166](../app/frontend/templates/progress/_workouts.html#L155-L166) #442 Highlights and history
+- [167-238](../app/frontend/templates/progress/_workouts.html#L167-L238) #442 Session history table
+- [239-280](../app/frontend/templates/progress/_workouts.html#L239-L280) #442 Prescription changes and fallback
+
+### `templates/progress/exercises.html`
+
+Referenced by [routes/progress.py:75](../app/routes/progress.py#L75)
+
+- [1-5](../app/frontend/templates/progress/exercises.html#L1-L5) #441 Exercises header
+- [6-7](../app/frontend/templates/progress/exercises.html#L6-L7) #442 Exercise partial host
+
+### `templates/progress/overview.html`
+
+Referenced by [routes/progress.py:61](../app/routes/progress.py#L61), [routes/progress.py:101](../app/routes/progress.py#L101)
+
+- [1-5](../app/frontend/templates/progress/overview.html#L1-L5) #441 Overview header
+- [6-11](../app/frontend/templates/progress/overview.html#L6-L11) #441 Program or overview partial host
+
+### `templates/progress/workouts.html`
+
+Referenced by [routes/progress.py:88](../app/routes/progress.py#L88)
+
+- [1-4](../app/frontend/templates/progress/workouts.html#L1-L4) #441 Workouts header
+- [5-6](../app/frontend/templates/progress/workouts.html#L5-L6) #442 Workout partial host
+
+### `templates/sessions/_cardio.html`
+
+Referenced by [sessions/active.html:2](../app/frontend/templates/sessions/active.html#L2), [sessions/detail.html:3](../app/frontend/templates/sessions/detail.html#L3), [workouts/detail.html:7](../app/frontend/templates/workouts/detail.html#L7), [workouts/next_targets.html:3](../app/frontend/templates/workouts/next_targets.html#L3)
+
+- [1-56](../app/frontend/templates/sessions/_cardio.html#L1-L56) #445 measurements and actual_field duration inputs
+- [57-66](../app/frontend/templates/sessions/_cardio.html#L57-L66) #445 targets
+- [67-103](../app/frontend/templates/sessions/_cardio.html#L67-L103) #445 active actuals and edit
+- [104-111](../app/frontend/templates/sessions/_cardio.html#L104-L111) #445 Saved measurements
+- [112-156](../app/frontend/templates/sessions/_cardio.html#L112-L156) #445 Start, pause, adjust and reset timer
+- [157-188](../app/frontend/templates/sessions/_cardio.html#L157-L188) #445 Time target and actuals form
+- [189-229](../app/frontend/templates/sessions/_cardio.html#L189-L229) #445 Notes and log
+- [230-245](../app/frontend/templates/sessions/_cardio.html#L230-L245) #445 Read-only result
+
+### `templates/sessions/_exercise.html`
+
+Referenced by [sessions/active.html:145](../app/frontend/templates/sessions/active.html#L145)
+
+- [1-14](../app/frontend/templates/sessions/_exercise.html#L1-L14) #443 art and anatomy
+- [15-86](../app/frontend/templates/sessions/_exercise.html#L15-L86) #443 choices_form switch controls
+- [87-114](../app/frontend/templates/sessions/_exercise.html#L87-L114) #443 heading and close
+- [115-135](../app/frontend/templates/sessions/_exercise.html#L115-L135) #443 Choice trigger and guide
+- [136-154](../app/frontend/templates/sessions/_exercise.html#L136-L154) #443 Switch dialog
+- [155-197](../app/frontend/templates/sessions/_exercise.html#L155-L197) #443 Instructions dialog and anatomy
+- [198-225](../app/frontend/templates/sessions/_exercise.html#L198-L225) #443 Bookmark
+- [226-269](../app/frontend/templates/sessions/_exercise.html#L226-L269) #443 Equipment, instructions and dismiss
+
+### `templates/sessions/_options.html`
+
+Referenced by [sessions/active.html:76](../app/frontend/templates/sessions/active.html#L76)
+
+- [1-15](../app/frontend/templates/sessions/_options.html#L1-L15) #443 heading and option row
+- [16-23](../app/frontend/templates/sessions/_options.html#L16-L23) #443 Exercise order dialog
+- [24-38](../app/frontend/templates/sessions/_options.html#L24-L38) #443 Workout options and progression
+- [39-63](../app/frontend/templates/sessions/_options.html#L39-L63) #443 Options launchers and theme
+- [64-72](../app/frontend/templates/sessions/_options.html#L64-L72) #444 Training preferences
+- [73-96](../app/frontend/templates/sessions/_options.html#L73-L96) #446 Discard confirmation
+- [97-117](../app/frontend/templates/sessions/_options.html#L97-L117) #444 Result review, correction, discomfort and error
+- [118-125](../app/frontend/templates/sessions/_options.html#L118-L125) #444 Result line template
+
+### `templates/sessions/_row.html`
+
+Referenced by [home/_recent.html:10](../app/frontend/templates/home/_recent.html#L10), [home/_week.html:76](../app/frontend/templates/home/_week.html#L76), [progress/_focused.html:69](../app/frontend/templates/progress/_focused.html#L69), [progress/_history.html:67](../app/frontend/templates/progress/_history.html#L67), [sessions/list.html:70](../app/frontend/templates/sessions/list.html#L70)
+
+- [1-28](../app/frontend/templates/sessions/_row.html#L1-L28) #440 Session history link and date
+- [29-94](../app/frontend/templates/sessions/_row.html#L29-L94) #440 Workout name, status and totals
+
+### `templates/sessions/_set_comparison.html`
+
+Referenced by [sessions/active.html:317](../app/frontend/templates/sessions/active.html#L317)
+
+- [1-41](../app/frontend/templates/sessions/_set_comparison.html#L1-L41) #444 Previous Set comparison and suggestion
+
+### `templates/sessions/_visit.html`
+
+Referenced by [home/_training.html:30](../app/frontend/templates/home/_training.html#L30), [sessions/detail.html:182](../app/frontend/templates/sessions/detail.html#L182)
+
+- [1-13](../app/frontend/templates/sessions/_visit.html#L1-L13) #439 Paired visit handoff
+- [14-27](../app/frontend/templates/sessions/_visit.html#L14-L27) #439 Start or skip second Workout
+
+### `templates/sessions/active.html`
+
+Referenced by [routes/sessions.py:218](../app/routes/sessions.py#L218)
+
+- [1-22](../app/frontend/templates/sessions/active.html#L1-L22) #446 totals and Finish summary
+- [23-44](../app/frontend/templates/sessions/active.html#L23-L44) #443 Minimize and title
+- [45-59](../app/frontend/templates/sessions/active.html#L45-L59) #446 Finish launcher
+- [60-77](../app/frontend/templates/sessions/active.html#L60-L77) #443 Options and progress
+- [78-84](../app/frontend/templates/sessions/active.html#L78-L84) #443 Icon clones
+- [85-113](../app/frontend/templates/sessions/active.html#L85-L113) #446 All logged review and result rows
+- [114-169](../app/frontend/templates/sessions/active.html#L114-L169) #443 Exercise navigation and card
+- [170-190](../app/frontend/templates/sessions/active.html#L170-L190) #444 Resistance review
+- [191-249](../app/frontend/templates/sessions/active.html#L191-L249) #444 Edit resistance
+- [250-286](../app/frontend/templates/sessions/active.html#L250-L286) #444 Set sequence and selection
+- [287-331](../app/frontend/templates/sessions/active.html#L287-L331) #444 Set status and comparison
+- [332-405](../app/frontend/templates/sessions/active.html#L332-L405) #445 Hold timer, preparation, cues and target
+- [406-445](../app/frontend/templates/sessions/active.html#L406-L445) #444 Weight stepper
+- [446-476](../app/frontend/templates/sessions/active.html#L446-L476) #444 Reps or seconds stepper
+- [477-487](../app/frontend/templates/sessions/active.html#L477-L487) #444 Log or edit
+- [488-514](../app/frontend/templates/sessions/active.html#L488-L514) #444 Effort notes and RPE
+- [515-555](../app/frontend/templates/sessions/active.html#L515-L555) #444 Discomfort rating
+- [556-557](../app/frontend/templates/sessions/active.html#L556-L557) #443 Up next
+- [558-588](../app/frontend/templates/sessions/active.html#L558-L588) #446 Finish dialog, skipped and unsaved
+- [589-618](../app/frontend/templates/sessions/active.html#L589-L618) #446 Session notes and Finish confirmation
+- [619-639](../app/frontend/templates/sessions/active.html#L619-L639) #444 Saved bar and undo
+- [640-657](../app/frontend/templates/sessions/active.html#L640-L657) #444 Log action bar
+- [658-676](../app/frontend/templates/sessions/active.html#L658-L676) #443 Workout queue and order
+- [677-691](../app/frontend/templates/sessions/active.html#L677-L691) #443 Progress guide
+- [692-729](../app/frontend/templates/sessions/active.html#L692-L729) #445 Running timer finish decision
+- [730-742](../app/frontend/templates/sessions/active.html#L730-L742) #443 Sortable and Active Session initialization
+
+### `templates/sessions/detail.html`
+
+Referenced by [routes/sessions.py:218](../app/routes/sessions.py#L218)
+
+- [1-25](../app/frontend/templates/sessions/detail.html#L1-L25) #440 summary_stat
+- [26-53](../app/frontend/templates/sessions/detail.html#L26-L53) #440 Breadcrumb and return path
+- [54-102](../app/frontend/templates/sessions/detail.html#L54-L102) #440 History restoration
+- [103-126](../app/frontend/templates/sessions/detail.html#L103-L126) #440 Session title and date
+- [127-181](../app/frontend/templates/sessions/detail.html#L127-L181) #440 Strength and Cardio totals
+- [182-184](../app/frontend/templates/sessions/detail.html#L182-L184) #439 Paired visit
+- [185-221](../app/frontend/templates/sessions/detail.html#L185-L221) #440 Session summary and follow-up
+- [222-252](../app/frontend/templates/sessions/detail.html#L222-L252) #440 Next time summary and Review next targets
+- [253-259](../app/frontend/templates/sessions/detail.html#L253-L259) #440 Session notes
+- [260-289](../app/frontend/templates/sessions/detail.html#L260-L289) #440 Previous attempt comparison
+- [290-313](../app/frontend/templates/sessions/detail.html#L290-L313) #440 Result list and expand control
+- [314-466](../app/frontend/templates/sessions/detail.html#L314-L466) #440 Effort details and measurements
+- [467-525](../app/frontend/templates/sessions/detail.html#L467-L525) #440 Personal records and Progress links
+- [526-533](../app/frontend/templates/sessions/detail.html#L526-L533) #440 Delete trigger
+- [534-575](../app/frontend/templates/sessions/detail.html#L534-L575) #440 Delete confirmation dialog
+
+### `templates/sessions/list.html`
+
+Referenced by [routes/sessions.py:474](../app/routes/sessions.py#L474)
+
+- [1-19](../app/frontend/templates/sessions/list.html#L1-L19) #440 Sessions breadcrumb and heading
+- [20-50](../app/frontend/templates/sessions/list.html#L20-L50) #440 Search and filters
+- [51-59](../app/frontend/templates/sessions/list.html#L51-L59) #440 No matches and reset
+- [60-80](../app/frontend/templates/sessions/list.html#L60-L80) #440 Month groups and show more
+- [81-98](../app/frontend/templates/sessions/list.html#L81-L98) #440 Filter enhancement
+- [99-132](../app/frontend/templates/sessions/list.html#L99-L132) #440 Filtered month counts and no matches
+- [133-184](../app/frontend/templates/sessions/list.html#L133-L184) #440 Reset, reveal more, focus and history restoration
+- [185-207](../app/frontend/templates/sessions/list.html#L185-L207) #440 Empty state SVG and Go to Library
+
+### `templates/sessions/start_conflict.html`
+
+Referenced by [routes/sessions.py:121](../app/routes/sessions.py#L121)
+
+- [1-14](../app/frontend/templates/sessions/start_conflict.html#L1-L14) #443 Start conflict explanation
+- [15-31](../app/frontend/templates/sessions/start_conflict.html#L15-L31) #443 Resume attempt or return
+
+### `templates/settings.html`
+
+Referenced by [routes/settings.py:26](../app/routes/settings.py#L26)
+
+- [1-27](../app/frontend/templates/settings.html#L1-L27) #428 Settings breadcrumb, heading and notices
+- [28-56](../app/frontend/templates/settings.html#L28-L56) #428 Time zone selection, validation and save
+- [57-88](../app/frontend/templates/settings.html#L57-L88) #428 Weekly goal selection and save
+
+### `templates/workouts/_catalog_actions.html`
+
+Referenced by [workouts/publication.html:139](../app/frontend/templates/workouts/publication.html#L139)
+
+- [1-12](../app/frontend/templates/workouts/_catalog_actions.html#L1-L12) #430 Workout preview actions
+- [13-38](../app/frontend/templates/workouts/_catalog_actions.html#L13-L38) #430 Copy form
+- [39-78](../app/frontend/templates/workouts/_catalog_actions.html#L39-L78) #430 Destination Program and role
+- [79-109](../app/frontend/templates/workouts/_catalog_actions.html#L79-L109) #430 Add to Program and existing copies
+- [110-136](../app/frontend/templates/workouts/_catalog_actions.html#L110-L136) #430 Library and personal copy choices
+
+### `templates/workouts/_covers.html`
+
+Referenced by [programs/new.html:54](../app/frontend/templates/programs/new.html#L54), [workouts/_settings.html:21](../app/frontend/templates/workouts/_settings.html#L21), [workouts/new.html:55](../app/frontend/templates/workouts/new.html#L55)
+
+- [1-14](../app/frontend/templates/workouts/_covers.html#L1-L14) #434 Draft cover radio choices
+
+### `templates/workouts/_muscles.html`
+
+Referenced by [workouts/_summary.html:40](../app/frontend/templates/workouts/_summary.html#L40), [workouts/detail.html:640](../app/frontend/templates/workouts/detail.html#L640)
+
+- [1-30](../app/frontend/templates/workouts/_muscles.html#L1-L30) #437 Muscle map and details
+
+### `templates/workouts/_preview_muscles.html`
+
+Referenced by [programs/_preview_workouts.html:49](../app/frontend/templates/programs/_preview_workouts.html#L49), [workouts/publication.html:132](../app/frontend/templates/workouts/publication.html#L132)
+
+- [1-26](../app/frontend/templates/workouts/_preview_muscles.html#L1-L26) #430 Preview muscle groups and anatomy
+
+### `templates/workouts/_preview_position.html`
+
+Referenced by [programs/_preview_workouts.html:54](../app/frontend/templates/programs/_preview_workouts.html#L54), [workouts/_template.html:23](../app/frontend/templates/workouts/_template.html#L23), [workouts/publication.html:137](../app/frontend/templates/workouts/publication.html#L137), [workouts/publish_preview.html:37](../app/frontend/templates/workouts/publish_preview.html#L37)
+
+- [1-33](../app/frontend/templates/workouts/_preview_position.html#L1-L33) #430 Preview position and alternatives
+- [34-81](../app/frontend/templates/workouts/_preview_position.html#L34-L81) #430 Target disclosure and notes
+
+### `templates/workouts/_publication_info.html`
+
+Referenced by [workouts/_template.html:20](../app/frontend/templates/workouts/_template.html#L20), [workouts/publication.html:134](../app/frontend/templates/workouts/publication.html#L134), [workouts/publish_preview.html:33](../app/frontend/templates/workouts/publish_preview.html#L33)
+
+- [1-16](../app/frontend/templates/workouts/_publication_info.html#L1-L16) #431 Workout publication attribution
+
+### `templates/workouts/_reminder.html`
+
+Referenced by [workouts/_settings.html:6](../app/frontend/templates/workouts/_settings.html#L6)
+
+- [1-18](../app/frontend/templates/workouts/_reminder.html#L1-L18) #439 Reminder options disclosure
+- [19-68](../app/frontend/templates/workouts/_reminder.html#L19-L68) #439 Schedule mode
+- [69-104](../app/frontend/templates/workouts/_reminder.html#L69-L104) #439 Count or weekly recurrence
+- [105-141](../app/frontend/templates/workouts/_reminder.html#L105-L141) #439 Date and interval settings
+- [142-176](../app/frontend/templates/workouts/_reminder.html#L142-L176) #439 Save or disable
+- [177-200](../app/frontend/templates/workouts/_reminder.html#L177-L200) #439 Disable confirmation
+- [201-246](../app/frontend/templates/workouts/_reminder.html#L201-L246) #439 Open and update conditional fields
+
+### `templates/workouts/_role.html`
+
+Referenced by [workouts/_catalog_actions.html:49](../app/frontend/templates/workouts/_catalog_actions.html#L49), [workouts/new.html:166](../app/frontend/templates/workouts/new.html#L166)
+
+- [1-15](../app/frontend/templates/workouts/_role.html#L1-L15) #439 Regular or Supplementary choice
+
+### `templates/workouts/_settings.html`
+
+Referenced by [workouts/detail.html:259](../app/frontend/templates/workouts/detail.html#L259), [workouts/detail.html:655](../app/frontend/templates/workouts/detail.html#L655)
+
+- [1-15](../app/frontend/templates/workouts/_settings.html#L1-L15) #437 Workout settings disclosure
+- [16-74](../app/frontend/templates/workouts/_settings.html#L16-L74) #437 Edit metadata, role, notes and save
+
+### `templates/workouts/_summary.html`
+
+Referenced by [workouts/_template.html:3](../app/frontend/templates/workouts/_template.html#L3), [workouts/publish_preview.html:28](../app/frontend/templates/workouts/publish_preview.html#L28)
+
+- [1-42](../app/frontend/templates/workouts/_summary.html#L1-L42) #430 summary cover, title and facts
+
+### `templates/workouts/_targets.html`
+
+Referenced by [workouts/_preview_position.html:40](../app/frontend/templates/workouts/_preview_position.html#L40)
+
+- [1-13](../app/frontend/templates/workouts/_targets.html#L1-L13) #437 Strength and Cardio targets
+
+### `templates/workouts/_template.html`
+
+Referenced by [routes/workout.py:412](../app/routes/workout.py#L412)
+
+- [1-19](../app/frontend/templates/workouts/_template.html#L1-L19) #432 Workout template summary
+- [20-30](../app/frontend/templates/workouts/_template.html#L20-L30) #432 Publication and position preview
+- [31-37](../app/frontend/templates/workouts/_template.html#L31-L37) #432 Apply or cancel
+
+### `templates/workouts/detail.html`
+
+Referenced by [routes/workout.py:259](../app/routes/workout.py#L259)
+
+- [1-55](../app/frontend/templates/workouts/detail.html#L1-L55) #437 Library trail and title
+- [56-88](../app/frontend/templates/workouts/detail.html#L56-L88) #437 Start or restore
+- [89-139](../app/frontend/templates/workouts/detail.html#L89-L139) #437 Assign, Progress and management actions
+- [140-150](../app/frontend/templates/workouts/detail.html#L140-L150) #437 Add to Program dialog
+- [151-197](../app/frontend/templates/workouts/detail.html#L151-L197) #437 Destination and role
+- [198-241](../app/frontend/templates/workouts/detail.html#L198-L241) #437 Routine summary
+- [242-270](../app/frontend/templates/workouts/detail.html#L242-L270) #437 Exercise management action
+- [271-337](../app/frontend/templates/workouts/detail.html#L271-L337) #437 Position list
+- [338-449](../app/frontend/templates/workouts/detail.html#L338-L449) #437 Exercise details and targets
+- [450-503](../app/frontend/templates/workouts/detail.html#L450-L503) #437 Move arrows SVG
+- [504-521](../app/frontend/templates/workouts/detail.html#L504-L521) #437 Remove Exercise
+- [522-600](../app/frontend/templates/workouts/detail.html#L522-L600) #437 Revision and submit
+- [601-641](../app/frontend/templates/workouts/detail.html#L601-L641) #437 Alternative choices
+- [642-669](../app/frontend/templates/workouts/detail.html#L642-L669) #437 Reveal options
+- [670-706](../app/frontend/templates/workouts/detail.html#L670-L706) #437 New private Exercise form
+- [707-729](../app/frontend/templates/workouts/detail.html#L707-L729) #437 Private editor, cancel and timed Plank conversion
+- [730-751](../app/frontend/templates/workouts/detail.html#L730-L751) #437 Exercise search
+- [752-812](../app/frontend/templates/workouts/detail.html#L752-L812) #437 Add or clear selected Exercise
+- [813-891](../app/frontend/templates/workouts/detail.html#L813-L891) #437 Targets and measurements
+- [892-909](../app/frontend/templates/workouts/detail.html#L892-L909) #437 Rest seconds
+- [910-961](../app/frontend/templates/workouts/detail.html#L910-L961) #437 Cardio targets, notes and save
+- [962-1014](../app/frontend/templates/workouts/detail.html#L962-L1014) #437 Search state and keyboard controls
+- [1015-1033](../app/frontend/templates/workouts/detail.html#L1015-L1033) #437 Search debounce and No results
+- [1034-1058](../app/frontend/templates/workouts/detail.html#L1034-L1058) #437 Dynamic Exercise button, attribution or Private
+- [1059-1094](../app/frontend/templates/workouts/detail.html#L1059-L1094) #437 Equipment and type badges, selection and scroll
+- [1095-1145](../app/frontend/templates/workouts/detail.html#L1095-L1145) #437 Selected Exercise details
+- [1146-1164](../app/frontend/templates/workouts/detail.html#L1146-L1164) #437 Clear selection
+- [1165-1185](../app/frontend/templates/workouts/detail.html#L1165-L1185) #437 Remove and archive launchers
+- [1186-1202](../app/frontend/templates/workouts/detail.html#L1186-L1202) #437 Confirmations and preview host
+
+### `templates/workouts/discover.html`
+
+Referenced by [routes/workout_publication.py:260](../app/routes/workout_publication.py#L260)
+
+- [1-18](../app/frontend/templates/workouts/discover.html#L1-L18) #429 Discover Workouts source
+- [19-32](../app/frontend/templates/workouts/discover.html#L19-L32) #429 Equipment setup filter
+- [33-45](../app/frontend/templates/workouts/discover.html#L33-L45) #429 Workout cards and empty results
+
+### `templates/workouts/list.html`
+
+Referenced by [routes/workout.py:137](../app/routes/workout.py#L137)
+
+- [1-11](../app/frontend/templates/workouts/list.html#L1-L11) #429 Library Workouts header and search
+- [12-26](../app/frontend/templates/workouts/list.html#L12-L26) #429 Cards and empty state
+
+### `templates/workouts/new.html`
+
+Referenced by [routes/workout.py:496](../app/routes/workout.py#L496)
+
+- [1-26](../app/frontend/templates/workouts/new.html#L1-L26) #434 Editor breadcrumb and template
+- [27-56](../app/frontend/templates/workouts/new.html#L27-L56) #434 Form errors and cover
+- [57-97](../app/frontend/templates/workouts/new.html#L57-L97) #434 Metadata and role
+- [98-133](../app/frontend/templates/workouts/new.html#L98-L133) #426 Empty draft, collapse and add controls
+- [134-170](../app/frontend/templates/workouts/new.html#L134-L170) #434 Assignment and role
+- [171-208](../app/frontend/templates/workouts/new.html#L171-L208) #434 Details and recovery
+- [209-233](../app/frontend/templates/workouts/new.html#L209-L233) #426 Undo, cancel and save
+- [234-245](../app/frontend/templates/workouts/new.html#L234-L245) #432 Picker, art templates and preview hosts
+
+### `templates/workouts/next_targets.html`
+
+Referenced by [routes/workout.py:556](../app/routes/workout.py#L556)
+
+- [1-28](../app/frontend/templates/workouts/next_targets.html#L1-L28) #437 exercise_name and last_result
+- [29-48](../app/frontend/templates/workouts/next_targets.html#L29-L48) #437 Review disclosure
+- [49-66](../app/frontend/templates/workouts/next_targets.html#L49-L66) #437 Next targets partial and form
+- [67-97](../app/frontend/templates/workouts/next_targets.html#L67-L97) #437 Prescription and measurements
+- [98-165](../app/frontend/templates/workouts/next_targets.html#L98-L165) #437 Differences and target fields
+- [166-195](../app/frontend/templates/workouts/next_targets.html#L166-L195) #437 Edit or confirm
+
+### `templates/workouts/publication.html`
+
+Referenced by [routes/workout_publication.py:154](../app/routes/workout_publication.py#L154)
+
+- [1-37](../app/frontend/templates/workouts/publication.html#L1-L37) #430 Preview heading and breadcrumb
+- [38-100](../app/frontend/templates/workouts/publication.html#L38-L100) #430 Return to filtered catalog
+- [101-115](../app/frontend/templates/workouts/publication.html#L101-L115) #430 Bookmark
+- [116-136](../app/frontend/templates/workouts/publication.html#L116-L136) #430 Title, muscles and attribution
+- [137-146](../app/frontend/templates/workouts/publication.html#L137-L146) #430 Exercise list and catalog actions
+- [147-155](../app/frontend/templates/workouts/publication.html#L147-L155) #430 Personal copy
+- [156-180](../app/frontend/templates/workouts/publication.html#L156-L180) #430 Independent Session and close
+
+### `templates/workouts/publish.html`
+
+Referenced by [routes/workout_publication.py:54](../app/routes/workout_publication.py#L54)
+
+- [1-18](../app/frontend/templates/workouts/publish.html#L1-L18) #431 Publication trail and heading
+- [19-55](../app/frontend/templates/workouts/publish.html#L19-L55) #431 Author and publish preview form
+
+### `templates/workouts/publish_preview.html`
+
+Referenced by [routes/workout_publication.py:104](../app/routes/workout_publication.py#L104)
+
+- [1-28](../app/frontend/templates/workouts/publish_preview.html#L1-L28) #431 Publication review breadcrumb
+- [29-40](../app/frontend/templates/workouts/publish_preview.html#L29-L40) #431 Summary and positions
+- [41-74](../app/frontend/templates/workouts/publish_preview.html#L41-L74) #431 Review and consent form
+
+### `templates/workouts/published.html`
+
+Referenced by [routes/workout_publication.py:235](../app/routes/workout_publication.py#L235)
+
+- [1-38](../app/frontend/templates/workouts/published.html#L1-L38) #431 Published header and listing stats
+- [39-60](../app/frontend/templates/workouts/published.html#L39-L60) #431 Withdrawal, empty state and preview
+
+### `templates/workouts/review.html`
+
+Referenced by [routes/workout.py:347](../app/routes/workout.py#L347)
+
+- [1-12](../app/frontend/templates/workouts/review.html#L1-L12) #437 Library source changes heading
+- [13-79](../app/frontend/templates/workouts/review.html#L13-L79) #437 Copied and current revision comparison
+- [80-89](../app/frontend/templates/workouts/review.html#L80-L89) #437 Adopt or return
+
+### `templates/workouts/saved.html`
+
+Referenced by [routes/workout_publication.py:326](../app/routes/workout_publication.py#L326)
+
+- [1-12](../app/frontend/templates/workouts/saved.html#L1-L12) #430 Saved Workouts header and search
+- [13-40](../app/frontend/templates/workouts/saved.html#L13-L40) #430 Bookmark cards, empty state and preview

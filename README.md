@@ -1,5 +1,7 @@
 # Chan Flex
 
+Before changing UI, search the [component index](docs/ui.md) and follow the [contributor guide](docs/ui-guide.md).
+
 ## Set up the Linux server
 
 From Fish, run `make server-setup` as the account that owns Docker. Choose a

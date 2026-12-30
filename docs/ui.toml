@@ -1,0 +1,1376 @@
+[component.primary-action]
+purpose = "Emphasize the primary action · submit, save, follow a link or open a disclosure"
+scope = "Shared CSS · .btn-primary"
+status = "current"
+source = "base.css:153"
+inputs = "Native button, anchor or summary, visible label, optional SVG"
+variants = "Button, link or disclosure summary in [Create](../app/frontend/templates/components/create.html#L5) and [Exercise Progress](../app/frontend/templates/progress/_exercise.html#L228) with [hidden marker](../app/frontend/base.css#L939-L940)"
+states = "Rest, focus, hover, pressed, open or closed disclosure, disabled button, reduced motion"
+constraints = "Use native disabled on buttons only. Keep the label visible."
+example = "home/landing.html:16"
+verify = "e2e/test_ui_regressions.py::test_ui_screenshots_training"
+alternatives = "Secondary action .btn-ghost or .btn-ghost-accent (#425)"
+consumer = "btn-primary"
+
+[component.library-empty]
+purpose = "Explain an empty state and offer Discover or Clear search"
+scope = "Library collections · empty_library macro"
+status = "current"
+source = "components/collections.html:90"
+inputs = "Plural collection name, view, optional search term"
+variants = "No items or no matches"
+states = "Unfiltered, filtered with reset"
+constraints = "Pass Programs, Workouts or Exercises for the Discover URL."
+example = "workouts/saved.html:37"
+verify = "e2e/test_library_navigation.py::test_all_library_views_keep_search_and_fit"
+alternatives = "Discover reset (#429), draft empty state (#426), picker-row for selection"
+consumer = "empty_library("
+
+[component.picker-row]
+purpose = "Choose an ordered result in a search-and-select picker · dynamic result row"
+scope = "Program and Workout drafts · draftPicker"
+status = "current"
+source = "static/draft-picker.js:31"
+inputs = "kind, load, append, single. Loader supplies key, item, name, detail and image node per result."
+variants = "Single immediate selection or multiple ordered choices"
+states = "Searching, no matches, Show more, failure with Retry, selected ordinal (aria-pressed), deselected plus, disabled Add"
+constraints = "Use with components/draft_picker.html and stable keys across pages. Keep the image node unique per row."
+example = "static/workout-draft.js:237"
+verify = "e2e/test_workout_creation.py::test_ordered_exercise_picker"
+alternatives = "Template preview (#432), scalar input dialog (#427)"
+consumer = "draftPicker("
+
+[component.main-navigation]
+purpose = "Move between Dashboard, Library, Progress, Sessions and Discover"
+scope = "Signed-in shell · navigation macro"
+status = "current"
+source = "components/ui.html:2"
+inputs = "Lowercase active page key"
+variants = "Header or mobile bottom bar"
+states = "Current page, inactive, keyboard focus"
+constraints = "Keep Settings in the account menu."
+example = "base.html:40"
+verify = "e2e/test_access_and_dashboard.py::test_local_sign_in_sign_out_navigation_and_theme"
+alternatives = "Collection tabs (#429), account menu (#428)"
+consumer = "navigation("
+
+[dialog]
+purpose = "Ask for one value · simple single-line scalar entry"
+journey = "One dedicated production entry dialog. Library → Programs → open a non-archived Program on its ordinary Workouts view (also reachable from the training card) → Program settings → Recovery (No rest delay or rest days) → Rest between workouts."
+behavior = "After script activation the optional integer resets to saved or blank on open. Enter 0–999999 for the live return preview, then Save rest days, or dismiss with Close, Escape or outside click."
+source = ["programs/_preferences.html:83", "static/program-detail.js:12", "plans.css:236"]
+destination = "Migration #427 · proposed one-line input dialog owns shell, field, feedback, actions and focus. Keep preview and POST in Program settings (#436). No second dedicated text or number dialog found. Program editor Rest days is inline."
+verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_programs"
+
+[dialog.alternatives]
+"Single choice" = "Same Program → Equipment → Equipment setup → My setup → Save setup or Close. One scalar select with fixed options and coverage details (#436), a candidate select variant, no typed entry."
+"Date subform" = "Dashboard or Library → Current → due Supplementary Workout → Reminder options → Defer to a date → Defer reminder. One date in a menu alongside Tomorrow, Skip, Edit and Disable, inline without script (#439). Reuse date field #425."
+"Picker" = "Add Exercises or Workouts, template and Progress search-and-select pickers accept results, never the query (#432, #441)."
+"Notes" = "Program → Progression and Workout options → Workout notes use multiline entry (#436, #446)."
+"Decision" = "Delete session, discard Workout or complete Run need confirmation only (#440, #446, #436)."
+"Group" = "Account and training preferences, weekly schedule, Add to program, embedded editors and Custom dates (From and Through) are multi-field forms. Next targets and result corrections can include multiple measurements and notes even if collapsed."
+
+[ledger."templates/_account.html"]
+"1-5" = "#428 Time zone and Settings"
+"6-23" = "#428 Saved Programs link and training summary"
+"24-34" = "#428 Theme switch"
+"35-40" = "#428 Sign out"
+"41-49" = "#428 Account sheet heading and dismiss"
+"50-96" = "#428 Weekly goal, weight step and Hold preferences"
+"97-113" = "#428 Validation and save feedback"
+
+[ledger."templates/_hold_preferences.html"]
+"1-34" = "#428 Hold preparation and cue inputs"
+"35-39" = "#428 Save preferences"
+
+[ledger."templates/_strength.html"]
+"1-7" = "#437 target_label reps or duration"
+
+[ledger."templates/_weight_step.html"]
+"1-20" = "#428 Weight increment choices"
+"21-25" = "#428 Save step"
+
+[ledger."templates/base.html"]
+"1-31" = "#424 Theme initialization, fonts, favicon and viewport"
+"32-37" = "#428 Skip to main content and live preference toast"
+"38-39" = "#428 Brand"
+"40-40" = "@main-navigation"
+"41-54" = "#428 Signed-in theme switch"
+"55-75" = "#428 Account menu disclosure"
+"76-84" = "#428 Sign in"
+"85-88" = "#430 Library return metadata"
+"89-102" = "#443 Session sheet and close"
+"103-115" = "#438 Resume and availability guards"
+"116-148" = "#428 Theme toggle and accessible action label"
+
+[ledger."templates/error.html"]
+"1-25" = "#428 Error status, title and explanation"
+"26-31" = "#428 Recovery destination"
+"32-38" = "#428 Protected 401/403 sign in and home"
+"39-49" = "#428 Missing 404 Back and Browse Exercises"
+"50-62" = "#428 Other failures Back and home"
+
+[ledger."templates/settings.html"]
+"1-27" = "#428 Settings breadcrumb, heading and notices"
+"28-56" = "#428 Time zone selection, validation and save"
+"57-88" = "#428 Weekly goal selection and save"
+
+[ledger."templates/components/anatomy_card.html"]
+"1-8" = "#424 Anatomy legend and muscle illustration"
+
+[ledger."templates/components/anatomy_map.html"]
+"1-23" = "#424 Muscle legend and role colors"
+"24-162" = "#424 Front and rear SVG regions from anatomy.svg"
+
+[ledger."templates/components/catalog_card.html"]
+"1-6" = "#429 catalog_cover image fallback"
+"7-18" = "#429 exercise_art"
+"19-30" = "#429 exercise_focus"
+"31-37" = "#429 exercise_facts"
+"38-41" = "#429 program_goals"
+"42-69" = "#429 program_facts"
+"70-86" = "#429 workout_label"
+"87-93" = "#429 workout_summary"
+"94-130" = "#429 tile launch and attribution"
+"131-147" = "#431 published_tile management destination"
+"148-169" = "#429 card preview link"
+"170-186" = "#430 remove_bookmark"
+
+[ledger."templates/components/choice_sheet.html"]
+"1-9" = "#425 sheet_heading with close"
+"10-28" = "#425 confirm_action cancel and submit"
+"29-37" = "#439 reminder_dialog"
+"38-68" = "#439 enhance_reminders moves disclosure controls into modal"
+
+[ledger."templates/components/collections.html"]
+"1-29" = "#429 tabs underline or segmented, active scroll"
+"30-40" = "#429 detail_heading preview variant"
+"41-48" = "#429 library_breadcrumb"
+"49-63" = "#429 plan_breadcrumb archived parent"
+"64-74" = "#429 creation_action"
+"75-89" = "#429 discover heading and collection tabs"
+"90-111" = "@library-empty"
+"112-136" = "#429 results count and Grid or List toggle"
+"137-162" = "#429 library_search preserved parameters and reset"
+
+[ledger."templates/components/create.html"]
+"1-25" = "#438 create_menu trigger"
+"26-60" = "#438 New Program, Workout or Exercise choice sheet and dismissal"
+
+[ledger."templates/components/discovery.html"]
+"1-18" = "#429 Discover heading and preserved destination"
+"19-43" = "#429 Search and filter count trigger"
+"44-77" = "#429 Filter dialog, clear all and draft count"
+"78-95" = "#429 Exercise type or source scopes"
+"96-104" = "#429 Filter chips and clear"
+"105-131" = "#429 Results and empty state"
+
+[ledger."templates/components/draft_actions.html"]
+"1-11" = "#426 Sticky draft footer and ResizeObserver safe area"
+
+[ledger."templates/components/draft_picker.html"]
+"1-16" = "#432 Ordered picker heading and cancel"
+"17-28" = "#432 Source and search"
+"29-38" = "#432 Exercise scope tabs and private creation"
+"39-48" = "#432 Plus badge, results container and disabled selection action"
+
+[ledger."templates/components/icon.html"]
+"1-55" = "#424 Named SVG path library"
+"56-71" = "#424 icon size and decorative rendering"
+
+[ledger."templates/components/preview.html"]
+"1-2" = "#430 Preview modal host"
+
+[ledger."templates/components/publication.html"]
+"1-16" = "#431 heading"
+"17-25" = "#431 actions cancel and submit"
+"26-63" = "#431 report revision form and reported status"
+
+[ledger."templates/components/resume.html"]
+"1-10" = "#438 elapsed time"
+"11-25" = "#438 links to active attempts"
+"26-52" = "#438 availability guard dialog"
+"53-86" = "#438 timer clock updates"
+
+[ledger."templates/components/template_picker.html"]
+"1-38" = "#432 Template result with author and metrics"
+"39-59" = "#432 Picker heading and cancel"
+"60-85" = "#432 Template search and scope"
+"86-111" = "#432 Results and preview choices"
+
+[ledger."templates/components/ui.html"]
+"1-1" = "#428 Navigation glyph import"
+"2-14" = "@main-navigation"
+"15-49" = "#428 summary count or description and inline SVG"
+"50-61" = "#425 checkbox_option checked or unchecked"
+
+[ledger."templates/home/_arrange.html"]
+"1-20" = "#439 Pair Workouts dialog and dismiss"
+"21-59" = "#439 Order, omit and submit choices"
+"60-97" = "#439 Duration and order preview"
+"98-128" = "#439 Choose start action and open dialog"
+
+[ledger."templates/home/_program.html"]
+"1-29" = "#438 Program summary and Run"
+"30-69" = "#438 Recommended Workout and progress link"
+"70-109" = "#438 Other Workouts disclosure"
+"110-116" = "#439 Schedule launcher"
+
+[ledger."templates/home/_recent.html"]
+"1-17" = "#438 Recent Session links"
+
+[ledger."templates/home/_reminders.html"]
+"1-7" = "#439 action_label icon and hint"
+"8-39" = "#439 reminders due, upcoming or on demand with workload"
+"40-49" = "#439 Start Supplementary"
+"50-68" = "#439 Edit or options disclosure"
+"69-100" = "#439 Tomorrow, skip, edit and disable"
+"101-132" = "#439 Defer to a date"
+"133-159" = "#439 Due count and upcoming list"
+"160-171" = "#439 On demand and enhancement"
+
+[ledger."templates/home/_rest.html"]
+"1-19" = "#438 Rest delay and next training date"
+
+[ledger."templates/home/_schedule.html"]
+"1-19" = "#439 Weekly schedule dialog"
+"20-40" = "#439 Daily assignments"
+"41-65" = "#439 Reset, save or remove schedule"
+
+[ledger."templates/home/_training.html"]
+"1-31" = "#438 Active attempts, saved effort count and Resume"
+"32-55" = "#438 Followed Programs heading and Discover link"
+"56-97" = "#438 Recommendation card, completed today, rotation and Program options"
+"98-117" = "#438 Choose a program empty state and Create"
+"118-122" = "#439 Supplementary reminder and pairing hosts"
+"123-137" = "#439 Schedule interaction"
+
+[ledger."templates/home/_week.html"]
+"1-42" = "#438 Weekly goal ring SVG and edit"
+"43-58" = "#438 Day selector"
+"59-110" = "#438 Day history and scheduled Workout dialog"
+"111-149" = "#438 Selected day open and close"
+
+[ledger."templates/home/_workout_row.html"]
+"1-73" = "#438 Workout name, targets and completion state"
+"74-88" = "#438 Start next Workout"
+"89-103" = "#439 Pair Workouts trigger"
+"104-128" = "#439 Alternate start submission"
+
+[ledger."templates/home/dashboard.html"]
+"1-17" = "#438 Dashboard breadcrumb and Create"
+"18-27" = "#438 Library counters"
+"28-31" = "#438 Training and recent activity"
+"32-76" = "#438 Weekly goal and Progress shortcuts"
+"77-99" = "#438 Discover shortcuts"
+
+[ledger."templates/home/landing.html"]
+"1-13" = "#428 Signed-out hero and tagline"
+"14-21" = "#428 Google sign in"
+"22-27" = "#428 Benefits grid"
+
+[ledger."templates/exercises/_filters.html"]
+"1-29" = "#429 Source and type filters"
+"30-65" = "#429 Equipment and muscle"
+"66-108" = "#429 Category and strength filters"
+"109-152" = "#429 Isometric and activity filters"
+
+[ledger."templates/exercises/_management.html"]
+"1-37" = "#437 Edit private Exercise"
+"38-74" = "#437 Equipment and requirements error"
+"75-107" = "#431 Publication status and management"
+"108-126" = "#431 Public display name and submission"
+
+[ledger."templates/exercises/_navigation.html"]
+"1-22" = "#429 Exercise breadcrumb and destination"
+
+[ledger."templates/exercises/_pagination.html"]
+"1-29" = "#429 Exercise page links with preserved search"
+
+[ledger."templates/exercises/_picker.html"]
+"1-7" = "#433 Private editor dialog host"
+"8-43" = "#433 HTML response and script activation"
+"44-66" = "#433 Completion and selection"
+
+[ledger."templates/exercises/_release.html"]
+"1-40" = "#431 Exercise publication review and attribution"
+"41-60" = "#431 Muscle and instruction details"
+
+[ledger."templates/exercises/_requirements.html"]
+"1-24" = "#433 Equipment requirement choices"
+"25-93" = "#433 Live requirement summary"
+
+[ledger."templates/exercises/_selected.html"]
+"1-7" = "#433 Created Exercise selection response"
+"8-20" = "#433 Return selection to draft"
+
+[ledger."templates/exercises/_source.html"]
+"1-11" = "#437 exercise_label and private_label"
+"12-31" = "#437 reviewed_details"
+"32-45" = "#437 exercise_link"
+"46-50" = "#437 session_exercise_link"
+
+[ledger."templates/exercises/collection.html"]
+"1-14" = "#429 Exercise collection header and search"
+"15-48" = "#431 Published or Saved card management"
+"49-54" = "#429 Empty state and preview host"
+
+[ledger."templates/exercises/detail.html"]
+"1-42" = "#430 Exercise breadcrumb and preview header"
+"43-69" = "#430 Close and summary"
+"70-98" = "#437 Anatomy and Exercise facts"
+"99-156" = "#430 Bookmark and reporting"
+"157-186" = "#437 Instructions and management"
+"187-208" = "#437 Personal tracking, archive or restore"
+"209-218" = "#437 Archive confirmation"
+"219-254" = "#430 Add, select and close"
+
+[ledger."templates/exercises/discover.html"]
+"1-6" = "#429 Discover Exercises header and filters"
+"7-11" = "#429 Catalog Exercise cards"
+"12-22" = "#429 Pagination and Add Exercise empty state"
+
+[ledger."templates/exercises/list.html"]
+"1-17" = "#429 Library Exercises navigation and search"
+"18-34" = "#429 Personal cards"
+"35-39" = "#429 Pagination and empty state"
+
+[ledger."templates/exercises/new.html"]
+"1-28" = "#433 Standalone or embedded heading, errors and exit"
+"29-59" = "#433 Live Exercise preview"
+"60-86" = "#433 Name"
+"87-135" = "#433 Track by type and strength unit"
+"136-194" = "#433 Activity and equipment"
+"195-249" = "#433 Category and measurements"
+"250-277" = "#433 Requirements disclosure"
+"278-349" = "#433 Muscle role assignment and legend"
+"350-392" = "#433 Description, instructions and video"
+"393-419" = "#433 Cancel and save actions"
+"420-444" = "#433 Cancel embedded editor"
+"445-478" = "#433 Conditional field availability"
+"479-532" = "#433 Dynamic body regions"
+
+[ledger."templates/exercises/publish.html"]
+"1-9" = "#431 Exercise publication review"
+"10-28" = "#431 Confirm and return"
+
+[ledger."templates/programs/_catalog_cards.html"]
+"1-16" = "#429 Catalog tile and bookmark actions"
+
+[ledger."templates/programs/_equipment.html"]
+"1-12" = "#436 Equipment setup selector"
+"13-37" = "#436 Coverage meter and empty state"
+"38-53" = "#436 Missing equipment"
+"54-75" = "#436 Preselected alternatives"
+"76-96" = "#436 Included inventory and save"
+
+[ledger."templates/programs/_facts.html"]
+"1-25" = "#429 Program facts and workload"
+
+[ledger."templates/programs/_follow_actions.html"]
+"1-25" = "#436 Follow eligibility and action"
+"26-27" = "#436 Preview dismissal"
+
+[ledger."templates/programs/_navigation.html"]
+"1-13" = "#429 Library breadcrumb and creation action"
+"14-24" = "#429 Collection and view tabs"
+
+[ledger."templates/programs/_official_attribution.html"]
+"1-6" = "#431 Official author credit, no direct caller found"
+
+[ledger."templates/programs/_pause.html"]
+"1-18" = "#436 Pause or resume Program"
+
+[ledger."templates/programs/_preferences.html"]
+"1-19" = "#436 Preference dialog shell and Close"
+"20-57" = "#439 Weekly schedule and completed days"
+"58-82" = "#436 Recovery, Equipment and Progression launchers"
+"83-99" = "#427 Rest between workouts scalar input dialog"
+"100-108" = "@rest-preview"
+"109-113" = "#427 Save rest days"
+"114-135" = "#436 Multiline progression notes"
+"136-139" = "#436 Equipment choice dialog"
+
+[ledger."templates/programs/_preview_summary.html"]
+"1-24" = "#430 Program preview title and facts"
+"25-41" = "#430 Rest days and goals"
+
+[ledger."templates/programs/_preview_workouts.html"]
+"1-16" = "#430 Preview Workout sequence and week groups"
+"17-60" = "#430 Expand Workout, targets, muscles and positions"
+
+[ledger."templates/programs/_revision_changes.html"]
+"1-7" = "#431 Revision change list"
+
+[ledger."templates/programs/_routine_selection.html"]
+"1-60" = "#436 Routine intensity and first Workout choices"
+
+[ledger."templates/programs/_run.html"]
+"1-32" = "#436 Program Run state"
+"33-49" = "#436 Start and pause actions"
+
+[ledger."templates/programs/_runs.html"]
+"1-50" = "#436 Run history dialog"
+"51-70" = "#436 Stop and complete triggers"
+"71-84" = "#436 Run submission"
+"85-105" = "#436 Stop, complete and archive confirmations"
+
+[ledger."templates/programs/_save_action.html"]
+"1-16" = "#430 Toggle Program bookmark"
+
+[ledger."templates/programs/_setup.html"]
+"1-17" = "#436 Setup selector and no preference"
+"18-23" = "#436 Preselection hint"
+
+[ledger."templates/programs/_setup_inventories.html"]
+"1-15" = "#436 Setup contents disclosure"
+
+[ledger."templates/programs/_snapshot_rest_days.html"]
+"1-3" = "#431 Published rest days including zero"
+
+[ledger."templates/programs/_template.html"]
+"1-25" = "#432 Program template title and summary"
+"26-38" = "#432 Preview contents"
+"39-45" = "#432 Apply or cancel"
+
+[ledger."templates/programs/_totals.html"]
+"1-26" = "#436 Program totals and workload labels, no direct caller found"
+
+[ledger."templates/programs/current.html"]
+"1-5" = "#429 Current navigation"
+"6-7" = "#438 Shared training suggestions"
+
+[ledger."templates/programs/detail.html"]
+"1-28" = "#436 Library trail and Program status"
+"29-55" = "#436 Program title and Progress"
+"56-71" = "#436 Pause and Run actions"
+"72-99" = "#436 Restore or edit availability"
+"100-118" = "#436 Run history, progression and preferences"
+"119-135" = "#436 Workout section actions"
+"136-186" = "#436 Workout sequence and Supplementary divider"
+"187-227" = "#436 Placement summary and reminder"
+"228-256" = "#436 Start Workout"
+"257-287" = "#436 Archive expansion and management"
+
+[ledger."templates/programs/discover.html"]
+"1-6" = "#429 Program catalog heading"
+"7-34" = "#429 multi_filter disclosure"
+"35-45" = "#429 Training and equipment filters"
+"46-55" = "#429 Cards and empty results"
+
+[ledger."templates/programs/list.html"]
+"1-15" = "#429 Program Library navigation and search"
+"16-50" = "#429 Program sections"
+"51-67" = "#429 Cards and empty state"
+
+[ledger."templates/programs/new.html"]
+"1-19" = "#435 Editor breadcrumb and template trigger"
+"20-55" = "#435 Draft identity, errors and cover"
+"56-111" = "#435 Program metadata and goals"
+"112-139" = "#426 Workout placements, empty state and add controls"
+"140-201" = "#435 Rest days and progression"
+"202-216" = "#435 Schedule assignments"
+"217-240" = "#426 Cancel and save draft"
+"241-275" = "#435 Placement template and edit"
+"276-303" = "#435 Reorder and remove"
+"304-309" = "#432 Nested editor and picker"
+"310-347" = "#432 Workout option and template data"
+
+[ledger."templates/programs/preview.html"]
+"1-44" = "#430 Preview close, breadcrumb and title"
+"45-69" = "#431 Revision comparison"
+"70-75" = "#436 Setup and routine choices"
+"76-103" = "#431 Review and revision action"
+"104-118" = "#430 Workouts and progression"
+"119-122" = "#436 Follow actions"
+
+[ledger."templates/programs/private_exercises.html"]
+"1-17" = "#431 Private Exercise review trail"
+"18-62" = "#431 Publish together author and consent"
+"63-89" = "#431 Replacement options"
+
+[ledger."templates/programs/publish.html"]
+"1-36" = "#431 Publication navigation and guidance"
+"37-67" = "#431 Snapshot and progression"
+"68-90" = "#431 Author form"
+"91-112" = "#431 Review and consent"
+"113-179" = "#431 Publication options and submit"
+
+[ledger."templates/programs/published.html"]
+"1-35" = "#431 Published navigation and listing stats"
+"36-54" = "#431 Withdraw or republish"
+"55-58" = "#431 Empty state and preview"
+
+[ledger."templates/programs/restart.html"]
+"1-23" = "#436 Restart heading and Run consequences"
+"24-46" = "#431 Revision review"
+"47-84" = "#436 Restart options"
+"85-109" = "#436 Workout choices"
+"110-125" = "#436 Confirm restart or cancel"
+
+[ledger."templates/programs/saved.html"]
+"1-15" = "#429 Saved search, cards and empty state"
+"16-44" = "#430 Bookmark state and removal"
+"45-46" = "#430 Preview host"
+
+[ledger."templates/progress/_attempt.html"]
+"1-20" = "#442 Selected attempt summary and close"
+"21-37" = "#442 Previous and next attempt"
+
+[ledger."templates/progress/_attempt_script.html"]
+"1-23" = "#442 Attempt targets and URL"
+"24-47" = "#442 Reveal and focus attempt"
+"48-104" = "#442 Select point, step or dismiss"
+
+[ledger."templates/progress/_calendar.html"]
+"1-24" = "#441 Activity heading and table trigger"
+"25-42" = "#441 Intensity legend"
+"43-116" = "#441 SVG day tiles and selected day"
+"117-159" = "#441 Activity by day table dialog"
+
+[ledger."templates/progress/_controls.html"]
+"1-33" = "#441 switches and measures"
+"34-66" = "#441 picture and description"
+"67-84" = "#441 picker opener"
+"85-120" = "#441 Search-and-select results dialog"
+"121-147" = "#441 filter_button and dialog_heading"
+"148-180" = "#441 range_fields and custom_dates"
+"181-211" = "#442 title_picker and chart measure dialog"
+"212-236" = "#442 table_link and trend_heading"
+"237-274" = "#442 gradient, attempt_target and series"
+"275-296" = "#442 empty_results fallback"
+
+[ledger."templates/progress/_controls_script.html"]
+"1-25" = "#441 Custom date range dialog"
+"26-83" = "#441 Filter navigation and restoration"
+"84-192" = "#441 Selection, search and focus handling"
+"193-343" = "#442 Responsive plot labels and scale"
+
+[ledger."templates/progress/_dates.html"]
+"1-17" = "#442 session_dates links"
+
+[ledger."templates/progress/_efforts.html"]
+"1-34" = "#442 awards record badges"
+"35-43" = "#442 annotations"
+"44-62" = "#442 cardio measurements"
+"63-94" = "#442 strength sets"
+
+[ledger."templates/progress/_exercise.html"]
+"1-20" = "#442 exercise_value and hold_metrics"
+"21-47" = "#442 marker and record SVG"
+"48-81" = "#441 Exercise progress partial and filters"
+"82-152" = "#441 Search results and chart measures"
+"153-196" = "#441 Apply filters and selection"
+"197-212" = "#442 Empty state"
+"213-251" = "#442 Hold review details"
+"252-280" = "#442 Metric cards"
+"281-378" = "#442 Exercise plot and interactive SVG points"
+"379-390" = "#442 Records, history and attempt"
+"391-495" = "#442 Recorded effort table"
+"496-506" = "#442 Empty results and controls"
+
+[ledger."templates/progress/_focused.html"]
+"1-30" = "#441 step between days"
+"31-73" = "#441 Selected day summary and close"
+"74-83" = "#441 Restore focus"
+
+[ledger."templates/progress/_frequency_chart.html"]
+"1-31" = "#442 selection_gradient and target"
+"32-53" = "#442 guides"
+"54-73" = "#442 bar"
+"74-91" = "#442 date_label"
+
+[ledger."templates/progress/_header.html"]
+"1-24" = "#441 HTMX and Progress breadcrumb"
+"25-40" = "#441 Tabs and history handling"
+"41-62" = "#441 syncProgressHistory"
+
+[ledger."templates/progress/_highlights.html"]
+"1-41" = "#442 award summary"
+"42-73" = "#442 Recent performance and records"
+"74-94" = "#442 Personal record dialog"
+
+[ledger."templates/progress/_history.html"]
+"1-44" = "#442 set_summary and row"
+"45-58" = "#442 Recent sessions"
+"59-80" = "#442 Session history dialog and other measurements"
+
+[ledger."templates/progress/_metrics.html"]
+"1-38" = "#442 glyph, count and value_text"
+"39-65" = "#442 sparkline SVG"
+"66-111" = "#442 card and measure selection"
+"112-135" = "#442 overview_cards, dates and comparison"
+
+[ledger."templates/progress/_overview.html"]
+"1-51" = "#441 Overview partial and period form"
+"52-116" = "#442 Trend chart and SVG selection"
+"117-153" = "#442 Trend table"
+"154-166" = "#442 Empty state and highlights"
+"167-169" = "#441 Focused day and calendar"
+"170-176" = "#441 Cardio summary"
+
+[ledger."templates/progress/_plan_chart.html"]
+"1-12" = "#442 Prescription change hint, point selection and volume help"
+
+[ledger."templates/progress/_plan_totals.html"]
+"1-14" = "#442 Plan totals"
+"15-26" = "#442 Other measurements"
+
+[ledger."templates/progress/_programs.html"]
+"1-26" = "#442 point_text weekly totals"
+"27-125" = "#441 Program partial and filter choices"
+"126-140" = "#442 Empty states"
+"141-184" = "#442 Program totals and weekly plot"
+"185-202" = "#442 Interactive week points"
+"203-207" = "#442 Highlights and history"
+"208-260" = "#442 Training weeks table"
+
+[ledger."templates/progress/_record.html"]
+"1-8" = "#442 summary of record"
+
+[ledger."templates/progress/_return_to.html"]
+"1-7" = "#441 Return destination"
+
+[ledger."templates/progress/_tabs.html"]
+"1-10" = "#441 Progress tab links"
+
+[ledger."templates/progress/_workouts.html"]
+"1-65" = "#441 Workout partial and filters"
+"66-78" = "#442 Empty state"
+"79-113" = "#442 Totals and attempt plot"
+"114-154" = "#442 SVG attempt targets"
+"155-166" = "#442 Highlights and history"
+"167-238" = "#442 Session history table"
+"239-280" = "#442 Prescription changes and fallback"
+
+[ledger."templates/progress/exercises.html"]
+"1-5" = "#441 Exercises header"
+"6-7" = "#442 Exercise partial host"
+
+[ledger."templates/progress/overview.html"]
+"1-5" = "#441 Overview header"
+"6-11" = "#441 Program or overview partial host"
+
+[ledger."templates/progress/workouts.html"]
+"1-4" = "#441 Workouts header"
+"5-6" = "#442 Workout partial host"
+
+[ledger."templates/sessions/_cardio.html"]
+"1-56" = "#445 measurements and actual_field duration inputs"
+"57-66" = "#445 targets"
+"67-103" = "#445 active actuals and edit"
+"104-111" = "#445 Saved measurements"
+"112-156" = "#445 Start, pause, adjust and reset timer"
+"157-188" = "#445 Time target and actuals form"
+"189-229" = "#445 Notes and log"
+"230-245" = "#445 Read-only result"
+
+[ledger."templates/sessions/_exercise.html"]
+"1-14" = "#443 art and anatomy"
+"15-86" = "#443 choices_form switch controls"
+"87-114" = "#443 heading and close"
+"115-135" = "#443 Choice trigger and guide"
+"136-154" = "#443 Switch dialog"
+"155-197" = "#443 Instructions dialog and anatomy"
+"198-225" = "#443 Bookmark"
+"226-269" = "#443 Equipment, instructions and dismiss"
+
+[ledger."templates/sessions/_options.html"]
+"1-15" = "#443 heading and option row"
+"16-23" = "#443 Exercise order dialog"
+"24-38" = "#443 Workout options and progression"
+"39-63" = "#443 Options launchers and theme"
+"64-72" = "#444 Training preferences"
+"73-96" = "#446 Discard confirmation"
+"97-117" = "#444 Result review, correction, discomfort and error"
+"118-125" = "#444 Result line template"
+
+[ledger."templates/sessions/_row.html"]
+"1-28" = "#440 Session history link and date"
+"29-94" = "#440 Workout name, status and totals"
+
+[ledger."templates/sessions/_set_comparison.html"]
+"1-41" = "#444 Previous Set comparison and suggestion"
+
+[ledger."templates/sessions/_visit.html"]
+"1-13" = "#439 Paired visit handoff"
+"14-27" = "#439 Start or skip second Workout"
+
+[ledger."templates/sessions/active.html"]
+"1-22" = "#446 totals and Finish summary"
+"23-44" = "#443 Minimize and title"
+"45-59" = "#446 Finish launcher"
+"60-77" = "#443 Options and progress"
+"78-84" = "#443 Icon clones"
+"85-113" = "#446 All logged review and result rows"
+"114-169" = "#443 Exercise navigation and card"
+"170-190" = "#444 Resistance review"
+"191-249" = "#444 Edit resistance"
+"250-286" = "#444 Set sequence and selection"
+"287-331" = "#444 Set status and comparison"
+"332-405" = "#445 Hold timer, preparation, cues and target"
+"406-445" = "#444 Weight stepper"
+"446-476" = "#444 Reps or seconds stepper"
+"477-487" = "#444 Log or edit"
+"488-514" = "#444 Effort notes and RPE"
+"515-555" = "#444 Discomfort rating"
+"556-557" = "#443 Up next"
+"558-588" = "#446 Finish dialog, skipped and unsaved"
+"589-618" = "#446 Session notes and Finish confirmation"
+"619-639" = "#444 Saved bar and undo"
+"640-657" = "#444 Log action bar"
+"658-676" = "#443 Workout queue and order"
+"677-691" = "#443 Progress guide"
+"692-729" = "#445 Running timer finish decision"
+"730-742" = "#443 Sortable and Active Session initialization"
+
+[ledger."templates/sessions/detail.html"]
+"1-25" = "#440 summary_stat"
+"26-53" = "#440 Breadcrumb and return path"
+"54-102" = "#440 History restoration"
+"103-126" = "#440 Session title and date"
+"127-181" = "#440 Strength and Cardio totals"
+"182-184" = "#439 Paired visit"
+"185-221" = "#440 Session summary and follow-up"
+"222-252" = "#440 Next time summary and Review next targets"
+"253-259" = "#440 Session notes"
+"260-289" = "#440 Previous attempt comparison"
+"290-313" = "#440 Result list and expand control"
+"314-466" = "#440 Effort details and measurements"
+"467-525" = "#440 Personal records and Progress links"
+"526-533" = "#440 Delete trigger"
+"534-575" = "#440 Delete confirmation dialog"
+
+[ledger."templates/sessions/list.html"]
+"1-19" = "#440 Sessions breadcrumb and heading"
+"20-50" = "#440 Search and filters"
+"51-59" = "#440 No matches and reset"
+"60-80" = "#440 Month groups and show more"
+"81-98" = "#440 Filter enhancement"
+"99-132" = "#440 Filtered month counts and no matches"
+"133-184" = "#440 Reset, reveal more, focus and history restoration"
+"185-207" = "#440 Empty state SVG and Go to Library"
+
+[ledger."templates/sessions/start_conflict.html"]
+"1-14" = "#443 Start conflict explanation"
+"15-31" = "#443 Resume attempt or return"
+
+[ledger."templates/workouts/_catalog_actions.html"]
+"1-12" = "#430 Workout preview actions"
+"13-38" = "#430 Copy form"
+"39-78" = "#430 Destination Program and role"
+"79-109" = "#430 Add to Program and existing copies"
+"110-136" = "#430 Library and personal copy choices"
+
+[ledger."templates/workouts/_covers.html"]
+"1-14" = "#434 Draft cover radio choices"
+
+[ledger."templates/workouts/_muscles.html"]
+"1-30" = "#437 Muscle map and details"
+
+[ledger."templates/workouts/_preview_muscles.html"]
+"1-26" = "#430 Preview muscle groups and anatomy"
+
+[ledger."templates/workouts/_preview_position.html"]
+"1-33" = "#430 Preview position and alternatives"
+"34-81" = "#430 Target disclosure and notes"
+
+[ledger."templates/workouts/_publication_info.html"]
+"1-16" = "#431 Workout publication attribution"
+
+[ledger."templates/workouts/_reminder.html"]
+"1-18" = "#439 Reminder options disclosure"
+"19-68" = "#439 Schedule mode"
+"69-104" = "#439 Count or weekly recurrence"
+"105-141" = "#439 Date and interval settings"
+"142-176" = "#439 Save or disable"
+"177-200" = "#439 Disable confirmation"
+"201-246" = "#439 Open and update conditional fields"
+
+[ledger."templates/workouts/_role.html"]
+"1-15" = "#439 Regular or Supplementary choice"
+
+[ledger."templates/workouts/_settings.html"]
+"1-15" = "#437 Workout settings disclosure"
+"16-74" = "#437 Edit metadata, role, notes and save"
+
+[ledger."templates/workouts/_summary.html"]
+"1-42" = "#430 summary cover, title and facts"
+
+[ledger."templates/workouts/_targets.html"]
+"1-13" = "#437 Strength and Cardio targets"
+
+[ledger."templates/workouts/_template.html"]
+"1-19" = "#432 Workout template summary"
+"20-30" = "#432 Publication and position preview"
+"31-37" = "#432 Apply or cancel"
+
+[ledger."templates/workouts/detail.html"]
+"1-55" = "#437 Library trail and title"
+"56-88" = "#437 Start or restore"
+"89-139" = "#437 Assign, Progress and management actions"
+"140-150" = "#437 Add to Program dialog"
+"151-197" = "#437 Destination and role"
+"198-241" = "#437 Routine summary"
+"242-270" = "#437 Exercise management action"
+"271-337" = "#437 Position list"
+"338-449" = "#437 Exercise details and targets"
+"450-503" = "#437 Move arrows SVG"
+"504-521" = "#437 Remove Exercise"
+"522-600" = "#437 Revision and submit"
+"601-641" = "#437 Alternative choices"
+"642-669" = "#437 Reveal options"
+"670-706" = "#437 New private Exercise form"
+"707-729" = "#437 Private editor, cancel and timed Plank conversion"
+"730-751" = "#437 Exercise search"
+"752-812" = "#437 Add or clear selected Exercise"
+"813-891" = "#437 Targets and measurements"
+"892-909" = "#437 Rest seconds"
+"910-961" = "#437 Cardio targets, notes and save"
+"962-1014" = "#437 Search state and keyboard controls"
+"1015-1033" = "#437 Search debounce and No results"
+"1034-1058" = "#437 Dynamic Exercise button, attribution or Private"
+"1059-1094" = "#437 Equipment and type badges, selection and scroll"
+"1095-1145" = "#437 Selected Exercise details"
+"1146-1164" = "#437 Clear selection"
+"1165-1185" = "#437 Remove and archive launchers"
+"1186-1202" = "#437 Confirmations and preview host"
+
+[ledger."templates/workouts/discover.html"]
+"1-18" = "#429 Discover Workouts source"
+"19-32" = "#429 Equipment setup filter"
+"33-45" = "#429 Workout cards and empty results"
+
+[ledger."templates/workouts/list.html"]
+"1-11" = "#429 Library Workouts header and search"
+"12-26" = "#429 Cards and empty state"
+
+[ledger."templates/workouts/new.html"]
+"1-26" = "#434 Editor breadcrumb and template"
+"27-56" = "#434 Form errors and cover"
+"57-97" = "#434 Metadata and role"
+"98-133" = "#426 Empty draft, collapse and add controls"
+"134-170" = "#434 Assignment and role"
+"171-208" = "#434 Details and recovery"
+"209-233" = "#426 Undo, cancel and save"
+"234-245" = "#432 Picker, art templates and preview hosts"
+
+[ledger."templates/workouts/next_targets.html"]
+"1-28" = "#437 exercise_name and last_result"
+"29-48" = "#437 Review disclosure"
+"49-66" = "#437 Next targets partial and form"
+"67-97" = "#437 Prescription and measurements"
+"98-165" = "#437 Differences and target fields"
+"166-195" = "#437 Edit or confirm"
+
+[ledger."templates/workouts/publication.html"]
+"1-37" = "#430 Preview heading and breadcrumb"
+"38-100" = "#430 Return to filtered catalog"
+"101-115" = "#430 Bookmark"
+"116-136" = "#430 Title, muscles and attribution"
+"137-146" = "#430 Exercise list and catalog actions"
+"147-155" = "#430 Personal copy"
+"156-180" = "#430 Independent Session and close"
+
+[ledger."templates/workouts/publish.html"]
+"1-18" = "#431 Publication trail and heading"
+"19-55" = "#431 Author and publish preview form"
+
+[ledger."templates/workouts/publish_preview.html"]
+"1-28" = "#431 Publication review breadcrumb"
+"29-40" = "#431 Summary and positions"
+"41-74" = "#431 Review and consent form"
+
+[ledger."templates/workouts/published.html"]
+"1-38" = "#431 Published header and listing stats"
+"39-60" = "#431 Withdrawal, empty state and preview"
+
+[ledger."templates/workouts/review.html"]
+"1-12" = "#437 Library source changes heading"
+"13-79" = "#437 Copied and current revision comparison"
+"80-89" = "#437 Adopt or return"
+
+[ledger."templates/workouts/saved.html"]
+"1-12" = "#430 Saved Workouts header and search"
+"13-40" = "#430 Bookmark cards, empty state and preview"
+
+[ledger."static/account.js"]
+"1-20" = "#428 Clone account sheet and menu panel"
+"21-47" = "#428 History-aware edit, title and focus"
+"48-77" = "#428 Open and dismiss handlers"
+"78-112" = "#428 Saved defaults and toast"
+"113-132" = "#428 Busy, validation error and retry"
+
+[ledger."static/active-session.js"]
+"1-27" = "#443 Elapsed clock and icon clones"
+"28-51" = "#444 Weight suggestions"
+"52-90" = "#444 Set row steppers, labels and disabled state"
+"91-192" = "#444 Pending, failed, finished and accepted Set"
+"193-213" = "#443 Move completed Exercises"
+"214-233" = "#445 Dynamic Cardio result measurements"
+"234-286" = "#445 Duration and rate preview"
+"287-324" = "#445 Cardio form edit"
+"325-380" = "#445 Busy, saved, finished and retry"
+"381-443" = "#443 Switch Exercise, replace card or show failure"
+"444-483" = "#443 Choice and resistance controls"
+"484-541" = "#443 Order preview, persist or revert"
+"542-582" = "#443 Queue reordering"
+"583-633" = "#444 Discomfort pending, saved or error"
+"634-668" = "#444 Reopen result after undo"
+"669-703" = "#444 Last result edit bar"
+"704-732" = "#444 Undo busy and retry"
+"733-826" = "#446 Session totals and pending review"
+"827-863" = "#446 Logged summary buttons"
+"864-881" = "#446 Notes and Finish dialog"
+"882-915" = "#443 Order and options launch"
+"916-960" = "#443 Reorder mode and focus"
+"961-1019" = "#443 Dynamic queue row, completed badge and move actions"
+"1020-1067" = "#443 Queue progress and completion"
+"1068-1108" = "#443 Up next and Resume timer"
+"1109-1174" = "#444 Sticky Log action and field validity"
+"1175-1202" = "#443 Reorder and active card focus"
+"1203-1241" = "#444 Weight step update and failure"
+"1242-1299" = "#444 Rest clock, adjust and end"
+"1300-1363" = "#445 Hold preparation and cue feedback"
+
+[ledger."static/cardio-timers.js"]
+"1-32" = "#445 Duration formatting and running timer"
+"33-78" = "#445 Hold clock, cues and overtime"
+"79-145" = "#445 Render timer states and controls"
+"146-188" = "#445 Pending update and recovery"
+"189-228" = "#445 Manual duration and actions"
+"229-245" = "#446 Timer decision modal"
+"246-258" = "#446 Refresh button"
+"259-320" = "#446 Finish pending, error and retry"
+
+[ledger."static/discovery.js"]
+"1-37" = "#429 Dependent filters and hidden or disabled fields"
+"38-63" = "#429 Selection summary, pending count and failure fallback"
+"64-80" = "#429 Open, dismiss and restore filters"
+"81-107" = "#429 Apply and change scope"
+"108-131" = "#429 Dynamic chips and clear"
+
+[ledger."static/draft-picker.js"]
+"1-30" = "#432 Ordered selection, badge and disabled Add"
+"31-52" = "@picker-row"
+"53-77" = "#432 Pressed source and scope tabs"
+"78-119" = "#432 Searching, empty state, Show more, failure and Retry"
+"120-129" = "#432 Single mode, dismissal and cancellation"
+
+[ledger."static/exercise-guide.js"]
+"1-16" = "#443 Instructions launcher"
+"17-50" = "#443 Bookmark pending, failure and saved label"
+
+[ledger."static/preview.js"]
+"1-25" = "#430 Modal opening and scroll memory"
+"26-87" = "#430 Dynamic preview body, return trail and stack"
+"88-125" = "#430 Bookmark state update"
+"126-179" = "#430 Nested navigation, Escape and history"
+"180-196" = "#432 Restore template results"
+"197-229" = "#432 Template selection and focus"
+"230-257" = "#432 Loading, preview HTML and failure"
+"258-293" = "#432 Search and scope"
+"294-314" = "#432 Apply template and undo"
+
+[ledger."static/program-detail.js"]
+"1-11" = "#436 Run modal and outside dismissal"
+"12-55" = "@rest-preview"
+"56-63" = "#436 Equipment visibility"
+"64-75" = "#436 Reset and focus preferences"
+"76-100" = "#436 Schedule hash and archived list loading or fallback"
+
+[ledger."static/program-draft.js"]
+"1-42" = "#435 Draft summary"
+"43-81" = "#435 Schedule assignments and rotation"
+"82-103" = "#435 Placement rows and expansion"
+"104-135" = "#435 Move, remove and undo"
+"136-157" = "#435 Role and reminder fields"
+"158-191" = "#435 Embedded editor frame and return"
+"192-232" = "#432 Workout results and picker"
+"233-273" = "#435 Draft replacement and restoration"
+"274-323" = "#435 Pending save, field feedback and failure"
+
+[ledger."static/results.js"]
+"1-34" = "#429 Stored Grid or List toggle"
+"35-61" = "#429 Dynamic Show more control and reveal"
+"62-90" = "#429 Append fetched cards"
+"91-110" = "#429 Disabled loading and retry"
+"111-146" = "#429 Return scroll and focus"
+
+[ledger."static/session-dialogs.js"]
+"1-46" = "#437 Prescription summary"
+"47-104" = "#437 Review enablement and target nudges"
+"105-124" = "#437 Saved toast"
+"125-152" = "#443 Session sheet focus and dismiss"
+"153-161" = "#443 Sheet error panel"
+"162-191" = "#437 Target review history"
+"192-258" = "#437 Review response, submit and retry"
+"259-286" = "#438 Active availability guard"
+"287-348" = "#443 Start busy state, conflict or failure"
+
+[ledger."static/session-review.js"]
+"1-27" = "#444 Saved Set or Cardio summary"
+"28-50" = "#444 Clone correction fields and retain drafts"
+"51-76" = "#444 Result review setup"
+"77-103" = "#444 Rating feedback and busy state"
+"104-119" = "#444 Unsaved correction warnings"
+"120-155" = "#444 Save, retry rating or reload finished attempt"
+"156-180" = "#444 Cancel, reset and return focus"
+"181-207" = "#444 Clone and synchronize rating"
+"208-229" = "#444 Dynamic result buttons and read-only state"
+
+[ledger."static/workout-draft.js"]
+"1-28" = "#434 Clear errors"
+"29-48" = "#434 Dynamic icon buttons"
+"49-88" = "#434 Duration labels and workload"
+"89-103" = "#434 Draft caption"
+"104-164" = "#434 Numeric field limits and targets"
+"165-173" = "#434 Notes"
+"174-215" = "#432 Exercise facts, thumbnail and results"
+"216-257" = "#432 Choice and picker opening"
+"258-272" = "#434 Collapse targets toggle"
+"273-312" = "#434 Dose summary"
+"313-352" = "#434 Remove, undo and order controls"
+"353-413" = "#434 Dynamic position disclosure and alternative choices"
+"414-433" = "#426 Render positions, empty state and undo visibility"
+"434-486" = "#434 Restore draft and return nested result"
+"487-535" = "#434 Save pending, validation focus and failure"
+
+[ledger."input_styles.css"]
+"1-15" = "#424 Tailwind source, layer imports and vendor boundary"
+
+[ledger."base.css"]
+"1-4" = "#424 Skip link focus and main outline"
+"5-77" = "#424 Color scheme, root tokens and light or dark palette"
+"78-86" = "#424 Cover variables 0 through 5"
+"87-102" = "#424 Typography, focus and native controls"
+"103-123" = "#424 Display, muted text and tag utilities"
+"124-152" = "#425 Input and select focus"
+"153-162" = "@primary-action"
+"163-174" = "#424 Reduced motion and hover SVG movement"
+"175-203" = "#425 Ghost and accent actions"
+"204-205" = "#424 Top container"
+"206-219" = "#428 Breadcrumb navigation"
+"220-248" = "#424 Anatomy maps and legends"
+"249-261" = "#437 Workout choice divider"
+"262-271" = "#437 Exercise search wrapper and result dropdown"
+"272-277" = "#442 Progress direction"
+"278-278" = "#425 Field label"
+"279-284" = "#442 Progress table, links and chart axis"
+"285-288" = "#429 Collection heading and breadcrumbs"
+"289-291" = "#441 Progress tabs shared with Library #429"
+"292-295" = "#429 Responsive Library tabs"
+"296-297" = "#442 Progress statistics"
+"298-322" = "#428 Settings disclosures"
+"323-328" = "#430 Workout summary badge for publication and template previews"
+"329-347" = "#437 Workout settings disclosure"
+"348-362" = "#437 Workout fields shared with reminders #439"
+"363-376" = "#439 Reminder weekday selection"
+"377-379" = "#442 Exercise chart and frequency bar focus"
+"380-391" = "#441 Calendar activity levels and legend"
+"392-401" = "#425 Shared button layout and field corners"
+"402-405" = "#424 Panel corners and card stack"
+"406-432" = "#431 Publication fields and actions"
+"433-437" = "#437 Workout action layout"
+"438-444" = "#438 Current Program grid"
+"445-445" = "#436 Run status"
+"446-454" = "#438 Dashboard Program header and Run status layout"
+"455-471" = "#436 Ready and paused Run badges"
+"472-472" = "#438 Dashboard header corners"
+"473-473" = "#424 Surface corners"
+"474-488" = "#428 Landing benefit summaries"
+"489-493" = "#428 Header responsive controls"
+"494-510" = "#424 Barlow and Anton fonts"
+"511-579" = "#428 Landing hero and primary override"
+"580-626" = "#428 Site frame, brand and navigation"
+"627-666" = "#428 Mobile dock and labels"
+"667-711" = "#428 Account trigger and avatar"
+"712-757" = "#428 Menu popover and links"
+"758-777" = "#425 Checkbox selection and hover"
+"778-797" = "#428 Theme switch and avatar"
+"798-809" = "#428 Responsive account trigger and navigation"
+"810-834" = "#424 Panels, focus and reduced motion"
+"835-934" = "#428 Account sheet, preferences and status"
+"935-936" = "#424 Shared icon alignment"
+"937-938" = "#424 Training background and panel gradient"
+"939-940" = "@primary-action"
+
+[ledger."catalog.css"]
+"1-11" = "#430 Exercise preview sheet and anatomy"
+"12-23" = "#437 Personal Exercise sheet and actions"
+"24-25" = "#430 Exercise preview actions"
+"26-74" = "#429 Collection layout and headings"
+"75-106" = "#429 Segmented views"
+"107-176" = "#429 Search toolbar and filters"
+"177-212" = "#429 Layout switch and catalog grid"
+"213-249" = "#429 Tile overlay, hover and link"
+"250-274" = "#429 Exercise artwork"
+"275-291" = "#429 Tile title and copy"
+"292-309" = "#431 Tile and preview credit"
+"310-321" = "#429 Tile launch and motion"
+"322-339" = "#430 Bookmark states on tiles and previews"
+"340-341" = "#429 Library actions"
+"342-352" = "#429 Library empty state"
+"353-401" = "#429 Pagination and responsive cards including bookmark #430"
+"402-432" = "#429 List variant including bookmark #430"
+"433-488" = "#430 Modal lock, backdrop and preview header shared with filters #429"
+"489-498" = "#430 Preview body and filter fields #429"
+"499-538" = "#430 Sticky preview actions and start"
+"539-595" = "#429 Filter fields and selection disclosures"
+"596-639" = "#430 Preview summary and cover"
+"640-704" = "#430 Progression, sequence and muscles"
+"705-742" = "#430 Positions, guidance and responsive preview"
+"743-743" = "#429 Mobile filter spacing"
+"744-781" = "#430 Responsive preview links, actions and positions"
+"782-783" = "#429 Mobile filter grid"
+
+[ledger."create.css"]
+"1-27" = "#425 Choice sheet and backdrop"
+"28-62" = "#425 Heading, entries and focus"
+"63-81" = "#425 Responsive placement and reduced motion"
+
+[ledger."dashboard.css"]
+"1-34" = "#438 Heading, counts and bars"
+"35-80" = "#438 Goal ring and day selection"
+"81-126" = "#438 Training cover and card"
+"127-167" = "#438 Responsive grid"
+"168-202" = "#438 Training status and hover"
+"203-205" = "#438 Training week links"
+"206-208" = "#439 Schedule dialog and backdrop"
+"209-225" = "#439 Reminder row, start and options"
+"226-232" = "#439 Paired Workout visit banner"
+"233-236" = "#439 Reminder start shared with training card #438"
+"237-265" = "#438 Progress and recommendation details"
+"266-276" = "#438 Links and streaks"
+"277-277" = "#439 Reminder start and history star #440 icons"
+"278-290" = "#438 Recent history and responsive training layout"
+"291-292" = "#439 Supplementary tag and first reminder"
+"293-328" = "#438 Mobile cover and feature controls"
+"329-360" = "#438 Rotation and rest advice"
+"361-367" = "#438 Compact dashboard header"
+"368-369" = "#439 Compact Supplementary tag and pair Workouts action"
+"370-386" = "#438 Responsive training card and rest advice"
+"387-399" = "#439 Reminder disclosure marker, open rotation, hover and keyboard focus"
+
+[ledger."editors.css"]
+"1-48" = "#433 Exercise builder and live preview"
+"49-89" = "#433 Fields, type choices and equipment"
+"90-125" = "#433 Responsive Exercise actions"
+"126-131" = "#433 Embedded private Exercise editor"
+"132-146" = "#432 Ordered picker sources and search"
+"147-169" = "#432 Ordered result states and art"
+"170-194" = "#426 Shared Workout and Program draft header, covers and fields"
+"195-210" = "#426 Empty draft, rows, recovery and action footer"
+"211-214" = "#432 Draft picker backdrop and scroll lock"
+"215-229" = "#426 Compact draft header and empty state"
+"230-247" = "#426 Mobile action clearance and Undo"
+"248-248" = "#432 Mobile draft picker"
+"249-251" = "#426 Mobile draft tools"
+"252-279" = "#434 Workout fields and role"
+"280-299" = "#434 Add choice and empty override"
+"300-339" = "#434 Position summary and targets"
+"340-373" = "#434 Responsive ordering and choice art"
+"374-377" = "#435 Child editor frame"
+"378-378" = "#432 Pressed picker choice"
+"379-380" = "#435 Disabled draft actions"
+"381-437" = "#433 Role guide and region selection"
+"438-450" = "#432 Template preview and undo"
+
+[ledger."live-cardio.css"]
+"1-41" = "#445 Live Cardio measurements and clock"
+"42-72" = "#445 Duration fields and notes"
+"73-99" = "#445 Narrow or short viewport adjustments"
+
+[ledger."plans.css"]
+"1-26" = "#437 Workout cover and anatomy"
+"27-29" = "#436 Setup meter"
+"30-35" = "#437 Workout anatomy disclosures"
+"36-91" = "#436 Program cover shared with Workout details #437"
+"92-138" = "#436 Run status, facts, counts and cover actions"
+"139-172" = "#436 Run actions, story and management"
+"173-208" = "#439 Weekly schedule and completed days"
+"209-228" = "#436 Preferences and close action"
+"229-234" = "#425 Shared action alignment"
+"235-235" = "#436 Preference sheet labels"
+"236-243" = "@rest-preview"
+"244-279" = "#436 Placement list and cover"
+"280-290" = "#436 Placement start and reminder action #439"
+"291-292" = "#439 Placement reminder and shared start hover"
+"293-294" = "#436 Expand archive"
+"295-344" = "#437 Routine positions and dose"
+"345-371" = "#437 Options, advice and assignment modal"
+"372-373" = "#439 Workout reminder scroll position"
+"374-375" = "#439 Responsive schedule"
+"376-376" = "#436 Responsive Program cover"
+"377-378" = "#437 Responsive routine layout"
+"379-386" = "#436 Compact cover and story"
+"387-390" = "#439 Compact schedule"
+"391-399" = "#436 Compact preferences and placements"
+"400-403" = "#437 Compact anatomy and latest Session"
+"404-417" = "#436 Narrow Program cover, Run actions and placements"
+"418-420" = "#437 Narrow routine options"
+"421-426" = "#436 Narrow counts and Run dialog"
+"427-429" = "#437 Routine name motion"
+"430-435" = "#436 Plan link and placement motion including reminders #439"
+"436-454" = "#426 Shared Program and Workout editor header, fields and add actions"
+"455-474" = "#426 Draft actions, covers, recovery and disclosure icons"
+"475-497" = "#426 Shared draft rows, order and tools"
+"498-504" = "#433 Exercise identity, tracking and equipment"
+"505-505" = "#432 Picker cancellation"
+"506-510" = "#426 Responsive draft hero"
+"511-511" = "#433 Compact Exercise builder layout"
+"512-523" = "#426 Compact hero, recovery and draft tools"
+"524-525" = "#433 Compact Exercise identity"
+"526-526" = "#426 Compact draft actions"
+"527-530" = "#433 Compact Exercise builder controls"
+"531-589" = "#437 Exercise sheet and measurements"
+"590-618" = "#437 Session sheet and next targets"
+"619-648" = "#437 Proposal, results and status"
+"649-703" = "#437 Nudge controls and responsive actions"
+"704-715" = "#431 Publication kind, panel and actions"
+
+[ledger."program-editor.css"]
+"1-39" = "#435 Draft layout and fields"
+"40-76" = "#435 Placement disclosures and numbering"
+"77-91" = "#435 Recovery and sticky actions"
+"92-137" = "#435 Tablet and phone positioning"
+
+[ledger."progress.css"]
+"1-64" = "#441 Layout, switches and period selection"
+"65-99" = "#441 Scope and selection controls"
+"100-109" = "#442 Session history rows"
+"110-151" = "#441 Period navigation, picker search and measurement choices"
+"152-165" = "#441 Enhanced and no-script controls"
+"166-230" = "#442 Metric cards and sparklines"
+"231-286" = "#442 Chart headers and actions"
+"287-330" = "#442 Plot labels, targets, hints and table"
+"331-343" = "#442 Empty chart"
+"344-366" = "#442 Awards and records"
+"367-405" = "#441 Calendar and streaks"
+"406-415" = "#442 Cardio overview, responsive metrics and awards"
+"416-423" = "#441 Activity scale, mobile switches and choices"
+"424-425" = "#442 Compact history attempts"
+"426-449" = "#441 Responsive filters and scope"
+"450-465" = "#442 Responsive chart layout, table and metrics"
+"466-466" = "#441 Calendar order with Cardio and results #442"
+"467-473" = "#442 Responsive comparison and awards"
+"474-481" = "#441 Responsive calendar and streaks"
+"482-493" = "#442 Compact records and metric labels"
+"494-500" = "#441 Compact choice and scope"
+"501-503" = "#442 Narrow trend and metric switch"
+"504-504" = "#441 Narrow header switch"
+"505-538" = "#442 Compact metrics, award links and selected points"
+"539-573" = "#442 Plan totals, Hold review and tables"
+"574-580" = "#442 Measures and Hold records"
+"581-583" = "#441 Calendar grid and weekdays"
+"584-624" = "#442 Mobile charts, plan history and history disclosures"
+"625-657" = "#442 Attempt details"
+
+[ledger."resume.css"]
+"1-26" = "#438 Resume links and clock"
+"27-35" = "#438 Mobile placement"
+
+[ledger."schedule.css"]
+"1-55" = "#439 Schedule sheet, description, days and actions"
+"56-62" = "#439 Training day and history"
+"63-90" = "#439 Reminder row and options"
+"91-112" = "#439 Defer date, weekday controls and selected Programs"
+"113-133" = "#439 Paired Workout selection and preview"
+"134-154" = "#439 Responsive schedule and reminder rows"
+"155-182" = "#436 Equipment meter and inventory"
+
+[ledger."session-guide.css"]
+"1-29" = "#443 Guide launcher and anatomy"
+"30-69" = "#443 Exercise choices and option art"
+"70-110" = "#443 Instructions, bookmark and compact dialog"
+
+[ledger."sessions.css"]
+"1-46" = "#443 Session shell, header, progress and current Exercise"
+"47-72" = "#444 Targets, Set strip and comparisons"
+"73-89" = "#444 Fields, steppers and effort notes"
+"90-95" = "#444 Logging dock"
+"96-96" = "#443 Order link"
+"97-109" = "#444 Log and rest actions"
+"110-148" = "#443 Order dialog, queue and progress guide"
+"149-159" = "#443 Compact Session layout and controls"
+"160-161" = "#444 Compact logging dock"
+"162-162" = "#443 Compact order link"
+"163-164" = "#444 Compact Log and rest actions"
+"165-178" = "#443 Compact next Exercise, queue and current Exercise"
+"179-194" = "#444 Compact Set entry and stepper controls"
+"195-199" = "#443 Session dialog backdrop shared with Finish timer #446"
+"200-248" = "#440 History search, row and paging"
+"249-280" = "#440 Report cover and totals"
+"281-317" = "#445 Cardio clock and timer progress"
+"318-360" = "#445 Hold timer, resistance and compact clocks"
+"361-363" = "#444 Discomfort and last weight visibility"
+"364-398" = "#440 Responsive history, report links and record badges"
+"399-433" = "#440 Report actions, records and completion status"
+"434-466" = "#443 Session sheet shared with target review #437"
+"467-468" = "#440 Report header"
+"469-475" = "#443 Start conflict and status"
+"476-492" = "#446 All logged review and Exercise navigation"
+"493-500" = "#444 Saved bar, last result and undo"
+"501-502" = "#443 Training dialog"
+"503-503" = "#446 Unsaved Finish warning"
+"504-505" = "#443 Compact training dialog"
+"506-513" = "#444 Compact last result and logging dock"
+"514-516" = "#443 Training dialog close and heading with Finish review #446"
+"517-534" = "#443 Training preferences and theme options"
+"535-554" = "#444 Result review and correction"
+"555-565" = "#446 Discard and Finish actions, notes and compact layout"
+"566-566" = "#444 Narrow Log action"
+"567-567" = "#443 Narrow order link"
+"568-569" = "#440 Narrow history filter"
+"570-588" = "#440 Report dose, delete dialog, cover and hover"
+"589-590" = "#446 All logged focus"
+"591-591" = "#446 Pending Finish and Log #444 disabled presentation"
+
+[rollout]
+424 = "Foundations, typography, theme, motion, icons and layout"
+425 = "Actions, native fields, validation and feedback"
+426 = "Draft empty state and shared editor controls"
+427 = "One-line input dialog"
+428 = "Shell, sign-in, account, Settings and error recovery"
+429 = "Library and Discover collections"
+430 = "Previews, bookmarks and return navigation"
+431 = "Publication, attribution, revision and reporting"
+432 = "Ordered pickers, template previews and result rows"
+433 = "Private Exercise editor"
+434 = "Workout editor and recovery"
+435 = "Program editor and nested placements"
+436 = "Program details, preferences and Runs"
+437 = "Workout details, Exercise search and next targets"
+438 = "Dashboard, Current and Resume"
+439 = "Schedules, reminders and paired Workouts"
+440 = "Session history and Finished Session reports"
+441 = "Progress filters, partial responses and calendar"
+442 = "Progress charts, records, tables and detail"
+443 = "Active Session start, order and switching"
+444 = "Session Set entry, correction, notes and retry"
+445 = "Hold and Cardio timers and results"
+446 = "Finish, review and discard"
+
+[duplicates]
+"Empty draft" = "programs/new.html:131 and workouts/new.html:122 both render .draft-empty with their own copy and visibility logic. Share the empty state in #426."
+"Empty search" = "library-empty and components/discovery.html:106 both offer reset. Compare search and filter resets in #429 before sharing."
+"Action overrides" = "Compare .hero .btn-primary in base.css, .draft-actions .btn-primary in plans.css and the training cover in dashboard.css with primary-action. Move justified variants to #425."
+"Picker" = "Draft and template search, Progress selection, and the inline Workout Exercise finder each render alternatives. Compare rows in #432, retain distinct selection and return rules in #437 and #441."
+"Confirmation" = "Compare confirm_action in components/choice_sheet.html with Finished Session deletion and Active Session discard. Share cancel and submit controls in #425, preserve consequences in #440 and #446."
+"Icons" = "Compare inline summary paths in components/ui.html, empty history SVG and move arrows in workouts/detail.html with the named icon macro in #424."
+"Navigation" = "Compare collection tabs and Progress tabs in #429 and #441. Keep segmented Library views distinct."
+"Account fields" = "Weekly goal appears in Settings and the account sheet (#428). Reuse native fields in #425. Active training also uses the weight and Hold partials."
+
+[component.rest-preview]
+purpose = "Preview the Return date after a Regular Workout · rest days"
+scope = "Program Recovery · supporting content inside the one-line input dialog"
+status = "current"
+source = "static/program-detail.js:13"
+inputs = "Optional full days off, ISO start date, start label, Session, Rest and Train icons"
+variants = "Last session or hypothetical finish today"
+states = "Blank or zero shows no delay, invalid input clears the preview, positive days show Return and up to seven days"
+constraints = "Use UTC day increments and the Program rest input. Leave editing and saving with the parent dialog."
+example = "programs/_preferences.html:105"
+verify = "e2e/test_program_edit.py::test_edit_program"
+alternatives = "Weekly schedule (#439) assigns Workouts to days."
+consumer = "rest-preview"
