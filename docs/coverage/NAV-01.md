@@ -107,3 +107,14 @@ For #369, `test_missing_revision_keeps_adoption_comparison_available` checks mat
 For #384, `test_template_return` checks Program and Workout editors at 390 and 1280 px in Chromium. From an Exercise, browser Back restores the expanded template, visible muscle names, focused Exercise and scroll position within one pixel. A second Back restores the focused template result and any Program search. Forward reopens the Exercise, including a two-entry jump from the results. After jumping back and pressing Escape, the name and eleven-rep target remain in standalone and nested Workout drafts. Compared both template previews with the study at both widths in light and dark. Production places Back beside Cancel above the longer prescriptions and keeps Replace draft after the details.
 
 For #386, `test_template_return` also verifies that Replace draft is in the viewport when the preview opens, including the nested Workout editor. Back and Replace draft stay below the scrolling details. Both pickers were compared with the study at 390 × 844 and 1280 × 900 in light and dark Chromium.
+
+### Inventory regression (#421)
+
+Chromium passed `test_all_library_views_keep_search_and_fit` for Clear search
+across collection views and `test_ordered_exercise_picker` for Retry, Show
+more and selecting and deselecting a result. `test_edit_program` opened
+Recovery, checked the Return preview and dismissed with Escape at 390 and
+1280 px. `test_dashboard_trains_across_two_programs` saved rest days.
+The HTTP test `test_signed_in_person_sees_navigation_on_not_found_page`
+retained account identity and logout on a 404. The index adds no runtime
+route. The shared dialog presentation proof remains for #427.

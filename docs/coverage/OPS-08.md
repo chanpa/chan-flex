@@ -767,3 +767,21 @@ runs 50509140122 and 50132014029 returned one line each and distinct
 success and failure exit statuses.
 
 `test_compact_command_retains_long_errors` checks the private log preserves the first error even when the coordinator sees only the tail.
+
+### Component inventory (#421)
+
+In `tests/test_ui_index.py`, `test_find_primary_action`,
+`test_find_shared_empty_state_and_picker_row` and
+`test_find_program_specific_preview` found a CSS class, a shared macro,
+a JavaScript result row and a Program-only renderer with real uses.
+`test_find_scalar_dialog_and_boundaries` distinguished Recovery from
+fixed choices, the reminder date subform, search, notes and confirmations.
+`test_follow_response_paths` traced a Progress partial, Exercise selection,
+the error page and start conflict to their handlers.
+`test_reconcile_frontend_sources` accounted for 137 templates, 14 authored
+stylesheets and 13 application scripts. `test_migration_totals_and_duplicates`
+checked the area counts and paired editor empty states.
+`test_reproduce_component_index` matched both runs to [the index](../ui.md).
+Five registrations and 800 numbered ranges remained on this initial revision.
+No production use moved. Semantic duplication and boundary accuracy need human
+review. This work does not enforce migration policy or ship a gallery.
