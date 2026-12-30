@@ -1,5 +1,5 @@
 import re
-from html import escape, unescape
+from html import unescape
 
 import pytest
 
@@ -298,6 +298,13 @@ async def test_reports_and_copies_across_workout_revisions(
         "location"
     ]
 
+    def return_href(html, label):
+        link = re.search(
+            rf'<a\b[^>]*\shref="([^"]*)"[^>]*>{re.escape(label)}</a>', html
+        )
+        assert link, f"Missing return link: {label}"
+        return unescape(link[1])
+
     async def submit_report(query, revision):
         preview = await client.get(link + query)
         action = re.search(r'action="([^"]+/report[^"]*)"', preview.text)[1]
@@ -317,7 +324,7 @@ async def test_reports_and_copies_across_workout_revisions(
     destination = program.split("/")[-1]
     query = f"?q=First&source=community&setup=dumbbell&program_id={destination}"
     confirmation = await submit_report(query, "1")
-    assert f'href="/discover/workouts{escape(query)}">Back to results' in confirmation
+    assert return_href(confirmation, "Back to results") == f"/discover/workouts{query}"
     assert f'value="{destination}" selected>Morning' in confirmation
     switch(user.id)
     assert "First release" not in (await client.get(saved)).text
@@ -335,7 +342,7 @@ async def test_reports_and_copies_across_workout_revisions(
     assert "Second release" in page and "Report submitted" not in page
     assert (await client.post(link + "/report", data=report)).status_code == 409
     confirmation = await submit_report("?from_saved=true", "2")
-    assert 'href="/workouts/saved">Back to Saved' in confirmation
+    assert return_href(confirmation, "Back to Saved") == "/workouts/saved"
     switch(user.id)
     assert (
         await client.post(link + "/withdraw", data={"revision": "2"})
