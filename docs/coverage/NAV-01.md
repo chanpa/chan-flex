@@ -10,6 +10,10 @@ the keyboard to select Grid and List in all twelve Library views and the
 three catalogs. `test_program_filters_keep_multiple_goals_and_equipment`
 checks the previous selection after Escape. `test_library_layout_and_saved_search`
 checks the saved layout and focused result on return.
+`test_workout_editor_breadcrumb_keeps_template_reachable` checks that
+Use template stays fully visible at 390 and 1280 px when creating and
+editing a Workout under an unbroken Program name and creating a standalone
+Workout.
 
 ### Collection headings (#455)
 

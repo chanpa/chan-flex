@@ -251,8 +251,8 @@ Explain the three training collections
 Show a slash-separated path back to a parent
 
 - components/shell.html · current · [components/shell.html:29](../app/frontend/templates/components/shell.html#L29)
-- **Inputs** Ordered label and URL pairs
-- **Variants** Linked ancestors and plain current item. Collection paths mark the current page with aria-current.
+- **Inputs** Ordered label and URL pairs, collection and editor flags
+- **Variants** Collection paths mark the current page with aria-current. Editor paths wrap long names beside the template action.
 - **States** Current, hover, wrapped
 - **Constraints** Use a missing URL for the final item.
 - **Alternatives** Main navigation changes section.
@@ -379,7 +379,7 @@ Clear criteria on older personal Exercise links
 - **Example** [exercises/list.html:15](../app/frontend/templates/exercises/list.html#L15)
 - No live example
 - **Consumers** [exercises/list.html:15](../app/frontend/templates/exercises/list.html#L15)
-- **Verify** `e2e/test_library_navigation.py::test_all_library_views_keep_search_and_fit`
+- **Verify** `e2e/test_library_navigation.py::test_clear_private_exercise_filters_keeps_view`
 
 ### collection-heading
 
@@ -649,7 +649,7 @@ Illustrate an Exercise without repeating its name
 - **Example** [components/catalog_card.html:151](../app/frontend/templates/components/catalog_card.html#L151)
 - No live example
 - **Consumers** [components/catalog_card.html:151](../app/frontend/templates/components/catalog_card.html#L151), [components/library_cards.html:44](../app/frontend/templates/components/library_cards.html#L44), [progress/_controls.html:36](../app/frontend/templates/progress/_controls.html#L36)
-- **Verify** `e2e/test_library_navigation.py::test_collection_card_hover_and_list_art`
+- **Verify** `e2e/test_library_navigation.py::test_exercise_art_is_decorative`
 
 ### exercise-facts
 
@@ -1129,7 +1129,7 @@ Trace the Workout editor back through its Program
 - **Example** [workouts/new.html:21](../app/frontend/templates/workouts/new.html#L21)
 - No live example
 - **Consumers** [workouts/new.html:21](../app/frontend/templates/workouts/new.html#L21)
-- **Verify** `e2e/test_library_navigation.py::test_all_library_views_keep_search_and_fit`
+- **Verify** `e2e/test_library_navigation.py::test_workout_editor_breadcrumb_keeps_template_reachable`
 
 ### preference-fields
 
@@ -2418,7 +2418,7 @@ Referenced by [base.html:33](../app/frontend/templates/base.html#L33), [componen
 
 - [1-20](../app/frontend/templates/components/shell.html#L1-L20) [site-header](#site-header)
 - [21-28](../app/frontend/templates/components/shell.html#L21-L28) [sign-in](#sign-in)
-- [29-44](../app/frontend/templates/components/shell.html#L29-L44) [breadcrumbs](#breadcrumbs)
+- [29-47](../app/frontend/templates/components/shell.html#L29-L47) [breadcrumbs](#breadcrumbs)
 
 ### `templates/components/template_picker.html`
 

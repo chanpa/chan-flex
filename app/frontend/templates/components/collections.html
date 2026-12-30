@@ -86,7 +86,7 @@
     {% if workout_parent %}
         {% set trail = trail + [(program.name if program else "Workouts", workout_parent)] %}
     {% endif %}
-    {{ breadcrumbs(trail + [(label, none)], collection=true) }}
+    {{ breadcrumbs(trail + [(label, none)], collection=true, editor=true) }}
 {% endmacro %}
 
 {% macro discover(destination, query_suffix="") %}

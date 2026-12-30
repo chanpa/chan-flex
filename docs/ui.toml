@@ -1994,7 +1994,7 @@ verify = "e2e/test_ui_gallery.py::test_input_dialog_examples"
 [ledger."templates/components/shell.html"]
 "1-20" = "@site-header"
 "21-28" = "@sign-in"
-"29-44" = "@breadcrumbs"
+"29-47" = "@breadcrumbs"
 
 [ledger."templates/components/preferences.html"]
 "1-34" = "@preference-fields"
@@ -2036,8 +2036,8 @@ scope = "components/shell.html"
 status = "current"
 source = "components/shell.html:29"
 consumer = "breadcrumbs("
-inputs = "Ordered label and URL pairs"
-variants = "Linked ancestors and plain current item. Collection paths mark the current page with aria-current."
+inputs = "Ordered label and URL pairs, collection and editor flags"
+variants = "Collection paths mark the current page with aria-current. Editor paths wrap long names beside the template action."
 states = "Current, hover, wrapped"
 constraints = "Use a missing URL for the final item."
 alternatives = "Main navigation changes section."
@@ -2445,7 +2445,7 @@ states = "New, editing or archived parent"
 constraints = "Use the Program archive status to choose the parent list."
 alternatives = "Use breadcrumbs for other paths."
 example = "workouts/new.html:21"
-verify = "e2e/test_library_navigation.py::test_all_library_views_keep_search_and_fit"
+verify = "e2e/test_library_navigation.py::test_workout_editor_breadcrumb_keeps_template_reachable"
 
 [component.discover-navigation]
 purpose = "Open the selected catalog and its personal creation action"
@@ -2680,7 +2680,7 @@ states = "Grid thumbnail or compact list"
 constraints = "Keep the graphic decorative."
 alternatives = "Catalog covers illustrate plans."
 example = "components/catalog_card.html:151"
-verify = "e2e/test_library_navigation.py::test_collection_card_hover_and_list_art"
+verify = "e2e/test_library_navigation.py::test_exercise_art_is_decorative"
 selector = ".catalog-anatomy"
 
 [component.exercise-focus]
@@ -2893,7 +2893,7 @@ states = "Filtered"
 constraints = "Keep the active list."
 alternatives = "Discover filters include an editable dialog."
 example = "exercises/list.html:15"
-verify = "e2e/test_library_navigation.py::test_all_library_views_keep_search_and_fit"
+verify = "e2e/test_library_navigation.py::test_clear_private_exercise_filters_keeps_view"
 
 [component.preview-host]
 purpose = "Provide a dialog target for saved results"
