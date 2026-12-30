@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Editor field spacing (#454)
+
+`test_shared_field_spacing` measures 10 → 22 → 10 px on Time zone and the
+other three Settings selects with unchanged Save time zone padding and
+corners. `test_shared_form_controls` rejects a bad zone, checks keyboard focus
+and saves Asia/Tokyo.
+
 `e2e/test_access_and_dashboard.py::test_local_sign_in_sign_out_navigation_and_theme` verifies the prepopulated timezone dropdown starts on Europe/Helsinki, saves another selectable IANA zone, and reloads with the saved choice selected.
 
 ## Other evidence and remaining checks

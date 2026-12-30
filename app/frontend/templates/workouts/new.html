@@ -73,26 +73,8 @@
                             action="{{ collection }}/copy"
                             method="post"
                         >
-                            <div>
-                                <label
-                                    class="tag text-muted block mb-2"
-                                    for="source_id"
-                                    >Library Workout</label
-                                >
-                                <select
-                                    class="select-field"
-                                    id="source_id"
-                                    name="source_id"
-                                    required
-                                >
-                                    {% for source_id,label in library %}
-                                        <option value="{{ source_id }}">
-                                            {{ label }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            {% include "workouts/_role.html" %}
+                            {% from "components/editor_fields.html" import copy_fields %}
+                            {{ copy_fields(role, library) }}
                             <button class="btn-ghost">
                                 {{ icon("plus",17) }} Add editable copy
                             </button>

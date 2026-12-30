@@ -1,0 +1,262 @@
+{% macro recovery_fields(form, errors, setup_labels) %}
+    <div class="program-fields">
+        <label
+            >Equipment setup<select
+                class="input-field"
+                data-choice="stacked"
+                name="setup"
+            >
+                <option value="">No preference</option>
+                {% for key,label in setup_labels.items() %}
+                    <option
+                        value="{{ key }}"
+                        {% if form and form.setup == key %}selected{% endif %}
+                    >
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select></label
+        >
+        <label
+            >Rest days<input
+                class="input-field"
+                data-density="draft"
+                data-stacked
+                type="number"
+                inputmode="numeric"
+                name="rest_days"
+                aria-describedby="rest_days-error"
+                placeholder="Flexible"
+                value="{{ form.rest_days if form else '' }}"
+                min="0"
+                max="999999"
+            />
+            <span role="alert" class="text-[var(--red)]" id="rest_days-error"
+                >{{ errors.rest_days if errors else '' }}</span
+            ></label
+        >
+    </div>
+    <p class="text-muted" id="recovery-preview" aria-live="polite"></p>
+    <label
+        >Progression <span class="text-faint font-normal">· optional</span
+        ><textarea
+            rows="3"
+            name="progression"
+            aria-label="Progression"
+            class="input-field"
+            data-density="draft"
+            data-stacked
+            placeholder="When will you adjust reps, load or time?"
+        >
+{{ form.progression if form else '' }}</textarea
+        >
+    </label>
+{% endmacro %}
+
+{% macro placement_fields() %}
+    <label
+        >Program role
+        <select class="input-field" data-choice="stacked">
+            <option value="regular">Regular</option>
+            <option value="supplementary">Supplementary</option>
+        </select>
+    </label>
+    <label data-reminder
+        >Remind me every (days) · leave blank for manual<input
+            class="input-field"
+            data-density="draft"
+            data-stacked
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="9999"
+    /></label>
+{% endmacro %}
+
+{% macro exercise_classification(form, errors, is_strength, is_cardio, selected_activity, activity_types, activity_labels, equipment_list, categories) %}
+    <div class="exercise-classification">
+        <div data-strength-only {% if not is_strength %}hidden{% endif %}>
+            <label for="strength_unit" class="tag">Set target</label>
+            <select
+                id="strength_unit"
+                class="input-field"
+                data-density="fitted"
+                name="strength_unit"
+            >
+                <option value="reps">Reps</option>
+                <option
+                    value="seconds"
+                    {% if form and form.strength_unit == "seconds" %}selected{% endif %}
+                >
+                    Seconds · hold
+                </option>
+            </select>
+        </div>
+        <div data-cardio-only {% if not is_cardio %}hidden{% endif %}>
+            <label class="tag" for="activity_type">Activity</label>
+            <select
+                id="activity_type"
+                name="activity_type"
+                class="input-field"
+                data-density="fitted"
+            >
+                <option value="">Select an activity type</option>
+                {% for activity in activity_types %}
+                    <option
+                        value="{{ activity.value }}"
+                        {% if selected_activity == activity.value %}selected{% endif %}
+                    >
+                        {{ activity_labels[activity.value] }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors and errors['activity_type'] %}
+                <p role="alert" class="tag mt-1.5">
+                    {{ errors['activity_type'] }}
+                </p>
+            {% endif %}
+        </div>
+        <div>
+            <label class="tag" for="equipment"
+                >Equipment
+                <span data-cardio-only {% if not is_cardio %}hidden{% endif %}
+                    >· optional</span
+                ></label
+            >
+            <select
+                id="equipment"
+                name="equipment"
+                class="input-field"
+                data-density="fitted"
+            >
+                <option value="">Choose…</option>
+                {% for e in equipment_list %}
+                    <option
+                        value="{{ e.value }}"
+                        {% if form and form.equipment == e.value %}selected{% endif %}
+                    >
+                        {{ e.value | replace("_", " ") | capitalize }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors and errors['equipment'] %}
+                <p role="alert" class="tag text-[var(--color-red-400)] mt-1.5">
+                    {{ errors['equipment'] }}
+                </p>
+            {% endif %}
+        </div>
+        <div data-strength-only {% if not is_strength %}hidden{% endif %}>
+            <label class="tag" for="category">Category</label>
+            <select
+                id="category"
+                name="category"
+                class="input-field"
+                data-density="fitted"
+            >
+                {% for c in categories %}
+                    <option
+                        value="{{ c.value }}"
+                        {% if form and form.category == c.value %}selected{% endif %}
+                    >
+                        {{ c.value | title }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors and errors['category'] %}
+                <p role="alert" class="tag text-[var(--color-red-400)] mt-1.5">
+                    {{ errors['category'] }}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro exercise_guidance(form) %}
+    <div>
+        <label class="tag" for="description"
+            >Description <span>· optional</span></label
+        >
+        <textarea
+            id="description"
+            name="description"
+            rows="2"
+            class="input-field"
+            data-density="draft"
+            placeholder="What makes this movement different?"
+        >
+{{ form.description if form else '' }}</textarea
+        >
+    </div>
+
+    <div>
+        <label class="tag" for="instructions"
+            >Instructions <span>· one step per line</span></label
+        >
+        <textarea
+            id="instructions"
+            name="instructions"
+            rows="3"
+            class="input-field"
+            data-density="draft"
+            placeholder="Leave yourself a cue for the next session."
+        >
+{{ form.instructions if form else '' }}</textarea
+        >
+    </div>
+    <div>
+        <label class="tag" for="video_url"
+            >Video URL <span>· optional</span></label
+        >
+        <input
+            type="url"
+            id="video_url"
+            name="video_url"
+            maxlength="500"
+            class="input-field"
+            data-density="draft"
+            placeholder="https://youtube.com/..."
+            value="{{ form.video_url if form else '' }}"
+        />
+    </div>
+{% endmacro %}
+
+{% macro copy_fields(role, library=none) %}
+    {% if library %}
+        <div>
+            <label class="tag text-muted block mb-2" for="source_id"
+                >Library Workout</label
+            >
+            <select
+                class="input-field"
+                data-choice="inline"
+                id="source_id"
+                name="source_id"
+                required
+            >
+                {% for source_id,label in library %}
+                    <option value="{{ source_id }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endif %}
+    <label class="block"
+        >Program role
+        <select
+            name="role"
+            class="input-field"
+            {% if library %}data-choice="inline"{% endif %}
+        >
+            <option value="regular">Regular</option>
+            <option
+                value="supplementary"
+                {% if role == "supplementary" %}selected{% endif %}
+            >
+                Supplementary
+            </option>
+        </select>
+    </label>
+    <p class="text-muted text-sm">
+        Supplementary workouts are optional and stay out of the regular
+        rotation.
+    </p>
+{% endmacro %}

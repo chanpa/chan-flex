@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Editor field spacing (#454)
+
+`test_shared_field_spacing` checks both themes at 390 and 1280 px. Draft
+fields measure 10 and 12 px respectively before and after the edit. Tabbing
+from Workout name reaches Notes and from Exercise description reaches
+Instructions with a 2 px outline. `test_ui_screenshots_training` passed the
+four original Workout editor comparisons with updates disabled.
+
 ### Collection results (#429)
 
 At 390 and 1280 px in both themes, `test_collection_card_propagation`

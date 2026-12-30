@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Editor field spacing (#454)
+
+`test_shared_field_spacing` checks the cloned role, Supplementary interval,
+Library copy selects and standalone and nested Workout names and notes. All
+gain 12 px then return to baseline. `test_nested_program_builder` retains the
+parent description, edited reps and Workout notes.
+
 ### One-line input dialog (#427)
 
 With 11 March as today, `test_recovery_input_dialog` starts blank,

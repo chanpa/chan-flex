@@ -107,6 +107,8 @@
       const label = element("label", title);
       const input = element(key === "side" ? "select" : "input");
       input.className = "input-field";
+      input.dataset.density = "target";
+      input.dataset.stacked = "";
       if (key === "side") {
         for (const [value, name] of Object.entries(sides))
           input.add(new Option(name, value));
@@ -162,6 +164,8 @@
       field("side", "Side");
     }
     const notes = element("textarea", null, "input-field");
+    notes.dataset.density = "draft";
+    notes.dataset.stacked = "";
     notes.rows = 1;
     notes.setAttribute("aria-label", "Coaching notes for " + selection.name);
     notes.placeholder = "Add a cue or note…";

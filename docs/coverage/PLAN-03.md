@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Editor field spacing (#454)
+
+`test_shared_field_spacing` adds rep, timed hold, treadmill and custom cardio
+choices to standalone and nested drafts. Every generated target and coaching
+textarea gains 12 px and returns to baseline. `test_mixed_draft` retains load
+through Undo and opens invalid duration for correction.
+
 ### Draft pickers (#432)
 
 `test_picker_propagation` appends three Exercises in the revised order

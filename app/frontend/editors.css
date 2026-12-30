@@ -50,12 +50,6 @@ body > main:has(.exercise-builder) { padding-block:24px 20px; }
 .exercise-builder form .tag, .exercise-builder legend { font:inherit; font-weight:700; letter-spacing:normal; text-transform:none; }
 .exercise-builder label.tag { display:block; margin-bottom:8px; color:var(--ink); }
 .exercise-builder label.tag span { color:var(--muted); font-weight:500; }
-.exercise-fields :is(.input-field,.select-field) { display:block; min-width:0; border-radius:10px; }
-.exercise-fields .select-field { height:46px; padding:0 12px; }
-.exercise-fields .input-field { padding:12px 15px; line-height:1.35; }
-.exercise-fields .input-field::placeholder { color:var(--placeholder); }
-.exercise-fields :is(.input-field,.select-field):focus { outline:2px solid var(--accent); outline-offset:0; }
-.exercise-fields .input-field:user-invalid { border-color:var(--red); }
 .exercise-tracking { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:10px; }
 .exercise-tracking label {
     display:flex;
@@ -100,7 +94,6 @@ body > main:has(.exercise-builder) { padding-block:24px 20px; }
     .exercise-builder-head :is(nav,button) { font-size:14px; }
     .exercise-builder-head > span { font-size:16px; }
     .exercise-fields, .exercise-classification { gap:12px; }
-    .exercise-fields .input-field { padding:10px 12px; }
     .exercise-tracking, .exercise-classification:has(> [data-cardio-only]:not([hidden])) { grid-template-columns:minmax(0,1fr); }
     .exercise-tracking label { padding:10px; }
     .exercise-tracking small { font-size:13px; }
@@ -110,13 +103,9 @@ body > main:has(.exercise-builder) { padding-block:24px 20px; }
     .exercise-fields label:has(input[type=checkbox]) { min-height:42px; }
     #required-equipment [aria-live] { font-size:14px; }
 }
-@media (max-width:415px) {
-    .exercise-fields .select-field { padding-inline:6px 0; }
-}
 @media (max-width:365px) {
     .exercise-builder .panel { padding:12px; }
     .exercise-classification { grid-template-columns:.95fr 1.05fr; column-gap:8px; }
-    .exercise-fields .select-field { padding-inline-start:4px; letter-spacing:-.03em; }
     #required-equipment summary span:first-of-type { font-size:14px; }
 }
 #private-editor { margin:auto; width:100%; max-width:none; height:100dvh; max-height:none; border:none; background:var(--bg); }
@@ -194,17 +183,6 @@ body:has(.nested-builder) .site-header { display:none; }
 .draft-covers label input { opacity:0; cursor:pointer; width:100%; height:100%; margin:0; }
 .workout-builder :is(.panel,aside) { margin-top:16px; }
 .workout-builder label { font-weight:700; font-size:15px; }
-.workout-builder .input-field {
-    display:block; min-width:0; width:100%; margin-top:8px;
-    padding:12px 15px; border-radius:10px; font-size:16px; font-weight:500;
-    line-height:1.35; scroll-margin-block:96px;
-}
-.workout-builder .input-field::placeholder { color:var(--placeholder); }
-.workout-builder .input-field:focus { outline:2px solid var(--accent); outline-offset:0; }
-.workout-builder .input-field:user-invalid { border-color:var(--red); }
-@media (max-width:600px) {
-    .workout-builder .input-field { padding:10px 12px; margin-top:6px; }
-}
 .draft-empty {
     padding:24px 16px;
     text-align:center;
@@ -337,8 +315,6 @@ body > main:has(#workout-draft) { padding-bottom:20px; }
 #positions details > .tag { margin:14px 0 10px; color:var(--muted); font-size:12px; }
 #positions .draft-targets { display:grid; align-items:end; gap:10px; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); margin-top:11px; }
 #positions .draft-targets label { min-width:0; color:var(--muted); font-weight:500; font-size:14px; }
-#positions .draft-targets :is(select,input) { min-height:46px; padding:10px 12px; }
-#positions .draft-targets input[type=number] { font-weight:700; font-size:18px; }
 #positions .draft-note { grid-column:1/-1; }
 #positions .plan-link { margin-top:10px; min-height:42px; }
 @media (max-width:780px) {

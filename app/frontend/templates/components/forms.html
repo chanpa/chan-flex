@@ -85,7 +85,7 @@
     </form>
 {% endmacro %}
 
-{% macro entry_field(name, label, value, placeholder, kind="text", required=false, limit=none, minimum=none, maximum=none, error="", validate=false, autofocus=false) %}
+{% macro entry_field(name, label, value, placeholder, kind="text", required=false, limit=none, minimum=none, maximum=none, error="", validate=false, autofocus=false, draft=false) %}
     <label for="{{ name }}">
         <span
             >{{ label }}{% if kind == "multiline" and not required %}
@@ -95,6 +95,7 @@
         {% if kind == "multiline" %}
             <textarea
                 class="input-field"
+                {% if draft %}data-density="draft" data-stacked{% endif %}
                 rows="2"
                 name="{{ name }}"
                 id="{{ name }}"
@@ -109,6 +110,7 @@
                 name="{{ name }}"
                 id="{{ name }}"
                 class="input-field"
+                {% if draft %}data-density="draft" data-stacked{% endif %}
                 placeholder="{{ placeholder }}"
                 {% if required %}required{% endif %}
                 {% if autofocus %}autofocus{% endif %}
@@ -130,13 +132,13 @@
         <div class="program-basics">
             <div class="program-fields">
                 <div>
-                    {{ entry_field("name", "Program name", form.name if form else "", "e.g. Summer strength", required=true, limit=100, validate=true, error=errors.name if errors else "") }}
+                    {{ entry_field("name", "Program name", form.name if form else "", "e.g. Summer strength", required=true, limit=100, validate=true, error=errors.name if errors else "", draft=true) }}
                 </div>
                 <div>
-                    {{ entry_field("duration_weeks", "Weeks", form.duration_weeks if form else "", "Any", kind="number", minimum=1, maximum=52, validate=true, error=errors.duration_weeks if errors else "") }}
+                    {{ entry_field("duration_weeks", "Weeks", form.duration_weeks if form else "", "Any", kind="number", minimum=1, maximum=52, validate=true, error=errors.duration_weeks if errors else "", draft=true) }}
                 </div>
             </div>
-            {{ entry_field("description", "Description", form.description if form else "", "What do you want to achieve?", kind="multiline") }}
+            {{ entry_field("description", "Description", form.description if form else "", "What do you want to achieve?", kind="multiline", draft=true) }}
         </div>
         <span class="sr-only" data-saving role="status"></span>
     </section>
@@ -163,8 +165,8 @@
 {% macro workout_basics(form, show_role) %}
     <section class="panel">
         <div class="workout-basics">
-            {{ entry_field("name", "Workout name", form.name if form else "", "e.g. Push day A", required=true, limit=100) }}
-            {{ entry_field("notes", "Notes", form.notes if form else "", "Equipment, warm-up or technique cues…", kind="multiline") }}
+            {{ entry_field("name", "Workout name", form.name if form else "", "e.g. Push day A", required=true, limit=100, draft=true) }}
+            {{ entry_field("notes", "Notes", form.notes if form else "", "Equipment, warm-up or technique cues…", kind="multiline", draft=true) }}
             {% if show_role %}
                 {{ choice_group("role", "Program role", [("regular", "Regular", "In the rotation"), ("supplementary", "Supplementary", "Optional, outside the rotation")], form.role or "regular") }}
             {% endif %}

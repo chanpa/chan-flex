@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Editor field spacing (#454)
+
+`test_shared_field_spacing` measured the [field inventory](../ui-guide.md#change-field-spacing) in Chromium at 390 and 1280 px
+in light and dark themes. Before the fix a 12 px change reached Time zone
+alone among the original seven controls. The rebuilt probe now adds 12 px to
+default, draft and target padding, and 4 px to fitted selects. Save time zone
+stays unchanged. All measurements match on restore.
+`test_masked_field_diagnostic` identifies Program name and padding-top.
+
 ### Draft pickers (#432)
 
 At 390 and 1280 px in both themes, `test_picker_propagation` checks the
@@ -1096,3 +1105,6 @@ startup block. `test_icon_paths_are_data_only` rejects markup in the path
 table. `make check-css` rejected the stale staged stylesheet and passed
 with the Tailwind rebuild staged. Review indirect consumers and
 feature-specific styles in the remaining migration ledger.
+
+For #454, `test_field_accepts_named_density_but_rejects_registered_masks` rejects a
+caller selector in either registered stylesheet.
