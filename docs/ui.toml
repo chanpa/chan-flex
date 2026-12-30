@@ -257,9 +257,9 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 
 [ledger."templates/components/choice_sheet.html"]
 "1-9" = "@sheet-heading"
-"10-27" = "@confirmation"
-"28-36" = "#439 reminder_dialog"
-"37-67" = "#439 enhance_reminders moves disclosure controls into modal"
+"10-28" = "@confirmation"
+"29-37" = "#439 reminder_dialog"
+"38-68" = "#439 enhance_reminders moves disclosure controls into modal"
 
 [ledger."templates/components/collections.html"]
 "1-29" = "#429 tabs underline or segmented, active scroll"

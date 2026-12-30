@@ -525,11 +525,20 @@ async def test_shared_form_controls(ui_page, visual_history, theme, width):
     await page.goto("/settings")
     zone = page.get_by_role("combobox", name="Time zone")
     await expect(zone).to_have_accessible_description(re.compile("IANA"))
+    await zone.evaluate("el => el.add(new Option('Invalid', 'Bad/Zone', true, true))")
+    save = page.get_by_role("button", name="Save time zone")
+    async with page.expect_navigation():
+        await save.press("Enter")
+    await expect(zone).to_have_attribute("aria-invalid", "true")
+    await save.press("Shift+Tab")
+    await expect(zone).to_be_focused()
+    await expect(zone).to_have_css("outline-width", "2px")
+    await expect(zone).to_have_css("outline-style", "solid")
     await zone.select_option("Asia/Tokyo")
     await zone.press("Tab")
-    save = page.get_by_role("button", name="Save time zone")
     await expect(save).to_be_focused()
     await expect(save).to_have_css("outline-width", "2px")
+    await expect(save).to_have_css("outline-style", "solid")
     async with page.expect_navigation():
         await save.press("Enter")
     await expect(zone).to_have_value("Asia/Tokyo")
@@ -545,6 +554,7 @@ async def test_shared_form_controls(ui_page, visual_history, theme, width):
     await name.press("Tab")
     await expect(weeks).to_be_focused()
     await expect(weeks).to_have_css("outline-width", "2px")
+    await expect(weeks).to_have_css("outline-style", "solid")
     await details.fill("Practice")
     await weeks.fill("53")
     await create.click()
@@ -573,7 +583,8 @@ async def test_shared_form_controls(ui_page, visual_history, theme, width):
 
     await page.goto("/workouts/new")
     await page.get_by_label("Workout name").fill("Archive check")
-    await page.get_by_role("button", name="Create workout").click()
+    async with page.expect_navigation():
+        await page.get_by_role("button", name="Create workout").click()
     archive = page.get_by_role("button", name="Archive Workout")
     await archive.press("Enter")
     dialog = page.get_by_role("dialog", name="Archive workout?")
@@ -586,6 +597,36 @@ async def test_shared_form_controls(ui_page, visual_history, theme, width):
     ).to_be_enabled()
     await page.keyboard.press("Escape")
     await expect(archive).to_be_focused()
+
+    await archive.press("Enter")
+    confirm = dialog.get_by_role("button", name="Archive", exact=True)
+    held = asyncio.get_running_loop().create_future()
+    await page.route("**/archive", lambda route: held.set_result(route), times=1)
+    # Keep the dialog observable while the native POST navigates a child frame.
+    await confirm.evaluate("""button => {
+        const target = document.createElement("iframe");
+        target.hidden = true;
+        target.name = button.form.target = "archive-result";
+        document.body.append(target);
+    }""")
+    await confirm.press("Enter")
+    route = await asyncio.wait_for(held, timeout=5)
+    try:
+        assert route.request.method == "POST"
+        await expect(confirm).to_be_disabled()
+        await expect(confirm).to_have_attribute("aria-busy", "true")
+        await expect(confirm).to_have_accessible_name("Archive")
+        await expect(dialog.get_by_role("status")).to_have_text("Saving…")
+        assert await confirm.evaluate("""button => {
+            let prevented = false;
+            window.addEventListener("submit", event => {
+                prevented = event.defaultPrevented;
+            }, { once: true });
+            button.form.requestSubmit();
+            return prevented;
+        }""")
+    finally:
+        await route.continue_()
 
 
 @pytest.mark.parametrize(

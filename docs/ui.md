@@ -1109,9 +1109,9 @@ Referenced by [exercises/collection.html:4](../app/frontend/templates/exercises/
 Referenced by [components/create.html:2](../app/frontend/templates/components/create.html#L2), [components/resume.html:25](../app/frontend/templates/components/resume.html#L25), [exercises/detail.html:2](../app/frontend/templates/exercises/detail.html#L2), [home/_arrange.html:2](../app/frontend/templates/home/_arrange.html#L2), [home/_reminders.html:2](../app/frontend/templates/home/_reminders.html#L2), [home/_schedule.html:2](../app/frontend/templates/home/_schedule.html#L2), [home/_week.html:2](../app/frontend/templates/home/_week.html#L2), [programs/_runs.html:1](../app/frontend/templates/programs/_runs.html#L1), [workouts/_reminder.html:2](../app/frontend/templates/workouts/_reminder.html#L2), [workouts/detail.html:3](../app/frontend/templates/workouts/detail.html#L3)
 
 - [1-9](../app/frontend/templates/components/choice_sheet.html#L1-L9) [sheet-heading](#sheet-heading)
-- [10-27](../app/frontend/templates/components/choice_sheet.html#L10-L27) [confirmation](#confirmation)
-- [28-36](../app/frontend/templates/components/choice_sheet.html#L28-L36) #439 reminder_dialog
-- [37-67](../app/frontend/templates/components/choice_sheet.html#L37-L67) #439 enhance_reminders moves disclosure controls into modal
+- [10-28](../app/frontend/templates/components/choice_sheet.html#L10-L28) [confirmation](#confirmation)
+- [29-37](../app/frontend/templates/components/choice_sheet.html#L29-L37) #439 reminder_dialog
+- [38-68](../app/frontend/templates/components/choice_sheet.html#L38-L68) #439 enhance_reminders moves disclosure controls into modal
 
 ### `templates/components/collections.html`
 

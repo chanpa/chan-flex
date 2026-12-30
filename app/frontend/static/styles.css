@@ -1327,8 +1327,6 @@ main:focus {
     transition-duration: var(--tw-duration, var(--default-transition-duration));
     --tw-duration: 150ms;
     transition-duration: 150ms;
-    --tw-outline-style: none;
-    outline-style: none;
     padding: 0.625rem 0.875rem;
     font-family: 'Barlow', sans-serif;
     font-size: 1rem;

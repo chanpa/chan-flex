@@ -20,6 +20,7 @@
             <form method="post" action="{{ destination }}" class="run-actions">
                 {{ action("Cancel", "cancel") }}
                 {{ action(label, "destructive") }}
+                <span class="sr-only" data-saving role="status"></span>
             </form>
         </div>
     </dialog>

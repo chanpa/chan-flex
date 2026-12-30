@@ -125,7 +125,7 @@ main:focus { outline:none; }
         background: var(--field);
         border: 1px solid var(--field-edge);
         color: var(--text);
-        @apply w-full outline-none transition-colors duration-150;
+        @apply w-full transition-colors duration-150;
         padding: 0.625rem 0.875rem;
         font-family: 'Barlow', sans-serif;
         font-size: 1rem;
