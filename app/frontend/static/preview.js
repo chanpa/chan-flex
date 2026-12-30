@@ -201,82 +201,88 @@ function restoreTemplate() {
     document.getElementById("templates").click();
   trigger.click();
 }
-let savedTemplate;
-addEventListener("DOMContentLoaded", restoreTemplate);
+function templatePicker(path, apply) {
+  let savedTemplate;
+  addEventListener("DOMContentLoaded", restoreTemplate);
 
-window.openDraftTemplate = async (trigger, path, id, onReady) => {
-  const picker = trigger.closest("dialog");
-  const results = picker.querySelector("#template-list");
-  const content = picker.querySelector("#template-preview");
-  const scroll = picker.scrollTop;
-  const controller = new AbortController();
-  const { signal } = controller;
+  async function openDraftTemplate(trigger, id, onReady) {
+    const picker = trigger.closest("dialog");
+    const results = picker.querySelector("#template-list");
+    const content = picker.querySelector("#template-preview");
+    const scroll = picker.scrollTop;
+    const controller = new AbortController();
+    const { signal } = controller;
 
-  const restoring = history.state?.template === id;
-  if (!restoring) history.pushState({ template: id }, "");
-  addEventListener(
-    "popstate",
-    (event) => {
-      if (event.state?.template || event.state?.preview) return;
-      controller.abort();
-      if (content.firstElementChild) {
-        savedTemplate = {
-          id,
-          nodes: [...content.childNodes],
-          scroll: content.querySelector(".template-scroll")?.scrollTop || 0,
-        };
-      }
-      content.replaceChildren();
-      controls.hidden = true;
-      results.hidden = false;
+    const restoring = history.state?.template === id;
+    if (!restoring) history.pushState({ template: id }, "");
+    addEventListener(
+      "popstate",
+      (event) => {
+        if (event.state?.template || event.state?.preview) return;
+        controller.abort();
+        if (content.firstElementChild) {
+          savedTemplate = {
+            id,
+            nodes: [...content.childNodes],
+            scroll:
+              content.querySelector("[data-template-scroll]")?.scrollTop || 0,
+          };
+        }
+        content.replaceChildren();
+        controls.hidden = true;
+        results.hidden = false;
 
-      if (picker.open) {
-        picker.scrollTop = scroll;
-        trigger.focus({ preventScroll: true });
-      }
-    },
-    { signal },
-  );
-  picker.addEventListener("close", () => history.back(), { signal });
+        if (picker.open) {
+          picker.scrollTop = scroll;
+          trigger.focus({ preventScroll: true });
+        }
+      },
+      { signal },
+    );
+    picker.addEventListener("close", () => history.back(), { signal });
 
-  results.hidden = true;
+    results.hidden = true;
 
-  const controls = picker.querySelector("#template-controls");
-  controls.hidden = false;
-  controls.querySelector("button").focus();
-  if (restoring && savedTemplate?.id === id) {
-    content.replaceChildren(...savedTemplate.nodes);
-    content.querySelector(".template-scroll").scrollTop = savedTemplate.scroll;
-    return;
+    const controls = picker.querySelector("#template-controls");
+    controls.hidden = false;
+    controls.querySelector("button").focus();
+    if (restoring && savedTemplate?.id === id) {
+      content.replaceChildren(...savedTemplate.nodes);
+      content.querySelector("[data-template-scroll]").scrollTop =
+        savedTemplate.scroll;
+      return;
+    }
+    savedTemplate = null;
+    picker.scrollTop = 0;
+    content.textContent = "Loading…";
+    try {
+      const response = await fetch(path + encodeURIComponent(id), { signal });
+      if (!response.ok || response.redirected) throw Error();
+      const page = new DOMParser().parseFromString(
+        await response.text(),
+        "text/html",
+      );
+      if (signal.aborted) return;
+      content.replaceChildren(...page.body.childNodes);
+      onReady();
+    } catch {
+      if (!signal.aborted)
+        content.textContent = "Template unavailable. Choose another.";
+    }
   }
-  savedTemplate = null;
-  picker.scrollTop = 0;
-  content.textContent = "Loading…";
-  try {
-    const response = await fetch(path + encodeURIComponent(id), { signal });
-    if (!response.ok || response.redirected) throw Error();
-    const html = await response.text();
-    if (signal.aborted) return;
-    content.innerHTML = html;
-    onReady();
-  } catch {
-    if (!signal.aborted)
-      content.textContent = "Template unavailable. Choose another.";
-  }
-};
 
-window.templatePicker = (path, apply) => {
   const picker = document.querySelector(".template-picker");
-  const search = picker.querySelector("input");
-  const results = picker.querySelector(".template-results");
-  const tabs = picker.querySelectorAll(".order-sources button");
+
+  const results = picker.querySelector("[data-template-results]");
+
   const undo = document.getElementById("template-undo");
   const preview = document.getElementById("template-preview");
   document.querySelector(".draft-hero").after(undo);
-  let library = false;
+  let filters;
   function refresh() {
     let count = 0;
-    const query = search.value.trim().toLowerCase();
+    const query = filters.search.value.trim().toLowerCase();
+    const library = filters.source() === "Library";
     for (const row of results.querySelectorAll("button")) {
       const key = row.dataset.program || row.dataset.template;
       row.hidden =
@@ -287,27 +293,26 @@ window.templatePicker = (path, apply) => {
     results.querySelector("p").hidden = count > 0;
     results.scrollTop = 0;
   }
-  function select(personal) {
-    library = personal;
-    tabs[0].setAttribute("aria-pressed", library);
-    tabs[1].setAttribute("aria-pressed", !library);
-    refresh();
-  }
-  tabs[0].onclick = () => select(true);
-  tabs[1].onclick = () => select(false);
-  search.oninput = refresh;
   document.getElementById("templates").onclick = () => {
-    search.value = "";
-    select(false);
+    filters = pickerSearch(picker, "Discover", refresh);
+    refresh();
     picker.showModal();
   };
   results.onclick = (event) => {
     const trigger = event.target.closest("button");
     if (!trigger) return;
     const id = trigger.dataset.program || trigger.dataset.template;
-    if (trigger.hidden) select(id.startsWith("library-"));
-    openDraftTemplate(trigger, path, id, () => {
-      preview.querySelector("#replace, #replace-draft").onclick = () => {
+    if (trigger.hidden) {
+      filters = pickerSearch(
+        picker,
+        id.startsWith("library-") ? "Library" : "Discover",
+        refresh,
+      );
+      refresh();
+    }
+    openDraftTemplate(trigger, id, () => {
+      preview.querySelector("[data-back]").onclick = () => history.back();
+      preview.querySelector("[data-replace]").onclick = () => {
         picker.close();
         const restore = apply(
           id,
@@ -321,4 +326,4 @@ window.templatePicker = (path, apply) => {
       };
     });
   };
-};
+}

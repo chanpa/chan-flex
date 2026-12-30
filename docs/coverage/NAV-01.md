@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Draft pickers (#432)
+
+`test_picker_propagation` verifies Back restores the query and focused
+result after both Discover and Library previews in New Program, New Workout
+and the nested Workout editor. `test_template_return` checks nested Exercise
+Back and Forward, scroll position, focus and unsaved name and targets.
+
 ### Previews and bookmarks (#430)
 
 `test_nested_exercise_from_direct_preview` opens Goblet Squat from

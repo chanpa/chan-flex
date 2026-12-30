@@ -1,0 +1,98 @@
+{% macro workout_metrics(count, sets) %}
+    {{ count }}
+    {{ "exercise" if count==1 else "exercises" }}
+    {% if sets %}· {{ sets }} {{ "set" if sets==1 else "sets" }}{% endif %}
+{% endmacro %}
+
+{% macro picker_result(mode, id=none, name="", cover=0, count=0, personal=false, author="", weeks=none, sets=none, training=none) %}
+    {% from "components/icon.html" import icon %}
+    {% set plans = mode=="program" %}
+    <button
+        type="button"
+        class="order-result"
+        {% if plans %}data-program="{{ id }}"{% elif mode=="workout" %}data-template="{{ id }}"{% endif %}
+        {% if personal %}hidden{% endif %}
+    >
+        <span
+            class="order-art"
+            {% if id %}data-cover="{{ [5,[0,cover|int]|max]|min }}"{% endif %}
+        ></span>
+        <span
+            ><b
+                >{% if id %}
+                    <span class="sr-only">Preview </span>
+                {% endif %}<span data-name>{{ name }}</span></b
+            >
+            <small
+                >{% if id %}
+                    {% if plans %}
+                        {% if training and training.experience %}
+                            {{ training.experience|replace("-", " ")|capitalize }}
+                            ·
+                        {% endif %}
+                        {% if training and training.weekly_frequency %}
+                            {{ training.weekly_frequency[0] }}{% if training.weekly_frequency[0]!=training.weekly_frequency[-1] %}–{{ training.weekly_frequency[-1] }}{% endif %}×
+                            / week ·
+                        {% elif weeks or personal %}
+                            {{ weeks ~ (" week" if weeks==1 else " weeks") if weeks else "Open-ended" }}
+                            ·
+                        {% endif %}{{ count }}
+                        {{ "workout" if count==1 else "workouts" }}
+                    {% else %}
+                        {{ workout_metrics(count,sets) }}
+                    {% endif %}
+                    · {{ "Library" if personal else author }}
+                {% endif %}</small
+            ></span
+        ><i aria-hidden="true">{% if id %}{{ icon("next",16) }}{% endif %}</i>
+    </button>
+{% endmacro %}
+
+{% macro picker_heading(title, stage="selection") %}
+    {% from "components/icon.html" import icon %}
+    <div
+        class="flex items-center justify-between"
+        {% if stage=="preview" %}id="template-controls" hidden{% endif %}
+    >
+        <h2
+            {% if stage=="preview" %}
+                class="font-bold text-2xl"
+            {% else %}
+                class="font-bold text-[26px] tracking-tight"
+            {% endif %}
+        >
+            <span {% if stage=="selection" %}id="order-title"{% endif %}
+                >{{ title }}</span
+            >
+        </h2>
+        <button type="button" aria-label="Cancel" data-picker-cancel>
+            {{ icon("close",20) }}
+        </button>
+    </div>
+{% endmacro %}
+
+{% macro picker_search(kind, templates=false) %}
+    {% from "components/icon.html" import icon %}
+    <div data-sources>
+        <button type="button">Library</button>
+        <button type="button">Discover</button>
+    </div>
+    <label data-search>
+        {{ icon("search") }}
+        <input
+            type="search"
+            aria-label="Search {{ 'templates' if templates else kind }}"
+            placeholder="Search {{ kind|lower }}…"
+        />
+    </label>
+{% endmacro %}
+
+{% macro template_actions() %}
+    {% from "components/icon.html" import icon %}
+    <div class="template-actions">
+        <button type="button" class="btn-ghost" data-back>Back</button>
+        <button type="button" class="btn-primary" data-replace>
+            {{ icon("swap",17) }} Replace draft
+        </button>
+    </div>
+{% endmacro %}

@@ -797,14 +797,15 @@ def test_interleaved_migration_preserves_whole_lines_in_one_range():
     assert "changed migration exception" in check().stderr
 
 
-def test_only_retired_layout_selectors_transfer_once_to_their_owner():
-    add_source("cards.css", "body:has(.badge) { margin:0 }")
+@pytest.mark.parametrize("selector", ["body:has(.badge)", "html:has(.badge[open])"])
+def test_only_retired_layout_selectors_transfer_once_to_their_owner(selector):
+    add_source("cards.css", selector + " { margin:0 }")
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
     git("add", ".")
     git("commit", "-qm", "legacy layout")
     replace(REGISTRY, "#428 Layout", "@badge")
     css = Path("app/frontend/cards.css")
-    shared = "body:has(.badge) { margin:1px }"
+    shared = selector + " { margin:1px }"
     css.write_text(shared)
     generate()
     result = check()
@@ -812,7 +813,7 @@ def test_only_retired_layout_selectors_transfer_once_to_their_owner():
     for extra in (shared, ".local .badge { padding:0 }"):
         css.write_text(shared + extra)
         assert "override" in check().stderr
-    css.write_text("body:has(.badge) { margin:0 }\n" + shared)
+    css.write_text(selector + " { margin:0 }\n" + shared)
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"\n"2-2" = "@badge"')
     assert "override" in check().stderr
 

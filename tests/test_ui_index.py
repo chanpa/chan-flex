@@ -36,6 +36,10 @@ def test_find_shared_empty_state_and_picker_row():
     assert "search-and-select" in row and "draft-picker.js#L" in row
     assert "program-draft.js" in row and "workout-draft.js" in row
     assert "Retry" in row and "aria-pressed" in row
+    assert "#432" not in index
+    result = index.split("### picker-result")[1].split("\n###")[0]
+    assert "draft_picker.html" in result and "template_picker.html" in result
+    assert "picker_result(" in result and "preview" in result
 
 
 def test_find_scalar_dialog_and_boundaries():
@@ -149,7 +153,7 @@ def test_find_styles_by_rollout():
         ("catalog.css", ".collection-heading", "[collection-heading]"),
         ("dashboard.css", ".reminder-row", "#439"),
         ("dashboard.css", "details[open] > .reminder-toggle svg", "#439"),
-        ("editors.css", ".order-picker::backdrop", "#432"),
+        ("editors.css", ".draft-picker::backdrop", "[draft-picker]"),
         ("plans.css", ".workout-builder .draft-hero .tag", "#434"),
         ("base.css", ".publication-panel", "[publication-panel]"),
         ("progress.css", ".training-calendar", "#441"),

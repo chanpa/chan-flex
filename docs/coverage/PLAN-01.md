@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Draft pickers (#432)
+
+`test_picker_propagation` selects Library and Discover Workouts, changes
+the query, removes and reselects the first choice and checks its new
+ordinal is 2. Cancel leaves zero placements and returns focus to Add
+existing. `test_program_template_and_library_copy` checks the resulting
+order after Add 2 workouts and compares the rendered cover image to Cover 3.
+`test_personal_template_undo` checks that the original schedule and
+prescriptions survive saving the independent copy.
+
 ### Shared draft editors (#426)
 
 At 390 and 1280 px in both themes, `test_empty_draft_transitions`

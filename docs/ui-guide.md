@@ -300,7 +300,7 @@ visibility as rows change. Library empty states offer different navigation
 and search actions. Use [draft-actions](ui.md#draft-actions) for the sticky
 footer with Undo, validation feedback, a save label and a Cancel destination
 or embedded dismissal. Exercise creation shares the footer without Undo.
-The remaining picker setup belongs to #432. Editor layout and ordering
+See [draft pickers](#choose-draft-items) for selection. Editor layout and ordering
 continue in #434 and #435.
 
 Run `test_shared_empty_draft_change` in `e2e/test_ui_regressions.py` to
@@ -315,6 +315,37 @@ setSaving on entry and recovery. Provide a live data-saving region in
 the form. The account script loads these helpers on signed-in pages.
 Run `test_shared_field_change` in `e2e/test_ui_regressions.py` to
 compare the same style change in Settings and New Program.
+
+## Choose draft items
+
+Use [picker-search](ui.md#picker-search) to switch source and query.
+A one-line input dialog accepts the value typed. These dialogs accept
+one or more results, so typing must leave the draft alone.
+
+| Production journey | Selection and return |
+| --- | --- |
+| Program → Add existing | [Workout picker](ui.md#workout-picker) filters local option data by source and text. Library and Discover have separate keys. Add appends copies in selection order. |
+| Standalone or nested Workout → Add exercises | [Exercise picker](ui.md#exercise-picker) fetches All, Strength, Holds or Cardio, pages and retries by offset. Selection survives a search. New private Exercise passes the query into creation. |
+| Either Workout → Add alternative or Replace exercise | The single variant commits immediately. Cancel keeps the current choices. |
+| Program or either Workout → Use template | [Template picker](ui.md#template-picker) filters Library and Discover, then fetches the chosen revision for preview. Back restores the result. Replace and Undo act on the unsaved draft. |
+
+[Picker-result](ui.md#picker-result) renders the title, artwork, details
+and indicator for all four interactions. Template rows carry a Preview
+prefix. [Picker-row](ui.md#picker-row) clones the same markup for fetched
+Exercises and local Workout results. Use the ID as the key even when
+labels match. Workout detail’s inline finder and Progress selection have
+separate return and filtering behavior under #437 and #441.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_draft_pickers.py`.
+At 390 and 1280 px in both themes the isolated loader adds ★ to result
+titles, ✦ to Workout metrics, ◆ to headings, ● to Replace and ◉ to Undo.
+Search placeholders start with Find. The disposable CSS build outlines
+the dialog. Compare every visible row, the unchanged Use template opener
+and Cancel, then restore and repeat. These are production callers with
+synthetic data. The separate gallery demonstrates one ordered picker.
+To rehearse a copy, import an unchanged picker_result in draft_picker.html
+only in the disposable loader. The first Library Workout must fail the
+star assertion even with identical styles.
 
 ## Ask for one value
 
@@ -348,7 +379,7 @@ git diff -- docs/ui.toml docs/ui.md
 The tests regenerate twice and compare the checked-in output, reconcile
 every source line, and compare issue counts with the registry. To check a
 single area independently, count matching records, for example
-`grep -c '= "#432 ' docs/ui.toml` for pickers. Direct consumer links show
+`grep -c '= "#434 ' docs/ui.toml` for Workout editor ranges. Direct consumer links show
 the first matching line per template or script. Template references also
 trace literal route names, imports, inheritance and includes. Follow those
 links through the shared templates to find indirect consumers.

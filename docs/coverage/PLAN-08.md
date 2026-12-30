@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Draft pickers (#432)
+
+`test_picker_propagation` searches for Beginner and Full Body, previews
+Official and personal results, keeps the unsaved name on Back and restores
+it after applying and undoing the personal template. `test_apply_workout_template`
+and `test_program_template_and_library_copy` follow Cover 3 from the
+rendered Official result into the preview and draft.
+
 ### Publication review (#431)
 
 At 390 and 1280 px in both themes, `test_publication_propagation` compares

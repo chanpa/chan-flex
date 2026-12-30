@@ -1,4 +1,4 @@
-{% with kind="Workouts" %}{% include "components/draft_picker.html" %}{% endwith %}
+{% with library=[], discover=[] %}{% from "components/draft_picker.html" import draft_picker with context %}{{ draft_picker("Workouts") }}{% endwith %}
 <button type="button" class="btn-primary" id="open">Choose workouts</button>
 <output></output>
 <script>

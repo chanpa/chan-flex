@@ -195,40 +195,47 @@
       image.style.setProperty("--" + muscle, color);
     return image;
   }
-  async function exercises(collection, scope, q, offset, signal) {
-    const params = new URLSearchParams({ collection, q, offset });
-    if (scope === "Holds") params.set("holds", "true");
-    else if (scope !== "All") params.set("type", scope.toLowerCase());
-    const response = await fetch("/exercises/search?" + params, { signal });
-    if (!response.ok) throw Error();
-    const { items, total } = await response.json();
-    return {
-      total,
-      items: items.map((item) => ({
-        key: item.id,
-        item,
-        name: item.name,
-        image: thumbnail(item),
-        detail: describe(item, "Hold"),
-      })),
-    };
-  }
-  function newChoice(selection) {
-    const fields = {
-      exercise_id: selection.id,
-      exercise_revision: String(selection.revision ?? ""),
-    };
-    if (selection.exercise_type !== "cardio")
-      Object.assign(
-        fields,
-        { sets: "3", side: "together" },
-        selection.strength_unit === "seconds"
-          ? { seconds: "30" }
-          : { reps: "10" },
-      );
-    return { selection, fields };
-  }
   function choose(group, index) {
+    async function exercises(collection, scope, q, offset, signal) {
+      const params = new URLSearchParams({ collection, q, offset });
+      if (scope === "Holds") params.set("holds", "true");
+      else if (scope !== "All") params.set("type", scope.toLowerCase());
+      const response = await fetch("/exercises/search?" + params, { signal });
+      if (!response.ok) throw Error();
+      const { items, total } = await response.json();
+      return {
+        total,
+        items: items.map((item) => ({
+          key: item.id,
+          item,
+          name: item.name,
+          image: thumbnail(item),
+          detail: [
+            describe(item, "Hold"),
+            ...item.target_measurements.map((key) =>
+              key === "distance" && item.distance_unit
+                ? "Distance (" + item.distance_unit + ")"
+                : labels[key],
+            ),
+          ].join(" · "),
+        })),
+      };
+    }
+    function newChoice(selection) {
+      const fields = {
+        exercise_id: selection.id,
+        exercise_revision: String(selection.revision ?? ""),
+      };
+      if (selection.exercise_type !== "cardio")
+        Object.assign(
+          fields,
+          { sets: "3", side: "together" },
+          selection.strength_unit === "seconds"
+            ? { seconds: "30" }
+            : { reps: "10" },
+        );
+      return { selection, fields };
+    }
     byId("order-title").textContent = !group
       ? "Add exercises"
       : index === undefined
@@ -252,8 +259,11 @@
     byId("private-choice").onclick = () =>
       openPrivateExercise((item) => finish([item]), search.value);
   }
-  byId("add-choice").onclick = () => choose();
-  byId("add-choice").disabled = false;
+  function bindAddChoice() {
+    byId("add-choice").onclick = () => choose();
+    byId("add-choice").disabled = false;
+  }
+  bindAddChoice();
   const toggle = byId("toggle-targets");
   function toggleLabel() {
     toggle.hidden = !groups.length;
