@@ -1,22 +1,15 @@
-{% extends "components/discovery.html" %}
-{% from "components/catalog_card.html" import card, exercise_art, exercise_focus, exercise_facts with context %}
-{% from "exercises/_navigation.html" import query_suffix with context %}
-{% set catalog="Exercises" %}
-{% set count=total %}
-{% block fields %}{% include "exercises/_filters.html" %}{% endblock %}
-{% block cards %}
-    {% for exercise in exercises %}
-        {{ card(exercise,exercise.name,"Community" if exercise.created_by else "Official",exercise.public_author,query_suffix,exercise_focus(exercise),exercise_facts(exercise),art=exercise_art(exercise,muscle_palette)) }}
-    {% endfor %}
-{% endblock %}
-{% block footer %}{% include "exercises/_pagination.html" %}{% endblock %}
-
-{% block empty %}
-    {% from "components/icon.html" import icon %}
-    <div>
-        <p>No exercises found</p>
-        <a href="/exercises/new{{ query_suffix }}" class="accent-text"
-            >{{ icon("plus",16) }} Add Exercise</a
-        >
-    </div>
+{% extends "base.html" %}
+{% block title %}Discover Exercises — ChanFlex{% endblock %}
+{% block content %}
+    {% from "components/collections.html" import discover, results %}
+    {% from "components/discovery.html" import catalog_filters, catalog_grid with context %}
+    {% set catalog="Exercises" %}
+    {% set count=total %}
+    {% from "exercises/_navigation.html" import query_suffix with context %}
+    {% from "exercises/_pagination.html" import exercise_pages with context %}
+    {{ discover(catalog,query_suffix) }}
+    {{ catalog_filters(catalog,filters,count) }}
+    {{ results(catalog,count) }}
+    {{ catalog_grid(catalog,exercises,query_suffix) }}
+    {{ exercise_pages(filters) }}
 {% endblock %}

@@ -2,6 +2,7 @@
 {% block title %}Current — ChanFlex{% endblock %}
 {% block content %}
     {% set destination = "Current" %}
-    {% include "programs/_navigation.html" %}
+    {% from "programs/_navigation.html" import library_navigation %}
+    {{ library_navigation(destination,content_type,archived,query_suffix) }}
     {% include "home/_training.html" %}
 {% endblock %}

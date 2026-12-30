@@ -1,10 +1,12 @@
-{% from "components/collections.html" import tabs, collection_heading %}
-{% set collection = (content_type or "Programs") if destination in ("Saved", "Published") else destination %}
-{{ collection_heading("Library", "/programs", [(collection, none)], action="create" if destination == "Current" else "new", query_suffix=query_suffix) }}
+{% macro library_navigation(destination, content_type=none, archived=false, query_suffix="") %}
+    {% from "components/collections.html" import tabs, collection_heading %}
+    {% set collection = (content_type or "Programs") if destination in ("Saved", "Published") else destination %}
+    {{ collection_heading("Library", "/programs", [(collection, none)], action="create" if destination == "Current" else "new", query_suffix=query_suffix) }}
 
-{{ tabs("Library destinations", [('Current', '/programs'), ('Programs', '/programs/mine'), ('Workouts','/workouts'), ('Exercises', '/exercises')], collection) }}
-{% if collection != "Current" %}
-    {% set base = "/" ~ collection|lower %}
-    {% set active = destination if destination in ("Saved", "Published") else "Archived" if archived else "Unarchived" %}
-    {{ tabs(collection[:-1] ~ " filter", [("Unarchived", "/programs/mine" if collection == "Programs" else base), ("Archived", base ~ "/archived"), ("Saved", base ~ "/saved"), ("Published", base ~ "/published")], active, segmented=true) }}
-{% endif %}
+    {{ tabs("Library destinations", [('Current', '/programs'), ('Programs', '/programs/mine'), ('Workouts','/workouts'), ('Exercises', '/exercises')], collection) }}
+    {% if collection != "Current" %}
+        {% set base = "/" ~ collection|lower %}
+        {% set active = destination if destination in ("Saved", "Published") else "Archived" if archived else "Unarchived" %}
+        {{ tabs(collection[:-1] ~ " filter", [("Unarchived", "/programs/mine" if collection == "Programs" else base), ("Archived", base ~ "/archived"), ("Saved", base ~ "/saved"), ("Published", base ~ "/published")], active, segmented=true) }}
+    {% endif %}
+{% endmacro %}

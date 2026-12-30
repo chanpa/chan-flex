@@ -1,0 +1,52 @@
+{% macro catalog_choice(name,label,options,selected,kind="pairs",for_type=none,exercise_type=none,labels=none) %}
+    {% set hidden = for_type and exercise_type and for_type != exercise_type %}
+    {% set id = "filter-" ~ ("activity" if name=="activity_type" else name) %}
+    <div {% if hidden %}hidden{% endif %}>
+        <label for="{{ id }}">{{ label }}</label>
+        <select
+            id="{{ id }}"
+            name="{{ name }}"
+            class="select-field"
+            {% if for_type %}data-exercise-type="{{ for_type }}"{% endif %}
+            {% if hidden %}disabled{% endif %}
+        >
+            <option value="">All</option>
+            {% for option in options %}
+                {% if kind == "enum" %}
+                    {% set value=option.value %}
+                    {% set text=labels[value] if labels else value|replace("_"," ")|title %}
+                {% elif kind == "text" %}
+                    {% set value=option %}
+                    {% set text=option %}
+                {% else %}
+                    {% set value,text=option %}
+                {% endif %}
+                <option
+                    value="{{ value }}"
+                    {% if selected == value %}selected{% endif %}
+                >
+                    {{ text }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+{% endmacro %}
+
+{% macro multi_filter(name,label,options,selected) %}
+    {% from "components/ui.html" import checkbox_option %}
+    {% from "components/icon.html" import icon %}
+    <details class="catalog-selection" name="program-filters">
+        <summary>
+            {{ label }}
+            <span class="select-field">
+                <span data-selection>All</span>{{ icon("down",16) }}
+            </span>
+        </summary>
+        <fieldset aria-label="{{ label }}">
+            {% for value in options %}
+                {% set text = options[value] if name=="goal" else value|replace('_', ' ')|capitalize %}
+                {{ checkbox_option(name, value, text, value in selected) }}
+            {% endfor %}
+        </fieldset>
+    </details>
+{% endmacro %}

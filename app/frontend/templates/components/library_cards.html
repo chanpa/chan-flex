@@ -1,0 +1,126 @@
+{% macro saved_grid(collection,items) %}
+    {% from "components/catalog_card.html" import listing_card with context %}
+    {% set suffix = "?from_saved=true" ~ library_append %}
+    {% if collection=="Exercises" %}
+        <ul class="library-grid">
+            {% for item in items %}
+                <li>{{ listing_card(collection,item,suffix,saved=true) }}</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="library-grid">
+            {% for item in items %}
+                <article>
+                    {{ listing_card(collection,item,suffix,saved=true) }}
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% macro personal_grid(collection,items,archived,suffix,heading="") %}
+    {% from "components/catalog_card.html" import tile, workout_summary, exercise_art, exercise_focus, exercise_facts %}
+    {% if heading %}
+        <h2 class="font-bold text-xl mt-4 mb-2">
+            <span class="display">{{ heading }}</span>
+        </h2>
+    {% endif %}
+    <div class="library-grid">
+        {% for item in items %}
+            {% if collection=="Programs" %}
+                <article>{{ personal_program(item,archived,suffix) }}</article>
+            {% else %}
+                {% set badge = "Archived" if archived else "Published" if item.id in published_ids else "Personal" %}
+                {% set description = item.notes if collection=="Workouts" else item.description %}
+                <a
+                    class="tile-link"
+                    id="item-{{ item.id }}"
+                    href="/{{ collection|lower }}/{{ item.id }}{{ suffix }}"
+                    {% if description %}title="{{ description }}"{% endif %}
+                >
+                    {% if collection=="Workouts" %}
+                        {{ tile(item.name,badge,"Personal workout",workout_summary(item),cover=item.cover,description=description,search=library_term) }}
+                    {% else %}
+                        {{ tile(item.name,badge,exercise_focus(item),exercise_facts(item),art=exercise_art(item,muscle_palette)) }}
+                    {% endif %}
+                </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro personal_program(program,archived,suffix) %}
+    {% from "components/catalog_card.html" import tile %}
+    {% from "programs/_facts.html" import facts as program_facts %}
+    {% set workouts = program.workouts if archived else program.available_workouts %}
+    {% set guidance = official_training(program.source_listing_id) %}
+    {% set published = not archived and program.id in publications and not publications[program.id] %}
+    {% set badge = "Archived" if archived else "Following" if not program.following_paused else "Published" if published else "Personal" %}
+    {% set label %}
+        {% if archived %}
+            {{ "Catalog copy" if not program.is_created else "Personal program" }}
+            {% if program.id in outcomes %}
+                ·
+                {{ "Completed" if outcomes[program.id].completed else "Stopped early" }}
+            {% endif %}
+        {% elif guidance %}
+            {% for goal in guidance[0] %}{{ goal|replace("-", " ")|capitalize }}{{ " · " if not loop.last }}{% endfor %}
+        {% elif not program.is_created %}
+            Catalog copy
+        {% elif program.id in publications %}
+            Personal program · {{ "Published" if published else "Withdrawn" }}
+        {% else %}
+            Personal program<span class="sr-only"> · Unpublished</span>
+        {% endif %}
+    {% endset %}
+    {% set facts %}
+        <span class="program-facts">{{ program_facts(program,workouts) }}</span>
+    {% endset %}
+
+    <a
+        id="item-{{ program.id }}"
+        href="/programs/{{ program.id }}{{ suffix }}"
+        class="tile-link"
+        {% if program.description %}title="{{ program.description }}"{% endif %}
+    >
+        {{ tile(program.name,badge,label,facts,cover=program.cover,description=program.description,search=library_term) }}
+    </a>
+{% endmacro %}
+
+{% macro published_exercises(movements) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/catalog_card.html" import published_tile, exercise_art, exercise_facts %}
+    <ul class="library-grid">
+        {% for movement in movements %}
+            <li>
+                {% set art=exercise_art(movement,muscle_palette) %}
+                {% set source="Community" if movement.created_by else "Official" %}
+                {% set label="By " ~ (movement.public_author or source) ~ " · Revision " ~ movement.revisions|length %}
+                {% set public_url = "/discover/exercises/" ~ movement.id ~ "?from_published=true" ~ library_append if not movement.is_archived else none %}
+                {% set management_url = "/exercises/" ~ movement.source_id ~ "?from_published=true" ~ library_append %}
+                {{ published_tile(movement.id,movement.name,label,exercise_facts(movement),public_url,management_url,art=art) }}
+                <div class="library-actions">
+                    <a
+                        class="btn-primary"
+                        id="item-{{ movement.source_id }}"
+                        href="{{ management_url }}"
+                    >
+                        {{ icon("pen",16) }} Manage publication
+                    </a>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
+{% macro clear_exercise_filters(archived) %}
+    <a
+        class="inline-block text-muted mb-4 underline"
+        href="/exercises{% if archived %}/archived{% endif %}"
+        >Clear filters</a
+    >
+{% endmacro %}
+
+{% macro preview_host() %}
+    {% include "components/preview.html" %}
+{% endmacro %}

@@ -1,6 +1,19 @@
-{
+function centerCollectionTabs() {
+  for (const tabs of document.querySelectorAll("[data-collection-tabs]")) {
+    const active = tabs.querySelector('[aria-current="page"]');
+    if (active && tabs.scrollWidth > tabs.clientWidth)
+      tabs.scrollLeft =
+        active.offsetLeft -
+        tabs.offsetLeft -
+        (tabs.clientWidth - active.offsetWidth) / 2;
+  }
+}
+centerCollectionTabs();
+
+function collectionLayout() {
   const catalog = document.querySelector("#catalog");
   const modes = document.querySelector("[data-layout-key]");
+  if (!modes) return;
   const key = modes.dataset.layoutKey || "view:" + location.pathname;
   const [gridView, listView] = modes.querySelectorAll("button");
   function setView(list) {
@@ -22,10 +35,15 @@
   try {
     setView(localStorage.getItem(key) === "list");
   } catch {}
+}
+collectionLayout();
 
+function collectionPaging() {
+  const catalog = document.querySelector("#catalog");
   const grids = document.querySelectorAll(
     "#catalog, .library-grid, [data-unavailable]",
   );
+  if (!grids.length) return;
   const pagination = document.querySelector("[data-pagination]");
   const pageSize = 12;
   const count = Number(
@@ -40,7 +58,7 @@
   const address = location.pathname + "?" + query;
   let shown = count;
   let restore;
-  if (grids.length && !explicitPage && count > pageSize) {
+  if (!explicitPage && count > pageSize) {
     const more = document.createElement("button");
     more.className = "btn-ghost collection-more";
     const grid = grids[grids.length - 1];
@@ -144,3 +162,4 @@
     } catch {}
   });
 }
+collectionPaging();

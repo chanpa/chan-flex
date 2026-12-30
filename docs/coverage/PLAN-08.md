@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Collection results (#429)
+
+`test_official_program_discovery_from_programs` checks all eleven visible
+headings, Official badges and exact preview paths for new and existing
+accounts at 390 and 1280 px. `test_program_filters_keep_multiple_goals_and_equipment`
+checks the count changing from zero to one and removes Endurance while
+keeping Strength and both equipment choices. `test_catalog_draft_count_and_empty_reset`
+returns all three catalogs from No matches to populated results.
+
 ### Collection headings (#455)
 
 `test_collection_heading_propagation` checks the Discover title,

@@ -88,10 +88,38 @@ def template(path, key, entry, text, source, components):
         {% endif %}"""
             if text.strip() == expected:
                 return
+    # Only the owning macro can load its versioned external renderer.
+    asset = {
+        ("templates/components/collections.html", "collection-tabs"): (
+            "results.js",
+            "collection-layout",
+        ),
+        ("templates/components/discovery.html", "catalog-filters"): (
+            "discovery.js",
+            "filter-behavior",
+        ),
+    }.get((path, key))
+    if asset:
+        filename, renderer = asset
+        if components[renderer]["source"].split(":")[0] == "static/" + filename:
+            src = "/static/" + filename + "?v={{ asset_versions['" + filename + "'] }}"
+            text = re.sub(
+                r'<script\s+defer\s+src="' + re.escape(src) + r'"\s*></script>',
+                "",
+                text,
+                count=1,
+            )
+    if path == "templates/exercises/_navigation.html" and key == "exercise-trail":
+        # These exported query values also serve creation and detail routes.
+        text = re.sub(
+            r"^(?:{% set (?:query_suffix|collection_query|collection_suffix) = [^<>{}]+ %}\n){3}",
+            "",
+            text,
+        )
     # Inheriting pages supply title data and direct component calls only.
     text = re.sub(
         r'^\s*{% extends "base\.html" %}\s*{% block title %}'
-        r"(?:{{ status_code }})?[^<>{}]*{% endblock %}\s*{% block content %}",
+        r"(?:{{ (?:status_code|destination) }})?[^<>{}]*{% endblock %}\s*{% block content %}",
         "",
         text,
         count=1,
@@ -291,6 +319,45 @@ def shell_selectors(regions, retired, label):
                 yield selector
 
 
+# Transfer the existing collection selectors once, including compound rules
+# shared across layouts. Responsive ranges mix controls from several owners.
+COLLECTION_STYLES = {
+    "#441 Progress tabs shared with Library #429": "collection-tabs",
+    "#429 Responsive Library tabs": "collection-tabs",
+    "#429 Collection layout and headings": "collection-tabs library-empty",
+    "#429 Segmented views": "collection-tabs",
+    "#429 Search toolbar and filters": "catalog-filters collection-search",
+    "#429 Layout switch and catalog grid": "result-count library-search catalog-filters catalog-grid",
+    "#429 Tile overlay, hover and link": "collection-tile",
+    "#429 Exercise artwork": "exercise-art",
+    "#429 Tile title and copy": "collection-tile",
+    "#429 Tile launch and motion": "collection-tile",
+    "#429 Library actions": "library-actions",
+    "#429 Library empty state": "library-empty",
+    "#429 Pagination and responsive cards including bookmark #430": (
+        "collection-paging catalog-grid collection-tabs collection-search "
+        "catalog-filters result-count collection-tile"
+    ),
+    "#429 List variant including bookmark #430": "collection-tile",
+    "#430 Preview body and filter fields #429": "catalog-filters",
+    "#429 Filter fields and selection disclosures": "catalog-filters",
+    "#429 Mobile filter spacing": "catalog-filters",
+    "#429 Mobile filter grid": "catalog-filters",
+}
+
+
+def collection_selectors(regions, path, first, lines, key):
+    # Only the original slice at this position may transfer. In particular,
+    # splitting a mixed range cannot grant all its selectors to each owner.
+    for old_path, start, owner, block in regions:
+        if path != old_path or not start <= first < start + len(block):
+            continue
+        if key in COLLECTION_STYLES.get(owner, "").split():
+            offset = first - start
+            if lines == block[offset : offset + len(lines)]:
+                yield from css_selectors("\n".join(lines))
+
+
 def legacy_selectors(regions):
     selectors = defaultdict(Counter)
     for path, _, owner, lines in regions:
@@ -386,6 +453,10 @@ def validate_regions(registry, files, regions, original_regions):
                 "icon",
             }:
                 existing.extend(migrated_selectors(original_regions, first, len(lines)))
+            if path in ("base.css", "catalog.css"):
+                existing.extend(
+                    collection_selectors(original_regions, path, first, lines, key)
+                )
             problem = stylesheet(entry, text, existing)
         elif path != source:
             token = entry["consumer"]

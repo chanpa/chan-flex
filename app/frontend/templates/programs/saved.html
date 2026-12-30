@@ -1,14 +1,16 @@
 {% extends "base.html" %}
-{% from "components/icon.html" import icon %}
 {% block title %}Saved Programs — ChanFlex{% endblock %}
 {% block content %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/library_cards.html" import saved_grid with context %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Saved' %}
-    {% include "programs/_navigation.html" %}
+    {% from "programs/_navigation.html" import library_navigation %}
+    {{ library_navigation(destination,content_type,archived,query_suffix) }}
     {{ library_search(request, "Programs", listings|length + unavailable|length) }}
 
     {% if listings %}
-        {% include "programs/_catalog_cards.html" %}
+        {{ saved_grid("Programs",listings) }}
     {% elif not unavailable %}
         {{ empty_library("Programs", "Saved", library_term) }}
     {% endif %}

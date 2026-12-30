@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Collection results (#429)
+
+`test_collection_card_propagation` compares a reader’s available and
+withdrawn bookmarks in Grid and List. Saved Workouts and Exercises keep
+the withdrawn name on an unavailable tile. Saved Programs keep a separate
+unavailable row. `test_discover_source_bookmark_and_position` verifies
+bookmark state after reload and removal on Program and Workout cards.
+
 ### Collection headings (#455)
 
 `test_collection_heading_propagation` saves and publishes all three kinds

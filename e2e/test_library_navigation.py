@@ -104,6 +104,33 @@ async def test_detail_headers_match_their_collections(browser, browser_app, widt
         await expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
 
 
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_workout_editor_breadcrumb_keeps_template_reachable(
+    browser, browser_app, width
+):
+    base = browser_app["base_url"]
+    page = await signed_in_page(browser, browser_app, width)
+    name = "W" * 48
+    program = await page.request.post(base + "/programs", form={"name": name})
+    assert program.ok
+    workouts = program.url + "/workouts"
+    workout = await page.request.post(workouts, form={"name": "Morning"})
+    assert workout.ok
+    trail = page.get_by_role("navigation", name="Breadcrumb")
+    for url, path in (
+        (workouts + "/new", f"Programs / {name} / New Workout"),
+        (workout.url + "/draft", f"Programs / {name} / Edit Workout"),
+        (base + "/workouts/new", "Workouts / New Workout"),
+    ):
+        await page.goto(url)
+        await expect(trail).to_have_text(f"/ Library / {path}")
+        await page.evaluate("document.fonts.ready")
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        await expect(page.get_by_role("button", name="Use template")).to_be_in_viewport(
+            ratio=1
+        )
+
+
 @pytest.mark.parametrize("account", ["existing", "new"])
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_official_program_discovery_from_programs(
@@ -449,6 +476,46 @@ def populate_library_exercises(browser_app):
         Release(river, None, "Swim coach").apply(db)
         db.commit()
     engine.dispose()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_clear_private_exercise_filters_keeps_view(browser, browser_app, width):
+    populate_library_exercises(browser_app)
+    page = await signed_in_page(browser, browser_app, width)
+    clear = page.get_by_role("link", name="Clear filters")
+    for path, name in (
+        ("/exercises", "Pool swim"),
+        ("/exercises/archived", "Lake swim"),
+    ):
+        url = browser_app["base_url"] + path
+        await page.goto(url + "?type=strength")
+        result = page.get_by_role("heading", name=name)
+        await expect(result).to_have_count(0)
+        await clear.click()
+        await expect(page).to_have_url(url)
+        await expect(clear).to_have_count(0)
+        await expect(result).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_exercise_art_is_decorative(browser, browser_app, width):
+    populate_library_exercises(browser_app)
+    page = await signed_in_page(browser, browser_app, width)
+    for path, name, graphic in (
+        ("/exercises", "Pool swim", ".ui-icon"),
+        (
+            "/discover/exercises?search=Playwright",
+            "Playwright Bench Press",
+            ".workout-anatomy-map",
+        ),
+    ):
+        await page.goto(browser_app["base_url"] + path)
+        card = page.get_by_role("link", name=name)
+        art = card.locator(".catalog-anatomy")
+        for layout in ("Grid view", "List view"):
+            await page.get_by_role("button", name=layout).click()
+            await expect(art.locator(graphic)).to_be_visible()
+            await expect(art).to_have_attribute("aria-hidden", "true")
 
 
 async def test_all_library_views_keep_search_and_fit(browser, browser_app):

@@ -26,8 +26,11 @@
     </a>
 {% endmacro %}
 
-{% macro breadcrumbs(items, collection=false) %}
-    <nav class="breadcrumbs" aria-label="Breadcrumb">
+{% macro breadcrumbs(items, collection=false, editor=false) %}
+    <nav
+        class="breadcrumbs {% if editor %}min-w-0 wrap-anywhere{% endif %}"
+        aria-label="Breadcrumb"
+    >
         {% for label, href in items %}
             /
             {% if href %}

@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Collection results (#429)
+
+In `test_choose_official_and_legacy_contribution_by_attribution`, an
+Official Exercise, a shared contribution and an unreleased private draft
+share a name. Discover returns exactly the two public links. Each heading
+leads to its own identity and attribution. `test_exercise_bookmark_and_filtered_return`
+also checks that signed-out access to the Exercise returns 403.
+
 ### Site shell and account controls (#428)
 
 `test_account_links_without_javascript` saves a weekly goal, follows

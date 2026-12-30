@@ -161,6 +161,44 @@ point only sessions/list at a temporary copy of the unchanged collections
 template in the overlay. The Sessions assertion must fail with unchanged CSS.
 Six synthetic gallery states are separate from the route count.
 
+## Collection results
+
+Start with [collection-tabs](ui.md#collection-tabs) for destinations within a
+section. Only Library has a segmented second row. Both sections use
+[collection-search](ui.md#collection-search) and [result-count](ui.md#result-count).
+Library submits a native GET with its own reset URL. Discover submits the
+search and filter dialog together. Its choices need an All option, submitted
+values distinct from display labels and dependent fields that can disappear
+without submitting. Use [catalog-choice](ui.md#catalog-choice) for one value
+or [multi-filter](ui.md#multi-filter) for several checkboxes. Entry fields and
+ordinary preference selects have different submission rules.
+
+Follow [collection-tile](ui.md#collection-tile) through these wrappers.
+Each row covers Programs, Workouts and Exercises in both Grid and List.
+
+| Views | Route to the shared title |
+| --- | --- |
+| Unarchived and Archived | Each list calls personal_grid. Programs use personal_program for copy status, outcomes and guidance. |
+| Saved | saved_grid calls listing_card with the Saved return path. Unavailable Workouts and Exercises keep a title with no preview link. Unavailable Programs are separate removal rows under their own heading. |
+| Published | Program and Workout management pages call published_tile. The Exercise collection calls it through published_exercises. Withdrawal falls back to management or a non-link. |
+| Discover | Each catalog calls catalog_grid and listing_card. The /discover alias shares Programs. Show more inserts the server-rendered Exercise cards. |
+
+[Collection paging](ui.md#collection-paging) reveals twelve results at a time
+and remembers the originating link and position. Explicit Exercise pages keep
+Prev and Next. [Filter chips](ui.md#filter-chips) remove one criterion while
+preserving the others. The shared [empty state](ui.md#library-empty) resets
+Library search or Discover filters and keeps the separate creation link for
+Exercises. Preview dialogs and bookmark synchronization continue in #430.
+Publication management and revision review continue in #431.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_collection_cards.py`.
+The test changes the visible title once in an isolated template loader,
+checks 15 views and one alias, and restores the original. It compares
+unrelated headings and the separate unavailable Program row, verifies
+a failed Exercise fetch and retries it by keyboard. To rehearse a copy,
+give saved_grid a temporary import of the unchanged catalog card template.
+Saved titles must fail the comparison even with identical CSS.
+
 ## Compose a form
 
 Use [action](ui.md#action) for labeled controls. Inside a form a native

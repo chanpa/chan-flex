@@ -2,6 +2,19 @@
 
 ## Current browser evidence
 
+### Collection results (#429)
+
+The [tile inventory](../ui-guide.md#collection-results) traces twelve
+Library views, three Discover views and the Programs alias.
+`test_collection_card_propagation` prefixes the shared h2 with ★ in a
+temporary template loader. Every title changed in Grid and List at 390
+and 1280 px in light and dark themes. Both filtered Exercise requests
+retried after a 503 and inserted results 13 and 14 with the changed titles.
+Section headings, group headings and the separate unavailable Program
+row stayed unchanged. Restoring the loader restored the baseline.
+No synthetic gallery callers were counted. A disposable unchanged copy
+for Saved Workouts failed the 390 px light Grid comparison as expected.
+
 ### Collection headings (#455)
 
 The [collection-heading index](../ui.md#collection-heading) traces ten calls.
@@ -345,6 +358,16 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Collection ownership (#429)
+
+`test_find_shared_collection_controls`, `test_trace_collection_tile_and_wrappers`
+and `test_find_dynamic_collection_results` trace the public index to controls,
+card wrappers, filter chips and paging. The migration count excludes #429.
+`test_collection_tile_inherits_only_retired_selectors_once` rejects a duplicate
+or new parent override. The preview shell and bookmark behavior remain
+under #430 and publication management under #431. Local checks used SQLite
+and Chromium. Hosted CI and PostgreSQL are separate.
 
 ### Collection headings (#455)
 

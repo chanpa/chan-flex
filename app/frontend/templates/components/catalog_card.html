@@ -1,10 +1,9 @@
-{% from "components/icon.html" import icon %}
-
 {% macro catalog_cover(listing) -%}
     {{ listing_cover(listing) }}
 {%- endmacro %}
 
 {% macro exercise_art(exercise,muscle_palette) %}
+    {% from "components/icon.html" import icon %}
     <div class="catalog-anatomy" aria-hidden="true">
         {% if exercise.exercise_type.value == "cardio" %}
             {{ icon("pulse", 54) }}
@@ -92,9 +91,10 @@
 {% endmacro %}
 
 {% macro tile(name,source,label,facts,cover=0,art=none,author=none,launch=true,description=none,search="") %}
+    {% from "components/icon.html" import icon %}
     <div
         class="tile-art {% if art %}exercise-art{% endif %}"
-        style="--art:var(--cover-{{ cover or 0 }})"
+        style="--art:var(--cover-{{ [5,[0,cover|default(0)|int]|max]|min }})"
     >
         {{ art or '' }}
     </div>
@@ -145,29 +145,63 @@
     {% endif %}
 {% endmacro %}
 
-{% macro card(item,name,source,author,suffix,label,facts,art=none) %}
-    <article class="catalog-tile">
+{% macro listing_card(catalog,item,suffix,saved=false) %}
+    {% from "components/icon.html" import icon %}
+    {% set exercise = catalog=="Exercises" %}
+    {% set art = exercise_art(item,muscle_palette) if exercise else none %}
+    {% set cover = 0 if exercise else catalog_cover(item) %}
+    {% if exercise %}
+        {% set name = item.name %}
+        {% set source = "Community" if item.created_by else "Official" %}
+        {% set author = item.public_author %}
+        {% set label = exercise_focus(item) %}
+        {% set facts = exercise_facts(item) %}
+    {% elif catalog=="Workouts" %}
+        {% set workout = published_workouts(item.snapshot)[0] %}
+        {% set name = workout.name %}
+        {% set source = "Community" if item.author_id else "Official" %}
+        {% set author = item.snapshot.display_name %}
+        {% set label = workout_label(item,workout) %}
+        {% set facts = workout_summary(workout) %}
+    {% else %}
+        {% set name = item.name %}
+        {% set source = sources[item.source] %}
+        {% set author = item.author %}
+        {% set label = program_goals(item) %}
+        {% set facts = program_facts(item) %}
+    {% endif %}
+    {% if saved and (item.is_archived if exercise else item.withdrawn) %}
+        <div class="tile-link">
+            {{ tile(name,"Unavailable","By " ~ (author or source),facts if exercise else "Withdrawal leaves private copies unchanged.",cover=cover,art=art,launch=false) }}
+        </div>
+    {% else %}
         <a
             class="tile-link"
-            href="{{ "/discover/programs" if request.url.path == "/discover" else request.url.path }}/{{ item.id }}{{ suffix }}"
+            {% if saved %}data-preview-link id="item-{{ item.id }}"{% endif %}
+            href="/discover/{{ catalog|lower }}/{{ item.id }}{{ suffix }}"
         >
-            {{ tile(name,source,label,facts,cover=catalog_cover(item) if not art else 0,art=art,author=author) }}
+            {% if saved and catalog!="Programs" %}
+                <span class="sr-only">View {{ catalog[:-1] }}</span>
+            {% endif %}
+            {{ tile(name,source,label,facts,cover=cover,art=art,author=author) }}
         </a>
-        {% set saved=item.id in saved_ids %}
-        {% if saved or (item.author_id != current_user.id and item.created_by != current_user.id) %}
-            <button
-                type="button"
-                class="catalog-save"
-                aria-label="Bookmark {{ name }}"
-                aria-pressed="{{ 'true' if saved else 'false' }}"
-            >
-                {{ icon("save") }}
-            </button>
-        {% endif %}
-    </article>
+    {% endif %}
+    {% if saved %}
+        {{ remove_bookmark(catalog|lower,item.id,name,library_append) }}
+    {% elif item.id in saved_ids or (item.author_id != current_user.id and item.created_by != current_user.id) %}
+        <button
+            type="button"
+            class="catalog-save"
+            aria-label="Bookmark {{ name }}"
+            aria-pressed="{{ 'true' if item.id in saved_ids else 'false' }}"
+        >
+            {{ icon("save") }}
+        </button>
+    {% endif %}
 {% endmacro %}
 
 {% macro remove_bookmark(collection,id,name,suffix) %}
+    {% from "components/icon.html" import icon %}
     {% set origin="return_to=saved" if collection=="programs" else "from_saved=true" %}
     <form
         method="post"

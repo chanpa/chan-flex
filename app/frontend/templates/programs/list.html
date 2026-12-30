@@ -2,64 +2,17 @@
 {% block title %}Programs — ChanFlex{% endblock %}
 
 {% block content %}
-    {% from "components/catalog_card.html" import tile %}
-    {% from "programs/_facts.html" import facts as program_facts %}
+    {% from "components/library_cards.html" import personal_grid with context %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Programs' %}
-    {% include "programs/_navigation.html" %}
+    {% from "programs/_navigation.html" import library_navigation %}
+    {{ library_navigation(destination,content_type,archived,query_suffix) }}
 
     {{ library_search(request, "Programs", programs|length) }}
     {% if programs %}
         {% set groups = [('Programs I created', programs | selectattr('is_created') | list), ('Catalog copies', programs | rejectattr('is_created') | list)] if archived else [('', programs)] %}
         {% for heading, items in groups if items %}
-            {% if heading %}
-                <h2 class="display font-bold text-xl mt-4 mb-2">
-                    {{ heading }}
-                </h2>
-            {% endif %}
-            <div class="library-grid">
-                {% for program in items %}
-                    {% set workouts = program.workouts if archived else program.available_workouts %}
-                    {% set guidance = official_training(program.source_listing_id) %}
-                    {% set published = not archived and program.id in publications and not publications[program.id] %}
-                    {% set badge = "Archived" if archived else "Following" if not program.following_paused else "Published" if published else "Personal" %}
-                    {% set label %}
-                        {% if archived %}
-                            {{ "Catalog copy" if not program.is_created else "Personal program" }}
-                            {% if program.id in outcomes %}
-                                ·
-                                {{ "Completed" if outcomes[program.id].completed else "Stopped early" }}
-                            {% endif %}
-                        {% elif guidance %}
-                            {% for goal in guidance[0] %}{{ goal|replace("-", " ")|capitalize }}{{ " · " if not loop.last }}{% endfor %}
-                        {% elif not program.is_created %}
-                            Catalog copy
-                        {% elif program.id in publications %}
-                            Personal program ·
-                            {{ "Published" if published else "Withdrawn" }}
-                        {% else %}
-                            Personal program<span class="sr-only">
-                                · Unpublished</span
-                            >
-                        {% endif %}
-                    {% endset %}
-                    {% set facts %}
-                        <span class="program-facts"
-                            >{{ program_facts(program,workouts) }}</span
-                        >
-                    {% endset %}
-                    <article>
-                        <a
-                            id="item-{{ program.id }}"
-                            href="/programs/{{ program.id }}{{ library_suffix }}"
-                            class="tile-link"
-                            {% if program.description %}title="{{ program.description }}"{% endif %}
-                        >
-                            {{ tile(program.name,badge,label,facts,cover=program.cover,description=program.description,search=library_term) }}
-                        </a>
-                    </article>
-                {% endfor %}
-            </div>
+            {{ personal_grid("Programs",items,archived,library_suffix,heading) }}
         {% endfor %}
     {% else %}
         {{ empty_library("Programs", "Archived" if archived else "Unarchived", library_term) }}

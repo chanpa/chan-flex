@@ -973,3 +973,19 @@ def test_registered_call_can_split_a_legacy_range_without_reusing_lines():
     ):
         PAGE.write_text(changed)
         assert "changed migration exception" in check().stderr
+
+
+def test_collection_tile_inherits_only_retired_selectors_once():
+    register("collection-tile", "catalog.css:1", "page.html:1", "tile-copy")
+    replace(PAGE, "<p>Old</p>", '<div class="tile-copy">Title</div>')
+    rule = ".light .tile-copy { padding-top: 18px; }"
+    add_source("catalog.css", rule)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#429 Tile title and copy"')
+    git("add", ".")
+    git("commit", "-qm", "existing card")
+    replace(REGISTRY, "#429 Tile title and copy", "@collection-tile")
+    generate()
+    assert check().returncode == 0
+    for extra in (rule, ".page .tile-copy {color:red}"):
+        Path("app/frontend/catalog.css").write_text(rule + extra)
+        assert "override" in check().stderr
