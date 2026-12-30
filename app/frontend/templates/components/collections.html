@@ -56,7 +56,8 @@
         {% elif action == "progress" %}
             <a
                 href="/progress"
-                class="progress-link inline-flex self-center items-center gap-2"
+                data-progress
+                class="inline-flex items-center gap-2"
                 >{{ icon("Progress") }} Progress</a
             >
         {% elif action == "report" %}

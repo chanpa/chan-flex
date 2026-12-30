@@ -69,6 +69,39 @@ async def heading_pages(page, app):
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
+async def test_collection_heading_actions(browser, browser_app, theme, width):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    base = browser_app["base_url"]
+    heading = page.locator(".collection-heading")
+    await page.goto(base + "/sessions")
+    await expect(page.locator("html")).to_have_css("color-scheme", theme)
+    progress = heading.get_by_role("link", name="Progress")
+    await expect(progress).to_have_css("font-size", "14px")
+    await expect(progress).to_have_css("font-weight", "700")
+    await expect(progress).to_have_css("text-decoration-line", "none")
+    await page.evaluate("document.fonts.ready")
+    styles = "link => ({ ...getComputedStyle(link) })"
+    original = await progress.evaluate(styles)
+    await page.locator(".session-history").evaluate(
+        "parent => parent.removeAttribute('class')"
+    )
+    assert await progress.evaluate(styles) == original
+
+    for path, label in [
+        ("/programs", "Create"),
+        ("/discover/exercises", "New Exercise"),
+    ]:
+        await page.goto(base + path)
+        action = heading.get_by_text(label, exact=True)
+        await expect(action).to_have_css("align-items", "center")
+        await expect(action).to_have_css("justify-content", "center")
+        await expect(action).to_have_css("gap", "7px")
+        await expect(action).to_have_css("white-space", "nowrap")
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
 async def test_collection_heading_propagation(
     browser, browser_app, theme, width, monkeypatch
 ):

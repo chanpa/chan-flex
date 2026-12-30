@@ -45,17 +45,26 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
 }
 .collection-heading > [data-new], .collection-heading > details { margin: 0 0 4px; }
 .collection-heading > a:not([data-new]) { align-self: center; }
+.collection-heading > [data-progress] {
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+.collection-heading > [data-progress]:hover { color: var(--accent-hover); }
 @media (width > 780px) {
     .collection-heading[data-period] { grid-area: heading; }
 }
-.collection-heading .btn-primary, .library-empty :is(a,button), .library-actions :is(a,button) {
+.collection-heading > [data-new], .collection-heading summary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
     white-space: nowrap;
+    min-height: 46px;
+    padding: 0 17px;
+    font-size: 15px;
 }
-.collection-heading > [data-new], .collection-heading summary { min-height: 46px; padding: 0 17px; font-size: 15px; }
 .collection-heading + .progress-tabs {
     gap: 30px;
     margin-bottom: 0;
@@ -341,8 +350,14 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
 }
 :is(.catalog-save,button.preview-bookmark)[aria-pressed=true] svg { fill: currentColor; color: inherit; }
 .catalog-save, .library-grid .preview-bookmark { position: absolute; top: 15px; right: 15px; }
+.library-actions a, .library-actions button {
+    @apply inline-flex items-center justify-center gap-[7px];
+}
 .library-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 20px 20px; }
 .library-actions :is(a,button) { padding-inline: 11px; font-size: 14px; white-space: normal; }
+.library-empty a, .library-empty button {
+    @apply inline-flex items-center justify-center gap-[7px] whitespace-nowrap;
+}
 .library-empty {
     grid-column: 1 / -1;
     padding: 52px 10px;
