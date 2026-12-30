@@ -221,3 +221,13 @@ def test_find_form_components_and_consumers():
         assert purpose in entry and caller in entry
         assert "gallery/" + key + ".html" in entry
     assert "#425 " not in index.split("## Source ledger")[1]
+
+
+def test_find_shared_draft_components():
+    index = generate()
+    empty = index.split("### draft-empty\n")[1].split("\n###")[0]
+    assert "components/draft_actions.html" in empty and "draft-items" in empty
+    for component in ("draft-items", "draft-actions"):
+        entry = index.split(f"### {component}\n")[1].split("\n###")[0]
+        assert "programs/new.html" in entry and "workouts/new.html" in entry
+        assert "e2e/" in entry

@@ -444,19 +444,13 @@ body > main:has(> .plan-cover) {
 .draft-hero h1.long { font-size: 38px; max-width: 530px; }
 .workout-builder .panel h2 span { color: var(--muted); margin-left: 5px; }
 .workout-builder .select-field { margin-top: 6px; font-weight: 500; }
-.workout-builder :is(#new,#add,#add-choice), .draft-actions .btn-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
+.draft-items [id=new], .draft-items [id=add], .draft-items [id=add-choice] {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:15px;
 }
-.workout-builder #add { font-size: 15px; color: var(--ink); }
-.workout-builder :is(#new,#add-choice), #program-draft #new { background: var(--tint); font-size: 15px; }
-.draft-actions .btn-primary { gap: 16px; min-height: 46px; }
-.draft-actions .btn-ghost { background: none; color: var(--muted); border-color: transparent; font-size: 15px; }
-.draft-actions .btn-ghost:hover { color: var(--ink); }
-.draft-actions :is(a,button), .draft-tools button { scroll-margin-block: 100px; }
-.draft-actions [role=alert]:empty { display: none; }
+.draft-items [id=add] { color:var(--ink); }
+.draft-items [id=new], .draft-items [id=add-choice] { background:var(--tint); color:var(--accent); }
+.draft-items [id=add-choice]:hover { background:var(--accent-wash); }
+.draft-tools button { scroll-margin-block:100px; }
 .draft-covers label { transition: transform .18s; }
 .draft-covers label:hover { transform: translateY(-2px); }
 .draft-recovery > summary, #required-equipment summary {
@@ -523,7 +517,6 @@ body > main:has(> .plan-cover) {
     .draft-row .draft-tools > strong { font-size: 11px; }
     .exercise-builder .exercise-identity { margin-bottom: 12px; }
     .exercise-builder .exercise-identity .tag { font-size: 11px; }
-    .draft-actions :is(.btn-primary,.btn-ghost) { padding-inline: 10px; font-size: 15px; }
     .exercise-builder > div:first-child { gap: 8px; font-size: 14px; }
     .exercise-builder > div:first-child > span { flex-shrink: 0; }
 }

@@ -31,6 +31,15 @@ obsolete entries. Never add a new exception or cover a page with one range.
 A component can own several ranges. Totals count outstanding ranges, so two
 copies of the same design remain visible until both migrate.
 
+When comparing across the first draft-empty registration, the check first
+removes the retired editor overrides and the two old visibility assignments
+from the base ranges. Only complete matching rules in the named editor
+sources qualify. The same contiguous slice check applies to the remaining
+lines. The mobile viewport selectors and existing Workout field selectors
+transfer once to draft-actions and input-field. A second copy or a new
+caller override fails. Comparisons after the migration use the new ledger
+directly.
+
 ## Check ownership
 
 Run `make check-ui` against HEAD before committing. For the whole integrated
@@ -95,8 +104,22 @@ guidance and a native POST. For larger forms use select-field, entry-field
 or choice-group. A radio group has one selected value and a legend.
 Checkboxes can have multiple independent values. Program and Workout
 basics compose different field sets. Both reuse entry-field for names
-and multiline input. Legacy editor-specific spacing and focus rules
-remain under #426, #434 and #435.
+and multiline input. The shared editor layout
+applies one input-field spacing and focus treatment to both forms.
+
+Use [draft-items](ui.md#draft-items) for the item count, add controls and
+[draft-empty](ui.md#draft-empty) prompt. Its adjacent list controls prompt
+visibility as rows change. Library empty states offer different navigation
+and search actions. Use [draft-actions](ui.md#draft-actions) for the sticky
+footer with Undo, validation feedback, a save label and a Cancel destination
+or embedded dismissal. Exercise creation shares the footer without Undo.
+The existing #426 ledger labels also span nearby layout, ordering code and
+closing tags. Migrate those remaining lines with #434 and #435.
+
+Run `test_shared_empty_draft_change` in `e2e/test_ui_regressions.py` to
+rebuild with a larger title, check both editors and a Library no-match
+result, then compare the restored design. Run `test_empty_draft_transitions`
+in `e2e/test_workout_creation.py` for focus, count and restoration.
 
 Use [feedback](ui.md#feedback) for a status or an alert.
 Keep the action label while saving. A native save uses data-save-once.

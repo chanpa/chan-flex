@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Shared draft editors (#426)
+
+In `test_shared_empty_draft_change` a disposable Tailwind build changes
+the prompt title from 18 to 26 px. Both editors show 18, 26 and 18 px
+before, during and after the change at 390 and 1280 px in both themes.
+The Library Workouts no-match screenshot stays identical. The initial
+probe exposed a Program override that kept its title at 18 px. The
+restored build passes `test_ui_screenshots_training` without updates.
+
 ### Shared form controls (#425)
 
 `test_gallery_form_actions` exercises
@@ -286,6 +295,14 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Shared draft ownership (#426)
+
+`make check-ui` checks the regenerated index. The UI index suite checks
+the shared panel, prompt and footer links. The ownership suite rejects a
+replacement or duplicate beside a removed rule and a repeated or local
+field override. Feature-specific ordering, nested editing and surrounding
+layout still need migration in #434 and #435.
 
 ### Shared form controls (#425)
 

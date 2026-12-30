@@ -1,11 +1,106 @@
-{% macro draft_actions() %}
-    <footer class="draft-actions mobile-actions">{{ caller() }}</footer>
-    <script>
-        new ResizeObserver(([entry]) => {
-            document.body.style.setProperty(
-                "--draft-height",
-                entry.target.offsetHeight + "px",
-            );
-        }).observe(document.currentScript.previousElementSibling);
-    </script>
+{% macro draft_empty(symbol, title, guidance) %}
+    {% from "components/icon.html" import icon %}
+    <div class="draft-empty">
+        {{ icon(symbol,28) }}<strong>{{ title }}</strong>
+        <p>{{ guidance }}</p>
+    </div>
+{% endmacro %}
+
+{% macro draft_items(kind) %}
+    {% from "components/icon.html" import icon %}
+    {% set program = kind == "program" %}
+    <section class="panel">
+        <div
+            class="draft-items {{ 'program-workouts' if program else 'exercise-order-heading' }}"
+        >
+            <h2 class="display">
+                {{ "Workouts" if program else "Exercises" }}
+                <span
+                    class="text-muted"
+                    id="{{ 'count' if program else 'exercise-count' }}"
+                    >0</span
+                >
+            </h2>
+            {% if program %}
+                <div>
+                    <button class="btn-ghost" type="button" id="add">
+                        {{ icon("Library",17) }} Add existing
+                    </button>
+                    <button type="button" id="new" disabled class="btn-primary">
+                        {{ icon("plus",17) }} New workout
+                    </button>
+                </div>
+            {% else %}
+                <button
+                    id="toggle-targets"
+                    type="button"
+                    hidden
+                    class="accent-text"
+                    aria-label="Collapse targets"
+                >
+                    {{ icon("list",20) }}
+                </button>
+                <button
+                    class="btn-primary"
+                    type="button"
+                    id="add-choice"
+                    disabled
+                >
+                    {{ icon("plus",17) }} Add exercises
+                </button>
+            {% endif %}
+        </div>
+        {% if program %}
+            {{ draft_empty("sets", "Build your rotation", "Create a workout or bring one in from Library or Discover.") }}
+        {% else %}
+            {{ draft_empty("lift", "Choose your first exercise", "Mix strength, timed holds and cardio in training order.") }}
+        {% endif %}
+        <div id="{{ 'placements' if program else 'positions' }}"></div>
+    </section>
+{% endmacro %}
+
+{% macro draft_actions(kind, label, cancel_url, error="", archive=false) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/forms.html" import action %}
+    <footer class="draft-actions mobile-actions">
+        {% if kind != "exercise" %}
+            <p
+                role="alert"
+                id="{{ 'placements-error' if kind == 'program' else 'draft-error' }}"
+            >
+                {{- error -}}
+            </p>
+            {% if archive %}
+                <p role="status" id="archive-note" hidden>
+                    Saving archives removed workouts and keeps their history.
+                </p>
+            {% endif %}
+            <button type="button" class="accent-text" id="undo" hidden>
+                {{ icon("repeat",17) }} Undo removal
+            </button>
+        {% endif %}
+        {% if cancel_url %}
+            {{ action("Cancel", href=cancel_url) }}
+        {% else %}
+            {% if kind == "workout" %}
+                <small>Save the program to keep changes</small>
+            {% endif %}
+            <button id="cancel-draft" type="button" class="btn-ghost">
+                Cancel
+            </button>
+            {% if kind == "exercise" %}
+                <p role="alert" hidden data-save-error>
+                    Unable to save. Please retry.
+                </p>
+            {% endif %}
+        {% endif %}
+        <button
+            class="btn-primary"
+            type="submit"
+            {% if kind == "workout" %}form="workout-draft"{% endif %}
+        >
+            <span id="draft-submit">{{ label }}</span>
+            {{ icon("check") }}
+        </button>
+    </footer>
 {% endmacro %}

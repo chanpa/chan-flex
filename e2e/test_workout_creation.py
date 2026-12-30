@@ -317,6 +317,10 @@ async def test_cancel_workout_keeps_saved_exercise(browser, browser_app):
     await page.get_by_role("button", name="Add Exercise").click()
     await page.get_by_role("button", name="New private Exercise").click()
     editor = page.frame_locator('iframe[title="New private Exercise"]')
+    await editor.get_by_role("button", name="Cancel").press("Enter")
+    await expect(page.locator("#private-editor")).to_be_hidden()
+    await expect(page.get_by_label("Workout Name")).to_have_value("Unsaved strength")
+    await page.get_by_role("button", name="New private Exercise").click()
     await editor.get_by_label("Exercise Name").fill("Saved private press")
     await editor.get_by_role("combobox", name="Equipment").select_option("bodyweight")
     await editor.locator('[data-region="chest"]').click()
@@ -988,4 +992,75 @@ async def test_draft_actions_stay_clear_of_scrollable_fields(
         await expect(
             actions.get_by_role("button", name=re.compile("Create"))
         ).to_be_in_viewport(ratio=1)
+    await page.close()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+@pytest.mark.parametrize("kind", ["Program", "Workout"])
+async def test_empty_draft_transitions(browser, browser_app, kind, width, theme):
+    page = await signed_in_page(browser, browser_app, width, height=844)
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    await page.goto(f"{browser_app['base_url']}/{kind.lower()}s/new")
+    program = kind == "Program"
+    title = "Build your rotation" if program else "Choose your first exercise"
+    prompt = page.get_by_text(title, exact=True)
+    count = page.locator("#count" if program else "#exercise-count")
+    rows = page.locator("#placements" if program else "#positions")
+    name = page.get_by_label(f"{kind} Name")
+    undo = page.get_by_role("button", name="Undo removal")
+    token = page.locator('[name="draft_id"]')
+    initial = await token.input_value()
+    await name.fill("Restore this")
+    await page.get_by_label("Cover 6").check()
+
+    async def check(total, focus):
+        await expect(count).to_have_text(str(total))
+        await expect(rows.locator(".draft-row")).to_have_count(total)
+        await expect(prompt).to_be_visible(visible=not total)
+        await expect(focus).to_be_focused()
+        await expect(token).to_have_value(initial)
+        await expect(page.get_by_label("Cover 6")).to_be_checked()
+
+    await check(0, page.get_by_label("Cover 6"))
+    if program:
+        await page.get_by_role("button", name="New workout").press("Enter")
+        child = page.frame_locator("#child-editor iframe")
+        await child.get_by_label("Workout Name").fill("First lift")
+        await expect(child.get_by_role("button", name="Add exercises")).to_be_enabled()
+        await child.get_by_role("button", name="Add to program").press("Enter")
+        await expect(page.locator("#child-editor")).to_be_hidden()
+        await check(1, rows.locator("summary"))
+    else:
+        await page.get_by_role("button", name="Add exercises").press("Enter")
+        await page.get_by_label("Search Exercises").fill("Playwright Bench")
+        await page.get_by_role("button", name="Playwright Bench Press").first.press(
+            "Enter"
+        )
+        await page.get_by_role("button", name="Add 1 exercise").press("Enter")
+        await check(1, rows.locator(".draft-choice .draft-tools"))
+        await page.get_by_label("Reps").fill("8")
+
+    remove = "Remove" if program else "Remove position"
+    await rows.get_by_role("button", name=remove, exact=True).press("Enter")
+    await check(0, undo)
+    await expect(undo).to_be_in_viewport(ratio=1)
+    # The footer can grow a second row on phones when Undo appears.
+    last = page.get_by_text("Schedule & recovery", exact=True) if program else prompt
+    await last.evaluate("el => el.scrollIntoView({block: 'center'})")
+    await expect(last).to_be_in_viewport(ratio=1)
+    bottom = await last.evaluate("el => el.getBoundingClientRect().bottom")
+    assert bottom <= (await page.locator(".draft-actions").bounding_box())["y"]
+    await undo.press("Enter")
+    await check(1, rows.locator("summary"))
+    await page.get_by_role("button", name="Use template").press("Enter")
+    dialog = page.get_by_role("dialog")
+    await dialog.get_by_role("button", name="Preview").first.press("Enter")
+    await dialog.get_by_role("button", name="Replace draft").press("Enter")
+    await page.get_by_role("button", name="Undo replacement").press("Enter")
+    await check(1, name)
+    await expect(name).to_have_value("Restore this")
+    await expect(rows).to_contain_text(
+        "First lift" if program else "Playwright Bench Press"
+    )
     await page.close()

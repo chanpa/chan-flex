@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Shared draft editors (#426)
+
+At 390 and 1280 px in both themes, `test_empty_draft_transitions`
+starts with “Build your rotation” and zero Workouts. Adding a nested
+Workout hides the prompt and focuses its summary. Restoring the populated
+draft after template replacement keeps its name, cover, draft ID and
+one Workout. `test_empty_program_recovery` and `test_shared_form_controls`
+exercise validation and correction with the shared fields and save bar.
+
 ### Shared form controls (#425)
 
 In `test_shared_form_controls` the browser focuses a missing name and

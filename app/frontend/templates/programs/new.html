@@ -55,34 +55,8 @@
             </header>
             {% from "components/forms.html" import program_basics %}
             {{ program_basics(form, errors) }}
-            <section class="panel">
-                <div class="program-workouts">
-                    <h2 class="display text-2xl">
-                        Workouts <span class="text-muted" id="count">0</span>
-                    </h2>
-                    <div>
-                        <button class="btn-ghost" type="button" id="add">
-                            {{ icon("Library",17) }} Add existing
-                        </button>
-                        <button
-                            type="button"
-                            id="new"
-                            disabled
-                            class="btn-primary"
-                        >
-                            {{ icon("plus",17) }} New workout
-                        </button>
-                    </div>
-                </div>
-                <div class="draft-empty">
-                    {{ icon("sets",28) }}<strong>Build your rotation</strong>
-                    <p class="text-muted">
-                        Create a workout or bring one in from Library or
-                        Discover.
-                    </p>
-                </div>
-                <div id="placements"></div>
-            </section>
+            {% from "components/draft_actions.html" import draft_items %}
+            {{ draft_items("program") }}
             <details
                 class="panel draft-recovery"
                 {% if errors %}open{% endif %}
@@ -160,28 +134,7 @@
                     {% endfor %}
                 </div>
             </details>
-            {% call draft_actions() %}
-                <p role="alert" id="placements-error">
-                    {{- errors.placements if errors else '' -}}
-                </p>
-                {% if editing %}
-                    <p role="status" id="archive-note" hidden>
-                        Saving archives removed workouts and keeps their
-                        history.
-                    </p>
-                {% endif %}
-                <button type="button" class="accent-text" id="undo" hidden>
-                    {{ icon("repeat",17) }} Undo removal</button
-                ><a
-                    class="btn-ghost"
-                    href="/programs{% if editing %}/{{ editing }}{% endif %}"
-                    >Cancel</a
-                >
-                <button class="btn-primary" type="submit">
-                    {{ "Save changes" if editing else "Create program" }}
-                    {{ icon("check") }}
-                </button>
-            {% endcall %}
+            {{ draft_actions("program", "Save changes" if editing else "Create program", "/programs/" ~ editing if editing else "/programs", errors.placements if errors else "", archive=editing) }}
         </form>
     </div>
     <template id="placement">

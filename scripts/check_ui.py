@@ -79,6 +79,31 @@ def ranges(registry, files):
             sys.exit(f"{path}:{expected}: register uncovered source in {REGISTRY}.")
 
 
+def retire_draft_rules(path, label, block):
+    """Project only complete retired rules out of interleaved editor ranges."""
+    if path == "static/program-draft.js":
+        return block.replace(
+            '    form.querySelector(".draft-empty").hidden = rows.length !== 0;\n', ""
+        )
+    if path == "static/workout-draft.js":
+        return block.replace(
+            '    form.querySelector(".draft-empty").hidden = !!groups.length;\n', ""
+        )
+    if path not in {"editors.css", "program-editor.css"} or not label.startswith(
+        ("#426 ", "#433 ", "#434 ", "#435 ")
+    ):
+        return block
+    return re.sub(
+        r"^ *(?:\.draft-empty|\.workout-builder textarea\.input-field|"
+        r"(?:#workout-draft|#program-draft) \.input-field(?:::placeholder|:focus|:user-invalid)?|"
+        r"(?:\.exercise-builder|#program-draft) \.draft-actions(?: \.btn-primary)?)"
+        r" \{[^{}]*\}\n",
+        "",
+        block,
+        flags=re.M,
+    )
+
+
 def validate(base):
     previous, original = base_sources(base)
     registry = tomllib.loads(REGISTRY.read_text())
@@ -91,7 +116,13 @@ def validate(base):
     legacy = defaultdict(list)
     for path, _, label, lines in original_regions:
         if label.startswith("#"):
-            legacy[path].append((label, "\n".join(lines)))
+            block = "\n".join(lines)
+            if (
+                "draft-empty" in registry["component"]
+                and "draft-empty" not in previous["component"]
+            ):
+                block = retire_draft_rules(path, label, block)
+            legacy[path].append((label, block))
     owners = {}
     for path, first, label, lines in ranges(registry, files):
         if label.startswith("#"):

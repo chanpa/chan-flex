@@ -216,6 +216,33 @@ CONTROL_STYLES = {
 }
 
 
+def draft_selectors(original_regions, label):
+    # Transfer the existing mobile viewport rules, and only the field rules
+    # already shared by both forms, to their respective owners.
+    for path, _, owner, block in original_regions:
+        if path != "editors.css":
+            continue
+        for selector in css_selectors("\n".join(block)):
+            if (
+                label == "@draft-actions"
+                and owner == "#426 Mobile action clearance and Undo"
+            ):
+                if selector.startswith(
+                    ("body:has(.draft-actions)", "body > main:has(.draft-actions)")
+                ):
+                    yield selector
+            if (
+                label == "@input-field"
+                and owner
+                in {
+                    "#434 Workout fields and role",
+                    "#434 Responsive ordering and choice art",
+                }
+                and selector.startswith("#workout-draft .input-field")
+            ):
+                yield selector.replace("#workout-draft", ".workout-builder", 1)
+
+
 def validate_regions(registry, files, regions, original_regions):
     components = registry["component"]
     fixed = list(foundation_blocks(original_regions))
@@ -245,6 +272,10 @@ def validate_regions(registry, files, regions, original_regions):
                     and (owner == label or CONTROL_STYLES.get(owner) == label)
                     for selector in css_selectors("\n".join(block))
                 ]
+                if path == "editors.css":
+                    known_selectors[path, label].extend(
+                        draft_selectors(original_regions, label)
+                    )
             existing = known_selectors[path, label]
             if path == "base.css" and key in {
                 "theme",

@@ -418,7 +418,6 @@
     list.replaceChildren();
     caption();
     undo.hidden = !removed;
-    form.querySelector(".draft-empty").hidden = !!groups.length;
     groups.forEach((group, i) => {
       const row = position(group, i);
       if (group === focus) active = row.querySelector("summary");

@@ -762,3 +762,50 @@ def test_migrated_controls_cannot_add_parent_overrides():
         Path("app/frontend/base.css"), ".btn-ghost-accent", ".page .btn-ghost-accent"
     )
     assert "override" in check().stderr
+
+
+def test_draft_migration_rejects_replaced_or_repeated_neighbors():
+    # A migrated selector can sit between two unrelated, frozen rules.
+    css = Path("app/frontend/editors.css")
+    old = ".before { color:red }\n.draft-empty { padding:1px }\n.after { color:blue }"
+    add_source("editors.css", old)
+    replace(
+        REGISTRY,
+        '"1-1" = "@badge"',
+        '"1-3" = "#426 Compact draft header and empty state"',
+    )
+    git("add", ".")
+    git("commit", "-qm", "legacy draft")
+    register("draft-empty", "prompt.css:1", "badge.html:2", "draft-empty")
+    add_source("prompt.css", ".draft-empty { padding:2px }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@draft-empty"')
+    replace(BADGE, 'class="badge"', 'class="draft-empty"')
+    replace(REGISTRY, '"1-3" = "#426', '"1-2" = "#426')
+    css.write_text(".before { color:red }\n.after { color:blue }")
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    for changed in (".before { color:red }", ".after { color:green }"):
+        css.write_text(".before { color:red }\n" + changed)
+        result = check()
+        assert result.returncode and "changed migration exception" in result.stderr
+
+
+def test_migrate_draft_field_once_without_caller_overrides():
+    register("input-field", "editors.css:1", "badge.html:2", "input-field")
+    replace(BADGE, 'class="badge"', 'class="input-field"')
+    add_source("editors.css", "#workout-draft .input-field { padding:8px }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#434 Workout fields and role"')
+    git("add", ".")
+    git("commit", "-qm", "legacy field")
+    replace(REGISTRY, "#434 Workout fields and role", "@input-field")
+    css = Path("app/frontend/editors.css")
+    shared = ".workout-builder .input-field { padding:8px }"
+    css.write_text(shared)
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    for extra in (shared, "#workout-draft .input-field { padding:0 }"):
+        css.write_text(shared + extra)
+        result = check()
+        assert result.returncode and "override" in result.stderr
