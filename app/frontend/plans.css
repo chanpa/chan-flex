@@ -496,7 +496,6 @@ body > main:has(> .plan-cover) {
 .exercise-tracking label:has(:checked) { background: var(--tint); border-color: var(--accent-border); }
 #required-equipment { border-color: var(--line); }
 #required-equipment [aria-live] { margin-left: 0; }
-.order-picker button[aria-label=Cancel] { display: grid; place-items: center; }
 @media (min-width:601px) and (max-width:900px) {
     .draft-hero { padding-bottom: 78px; }
     .draft-hero .draft-covers { left: 24px; }
@@ -699,4 +698,6 @@ body > main:has(> .plan-cover) {
     font-size: 13px;
     letter-spacing: 1.5px;
 }
+.template-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:14px; border-top:1px solid var(--line); }
+.template-actions button { padding-inline:6px; }
 .template-actions button:last-child { @apply inline-flex items-center justify-center gap-2; }

@@ -103,6 +103,16 @@ def template(path, key, entry, text, source, components):
             "",
             text,
         )
+    if (path, key) == ("templates/components/draft_picker.html", "draft-picker"):
+        if (
+            components.get("picker-row", {}).get("source", "").split(":")[0]
+            == "static/draft-picker.js"
+        ):
+            text = text.replace(
+                """<script src="/static/draft-picker.js?v={{ asset_versions['draft-picker.js'] }}"></script>""",
+                "",
+                1,
+            )
     # Only the owning macro can load its versioned external renderer.
     asset = {
         ("templates/components/collections.html", "collection-tabs"): (
@@ -395,7 +405,7 @@ def retired_layout_selectors(retired, root):
     # A viewport rule tied to the component can transfer only when removed
     # from the ledger in this same file, and only once per occurrence.
     for selector in retired.elements():
-        if f":has({root})" in selector:
+        if f":has({root})" in selector or selector == f"html:has({root}[open])":
             yield selector
 
     # Consolidate form-specific states only onto an existing shared

@@ -2,6 +2,18 @@
 
 ## Current browser evidence
 
+### Draft pickers (#432)
+
+At 390 and 1280 px in both themes, `test_picker_propagation` checks the
+[production picker inventory](../ui-guide.md#choose-draft-items) before,
+during and after the disposable changes. The same title marker reaches
+Add existing, all three Exercise interactions and both template types,
+including nested Workouts, refreshed pages and retry. The template opener,
+Cancel controls and original title typography remain unchanged. Importing
+a copy of the original result in the draft picker failed the marker check on the first
+Library Workout. `test_latest_picker_query` releases an older response
+after the new results appear.
+
 ### Publication review (#431)
 
 At 390 and 1280 px in both themes, `test_publication_propagation` compares

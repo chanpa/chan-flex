@@ -291,7 +291,7 @@ async def test_apply_workout_template(browser, browser_app):
     await page.get_by_role("button", name="Use template").click()
     template = page.locator('[data-template="full-body-ab-1"]')
     cover = re.compile("cover-2")
-    await expect(template.locator(".order-art")).to_have_attribute("style", cover)
+    await expect(template.locator(".order-art")).to_have_css("background-image", cover)
     await template.click()
     await expect(page.locator("#template-preview .workout-cover")).to_have_attribute(
         "style", cover
@@ -423,7 +423,7 @@ async def test_program_template_and_library_copy(browser, browser_app):
     await page.get_by_role("button", name="Use template").click()
     template = page.locator('[data-program="beginner-5x5"]')
     cover = re.compile("cover-2")
-    await expect(template.locator(".order-art")).to_have_attribute("style", cover)
+    await expect(template.locator(".order-art")).to_have_css("background-image", cover)
     await template.click()
     await expect(page.locator("#template-preview .preview-banner")).to_have_attribute(
         "style", cover
@@ -435,7 +435,7 @@ async def test_program_template_and_library_copy(browser, browser_app):
     dialog = page.get_by_role("dialog")
     await dialog.get_by_role("button", name="Discover").click(timeout=1500)
     extra = dialog.get_by_role("button", name="Full Body A · Squat and Bench")
-    await expect(extra.locator(".order-art")).to_have_attribute("style", cover)
+    await expect(extra.locator(".order-art")).to_have_css("background-image", cover)
     await extra.click()
     await dialog.get_by_role("button", name="Library").click()
     await dialog.get_by_role("button", name=re.compile("Independent source")).click()
@@ -750,6 +750,9 @@ async def test_ordered_exercise_picker(browser, browser_app):
     await dialog.get_by_role("button", name="Cardio", exact=True).click()
     search = dialog.get_by_role("searchbox")
     await search.fill("Planning Treadmill Walk")
+    await expect(
+        dialog.get_by_role("button", name="Planning Treadmill Walk")
+    ).to_have_accessible_name(re.compile(r"Duration.*Distance .*Incline", re.I))
     await dialog.get_by_role("button", name="Planning Treadmill Walk").click()
     await search.fill("Playwright Bench")
     await dialog.get_by_role("button", name="Strength", exact=True).click()

@@ -203,44 +203,10 @@
     <dialog id="child-editor" aria-label="New Workout">
         <iframe title="Workout editor"></iframe>
     </dialog>
-    {% if not editing %}{% with plans=true %}{% include "components/template_picker.html" %}{% endwith %}{% endif %}
-    {% set kind="Workouts" %}
-    {% include "components/draft_picker.html" %}
-    <template id="workout-options">
-        {% for item in library %}
-            {% set sets=workout_set_total(item) %}
-            <span
-                data-cover="{{ item.cover or 0 }}"
-                data-count="{{ item.position_count }}"
-                data-library="{{ item.id }}"
-                data-revision="{{ revision(item) }}"
-                data-name="{{ item.name }}"
-                style="background-image:var(--cover-{{ item.cover or 0 }})"
-                >{{ item.position_count }}
-                {{ "exercise" if item.position_count==1 else "exercises" }}{% if sets %}
-                    · {{ sets }} {{ "set" if sets==1 else "sets" }}
-                {% endif %}</span
-            >
-        {% endfor %}
-        {% for item in discover %}
-            {% set workout=published_workouts(item.snapshot)[0] %}
-            {% set cover=listing_cover(item) %}
-            {% set sets=workout_set_total(workout) %}
-            <span
-                data-cover="{{ cover }}"
-                data-count="{{ workout.positions|length }}"
-                data-listing="{{ item.id }}"
-                data-revision="{{ item.revision }}"
-                data-name="{{ workout.name }}"
-                data-role="{{ workout.role }}"
-                style="background-image:var(--cover-{{ cover }})"
-                >{{ workout.positions|length }}
-                {{ "exercise" if workout.positions|length==1 else "exercises" }}
-                {% if sets %}· {{ sets }} {{ "set" if sets==1 else "sets" }}{% endif %}
-                · {{ item.snapshot.display_name }}</span
-            >
-        {% endfor %}
-    </template>
+    {% from "components/draft_picker.html" import draft_picker with context %}
+    {% from "components/template_picker.html" import template_picker with context %}
+    {% if not editing %}{{ template_picker(true) }}{% endif %}
+    {{ draft_picker("Workouts") }}
     {% include "components/preview.html" %}
     <script src="/static/program-draft.js?v={{ asset_versions['program-draft.js'] }}"></script>
 {% endblock %}

@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Draft pickers (#432)
+
+`test_picker_propagation` appends three Exercises in the revised order
+after switching sources, removing and reselecting a private choice. In
+both editors a single alternative commits once and cancelling replacement
+keeps four choices. `test_latest_picker_query` verifies that the private
+editor receives the search, returns to it on Cancel and keeps immediate
+choices distinct from toggles.
+
 ### Shared draft editors (#426)
 
 At 390 and 1280 px in both themes, `test_empty_draft_transitions` checks

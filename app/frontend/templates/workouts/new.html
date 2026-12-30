@@ -137,13 +137,10 @@
 
         {{ draft_actions("workout", "Add to program" if nested else "Save changes" if editing else "Create workout", none if nested else parent, errors.name if errors else "") }}
     </div>
-    {% with plans=false %}{% include "components/template_picker.html" %}{% endwith %}
-    {% set kind="Exercises" %}
-    {% include "components/draft_picker.html" %}
-    <template id="muscle-thumbnail">
-        {% with thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
-    </template>
-    <template id="cardio-thumbnail">{{ icon("pulse",36) }}</template>
+    {% from "components/draft_picker.html" import draft_picker with context %}
+    {% from "components/template_picker.html" import template_picker with context %}
+    {{ template_picker(false) }}
+    {{ draft_picker("Exercises") }}
     {% for symbol in ["down", "close", "swap", "plus", "sets", "list", "pen"] %}
         <template id="draft-{{ symbol }}">{{ icon(symbol,17) }}</template>
     {% endfor %}

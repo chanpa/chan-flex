@@ -1,31 +1,27 @@
-{% from "components/icon.html" import icon %}
-<div class="template-scroll">
-    <header
-        class="my-4"
-        data-choices="{{ choices|tojson|forceescape }}"
-        data-name="{{ workout.name }}"
-        data-notes="{{ workout.notes or '' }}"
-        data-cover="{{ workout.cover }}"
-        data-revision="{{ revision }}"
-    >
-        {% from "workouts/_summary.html" import workout_cover with context %}
-        {{ workout_cover(workout,template=true) }}
-    </header>
-    {% include "workouts/_publication_info.html" %}
-    {% for choices in workout.positions %}
-        {% set position=loop.index %}
-        {% include "workouts/_preview_position.html" %}
-    {% endfor %}
-    <p class="mb-3">
-        Replace the draft’s cover, name, notes and exercises with an editable
-        copy. Nothing is saved yet.
-    </p>
-</div>
-<div class="template-actions">
-    <button type="button" class="btn-ghost" onclick="history.back()">
-        Back
-    </button>
-    <button class="btn-primary" id="replace-draft">
-        {{ icon("swap",17) }} Replace draft
-    </button>
-</div>
+{% macro workout_template() %}
+    {% from "components/picker.html" import template_actions %}
+    <div data-template-scroll>
+        <header
+            class="my-4"
+            data-choices="{{ choices|tojson|forceescape }}"
+            data-name="{{ workout.name }}"
+            data-notes="{{ workout.notes or '' }}"
+            data-cover="{{ workout.cover }}"
+            data-revision="{{ revision }}"
+        >
+            {% from "workouts/_summary.html" import workout_cover with context %}
+            {{ workout_cover(workout,template=true) }}
+        </header>
+        {% include "workouts/_publication_info.html" %}
+        {% for choices in workout.positions %}
+            {% set position=loop.index %}
+            {% include "workouts/_preview_position.html" %}
+        {% endfor %}
+        <p class="mb-3">
+            Replace the draft’s cover, name, notes and exercises with an
+            editable copy. Nothing is saved yet.
+        </p>
+    </div>
+    {{ template_actions() }}
+{% endmacro %}
+{{ workout_template() }}

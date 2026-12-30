@@ -188,41 +188,46 @@
       .focus();
   });
 
-  function workouts(source, scope, query) {
-    const selector = source === "Library" ? "[data-library]" : "[data-listing]";
-    const options = byId("workout-options").content.querySelectorAll(selector);
-    const items = [];
-    for (const option of options) {
-      const { library, listing, name, revision, role } = option.dataset;
-      const detail = option.textContent.trim();
-      if (!(name + " " + detail).toLowerCase().includes(query.toLowerCase()))
-        continue;
-      const image = document.createElement("span");
-      image.style.backgroundImage = option.style.backgroundImage;
-      items.push({
-        key: source + (library || listing),
-        name,
-        detail,
-        image,
-        item: {
+  function bindWorkoutPicker() {
+    function workouts(source, scope, query) {
+      const selector =
+        source === "Library" ? "[data-library]" : "[data-listing]";
+      const options =
+        byId("workout-options").content.querySelectorAll(selector);
+      const items = [];
+      for (const option of options) {
+        const { library, listing, name, revision, role } = option.dataset;
+        const detail = option.textContent.trim();
+        if (!(name + " " + detail).toLowerCase().includes(query.toLowerCase()))
+          continue;
+        const image = document.createElement("span");
+        image.dataset.cover = option.dataset.cover;
+        items.push({
+          key: source + (library || listing),
           name,
-          cover: option.dataset.cover,
-          position_count: Number(option.dataset.count),
-          revision,
-          role: role || "regular",
-          ...(library ? { library_id: library } : { listing_id: listing }),
-        },
-      });
+          detail,
+          image,
+          item: {
+            name,
+            cover: option.dataset.cover,
+            position_count: Number(option.dataset.count),
+            revision,
+            role: role || "regular",
+            ...(library ? { library_id: library } : { listing_id: listing }),
+          },
+        });
+      }
+      return { items, total: items.length };
     }
-    return { items, total: items.length };
+    byId("add").onclick = () =>
+      draftPicker("workout", workouts, (items) => {
+        const first = rows.length;
+        rows.push(...items);
+        showRows();
+        list.children[first].querySelector("summary").focus();
+      });
   }
-  byId("add").onclick = () =>
-    draftPicker("workout", workouts, (items) => {
-      const first = rows.length;
-      rows.push(...items);
-      showRows();
-      list.children[first].querySelector("summary").focus();
-    });
+  bindWorkoutPicker();
   if (byId("templates"))
     templatePicker("/programs/templates/", (id, data) => {
       const previous = Object.fromEntries(new FormData(form));
