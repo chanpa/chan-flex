@@ -2,6 +2,20 @@
 
 ## Current browser evidence
 
+### Site shell and account controls (#428)
+
+`test_main_navigation_propagation` follows the single production call
+from base.html through site-header to navigation in components/ui.html.
+In a disposable Jinja overlay only the visible page label changes from
+capitalized to lowercase. At 390 and 1280 px, dark and light, all five
+sections, Settings, a signed-in missing page and desktop editors showed
+the changed labels. Settings navigation screenshots changed. The account
+trigger and theme control screenshots stayed identical. Restoring the
+loader recovered the original screenshots, destinations and exclusions.
+The two gallery states (Library and Progress) are separate examples,
+outside this production count. `test_landing_and_shell_layout` exercises
+both sides of the dock breakpoint with long names and delayed fonts.
+
 ### One-line input dialog (#427)
 
 `test_shared_input_dialog_change` exercises the one production caller
@@ -311,6 +325,18 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Site shell and account controls (#428)
+
+`test_registered_site_shell` finds the shared heading, account template,
+sign-in, navigation, breadcrumbs and preference fields in the index.
+`test_page_composition_keeps_markup_inside_registered_calls` rejects raw
+buttons, unknown calls and scripts in a page that extends base.html.
+`test_navigation_transfer_rejects_caller_overrides` rejects duplicate
+navigation styles, parent overrides and overrides inside container rules.
+No #428 range remains. The three unchanged Library search assignments
+formerly grouped with Sign in retain their provenance under #430.
+Collection headings remain separate work in #455.
 
 ### One-line input ownership (#427)
 

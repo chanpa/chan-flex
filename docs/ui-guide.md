@@ -79,9 +79,8 @@ the action. The muscle illustration accepts region data and has a separate
 [anatomy](ui.md#anatomy) owner.
 
 Change a value at its linked source. Keep chart values, image choices and
-measured dimensions in the feature. During migration, field and menu focus
-offsets and colors still have local records under #428 and the editor
-issues. Compare those uses when changing the shared ring. The check preserves
+measured dimensions in the feature. The account menu and editor fields
+have distinct focus offsets and colors. Compare those uses when changing the shared ring. The check preserves
 existing global selectors at their owner. It also checks the startup markup,
 CSS import sequence and anatomy fragments against the base verbatim.
 Changing their structure requires a matching ownership check.
@@ -91,6 +90,30 @@ With browser dependencies installed, run
 `uv run --locked pytest -q e2e/test_ui_regressions.py`. The frame test edits
 a disposable copy of the source and rebuilds it with Tailwind. It compares
 the header and Discover heading before, during and after that one change.
+
+## Compose a page
+
+Extend `base.html` with a title and registered calls in the content block.
+The [site header](ui.md#site-header) selects public sign-in or Main and
+account controls from the signed-in user and active destination. A
+[breadcrumb](ui.md#breadcrumbs) accepts ordered label and URL pairs.
+Pass no URL for the current page. Leave collection headings with their
+existing owners until #455.
+
+Use [sign-in](ui.md#sign-in) for the header, landing hero and login recovery.
+The hero has a larger action over a dark photo. Recovery links use full
+padding for the stacked layout. Keep these options at the action owner.
+The account menu starts as a disclosure so links and logout work without
+scripts. The [account sheet](ui.md#account-sheet) uses the shared choice
+sheet and a history-backed heading. Its combined preference fields need
+unit labels and compact spacing. Settings and training reuse those
+choices in independent forms. Adopt saved values from the server and keep
+the browser theme local.
+
+Run `uv run --locked pytest -q e2e/test_main_navigation.py` to change only
+the visible navigation labels in a temporary template loader, then
+restore them. The test compares account controls, active destinations,
+editor exclusions, the training view and signed-out entry.
 
 ## Compose a form
 

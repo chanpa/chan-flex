@@ -1,5 +1,6 @@
 function setupAccount() {
   const menu = document.querySelector(".account-menu");
+  if (!menu) return;
   const trigger = menu.querySelector("summary");
   const panel = menu.querySelector(".menu-panel");
   const edit = panel.querySelector('a[href="/settings#weekly-goal"]');
@@ -8,7 +9,7 @@ function setupAccount() {
   const title = dialog.querySelector("h2");
   const name = title.textContent;
   const close = dialog.querySelector("button");
-  const form = dialog.querySelector("form");
+  const form = dialog.querySelector("form[method=post]");
   const error = form.querySelector('[role="alert"]');
   const toast = document.querySelector(".preference-toast");
   let timer;
@@ -64,7 +65,10 @@ function setupAccount() {
     goalLink = document.querySelector(".goal-ring");
     if (goalLink) bind(goalLink, "goal");
   });
-  close.onclick = () => history.back();
+  close.form.onsubmit = (event) => {
+    event.preventDefault();
+    history.back();
+  };
   dialog.onclick = (event) => {
     if (event.target === dialog) history.back();
   };
@@ -73,16 +77,19 @@ function setupAccount() {
     history.back();
   };
   addEventListener("popstate", render);
+  // A native disclosure can already be open when the script arrives.
+  if (menu.open && !history.state?.account)
+    history.pushState({ ...history.state, account: "menu" }, "");
   render();
 
   function saved(data) {
     for (const select of form.querySelectorAll("select")) {
       for (const option of select.options)
-        option.defaultSelected = option.value === data.get(select.name);
+        option.defaultSelected = option.value === String(data[select.name]);
     }
-    form.elements.cues.defaultChecked = data.has("cues");
-    const goal = Number(data.get("goal"));
-    const kg = Number(data.get("grams")) / 1000;
+    form.elements.cues.defaultChecked = data.cues;
+    const goal = data.goal;
+    const kg = data.grams / 1000;
     panel.querySelector("[data-summary]").textContent =
       `${goal} session${goal === 1 ? "" : "s"} per week · ${kg} kg steps`;
     if (goalLink) {
@@ -101,12 +108,12 @@ function setupAccount() {
     }
     for (const id of ["weekly-goal", "weight-step", "hold-preferences"]) {
       const field = document.querySelector(`form#${id} select`);
-      if (field) field.value = data.get(field.name);
+      if (field) field.value = data[field.name];
     }
     const cues = document.querySelector("#hold-preferences input");
-    if (cues) cues.checked = data.has("cues");
+    if (cues) cues.checked = data.cues;
     if (dialog.open) history.go(previous === "preferences" ? -2 : -1);
-    toast.textContent = "Preferences updated";
+    toast.textContent = data.detail;
     clearTimeout(timer);
     timer = setTimeout(() => (toast.textContent = ""), 3500);
   }
@@ -114,22 +121,53 @@ function setupAccount() {
     event.preventDefault();
     const data = new FormData(form);
     const button = form.querySelector("button");
-    button.disabled = true;
+    if (button.disabled) return;
+    setSaving(button, true);
     error.hidden = true;
     try {
       const response = await fetch(form.action, { method: "POST", body: data });
       const result = await response.json();
-      if (response.ok) return saved(data);
+      if (response.ok) return saved(result);
       error.textContent = result.detail;
     } catch {
       error.textContent =
         "Could not verify the save. Check Settings and try again.";
     } finally {
-      button.disabled = false;
+      setSaving(button, false);
     }
     error.hidden = false;
   };
 }
+
+setupAccount();
+
+function setupTheme() {
+  if (!document.querySelector(".theme-switch")) return;
+  function updateThemeAction() {
+    const label = document.documentElement.classList.contains("light")
+      ? "Switch to dark mode"
+      : "Switch to light mode";
+    const control = document.querySelector(".theme-switch");
+    control.setAttribute("aria-label", label);
+    control.title = label;
+    for (const item of document.querySelectorAll("[data-theme-label]"))
+      item.textContent = label;
+  }
+
+  window.toggleTheme = () => {
+    const light = document.documentElement.classList.toggle("light");
+    updateThemeAction();
+    try {
+      localStorage.setItem("theme", light ? "light" : "dark");
+    } catch {
+      // Theme changes still work on this page.
+    }
+  };
+  for (const button of document.querySelectorAll("[data-theme-action]"))
+    button.onclick = window.toggleTheme;
+  document.addEventListener("DOMContentLoaded", updateThemeAction);
+}
+setupTheme();
 
 function setSaving(button, pending) {
   button.disabled = pending;

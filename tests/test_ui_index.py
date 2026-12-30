@@ -23,7 +23,7 @@ def test_find_primary_action():
     assert "summary" in action and "disclosure" in action
     assert "components/create.html" in action and "progress/_exercise.html" in action
     assert "components/create.html#L5" in action.split("**Consumers**")[1]
-    assert "base.css#L939" in action
+    assert "base.css#L929" in action
     assert "test_ui_screenshots" in action
 
 
@@ -242,3 +242,21 @@ def test_find_shared_draft_components():
         entry = index.split(f"### {component}\n")[1].split("\n###")[0]
         assert "programs/new.html" in entry and "workouts/new.html" in entry
         assert "e2e/" in entry
+
+
+def test_registered_site_shell():
+    index = generate()
+    assert "#428" not in index
+    for component, caller in (
+        ("site-header", "base.html"),
+        ("main-navigation", "components/shell.html"),
+        ("account-menu", "components/shell.html"),
+        ("account-sheet", "_account.html"),
+        ("select-field", "components/preferences.html"),
+        ("sheet-heading", "_account.html"),
+        ("sign-in", "home/landing.html"),
+        ("sign-in", "error.html"),
+        ("breadcrumbs", "settings.html"),
+    ):
+        section = index.split(f"### {component}\n")[1].split("\n###")[0]
+        assert caller in section.split("**Consumers**")[1], component

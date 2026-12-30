@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Site shell and account controls (#428)
+
+`test_account_links_without_javascript` saves a weekly goal, follows
+Settings from a missing page, checks Saved Programs and Training preferences
+and signs out by keyboard. Main disappears. With scripts enabled,
+`test_account_keyboard_and_saved_values` checks Close receives focus and
+Escape returns it to Training preferences, then to the account trigger.
+
 ### Shared form controls (#425)
 
 In `test_shared_form_controls`, the time zone select exposes IANA guidance,

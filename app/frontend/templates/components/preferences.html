@@ -1,0 +1,51 @@
+{% macro preference_fields(user, field="all", seconds=none, cues=none, error="") %}
+    {% from "components/forms.html" import select_field %}
+    {% set compact = field == "all" %}
+    {% if compact or field == "goal" %}
+        {{ select_field("goal", "Weekly session goal" if compact else "Weekly goal", user.weekly_goals, user.weekly_goal, "" if compact else "Count each finished session with a completed set or cardio result, Monday through Sunday.", error=error, required=true, unit="sessions", compact=compact, field_id="account-goal" if compact else "goal") }}
+    {% endif %}
+    {% if compact or field == "weight" %}
+        {{ select_field("grams", "Weight increment", user.weight_steps, user.weight_step_grams, required=true, unit="kg", compact=compact, field_id="account-grams" if compact else "grams") }}
+    {% endif %}
+    {% if compact or field == "hold" %}
+        {{ select_field("seconds", "Hold countdown" if compact else "Default hold preparation", user.hold_preparations, user.hold_preparation if seconds is none else seconds, required=true, unit="seconds", compact=compact, field_id="account-seconds" if compact else "hold-seconds") }}
+        <label
+            {% if not compact %}class="flex items-center gap-2 min-h-11"{% endif %}
+        >
+            <input
+                type="checkbox"
+                name="cues"
+                {% if (user.timer_cues if cues is none else cues) %}checked{% endif %}
+            />
+            Sound and vibration cues</label
+        >
+        {% if compact %}
+            <small
+                >Plays at hold start, target and rest end where
+                supported.</small
+            >
+        {% else %}
+            <p class="text-sm text-muted">
+                At hold start, target and end of rest, where supported.
+            </p>
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+{% macro weekly_goal(user, error) %}
+    {% from "components/forms.html" import action %}
+    <form
+        class="grid gap-3"
+        id="weekly-goal"
+        method="post"
+        action="/settings/weekly-goal"
+    >
+        {{ preference_fields(user, "goal", error=error) }}
+        <div>
+            {{ action("Save weekly goal", "submit", symbol="check") }}<span
+                data-saving
+                role="status"
+            ></span>
+        </div>
+    </form>
+{% endmacro %}

@@ -121,3 +121,57 @@ async def test_account_preferences_keep_settings_context(browser, browser_app):
     await dialog.get_by_role("link", name="Saved Programs").click()
     await expect(page).to_have_url(base + "/programs/saved")
     await page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_account_keyboard_and_saved_values(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.goto(browser_app["base_url"])
+    trigger = page.locator(".account-menu summary")
+    dialog = page.get_by_role("dialog")
+    edit = dialog.get_by_role("link", name="Training preferences")
+    goal = dialog.get_by_label("Weekly session goal")
+    save = dialog.get_by_role("button", name="Save preferences")
+
+    await trigger.press("Enter")
+    await expect(dialog.get_by_role("button", name="Close")).to_be_focused()
+    await edit.press("Enter")
+    await goal.select_option("7")
+    await page.keyboard.press("Escape")
+    await expect(edit).to_be_focused()
+    await edit.press("Enter")
+    await expect(goal).to_have_value("4")
+    await goal.evaluate("field => field.add(new Option('Invalid', '8', false, true))")
+    await save.press("Enter")
+    await expect(dialog.get_by_role("alert")).to_contain_text("Choose a weekly goal")
+    await page.keyboard.press("Escape")
+    await expect(edit).to_be_focused()
+    await edit.press("Enter")
+    await expect(goal).to_have_value("4")
+
+    # Submit different valid data to the real endpoint to distinguish the
+    # committed values from the original form payload.
+    async def change_submission(route):
+        await route.continue_(
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            post_data="goal=6&grams=1250&seconds=10&cues=on",
+        )
+
+    await page.route("**/settings/preferences", change_submission, times=1)
+    await save.press("Enter")
+    await expect(trigger).to_be_focused()
+    for reload in (False, True):
+        if reload:
+            await page.reload()
+        await trigger.press("Enter")
+        await expect(dialog).to_contain_text("6 sessions per week · 1.25 kg steps")
+        await edit.press("Enter")
+        await expect(goal).to_have_value("6")
+        await expect(dialog.get_by_label("Weight increment")).to_have_value("1250")
+        await expect(dialog.get_by_label("Hold countdown")).to_have_value("10")
+        await expect(dialog.get_by_label("Sound and vibration cues")).to_be_checked()
+        await page.keyboard.press("Escape")
+        await expect(edit).to_be_focused()
+        await page.keyboard.press("Escape")
+        await expect(trigger).to_be_focused()
+    await page.close()

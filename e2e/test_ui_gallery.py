@@ -66,9 +66,11 @@ async def test_gallery_search_and_focus(browser, gallery):
     assert len(colors) == 2
     await page.get_by_label("Example state").select_option(label="Disabled")
     await expect(button).to_be_disabled()
-    await page.get_by_role("searchbox").fill("Time zone and Settings")
+    await page.get_by_role("searchbox").fill("Exercise breadcrumb and destination")
     await expect(page.get_by_text("Legacy · no live example")).to_be_visible()
-    await expect(page.get_by_text("#428 Time zone and Settings")).to_be_visible()
+    await expect(
+        page.get_by_text("#429 Exercise breadcrumb and destination")
+    ).to_be_visible()
 
 
 async def test_gallery_template_and_navigation(browser, gallery):

@@ -1,9 +1,15 @@
-{% macro sheet_heading(id, title) %}
+{% macro sheet_heading(id, title, history=false) %}
     {% from "components/icon.html" import icon %}
 
-    <form method="dialog" class="choice-heading">
+    <form
+        method="dialog"
+        class="choice-heading"
+        {% if history %}data-history{% endif %}
+    >
         <h2 id="{{ id }}">{{ title }}</h2>
-        <button aria-label="Close">{{ icon("close") }}</button>
+        <button aria-label="Close">
+            {{ icon("close",20 if history else 19) }}
+        </button>
     </form>
 {% endmacro %}
 

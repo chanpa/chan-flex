@@ -1,5 +1,5 @@
-{% from "components/icon.html" import icon as glyph %}
 {% macro navigation(active) %}
+    {% from "components/icon.html" import icon as glyph %}
     <nav aria-label="Main" class="main-nav">
         {% for page, href in [('dashboard','/'),('library','/programs'),('progress','/progress'),('sessions','/sessions'),('discover','/discover/programs')] %}
             <a
@@ -13,38 +13,12 @@
     </nav>
 {% endmacro %}
 
-{% macro summary(label, icon, description='', count=none) %}
-    <div class="summary">
-        <svg
-            aria-hidden="true"
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-        >
-            <path
-                d="{{
-                    {
-                        'program': 'M3 5H21V21H3Z M7 3V7 M17 3V7 M3 10H21 M8 15H11 M14 15H16',
-                        'workout': 'M2 10V14 M5 6V18 M8 8V16 M8 12H16 M16 8V16 M19 6V18 M22 10V14',
-                        'exercise': 'M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17'
-                    }[icon]
-                }}"
-            />
-        </svg>
-        {% if count is not none %}
-            <p class="display font-bold block text-4xl sm:text-5xl">
-                {{ count }}
-            </p>
-            <span class="text-muted">{{ label }}</span>
-        {% else %}
-            <h2 class="text-xl font-bold mb-1">{{ label }}</h2>
-            <p class="text-muted">{{ description }}</p>
-        {% endif %}
+{% macro benefit(label, symbol, description) %}
+    {% from "components/icon.html" import icon %}
+    <div class="benefit">
+        {{ icon(symbol,26) }}
+        <h2 class="text-xl font-bold mb-1">{{ label }}</h2>
+        <p class="text-muted">{{ description }}</p>
     </div>
 {% endmacro %}
 

@@ -56,6 +56,13 @@ async def test_training_preferences_are_atomic(client):
     valid = {"goal": "6", "grams": "1250", "seconds": "10", "cues": "on"}
     saved = await client.post("/settings/preferences", data=valid)
     assert saved.status_code == 200
+    assert saved.json() == {
+        "detail": "Preferences updated",
+        "goal": 6,
+        "grams": 1250,
+        "seconds": 10,
+        "cues": True,
+    }
     for field in valid:
         invalid = {"goal": "5", "grams": "500", "seconds": "5"}
         invalid[field] = "invalid"

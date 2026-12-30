@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### Site shell and account controls (#428)
+
+`test_account_keyboard_and_saved_values` edits the Dashboard account
+sheet at 390 and 1280 px. After dismissal and a rejected goal of eight,
+reopening shows four. The test changes the submission in transit to the
+real server. Reopening immediately and after reload shows the committed
+six sessions, 1.25 kg step, ten seconds and enabled cues.
+`test_weekly_goal_and_day_links` saves from the goal ring and checks focus
+returns there. `test_account_preferences_keep_settings_context` preserves
+an unsaved time zone during a rejected save and successful retry.
+
 `test_dashboard_trains_across_two_programs` checks that the Start icon appears at 431 px and the compact 430 px layout keeps the button label visible.
 
 `test_dashboard_visit` checks the Upcoming disclosure icon before expanding the reminders.
@@ -23,6 +34,12 @@ The same journey checks the local date, Program name, ticking clock, zero saved 
 `e2e/test_weekly_goal.py::test_weekly_goal_and_day_links` saves a one-session goal, weight increment, countdown and cues together from the Dashboard ring. It checks feedback, focus return and today’s completion check. The day dialog shows the completed count, cover and time, and links to the scheduled Workout with its Program name. Opening a Session and going Back restores the dialog. Going Back again restores focus to the day. The test also checks populated and empty trend links in Chromium at 390 and 1280 px in both themes. `test_account_links_without_javascript` follows the ring to the full Settings page and saves a goal there.
 
 ## Other evidence and remaining checks
+
+### Site shell and account controls (#428)
+
+`test_training_preferences_are_atomic` checks the server returns the
+committed values and rejects invalid changes without modifying the
+previously saved account settings.
 
 `test_short_sessions_keep_elapsed_time_and_fractional_loads_until_display` checks that the weekly goal adds two 45-second sessions and their 0.125 kg loads before displaying 2 min and 0.25 kg.
 

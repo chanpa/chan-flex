@@ -450,4 +450,17 @@ async def test_account_links_without_javascript(browser, browser_app):
     await page.locator("summary.account-menu-trigger").click()
     await page.get_by_role("link", name="Settings", exact=True).click()
     await expect(page.get_by_label("Time zone")).to_be_visible()
+    trigger = page.get_by_label("Account menu for Local")
+    await trigger.press("Enter")
+    await expect(page.get_by_role("link", name="Saved Programs")).to_have_attribute(
+        "href", "/programs/saved"
+    )
+    await page.get_by_role("link", name="Training preferences").press("Enter")
+    await expect(page).to_have_url(base + "/settings#weekly-goal")
+    await expect(page.get_by_role("link", name="Training preferences")).to_contain_text(
+        "5 sessions per week"
+    )
+    await page.get_by_role("button", name="Log out").press("Enter")
+    await expect(page.get_by_role("link", name="Sign in with Google")).to_be_visible()
+    await expect(page.get_by_role("navigation", name="Main")).to_have_count(0)
     await page.context.close()

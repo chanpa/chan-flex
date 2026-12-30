@@ -27,27 +27,41 @@
     >
 {% endmacro %}
 
-{% macro select_field(name, label, options, value, description, error="", required=false) %}
-    <label for="{{ name }}" class="font-semibold">{{ label }}</label>
+{% macro select_field(name, label, options, value, description="", error="", required=false, unit=none, compact=false, field_id=none) %}
+    {% set id = field_id or name %}
+    <label for="{{ id }}" class="font-semibold">{{ label }}</label>
     <select
-        id="{{ name }}"
+        id="{{ id }}"
         name="{{ name }}"
         {% if required %}required{% endif %}
-        aria-describedby="{{ name }}-help{{ ' ' ~ name ~ '-error' if error else '' }}"
+        {% if description or error %}aria-describedby="{{ id ~ '-help' if description else '' }}{{ ' ' ~ id ~ '-error' if error else '' }}"{% endif %}
         {% if error %}aria-invalid="true"{% endif %}
         class="input-field"
+        {% if compact %}data-compact{% endif %}
     >
         {% for option in options %}
             <option
                 value="{{ option }}"
                 {% if option == value %}selected{% endif %}
             >
-                {{ option }}
+                {% if unit == "sessions" %}
+                    {{ option }}
+                    session{{ "s" if option != 1 }}
+                {% elif unit == "kg" %}
+                    {{ "%g"|format(option / 1000) }}
+                    kg
+                {% elif unit == "seconds" %}
+                    {{ "Start immediately" if compact and not option else option ~ " seconds" }}
+                {% else %}
+                    {{ option }}
+                {% endif %}
             </option>
         {% endfor %}
     </select>
-    <p id="{{ name }}-help" class="text-faint text-sm">{{ description }}</p>
-    {% if error %}{{ feedback(name ~ "-error", error) }}{% endif %}
+    {% if description %}
+        <p id="{{ id }}-help" class="text-faint text-sm">{{ description }}</p>
+    {% endif %}
+    {% if error %}{{ feedback(id ~ "-error", error) }}{% endif %}
 {% endmacro %}
 
 {% macro select_form(destination, name, label, options, value, description, error, submit) %}
