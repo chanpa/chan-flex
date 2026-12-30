@@ -1,0 +1,2 @@
+{% from "components/forms.html" import feedback %}
+{{ feedback("result", {"Error": "Enter a whole number.", "Retry": "Unable to save. Please retry.", "Saving": "Saving…", "Success": "Saved"}[state], "error" if state in ("Error", "Retry") else "status") }}

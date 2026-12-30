@@ -1,0 +1,22 @@
+{% from "components/forms.html" import action %}
+{% if state == "Cancel" %}
+  <dialog open><form method="dialog">{{ action("Cancel", "cancel") }}</form></dialog>
+{% else %}
+  <form>
+    {% if state == "Link" %}
+      {{ action("Return", href="#return") }}
+    {% elif state == "Button" %}
+      {{ action("Preview") }}
+    {% elif state == "Destructive" %}
+      {{ action("Remove", "destructive") }}
+    {% else %}
+      {{ action("Save", "submit", disabled=state == "Disabled", busy=state == "Busy") }}
+    {% endif %}
+    <output>{{ "Saving…" if state == "Busy" else "" }}</output>
+  </form>
+  <script>
+    document.querySelector("form").onsubmit = () => {
+      document.querySelector("output").value = "Submitted";
+    };
+  </script>
+{% endif %}

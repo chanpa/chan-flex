@@ -1,0 +1,4 @@
+{% from "components/forms.html" import workout_basics %}
+<form id="workout-draft">
+  {{ workout_basics(dict(name="Circuit", notes="", role="regular"), state == "Program") }}
+</form>

@@ -449,14 +449,27 @@ async def test_navigation_foundations(ui_page, theme, width):
 
 @pytest.fixture(scope="module")
 def narrower_frame(tmp_path_factory):
+    return build_probe(
+        tmp_path_factory, "--frame-width: min(92%", "--frame-width: min(84%"
+    )
+
+
+@pytest.fixture(scope="module")
+def heavier_fields(tmp_path_factory):
+    return build_probe(
+        tmp_path_factory,
+        "border: 1px solid var(--field-edge);",
+        "border: 7px solid var(--field-edge);",
+    )
+
+
+def build_probe(tmp_path_factory, original, replacement):
     root = Path(__file__).resolve().parents[1]
-    build = tmp_path_factory.mktemp("frame")
+    build = tmp_path_factory.mktemp("probe")
     shutil.copytree(root / "app/frontend", build / "frontend")
     (build / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
     source = build / "frontend/base.css"
-    source.write_text(
-        source.read_text().replace("--frame-width: min(92%", "--frame-width: min(84%")
-    )
+    source.write_text(source.read_text().replace(original, replacement, 1))
     subprocess.run(
         [
             build / "node_modules/.bin/tailwindcss",
@@ -501,3 +514,158 @@ async def test_shared_frame_change(ui_page, narrower_frame, theme, width):
     await page.unroute(pattern)
     await page.reload()
     await check_frame(0.92)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_shared_form_controls(ui_page, visual_history, theme, width):
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    await page.goto("/settings")
+    zone = page.get_by_role("combobox", name="Time zone")
+    await expect(zone).to_have_accessible_description(re.compile("IANA"))
+    await zone.select_option("Asia/Tokyo")
+    await zone.press("Tab")
+    save = page.get_by_role("button", name="Save time zone")
+    await expect(save).to_be_focused()
+    await expect(save).to_have_css("outline-width", "2px")
+    async with page.expect_navigation():
+        await save.press("Enter")
+    await expect(zone).to_have_value("Asia/Tokyo")
+
+    await page.goto("/programs/new")
+    name = page.get_by_role("textbox", name="Program name")
+    weeks = page.get_by_role("spinbutton", name="Weeks")
+    details = page.get_by_role("textbox", name="Description")
+    create = page.get_by_role("button", name="Create program")
+    await create.click()
+    await expect(name).to_be_focused()
+    await name.fill("Spring")
+    await name.press("Tab")
+    await expect(weeks).to_be_focused()
+    await expect(weeks).to_have_css("outline-width", "2px")
+    await details.fill("Practice")
+    await weeks.fill("53")
+    await create.click()
+    await expect(weeks).to_be_focused()
+    await weeks.fill("4.0")
+    await create.click()
+    await expect(weeks).to_have_accessible_description(re.compile("whole"))
+    await expect(weeks).to_have_attribute("aria-invalid", "true")
+    await expect(details).to_have_value("Practice")
+    await expect(name).to_have_value("Spring")
+    await weeks.fill("4")
+    await create.click()
+    await page.wait_for_url(re.compile(r"/programs/[a-f0-9-]{36}$"))
+    await expect(page.locator(".plan-cover")).to_contain_text("4 weeks")
+
+    parent = "/programs/" + str(visual_history["program_id"])
+    await page.goto(parent + "/workouts/new")
+    group = page.get_by_role("group", name="Program role")
+    await group.get_by_role("radio", name="Regular").press("ArrowRight")
+    optional = group.get_by_role("radio", name="Supplementary")
+    await expect(optional).to_be_focused()
+    await expect(optional).to_be_checked()
+    cancel = page.get_by_role("link", name="Cancel")
+    await cancel.press("Enter")
+    await expect(page).to_have_url(parent)
+
+    await page.goto("/workouts/new")
+    await page.get_by_label("Workout name").fill("Archive check")
+    await page.get_by_role("button", name="Create workout").click()
+    archive = page.get_by_role("button", name="Archive Workout")
+    await archive.press("Enter")
+    dialog = page.get_by_role("dialog", name="Archive workout?")
+    await dialog.get_by_role("button", name="Cancel").press("Enter")
+    await expect(dialog).not_to_be_visible()
+    await expect(archive).to_be_focused()
+    await archive.press("Enter")
+    await expect(
+        dialog.get_by_role("button", name="Archive", exact=True)
+    ).to_be_enabled()
+    await page.keyboard.press("Escape")
+    await expect(archive).to_be_focused()
+
+
+@pytest.mark.parametrize(
+    "path, action, label",
+    [
+        ("/settings", "/settings/timezone", "Save time zone"),
+        ("/programs/new", "/programs", "Create program"),
+    ],
+)
+async def test_busy_submit_once(ui_page, path, action, label):
+    page = ui_page
+    await page.goto(path)
+    if path == "/programs/new":
+        await page.get_by_label("Program name").fill("Try again")
+    attempts = []
+    release = asyncio.Event()
+
+    async def hold(route):
+        attempts.append(route.request.method)
+        await release.wait()
+        await route.abort()
+
+    if path == "/programs/new":
+        await page.route("**" + action, hold)
+    save = page.get_by_role("button", name=label)
+    # Observe the native submit synchronously before navigation, including
+    # a second implicit submission with no submitter.
+    result = await save.evaluate("""button => {
+        let submissions = 0;
+        window.addEventListener("submit", event => {
+            if (!event.defaultPrevented) submissions++;
+            event.preventDefault();
+        });
+        button.click();
+        button.form.requestSubmit();
+        return submissions;
+    }""")
+    await expect(save).to_be_disabled()
+    await expect(save).to_have_attribute("aria-busy", "true")
+    await expect(save).to_have_accessible_name(label)
+    try:
+        await expect(
+            page.get_by_role("status").filter(has_text="Saving…")
+        ).to_be_visible()
+    finally:
+        release.set()
+    if path == "/settings":
+        assert result == 1
+    else:
+        await expect(page.get_by_role("alert").filter(has_text="retry")).to_be_visible()
+        assert attempts == ["POST"]
+        await expect(page.get_by_label("Program name")).to_have_value("Try again")
+        await page.unroute("**" + action)
+        await save.click()
+        await page.wait_for_url(re.compile(r"/programs/[a-f0-9-]{36}$"))
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_shared_field_change(ui_page, heavier_fields, theme, width):
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+
+    async def check_width(expected):
+        for path, label in (
+            ("/settings", "Time zone"),
+            ("/programs/new", "Program name"),
+        ):
+            await page.goto(path)
+            await expect(page.get_by_label(label, exact=True)).to_have_css(
+                "border-left-width", expected
+            )
+            await expect(
+                page.get_by_role("link", name="CHAN FLEX", exact=True)
+            ).to_have_css("border-left-width", "0px")
+
+    await check_width("1px")
+    pattern = "**/static/styles.css*"
+    await page.route(pattern, lambda route: route.fulfill(path=heavier_fields))
+    await check_width("7px")
+    await page.unroute(pattern)
+    await check_width("1px")

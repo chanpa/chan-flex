@@ -82,24 +82,10 @@
     </dialog>
 {% endif %}
 {% if status.followed %}
-    {% call confirm_action("stop-run","Stop following?", base ~ "/following/stop?expected_run=" ~ expected if program.is_created else archive, "Stop following") %}
-        This ends Run {{ number }}.
-        {% if program.is_created %}
-            Your program stays in Library. You can start a new run later.
-        {% else %}
-            Your copy moves to Archived. You can restore it later.
-        {% endif %}
-        Your edits, schedule and training history are kept. Published listings
-        stay available.
-    {% endcall %}
-    {% call confirm_action("complete-run","Complete this run?",base ~ "/complete/" ~ expected,"Complete run") %}
-        This ends Run {{ number }} and moves your program to Archived. You can
-        run it again later. Your edits, schedule and training history are kept.
-    {% endcall %}
+    {% set result = "Your program stays in Library. You can start a new run later." if program.is_created else "Your copy moves to Archived. You can restore it later." %}
+    {{ confirm_action("stop-run","Stop following?", base ~ "/following/stop?expected_run=" ~ expected if program.is_created else archive, "Stop following", "This ends Run " ~ number ~ ". " ~ result ~ " Your edits, schedule and training history are kept. Published listings stay available.") }}
+    {{ confirm_action("complete-run","Complete this run?",base ~ "/complete/" ~ expected,"Complete run", "This ends Run " ~ number ~ " and moves your program to Archived. You can run it again later. Your edits, schedule and training history are kept.") }}
 {% endif %}
 {% if program.is_created and not (program.is_archived or archived_workouts) %}
-    {% call confirm_action("archive-program","Archive program?",archive,"Archive program") %}
-        Archiving stops training. Your edits and history stay here and you can
-        restore this plan anytime. Published listings stay available.
-    {% endcall %}
+    {{ confirm_action("archive-program","Archive program?",archive,"Archive program", "Archiving stops training. Your edits and history stay here and you can restore this plan anytime. Published listings stay available.") }}
 {% endif %}

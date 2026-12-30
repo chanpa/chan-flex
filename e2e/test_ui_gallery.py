@@ -184,9 +184,11 @@ async def test_gallery_busy_action(browser, gallery):
     state = page.get_by_label("Example state")
     await expect(state).to_contain_text("Busy")
     await state.select_option(label="Busy")
-    await expect(
-        page.frame_locator("iframe").get_by_role("button", name="Saving…")
-    ).to_be_disabled()
+    frame = page.frame_locator("iframe")
+    button = frame.get_by_role("button", name="Save workout")
+    await expect(button).to_be_disabled()
+    await expect(button).to_have_attribute("aria-busy", "true")
+    await expect(frame.get_by_role("status")).to_have_text("Saving…")
 
 
 async def test_gallery_examples_load(browser, gallery):
@@ -214,3 +216,33 @@ async def test_gallery_examples_load(browser, gallery):
             await frame.wait_for_load_state()
             assert await frame.locator("body").inner_text(), case
             assert not errors, (case, errors)
+
+
+async def test_gallery_form_actions(browser, gallery):
+    page = await browser.new_page()
+    frame = page.frame_locator("iframe")
+    await page.goto(gallery + "#action")
+    state = page.get_by_label("Example state")
+    button = frame.get_by_role("button", name="Preview")
+    await expect(button).to_have_attribute("type", "button")
+    await button.press("Enter")
+    await expect(frame.get_by_role("status")).to_be_empty()
+    await state.select_option(label="Submit")
+    await frame.get_by_role("button", name="Save").press("Enter")
+    await expect(frame.get_by_role("status")).to_have_text("Submitted")
+    await state.select_option(label="Link")
+    await expect(frame.get_by_role("link", name="Return")).to_have_attribute(
+        "href", "#return"
+    )
+    await state.select_option(label="Cancel")
+    await frame.get_by_role("button", name="Cancel").press("Enter")
+    await expect(frame.get_by_role("dialog")).to_have_count(0)
+    await page.goto(gallery + "#checkbox")
+    box = frame.get_by_role("checkbox", name="Equipment")
+    await box.press("Space")
+    await expect(box).not_to_be_checked()
+    await page.goto(gallery + "#feedback")
+    await state.select_option(label="Retry")
+    await expect(frame.get_by_role("alert")).to_contain_text("retry")
+    await state.select_option(label="Success")
+    await expect(frame.get_by_role("status")).to_have_text("Saved")

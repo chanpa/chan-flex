@@ -121,7 +121,7 @@ main:focus { outline:none; }
         font-family: 'Barlow', Arial, sans-serif;
     }
 
-    .input-field {
+    .input-field, .select-field {
         background: var(--field);
         border: 1px solid var(--field-edge);
         color: var(--text);
@@ -130,25 +130,25 @@ main:focus { outline:none; }
         font-family: 'Barlow', sans-serif;
         font-size: 1rem;
     }
-    .input-field:focus {
+    .input-field:focus, .select-field:focus {
         border-color: var(--accent);
     }
     .input-field::placeholder {
         color: var(--text-faint);
     }
 
-    .select-field {
-        background: var(--field);
-        border: 1px solid var(--field-edge);
-        color: var(--text);
-        @apply w-full outline-none transition-colors duration-150;
-        padding: 0.625rem 0.875rem;
-        font-family: 'Barlow', sans-serif;
-        font-size: 1rem;
-    }
-    .select-field:focus {
-        border-color: var(--accent);
-    }
+    .input-field[aria-invalid="true"] { border-color:var(--red); }
+
+    .form-feedback[role="alert"] { color:var(--red); }
+    .form-feedback[role="status"] { color:var(--accent); }
+
+    .btn-ghost[data-destructive] { color:var(--red); }
+    .btn-ghost:disabled { opacity:.55; cursor:not-allowed; }
+    .btn-ghost[aria-busy="true"] { cursor:wait; }
+
+    .btn-primary:disabled { opacity:.55; cursor:not-allowed; }
+    .btn-primary[aria-busy="true"] { cursor:wait; }
+
 
     .btn-primary {
         background:  var(--lime);
@@ -938,3 +938,8 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 .training .panel { background-image:linear-gradient(140deg,#ffffff04,transparent 70%); }
 .training summary.btn-primary { list-style:none; }
 .training summary.btn-primary::-webkit-details-marker { display:none; }
+
+.workout-basics { display:grid; gap:18px; }
+@media (max-width:600px) {
+    .workout-basics { gap:12px; }
+}

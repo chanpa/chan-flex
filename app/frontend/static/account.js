@@ -130,3 +130,26 @@ function setupAccount() {
     error.hidden = false;
   };
 }
+
+function setSaving(button, pending) {
+  button.disabled = pending;
+  button.setAttribute("aria-busy", String(pending));
+  const status = button.form.querySelector("[data-saving]");
+  if (status) status.textContent = pending ? "Saving…" : "";
+}
+
+function guardNativeSave() {
+  document.addEventListener("submit", (event) => {
+    const button = event.target.querySelector("button[data-save-once]");
+    if (!button || event.defaultPrevented || (event.submitter && event.submitter !== button)) return;
+    if (button.disabled) return event.preventDefault();
+    setSaving(button, true);
+  });
+  window.addEventListener("pageshow", () => {
+    for (const button of document.querySelectorAll(
+      "button[data-save-once][aria-busy=true]",
+    ))
+      setSaving(button, false);
+  });
+}
+guardNativeSave();

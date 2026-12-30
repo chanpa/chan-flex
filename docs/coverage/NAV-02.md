@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Shared form controls (#425)
+
+At 390 and 1280 px in both themes, `test_shared_form_controls` checks
+the keyboard outlines on Save time zone and Weeks. `test_shared_field_change`
+rebuilds Tailwind in a temporary directory, changes the shared field border
+from 1 to 7 px in Settings and New Program, then restores it. The brand
+link stays at 0 px. The existing screenshot checks passed without baseline
+changes. Feature-specific editor spacing and focus rules remain in the ledger.
+
 ### Shared foundations (#424)
 
 `test_navigation_foundations` checks reduced motion on the Discover action

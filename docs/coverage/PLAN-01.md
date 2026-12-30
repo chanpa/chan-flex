@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### Shared form controls (#425)
+
+In `test_shared_form_controls` the browser focuses a missing name and
+rejects 53 weeks. A server rejection of 4.0 exposes a whole-number error
+and invalid state without losing the name or description. Correcting it
+opens the four-week Program. `test_busy_submit_once` observes one POST
+during a repeated submission, an announced saving state, retry guidance
+after interruption and a successful retry. Both cases in
+`test_empty_program_recovery` retain the cover, setup and progression.
+Nested draft migration remains under #435.
+
 `test_published_card_opens_listing_or_management` opens live Programs, Workouts and Exercises from grid and list by keyboard and pointer. At 390 and 1280 px, closing the preview restores the selected card, search and view. Withdrawn cards take the user to management. Back restores the exact link even when two links share that address.
 
 `test_program_rotation_and_schedule` shows the placement counts, regular numbers and Supplementary marker in the draft. It reorders same-named Workouts with the keyboard and checks focus and the saved result at 390 and 1280 px.

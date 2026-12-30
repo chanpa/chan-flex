@@ -156,11 +156,15 @@ def owns_renderer(entry, text):
             depth -= 1
             if not depth:
                 tail = text[token.end() :].strip()
-                return not tail or re.fullmatch(
-                    r"(?:if \(\w+\) )?document\.querySelector\([^()]+\)\.on\w+ = "
-                    + re.escape(name)
-                    + ";",
-                    tail,
+                return (
+                    not tail
+                    or tail == name + "();"
+                    or re.fullmatch(
+                        r"(?:if \(\w+\) )?document\.querySelector\([^()]+\)\.on\w+ = "
+                        + re.escape(name)
+                        + ";",
+                        tail,
+                    )
                 )
     return False
 
@@ -198,6 +202,20 @@ def migrated_selectors(original_regions, first, label, size):
             yield from css_selectors("\n".join(lines[offset : offset + size]))
 
 
+# Transfer only selectors already present in these particular legacy blocks.
+# Each occurrence is consumed once, just like selectors at existing owners.
+CONTROL_STYLES = {
+    "#425 Checkbox selection and hover": "@checkbox",
+    "#425 Input and select focus": "@input-field",
+    "#425 Ghost and accent actions": "@secondary-action",
+    "#425 Shared button layout and field corners": "@primary-action",
+    "#425 Shared action alignment": "@primary-action",
+    "#425 Choice sheet and backdrop": "@sheet-heading",
+    "#425 Heading, entries and focus": "@sheet-heading",
+    "#425 Responsive placement and reduced motion": "@sheet-heading",
+}
+
+
 def validate_regions(registry, files, regions, original_regions):
     components = registry["component"]
     fixed = list(foundation_blocks(original_regions))
@@ -223,7 +241,8 @@ def validate_regions(registry, files, regions, original_regions):
                 known_selectors[path, label] = [
                     selector
                     for old_path, _, owner, block in original_regions
-                    if old_path == path and owner == label
+                    if old_path == path
+                    and (owner == label or CONTROL_STYLES.get(owner) == label)
                     for selector in css_selectors("\n".join(block))
                 ]
             existing = known_selectors[path, label]

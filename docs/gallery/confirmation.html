@@ -1,0 +1,3 @@
+{% from "components/choice_sheet.html" import confirm_action %}
+{{ confirm_action("confirm", "Remove item?", "#remove", "Remove", "This clears its schedule.") }}
+<script>document.querySelector("dialog").showModal();</script>

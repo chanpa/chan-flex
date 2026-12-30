@@ -1,0 +1,2 @@
+{% from "components/forms.html" import select_field %}
+{{ select_field("zone", "Time zone", ["UTC", "Europe/Helsinki"], "UTC", "Use local training dates.", "Check the selected zone." if state == "Invalid" else "", required=true) }}

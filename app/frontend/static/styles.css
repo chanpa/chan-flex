@@ -1317,7 +1317,7 @@ main:focus {
     text-transform: uppercase;
     font-family: 'Barlow', Arial, sans-serif;
   }
-  .input-field {
+  .input-field, .select-field {
     background: var(--field);
     border: 1px solid var(--field-edge);
     color: var(--text);
@@ -1333,30 +1333,37 @@ main:focus {
     font-family: 'Barlow', sans-serif;
     font-size: 1rem;
   }
-  .input-field:focus {
+  .input-field:focus, .select-field:focus {
     border-color: var(--accent);
   }
   .input-field::placeholder {
     color: var(--text-faint);
   }
-  .select-field {
-    background: var(--field);
-    border: 1px solid var(--field-edge);
-    color: var(--text);
-    width: 100%;
-    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
-    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
-    transition-duration: var(--tw-duration, var(--default-transition-duration));
-    --tw-duration: 150ms;
-    transition-duration: 150ms;
-    --tw-outline-style: none;
-    outline-style: none;
-    padding: 0.625rem 0.875rem;
-    font-family: 'Barlow', sans-serif;
-    font-size: 1rem;
+  .input-field[aria-invalid="true"] {
+    border-color: var(--red);
   }
-  .select-field:focus {
-    border-color: var(--accent);
+  .form-feedback[role="alert"] {
+    color: var(--red);
+  }
+  .form-feedback[role="status"] {
+    color: var(--accent);
+  }
+  .btn-ghost[data-destructive] {
+    color: var(--red);
+  }
+  .btn-ghost:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+  .btn-ghost[aria-busy="true"] {
+    cursor: wait;
+  }
+  .btn-primary:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+  .btn-primary[aria-busy="true"] {
+    cursor: wait;
   }
   .btn-primary {
     background: var(--lime);
@@ -2660,6 +2667,15 @@ body.training {
 }
 .training summary.btn-primary::-webkit-details-marker {
   display: none;
+}
+.workout-basics {
+  display: grid;
+  gap: 18px;
+}
+@media (max-width:600px) {
+  .workout-basics {
+    gap: 12px;
+  }
 }
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;

@@ -1,0 +1,147 @@
+{% macro action(label, mode="button", href=none, symbol=none, disabled=false, busy=false) %}
+    {% from "components/icon.html" import icon %}
+    {% if href %}
+        <a href="{{ href }}" class="btn-ghost">{{ label }}</a>
+    {% else %}
+        <button
+            type="{{ 'submit' if mode in ('submit', 'cancel', 'destructive') else 'button' }}"
+            class="{{ 'btn-primary' if mode == 'submit' else 'btn-ghost' }}"
+            {% if mode == "cancel" %}formmethod="dialog"{% endif %}
+            {% if mode == "destructive" %}data-destructive{% endif %}
+            {% if mode in ("submit", "destructive") %}data-save-once{% endif %}
+            {% if disabled or busy %}disabled{% endif %}
+            {% if busy %}aria-busy="true"{% endif %}
+        >
+            {% if symbol %}{{ icon(symbol,17) }}{% endif %}
+            {{ label }}
+        </button>
+    {% endif %}
+{% endmacro %}
+
+{% macro feedback(id, message="", kind="error") %}
+    <span
+        id="{{ id }}"
+        class="form-feedback"
+        role="{{ 'alert' if kind == 'error' else 'status' }}"
+        >{{- message -}}</span
+    >
+{% endmacro %}
+
+{% macro select_field(name, label, options, value, description, error="", required=false) %}
+    <label for="{{ name }}" class="font-semibold">{{ label }}</label>
+    <select
+        id="{{ name }}"
+        name="{{ name }}"
+        {% if required %}required{% endif %}
+        aria-describedby="{{ name }}-help{{ ' ' ~ name ~ '-error' if error else '' }}"
+        {% if error %}aria-invalid="true"{% endif %}
+        class="input-field"
+    >
+        {% for option in options %}
+            <option
+                value="{{ option }}"
+                {% if option == value %}selected{% endif %}
+            >
+                {{ option }}
+            </option>
+        {% endfor %}
+    </select>
+    <p id="{{ name }}-help" class="text-faint text-sm">{{ description }}</p>
+    {% if error %}{{ feedback(name ~ "-error", error) }}{% endif %}
+{% endmacro %}
+
+{% macro select_form(destination, name, label, options, value, description, error, submit) %}
+    <form method="post" action="{{ destination }}" class="grid gap-3">
+        {{ select_field(name, label, options, value, description, error, required=true) }}
+        <div>
+            {{ action(submit, "submit", symbol="check") }}
+            <span data-saving role="status"></span>
+        </div>
+    </form>
+{% endmacro %}
+
+{% macro entry_field(name, label, value, placeholder, kind="text", required=false, limit=none, minimum=none, maximum=none, error="", validate=false) %}
+    <label for="{{ name }}">
+        <span
+            >{{ label }}{% if kind == "multiline" and not required %}
+                <span class="text-faint font-normal">· optional</span>
+            {% endif %}</span
+        >
+        {% if kind == "multiline" %}
+            <textarea
+                class="input-field"
+                rows="2"
+                name="{{ name }}"
+                id="{{ name }}"
+                placeholder="{{ placeholder }}"
+                {% if required %}required{% endif %}
+            >
+{{- value -}}</textarea
+            >
+        {% else %}
+            <input
+                type="{{ 'number' if kind == 'number' else 'text' }}"
+                name="{{ name }}"
+                id="{{ name }}"
+                class="input-field"
+                placeholder="{{ placeholder }}"
+                {% if required %}required{% endif %}
+                {% if limit is not none %}maxlength="{{ limit }}"{% endif %}
+                {% if kind == "number" %}
+                    inputmode="numeric" min="{{ minimum }}" max="{{ maximum }}"
+                {% endif %}
+                {% if validate %}aria-describedby="{{ name }}-error"{% endif %}
+                {% if error %}aria-invalid="true"{% endif %}
+                value="{{ value }}"
+            />
+        {% endif %}
+    </label>
+    {% if validate %}{{ feedback(name ~ "-error", error) }}{% endif %}
+{% endmacro %}
+
+{% macro program_basics(form, errors) %}
+    <section class="panel">
+        <div class="program-basics">
+            <div class="program-fields">
+                <div>
+                    {{ entry_field("name", "Program name", form.name if form else "", "e.g. Summer strength", required=true, limit=100, validate=true, error=errors.name if errors else "") }}
+                </div>
+                <div>
+                    {{ entry_field("duration_weeks", "Weeks", form.duration_weeks if form else "", "Any", kind="number", minimum=1, maximum=52, validate=true, error=errors.duration_weeks if errors else "") }}
+                </div>
+            </div>
+            {{ entry_field("description", "Description", form.description if form else "", "What do you want to achieve?", kind="multiline") }}
+        </div>
+        <span class="sr-only" data-saving role="status"></span>
+    </section>
+{% endmacro %}
+
+{% macro choice_group(name, legend, options, selected) %}
+    <fieldset class="draft-role">
+        <legend>{{ legend }}</legend>
+        {% for value, label, hint in options %}
+            <label>
+                <input
+                    type="radio"
+                    name="{{ name }}"
+                    value="{{ value }}"
+                    {% if selected == value %}checked{% endif %}
+                />
+                {{ label }}
+                <small>{{ hint }}</small>
+            </label>
+        {% endfor %}
+    </fieldset>
+{% endmacro %}
+
+{% macro workout_basics(form, show_role) %}
+    <section class="panel">
+        <div class="workout-basics">
+            {{ entry_field("name", "Workout name", form.name if form else "", "e.g. Push day A", required=true, limit=100) }}
+            {{ entry_field("notes", "Notes", form.notes if form else "", "Equipment, warm-up or technique cues…", kind="multiline") }}
+            {% if show_role %}
+                {{ choice_group("role", "Program role", [("regular", "Regular", "In the rotation"), ("supplementary", "Supplementary", "Optional, outside the rotation")], form.role or "regular") }}
+            {% endif %}
+        </div>
+    </section>
+{% endmacro %}

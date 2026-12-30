@@ -1183,20 +1183,10 @@
             </button>
         </div>
         {% if program and available %}
-            {% call confirm_action("remove-workout","Remove from program?",collection ~ "/" ~ workout.id ~ "/remove","Remove from program") %}
-                {{ workout.name }}
-                will move to Library as a standalone workout. Its weekly
-                schedule and reminders will clear. Past sessions stay in
-                {{ program.name }}.
-            {% endcall %}
+            {{ confirm_action("remove-workout","Remove from program?",collection ~ "/" ~ workout.id ~ "/remove","Remove from program",workout.name ~ " will move to Library as a standalone workout. Its weekly schedule and reminders will clear. Past sessions stay in " ~ program.name ~ ".") }}
         {% endif %}
-        {% call confirm_action("archive-workout","Archive workout?",collection ~ "/" ~ workout.id ~ "/archive","Archive") %}
-            You won’t be able to start {{ workout.name }} until you restore it
-            in Library. Your edits and past sessions stay available.
-            {% if workout.publication_key %}
-                If published, its public listing stays available.
-            {% endif %}
-        {% endcall %}
+        {% set notice = " If published, its public listing stays available." if workout.publication_key else "" %}
+        {{ confirm_action("archive-workout","Archive workout?",collection ~ "/" ~ workout.id ~ "/archive","Archive", "You won’t be able to start " ~ workout.name ~ " until you restore it in Library. Your edits and past sessions stay available." ~ notice) }}
     {% endif %}
     {% include "components/preview.html" %}
 {% endblock %}

@@ -1,13 +1,14 @@
-{% from "components/icon.html" import icon %}
-
 {% macro sheet_heading(id, title) %}
+    {% from "components/icon.html" import icon %}
+
     <form method="dialog" class="choice-heading">
         <h2 id="{{ id }}">{{ title }}</h2>
         <button aria-label="Close">{{ icon("close") }}</button>
     </form>
 {% endmacro %}
 
-{% macro confirm_action(id, title, action, label) %}
+{% macro confirm_action(id, title, destination, label, description) %}
+    {% from "components/forms.html" import action %}
     <dialog
         class="choice-sheet run-dialog"
         id="{{ id }}"
@@ -15,12 +16,10 @@
     >
         <div>
             {{ sheet_heading(id ~ "-title",title) }}
-            <p>{{ caller() }}</p>
-            <form method="post" action="{{ action }}" class="run-actions">
-                <button class="btn-ghost" type="submit" formmethod="dialog">
-                    Cancel
-                </button>
-                <button class="btn-primary" type="submit">{{ label }}</button>
+            <p>{{ description }}</p>
+            <form method="post" action="{{ destination }}" class="run-actions">
+                {{ action("Cancel", "cancel") }}
+                {{ action(label, "destructive") }}
             </form>
         </div>
     </dialog>

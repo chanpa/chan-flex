@@ -203,3 +203,21 @@ def test_find_shared_foundations():
         entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
         for token in tokens:
             assert token in entry, (owner, token)
+
+
+def test_find_form_components_and_consumers():
+    index = generate()
+    for key, purpose, caller in (
+        ("action", "submit", "components/choice_sheet.html"),
+        ("entry-field", "multiline", "components/forms.html"),
+        ("input-field", "focus", "components/forms.html"),
+        ("choice-group", "radio", "components/forms.html"),
+        ("checkbox", "checkbox", "programs/discover.html"),
+        ("feedback", "retry", "components/forms.html"),
+        ("select-form", "select", "settings.html"),
+        ("program-basics", "Program", "programs/new.html"),
+    ):
+        entry = index.split("### " + key + "\n")[1].split("\n###")[0]
+        assert purpose in entry and caller in entry
+        assert "gallery/" + key + ".html" in entry
+    assert "#425 " not in index.split("## Source ledger")[1]

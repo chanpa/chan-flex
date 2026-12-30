@@ -53,62 +53,8 @@
                 {% set cover = form.get("cover", 0)|int if form else 0 %}
                 {% include "workouts/_covers.html" %}
             </header>
-            <section class="panel program-basics">
-                <div class="program-fields">
-                    <label
-                        >Program name<input
-                            type="text"
-                            name="name"
-                            id="name"
-                            class="input-field"
-                            placeholder="e.g. Summer strength"
-                            required
-                            maxlength="100"
-                            aria-describedby="name-error"
-                            value="{{ form.name if form else '' }}"
-                        />
-                        <span
-                            role="alert"
-                            class="text-[var(--red)]"
-                            id="name-error"
-                            >{{ errors.name if errors else '' }}</span
-                        ></label
-                    >
-                    <label
-                        >Weeks
-                        <input
-                            type="number"
-                            inputmode="numeric"
-                            name="duration_weeks"
-                            id="duration_weeks"
-                            min="1"
-                            max="52"
-                            placeholder="Any"
-                            aria-describedby="duration_weeks-error"
-                            class="input-field"
-                            value="{{ form.duration_weeks if form else '' }}"
-                        />
-                        <span
-                            role="alert"
-                            class="text-[var(--red)]"
-                            id="duration_weeks-error"
-                            >{{ errors.duration_weeks if errors else '' }}</span
-                        ></label
-                    >
-                </div>
-                <label
-                    >Description
-                    <span class="text-faint font-normal">· optional</span
-                    ><textarea
-                        class="input-field"
-                        name="description"
-                        rows="2"
-                        placeholder="What do you want to achieve?"
-                    >
-{{ form.description if form else '' }}</textarea
-                    >
-                </label>
-            </section>
+            {% from "components/forms.html" import program_basics %}
+            {{ program_basics(form, errors) }}
             <section class="panel">
                 <div class="program-workouts">
                     <h2 class="display text-2xl">

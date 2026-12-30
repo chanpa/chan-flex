@@ -1,0 +1,4 @@
+{% from "components/forms.html" import program_basics %}
+<form id="program-draft">
+  {{ program_basics(dict(name="Spring", duration_weeks="4.0" if state == "Invalid" else "4", description="Practice") if state != "Empty" else {}, dict(name="", duration_weeks="Enter a whole number.") if state == "Invalid" else {}) }}
+</form>

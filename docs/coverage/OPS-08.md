@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Shared form controls (#425)
+
+`test_gallery_form_actions` exercises
+non-submitting buttons, explicit submit, links, cancellation, keyboard
+checkbox selection, retry and success. `test_shared_field_change`
+checks the rebuilt shared rule and its restoration in two live forms.
+Indirect uses and semantic duplicates still require review.
+
 ### Shared foundations (#424)
 
 `test_shared_frame_change` rebuilds a copy of the production CSS after
@@ -278,6 +286,15 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Shared form controls (#425)
+
+The ledger moved from 898 to 883 legacy ranges and from 13 to 30
+registrations. All 12 #425 ranges migrated. `make check-ui` passed.
+`test_find_form_components_and_consumers` finds the owners, callers and
+gallery links. `test_migrated_controls_cannot_add_parent_overrides`
+rejects a new parent selector and `test_renderer_can_initialize_itself_only`
+rejects injected DOM construction.
 
 For #397, `test_session_history_links_summaries_deletion_and_empty_state`
 replaces a duplicate absence check for the same Session ID with a check
