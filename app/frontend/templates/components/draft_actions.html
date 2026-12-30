@@ -61,15 +61,10 @@
 
 {% macro draft_actions(kind, label, cancel_url, error="", archive=false) %}
     {% from "components/icon.html" import icon %}
-    {% from "components/forms.html" import action %}
+    {% from "components/forms.html" import action, feedback %}
     <footer class="draft-actions mobile-actions">
         {% if kind != "exercise" %}
-            <p
-                role="alert"
-                id="{{ 'placements-error' if kind == 'program' else 'draft-error' }}"
-            >
-                {{- error -}}
-            </p>
+            {{ feedback("placements-error" if kind == "program" else "draft-error", error) }}
             {% if archive %}
                 <p role="status" id="archive-note" hidden>
                     Saving archives removed workouts and keeps their history.

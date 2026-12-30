@@ -79,29 +79,36 @@ def ranges(registry, files):
             sys.exit(f"{path}:{expected}: register uncovered source in {REGISTRY}.")
 
 
-def retire_draft_rules(path, label, block):
-    """Project only complete retired rules out of interleaved editor ranges."""
-    if path == "static/program-draft.js":
-        return block.replace(
-            '    form.querySelector(".draft-empty").hidden = rows.length !== 0;\n', ""
-        )
-    if path == "static/workout-draft.js":
-        return block.replace(
-            '    form.querySelector(".draft-empty").hidden = !!groups.length;\n', ""
-        )
-    if path not in {"editors.css", "program-editor.css"} or not label.startswith(
-        ("#426 ", "#433 ", "#434 ", "#435 ")
-    ):
-        return block
-    return re.sub(
-        r"^ *(?:\.draft-empty|\.workout-builder textarea\.input-field|"
-        r"(?:#workout-draft|#program-draft) \.input-field(?:::placeholder|:focus|:user-invalid)?|"
-        r"(?:\.exercise-builder|#program-draft) \.draft-actions(?: \.btn-primary)?)"
-        r" \{[^{}]*\}\n",
-        "",
-        block,
-        flags=re.M,
-    )
+def frozen_labels(previous, registry):
+    """Keep the original source identity when an issue leaves the rollout."""
+    prior = previous.get("provenance", {})
+    current = registry.get("provenance", {})
+    active = {
+        label
+        for spans in registry["ledger"].values()
+        for label in spans.values()
+        if label.startswith("#")
+    }
+    retired = previous["rollout"].keys() - registry["rollout"].keys()
+    if current.keys() - active or len(set(current.values())) != len(current):
+        raise ValueError("remove stale or duplicate migration provenance")
+    for label in active:
+        if label in prior:
+            if current.get(label) != prior[label]:
+                raise ValueError(f"{label}: preserve migration provenance")
+        elif label in current:
+            source = current[label]
+            issue = label.split()[0][1:]
+            if (
+                source.split()[0][1:] not in retired
+                or issue not in previous["rollout"]
+                or issue not in registry["rollout"]
+                or not re.fullmatch(r"#\d+ \S.*", label)
+            ):
+                raise ValueError(f"{label}: reassign only retired migration work")
+            yield label, source
+        if label.split()[0][1:] in retired:
+            raise ValueError(f"{label}: register remaining work before retiring issue")
 
 
 def validate(base):
@@ -111,25 +118,21 @@ def validate(base):
     for path in files.keys() - registry["ledger"].keys():
         sys.exit(f"{path}: register this source in {REGISTRY}.")
     original_regions = list(ranges(previous, original))
-    # Match each exception at most once, in source order. A remaining
-    # contiguous slice can move down when earlier ranges gain lines.
+    # Consume each old range at most once, in source order. Retirements
+    # may remove whole lines anywhere inside it.
     legacy = defaultdict(list)
     for path, _, label, lines in original_regions:
         if label.startswith("#"):
-            block = "\n".join(lines)
-            if (
-                "draft-empty" in registry["component"]
-                and "draft-empty" not in previous["component"]
-            ):
-                block = retire_draft_rules(path, label, block)
-            legacy[path].append((label, block))
+            legacy[path].append((label, lines))
+    reassigned = dict(frozen_labels(previous, registry))
     owners = {}
     for path, first, label, lines in ranges(registry, files):
         if label.startswith("#"):
-            block = "\n" + "\n".join(lines) + "\n"
+            frozen = reassigned.get(label, label)
             while legacy[path]:
-                old_label, original_block = legacy[path].pop(0)
-                if old_label == label and block in "\n" + original_block + "\n":
+                old_label, original_lines = legacy[path].pop(0)
+                remaining = iter(original_lines)
+                if old_label == frozen and all(line in remaining for line in lines):
                     break
             else:
                 raise ValueError(

@@ -92,7 +92,7 @@ def test_migration_totals_and_duplicates():
     for issue, count in gaps.items():
         assert f"| {issue} | {count} |" in index
     assert "programs/new.html" in index and "workouts/new.html" in index
-    assert "draft-empty" in index and "#426" in index
+    assert "draft-empty" in index and "#426" not in index
 
 
 def test_reproduce_component_index():
@@ -137,7 +137,7 @@ def test_find_styles_by_rollout():
         ("dashboard.css", ".reminder-row", "#439"),
         ("dashboard.css", "details[open] > .reminder-toggle svg", "#439"),
         ("editors.css", ".order-picker::backdrop", "#432"),
-        ("plans.css", ".workout-builder .draft-hero .tag", "#426"),
+        ("plans.css", ".workout-builder .draft-hero .tag", "#434"),
         ("plans.css", ".publication-panel", "#431"),
         ("progress.css", ".training-calendar", "#441"),
         ("sessions.css", ".history-search", "#440"),

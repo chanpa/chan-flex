@@ -979,6 +979,10 @@ async def test_draft_actions_stay_clear_of_scrollable_fields(
         await page.goto(f"{browser_app['base_url']}/{section}/new")
         editor = page.get_by_role("main")
         actions = page.locator(".draft-actions")
+        if section != "exercises":
+            alert = actions.get_by_role("alert", include_hidden=True)
+            await expect(alert).to_have_count(1)
+            await expect(alert).to_have_css("display", "none", timeout=1000)
         await expect(actions).to_be_in_viewport(ratio=1)
         await page.evaluate("document.fonts.ready")
         bar = await actions.bounding_box()

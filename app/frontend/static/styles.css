@@ -6438,12 +6438,14 @@ body:has(.nested-builder) .site-header {
   min-width: 195px;
   min-height: 46px;
 }
-.draft-actions [id=placements-error]:empty {
+.draft-actions [role=alert]:empty {
   display: none;
 }
 .draft-actions [role=alert] {
   flex-basis: 100%;
-  color: var(--red);
+}
+.draft-actions:has([form]):has([role=alert]:empty) {
+  padding-top: 22px;
 }
 .draft-actions [role=status] {
   flex: 1 1 210px;
@@ -6571,16 +6573,15 @@ html:has(.draft-picker[open]) {
     min-width: 0;
     gap: 8px;
   }
+  .draft-actions:has([form]):has([role=alert]:empty) {
+    padding-top: 15px;
+  }
   .draft-actions small {
     width: 100%;
     text-align: center;
   }
   .draft-actions [id=undo] {
     flex-basis: 100%;
-  }
-  .workout-builder :is(#new,#add,#add-choice) {
-    padding-inline: 12px;
-    font-size: 14px;
   }
   .workout-builder .panel h2 {
     font-size: 21px;
@@ -7177,10 +7178,6 @@ body > main:has(#program-draft) {
 }
 #program-draft :is(input,textarea,select,button,summary) {
   scroll-margin-block: 110px;
-}
-#program-draft .panel :is(input,textarea,select):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 0;
 }
 .program-workouts, .program-workouts > div {
   display: flex;
@@ -9972,10 +9969,6 @@ body > main:has(> .plan-cover) {
   }
   .workout-builder .draft-hero .tag {
     font-size: 11px;
-  }
-  .workout-builder :is(#new,#add,#add-choice) {
-    padding-inline: 9px;
-    font-size: 14px;
   }
   .workout-builder label, .exercise-builder form .tag, .exercise-builder legend, .exercise-tracking label {
     font-size: 14px;

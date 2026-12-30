@@ -10,6 +10,9 @@ before, during and after the change at 390 and 1280 px in both themes.
 The Library Workouts no-match screenshot stays identical. The initial
 probe exposed a Program override that kept its title at 18 px. The
 restored build passes `test_ui_screenshots_training` without updates.
+In `test_shared_draft_focus` a disposable six-pixel outline reaches both
+names and both multiline controls with keyboard focus. Before removing
+the Program override its name kept a two-pixel outline.
 
 ### Shared form controls (#425)
 
@@ -298,11 +301,20 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ### Shared draft ownership (#426)
 
-`make check-ui` checks the regenerated index. The UI index suite checks
-the shared panel, prompt and footer links. The ownership suite rejects a
-replacement or duplicate beside a removed rule and a repeated or local
-field override. Feature-specific ordering, nested editing and surrounding
-layout still need migration in #434 and #435.
+`make check-ui` passed against the reviewed revision and the integration
+base. The index lists 879 remaining ranges and 36 registrations. Of the
+14 remaining #426 ranges, mobile tools moved to draft-tools. The other
+13 retain their source identity under the picker (#432), Workout (#434)
+and Program (#435) tickets. `test_migration_totals_and_duplicates`
+reconciles counts and checks that no #426 entry remains in the index.
+
+`test_interleaved_migration_preserves_whole_lines_in_one_range` rejects
+partial lines, edits, insertion, duplication, reversal and range crossing.
+`test_reassign_only_residual_work_of_a_retired_issue` rejects changing
+an active label or replacing the source during reassignment.
+`test_only_retired_layout_selectors_transfer_once_to_their_owner` and
+`test_shared_layout_can_consolidate_existing_control_states` reject extra
+copies, new parent selectors and new states.
 
 ### Shared form controls (#425)
 

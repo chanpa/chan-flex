@@ -72,7 +72,7 @@ Navigate, submit, cancel or perform a secondary or destructive action
 - **Alternatives** Use primary-action or secondary-action directly for native markup.
 - **Example** [components/choice_sheet.html:21](../app/frontend/templates/components/choice_sheet.html#L21)
 - [Local gallery](http://127.0.0.1:8023/#action) · [Scenario](gallery/action.html) · Button, Link, Submit, Disabled, Busy, Destructive, Cancel
-- **Consumers** [components/choice_sheet.html:21](../app/frontend/templates/components/choice_sheet.html#L21), [components/draft_actions.html:83](../app/frontend/templates/components/draft_actions.html#L83), [components/forms.html:57](../app/frontend/templates/components/forms.html#L57)
+- **Consumers** [components/choice_sheet.html:21](../app/frontend/templates/components/choice_sheet.html#L21), [components/draft_actions.html:78](../app/frontend/templates/components/draft_actions.html#L78), [components/forms.html:57](../app/frontend/templates/components/forms.html#L57)
 - **Verify** `e2e/test_ui_gallery.py::test_gallery_form_actions`
 
 ### anatomy
@@ -252,7 +252,7 @@ Announce validation errors, retry, saving or success feedback
 - **Alternatives** Native constraints for immediate invalid input
 - **Example** [components/forms.html:50](../app/frontend/templates/components/forms.html#L50)
 - [Local gallery](http://127.0.0.1:8023/#feedback) · [Scenario](gallery/feedback.html) · Error, Retry, Saving, Success
-- **Consumers** [components/forms.html:50](../app/frontend/templates/components/forms.html#L50)
+- **Consumers** [components/draft_actions.html:67](../app/frontend/templates/components/draft_actions.html#L67), [components/forms.html:50](../app/frontend/templates/components/forms.html#L50)
 - **Verify** `e2e/test_ui_gallery.py::test_gallery_form_actions`
 
 ### field-label
@@ -618,16 +618,15 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 | --- | ---: | --- |
 | #424 | 0 | Foundations, typography, theme, motion, icons and layout |
 | #425 | 0 | Actions, native fields, validation and feedback |
-| #426 | 14 | Remaining layout, ordering and template boundaries for #434 and #435 |
 | #427 | 2 | One-line input dialog |
 | #428 | 47 | Shell, sign-in, account, Settings and error recovery |
 | #429 | 83 | Library and Discover collections |
 | #430 | 49 | Previews, bookmarks and return navigation |
 | #431 | 39 | Publication, attribution, revision and reporting |
-| #432 | 36 | Ordered pickers, template previews and result rows |
+| #432 | 37 | Ordered pickers, template previews and result rows |
 | #433 | 29 | Private Exercise editor |
-| #434 | 21 | Workout editor and recovery |
-| #435 | 20 | Program editor and nested placements |
+| #434 | 30 | Workout editor and recovery |
+| #435 | 23 | Program editor and nested placements |
 | #436 | 60 | Program details, preferences and Runs |
 | #437 | 76 | Workout details, Exercise search and next targets |
 | #438 | 47 | Dashboard, Current and Resume |
@@ -639,7 +638,7 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 | #444 | 46 | Session Set entry, correction, notes and retry |
 | #445 | 25 | Hold and Cardio timers and results |
 | #446 | 17 | Finish, review and discard |
-| **Total** | **880** | 36 registrations |
+| **Total** | **879** | 36 registrations |
 
 138 templates · 14 stylesheets · 13 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
 
@@ -784,29 +783,29 @@ Legacy ranges marked with issue numbers have no live example.
 - [122-127](../app/frontend/editors.css#L122-L127) #433 Embedded private Exercise editor
 - [128-142](../app/frontend/editors.css#L128-L142) #432 Ordered picker sources and search
 - [143-165](../app/frontend/editors.css#L143-L165) #432 Ordered result states and art
-- [166-189](../app/frontend/editors.css#L166-L189) #426 Shared Workout and Program draft header, covers and fields
+- [166-189](../app/frontend/editors.css#L166-L189) #434 Shared editor layout, breadcrumbs, hero, covers and labels
 - [190-200](../app/frontend/editors.css#L190-L200) [input-field](#input-field)
 - [201-211](../app/frontend/editors.css#L201-L211) [draft-empty](#draft-empty)
 - [212-212](../app/frontend/editors.css#L212-L212) [draft-row](#draft-row)
 - [213-214](../app/frontend/editors.css#L213-L214) [draft-tools](#draft-tools)
 - [215-216](../app/frontend/editors.css#L215-L216) [draft-row](#draft-row)
-- [217-239](../app/frontend/editors.css#L217-L239) [draft-actions](#draft-actions)
-- [240-241](../app/frontend/editors.css#L240-L241) #426 Empty draft, rows, recovery and action footer
-- [242-245](../app/frontend/editors.css#L242-L245) #432 Draft picker backdrop and scroll lock
-- [246-258](../app/frontend/editors.css#L246-L258) #426 Compact draft header and empty state
-- [259-275](../app/frontend/editors.css#L259-L275) [draft-actions](#draft-actions)
-- [276-277](../app/frontend/editors.css#L276-L277) #426 Mobile action clearance and Undo
-- [278-278](../app/frontend/editors.css#L278-L278) #432 Mobile draft picker
-- [279-281](../app/frontend/editors.css#L279-L281) #426 Mobile draft tools
-- [282-299](../app/frontend/editors.css#L282-L299) #434 Workout fields and role
-- [300-306](../app/frontend/editors.css#L300-L306) #434 Add choice and empty override
-- [307-346](../app/frontend/editors.css#L307-L346) #434 Position summary and targets
-- [347-377](../app/frontend/editors.css#L347-L377) #434 Responsive ordering and choice art
-- [378-381](../app/frontend/editors.css#L378-L381) #435 Child editor frame
-- [382-382](../app/frontend/editors.css#L382-L382) #432 Pressed picker choice
-- [383-384](../app/frontend/editors.css#L383-L384) #435 Disabled draft actions
-- [385-441](../app/frontend/editors.css#L385-L441) #433 Role guide and region selection
-- [442-454](../app/frontend/editors.css#L442-L454) #432 Template preview and undo
+- [217-240](../app/frontend/editors.css#L217-L240) [draft-actions](#draft-actions)
+- [241-242](../app/frontend/editors.css#L241-L242) #435 Schedule and recovery disclosure spacing
+- [243-246](../app/frontend/editors.css#L243-L246) #432 Draft picker backdrop and scroll lock
+- [247-259](../app/frontend/editors.css#L247-L259) #434 Mobile editor layout, breadcrumbs, hero and covers
+- [260-277](../app/frontend/editors.css#L260-L277) [draft-actions](#draft-actions)
+- [278-278](../app/frontend/editors.css#L278-L278) #434 Mobile editor panel headings
+- [279-279](../app/frontend/editors.css#L279-L279) #432 Mobile draft picker
+- [280-282](../app/frontend/editors.css#L280-L282) [draft-tools](#draft-tools)
+- [283-300](../app/frontend/editors.css#L283-L300) #434 Workout fields and role
+- [301-307](../app/frontend/editors.css#L301-L307) #434 Add choice and empty override
+- [308-347](../app/frontend/editors.css#L308-L347) #434 Position summary and targets
+- [348-378](../app/frontend/editors.css#L348-L378) #434 Responsive ordering and choice art
+- [379-382](../app/frontend/editors.css#L379-L382) #435 Child editor frame
+- [383-383](../app/frontend/editors.css#L383-L383) #432 Pressed picker choice
+- [384-385](../app/frontend/editors.css#L384-L385) #435 Disabled draft actions
+- [386-442](../app/frontend/editors.css#L386-L442) #433 Role guide and region selection
+- [443-455](../app/frontend/editors.css#L443-L455) #432 Template preview and undo
 
 ### `input_styles.css`
 
@@ -850,30 +849,30 @@ Legacy ranges marked with issue numbers have no live example.
 - [421-426](../app/frontend/plans.css#L421-L426) #436 Narrow counts and Run dialog
 - [427-429](../app/frontend/plans.css#L427-L429) #437 Routine name motion
 - [430-435](../app/frontend/plans.css#L430-L435) #436 Plan link and placement motion including reminders #439
-- [436-446](../app/frontend/plans.css#L436-L446) #426 Shared Program and Workout editor header, fields and add actions
+- [436-446](../app/frontend/plans.css#L436-L446) #434 Editor hero, panel counts and select spacing
 - [447-452](../app/frontend/plans.css#L447-L452) [draft-items](#draft-items)
 - [453-453](../app/frontend/plans.css#L453-L453) [draft-tools](#draft-tools)
-- [454-468](../app/frontend/plans.css#L454-L468) #426 Draft actions, covers, recovery and disclosure icons
-- [469-491](../app/frontend/plans.css#L469-L491) #426 Shared draft rows, order and tools
+- [454-468](../app/frontend/plans.css#L454-L468) #435 Cover hover, recovery and placement disclosure icons
+- [469-491](../app/frontend/plans.css#L469-L491) #434 Target toggle, draft row order controls and disclosure states
 - [492-498](../app/frontend/plans.css#L492-L498) #433 Exercise identity, tracking and equipment
 - [499-499](../app/frontend/plans.css#L499-L499) #432 Picker cancellation
-- [500-504](../app/frontend/plans.css#L500-L504) #426 Responsive draft hero
+- [500-504](../app/frontend/plans.css#L500-L504) #434 Tablet editor cover placement and phone breakpoint
 - [505-505](../app/frontend/plans.css#L505-L505) #433 Compact Exercise builder layout
-- [506-517](../app/frontend/plans.css#L506-L517) #426 Compact hero, recovery and draft tools
-- [518-519](../app/frontend/plans.css#L518-L519) #433 Compact Exercise identity
-- [520-523](../app/frontend/plans.css#L520-L523) #433 Compact Exercise builder controls
-- [524-582](../app/frontend/plans.css#L524-L582) #437 Exercise sheet and measurements
-- [583-611](../app/frontend/plans.css#L583-L611) #437 Session sheet and next targets
-- [612-641](../app/frontend/plans.css#L612-L641) #437 Proposal, results and status
-- [642-696](../app/frontend/plans.css#L642-L696) #437 Nudge controls and responsive actions
-- [697-708](../app/frontend/plans.css#L697-L708) #431 Publication kind, panel and actions
+- [506-516](../app/frontend/plans.css#L506-L516) #434 Compact editor covers, labels, recovery and ordering tools
+- [517-518](../app/frontend/plans.css#L517-L518) #433 Compact Exercise identity
+- [519-522](../app/frontend/plans.css#L519-L522) #433 Compact Exercise builder controls
+- [523-581](../app/frontend/plans.css#L523-L581) #437 Exercise sheet and measurements
+- [582-610](../app/frontend/plans.css#L582-L610) #437 Session sheet and next targets
+- [611-640](../app/frontend/plans.css#L611-L640) #437 Proposal, results and status
+- [641-695](../app/frontend/plans.css#L641-L695) #437 Nudge controls and responsive actions
+- [696-707](../app/frontend/plans.css#L696-L707) #431 Publication kind, panel and actions
 
 ### `program-editor.css`
 
-- [1-25](../app/frontend/program-editor.css#L1-L25) #435 Draft layout and fields
-- [26-60](../app/frontend/program-editor.css#L26-L60) #435 Placement disclosures and numbering
-- [61-65](../app/frontend/program-editor.css#L61-L65) #435 Recovery and sticky actions
-- [66-108](../app/frontend/program-editor.css#L66-L108) #435 Tablet and phone positioning
+- [1-21](../app/frontend/program-editor.css#L1-L21) #435 Draft layout and fields
+- [22-56](../app/frontend/program-editor.css#L22-L56) #435 Placement disclosures and numbering
+- [57-61](../app/frontend/program-editor.css#L57-L61) #435 Recovery and sticky actions
+- [62-104](../app/frontend/program-editor.css#L62-L104) #435 Tablet and phone positioning
 
 ### `progress.css`
 
@@ -1126,7 +1125,7 @@ Legacy ranges marked with issue numbers have no live example.
 - [273-312](../app/frontend/static/workout-draft.js#L273-L312) #434 Dose summary
 - [313-352](../app/frontend/static/workout-draft.js#L313-L352) #434 Remove, undo and order controls
 - [353-413](../app/frontend/static/workout-draft.js#L353-L413) #434 Dynamic position disclosure and alternative choices
-- [414-432](../app/frontend/static/workout-draft.js#L414-L432) #426 Render positions, empty state and undo visibility
+- [414-432](../app/frontend/static/workout-draft.js#L414-L432) #434 Render positions and restore focus, count and Undo
 - [433-485](../app/frontend/static/workout-draft.js#L433-L485) #434 Restore draft and return nested result
 - [486-534](../app/frontend/static/workout-draft.js#L486-L534) #434 Save pending, validation focus and failure
 
@@ -1255,7 +1254,7 @@ Referenced by [exercises/new.html:2](../app/frontend/templates/exercises/new.htm
 
 - [1-8](../app/frontend/templates/components/draft_actions.html#L1-L8) [draft-empty](#draft-empty)
 - [9-61](../app/frontend/templates/components/draft_actions.html#L9-L61) [draft-items](#draft-items)
-- [62-106](../app/frontend/templates/components/draft_actions.html#L62-L106) [draft-actions](#draft-actions)
+- [62-101](../app/frontend/templates/components/draft_actions.html#L62-L101) [draft-actions](#draft-actions)
 
 ### `templates/components/draft_picker.html`
 
@@ -1755,7 +1754,7 @@ Referenced by [routes/program.py:171](../app/routes/program.py#L171), [routes/pr
 - [60-121](../app/frontend/templates/programs/new.html#L60-L121) #435 Rest days and progression
 - [122-136](../app/frontend/templates/programs/new.html#L122-L136) #435 Schedule assignments
 - [137-137](../app/frontend/templates/programs/new.html#L137-L137) [draft-actions](#draft-actions)
-- [138-139](../app/frontend/templates/programs/new.html#L138-L139) #426 Cancel and save draft
+- [138-139](../app/frontend/templates/programs/new.html#L138-L139) #435 Program form and editor closing tags
 - [140-174](../app/frontend/templates/programs/new.html#L140-L174) #435 Placement template and edit
 - [175-202](../app/frontend/templates/programs/new.html#L175-L202) #435 Reorder and remove
 - [203-208](../app/frontend/templates/programs/new.html#L203-L208) #432 Nested editor and picker
@@ -2316,11 +2315,11 @@ Referenced by [routes/workout.py:496](../app/routes/workout.py#L496)
 - [27-56](../app/frontend/templates/workouts/new.html#L27-L56) #434 Form errors and cover
 - [57-58](../app/frontend/templates/workouts/new.html#L57-L58) [workout-basics](#workout-basics)
 - [59-60](../app/frontend/templates/workouts/new.html#L59-L60) [draft-items](#draft-items)
-- [61-62](../app/frontend/templates/workouts/new.html#L61-L62) #426 Empty draft, collapse and add controls
+- [61-62](../app/frontend/templates/workouts/new.html#L61-L62) #434 Workout form boundary and conditional Program assignment
 - [63-99](../app/frontend/templates/workouts/new.html#L63-L99) #434 Assignment and role
 - [100-137](../app/frontend/templates/workouts/new.html#L100-L137) #434 Details and recovery
 - [138-138](../app/frontend/templates/workouts/new.html#L138-L138) [draft-actions](#draft-actions)
-- [139-141](../app/frontend/templates/workouts/new.html#L139-L141) #426 Undo, cancel and save
+- [139-141](../app/frontend/templates/workouts/new.html#L139-L141) #432 Workout editor closing tag and template picker setup
 - [142-153](../app/frontend/templates/workouts/new.html#L142-L153) #432 Picker, art templates and preview hosts
 
 ### `templates/workouts/next_targets.html`

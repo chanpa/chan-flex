@@ -229,8 +229,9 @@ body:has(.nested-builder) .site-header { display:none; }
     display:inline-flex; align-items:center; justify-content:center;
     gap:16px; min-width:195px; min-height:46px;
 }
-.draft-actions [id=placements-error]:empty { display:none; }
-.draft-actions [role=alert] { flex-basis:100%; color:var(--red); }
+.draft-actions [role=alert]:empty { display:none; }
+.draft-actions [role=alert] { flex-basis:100%; }
+.draft-actions:has([form]):has([role=alert]:empty) { padding-top:22px; }
 .draft-actions [role=status] { flex:1 1 210px; font-size:14px; color:var(--muted); }
 .draft-actions [id=undo] { margin-right:auto; min-height:44px; }
 .draft-actions small { margin-right:auto; color:var(--muted); font-size:14px; }
@@ -271,9 +272,9 @@ html:has(.draft-picker[open]) { overflow:hidden; }
         margin:0; padding:9px; gap:6px;
     }
     .draft-actions [type=submit] { flex:1; min-width:0; gap:8px; }
+    .draft-actions:has([form]):has([role=alert]:empty) { padding-top:15px; }
     .draft-actions small { width:100%; text-align:center; }
     .draft-actions [id=undo] { flex-basis:100%; }
-    .workout-builder :is(#new,#add,#add-choice) { padding-inline:12px; font-size:14px; }
     .workout-builder .panel h2 { font-size:21px; font-weight:700; }
     .draft-picker { padding:14px; }
     .draft-tools { gap:8px; }

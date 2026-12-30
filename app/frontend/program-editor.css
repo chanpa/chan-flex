@@ -10,10 +10,6 @@ body > main:has(#program-draft) { padding-bottom: 20px; }
 #program-draft .panel label { display: block; min-width: 0; line-height: 1.2; }
 #program-draft .select-field { display: block; margin-top: 8px; min-height: 46px; }
 #program-draft :is(input,textarea,select,button,summary) { scroll-margin-block: 110px; }
-#program-draft .panel :is(input,textarea,select):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 0;
-}
 .program-workouts, .program-workouts > div {
     display: flex;
     align-items: center;

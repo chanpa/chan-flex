@@ -753,3 +753,30 @@ async def test_shared_empty_draft_change(ui_page, larger_draft_title, theme, wid
     await check("26px")
     await page.unroute(pattern)
     await check("18px")
+
+
+@pytest.fixture(scope="module")
+def wider_draft_focus(tmp_path_factory):
+    return build_probe(
+        tmp_path_factory,
+        ".input-field:focus { outline:2px solid var(--accent); outline-offset:0; }",
+        ".input-field:focus { outline:6px solid var(--accent); outline-offset:0; }",
+        "editors.css",
+    )
+
+
+async def test_shared_draft_focus(ui_page, wider_draft_focus):
+    page = ui_page
+    await page.route(
+        "**/static/styles.css*", lambda route: route.fulfill(path=wider_draft_focus)
+    )
+    for section, label, multiline in (
+        ("programs", "Program name", "Description"),
+        ("workouts", "Workout name", "Notes"),
+    ):
+        await page.goto(f"/{section}/new")
+        await page.keyboard.press("Tab")
+        for field in (label, multiline):
+            control = page.get_by_label(field).first
+            await control.focus()
+            await expect(control).to_have_css("outline-width", "6px", timeout=1500)

@@ -508,7 +508,6 @@ body > main:has(> .plan-cover) {
     .workout-builder .draft-hero h1.long { font-size: 26px; }
     .draft-hero .draft-covers label { height: 38px; }
     .workout-builder .draft-hero .tag { font-size: 11px; }
-    .workout-builder :is(#new,#add,#add-choice) { padding-inline: 9px; font-size: 14px; }
     .workout-builder label, .exercise-builder form .tag, .exercise-builder legend, .exercise-tracking label { font-size: 14px; }
     .draft-recovery > summary { font-size: 16px; }
     .draft-row .draft-tools { gap: 4px; }
