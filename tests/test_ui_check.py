@@ -330,6 +330,16 @@ def test_obsolete_example_in_comment():
     assert result.returncode and "example" in result.stderr
 
 
+@pytest.mark.parametrize(("start", "end"), [("{#", "#}"), ("<!--", "-->")])
+def test_obsolete_example_in_multiline_comment(start, end):
+    replace(PAGE, '{{ badge("Draft") }}', start + '\n{{ badge("Draft") }}\n' + end)
+    replace(REGISTRY, "page.html:2", "page.html:3")
+    replace(REGISTRY, '"2-2" = "@badge"', '"2-4" = "@badge"')
+    generate()
+    result = check()
+    assert result.returncode and "obsolete example page.html:3" in result.stderr
+
+
 def test_composition():
     Path("app/frontend/templates/state.html").write_text(
         '{% macro state() %}{{ badge("New") }}{% endmacro %}\n'
@@ -462,28 +472,53 @@ def test_class_in_title_is_not_an_example():
     ],
 )
 def test_selector_lookup_is_not_a_class_application(application):
-    register_chip("render.js:2")
+    lookup = 'const button = dialog.querySelector(".chip[data-dismiss]");'
+    register_renderer(lookup, 2)
+    result = check()
+    assert result.returncode and "obsolete example render.js:2" in result.stderr
+    replace(Path("app/frontend/render.js"), lookup, application)
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+
+
+def register_renderer(body, line):
+    register_chip(f"render.js:{line}")
     register("render", "render.js:1", "caller.js:1", "render(")
-    add_source(
-        "render.js",
-        'function render(done, dialog) {\nconst button = dialog.querySelector(".chip[data-dismiss]");\n}',
-    )
+    script = "function render(done, dialog) {\n" + body + "\n}"
+    add_source("render.js", script)
     add_source("caller.js", "render(done, dialog)")
     replace(
-        REGISTRY, '"render.js"]\n"1-1" = "@badge"', '"render.js"]\n"1-3" = "@render"'
+        REGISTRY,
+        '"render.js"]\n"1-1" = "@badge"',
+        f'"render.js"]\n"1-{len(script.splitlines())}" = "@render"',
     )
     replace(
         REGISTRY, '"caller.js"]\n"1-1" = "@badge"', '"caller.js"]\n"1-1" = "@render"'
     )
     generate()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '/*\ndone.className = "chip";\n*/',
+        'const example = `\ndone.className = "chip";\n`;',
+    ],
+)
+def test_inactive_class_application(body):
+    register_renderer(body, 3)
     result = check()
-    assert result.returncode and "obsolete example render.js:2" in result.stderr
-    replace(
-        Path("app/frontend/render.js"),
-        'const button = dialog.querySelector(".chip[data-dismiss]");',
-        application,
+    assert result.returncode and "obsolete example render.js:3" in result.stderr
+
+
+def test_live_application_after_quoted_comment_markers():
+    register_renderer(
+        """const markers = ["/*", '/*', `/*`];
+done.className = "chip"; // action button
+const end = "*/";""",
+        3,
     )
-    generate()
     result = check()
     assert result.returncode == 0, result.stderr
 

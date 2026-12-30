@@ -3,7 +3,7 @@
 import re
 from html.parser import HTMLParser
 
-from ui_registry import html_attributes, location
+from ui_registry import JS_TOKENS, html_attributes, location
 
 
 ESCAPE = re.compile(
@@ -141,10 +141,7 @@ def owns_renderer(entry, text):
     if not header:
         return False
     depth = 1
-    tokens = re.compile(
-        r"""//[^\n]*|/\*.*?\*/|(["'\x60])(?:\\.|(?!\1).)*\1|[{}]""", re.S
-    )
-    for token in tokens.finditer(text, header.end()):
+    for token in JS_TOKENS.finditer(text, header.end()):
         if token[0] == "{":
             depth += 1
         elif token[0] == "}":

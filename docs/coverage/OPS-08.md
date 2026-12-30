@@ -826,6 +826,11 @@ inside a title and an ignored duplicate class attribute.
 lookup and accepts literal className, classList.add and setAttribute uses.
 `test_private_styles` accepts nth-child arithmetic and attribute word matching.
 `test_claiming_another_implementation` rejects sibling overrides following both.
-All 69 ownership and nine inventory cases passed locally.
+`test_inactive_class_application` and `test_obsolete_example_in_multiline_comment`
+identify obsolete examples by line inside JavaScript block comments,
+template literals, Jinja comments and HTML comments.
+`test_live_application_after_quoted_comment_markers` accepts a live class
+assignment with a trailing comment between quoted comment delimiters.
+All 74 ownership and nine inventory cases passed locally.
 No production use moved. Dynamic calls, purpose overlap and deliberate
 behavior differences still need human review.

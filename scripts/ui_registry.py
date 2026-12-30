@@ -55,10 +55,40 @@ class ClassExample(HTMLParser):
             self.found = True
 
 
+JS_TOKENS = re.compile(
+    r"""//[^\n]*|/\*.*?\*/|(["'\x60])(?:\\.|(?!\1).)*\1|[{}]""", re.S
+)
+
+
+def blank(match):
+    return re.sub(r"[^\n]", " ", match[0])
+
+
+def example_source(caller, lines, class_example):
+    source = "\n".join(lines)
+    if caller.endswith((".js", ".mjs")):
+
+        def javascript(match):
+            token = match[0]
+            if token.startswith("/") or "\n" in token:
+                return blank(match)
+            if match[1] and not class_example:
+                return blank(match)
+            return token
+
+        return JS_TOKENS.sub(javascript, source)
+    if caller.startswith("templates/"):
+        return re.sub(r"{#.*?#}|<!--.*?-->", blank, source, flags=re.S)
+    return source
+
+
 def is_example(entry, caller, lines, line):
-    if caller.endswith(".css") or not ui_index.is_consumer(entry, lines[line - 1]):
+    class_example = entry["source"].split(":")[0].endswith(".css")
+    source = example_source(caller, lines, class_example)
+    text = source.split("\n")[line - 1]
+    if caller.endswith(".css") or not ui_index.is_consumer(entry, text):
         return False
-    if not entry["source"].split(":")[0].endswith(".css"):
+    if not class_example:
         return True
     if caller.endswith(".js"):
         token = re.escape(entry["consumer"])
@@ -70,13 +100,13 @@ def is_example(entry, caller, lines, line):
             rf"""setAttribute\(\s*(?:"class"|'class')\s*,\s*{literal}\s*\)""",
         )
         return any(
-            re.fullmatch(receiver + application + r"\s*;?\s*", lines[line - 1])
+            re.fullmatch(receiver + application + r"\s*;?\s*", text)
             for application in applications
         )
     if caller.startswith("templates/"):
         # A class attribute can be on a continuation line of an opening tag.
         markup = ClassExample(line, entry["consumer"])
-        markup.feed("\n".join(lines))
+        markup.feed(source)
         return markup.found
     return False
 
