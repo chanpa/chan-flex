@@ -40,6 +40,11 @@ def test_find_shared_empty_state_and_picker_row():
     result = index.split("### picker-result")[1].split("\n###")[0]
     assert "draft_picker.html" in result and "template_picker.html" in result
     assert "picker_result(" in result and "preview" in result
+    picker = index.split("### exercise-picker\n")[1].split("\n###")[0]
+    consumers = picker.split("**Consumers**")[1]
+    assert "workout-draft.js" in consumers
+    assert "home/_arrange.html" not in consumers
+    assert "progress/_controls_script.html" not in consumers
 
 
 def test_find_scalar_dialog_and_boundaries():

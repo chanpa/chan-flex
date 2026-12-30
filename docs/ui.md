@@ -1029,7 +1029,7 @@ Find Exercises by scope and supported measurements or start private creation
 - **Alternatives** Workout-picker selects a complete Workout.
 - **Example** [static/workout-draft.js:263](../app/frontend/static/workout-draft.js#L263)
 - No live example
-- **Consumers** [home/_arrange.html:106](../app/frontend/templates/home/_arrange.html#L106), [progress/_controls_script.html:117](../app/frontend/templates/progress/_controls_script.html#L117), [static/workout-draft.js:263](../app/frontend/static/workout-draft.js#L263)
+- **Consumers** [static/workout-draft.js:263](../app/frontend/static/workout-draft.js#L263)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
 
 ### exercise-publication
