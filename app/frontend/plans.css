@@ -443,7 +443,6 @@ body > main:has(> .plan-cover) {
 .draft-hero { box-shadow: inset 0 0 0 1px #ffffff1a; }
 .draft-hero h1.long { font-size: 38px; max-width: 530px; }
 .workout-builder .panel h2 span { color: var(--muted); margin-left: 5px; }
-.workout-builder .select-field { margin-top: 6px; font-weight: 500; }
 .draft-items [id=new], .draft-items [id=add], .draft-items [id=add-choice] {
     display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:15px;
 }
@@ -491,7 +490,6 @@ body > main:has(> .plan-cover) {
 #positions summary > svg:last-child, #placements summary > svg:last-child { color: var(--muted); }
 .exercise-builder .exercise-identity .tag { font: bold 12px/1.3 monospace; letter-spacing: 1.5px; }
 .exercise-builder form .tag, .exercise-builder legend, .exercise-tracking label { font-size: 15px; }
-.exercise-builder .input-field { font-size: 16px; }
 .exercise-tracking label { background: var(--soft); border-color: transparent; }
 .exercise-tracking label:has(:checked) { background: var(--tint); border-color: var(--accent-border); }
 #required-equipment { border-color: var(--line); }

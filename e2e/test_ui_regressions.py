@@ -3,6 +3,7 @@ import os
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pytest
 import pytest_asyncio
@@ -10,7 +11,7 @@ from PIL import Image, ImageChops
 from playwright.async_api import Page, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from ui_probe import build_probe, input_dialog_probe as input_dialog_probe
+from ui_probe import build_probe, build_probes, input_dialog_probe as input_dialog_probe
 
 from app.db.models import (
     Program,
@@ -737,9 +738,8 @@ async def test_shared_empty_draft_change(ui_page, larger_draft_title, theme, wid
 def wider_draft_focus(tmp_path_factory):
     return build_probe(
         tmp_path_factory,
-        ".input-field:focus { outline:2px solid var(--accent); outline-offset:0; }",
-        ".input-field:focus { outline:6px solid var(--accent); outline-offset:0; }",
-        "editors.css",
+        ".input-field[data-density]:focus { outline:2px solid var(--accent); outline-offset:0; }",
+        ".input-field[data-density]:focus { outline:6px solid var(--accent); outline-offset:0; }",
     )
 
 
@@ -902,3 +902,207 @@ async def test_recovery_short_viewport(ui_page, visual_history):
     await expect(field).to_be_in_viewport(ratio=1)
     await page.keyboard.press("Escape")
     await expect(opener).to_be_focused()
+
+
+@pytest.fixture(scope="module")
+def roomier_fields(tmp_path_factory):
+    return build_probes(
+        tmp_path_factory,
+        [
+            (
+                "base.css",
+                "calc(0.625rem + var(--field-extra",
+                "calc(1.375rem + var(--field-extra",
+            ),
+            (
+                "base.css",
+                "height:46px; padding:0 12px;",
+                "height:46px; padding:4px 12px;",
+            ),
+        ],
+    )
+
+
+async def check_padding(area, control, expected):
+    await expect(control).to_be_visible()
+    value = await control.evaluate("el => parseFloat(getComputedStyle(el).paddingTop)")
+    assert value == expected, (
+        f"{area} padding-top: expected {expected}px, got {value}px"
+    )
+    return value
+
+
+async def test_masked_field_diagnostic(ui_page, roomier_fields):
+    page = ui_page
+    await page.route(
+        "**/static/styles.css*", lambda route: route.fulfill(path=roomier_fields)
+    )
+    await page.goto("/programs/new")
+    name = page.get_by_label("Program name")
+    await check_padding("Program name", name, 22)
+    mask = await page.add_style_tag(
+        content=".workout-builder .input-field { padding:10px }"
+    )
+    with pytest.raises(
+        AssertionError, match="Program name padding-top: expected 22px, got 10px"
+    ):
+        await check_padding("Program name", name, 22)
+    await mask.evaluate("el => el.remove()")
+    await check_padding("Program name", name, 22)
+
+
+async def measure_fields(page, program_id, width, changed=False):
+    records = {}
+    draft = 10 if width == 390 else 12
+
+    async def check(area, control, baseline=10, increase=12):
+        expected = baseline + (increase if changed else 0)
+        records[area] = await check_padding(area, control, expected)
+
+    async def fields(area, scope, names, baseline=10):
+        for name in names.split():
+            await check(f"{area} {name}", scope.locator(f'[name="{name}"]'), baseline)
+
+    async def exercise(area, editor):
+        form = editor.locator("#exercise-builder")
+        await fields(area, form, "name description instructions video_url", draft)
+        await form.get_by_label("Description").press("Tab")
+        instructions = form.get_by_label("Instructions")
+        await expect(instructions).to_be_focused()
+        await expect(instructions).to_have_css("outline-width", "2px")
+        for name in ("strength_unit", "equipment", "category", "activity_type"):
+            if name == "activity_type":
+                await form.locator('input[value="cardio"]').check()
+            await check(f"{area} {name}", form.locator(f'[name="{name}"]'), 0, 4)
+
+    async def workout(area, editor):
+        form = editor.locator("#workout-draft")
+        await fields(area, form, "name notes", draft)
+        await form.get_by_label("Workout name").press("Tab")
+        await expect(form.get_by_label("Notes")).to_be_focused()
+        await editor.get_by_role("button", name="Add exercises").click()
+        await editor.get_by_role("button", name="New private Exercise").click()
+        child = editor.frame_locator('iframe[title="New private Exercise"]')
+        await exercise(area + " private", child)
+        await child.get_by_role("button", name="Cancel").press("Enter")
+        search = editor.get_by_role("searchbox")
+        prescriptions = {
+            "Playwright Bench Press": ("Sets", "Reps", "Rest (s)", "Load (kg)", "Side"),
+            "Planning Treadmill Walk": (
+                "Duration (hh:mm:ss)",
+                "Distance (km)",
+                "Incline (%)",
+                "Average heart rate (bpm)",
+                "Calories (kcal)",
+            ),
+            "Field hold": ("Sets", "Seconds", "Rest (s)", "Load (kg)", "Side"),
+            "Field intervals": (
+                "Duration (hh:mm:ss)",
+                "Resistance level",
+                "Average power (W)",
+                "Floors climbed (floors)",
+                "Jumps (jumps)",
+            ),
+        }
+        for query in prescriptions:
+            if query == "Field hold":
+                await editor.get_by_role("button", name="Library", exact=True).click()
+            await search.fill(query)
+            await editor.get_by_role("button", name=query).click()
+        await editor.get_by_role("button", name="Add 4 exercises").click()
+        for index, (query, labels) in enumerate(prescriptions.items()):
+            position = form.locator("#positions details").nth(index)
+            if index:
+                await position.locator("summary").click()
+            for label in labels:
+                await check(f"{area} {query} {label}", position.get_by_label(label))
+            await check(
+                area + " " + query,
+                position.get_by_label("Coaching notes for " + query),
+                draft,
+            )
+
+    await page.goto("/settings")
+    await fields("Settings", page.locator("main"), "timezone goal grams seconds")
+    records["Save time zone"] = await page.get_by_role(
+        "button", name="Save time zone"
+    ).evaluate(
+        "el => [getComputedStyle(el).padding, getComputedStyle(el).borderRadius]"
+    )
+    await page.goto("/programs/new")
+    await page.locator(".draft-recovery summary").click()
+    form = page.locator("#program-draft")
+    await fields(
+        "Program", form, "name duration_weeks description rest_days progression", draft
+    )
+    await fields("Program", form, "setup")
+    await page.get_by_role("button", name="Add existing").click()
+    await page.get_by_role("button", name="Field sample").click()
+    await page.get_by_role("button", name="Add 1 workout").click()
+    await page.locator("#placements summary").click()
+    role = page.get_by_label("Program role")
+    await check("Program role", role)
+    await role.select_option("supplementary")
+    await check("Program reminder", page.get_by_label("Remind me every"), draft)
+    await page.get_by_role("button", name="New workout").click()
+    await workout("Nested Workout", page.frame_locator("#child-editor iframe"))
+    await page.goto(f"/programs/{program_id}/workouts/new")
+    await fields("Add from Library", page.locator("aside"), "source_id role")
+    for name in ("source_id", "role"):
+        await expect(page.locator(f'aside [name="{name}"]')).to_have_css(
+            "margin-top", "6px"
+        )
+    await fields("Program Workout", page.locator("#workout-draft"), "name notes", draft)
+    await page.goto("/workouts/new")
+    await workout("Workout", page)
+    await page.goto("/exercises/new")
+    await exercise("Exercise", page)
+    return records
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_shared_field_spacing(
+    ui_page, visual_history, roomier_fields, theme, width
+):
+    page = ui_page
+    page.set_default_timeout(4000)
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    assert (await page.request.post("/workouts", form={"name": "Field sample"})).ok
+    assert (
+        await page.request.post(
+            "/exercises",
+            form={
+                "name": "Field hold",
+                "equipment": "bodyweight",
+                "category": "strength",
+                "strength_unit": "seconds",
+                "muscles[0][muscle]": "chest",
+                "muscles[0][role]": "primary",
+            },
+        )
+    ).ok
+    assert (
+        await page.request.post(
+            "/exercises",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            data=urlencode(
+                {
+                    "name": "Field intervals",
+                    "exercise_type": "cardio",
+                    "activity_type": "other",
+                    "measurements": ["resistance", "power", "floors", "jumps"],
+                },
+                doseq=True,
+            ),
+        )
+    ).ok
+    args = page, visual_history["program_id"], width
+    baseline = await measure_fields(*args)
+    pattern = "**/static/styles.css*"
+    await page.route(pattern, lambda route: route.fulfill(path=roomier_fields))
+    changed = await measure_fields(*args, changed=True)
+    assert changed["Save time zone"] == baseline["Save time zone"]
+    await page.unroute(pattern)
+    assert await measure_fields(*args) == baseline

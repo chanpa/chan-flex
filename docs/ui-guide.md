@@ -291,8 +291,8 @@ guidance and a native POST. For larger forms use select-field, entry-field
 or choice-group. A radio group has one selected value and a legend.
 Checkboxes can have multiple independent values. Program and Workout
 basics compose different field sets. Both reuse entry-field for names
-and multiline input. The shared editor layout
-applies one input-field spacing and focus treatment to both forms.
+and multiline input. Both explicitly request the draft density.
+See [field spacing](#change-field-spacing) for the other controls.
 
 Use [draft-items](ui.md#draft-items) for the item count, add controls and
 [draft-empty](ui.md#draft-empty) prompt. Its adjacent list controls prompt
@@ -315,6 +315,55 @@ setSaving on entry and recovery. Provide a live data-saving region in
 the form. The account script loads these helpers on signed-in pages.
 Run `test_shared_field_change` in `e2e/test_ui_regressions.py` to
 compare the same style change in Settings and New Program.
+
+## Change field spacing
+
+Use [input-field](ui.md#input-field) on a native control or let
+[entry-field](ui.md#entry-field) render a labeled text, number or multiline
+value. Set `draft=true` on entry-field for the draft density and stacked
+label gap. A one-value dialog keeps the default. For native fields use
+`data-stacked` when the field needs that gap and scroll clearance.
+The editor location never selects a density.
+
+| Production use in the spacing check | Field input and reason | Top padding at 390 / 1280 px |
+| --- | --- | --- |
+| Settings → Time zone, Weekly goal, Weight increment and Default hold preparation | select-form and preference-fields call select-field with default spacing | 10 / 10 |
+| Program name, Weeks, Description, Rest days, Progression and the reminder interval after switching a cloned placement to Supplementary | entry-field or native `data-density="draft"` with `data-stacked` for space below the label | 10 / 12 |
+| Equipment setup and the cloned Program role | `data-choice="stacked"` keeps the select on its own row with an 8 px gap | 10 / 10 |
+| Workout name and Notes on their own, in a Program frame and on Add Workout for an existing Program | entry-field with `draft=true` | 10 / 12 |
+| Existing Program → Add from Library → Library Workout and Program role | `data-choice="inline"` keeps a 6 px gap. The role alone on a catalog copy uses the default. | 10 / 10 |
+| Standalone and nested Workout → Add exercises → generated sets, reps or seconds, rest, load, side, duration, distance, incline, heart rate, calories, resistance, power, floors and jumps | [draft-targets](ui.md#draft-targets) selects `data-density="target"` with `data-stacked`. Narrow grid cells need compact spacing and larger numbers even on desktop. | 10 / 10 |
+| Coaching notes for each of the four added choices in each Workout | Native draft textarea with `data-stacked` outside the target grid | 10 / 12 |
+| Exercise name, Description, Instructions and Video URL in Library and in both Workout frames | Native draft controls without the gap because labels already provide spacing | 10 / 12 |
+| Set target, Equipment, Category and the Activity select revealed by choosing Cardio in all three Exercise editors | `data-density="fitted"` aligns 46 px selects in narrow columns. Inline space contracts at 415 and 365 px. | 0 / 0 |
+
+Picker searches, weekday scheduling, checkboxes and radios have separate
+interactions and layouts. Keep these out of the text and select variants.
+The account sheet uses compact preferences outside this editor check.
+Gallery examples are separate from the production measurements.
+
+Run with screenshot updates disabled.
+
+```sh
+make check-ui BASE=origin/main
+UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_ui_regressions.py -k 'shared_field or masked_field or shared_draft_focus or shared_form_controls or screenshots_training'
+uv run --locked pytest -q tests/test_ui_check.py -k field_accepts
+```
+
+On the original branch base, changing 0.625rem to 1.375rem moved Time zone
+from 10 to 22 px. Program name, Weeks, Description, Workout name, Notes
+and Exercise name stayed at 10 / 12 px. Restoring the source returned
+Time zone to 10 px.
+
+In both themes the disposable Tailwind build now changes one base spacing
+value from 0.625rem to 1.375rem. Desktop draft fields add 2 px to that
+value. The independently fitted selects get one edit from 0 to 4 px.
+Chromium measures 10 → 22 → 10, 12 → 24 → 12 or 0 → 4 → 0 across the
+table, including after returning to the original stylesheet. Save time zone
+keeps its padding and radius. `test_masked_field_diagnostic` adds the old
+ancestor override in isolation and catches “Program name padding-top:
+expected 22px, got 10px”. The disposable registry accepts a named density
+and rejects the override even with an input-field ledger entry.
 
 ## Choose draft items
 

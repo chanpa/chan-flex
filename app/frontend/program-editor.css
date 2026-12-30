@@ -8,7 +8,6 @@ body > main:has(#program-draft) { padding-bottom: 20px; }
 .program-basics, .program-fields { display: grid; gap: 18px; }
 .program-fields { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
 #program-draft .panel label { display: block; min-width: 0; line-height: 1.2; }
-#program-draft .select-field { display: block; margin-top: 8px; min-height: 46px; }
 #program-draft :is(input,textarea,select,button,summary) { scroll-margin-block: 110px; }
 .program-workouts, .program-workouts > div {
     display: flex;

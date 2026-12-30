@@ -1,1 +1,13 @@
-<label>{{ state }} <input class="input-field" type="{{ state|lower }}"></label>
+<label>{{ state }}
+  {% if state == "Draft" %}
+    <textarea class="input-field" data-density="draft" data-stacked placeholder="Notes"></textarea>
+  {% elif state == "Target" %}
+    <input class="input-field" data-density="target" data-stacked type="number" min="1" value="8">
+  {% elif state == "Fitted" %}
+    <select class="input-field" data-density="fitted"><option>Reps</option></select>
+  {% elif state == "Choice" %}
+    <select class="input-field" data-choice="stacked"><option>Regular</option></select>
+  {% else %}
+    <input class="input-field" type="{{ state|lower }}">
+  {% endif %}
+</label>

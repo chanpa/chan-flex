@@ -71,6 +71,7 @@
                         name="name"
                         maxlength="100"
                         class="input-field"
+                        data-density="draft"
                         placeholder="e.g. Close-grip floor press"
                         value="{{ form.name if form else '' }}"
                     />
@@ -107,116 +108,8 @@
                         <p role="alert">{{ errors['exercise_type'] }}</p>
                     {% endif %}
                 </fieldset>
-                <div class="exercise-classification">
-                    <div
-                        data-strength-only
-                        {% if not is_strength %}hidden{% endif %}
-                    >
-                        <label for="strength_unit" class="tag"
-                            >Set target</label
-                        >
-                        <select
-                            id="strength_unit"
-                            class="select-field"
-                            name="strength_unit"
-                        >
-                            <option value="reps">Reps</option>
-                            <option
-                                value="seconds"
-                                {% if form and form.strength_unit == "seconds" %}selected{% endif %}
-                            >
-                                Seconds · hold
-                            </option>
-                        </select>
-                    </div>
-                    <div
-                        data-cardio-only
-                        {% if not is_cardio %}hidden{% endif %}
-                    >
-                        <label class="tag" for="activity_type">Activity</label>
-                        <select
-                            id="activity_type"
-                            name="activity_type"
-                            class="select-field"
-                        >
-                            <option value="">Select an activity type</option>
-                            {% for activity in activity_types %}
-                                <option
-                                    value="{{ activity.value }}"
-                                    {% if selected_activity == activity.value %}selected{% endif %}
-                                >
-                                    {{ activity_labels[activity.value] }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        {% if errors and errors['activity_type'] %}
-                            <p role="alert" class="tag mt-1.5">
-                                {{ errors['activity_type'] }}
-                            </p>
-                        {% endif %}
-                    </div>
-                    <div>
-                        <label class="tag" for="equipment"
-                            >Equipment
-                            <span
-                                data-cardio-only
-                                {% if not is_cardio %}hidden{% endif %}
-                                >· optional</span
-                            ></label
-                        >
-                        <select
-                            id="equipment"
-                            name="equipment"
-                            class="select-field"
-                        >
-                            <option value="">Choose…</option>
-                            {% for e in equipment_list %}
-                                <option
-                                    value="{{ e.value }}"
-                                    {% if form and form.equipment == e.value %}selected{% endif %}
-                                >
-                                    {{ e.value | replace("_", " ") | capitalize }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        {% if errors and errors['equipment'] %}
-                            <p
-                                role="alert"
-                                class="tag text-[var(--color-red-400)] mt-1.5"
-                            >
-                                {{ errors['equipment'] }}
-                            </p>
-                        {% endif %}
-                    </div>
-                    <div
-                        data-strength-only
-                        {% if not is_strength %}hidden{% endif %}
-                    >
-                        <label class="tag" for="category">Category</label>
-                        <select
-                            id="category"
-                            name="category"
-                            class="select-field"
-                        >
-                            {% for c in categories %}
-                                <option
-                                    value="{{ c.value }}"
-                                    {% if form and form.category == c.value %}selected{% endif %}
-                                >
-                                    {{ c.value | title }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        {% if errors and errors['category'] %}
-                            <p
-                                role="alert"
-                                class="tag text-[var(--color-red-400)] mt-1.5"
-                            >
-                                {{ errors['category'] }}
-                            </p>
-                        {% endif %}
-                    </div>
-                </div>
+                {% from "components/editor_fields.html" import exercise_classification %}
+                {{ exercise_classification(form, errors, is_strength, is_cardio, selected_activity, activity_types, activity_labels, equipment_list, categories) }}
                 <div data-other-only {% if not is_other %}hidden{% endif %}>
                     <p class="tag text-muted mb-1">Supported measurements</p>
                     <p class="text-faint text-sm mb-3">
@@ -346,49 +239,8 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="tag" for="description"
-                        >Description <span>· optional</span></label
-                    >
-                    <textarea
-                        id="description"
-                        name="description"
-                        rows="2"
-                        class="input-field"
-                        placeholder="What makes this movement different?"
-                    >
-{{ form.description if form else '' }}</textarea
-                    >
-                </div>
-
-                <div>
-                    <label class="tag" for="instructions"
-                        >Instructions <span>· one step per line</span></label
-                    >
-                    <textarea
-                        id="instructions"
-                        name="instructions"
-                        rows="3"
-                        class="input-field"
-                        placeholder="Leave yourself a cue for the next session."
-                    >
-{{ form.instructions if form else '' }}</textarea
-                    >
-                </div>
-                <div>
-                    <label class="tag" for="video_url"
-                        >Video URL <span>· optional</span></label
-                    >
-                    <input
-                        type="url"
-                        id="video_url"
-                        name="video_url"
-                        maxlength="500"
-                        class="input-field"
-                        placeholder="https://youtube.com/..."
-                        value="{{ form.video_url if form else '' }}"
-                    />
-                </div>
+                {% from "components/editor_fields.html" import exercise_guidance %}
+                {{ exercise_guidance(form) }}
             </div>
             {{ draft_actions("exercise", "Create exercise", none if picker else "/exercises" ~ collection_suffix) }}
         </form>

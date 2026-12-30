@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Editor field spacing (#454)
+
+`test_shared_field_spacing` measures the same 12 px increase and restoration
+on Program name, Weeks, Description, Rest days and Progression.
+`test_shared_form_controls` checks retained name and description after
+rejecting fractional weeks. `test_empty_program_recovery` checks the setup and
+progression values.
+
 ### Draft pickers (#432)
 
 `test_picker_propagation` selects Library and Discover Workouts, changes

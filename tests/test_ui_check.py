@@ -1024,3 +1024,40 @@ def test_registered_macro_cannot_be_copied_into_a_second_range():
     result = check()
     assert result.returncode
     assert "duplicate" in result.stderr and "badge.html:4" in result.stderr
+
+
+def test_field_accepts_named_density_but_rejects_registered_masks():
+    register("input-field", "base.css:1", "page.html:1", "input-field")
+    replace(
+        REGISTRY,
+        'consumer = "input-field"',
+        'consumer = "input-field"\nselector = ".input-field"',
+    )
+    replace(PAGE, "<p>Old</p>", '<input class="input-field" data-density="draft">')
+    replace(REGISTRY, "#428 Heading", "@input-field")
+    rule = '.input-field[data-density="draft"] { padding-inline:15px }'
+    add_source("base.css", rule)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@input-field"')
+    generate()
+    assert check().returncode == 0
+    git("add", ".")
+    git("commit", "-qm", "register draft density")
+    mask = ".workout-builder .input-field { padding:10px }"
+    css = Path("app/frontend/base.css")
+    css.write_text(rule + mask)
+    result = check()
+    assert (
+        result.returncode
+        and "override" in result.stderr
+        and ".workout-builder" in result.stderr
+    )
+    css.write_text(rule)
+    add_source("editors.css", mask)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@input-field"')
+    generate()
+    result = check()
+    assert (
+        result.returncode
+        and "override" in result.stderr
+        and "editors.css" in result.stderr
+    )

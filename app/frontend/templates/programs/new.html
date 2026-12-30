@@ -64,61 +64,8 @@
                 <summary class="font-bold cursor-pointer">
                     {{ icon("cal") }} Schedule & recovery {{ icon("down") }}
                 </summary>
-                <div class="program-fields">
-                    <label
-                        >Equipment setup<select
-                            class="select-field block"
-                            name="setup"
-                        >
-                            <option value="">No preference</option>
-                            {% for key,label in setup_labels.items() %}
-                                <option
-                                    value="{{ key }}"
-                                    {% if form and form.setup == key %}selected{% endif %}
-                                >
-                                    {{ label }}
-                                </option>
-                            {% endfor %}
-                        </select></label
-                    >
-                    <label
-                        >Rest days<input
-                            class="input-field"
-                            type="number"
-                            inputmode="numeric"
-                            name="rest_days"
-                            aria-describedby="rest_days-error"
-                            placeholder="Flexible"
-                            value="{{ form.rest_days if form else '' }}"
-                            min="0"
-                            max="999999"
-                        />
-                        <span
-                            role="alert"
-                            class="text-[var(--red)]"
-                            id="rest_days-error"
-                            >{{ errors.rest_days if errors else '' }}</span
-                        ></label
-                    >
-                </div>
-                <p
-                    class="text-muted"
-                    id="recovery-preview"
-                    aria-live="polite"
-                ></p>
-                <label
-                    >Progression
-                    <span class="text-faint font-normal">· optional</span
-                    ><textarea
-                        rows="3"
-                        name="progression"
-                        aria-label="Progression"
-                        class="input-field"
-                        placeholder="When will you adjust reps, load or time?"
-                    >
-{{ form.progression if form else '' }}</textarea
-                    >
-                </label>
+                {% from "components/editor_fields.html" import recovery_fields %}
+                {{ recovery_fields(form, errors, setup_labels) }}
                 <p id="week-help" class="text-muted"></p>
                 <div class="schedule-days" id="draft-week" hidden>
                     {% for day in weekdays %}
@@ -150,21 +97,8 @@
                     </span>
                 </summary>
                 <div class="placement-fields">
-                    <label
-                        >Program role
-                        <select class="select-field">
-                            <option value="regular">Regular</option>
-                            <option value="supplementary">Supplementary</option>
-                        </select>
-                    </label>
-                    <label data-reminder
-                        >Remind me every (days) · leave blank for manual<input
-                            class="input-field"
-                            type="number"
-                            inputmode="numeric"
-                            min="1"
-                            max="9999"
-                    /></label>
+                    {% from "components/editor_fields.html" import placement_fields %}
+                    {{ placement_fields() }}
                     <button type="button" data-edit class="plan-link">
                         {{ icon("pen",16) }} Edit workout
                     </button>
