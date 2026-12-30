@@ -255,6 +255,10 @@ def test_find_form_components_and_consumers():
 
 def test_find_shared_draft_components():
     index = generate()
+    targets = index.split("### draft-targets\n")[1].split("\n###")[0]
+    consumers = targets.split("**Consumers**")[1]
+    assert "static/workout-draft.js" in consumers
+    assert "sessions/_cardio.html" not in consumers
     empty = index.split("### draft-empty\n")[1].split("\n###")[0]
     assert "components/draft_actions.html" in empty and "draft-items" in empty
     for component in ("draft-items", "draft-actions"):

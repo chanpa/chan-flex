@@ -840,7 +840,7 @@ Prescribe targets and coaching notes for one Workout choice
 - **Alternatives** Exercise choice facts describes the movement.
 - **Example** [static/workout-draft.js:419](../app/frontend/static/workout-draft.js#L419)
 - No live example
-- **Consumers** [sessions/_cardio.html:233](../app/frontend/templates/sessions/_cardio.html#L233), [static/workout-draft.js:419](../app/frontend/static/workout-draft.js#L419)
+- **Consumers** [static/workout-draft.js:419](../app/frontend/static/workout-draft.js#L419)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_field_spacing`
 
 ### draft-tools
