@@ -1,113 +1,102 @@
-{% from "components/icon.html" import icon %}
-<div class="menu-panel">
-    <div class="account-zone">
-        {{ current_user.timezone }} · <a href="/settings">Settings</a>
-    </div>
-    <a class="menu-item" href="/programs/saved">
-        {{ icon("save",21) }}
-        <span><b>Saved Programs</b><small>Bookmarks in Library</small></span>
-        {{ icon("next",16) }}
-    </a>
-    <a class="menu-item" href="/settings#weekly-goal">
-        {{ icon("cal",21) }}
-        <span
-            ><b>Training preferences</b
-            ><small data-summary
-                >{{ current_user.weekly_goal }}
-                session{{ "s" if current_user.weekly_goal != 1 }} per week ·
-                {{ "%g"|format(current_user.weight_step_grams / 1000) }} kg
-                steps</small
-            ></span
+{% macro account_menu(current_user) %}
+    {% from "components/icon.html" import icon %}
+    {% set account_name = current_user.name|default("",true)|trim or "Account" %}
+    {% set names = account_name.split() %}
+    <details class="account-menu">
+        <summary
+            class="account-menu-trigger"
+            aria-label="Account menu for {{ account_name }}"
         >
-        {{ icon("next",16) }}
-    </a>
+            <span class="avatar" aria-hidden="true"
+                >{{ (names[0][0] ~ (names[-1][0] if names|length>1 else ""))|upper }}</span
+            >
+            <span class="account-menu-name">{{ names[0] }}</span>
+            <span class="account-menu-chevron">{{ icon("down",14) }}</span>
+        </summary>
+
+        {{ account_links(current_user) }}
+        {{ account_sheet(current_user, account_name) }}
+    </details>
+{% endmacro %}
+
+{% macro account_links(current_user) %}
+    {% from "components/icon.html" import icon %}
+    <div class="menu-panel">
+        <div class="account-zone">
+            {{ current_user.timezone }} · <a href="/settings">Settings</a>
+        </div>
+        <a class="menu-item" href="/programs/saved">
+            {{ icon("save",21) }}
+            <span
+                ><b>Saved Programs</b><small>Bookmarks in Library</small></span
+            >
+            {{ icon("next",16) }}
+        </a>
+        <a class="menu-item" href="/settings#weekly-goal">
+            {{ icon("cal",21) }}
+            <span
+                ><b>Training preferences</b
+                ><small data-summary
+                    >{{ current_user.weekly_goal }}
+                    session{{ "s" if current_user.weekly_goal != 1 }} per week ·
+                    {{ "%g"|format(current_user.weight_step_grams / 1000) }} kg
+                    steps</small
+                ></span
+            >
+            {{ icon("next",16) }}
+        </a>
+
+        {{ theme_switch(menu=true) }}
+        <form method="post" action="/auth/logout">
+            <button class="menu-item account-menu-logout">
+                {{ icon("logout",21) }} Log out
+            </button>
+        </form>
+    </div>
+{% endmacro %}
+
+{% macro theme_switch(menu=false) %}
+    {% from "components/icon.html" import icon %}
     <button
         type="button"
-        onclick="toggleTheme()"
-        id="theme-toggle"
-        class="menu-item"
+        data-theme-action
+        {% if menu %}
+            id="theme-toggle" class="menu-item"
+        {% else %}
+            class="theme-switch" aria-label="Switch to light mode"
+        {% endif %}
     >
         <span class="sun">{{ icon("sun",21) }}</span>
         <span class="moon">{{ icon("moon",21) }}</span>
-        <b data-theme-label>Switch to light mode</b
-        ><span class="theme-swatch" aria-hidden="true"></span>
+        {% if menu %}
+            <b data-theme-label>Switch to light mode</b
+            ><span class="theme-swatch" aria-hidden="true"></span>
+        {% endif %}
     </button>
-    <form method="post" action="/auth/logout">
-        <button class="menu-item account-menu-logout">
-            {{ icon("logout",21) }} Log out
-        </button>
-    </form>
-</div>
-<template id="account-template">
-    <dialog class="account-sheet" aria-labelledby="account-title">
-        <div>
-            <div class="account-heading">
-                <h2 id="account-title">{{ account_name }}</h2>
-                <button type="button" aria-label="Close">
-                    {{ icon("close",20) }}
-                </button>
+{% endmacro %}
+
+{% macro account_sheet(user, name) %}
+    {% from "components/choice_sheet.html" import sheet_heading %}
+    {% from "components/preferences.html" import preference_fields %}
+    {% from "components/forms.html" import action, feedback %}
+    <template id="account-template">
+        <dialog
+            class="choice-sheet account-sheet"
+            aria-labelledby="account-title"
+        >
+            <div>
+                {{ sheet_heading("account-title", name, history=true) }}
+                <form
+                    method="post"
+                    action="/settings/preferences"
+                    autocomplete="off"
+                >
+                    {{ preference_fields(user) }}
+                    {{ feedback("preference-error") }}
+                    {{ action("Save preferences", "submit", symbol="check") }}
+                    <span data-saving role="status" class="sr-only"></span>
+                </form>
             </div>
-            <form
-                method="post"
-                action="/settings/preferences"
-                autocomplete="off"
-            >
-                <label
-                    >Weekly session goal
-                    <select name="goal" required>
-                        {% for value in current_user.weekly_goals %}
-                            <option
-                                value="{{ value }}"
-                                {% if value == current_user.weekly_goal %}selected{% endif %}
-                            >
-                                {{ value }} session{{ "s" if value != 1 }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </label>
-                <label
-                    >Weight increment
-                    <select name="grams" required>
-                        {% for step in current_user.weight_steps %}
-                            <option
-                                value="{{ step }}"
-                                {% if step == current_user.weight_step_grams %}selected{% endif %}
-                            >
-                                {{ "%g"|format(step / 1000) }} kg
-                            </option>
-                        {% endfor %}
-                    </select>
-                </label>
-                <label
-                    >Hold countdown
-                    <select name="seconds" required>
-                        {% for seconds in current_user.hold_preparations %}
-                            <option
-                                value="{{ seconds }}"
-                                {% if seconds == current_user.hold_preparation %}selected{% endif %}
-                            >
-                                {{ seconds ~ " seconds" if seconds else "Start immediately" }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </label>
-                <label
-                    ><input
-                        type="checkbox"
-                        name="cues"
-                        {% if current_user.timer_cues %}checked{% endif %}
-                    />
-                    Sound and vibration cues</label
-                >
-                <small
-                    >Plays at hold start, target and rest end where
-                    supported.</small
-                >
-                <p role="alert" hidden></p>
-                <button class="btn-primary">
-                    {{ icon("check",17) }} Save preferences
-                </button>
-            </form>
-        </div>
-    </dialog>
-</template>
+        </dialog>
+    </template>
+{% endmacro %}

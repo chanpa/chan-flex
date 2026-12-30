@@ -907,3 +907,42 @@ def test_input_dialog_rejects_caller_overrides(override):
         target = "page.html"
     result = check()
     assert result.returncode and target in result.stderr
+
+
+def test_page_composition_keeps_markup_inside_registered_calls():
+    add_source("templates/base.html", '{{ badge("Header") }}')
+    caller = '{% extends "base.html" %}{% block title %}Status{% endblock %}{% block content %}{{ badge("Draft") }}{% endblock %}'
+    replace(PAGE, '{{ badge("Draft") }}', caller)
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    for extra in (
+        "<button>Raw</button>",
+        "{{ unknown() }}",
+        "<script>render()</script>",
+    ):
+        replace(PAGE, caller, caller + extra)
+        assert "page.html:2" in check().stderr
+        replace(PAGE, caller + extra, caller)
+
+
+def test_navigation_transfer_rejects_caller_overrides():
+    register("main-navigation", "base.css:1", "page.html:1", "main-nav")
+    replace(PAGE, "<p>Old</p>", '<nav class="main-nav">Main</nav>')
+    original = ".main-nav { display:flex } .nav-link { color:red }"
+    add_source("base.css", original)
+    label = "#428 Site frame, brand and navigation"
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    git("add", ".")
+    git("commit", "-qm", "legacy navigation")
+    replace(REGISTRY, label, "@main-navigation")
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    for extra in (
+        ".nav-link { color:green }",
+        ".account-menu .nav-link { color:green }",
+        "@container (width < 59rem) { .page .main-nav { display:none } }",
+    ):
+        Path("app/frontend/base.css").write_text(original + extra)
+        assert "override" in check().stderr

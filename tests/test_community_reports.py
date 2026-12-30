@@ -195,7 +195,7 @@ async def test_withdrawn_report_submission_returns_discover_link(
         data={"revision": 1, "reason": "Unsafe"},
     )
     assert response.status_code == 409
-    assert "/discover/programs" in response.text
+    assert 'href="/discover/programs"' in response.text.split("<main", 1)[1]
     assert "styles.css" in response.text
     assert "Return to Discover" in response.text
     assert await db_session.scalar(select(CommunityReport.id)) is None

@@ -79,6 +79,23 @@ def renders_directly(text, start):
 
 
 def template(path, key, entry, text, source, components):
+    if path == "templates/base.html":
+        if key == "theme" and text.split() == ["</body>", "</html>"]:
+            return
+        if key == "account-behavior" and source == "static/account.js":
+            expected = """{% if current_user %}
+            <script src="/static/account.js?v={{ asset_versions['account.js'] }}"></script>
+        {% endif %}"""
+            if text.strip() == expected:
+                return
+    # Inheriting pages supply title data and direct component calls only.
+    text = re.sub(
+        r'^\s*{% extends "base\.html" %}\s*{% block title %}'
+        r"(?:{{ status_code }})?[^<>{}]*{% endblock %}\s*{% block content %}",
+        "",
+        text,
+        count=1,
+    )
     if re.search(r"{%[- ]*extends\b|<(?:html|body|head)\b", text, re.I):
         return "compose the page from components"
     if re.search(r"<(?:script|style)\b|\son\w+\s*=", text, re.I):
@@ -204,18 +221,13 @@ def foundation_blocks(original_regions):
             yield path, first, key, block
 
 
-def migrated_selectors(original_regions, first, label, size):
+def migrated_selectors(original_regions, first, size):
     # Only the first registration can inherit global selectors. Match the
     # same slice of the old stylesheet, including split legacy ranges.
     for path, start, owner, lines in original_regions:
         if path != "base.css" or not start <= first < start + len(lines):
             continue
-        if owner.startswith("#424 ") or (
-            owner == "#428 Site frame, brand and navigation"
-            and label == "@page-frame"
-            and first == start
-            and size == 6
-        ):
+        if owner.startswith("#424 "):
             offset = first - start
             yield from css_selectors("\n".join(lines[offset : offset + size]))
 
@@ -232,6 +244,51 @@ CONTROL_STYLES = {
     "#425 Heading, entries and focus": "@sheet-heading",
     "#425 Responsive placement and reduced motion": "@sheet-heading",
 }
+
+
+# The old header blocks interleaved several components. Transfer each
+# retired selector once to the owner of its root, never to the entire shell.
+SHELL_ROOTS = {
+    "@breadcrumbs": (".breadcrumb-active",),
+    "@settings-list": (".settings-list",),
+    "@landing-hero": (".hero-label", ".hero-copy", "main:has(> .hero)"),
+    "@site-header": (".brand", ".account-actions"),
+    "@main-navigation": (
+        ".nav-link",
+        "html:has(.training)",
+        ".training > main",
+        "body:has(.mobile-actions) .main-nav",
+    ),
+    "@account-menu": (
+        ".account-menu[",
+        ".account-menu .avatar",
+        ".account-menu-trigger",
+        ".account-menu-name",
+        ".account-menu-chevron",
+        "@layer components",
+        ".menu-item:focus-visible",
+    ),
+    "@account-links": (
+        ".menu-item",
+        ".account-menu-logout",
+        ".account-links",
+        ".account-zone",
+    ),
+    "@theme-switch": (".light .sun", "html:not(.light) .moon"),
+}
+
+
+def shell_selectors(regions, retired, label):
+    roots = SHELL_ROOTS.get(label, ())
+    if not roots:
+        return
+    for path, _, owner, lines in regions:
+        if path != "base.css" or not owner.startswith("#428 "):
+            continue
+        for selector in css_selectors("\n".join(lines)):
+            if selector.startswith(roots) and retired[selector]:
+                retired[selector] -= 1
+                yield selector
 
 
 def legacy_selectors(regions):
@@ -267,6 +324,7 @@ def validate_regions(registry, files, regions, original_regions):
     regions = list(regions)
     previous = legacy_selectors(original_regions)
     current = legacy_selectors(regions)
+    retired_shell = previous["base.css"] - current["base.css"]
     known_selectors = {}
     private_roots = {
         entry["selector"] for entry in components.values() if "selector" in entry
@@ -307,6 +365,10 @@ def validate_regions(registry, files, regions, original_regions):
                     and (owner == label or CONTROL_STYLES.get(owner) == label)
                     for selector in css_selectors("\n".join(block))
                 ]
+                if path == "base.css":
+                    known_selectors[path, label].extend(
+                        shell_selectors(original_regions, retired_shell, label)
+                    )
                 # Only the component's own class, never an arbitrary selector.
                 root = "." + entry["consumer"].removesuffix("(").replace("_", "-")
                 known_selectors[path, label].extend(
@@ -323,9 +385,7 @@ def validate_regions(registry, files, regions, original_regions):
                 "anatomy",
                 "icon",
             }:
-                existing.extend(
-                    migrated_selectors(original_regions, first, label, len(lines))
-                )
+                existing.extend(migrated_selectors(original_regions, first, len(lines)))
             problem = stylesheet(entry, text, existing)
         elif path != source:
             token = entry["consumer"]
@@ -342,7 +402,7 @@ def validate_regions(registry, files, regions, original_regions):
 def css_selectors(text):
     rules = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     for group in re.findall(r"([^{}]+)\{", rules):
-        if not group.strip().startswith("@media "):
+        if not group.strip().startswith(("@media ", "@container ")):
             yield from (selector.strip() for selector in group.split(","))
 
 

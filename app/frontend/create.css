@@ -83,3 +83,8 @@ html:has(.choice-sheet[open], .progress-dialog[open]) { overflow: hidden; }
 .input-dialog { border-radius: 20px; width: min(94vw, 460px); }
 .input-dialog label { display: grid; gap: 8px; margin-block: 6px 20px; }
 .input-dialog button[type=submit] { width: 100%; }
+
+/* The history-backed account view keeps the larger dismiss target. */
+.choice-heading[data-history] { gap: 10px; }
+.choice-heading[data-history] h2 { line-height: 1.12; letter-spacing: normal; }
+.choice-heading[data-history] button { width: 44px; height: 44px; border: 0; }

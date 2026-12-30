@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Site shell and account controls (#428)
+
+`test_landing_and_shell_layout` checks light and dark at 390, 780, 781
+and 1280 px, 100% and 150% text, before and after releasing delayed fonts.
+The public entry and Dashboard with a long account name fit. The dock
+moves into the header at 781 px. `test_theme_and_account_keyboard_navigation`
+checks the next action label, Escape, theme persistence and logout.
+The 390 px account trigger retains its original truncation in
+`test_ui_screenshots_training` and `test_ui_screenshots_finish`.
+
 ### One-line input dialog (#427)
 
 At 390 and 1280 px in light and dark themes,

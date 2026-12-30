@@ -157,4 +157,10 @@ async def update_training_preferences(
     current_user.hold_preparation = int(form["seconds"])
     current_user.timer_cues = form.get("cues") == "on"
     await db.commit()
-    return {"detail": "Preferences updated"}
+    return {
+        "detail": "Preferences updated",
+        "goal": current_user.weekly_goal,
+        "grams": current_user.weight_step_grams,
+        "seconds": current_user.hold_preparation,
+        "cues": current_user.timer_cues,
+    }

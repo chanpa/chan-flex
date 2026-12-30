@@ -1,57 +1,27 @@
 {% extends "base.html" %}
 {% block title %}Settings — ChanFlex{% endblock %}
-
 {% block content %}
-    {% from "components/icon.html" import icon %}
-    <div class="top-container">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            /
-            <span class="breadcrumb-active">Settings</span>
-        </nav>
-    </div>
+    {{ settings_panels(current_user) }}
+{% endblock %}
 
+{% macro settings_panels(user) %}
+    {% from "components/shell.html" import breadcrumbs %}
+    {% from "components/preferences.html" import weekly_goal %}
+    <div class="top-container">{{ breadcrumbs([("Settings", none)]) }}</div>
     <section class="card-stack max-w-2xl">
         <div class="panel">
-            <h1
-                class="display font-extrabold text-3xl sm:text-4xl uppercase mb-2"
-            >
-                Settings
-            </h1>
+            <div class="font-extrabold text-3xl sm:text-4xl uppercase mb-2">
+                <h1 class="display">Settings</h1>
+            </div>
             <p class="text-muted mb-6">
                 Choose the time zone used for your training dates and progress.
             </p>
             {% from "components/forms.html" import select_form %}
             {{ select_form("/settings/timezone", "timezone", "Time zone", timezone_choices, timezone_value, "Choose the IANA time zone used for your training dates and progress.", error, "Save time zone") }}
         </div>
-        <form
-            class="panel grid gap-3"
-            id="weekly-goal"
-            method="post"
-            action="/settings/weekly-goal"
-        >
-            <label for="goal" class="font-semibold">Weekly goal</label>
-            <p class="text-faint">
-                Count each finished session with a completed set or cardio
-                result, Monday through Sunday.
-            </p>
-            {% if goal_error %}<p role="alert">{{ goal_error }}</p>{% endif %}
-            <select id="goal" class="input-field" name="goal" required>
-                {% for value in current_user.weekly_goals %}
-                    <option
-                        value="{{ value }}"
-                        {% if value == current_user.weekly_goal %}selected{% endif %}
-                    >
-                        {{ value }} session{{ "s" if value != 1 }}
-                    </option>
-                {% endfor %}
-            </select>
-            <div>
-                <button class="btn-primary">
-                    {{ icon("check",17) }} Save weekly goal
-                </button>
-            </div>
-        </form>
+
+        <div class="panel">{{ weekly_goal(user, goal_error) }}</div>
         <div class="panel">{% include "_weight_step.html" %}</div>
         <div class="panel">{% include "_hold_preferences.html" %}</div>
     </section>
-{% endblock %}
+{% endmacro %}

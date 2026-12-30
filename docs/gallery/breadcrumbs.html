@@ -1,0 +1,6 @@
+{% from "components/shell.html" import breadcrumbs %}
+{% if state == "Settings" %}
+    {{ breadcrumbs([("Settings", none)]) }}
+{% else %}
+    {{ breadcrumbs([("Library", "#library"), ("Workouts", "#workouts"), ("Saturday", none)]) }}
+{% endif %}

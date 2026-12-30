@@ -30,55 +30,11 @@
         class="text-theme min-h-screen {% if current_user %}training{% endif %}"
     >
         <a class="skip-content" href="#content">Skip to content</a>
+        {% from "components/shell.html" import site_header %}
+        {{ site_header(current_user, active_page) }}
         {% if current_user %}
-            <div class="preference-toast" aria-live="polite"></div>
             <script src="/static/account.js?v={{ asset_versions['account.js'] }}"></script>
         {% endif %}
-        <header class="site-header">
-            <a href="/" class="brand">CHAN FLEX</a>
-            {% if current_user %}
-                {{ navigation(active_page) }}
-            {% endif %}
-            <div class="account-actions">
-                {% if current_user %}
-                    {% set account_name = current_user.name|default("",true)|trim or "Account" %}
-                    {% set names = account_name.split() %}
-                    <button
-                        type="button"
-                        class="theme-switch"
-                        onclick="toggleTheme()"
-                        aria-label="Switch to light mode"
-                    >
-                        <span class="sun">{{ icon("sun",21) }}</span>
-                        <span class="moon">{{ icon("moon",21) }}</span>
-                    </button>
-                    <details class="account-menu">
-                        <summary
-                            class="account-menu-trigger"
-                            aria-label="Account menu for {{ account_name }}"
-                        >
-                            <span class="avatar" aria-hidden="true"
-                                >{{ (names[0][0] ~ (names[-1][0] if names|length>1 else ""))|upper }}</span
-                            >
-                            <span class="account-menu-name"
-                                >{{ names[0] }}</span
-                            >
-                            <span class="account-menu-chevron"
-                                >{{ icon("down",14) }}</span
-                            >
-                        </summary>
-                        {% include "_account.html" %}
-                    </details>
-                    <script>
-                        window.setupAccount?.();
-                    </script>
-                {% else %}
-                    <a href="/auth/login" class="btn-primary text-sm py-2 px-4"
-                        >Sign In {{ icon("arrow",17) }}</a
-                    >
-                {% endif %}
-            </div>
-        </header>
         {% set library_term = request.query_params.get("search", "") %}
         {% set library_suffix = "?search=" ~ library_term|urlencode if library_term else "" %}
         {% set library_append = "&search=" ~ library_term|urlencode if library_term else "" %}
@@ -112,37 +68,5 @@
         {% if active_sessions and not resume_sessions %}
             {{ resume.timer() }}
         {% endif %}
-
-        <script>
-            function toggleTheme() {
-                const light =
-                    document.documentElement.classList.toggle("light");
-                updateThemeAction();
-                try {
-                    localStorage.setItem("theme", light ? "light" : "dark");
-                } catch {
-                    // Theme changes still work on this page.
-                }
-            }
-
-            function updateThemeAction() {
-                const label = document.documentElement.classList.contains(
-                    "light",
-                )
-                    ? "Switch to dark mode"
-                    : "Switch to light mode";
-                const control = document.querySelector(".theme-switch");
-                if (control) {
-                    control.setAttribute("aria-label", label);
-                    control.title = label;
-                }
-                document
-                    .querySelectorAll("[data-theme-label]")
-                    .forEach((item) => {
-                        item.textContent = label;
-                    });
-            }
-            updateThemeAction();
-        </script>
     </body>
 </html>

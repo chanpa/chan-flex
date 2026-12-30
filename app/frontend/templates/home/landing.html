@@ -1,8 +1,12 @@
 {% extends "base.html" %}
-{% from "components/icon.html" import icon %}
-{% from "components/ui.html" import summary %}
 {% block title %}ChanFlex — Train Smarter{% endblock %}
 {% block content %}
+    {{ landing_hero() }}
+    {{ benefits() }}
+{% endblock %}
+
+{% macro landing_hero() %}
+    {% from "components/shell.html" import sign_in %}
     <section class="hero">
         <div class="site-frame">
             <p class="hero-label">Strength training journal</p>
@@ -11,17 +15,16 @@
                 Build your program, log every set and track your strength over
                 time.
             </p>
-            <a
-                href="/auth/login"
-                class="btn-primary inline-flex items-center gap-5 py-4"
-            >
-                Sign in with Google {{ icon("arrow",21) }}
-            </a>
+            {{ sign_in("hero") }}
         </div>
     </section>
-    <div class="summary-grid benefits site-frame">
-        {{ summary('Programs', 'program', 'Organise your training into weekly plans.') }}
-        {{ summary('Workouts', 'workout', 'Set targets for reps, sets and rest times.') }}
-        {{ summary('Exercises', 'exercise', 'Find movements by muscle or equipment.') }}
+{% endmacro %}
+
+{% macro benefits() %}
+    {% from "components/ui.html" import benefit %}
+    <div class="benefits site-frame">
+        {{ benefit('Programs', 'program', 'Organise your training into weekly plans.') }}
+        {{ benefit('Workouts', 'workout', 'Set targets for reps, sets and rest times.') }}
+        {{ benefit('Exercises', 'exercise', 'Find movements by muscle or equipment.') }}
     </div>
-{% endblock %}
+{% endmacro %}

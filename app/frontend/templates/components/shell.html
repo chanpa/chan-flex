@@ -1,0 +1,40 @@
+{% macro site_header(user, active) %}
+    {% from "components/ui.html" import navigation %}
+    {% from "_account.html" import account_menu, theme_switch %}
+    <header class="site-header">
+        <a href="/" class="brand">CHAN FLEX</a>
+        {% if user %}{{ navigation(active) }}{% endif %}
+        <div class="account-actions">
+            {% if user %}
+                {{ theme_switch() }}
+                {{ account_menu(user) }}
+            {% else %}
+                {{ sign_in("header") }}
+            {% endif %}
+        </div>
+    </header>
+    {% if user %}
+        <div class="preference-toast" aria-live="polite"></div>
+    {% endif %}
+{% endmacro %}
+
+{% macro sign_in(placement) %}
+    {% from "components/icon.html" import icon %}
+    <a href="/auth/login" class="btn-primary" data-sign-in="{{ placement }}">
+        {{ "Sign in with Google" if placement == "hero" else "Sign In" }}
+        {{ icon("arrow",21 if placement == "hero" else 17) }}
+    </a>
+{% endmacro %}
+
+{% macro breadcrumbs(items) %}
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        {% for label, href in items %}
+            /
+            {% if href %}
+                <a href="{{ href }}">{{ label }}</a>
+            {% else %}
+                <span class="breadcrumb-active">{{ label }}</span>
+            {% endif %}
+        {% endfor %}
+    </nav>
+{% endmacro %}
