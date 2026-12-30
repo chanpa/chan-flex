@@ -65,6 +65,19 @@ class ComponentMarkup(HTMLParser):
         )
 
 
+def renders_directly(text, start):
+    # Filters inside arguments are data. The outer call must end the output.
+    depth = 1
+    for token in re.finditer(r"""(["'])(?:\\.|(?!\1).)*\1|[()]""", text[start:], re.S):
+        if token[0] == "(":
+            depth += 1
+        elif token[0] == ")":
+            depth -= 1
+            if not depth:
+                return re.match(r"\s*-?}}", text[start + token.end() :])
+    return False
+
+
 def template(path, key, entry, text, source, components):
     if re.search(r"{%[- ]*extends\b|<(?:html|body|head)\b", text, re.I):
         return "compose the page from components"
@@ -124,11 +137,15 @@ def template(path, key, entry, text, source, components):
     if re.search(r"\b\w*(?:class(?:es|name)?|style|html|attrs)\s*=", text, re.I):
         return "remove caller styling or HTML arguments"
     tokens = {c["consumer"] for c in components.values()}
-    calls = re.findall(r"{{\s*(\w+\()", text)
+    calls = set()
+    for call in re.finditer(r"{{-?\s*(\w+\()?", text):
+        if not call[1] or not renders_directly(text, call.end()):
+            return "render registered calls directly without transforming their output"
+        calls.add(call[1])
     if (
         entry["consumer"] not in calls
-        or set(calls) - tokens
-        or re.search(r"<|{%\s*(?:include|macro|call)\b", text)
+        or calls - tokens
+        or re.search(r"<|{%[-+]?\s*(?:include|macro|call|filter)\b", text)
     ):
         return "compose registered calls only or register a separate implementation"
 

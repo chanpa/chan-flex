@@ -318,7 +318,10 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 Recovery caller, local examples and alternatives. No #427 ranges remain.
 `test_input_dialog_rejects_caller_overrides` rejects a parent selector,
 a second stylesheet claiming the component or its input, an injected class
-and a copied dialog at the call. Indirect consumers and semantic duplicates
+and a copied dialog at the call. It accepts a replacement filter on the
+incoming label and rejects the same filter on rendered output, both inline
+and in a Jinja filter block. The unchanged Recovery caller passed
+`make check-ui BASE=origin/main`. Indirect consumers and semantic duplicates
 still need human review.
 
 ### Shared draft ownership (#426)
